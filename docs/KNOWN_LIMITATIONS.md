@@ -1,0 +1,18 @@
+# Known limitations and release gates
+
+This is a Phase 0 / Phase 1A test-profile preview, not a production billing release.
+
+- **GitHub privacy:** the owner changed the originally empty public target to private after the integration's visibility request was denied. API reads verified private status before code delivery. CI execution and draft review status must be checked separately; local tests are not evidence that remote CI passed.
+- **Cloud native launcher:** a verified read-only merged library overlay resolves Debian WebKit's fixed subprocess paths without system changes or disabling its sandbox. The embedded native debug build and a real Tauri business-setup IPC save were tested under Xvfb. The complete five-line flow was tested through the browser-to-Rust adapter; Windows remains separate. Namespace capability is required for the cloud launcher; normal desktops use installed Tauri prerequisites.
+- **Windows unverified:** installer, WebView2 launch, native IPC, OS keyboard conflicts, native close handling, printers/PDF and offline startup on Windows require real Windows acceptance. CI includes a Windows compilation job but has not been run here. Linux browser/native compile results cannot establish those outcomes.
+- **Backups and restore absent:** Phase 1C functionality, scheduling, consistency/checksums, restore rollback and off-device protection are not implemented. No successful restore drill is claimed. Use synthetic records exclusively.
+- **Later workflow scope:** no general Payment-In/allocations/reversals, safe invoice edits/cancellation, complete reports, configurable columns, exports, legacy analyzer/import, stock, GST, or accounting ledger. Only an initial invoice receipt is recorded atomically.
+- **Single business/working draft:** one business and one draft per preview database; this is an owner-operated single-user application. Master autocomplete/list data is loaded in bootstrap; paging and large-data scaling checks remain future work.
+- **Working draft precision:** a temporary blank/invalid monetary input cannot be serialized as paise, so autosave stays pending until the field is corrected. Debouncing cannot guarantee recovery of the last sub-second keystrokes after an abrupt crash.
+- **Numeric limits:** each money field and each Party's outstanding receivable fits nonnegative signed 64-bit paise; aggregate overflow is rejected before committing an invoice. Quantities support up to 3 decimals constrained by the item's precision; client entry applies conservative size limits. Scientific syntax and non-finite values are rejected.
+- **Printing:** A4/A5 Chromium-generated sample PDFs are evaluation evidence only. HTML pagination and glyph rendering still require Windows printer inspection; the application does not include its own PDF generator.
+- **External research:** all five public Vyapar articles were eventually read after networking changed. Article descriptions are not hands-on product or screenshot verification. No proprietary installer was executed and no screenshot inspection is invented.
+- **Performance:** measured synthetic keyboard entry and save timings describe this Linux runner and test bridge only. Representative owner hardware, 5,000-invoice paging, 10,000-item search, startup/memory and installer-size budgets remain unverified.
+- **Disk failures:** transactional failure injection and a real SQLite lock timeout are tested. Exhausting the filesystem, abrupt power-loss durability and all OS-level permission failures have not been fully simulated.
+
+See VERIFICATION.md for current commands, results and artifacts. Further phases, deployment, merging or real-data migration require explicit owner approval.

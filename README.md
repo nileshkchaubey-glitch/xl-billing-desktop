@@ -19,8 +19,11 @@ In the non-root Debian 13 cloud image:
 bash scripts/setup-native.sh
 source scripts/native-env.sh
 npm ci
-npm run desktop:dev
+npm run desktop:build:test
+XL_NATIVE_PROFILE_DIR=/workspace/.toolchains/profiles/xl-preview bash scripts/run-native-cloud.sh
 ```
+
+The cloud runner supplies WebKit’s fixed system paths through a read-only library namespace and uses Xvfb when no display exists. It keeps WebKit’s sandbox enabled. A restrictive command sandbox may require reviewed namespace access. Set `XL_NATIVE_PROFILE_DIR` to reuse a synthetic profile across launches; otherwise the runner creates a fresh temporary profile. Rebuild the embedded debug app after UI changes. Standard desktop installations use the normal hot-reload development command above.
 
 The helper installs workspace-local verified toolchains under `/workspace/.toolchains`; it does not replace system packages. Source `native-env.sh` in each shell. Cloud tasks are already isolated: use this existing checkout rather than creating a worktree.
 
@@ -37,8 +40,10 @@ npm test
 npm run test:rust
 npm run test:e2e
 npm run build
-npm run desktop:build
+npm run desktop:build:test
 ```
+
+`desktop:build:test` is the verified embedded debug executable build, without an installer. `desktop:build` requests an optimized executable build and remains unverified here. For the Linux native functional check, run `bash tests/native/run-smoke.sh` after building; it types a fictional business into the actual Tauri window and verifies its SQLite record and audit event. It requires X11/XTest/ImageMagick and reviewed namespace access in this container.
 
 E2E requires Chromium. This cloud environment uses `/usr/bin/chromium`. On other systems set `PLAYWRIGHT_CHROMIUM_PATH` to a supported local Chromium executable, or adjust the Playwright installation for that development host. E2E starts a test-only local Vite bridge; the installed desktop app does not run an HTTP server. Browser tests use exclusively temporary synthetic SQLite databases.
 

@@ -1,0 +1,49 @@
+
+> xl-billing-desktop@0.1.0 typecheck
+> tsc --noEmit
+
+
+> xl-billing-desktop@0.1.0 lint
+> eslint . --max-warnings 0
+
+
+> xl-billing-desktop@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/xl-billing-desktop
+
+ ✓ apps/desktop/src/lib/money.test.ts (5 tests) 21ms
+ ✓ apps/desktop/src/features/invoice-entry/InvoiceEditor.test.tsx (6 tests) 1323ms
+   ✓ invoice editor safety > displays DD/MM/YYYY and validates the calendar before sending ISO dates to Rust  675ms
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  08:28:36
+   Duration  2.37s (transform 235ms, setup 193ms, collect 419ms, tests 1.34s, environment 792ms, prepare 129ms)
+
+
+> xl-billing-desktop@0.1.0 build
+> tsc --noEmit && vite build --config apps/desktop/vite.config.ts
+
+vite v7.3.7 building client environment for production...
+transforming...
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 193 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.52 kB │ gzip:   0.31 kB
+dist/assets/index-GDqAZnPM.css   27.72 kB │ gzip:   6.80 kB
+dist/assets/index-CtUOpH9K.js   410.89 kB │ gzip: 123.83 kB
+✓ built in 1.70s
