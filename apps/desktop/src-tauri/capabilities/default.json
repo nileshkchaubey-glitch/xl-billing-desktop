@@ -3,5 +3,5 @@
   "identifier": "main-window",
   "description": "Local billing window; no shell, network, SQL, or general filesystem plugins.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "core:window:allow-close"]
 }
