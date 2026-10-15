@@ -50,6 +50,7 @@ fn request(party: &str, item: &str, key: &str) -> InvoiceInput {
         },
         received_paise: "0".into(),
         payment_method: "Cash".into(),
+        editor_state: None,
     }
 }
 
@@ -252,6 +253,51 @@ fn concurrent_connections_have_unique_numbers_and_replay_one_request() {
         .collect();
     assert_eq!(numbers.len(), invoices.len());
     assert_eq!(backend.health().unwrap().integrity, "ok");
+}
+
+#[test]
+fn raw_draft_text_survives_restart_and_does_not_change_invoice_fingerprint() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("incomplete-draft.sqlite3");
+    let backend = Backend::open(&path).unwrap();
+    let (party, item) = masters(&backend);
+    let mut input = request(&party, &item, "raw-draft-recovery");
+    let canonical = xl_billing_core::domain::billing::canonical(&input).unwrap();
+    let old_envelope = serde_json::to_value(&canonical).unwrap();
+    assert!(old_envelope.get("editorState").is_none());
+    input.notes = "Latest synthetic note".into();
+    input.editor_state = Some(DraftEditorState {
+        invoice_date: "29/02/2026".into(),
+        due_date: "17/".into(),
+        lines: vec![DraftEditorLine {
+            item_id: item,
+            packs: "".into(),
+            qty: "25".into(),
+            rate: "4.".into(),
+        }],
+        discount: "1.234".into(),
+        received: "".into(),
+    });
+    let wire = serde_json::to_string(&input).unwrap();
+    let roundtrip: InvoiceInput = serde_json::from_str(&wire).unwrap();
+    assert_eq!(roundtrip, input);
+    backend.save_draft(roundtrip).unwrap();
+    drop(backend);
+    let backend = Backend::open(&path).unwrap();
+    let recovered = backend.bootstrap().unwrap().draft.unwrap();
+    assert_eq!(recovered, input);
+    let mut issued = recovered.clone();
+    issued.editor_state = None;
+    assert_eq!(
+        xl_billing_core::domain::billing::canonical(&recovered).unwrap(),
+        xl_billing_core::domain::billing::canonical(&issued).unwrap()
+    );
+    // Invalid financial input still cannot pass native validation.
+    issued.lines[0].rate_paise = "4.".into();
+    assert!(backend.create_invoice(issued).is_err());
+    let state = backend.bootstrap().unwrap();
+    assert!(state.invoices.is_empty());
+    assert_eq!(state.draft.unwrap(), input);
 }
 
 #[test]

@@ -551,6 +551,7 @@ fn load_invoice(connection: &Connection, id: &str) -> Result<Invoice, String> {
         discount,
         received_paise: received.to_string(),
         payment_method: "Cash".into(),
+        editor_state: None,
     };
     let checked = billing::totals(&verification, invoice.lines.clone())?;
     if checked.subtotal_paise != invoice.subtotal_paise

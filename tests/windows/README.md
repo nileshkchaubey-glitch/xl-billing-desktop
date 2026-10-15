@@ -1,0 +1,99 @@
+# Windows Phase 1A native acceptance
+
+`native-acceptance.mjs` drives the embedded **Windows Tauri GUI and its actual
+WebView2** through the official `tauri-driver` and a matching Microsoft Edge
+WebDriver. It does not start Vite, use Playwright Chromium, call the browser test
+HTTP adapter, or write SQLite directly. Node's built-in `fetch` implements the W3C
+WebDriver client; no extra test package is needed.
+
+Run this only on a new disposable Windows profile or a fresh hosted runner. The
+suite requires explicit synthetic-fixture opt-in and refuses to seed a database
+that contains any existing business, Party, Item, invoice or draft. It never
+deletes or resets a profile. Business setup uses the GUI; synthetic master fixture
+creation uses the application's real native IPC. All 1, 5 and 40 **distinct Item**
+invoice rows, payments at invoice entry, and the restored draft save use real
+keyboard events in the GUI. Timing includes WebDriver assertions and should not
+be interpreted as a human entry-speed benchmark.
+
+## Run on Windows
+
+Use the repository's Windows acceptance workflow for the pinned, repeatable
+build. For a local disposable test account:
+
+1. Install the official [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/).
+2. Install `tauri-driver` with `cargo install tauri-driver --locked` and download
+   the [Microsoft Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/)
+   matching the installed **WebView2 runtime**. Keep TLS and checksum verification
+   enabled. See [Tauri manual WebDriver setup](https://v2.tauri.app/develop/tests/webdriver/manual-setup/).
+3. Install dependencies with `npm ci`. Build an embedded frontend desktop
+   executable with features `desktop,test-support` and debug assertions, using
+   the acceptance workflow's build command. No Vite server is needed.
+4. Start `tauri-driver --native-driver C:\\tools\\msedgedriver.exe` in another
+   terminal. Keep its output as part of the evidence.
+5. Set these environment variables and run the harness:
+
+```powershell
+$env:TAURI_APPLICATION = (Resolve-Path 'apps/desktop/src-tauri/target/debug/xl-billing-desktop.exe').Path
+$env:XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
+$env:XL_ACCEPTANCE_NATIVE_PDF = '1'
+$env:XL_WINDOWS_EVIDENCE = (Join-Path $env:RUNNER_TEMP 'xl-windows-acceptance')
+node tests/windows/native-acceptance.mjs
+```
+
+`TAURI_WEBDRIVER_URL` optionally changes the default `http://127.0.0.1:4444`.
+`XL_WEBDRIVER_CAPABILITIES` optionally adds a JSON object of capabilities for
+diagnosing a driver-specific problem; the default supplies only
+`tauri:options.application`. Avoid headless or separate browser capabilities.
+Record the exact source revision in `XL_SOURCE_REVISION` outside GitHub Actions.
+
+The `desktop,test-support` executable is solely for acceptance and contains a
+restricted Windows PDF-export command. Build the owner test executable separately
+with **only** the `desktop` feature. The application identifier and local SQLite
+profile are still explicitly a Phase 1A preview; no real data import is supported.
+
+## Assertions and evidence
+
+The harness writes `results.json`, actual GUI PNG screenshots, and six PDFs for
+1/5/40 rows on A4/A5 when supported. Each PDF has a companion JSON file recording
+the native route and independently expected financial totals and item names.
+Run the workflow's PDF validation step as well: a `%PDF-` header alone does not
+establish page dimensions, pagination, legibility or complete contents.
+
+Coverage includes:
+
+- GUI first run, actual native IPC, database integrity and synthetic fixture provenance.
+- F2 Party search, Enter selection, Packs/Qty/Rate Tab order, Shift+Tab backward
+  navigation without accepting a partial Item search, Enter for next row,
+  visible focus on every row, F8 saving and repeated F8 duplicate protection.
+- Packs × Qty, exact Rust-authoritative amounts, initial received/balance, and
+  historical Party/Item/business snapshots for 1, 5 and 40 distinct Items.
+- 1366×768 and 1920×1080 native window sizes, actual inner viewport recorded,
+  summary/save-control visibility and overlap, page overflow and 40-row panel scrolling.
+- Zero/fractional/negative Packs, zero/invalid-precision Qty, negative rate,
+  impossible calendar date and overpayment rejection without record creation.
+- Full application restart and identical saved invoices; dirty native-close
+  protection, continue editing, keep-draft-and-close, restart, restored focus and
+  values, and saving the restored draft with atomic clearance. A separate restart
+  preserves incomplete date/quantity/rate/discount/received text and the latest
+  notes, rejects an invalid save, then saves after correction.
+- A4/A5 in-app preview and actual Windows WebView2 PDF output. The harness first
+  probes W3C `/print`, then CDP `Page.printToPDF` **on the same native WebView2
+  session**, and finally the restricted `test-support` native WebView2
+  `PrintToPdf` command. It records unsupported routes; it never substitutes a
+  standalone browser PDF and calls that native acceptance. The 40th Item has a
+  maximum-length unbroken unit to check A5 table overflow.
+
+Any failed assertion is `FAIL`; unavailable native PDF capability is `BLOCKED`.
+Both produce a nonzero exit and preserve partial evidence. A suite that was
+written or syntax-checked but never executed on Windows is **not** a Windows PASS.
+
+## Owner checks still requiring access
+
+The automated native WebView2 PDF export does not operate the Windows system
+print dialog or select the **Microsoft Print to PDF** printer. An owner must
+verify that dialog, filename/location selection, cancellation and PDF output.
+Physical A4/A5 printers must also be checked for paper selection, scaling, page
+breaks/repeated headers, Gujarati/Hindi glyphs, all 40 rows, final totals,
+signature area and margins. Test installation, launch/relaunch and uninstall on
+the actual target Windows account and device, including any endpoint-security
+or unsigned-executable warning. Keep all these tests synthetic.

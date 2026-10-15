@@ -48,6 +48,7 @@ fn input(party: &str, item: &str) -> InvoiceInput {
         },
         received_paise: "0".into(),
         payment_method: "Cash".into(),
+        editor_state: None,
     }
 }
 

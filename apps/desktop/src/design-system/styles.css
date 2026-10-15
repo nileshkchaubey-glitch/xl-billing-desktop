@@ -1253,6 +1253,12 @@ th {
 .print-table td:nth-child(2) {
   overflow-wrap: anywhere;
 }
+.print-table td:nth-child(6) {
+  /* Units are user-entered text (up to 30 characters), unlike the numeric
+     columns. Keep long units inside the printable A5 width. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .print-table td small {
   display: block;
   margin-top: 5px;

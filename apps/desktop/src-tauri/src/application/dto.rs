@@ -58,7 +58,29 @@ dto!(DiscountInput {
     kind: String,
     value: String
 });
-dto!(InvoiceInput { idempotency_key: String, party_id: String, invoice_date: String, due_date: Option<String>, notes: String, lines: Vec<LineInput>, discount: DiscountInput, received_paise: String, payment_method: String });
+dto!(DraftEditorLine {
+    item_id: String,
+    packs: String,
+    qty: String,
+    rate: String
+});
+dto!(DraftEditorState { invoice_date: String, due_date: String, lines: Vec<DraftEditorLine>, discount: String, received: String });
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct InvoiceInput {
+    pub idempotency_key: String,
+    pub party_id: String,
+    pub invoice_date: String,
+    pub due_date: Option<String>,
+    pub notes: String,
+    pub lines: Vec<LineInput>,
+    pub discount: DiscountInput,
+    pub received_paise: String,
+    pub payment_method: String,
+    // Omit absent metadata to preserve existing invoice request fingerprints.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub editor_state: Option<DraftEditorState>,
+}
 dto!(InvoiceLine {
     item_id: String,
     item_name: String,

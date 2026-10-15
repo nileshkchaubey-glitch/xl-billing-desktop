@@ -68,10 +68,12 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     );
     const [partyId, setPartyId] = useState(initialDraft?.partyId ?? '');
     const [invoiceDate, setInvoiceDate] = useState(
-      displayDate(initialDraft?.invoiceDate ?? todayInIndia()),
+      initialDraft?.editorState?.invoiceDate ??
+        displayDate(initialDraft?.invoiceDate ?? todayInIndia()),
     );
     const [dueDate, setDueDate] = useState(
-      initialDraft?.dueDate ? displayDate(initialDraft.dueDate) : '',
+      initialDraft?.editorState?.dueDate ??
+        (initialDraft?.dueDate ? displayDate(initialDraft.dueDate) : ''),
     );
     const [notes, setNotes] = useState(initialDraft?.notes ?? '');
     const [lines, setLines] = useState<EditorLine[]>(() =>
@@ -81,14 +83,16 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       initialDraft?.discount.kind ?? 'AMOUNT',
     );
     const [discount, setDiscount] = useState(
-      initialDraft
-        ? initialDraft.discount.kind === 'AMOUNT'
-          ? rupees(initialDraft.discount.value)
-          : initialDraft.discount.value
-        : '0.00',
+      initialDraft?.editorState?.discount ??
+        (initialDraft
+          ? initialDraft.discount.kind === 'AMOUNT'
+            ? rupees(initialDraft.discount.value)
+            : initialDraft.discount.value
+          : '0.00'),
     );
     const [received, setReceived] = useState(
-      initialDraft ? rupees(initialDraft.receivedPaise) : '0.00',
+      initialDraft?.editorState?.received ??
+        (initialDraft ? rupees(initialDraft.receivedPaise) : '0.00'),
     );
     const [paymentMethod, setPaymentMethod] = useState<
       InvoiceInput['paymentMethod']
@@ -117,6 +121,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     const discarded = useRef(false);
     const mounted = useRef(true);
     const lastRateRequests = useRef<Record<number, number>>({});
+    const lastRateSequence = useRef(0);
     const party = parties.find((candidate) => candidate.id === partyId);
     const markDirty = useCallback(() => {
       discarded.current = false;
@@ -132,11 +137,28 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     };
     const inputSnapshot = useCallback(
       (includeEmpty = false): InvoiceInput => {
+        // Drafts must preserve partially typed/invalid text. Safe placeholders
+        // keep the legacy envelope readable; restored editors use editorState.
+        // Final invoices always parse strictly and omit the raw draft metadata.
+        const parsed = (
+          value: string,
+          parse: (text: string) => string,
+          fallback: string,
+        ) => {
+          try {
+            return parse(value);
+          } catch (cause) {
+            if (!includeEmpty) throw cause;
+            return fallback;
+          }
+        };
         return {
           idempotencyKey: key,
           partyId,
-          invoiceDate: parseDisplayDate(invoiceDate),
-          dueDate: dueDate ? parseDisplayDate(dueDate) : null,
+          invoiceDate: parsed(invoiceDate, parseDisplayDate, todayInIndia()),
+          dueDate: dueDate
+            ? parsed(dueDate, parseDisplayDate, '') || null
+            : null,
           notes,
           lines: lines
             .filter(
@@ -151,14 +173,28 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
               itemId: line.itemId,
               packs: line.packs,
               qty: line.qty,
-              ratePaise: parseRupees(line.rate),
+              ratePaise: parsed(line.rate, parseRupees, '0'),
             })),
           discount: {
             kind: discountKind,
-            value: discountKind === 'AMOUNT' ? parseRupees(discount) : discount,
+            value:
+              discountKind === 'AMOUNT'
+                ? parsed(discount, parseRupees, '0')
+                : discount,
           },
-          receivedPaise: parseRupees(received),
+          receivedPaise: parsed(received, parseRupees, '0'),
           paymentMethod,
+          ...(includeEmpty
+            ? {
+                editorState: {
+                  invoiceDate,
+                  dueDate,
+                  lines,
+                  discount,
+                  received,
+                },
+              }
+            : {}),
         };
       },
       [
@@ -260,7 +296,9 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
         itemId,
         ...(item ? { rate: rupees(item.saleRatePaise) } : {}),
       });
-      const request = (lastRateRequests.current[index] ?? 0) + 1;
+      // Row indexes can be reused after removal. Never reuse a request token:
+      // a delayed response must belong to this particular selection.
+      const request = ++lastRateSequence.current;
       lastRateRequests.current[index] = request;
       if (!item || !partyId) {
         setLastRateStatus((current) => ({ ...current, [index]: '' }));

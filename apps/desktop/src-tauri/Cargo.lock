@@ -4338,6 +4338,8 @@ dependencies = [
  "tauri-build",
  "tempfile",
  "uuid",
+ "webview2-com",
+ "windows-core",
 ]
 
 [[package]]

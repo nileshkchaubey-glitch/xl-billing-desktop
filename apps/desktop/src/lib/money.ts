@@ -67,7 +67,20 @@ export function blankLine(): EditorLine {
   return { itemId: '', packs: '', qty: '1', rate: '0.00' };
 }
 export function fromDraft(input: InvoiceInput): EditorLine[] {
-  return input.lines.map((line) => ({ ...line, rate: rupees(line.ratePaise) }));
+  const restored =
+    input.editorState?.lines.map(({ itemId, packs, qty, rate }) => ({
+      itemId,
+      packs,
+      qty,
+      rate,
+    })) ??
+    input.lines.map(({ itemId, packs, qty, ratePaise }) => ({
+      itemId,
+      packs,
+      qty,
+      rate: rupees(ratePaise),
+    }));
+  return restored.length ? restored : [blankLine()];
 }
 export function clientPreview(
   lines: EditorLine[],

@@ -1,0 +1,1051 @@
+/** Actual Windows Tauri/WebView2 acceptance. No browser bridge or direct SQL. */
+import assert from 'node:assert/strict';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { platform, release } from 'node:os';
+
+const output = resolve(
+  process.env.XL_WINDOWS_EVIDENCE ?? 'artifacts/windows-acceptance',
+);
+const endpoint = (
+  process.env.TAURI_WEBDRIVER_URL ?? 'http://127.0.0.1:4444'
+).replace(/\/$/, '');
+const elementKey = 'element-6066-11e4-a52e-4f735466cecf';
+const key = {
+  Enter: '\uE007',
+  Tab: '\uE004',
+  Control: '\uE009',
+  Shift: '\uE008',
+  Escape: '\uE00C',
+  F2: '\uE032',
+  F8: '\uE038',
+};
+const business = {
+  name: 'Windows QA Wholesale — Synthetic',
+  address: '42 Fictional Market, Sample City',
+  phone: '0000000000',
+};
+const partyInput = {
+  name: 'Windows QA नमूना વેપારી — Synthetic',
+  address: '17 Fictional Road, Sample City',
+  phone: '0000000001',
+};
+const patterns = [
+  {
+    packs: '',
+    qty: '25',
+    rate: '4.20',
+    finalQty: '25',
+    amountPaise: '10500',
+    unit: 'pcs',
+    precision: 0,
+  },
+  {
+    packs: '3',
+    qty: '25',
+    rate: '4.20',
+    finalQty: '75',
+    amountPaise: '31500',
+    unit: 'pcs',
+    precision: 0,
+  },
+  {
+    packs: '',
+    qty: '1.25',
+    rate: '80.00',
+    finalQty: '1.25',
+    amountPaise: '10000',
+    unit: 'kg',
+    precision: 3,
+  },
+  {
+    packs: '',
+    qty: '2.5',
+    rate: '120.00',
+    finalQty: '2.5',
+    amountPaise: '30000',
+    unit: 'litre',
+    precision: 3,
+  },
+  {
+    packs: '2',
+    qty: '6',
+    rate: '15.00',
+    finalQty: '12',
+    amountPaise: '18000',
+    unit: 'pcs',
+    precision: 0,
+  },
+];
+const fixtures = Array.from({ length: 40 }, (_, index) => ({
+  ...patterns[index % 5],
+  name: `Synthetic Item ${String(index + 1).padStart(2, '0')}`,
+  ...(index === 39 ? { unit: 'W'.repeat(30) } : {}),
+}));
+const report = {
+  startedAt: new Date().toISOString(),
+  sourceRevision:
+    process.env.GITHUB_SHA ?? process.env.XL_SOURCE_REVISION ?? 'unrecorded',
+  requestedReviewBase: 'b44fd75',
+  environment: {
+    platform: platform(),
+    release: release(),
+    node: process.version,
+    headless: false,
+    driverEndpoint: endpoint,
+  },
+  dataProvenance:
+    'Fresh synthetic-only native SQLite profile. Business entered through GUI. Party and 40 Item masters seeded through real Tauri IPC. Every invoice and working draft entered through W3C keyboard events in the production GUI; no test HTTP adapter or direct SQL.',
+  checks: [],
+  invoices: [],
+  limitations: [
+    'Windows interactive system print dialog and Microsoft Print to PDF printer selection are not automated by WebDriver.',
+    'Physical printer, paper feed, margins and print-driver behavior require owner hardware.',
+  ],
+};
+let session;
+
+class DriverError extends Error {
+  constructor(method, path, value, status) {
+    super(
+      `${method} ${path}: ${value?.error ?? status}: ${value?.message ?? JSON.stringify(value)}`,
+    );
+    this.driverError = value?.error;
+  }
+}
+class Blocked extends Error {}
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+async function request(method, path, body) {
+  const response = await fetch(`${endpoint}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  const json = await response.json();
+  if (!response.ok || json.value?.error)
+    throw new DriverError(method, path, json.value, response.status);
+  return json.value;
+}
+const command = (method, path, body) =>
+  request(method, `/session/${session}${path}`, body);
+const execute = (fn, ...args) =>
+  command('POST', '/execute/sync', {
+    script: `return (${fn.toString()})(...arguments)`,
+    args,
+  });
+async function until(check, message, timeout = 15_000) {
+  const deadline = Date.now() + timeout;
+  let last;
+  do {
+    try {
+      const result = await check();
+      if (result) return result;
+    } catch (error) {
+      last = error;
+    }
+    await sleep(100);
+  } while (Date.now() < deadline);
+  throw new Error(`${message}${last ? ` (${last.message})` : ''}`);
+}
+async function native(name, args = {}) {
+  const result = await command('POST', '/execute/async', {
+    script: `const done=arguments[arguments.length-1]; window.__TAURI_INTERNALS__.invoke(arguments[0],arguments[1]).then(value=>done({ok:true,value}),error=>done({ok:false,error:String(error)}));`,
+    args: [name, args],
+  });
+  assert.equal(result.ok, true, `Native ${name}: ${result.error}`);
+  return result.value;
+}
+async function start() {
+  const capabilities = {
+    'tauri:options': { application: resolve(process.env.TAURI_APPLICATION) },
+    ...(process.env.XL_WEBDRIVER_CAPABILITIES
+      ? JSON.parse(process.env.XL_WEBDRIVER_CAPABILITIES)
+      : {}),
+  };
+  const value = await request('POST', '/session', {
+    capabilities: { alwaysMatch: capabilities },
+  });
+  session = value.sessionId;
+  report.environment.capabilities ??= value.capabilities;
+  await command('POST', '/timeouts', {
+    implicit: 0,
+    pageLoad: 30_000,
+    script: 45_000,
+  });
+  await until(
+    () => execute(() => !!window.__TAURI_INTERNALS__?.invoke),
+    'Actual Tauri IPC was not exposed',
+  );
+  await until(
+    () =>
+      execute(
+        () => !document.body.textContent.includes('Opening your workspace…'),
+      ),
+    'Native application did not finish bootstrapping',
+  );
+  report.environment.userAgent ??= await execute(() => navigator.userAgent);
+  report.environment.location ??= await execute(() => location.href);
+  assert.ok(
+    !report.environment.location.startsWith('http://127.0.0.1'),
+    'Acceptance must run the embedded desktop build, not a dev/test server',
+  );
+  const bridge = await execute(
+    () =>
+      typeof window.__XL_TEST_API__ !== 'undefined' || location.port === '1420',
+  );
+  assert.equal(
+    bridge,
+    false,
+    'A browser/test bridge cannot count as native acceptance',
+  );
+}
+async function stop() {
+  if (!session) return;
+  try {
+    await command('DELETE', '');
+  } catch (error) {
+    report.sessionCleanup ??= [];
+    report.sessionCleanup.push(error.message);
+  }
+  session = undefined;
+}
+async function field(label) {
+  return until(
+    () =>
+      execute((name) => {
+        const direct = [
+          ...document.querySelectorAll('input,select,textarea'),
+        ].find((node) => node.getAttribute('aria-label') === name);
+        if (direct) return direct;
+        const parent = [...document.querySelectorAll('label')].find(
+          (node) =>
+            node.querySelector('span')?.textContent === name ||
+            [...node.childNodes]
+              .filter((child) => child.nodeType === Node.TEXT_NODE)
+              .map((child) => child.textContent)
+              .join('')
+              .trim() === name,
+        );
+        return (
+          parent?.control ??
+          parent?.querySelector('input,select,textarea') ??
+          null
+        );
+      }, label),
+    `Missing field ${label}`,
+  );
+}
+async function button(name) {
+  return until(
+    () =>
+      execute(
+        (text) =>
+          [...document.querySelectorAll('button')].find(
+            (node) =>
+              node.getAttribute('aria-label') === text ||
+              node.textContent.trim() === text,
+          ) ?? null,
+        name,
+      ),
+    `Missing button ${name}`,
+  );
+}
+async function click(element) {
+  await command('POST', `/element/${element[elementKey]}/click`, {});
+}
+async function active() {
+  return command('GET', '/element/active');
+}
+async function expectActive(label) {
+  await until(async () => {
+    const expected = await field(label);
+    return (await active())[elementKey] === expected[elementKey];
+  }, `Keyboard focus did not reach ${label}`);
+  const state = await execute(() => {
+    const node = document.activeElement;
+    const rect = node.getBoundingClientRect();
+    return {
+      label: node.getAttribute('aria-label'),
+      left: rect.left,
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom,
+      width: innerWidth,
+      height: innerHeight,
+    };
+  });
+  assert.ok(
+    state.left >= 0 &&
+      state.top >= 0 &&
+      state.right <= state.width + 1 &&
+      state.bottom <= state.height + 1,
+    `Focused ${label} is off screen: ${JSON.stringify(state)}`,
+  );
+}
+async function press(name, modifier) {
+  const value = key[name] ?? name;
+  const actions = [
+    ...(modifier ? [{ type: 'keyDown', value: key[modifier] }] : []),
+    { type: 'keyDown', value },
+    { type: 'keyUp', value },
+    ...(modifier ? [{ type: 'keyUp', value: key[modifier] }] : []),
+  ];
+  await command('POST', '/actions', {
+    actions: [{ type: 'key', id: 'invoice-keyboard', actions }],
+  });
+}
+async function type(text) {
+  if (!text) return;
+  const element = await active();
+  await command('POST', `/element/${element[elementKey]}/value`, {
+    text,
+    value: [...text],
+  });
+}
+async function replace(text) {
+  await press('a', 'Control');
+  await type(text);
+  if (!text) await press('\uE003');
+}
+async function fill(label, value) {
+  await click(await field(label));
+  await replace(value);
+}
+async function screenshot(name) {
+  const data = await command('GET', '/screenshot');
+  await writeFile(resolve(output, `${name}.png`), Buffer.from(data, 'base64'));
+}
+async function check(name, action) {
+  const started = Date.now();
+  try {
+    const details = await action();
+    report.checks.push({
+      name,
+      status: 'PASS',
+      milliseconds: Date.now() - started,
+      ...(details === undefined ? {} : { details }),
+    });
+    console.log(`PASS ${name}`);
+    return true;
+  } catch (error) {
+    const status = error instanceof Blocked ? 'BLOCKED' : 'FAIL';
+    report.checks.push({
+      name,
+      status,
+      milliseconds: Date.now() - started,
+      error: error.stack ?? String(error),
+    });
+    console.error(`${status} ${name}: ${error.message}`);
+    if (session) {
+      try {
+        await screenshot(`failure-${report.checks.length}`);
+      } catch {
+        /* Preserve original failure. */
+      }
+    }
+    return false;
+  } finally {
+    await persistReport();
+  }
+}
+async function persistReport() {
+  await writeFile(
+    resolve(output, 'results.json'),
+    `${JSON.stringify(report, null, 2)}\n`,
+  );
+}
+async function newSale() {
+  await click(await button('+ New Sale'));
+  await until(
+    () => execute(() => !!document.querySelector('input[aria-label="Party"]')),
+    'New Sale editor unavailable',
+  );
+  await press('F2');
+  await expectActive('Party');
+}
+async function enterLines(count) {
+  const started = Date.now();
+  await press('F2');
+  await expectActive('Party');
+  await type(partyInput.name);
+  await press('Enter');
+  // Reverse navigation must not accept the first suggestion for a partial query.
+  await expectActive('Item 1');
+  await type('Synthetic Item 0');
+  await press('Tab', 'Shift');
+  await expectActive('Due date (optional)');
+  await press('Tab');
+  await expectActive('Item 1');
+  for (let index = 0; index < count; index += 1) {
+    const row = fixtures[index];
+    await expectActive(`Item ${index + 1}`);
+    await type(row.name);
+    await press('Enter');
+    await expectActive(`Packs ${index + 1}`);
+    await type(row.packs);
+    await press('Tab');
+    await expectActive(`Qty ${index + 1}`);
+    await replace(row.qty);
+    await press('Tab');
+    await expectActive(`Rate ${index + 1}`);
+    await replace(row.rate);
+    await until(
+      () =>
+        execute(
+          (n, expected) =>
+            document.querySelector(`[aria-label="Final Qty ${n}"]`)
+              ?.textContent === expected,
+          index + 1,
+          row.finalQty,
+        ),
+      `Final Qty ${index + 1} disagrees with Packs × Qty`,
+    );
+    if (index + 1 < count) await press('Enter');
+  }
+  // Rate -> Remove row -> Add row -> Notes -> discount kind -> discount -> received.
+  for (let tab = 0; tab < 6; tab += 1) await press('Tab');
+  await expectActive('Received now (₹)');
+  await replace('50.00');
+  return Date.now() - started;
+}
+async function layout(count, width, height) {
+  await command('POST', '/window/rect', { width, height });
+  await sleep(150);
+  const metrics = await execute(() => {
+    const box = (selector) => {
+      const r = document.querySelector(selector).getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+    };
+    return {
+      viewport: { width: innerWidth, height: innerHeight },
+      documentWidth: document.documentElement.scrollWidth,
+      summary: box('.summary'),
+      footer: box('footer.invoice-actions'),
+      total: box('[data-testid="grand-total"]'),
+      balance: box('[data-testid="balance-due"]'),
+      lineScroll: {
+        height: document.querySelector('.line-table-wrap').clientHeight,
+        scrollHeight: document.querySelector('.line-table-wrap').scrollHeight,
+      },
+    };
+  });
+  assert.ok(
+    metrics.documentWidth <= metrics.viewport.width + 1,
+    `Unexpected horizontal page overflow: ${JSON.stringify(metrics)}`,
+  );
+  for (const name of ['summary', 'footer', 'total', 'balance']) {
+    assert.ok(
+      metrics[name].top >= 0 &&
+        metrics[name].bottom <= metrics.viewport.height + 1,
+      `${name} is clipped: ${JSON.stringify(metrics)}`,
+    );
+  }
+  assert.ok(
+    metrics.summary.bottom <= metrics.footer.top + 1,
+    `Summary overlaps save controls: ${JSON.stringify(metrics)}`,
+  );
+  if (count === 40)
+    assert.ok(
+      metrics.lineScroll.scrollHeight > metrics.lineScroll.height,
+      'Forty lines should scroll in the line panel',
+    );
+  await screenshot(`entry-${count}-${width}x${height}`);
+  return metrics;
+}
+async function pdf(invoice, paper) {
+  const select = await field('Paper size');
+  await click(select);
+  await press(paper === 'A4' ? '\uE011' : '\uE010'); // Home / End in the native select.
+  await press('Enter');
+  await until(
+    () =>
+      execute(
+        (p) =>
+          document
+            .querySelector('[data-testid="invoice-print"]')
+            ?.classList.contains(`paper-${p.toLowerCase()}`),
+        paper,
+      ),
+    `Paper selector did not select ${paper}`,
+  );
+  const preview = await execute(() => ({
+    text: document.querySelector('[data-testid="invoice-print"]').textContent,
+    rows: document.querySelectorAll('.print-table tbody tr').length,
+    css: [...document.querySelectorAll('style')]
+      .map((node) => node.textContent)
+      .join('\n'),
+    documentWidth: document.querySelector('[data-testid="invoice-print"]')
+      .clientWidth,
+    tableWidth: document.querySelector('.print-table').getBoundingClientRect()
+      .width,
+  }));
+  assert.equal(preview.rows, invoice.lines.length);
+  assert.ok(preview.text.includes(invoice.invoiceNumber));
+  assert.ok(preview.css.includes(`size: ${paper} portrait`));
+  assert.ok(
+    preview.tableWidth <= preview.documentWidth + 1,
+    `Print table overflows ${paper} preview: ${JSON.stringify(preview)}`,
+  );
+  for (const row of invoice.lines)
+    assert.ok(preview.text.includes(row.itemName));
+  await screenshot(`preview-${invoice.lines.length}-${paper}`);
+  const path = resolve(
+    output,
+    `windows-native-${invoice.lines.length}-lines-${paper}.pdf`,
+  );
+  const attempts = [];
+  let bytes;
+  let route;
+  try {
+    const data = await command('POST', '/print', {
+      orientation: 'portrait',
+      background: true,
+      page:
+        paper === 'A4'
+          ? { width: 21, height: 29.7 }
+          : { width: 14.8, height: 21 },
+      margin: { top: 1, bottom: 1, left: 1, right: 1 },
+      shrinkToFit: true,
+    });
+    bytes = Buffer.from(data, 'base64');
+    route = 'W3C Print Page on Windows WebView2';
+  } catch (error) {
+    attempts.push({ route: 'W3C /print', error: error.message });
+  }
+  if (!bytes) {
+    try {
+      const result = await command('POST', '/ms/cdp/execute', {
+        cmd: 'Page.printToPDF',
+        params: {
+          printBackground: true,
+          preferCSSPageSize: true,
+          displayHeaderFooter: false,
+          paperWidth: paper === 'A4' ? 210 / 25.4 : 148 / 25.4,
+          paperHeight: paper === 'A4' ? 297 / 25.4 : 210 / 25.4,
+        },
+      });
+      bytes = Buffer.from(result.data, 'base64');
+      route = 'CDP Page.printToPDF on the same Windows WebView2 session';
+    } catch (error) {
+      attempts.push({
+        route: 'WebView2 CDP Page.printToPDF',
+        error: error.message,
+      });
+    }
+  }
+  if (!bytes && process.env.XL_ACCEPTANCE_NATIVE_PDF === '1') {
+    try {
+      const nativePath = await native('acceptance_print_to_pdf', {
+        fileName: `invoice-${invoice.lines.length}-lines-${paper.toLowerCase()}.pdf`,
+        paper,
+      });
+      bytes = await until(
+        async () => {
+          try {
+            const data = await readFile(nativePath);
+            return data.length > 1000 ? data : false;
+          } catch {
+            return false;
+          }
+        },
+        'WebView2 native PrintToPdf did not create a PDF',
+        30_000,
+      );
+      route =
+        'Native Windows ICoreWebView2 PrintToPdf from the same Tauri WebView';
+    } catch (error) {
+      attempts.push({
+        route: 'Native acceptance_print_to_pdf',
+        error: error.message,
+      });
+    }
+  }
+  if (!bytes)
+    throw new Blocked(
+      `This WebView2/driver cannot export the current GUI print view. ${JSON.stringify(attempts)}`,
+    );
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  assert.ok(bytes.length > 1000);
+  await writeFile(path, bytes);
+  const metadata = {
+    invoiceNumber: invoice.invoiceNumber,
+    lineCount: invoice.lines.length,
+    paper,
+    route,
+    path,
+    bytes: bytes.length,
+    expected: {
+      totalPaise: invoice.totalPaise,
+      receivedPaise: invoice.receivedPaise,
+      balancePaise: invoice.balancePaise,
+      itemNames: invoice.lines.map((line) => line.itemName),
+    },
+    attempts,
+  };
+  await writeFile(
+    path.replace(/\.pdf$/, '.json'),
+    `${JSON.stringify(metadata, null, 2)}\n`,
+  );
+  return metadata;
+}
+
+try {
+  await mkdir(output, { recursive: true });
+  assert.equal(
+    platform(),
+    'win32',
+    'This suite requires actual Windows; Linux Chromium cannot verify Windows desktop acceptance',
+  );
+  assert.equal(
+    process.env.XL_WINDOWS_ACCEPTANCE_SYNTHETIC,
+    '1',
+    'Set XL_WINDOWS_ACCEPTANCE_SYNTHETIC=1 only for a new disposable test profile',
+  );
+  assert.ok(
+    process.env.TAURI_APPLICATION,
+    'TAURI_APPLICATION must point to the embedded Tauri Windows executable',
+  );
+  await start();
+  const ready = await check(
+    'Windows desktop GUI and native IPC boot with a fresh synthetic-only profile',
+    async () => {
+      const health = await native('health');
+      assert.equal(health.integrity, 'ok');
+      assert.equal(health.foreignKeyViolations, 0);
+      const state = await native('bootstrap');
+      assert.equal(
+        state.business,
+        null,
+        'Never run this destructive-fixture suite against an existing owner profile',
+      );
+      for (const name of ['parties', 'items', 'invoices'])
+        assert.equal(state[name].length, 0);
+      assert.equal(state.draft, null);
+      report.environment.database = health;
+      await screenshot('first-run-native');
+      await fill('Business name', business.name);
+      await fill('Business address', business.address);
+      await fill('Business phone', business.phone);
+      await click(await button('Save business & start'));
+      await until(
+        () =>
+          execute(() => !!document.querySelector('input[aria-label="Party"]')),
+        'Business setup did not open editor',
+      );
+      const party = await native('create_party', { input: partyInput });
+      const items = [];
+      for (const row of fixtures)
+        items.push(
+          await native('create_item', {
+            input: {
+              name: row.name,
+              unit: row.unit,
+              saleRatePaise: String(Math.round(Number(row.rate) * 100)),
+              qtyPrecision: row.precision,
+              brand: 'Synthetic QA',
+              packing: 'Fictional test only',
+            },
+          }),
+        );
+      assert.ok(party.id);
+      assert.equal(items.length, 40);
+      await command('POST', '/refresh', {});
+      await until(
+        () =>
+          execute(() => !!document.querySelector('input[aria-label="Party"]')),
+        'Master fixture reload failed',
+      );
+      assert.equal((await native('bootstrap')).items.length, 40);
+      return { nativeHealth: health, seededMasterCount: 40 };
+    },
+  );
+  if (!ready)
+    throw new Error(
+      'Native first-run precondition failed; existing profiles are never reset',
+    );
+  for (const count of [1, 5, 40]) {
+    let saved;
+    await check(
+      `Keyboard-only ${count}-item invoice: focus, Packs × Qty, save and duplicate-save protection`,
+      async () => {
+        if (
+          count !== 1 &&
+          !(await execute(
+            () => !!document.querySelector('input[aria-label="Party"]'),
+          ))
+        )
+          await newSale();
+        const before = await native('bootstrap');
+        const entryMilliseconds = await enterLines(count);
+        const viewports = [];
+        for (const size of [
+          { width: 1366, height: 768 },
+          { width: 1920, height: 1080 },
+        ])
+          viewports.push(await layout(count, size.width, size.height));
+        await command('POST', '/window/rect', { width: 1366, height: 768 });
+        const saveStarted = Date.now();
+        await command('POST', '/actions', {
+          actions: [
+            {
+              type: 'key',
+              id: 'invoice-keyboard',
+              actions: [
+                { type: 'keyDown', value: key.F8 },
+                { type: 'keyUp', value: key.F8 },
+                { type: 'keyDown', value: key.F8 },
+                { type: 'keyUp', value: key.F8 },
+              ],
+            },
+          ],
+        });
+        await until(
+          () =>
+            execute(
+              () => !!document.querySelector('[data-testid="invoice-print"]'),
+            ),
+          'F8 did not save invoice',
+        );
+        const state = await native('bootstrap');
+        assert.equal(
+          state.invoices.length,
+          before.invoices.length + 1,
+          'Repeated F8 must create exactly one invoice',
+        );
+        assert.equal(
+          state.draft,
+          null,
+          'Atomic save must clear its working draft',
+        );
+        const newSummary = state.invoices.find(
+          (row) => !before.invoices.some((old) => old.id === row.id),
+        );
+        saved = await native('get_invoice', { id: newSummary.id });
+        assert.equal(saved.lines.length, count);
+        assert.equal(
+          saved.totalPaise,
+          count === 1 ? '10500' : count === 5 ? '100000' : '800000',
+        );
+        assert.equal(saved.receivedPaise, '5000');
+        assert.equal(
+          saved.balancePaise,
+          (BigInt(saved.totalPaise) - 5000n).toString(),
+        );
+        assert.equal(saved.partyName, partyInput.name);
+        assert.equal(saved.business.name, business.name);
+        saved.lines.forEach((row, index) => {
+          assert.equal(row.itemName, fixtures[index].name);
+          assert.equal(row.unit, fixtures[index].unit);
+          assert.equal(row.finalQty, fixtures[index].finalQty);
+          assert.equal(row.amountPaise, fixtures[index].amountPaise);
+        });
+        const timing = {
+          lineCount: count,
+          entryMilliseconds,
+          saveMilliseconds: Date.now() - saveStarted,
+          note: 'Real W3C keyboard and round-trip focus assertions; automation duration is not a human typing benchmark',
+        };
+        report.invoices.push(saved);
+        return { timing, viewports, invoiceNumber: saved.invoiceNumber };
+      },
+    );
+    if (saved)
+      for (const paper of ['A4', 'A5'])
+        await check(
+          `Windows WebView2 ${count}-item ${paper} print preview and PDF output`,
+          () => pdf(saved, paper),
+        );
+    else {
+      await native('clear_draft');
+      await stop();
+      await start();
+    }
+  }
+  await check(
+    'Saved invoices survive full native application restart with identical snapshots',
+    async () => {
+      const before = await native('bootstrap');
+      assert.equal(before.invoices.length, 3);
+      assert.equal(before.draft, null);
+      await stop();
+      await start();
+      const after = await native('bootstrap');
+      assert.deepEqual(after.invoices, before.invoices);
+      for (const expected of report.invoices)
+        assert.deepEqual(
+          await native('get_invoice', { id: expected.id }),
+          expected,
+        );
+      await screenshot('saved-restart-native');
+      return { persistedInvoices: after.invoices.length };
+    },
+  );
+  await check(
+    'Invalid Packs, Qty, date and overpayment retain fields and never create invoices',
+    async () => {
+      if (
+        !(await execute(
+          () => !!document.querySelector('input[aria-label="Party"]'),
+        ))
+      )
+        await newSale();
+      await enterLines(1);
+      const before = await native('bootstrap');
+      const billDate = await execute(
+        () =>
+          [...document.querySelectorAll('label')]
+            .find(
+              (node) => node.querySelector('span')?.textContent === 'Bill date',
+            )
+            .querySelector('input').value,
+      );
+      const cases = [
+        { label: 'Packs 1', invalid: '0', restore: '' },
+        { label: 'Packs 1', invalid: '1.5', restore: '' },
+        { label: 'Packs 1', invalid: '-1', restore: '' },
+        { label: 'Qty 1', invalid: '0', restore: '25' },
+        { label: 'Qty 1', invalid: '1.25', restore: '25' },
+        { label: 'Rate 1', invalid: '-4.20', restore: '4.20' },
+        { label: 'Bill date', invalid: '31/02/2026', restore: billDate },
+        { label: 'Received now (₹)', invalid: '106.00', restore: '50.00' },
+      ];
+      for (const entry of cases) {
+        await fill(entry.label, entry.invalid);
+        await press('F8');
+        await until(
+          () => execute(() => !!document.querySelector('[role="alert"]')),
+          `No visible validation error for ${entry.label}=${entry.invalid}`,
+        );
+        assert.equal(
+          (await native('bootstrap')).invoices.length,
+          before.invoices.length,
+          `${entry.label} invalid input persisted an invoice`,
+        );
+        const element = await field(entry.label);
+        assert.equal(
+          await command(
+            'GET',
+            `/element/${element[elementKey]}/property/value`,
+          ),
+          entry.invalid,
+          'Failed save must preserve entered data',
+        );
+        await fill(entry.label, entry.restore);
+      }
+      await screenshot('validation-native');
+      await until(
+        async () => (await native('bootstrap')).draft?.receivedPaise === '5000',
+        'Corrected working draft was not persisted',
+      );
+      return {
+        rejectedInputs: cases.map(({ label, invalid }) => ({ label, invalid })),
+      };
+    },
+  );
+  await check(
+    'Unsaved invoice draft survives native close/restart and restores focus and values',
+    async () => {
+      const before = await native('bootstrap');
+      assert.ok(
+        before.draft,
+        'Prior UI validation scenario must leave a real draft',
+      );
+      assert.equal(before.draft.lines[0].qty, '25');
+      await native('plugin:window|close', { label: 'main' });
+      await until(
+        () =>
+          execute(() =>
+            [...document.querySelectorAll('[role="dialog"]')].some((node) =>
+              node.textContent.includes('Keep your unfinished invoice?'),
+            ),
+          ),
+        'Native close did not protect dirty invoice',
+      );
+      await screenshot('keep-draft-close-native');
+      await click(await button('Continue editing'));
+      await press('F2');
+      await expectActive('Party');
+      await native('plugin:window|close', { label: 'main' });
+      try {
+        await click(await button('Keep draft & close'));
+      } catch (error) {
+        if (
+          !['no such window', 'invalid session id', 'disconnected'].some(
+            (text) => error.message.includes(text),
+          )
+        )
+          throw error;
+      }
+      await stop();
+      await start();
+      await click(await button('Resume draft'));
+      await expectActive('Party');
+      const after = await native('bootstrap');
+      assert.deepEqual(after.draft, before.draft);
+      assert.deepEqual(after.invoices, before.invoices);
+      const quantity = await field('Qty 1');
+      assert.equal(
+        await command('GET', `/element/${quantity[elementKey]}/property/value`),
+        '25',
+      );
+      const packs = await field('Packs 1');
+      assert.equal(
+        await command('GET', `/element/${packs[elementKey]}/property/value`),
+        '',
+      );
+      const received = await field('Received now (₹)');
+      assert.equal(
+        await command('GET', `/element/${received[elementKey]}/property/value`),
+        '50.00',
+      );
+      await screenshot('draft-restored-native');
+      // Save the restored draft using its normal GUI shortcut; prove it clears atomically.
+      await press('F8');
+      await until(
+        () =>
+          execute(
+            () => !!document.querySelector('[data-testid="invoice-print"]'),
+          ),
+        'Restored draft could not save',
+      );
+      const final = await native('bootstrap');
+      assert.equal(final.draft, null);
+      assert.equal(final.invoices.length, before.invoices.length + 1);
+      assert.equal((await native('health')).integrity, 'ok');
+      return {
+        restoredInvoiceCount: final.invoices.length,
+        foreignKeyViolations: (await native('health')).foreignKeyViolations,
+      };
+    },
+  );
+  await check(
+    'Incomplete date and money text survives native draft close/restart without creating a sale',
+    async () => {
+      await newSale();
+      await enterLines(1);
+      const validDateElement = await field('Bill date');
+      const validDate = await command(
+        'GET',
+        `/element/${validDateElement[elementKey]}/property/value`,
+      );
+      const raw = {
+        'Bill date': '31/02/2026',
+        'Due date (optional)': '2/',
+        'Packs 1': '-',
+        'Qty 1': '1.',
+        'Rate 1': '4.',
+        Discount: '9.',
+        'Received now (₹)': '5.',
+        'Notes (optional)': 'Synthetic latest notes before native close',
+      };
+      for (const [label, value] of Object.entries(raw))
+        await fill(label, value);
+      const before = await native('bootstrap');
+      await native('plugin:window|close', { label: 'main' });
+      await until(
+        () =>
+          execute(() =>
+            [...document.querySelectorAll('[role="dialog"]')].some((node) =>
+              node.textContent.includes('Keep your unfinished invoice?'),
+            ),
+          ),
+        'Native close did not protect incomplete draft',
+      );
+      try {
+        await click(await button('Keep draft & close'));
+      } catch (error) {
+        if (
+          !['no such window', 'invalid session id', 'disconnected'].some(
+            (text) => error.message.includes(text),
+          )
+        )
+          throw error;
+      }
+      await stop();
+      await start();
+      await click(await button('Resume draft'));
+      await expectActive('Party');
+      const resumed = await native('bootstrap');
+      assert.deepEqual(resumed.invoices, before.invoices);
+      assert.equal(resumed.draft.editorState.invoiceDate, raw['Bill date']);
+      assert.equal(
+        resumed.draft.editorState.dueDate,
+        raw['Due date (optional)'],
+      );
+      assert.equal(resumed.draft.editorState.lines[0].rate, raw['Rate 1']);
+      assert.equal(resumed.draft.editorState.lines[0].qty, raw['Qty 1']);
+      assert.equal(resumed.draft.editorState.lines[0].packs, raw['Packs 1']);
+      assert.equal(resumed.draft.editorState.discount, raw.Discount);
+      assert.equal(resumed.draft.editorState.received, raw['Received now (₹)']);
+      assert.equal(resumed.draft.notes, raw['Notes (optional)']);
+      for (const [label, value] of Object.entries(raw)) {
+        const element = await field(label);
+        assert.equal(
+          await command(
+            'GET',
+            `/element/${element[elementKey]}/property/value`,
+          ),
+          value,
+          `Recovered ${label} changed typed text`,
+        );
+      }
+      await press('F8');
+      await until(
+        () => execute(() => !!document.querySelector('[role="alert"]')),
+        'Incomplete recovered draft was not rejected on save',
+      );
+      assert.equal(
+        (await native('bootstrap')).invoices.length,
+        before.invoices.length,
+      );
+      await screenshot('incomplete-draft-restored-native');
+      const corrected = {
+        'Bill date': validDate,
+        'Due date (optional)': '',
+        'Packs 1': '',
+        'Qty 1': '25',
+        'Rate 1': '4.20',
+        Discount: '0.00',
+        'Received now (₹)': '50.00',
+      };
+      for (const [label, value] of Object.entries(corrected))
+        await fill(label, value);
+      await press('F8');
+      await until(
+        () =>
+          execute(
+            () => !!document.querySelector('[data-testid="invoice-print"]'),
+          ),
+        'Corrected recovered draft could not save',
+      );
+      const final = await native('bootstrap');
+      assert.equal(final.invoices.length, before.invoices.length + 1);
+      assert.equal(final.draft, null);
+      return {
+        recoveredFields: Object.keys(raw),
+        finalSavedInvoiceCount: final.invoices.length,
+      };
+    },
+  );
+} catch (error) {
+  report.checks.push({
+    name: 'Acceptance execution prerequisites',
+    status: 'FAIL',
+    error: error.stack ?? String(error),
+  });
+  console.error(error.stack ?? error);
+} finally {
+  await stop();
+  report.finishedAt = new Date().toISOString();
+  report.summary = Object.fromEntries(
+    ['PASS', 'FAIL', 'BLOCKED'].map((status) => [
+      status,
+      report.checks.filter((entry) => entry.status === status).length,
+    ]),
+  );
+  await mkdir(output, { recursive: true });
+  await persistReport();
+  console.log(JSON.stringify(report.summary));
+  if (report.summary.FAIL || report.summary.BLOCKED) process.exitCode = 1;
+}

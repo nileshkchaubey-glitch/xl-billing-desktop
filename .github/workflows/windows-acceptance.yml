@@ -1,0 +1,67 @@
+name: Windows Phase 1A acceptance (synthetic only)
+on:
+  push:
+permissions:
+  contents: read
+concurrency:
+  group: windows-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-acceptance:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.96.0
+      - uses: Swatinem/rust-cache@v2.9.2
+        with:
+          workspaces: apps/desktop/src-tauri
+          cache-all-crates: true
+      - run: npm ci
+      - name: Build embedded Windows acceptance executable
+        run: npm run tauri -- build --debug --features desktop,test-support --no-bundle
+      - name: Windows native support regressions
+        run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --features desktop,test-support
+      - name: Install stable Tauri WebDriver
+        run: cargo install tauri-driver --version 2.1.0 --locked
+      - name: Match Microsoft EdgeDriver to installed WebView2
+        run: ./tests/windows/setup-driver.ps1
+      - name: Actual Windows GUI and IPC acceptance
+        env:
+          XL_WINDOWS_ACCEPTANCE_SYNTHETIC: '1'
+          XL_ACCEPTANCE_NATIVE_PDF: '1'
+          XL_WINDOWS_EVIDENCE: artifacts/windows-acceptance
+        run: ./tests/windows/run-acceptance.ps1
+      - name: Build owner test executable without acceptance commands
+        if: always()
+        run: |
+          npm run desktop:build:test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force artifacts/owner-test | Out-Null
+          Copy-Item apps/desktop/src-tauri/target/debug/xl-billing-desktop.exe artifacts/owner-test/XL-Billing-Phase1A-Test.exe
+          Copy-Item tests/windows/OWNER_TEST.md artifacts/owner-test/README.md
+          $artifact = 'artifacts/owner-test/XL-Billing-Phase1A-Test.exe'
+          $hash = (Get-FileHash $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  XL-Billing-Phase1A-Test.exe" | Set-Content artifacts/owner-test/SHA256SUMS.txt
+          "Source: $env:GITHUB_SHA`nProfile: debug, embedded frontend, desktop feature only; no acceptance PDF command.`nUnsigned test executable; synthetic records only." | Set-Content artifacts/owner-test/BUILD.txt
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: windows-phase1a-evidence-${{ github.sha }}
+          path: artifacts/windows-acceptance
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: windows-phase1a-owner-test-${{ github.sha }}
+          path: artifacts/owner-test
+          if-no-files-found: error

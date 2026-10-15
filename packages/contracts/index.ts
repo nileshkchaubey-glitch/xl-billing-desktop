@@ -46,6 +46,14 @@ export interface LineInput {
   qty: string;
   ratePaise: Paise;
 }
+/** Raw working text is for draft recovery only; it is never financial authority. */
+export interface DraftEditorState {
+  invoiceDate: string;
+  dueDate: string;
+  lines: { itemId: string; packs: string; qty: string; rate: string }[];
+  discount: string;
+  received: string;
+}
 export interface InvoiceInput {
   idempotencyKey: string;
   partyId: string;
@@ -56,6 +64,7 @@ export interface InvoiceInput {
   discount: { kind: 'AMOUNT' | 'PERCENT'; value: string };
   receivedPaise: Paise;
   paymentMethod: 'Cash' | 'Bank' | 'UPI' | 'Other';
+  editorState?: DraftEditorState;
 }
 export interface InvoiceLine {
   itemId: string;

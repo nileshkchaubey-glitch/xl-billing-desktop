@@ -8,3 +8,6 @@ pub use application::Backend;
 pub mod commands;
 #[cfg(feature = "desktop")]
 pub use commands::run;
+
+#[cfg(all(windows, feature = "desktop", feature = "test-support"))]
+mod printing_acceptance;

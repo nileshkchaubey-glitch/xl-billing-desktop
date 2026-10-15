@@ -104,7 +104,7 @@ export function Autocomplete({
             setOpen(false);
             setQuery(selected?.name ?? '');
           } else if (event.key === 'Tab') {
-            if (open && visible[active] && query) {
+            if (!event.shiftKey && open && visible[active] && query) {
               event.preventDefault();
               choose(visible[active]);
             } else {

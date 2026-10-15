@@ -51,29 +51,55 @@ fn health(db: State<'_, Backend>) -> Result<Health, String> {
     db.health()
 }
 
+#[cfg(all(windows, feature = "test-support"))]
+#[tauri::command]
+async fn acceptance_print_to_pdf(
+    window: tauri::WebviewWindow,
+    paper: String,
+    file_name: String,
+) -> Result<String, String> {
+    crate::printing_acceptance::print_to_pdf(window, paper, file_name).await
+}
+
 pub fn run() {
-    tauri::Builder::default()
-        .setup(|app| {
-            let data = app.path().app_data_dir()?;
-            std::fs::create_dir_all(&data)?;
-            let db = Backend::open(data.join("xl-billing-test-profile.sqlite3"))
-                .map_err(std::io::Error::other)?;
-            app.manage(db);
-            Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![
-            bootstrap,
-            save_business,
-            create_party,
-            create_item,
-            last_rate,
-            preview_invoice,
-            create_invoice,
-            get_invoice,
-            save_draft,
-            clear_draft,
-            health
-        ])
+    let builder = tauri::Builder::default().setup(|app| {
+        let data = app.path().app_data_dir()?;
+        std::fs::create_dir_all(&data)?;
+        let db = Backend::open(data.join("xl-billing-test-profile.sqlite3"))
+            .map_err(std::io::Error::other)?;
+        app.manage(db);
+        Ok(())
+    });
+    #[cfg(not(all(windows, feature = "test-support")))]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        bootstrap,
+        save_business,
+        create_party,
+        create_item,
+        last_rate,
+        preview_invoice,
+        create_invoice,
+        get_invoice,
+        save_draft,
+        clear_draft,
+        health
+    ]);
+    #[cfg(all(windows, feature = "test-support"))]
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        bootstrap,
+        save_business,
+        create_party,
+        create_item,
+        last_rate,
+        preview_invoice,
+        create_invoice,
+        get_invoice,
+        save_draft,
+        clear_draft,
+        health,
+        acceptance_print_to_pdf
+    ]);
+    builder
         .run(tauri::generate_context!())
         .expect("XL Billing could not start; check app-data permissions and database health");
 }

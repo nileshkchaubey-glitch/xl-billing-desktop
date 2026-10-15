@@ -82,6 +82,7 @@ pub fn totals(input: &InvoiceInput, lines: Vec<InvoiceLine>) -> Result<Totals, S
 pub fn canonical(input: &InvoiceInput) -> Result<InvoiceInput, String> {
     validate_header(input)?;
     let mut normalized = input.clone();
+    normalized.editor_state = None;
     normalized.received_paise = money::paise(&input.received_paise, "Received")?.to_string();
     normalized.discount.value = match input.discount.kind.as_str() {
         "AMOUNT" => money::paise(&input.discount.value, "Discount")?.to_string(),
