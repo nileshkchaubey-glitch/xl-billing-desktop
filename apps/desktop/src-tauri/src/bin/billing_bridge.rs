@@ -1,0 +1,43 @@
+//! Test driver only: JSON lines on stdio, no network server, no production UI fallback.
+use std::io::{self, BufRead, Write};
+use serde_json::{json, Value};
+use xl_billing_core::Backend;
+fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
+    let input = args.get("input").cloned().unwrap_or(Value::Null);
+    let parse = |v: &Value, key: &str| -> Result<String,String> {v.get(key).and_then(Value::as_str).map(str::to_owned).ok_or_else(||format!("Missing {key}"))};
+    let ser = |v| serde_json::to_value(v).map_err(|e|e.to_string());
+    match command {
+        "bootstrap" => ser(db.bootstrap()?),
+        "save_business" => serde_json::to_value(db.save_business(serde_json::from_value(input).map_err(|e|e.to_string())?)?).map_err(|e|e.to_string()),
+        "create_party" => serde_json::to_value(db.create_party(serde_json::from_value(input).map_err(|e|e.to_string())?)?).map_err(|e|e.to_string()),
+        "create_item" => serde_json::to_value(db.create_item(serde_json::from_value(input).map_err(|e|e.to_string())?)?).map_err(|e|e.to_string()),
+        "last_rate" => serde_json::to_value(db.last_rate(&parse(&args,"partyId")?,&parse(&args,"itemId")?)?).map_err(|e|e.to_string()),
+        "preview_invoice" => serde_json::to_value(db.preview_invoice(serde_json::from_value(input).map_err(|e|e.to_string())?)?).map_err(|e|e.to_string()),
+        "create_invoice" => serde_json::to_value(db.create_invoice(serde_json::from_value(input).map_err(|e|e.to_string())?)?).map_err(|e|e.to_string()),
+        "get_invoice" => serde_json::to_value(db.get_invoice(&parse(&args,"id")?)?).map_err(|e|e.to_string()),
+        "save_draft" => { db.save_draft(serde_json::from_value(input).map_err(|e|e.to_string())?)?; Ok(Value::Null) },
+        "clear_draft" => { db.clear_draft()?; Ok(Value::Null) },
+        "health" => serde_json::to_value(db.health()?).map_err(|e|e.to_string()),
+        _ => Err("Unknown test command".into())
+    }
+}
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let path = std::env::args().nth(1).ok_or("Supply synthetic SQLite database path")?;
+    let db = Backend::open(path).map_err(io::Error::other)?;
+    for line in io::stdin().lock().lines() {
+        let line = line?;
+        let response = match serde_json::from_str::<Value>(&line) {
+            Ok(req) => {
+                let id = req.get("id").cloned().unwrap_or(Value::Null);
+                match dispatch(&db, req["command"].as_str().unwrap_or(""), req.get("args").cloned().unwrap_or(json!({}))) {
+                    Ok(result) => json!({"id":id,"result":result}),
+                    Err(error) => json!({"id":id,"error":error})
+                }
+            },
+            Err(e) => json!({"id":null,"error":e.to_string()})
+        };
+        println!("{response}");
+        io::stdout().flush()?;
+    }
+    Ok(())
+}
