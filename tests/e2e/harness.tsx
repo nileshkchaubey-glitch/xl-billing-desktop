@@ -1,0 +1,44 @@
+// Test-only entry point. Vite injects this file only in explicitly enabled test mode.
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import type { BillingApi } from '../../packages/contracts';
+import App from '../../apps/desktop/src/app/App';
+import '../../apps/desktop/src/design-system/styles.css';
+
+async function command<T>(
+  name: string,
+  args: Record<string, unknown> = {},
+): Promise<T> {
+  const response = await fetch('/__test/command', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ command: name, args }),
+  });
+  const payload: unknown = await response.json();
+  if (!payload || typeof payload !== 'object')
+    throw new Error('Malformed test bridge response');
+  const result = payload as { error?: string; result?: T };
+  if (!response.ok || result.error)
+    throw new Error(result.error || 'Test bridge request failed');
+  return result.result as T;
+}
+
+const api: BillingApi = {
+  bootstrap: () => command('bootstrap'),
+  saveBusiness: (input) => command('save_business', { input }),
+  createParty: (input) => command('create_party', { input }),
+  createItem: (input) => command('create_item', { input }),
+  lastRate: (partyId, itemId) => command('last_rate', { partyId, itemId }),
+  previewInvoice: (input) => command('preview_invoice', { input }),
+  createInvoice: (input) => command('create_invoice', { input }),
+  getInvoice: (id) => command('get_invoice', { id }),
+  saveDraft: (input) => command('save_draft', { input }),
+  clearDraft: () => command('clear_draft'),
+  health: () => command('health'),
+};
+
+createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App api={api} />
+  </React.StrictMode>,
+);

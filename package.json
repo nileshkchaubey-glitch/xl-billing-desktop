@@ -15,10 +15,12 @@
     "test:watch": "vitest",
     "test:rust": "cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml",
     "test:e2e": "playwright test",
-    "build:bridge": "cargo build --manifest-path apps/desktop/src-tauri/Cargo.toml --bin billing-bridge",
+    "build:bridge": "cargo build --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --bin billing-bridge --features test-support",
     "tauri": "cd apps/desktop && tauri",
     "desktop:dev": "npm run tauri -- dev --features desktop",
-    "desktop:build": "npm run tauri -- build --features desktop --no-bundle"
+    "desktop:build": "npm run tauri -- build --features desktop --no-bundle",
+    "desktop:build:test": "npm run tauri -- build --debug --features desktop --no-bundle",
+    "test:native": "bash tests/native/run-smoke.sh"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",

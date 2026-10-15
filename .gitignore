@@ -12,3 +12,8 @@ test-results/
 *.log
 
 .cache/
+
+apps/desktop/src-tauri/gen/
+
+__pycache__/
+!docs/evidence/*.log

@@ -6,8 +6,19 @@ import { testBridge } from '../../scripts/test-bridge';
 const root = fileURLToPath(new URL('.', import.meta.url));
 export default defineConfig(({ mode }) => ({
   root,
-  plugins: [react(), tailwindcss(), ...(mode === 'test' && process.env.VITE_TEST_ADAPTER === 'true' ? [testBridge()] : [])],
-  server: { port: 1420, strictPort: true, host: '127.0.0.1', fs: {allow:[fileURLToPath(new URL('../..', import.meta.url))]} },
+  plugins: [
+    react(),
+    tailwindcss(),
+    ...(mode === 'test' && process.env.VITE_TEST_ADAPTER === 'true'
+      ? [testBridge()]
+      : []),
+  ],
+  server: {
+    port: 1420,
+    strictPort: true,
+    host: '127.0.0.1',
+    fs: { allow: [fileURLToPath(new URL('../..', import.meta.url))] },
+  },
   build: { outDir: 'dist', emptyOutDir: true },
   clearScreen: false,
 }));
