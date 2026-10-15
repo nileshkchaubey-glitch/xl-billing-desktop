@@ -1,11 +1,14 @@
 name: Windows Phase 1A acceptance (synthetic only)
 on:
   push:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
 permissions:
   contents: read
 concurrency:
   group: windows-acceptance-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   native-acceptance:
     runs-on: windows-latest
@@ -29,7 +32,7 @@ jobs:
           cache-on-failure: true
       - run: npm ci
       - name: Build embedded Windows acceptance executable
-        run: npm run tauri -- build --debug --features desktop,test-support --no-bundle
+        run: npm run tauri -- build --debug --features desktop,test-support --no-bundle --config src-tauri/tauri.acceptance.conf.json
       - name: Windows native support regressions
         run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --features desktop,test-support
       - name: Match Microsoft EdgeDriver to installed WebView2
@@ -38,6 +41,7 @@ jobs:
         env:
           XL_WINDOWS_ACCEPTANCE_SYNTHETIC: '1'
           XL_ACCEPTANCE_NATIVE_PDF: '1'
+          XL_EDGE_DRIVER_ATTACH: '1'
           XL_WINDOWS_EVIDENCE: artifacts/windows-acceptance
         run: ./tests/windows/run-acceptance.ps1
       - name: Build owner test executable without acceptance commands

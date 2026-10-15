@@ -47,6 +47,14 @@ diagnosing a driver-specific problem; the default supplies only
 `tauri:options.application`. Avoid headless or separate browser capabilities.
 Record the exact source revision in `XL_SOURCE_REVISION` outside GitHub Actions.
 
+CI sets `XL_EDGE_DRIVER_DIRECT=1` and `XL_EDGE_DRIVER_ATTACH=1`. The acceptance
+config explicitly exposes debugging on loopback port 9222, starts the owned Tauri
+process and attaches EdgeDriver to that WebView2. This avoids relying on runtime
+inheritance of EdgeDriver's browser-argument environment variable. The harness
+stops its owned process and waits for the endpoint to disappear between restarts.
+This config is used only with `--config src-tauri/tauri.acceptance.conf.json`;
+the separate owner build uses the default config and has no debugging endpoint.
+
 The `desktop,test-support` executable is solely for acceptance and contains a
 restricted Windows PDF-export command. Build the owner test executable separately
 with **only** the `desktop` feature. The application identifier and local SQLite

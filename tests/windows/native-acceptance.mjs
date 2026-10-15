@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { platform, release } from 'node:os';
+import { spawn } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const output = resolve(
   process.env.XL_WINDOWS_EVIDENCE ?? 'artifacts/windows-acceptance',
@@ -104,6 +107,7 @@ const report = {
   ],
 };
 let session;
+let application;
 
 class DriverError extends Error {
   constructor(method, path, value, status) {
@@ -162,11 +166,42 @@ async function native(name, args = {}) {
   return result.value;
 }
 async function start() {
+  if (process.env.XL_EDGE_DRIVER_ATTACH === '1') {
+    application = spawn(resolve(process.env.TAURI_APPLICATION), [], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    application.stdout.on('data', (data) =>
+      appendFileSync(resolve(output, 'native-stdout.log'), data),
+    );
+    application.stderr.on('data', (data) =>
+      appendFileSync(resolve(output, 'native-stderr.log'), data),
+    );
+    let startupError;
+    application.on('error', (error) => {
+      startupError = error;
+    });
+    await until(
+      async () => {
+        if (startupError) throw startupError;
+        if (application.exitCode !== null)
+          throw new Error(`Native app exited: ${application.exitCode}`);
+        const response = await fetch('http://127.0.0.1:9222/json/version', {
+          signal: AbortSignal.timeout(2000),
+        });
+        return response.ok;
+      },
+      'Acceptance WebView2 did not expose its loopback-only debug endpoint',
+      30_000,
+    );
+  }
   const capabilities = {
     ...(process.env.XL_EDGE_DRIVER_DIRECT === '1'
       ? {
           browserName: 'webview2',
-          'ms:edgeOptions': { binary: resolve(process.env.TAURI_APPLICATION) },
+          'ms:edgeOptions':
+            process.env.XL_EDGE_DRIVER_ATTACH === '1'
+              ? { debuggerAddress: '127.0.0.1:9222' }
+              : { binary: resolve(process.env.TAURI_APPLICATION) },
         }
       : {
           'tauri:options': {
@@ -215,14 +250,38 @@ async function start() {
   );
 }
 async function stop() {
-  if (!session) return;
-  try {
-    await command('DELETE', '');
-  } catch (error) {
-    report.sessionCleanup ??= [];
-    report.sessionCleanup.push(error.message);
+  if (session) {
+    try {
+      await command('DELETE', '');
+    } catch (error) {
+      report.sessionCleanup ??= [];
+      report.sessionCleanup.push(error.message);
+    }
+    session = undefined;
   }
-  session = undefined;
+  if (application) {
+    if (application.exitCode === null) application.kill();
+    await until(
+      () => application.exitCode !== null || application.signalCode !== null,
+      'Owned native test process did not stop',
+      5000,
+    );
+    await until(
+      async () => {
+        try {
+          await fetch('http://127.0.0.1:9222/json/version', {
+            signal: AbortSignal.timeout(1000),
+          });
+          return false;
+        } catch {
+          return true;
+        }
+      },
+      'Owned WebView2 debug endpoint did not close',
+      10_000,
+    );
+    application = undefined;
+  }
 }
 async function field(label) {
   return until(
@@ -620,6 +679,12 @@ try {
     process.env.TAURI_APPLICATION,
     'TAURI_APPLICATION must point to the embedded Tauri Windows executable',
   );
+  report.environment.application = {
+    path: resolve(process.env.TAURI_APPLICATION),
+    sha256: createHash('sha256')
+      .update(await readFile(process.env.TAURI_APPLICATION))
+      .digest('hex'),
+  };
   await start();
   const ready = await check(
     'Windows desktop GUI and native IPC boot with a fresh synthetic-only profile',
@@ -1050,7 +1115,15 @@ try {
   });
   console.error(error.stack ?? error);
 } finally {
-  await stop();
+  try {
+    await stop();
+  } catch (error) {
+    report.checks.push({
+      name: 'Native test process cleanup',
+      status: 'FAIL',
+      error: error.stack ?? String(error),
+    });
+  }
   report.finishedAt = new Date().toISOString();
   report.summary = Object.fromEntries(
     ['PASS', 'FAIL', 'BLOCKED'].map((status) => [
