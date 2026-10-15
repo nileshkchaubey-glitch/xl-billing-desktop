@@ -31,10 +31,12 @@ jobs:
           cache-all-crates: true
           cache-on-failure: true
       - run: npm ci
-      - name: Build embedded Windows acceptance executable
-        run: npm run tauri -- build --debug --features desktop,test-support --no-bundle --config src-tauri/tauri.acceptance.conf.json
       - name: Windows native support regressions
         run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --features desktop,test-support
+      # Cargo integration tests also build normal bins with their default config.
+      # Build the embedded/configured GUI last so it cannot be overwritten.
+      - name: Build embedded Windows acceptance executable
+        run: npm run tauri -- build --debug --features desktop,test-support --no-bundle --config src-tauri/tauri.acceptance.conf.json
       - name: Match Microsoft EdgeDriver to installed WebView2
         run: ./tests/windows/setup-driver.ps1
       - name: Actual Windows GUI and IPC acceptance

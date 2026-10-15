@@ -429,7 +429,17 @@ async function persistReport() {
   );
 }
 async function newSale() {
-  await click(await button('+ New Sale'));
+  const target = await button('+ New Sale');
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    if ((await active())[elementKey] === target[elementKey]) break;
+    await press('Tab');
+  }
+  assert.equal(
+    (await active())[elementKey],
+    target[elementKey],
+    'New Sale must be reachable through normal keyboard focus order',
+  );
+  await press('Enter');
   await until(
     () => execute(() => !!document.querySelector('input[aria-label="Party"]')),
     'New Sale editor unavailable',
