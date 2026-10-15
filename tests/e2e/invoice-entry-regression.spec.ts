@@ -19,7 +19,7 @@ test('incomplete draft text and latest notes survive a real Rust restart and req
   await page.getByLabel('Discount', { exact: true }).fill('1.234');
   await page.getByLabel('Received now (₹)', { exact: true }).fill('');
   await page
-    .getByLabel('Notes (optional)', { exact: true })
+    .getByRole('textbox', { name: 'Notes (optional)', exact: true })
     .fill('Latest synthetic note');
   const raw = {
     invoiceDate: '29/02/2026',
@@ -50,7 +50,11 @@ test('incomplete draft text and latest notes survive a real Rust restart and req
     ['Received now (₹)', raw.received],
     ['Notes (optional)', 'Latest synthetic note'],
   ])
-    await expect(page.getByLabel(label, { exact: true })).toHaveValue(value);
+    await expect(
+      label === 'Notes (optional)'
+        ? page.getByRole('textbox', { name: label, exact: true })
+        : page.getByLabel(label, { exact: true }),
+    ).toHaveValue(value);
   await page.keyboard.press('F8');
   expect(
     (await backendCommand<Bootstrap>(request, 'bootstrap')).invoices,

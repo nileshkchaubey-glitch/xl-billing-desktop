@@ -1,8 +1,9 @@
 # Windows Phase 1A native acceptance
 
 `native-acceptance.mjs` drives the embedded **Windows Tauri GUI and its actual
-WebView2** through the official `tauri-driver` and a matching Microsoft Edge
-WebDriver. It does not start Vite, use Playwright Chromium, call the browser test
+WebView2** through a matching Microsoft Edge WebDriver. CI uses EdgeDriver directly
+with verbose diagnostics; the official `tauri-driver` proxy is also supported.
+It does not start Vite, use Playwright Chromium, call the browser test
 HTTP adapter, or write SQLite directly. Node's built-in `fetch` implements the W3C
 WebDriver client; no extra test package is needed.
 
@@ -21,7 +22,7 @@ Use the repository's Windows acceptance workflow for the pinned, repeatable
 build. For a local disposable test account:
 
 1. Install the official [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/).
-2. Install `tauri-driver` with `cargo install tauri-driver --locked` and download
+2. Optionally install `tauri-driver` with `cargo install tauri-driver --version 2.1.0 --locked` and download
    the [Microsoft Edge WebDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/)
    matching the installed **WebView2 runtime**. Keep TLS and checksum verification
    enabled. See [Tauri manual WebDriver setup](https://v2.tauri.app/develop/tests/webdriver/manual-setup/).

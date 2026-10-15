@@ -116,12 +116,17 @@ class DriverError extends Error {
 class Blocked extends Error {}
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 async function request(method, path, body) {
-  const response = await fetch(`${endpoint}${path}`, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(60_000),
-  });
+  let response;
+  try {
+    response = await fetch(`${endpoint}${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch (error) {
+    throw new Error(`${method} ${path}: ${error.message}`, { cause: error });
+  }
   const json = await response.json();
   if (!response.ok || json.value?.error)
     throw new DriverError(method, path, json.value, response.status);
@@ -158,7 +163,16 @@ async function native(name, args = {}) {
 }
 async function start() {
   const capabilities = {
-    'tauri:options': { application: resolve(process.env.TAURI_APPLICATION) },
+    ...(process.env.XL_EDGE_DRIVER_DIRECT === '1'
+      ? {
+          browserName: 'webview2',
+          'ms:edgeOptions': { binary: resolve(process.env.TAURI_APPLICATION) },
+        }
+      : {
+          'tauri:options': {
+            application: resolve(process.env.TAURI_APPLICATION),
+          },
+        }),
     ...(process.env.XL_WEBDRIVER_CAPABILITIES
       ? JSON.parse(process.env.XL_WEBDRIVER_CAPABILITIES)
       : {}),

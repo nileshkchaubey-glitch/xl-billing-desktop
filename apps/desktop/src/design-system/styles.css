@@ -1275,6 +1275,8 @@ th {
   font-size: 10px;
   line-height: 1.7;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .print-notes strong {
   display: block;
@@ -1293,6 +1295,8 @@ th {
 }
 .print-totals > div {
   display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
   justify-content: space-between;
   padding: 7px 0;
 }
@@ -1301,6 +1305,7 @@ th {
 }
 .print-totals dd {
   margin: 0;
+  margin-left: auto;
   font-weight: 600;
 }
 .print-totals .print-total {
