@@ -503,6 +503,15 @@ async function layout(count, width, height) {
     return {
       viewport: { width: innerWidth, height: innerHeight },
       documentWidth: document.documentElement.scrollWidth,
+      overflowingUnits: [...document.querySelectorAll('.unit-cell')].filter(
+        (cell) => {
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          const text = range.getBoundingClientRect();
+          const bounds = cell.getBoundingClientRect();
+          return text.left < bounds.left - 1 || text.right > bounds.right + 1;
+        },
+      ).length,
       summary: box('.summary'),
       footer: box('footer.invoice-actions'),
       total: box('[data-testid="grand-total"]'),
@@ -516,6 +525,11 @@ async function layout(count, width, height) {
   assert.ok(
     metrics.documentWidth <= metrics.viewport.width + 1,
     `Unexpected horizontal page overflow: ${JSON.stringify(metrics)}`,
+  );
+  assert.equal(
+    metrics.overflowingUnits,
+    0,
+    'Unit text must not overlap quantity, rate or amount',
   );
   for (const name of ['summary', 'footer', 'total', 'balance']) {
     assert.ok(

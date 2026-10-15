@@ -732,6 +732,7 @@ th {
   color: #5b687c;
   font-size: 10px;
   padding-top: 24px;
+  overflow-wrap: anywhere;
 }
 .line-table .amount-column {
   text-align: right;

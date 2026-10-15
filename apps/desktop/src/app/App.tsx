@@ -147,6 +147,9 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const saved = useCallback(
     (record: Invoice, print: boolean, warning?: string) => {
       setInvoice(record);
+      // The editor unmounts on success, so its final saving=false effect cannot
+      // release the parent's navigation guard after the view changes.
+      setBusy(false);
       setDirty(false);
       setInitialDraft(null);
       setAutoPrint(print);
