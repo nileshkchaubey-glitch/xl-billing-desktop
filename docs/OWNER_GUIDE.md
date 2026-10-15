@@ -20,17 +20,17 @@ Open Parties and choose Add Party, or use Add Party within New Sale. A name is r
 6. Choose an amount discount or percentage discount explicitly. Enter Received now only for money actually received as part of this sale. It cannot exceed the invoice total. Positive receipts record a method and allocation to this invoice in the same transaction. There is no facility for later payments in this milestone.
 7. Save invoice (F8) or Save & Print (F9). Wait for confirmed saved detail. If saving fails, the invoice remains available for correction/retry. Retry uses the same request key to avoid duplication.
 
-F2 focuses Party. Keyboard help lists the implemented shortcuts. Windows WebView2 shortcut acceptance is still pending.
+F2 focuses Party. Keyboard help lists the implemented shortcuts. Actual Windows WebView2 automation verified F2, F8, Enter, Tab and Shift+Tab for 1/5/40 items. Check OS/menu conflicts and the F9 print-dialog workflow on the intended owner device.
 
 ## Reopen and print
 
-Open Sales, search by invoice number or Party, and choose Open. The printable document uses the saved company, Party and item snapshots and authoritative stored totals. Select A4 or A5 and Print invoice. Save as PDF is offered by a compatible operating-system print dialog. The generated Chromium samples are evaluation evidence; real Windows printers and PDF output have not been accepted yet.
+Open Sales, search by invoice number or Party, and choose Open. The printable document uses the saved company, Party and item snapshots and authoritative stored totals. Select A4 or A5 and Print invoice. Save as PDF is offered by a compatible operating-system print dialog. Six PDFs generated from the actual Windows application WebView2 passed independent inspection; the Windows system dialog, Microsoft Print to PDF printer selection and physical printers still need owner testing. See [acceptance report and executable](PHASE1A_ACCEPTANCE.md).
 
 This document shows no GST calculation and is not represented as a legally compliant GST tax invoice. Where tax invoicing is legally required, a separately validated future tax phase is necessary.
 
 ## Working draft and errors
 
-The app debounces a separate working draft into SQLite. On restart, choose Resume draft or explicitly Discard saved draft. Navigation away asks before discarding an unsaved invoice. Invalid in-progress numeric text can leave the latest draft pending; correct the field and wait for Draft saved on this device. A draft is not an issued invoice and has no reserved number.
+The app debounces a separate working draft into SQLite. On restart, choose Resume draft or explicitly Discard saved draft. Navigation away asks before discarding an unsaved invoice. Incomplete or invalid date and numeric text is preserved with the other edits; it must still be corrected before issuing the invoice. Wait for Draft saved on this device before closing. A draft is not an issued invoice and has no reserved number.
 
 A busy/locked database, disk-full condition or permission problem must not be treated as a successful save. Keep the form, correct the underlying problem, and retry. If an interrupted response makes the outcome uncertain, check Sales before starting a new invoice. Settings → Check database health checks integrity and foreign keys. Stop on a corruption or health failure; do not delete or overwrite the database.
 

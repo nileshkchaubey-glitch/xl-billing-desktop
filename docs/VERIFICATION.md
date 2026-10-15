@@ -1,5 +1,7 @@
 # Phase 0 / Phase 1A verification
 
+This document retains the original `b44fd75` implementation evidence. See [Phase 1A acceptance review](PHASE1A_ACCEPTANCE.md) for the subsequent defect fixes, Windows execution results and owner test artifact.
+
 Verified on **15 October 2026**, in the selected Debian 13 x86_64 cloud environment. The final handoff was assembled after 17:00 Asia/Kolkata. This is an implemented, locally tested invoice-entry preview. It is not a Windows-accepted release or a complete Phase 1 accounting application.
 
 ## Source, scope and environment

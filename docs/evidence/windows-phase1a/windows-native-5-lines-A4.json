@@ -1,0 +1,21 @@
+{
+  "invoiceNumber": "XL/2026-27/000002",
+  "lineCount": 5,
+  "paper": "A4",
+  "route": "W3C Print Page on Windows WebView2",
+  "path": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\windows-native-5-lines-A4.pdf",
+  "bytes": 80493,
+  "expected": {
+    "totalPaise": "100000",
+    "receivedPaise": "5000",
+    "balancePaise": "95000",
+    "itemNames": [
+      "Synthetic Item 01",
+      "Synthetic Item 02",
+      "Synthetic Item 03",
+      "Synthetic Item 04",
+      "Synthetic Item 05"
+    ]
+  },
+  "attempts": []
+}
