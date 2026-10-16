@@ -1,0 +1,80 @@
+{
+  "sourceRevision": "7e0df5ed2c409590d85a04aebb16f1df0bc017a9",
+  "runId": 38949077003,
+  "runUrl": "https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38949077003",
+  "retrieval": "GitHub metadata and completed job logs via connector; private ZIPs inspected independently in GitHub Actions, not downloaded here",
+  "jobs": [
+    {
+      "id": 117135577866,
+      "name": "native-acceptance",
+      "conclusion": "success"
+    },
+    {
+      "id": 117146213333,
+      "name": "inspect-windows-artifacts",
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 12068962881,
+      "name": "windows-mvp-owner-test-7e0df5ed2c409590d85a04aebb16f1df0bc017a9",
+      "size_in_bytes": 7428827,
+      "url": "https://api.github.com/repos/nileshkchaubey-glitch/xl-billing-desktop/actions/artifacts/12068962881",
+      "archive_download_url": "https://api.github.com/repos/nileshkchaubey-glitch/xl-billing-desktop/actions/artifacts/12068962881/zip",
+      "expired": false,
+      "created_at": "2026-10-16T19:04:41Z",
+      "expires_at": "2027-01-14T18:40:00Z",
+      "updated_at": "2026-10-16T19:04:41Z",
+      "digest": "sha256:7ab7eafd45147d6ba41b32f2dc55bf41ba68a3a357853a46043a815e22b53100",
+      "workflow_run": {
+        "id": 38949077003,
+        "repository_id": 1420375240,
+        "head_repository_id": 1420375240,
+        "head_branch": "fix/desktop-entry-ux-backup",
+        "head_sha": "7e0df5ed2c409590d85a04aebb16f1df0bc017a9"
+      },
+      "downloadPage": "https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38949077003/artifacts/12068962881"
+    },
+    {
+      "id": 12068932939,
+      "name": "windows-mvp-evidence-7e0df5ed2c409590d85a04aebb16f1df0bc017a9",
+      "size_in_bytes": 5711264,
+      "url": "https://api.github.com/repos/nileshkchaubey-glitch/xl-billing-desktop/actions/artifacts/12068932939",
+      "archive_download_url": "https://api.github.com/repos/nileshkchaubey-glitch/xl-billing-desktop/actions/artifacts/12068932939/zip",
+      "expired": false,
+      "created_at": "2026-10-16T19:04:37Z",
+      "expires_at": "2027-01-14T18:40:00Z",
+      "updated_at": "2026-10-16T19:04:37Z",
+      "digest": "sha256:13a9a8f901d7326d9e8193eded9334584e1032128a823724f80153cb447ae719",
+      "workflow_run": {
+        "id": 38949077003,
+        "repository_id": 1420375240,
+        "head_repository_id": 1420375240,
+        "head_branch": "fix/desktop-entry-ux-backup",
+        "head_sha": "7e0df5ed2c409590d85a04aebb16f1df0bc017a9"
+      },
+      "downloadPage": "https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38949077003/artifacts/12068932939"
+    },
+    {
+      "id": 12068703633,
+      "name": "windows-mvp-independent-inspection-7e0df5ed2c409590d85a04aebb16f1df0bc017a9",
+      "size_in_bytes": 4622,
+      "url": "https://api.github.com/repos/nileshkchaubey-glitch/xl-billing-desktop/actions/artifacts/12068703633",
+      "archive_download_url": "https://api.github.com/repos/nileshkchaubey-glitch/xl-billing-desktop/actions/artifacts/12068703633/zip",
+      "expired": false,
+      "created_at": "2026-10-16T19:05:15Z",
+      "expires_at": "2027-01-14T18:40:00Z",
+      "updated_at": "2026-10-16T19:05:15Z",
+      "digest": "sha256:d5abe317e760f3815227b32158d5f6b4ae444d2c21f487c5429f91b6fd651ee9",
+      "workflow_run": {
+        "id": 38949077003,
+        "repository_id": 1420375240,
+        "head_repository_id": 1420375240,
+        "head_branch": "fix/desktop-entry-ux-backup",
+        "head_sha": "7e0df5ed2c409590d85a04aebb16f1df0bc017a9"
+      },
+      "downloadPage": "https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38949077003/artifacts/12068703633"
+    }
+  ]
+}
