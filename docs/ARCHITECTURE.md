@@ -1,64 +1,103 @@
 # Architecture
 
-Scope: Phase 0 and Phase 1A. This is a synthetic-data development milestone, not an approved business release. The owner's 15 October 2026 instruction makes `xl-billing-desktop` the new application and makes `billing-2` and `Xl-billing` strictly read-only references. It supersedes the blueprint's older target-repository instruction.
+Scope: the implemented Phase 0 / Phase 1A synthetic-data desktop preview and its architecture maintenance. This is not an approved business release. The [project charter](PROJECT_CHARTER.md) makes `xl-billing-desktop` the application and `billing-2` / `Xl-billing` strictly read-only references; it overrides the retained blueprint's older repository direction.
 
-## Boundaries
+## Authority and dependency direction
 
 ```mermaid
 flowchart LR
-  UI[React invoice workspace] --> IPC[Typed BillingApi adapter]
-  IPC --> CMD[Tauri commands]
-  CMD --> APP[Rust application service]
-  APP --> DOMAIN[Exact money and quantity rules]
-  APP --> DB[(SQLite in OS app-data)]
-  APP --> AUDIT[Audit events in same transaction]
-  UI --> PRINT[Saved invoice print view]
+  SHELL[App composition and native lifecycle] --> UI[Feature UI and hooks]
+  UI --> API[Typed BillingApi]
+  API --> NATIVE[Native Tauri adapter]
+  NATIVE --> CMD[Rust commands]
+  CMD --> APP[Rust application services]
+  APP --> DOMAIN[Pure money, quantity and numbering rules]
+  APP --> STORE[Concrete SQLite query and write helpers]
+  STORE --> DB[(Local SQLite)]
+  UI --> PRINT[Saved invoice display and print view]
 ```
 
-React owns input state, keyboard navigation, accessible feedback and display formatting. It sends DTOs; it never issues SQL or decides persisted totals. The Rust service validates every mutation, obtains current master records, calculates totals, assigns a number and commits one transaction. The persisted invoice is the source for detail and print views. A live preview is provisional until successful save.
+React owns input, focus, keyboard navigation, pending/error state, and display formatting. It sends typed DTOs and may display a provisional preview. Rust repeats critical validation, resolves current master data, calculates financial results, assigns invoice numbers, and owns commits. Persisted invoices supply detail and print views; a client preview never authorizes a write.
 
-`packages/contracts/index.ts` is the manually maintained IPC contract. All money fields cross JSON as decimal strings of integer paise; JSON numbers cannot safely represent the full `i64` range. Quantity inputs are decimal strings. Domain arithmetic uses checked integer operations and explicit half-up rounding. Frontend `BigInt` helpers may format or preview values; they do not authorize writes. Tauri routes commands to the Rust service; automated browser tests may use a separate local bridge to the same Rust/SQLite service, with that transport limitation disclosed in evidence.
+`packages/contracts/index.ts` defines the manually maintained TypeScript IPC shape; Rust DTOs live in `src-tauri/src/contracts.rs`. Update both sides deliberately when changing a contract. `application/dto.rs` remains a compatibility re-export, and the crate root continues to expose its existing public DTOs and `Backend`. Pure domain code depends on neutral contracts rather than reaching back into the application layer. No generated code or provider SDK connects these contracts.
 
-## Repository layout
+All money crosses JSON as decimal strings of integer paise because JavaScript numbers cannot represent the full signed `i64` range. Quantities/Packs are strings with explicit syntax/precision rules. Rust uses checked integer arithmetic and half-up line rounding. Frontend `BigInt` helpers support formatting and previews only.
 
-| Path                                           | Responsibility                                            |
-| ---------------------------------------------- | --------------------------------------------------------- |
-| `apps/desktop/src/app`                         | Application shell and screen composition                  |
-| `apps/desktop/src/features/invoice-entry`      | Keyboard-first sale form and draft state                  |
-| `apps/desktop/src/services`                    | Production Tauri IPC and explicit synthetic test adapters |
-| `apps/desktop/src/components`, `design-system` | Controlled accessible controls and local styling          |
-| `apps/desktop/src-tauri/src`                   | Rust domain, services, commands and SQLite infrastructure |
-| `apps/desktop/src-tauri/migrations`            | Versioned normalized SQLite schema                        |
-| `packages/contracts`                           | Shared DTO definitions                                    |
-| `tests/e2e`, `tests/fixtures`                  | Browser integration checks and synthetic records only     |
-| `docs`                                         | Decisions, requirements, evidence and operating limits    |
+## Frontend responsibilities
 
-Small modules are preferable to empty abstraction layers. See [DECISIONS.md](DECISIONS.md) for deliberate deviations from the blueprint tree and approved stack.
+| Location                                            | Responsibility                                                                                          |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/app/App.tsx`                                   | Bootstrap, active view/search, master updates, saved-invoice transition, and feature/dialog composition |
+| `src/app/hooks/useWindowCloseProtection.ts`         | Native close subscription, current dirty/busy state, flush-before-close, cleanup, and safe-close errors |
+| `src/features/business/`                            | First-run business setup and shared profile form/validation/save state                                  |
+| `src/features/masters/`                             | Party/Item registers and create dialogs                                                                 |
+| `src/features/sales/`                               | Sales filtering/listing and open/new callbacks                                                          |
+| `src/features/settings/`                            | Business settings composition and local database-health presentation                                    |
+| `src/features/invoices/InvoiceDetail.tsx`           | A4/A5 preview controls and print lifecycle                                                              |
+| `src/features/invoices/InvoiceDocument.tsx`         | Printable markup from persisted invoice snapshots                                                       |
+| `src/services/billing-api.ts`                       | Production typed Tauri transport                                                                        |
+| `src/components/`, `src/design-system/`, `src/lib/` | Shared controlled UI, local styling, and display/input helpers                                          |
 
-## Save path
+Paths above are relative to `apps/desktop/`. Features receive typed data/callbacks; the app shell composes them without taking over their markup and form state. Features do not access SQL, filesystem storage, or test transports. Native command invocation remains in the adapter, while native window lifecycle belongs to the app hook.
 
-1. A draft has a stable idempotency key. Disable save while a request is pending.
-2. Rust validates dates, IDs, quantities, precision, paise, discount and initial receipt against current data.
-3. One immediate SQLite transaction reserves the financial-year number and inserts invoice, immutable line/master snapshots, optional initial payment and allocation, and audit events. It removes the completed draft in the same transaction.
-4. Commit precedes success feedback and form clearing. A failure retains user input and must not leave partial rows or consumed numbers.
-5. Retrying the same successful request returns the existing invoice. Reuse of a key for a different request must be rejected rather than silently losing a changed request.
+Shared controls and helpers do not import feature or app workflows. Features keep their implementation local; invoice entry explicitly reuses master-create dialogs, and Settings reuses the business profile form. These are the declared cross-feature dependencies.
 
-`Received now` is part of the Phase 1A invoice transaction. General Payment-In, allocation editing, reversals, invoice updates and cancellation belong to Phase 1B. Creating a schema capable of those workflows is not implementation of those workflows.
+`npm run test:architecture` runs guard self-tests and TypeScript AST checks for literal import/export/dynamic-import/require edges, production-to-test imports, dependency direction, native adapter access, browser storage, and default Hindi/Gujarati literals. Currency/symbols and customer-data variables remain supported. A separate narrow source-reference check keeps the Rust domain independent of application/infrastructure. This is a maintenance guard, not a Rust parser, security sandbox, or complete proof of English-only content. Review, runtime validation, and Tauri capability enforcement remain necessary.
 
-## Persistence and safety
+Within `src/features/invoice-entry/`, `InvoiceEditor.tsx` composes state and exposes the existing `EditorHandle`. `InvoiceMetadata`, `InvoiceLines`, `InvoiceSummary`, and `InvoiceEditorChrome` own bounded view responsibilities. `invoiceSnapshot.ts` separates raw draft recovery text from the strict issued payload. `useInvoicePersistence` serializes background draft/flush/discard/save work; `useLastRate` owns monotonic selection identities and invalidation; `useInvoiceShortcuts` owns dialog-aware keyboard subscriptions. These extractions preserve the public editor contract rather than introducing a second invoice model.
 
-SQLite replaces browser business storage. Foreign keys, unique constraints, checked service invariants, a busy timeout and conservative durability settings protect writes. Invoice numbers are display labels; stable invoice IDs remain separate. Saved lines snapshot labels, units, brand/packing and entered/final quantities. Changing a master must not change historical printouts. Payment state derives from active allocations rather than independently editable balance fields.
+The design system remains one ordered cascade. `styles.css` imports Tailwind, `foundation.css`, shell/editor/register/dialog/preview modules, `desktop-layout.css`, then `print.css`. Screen preview and print-media rules remain distinct. `InvoiceDocument` receives the saved invoice and paper size, with no mutable master lookup or financial recalculation. Preserve class names, focus treatments, printable widths, and cascade order when maintaining these files.
 
-Draft JSON is permitted only for a transient form document. Masters, invoices, lines and receipts are normalized relational records. A draft is not an issued invoice and does not reserve a serial number. The browser test adapter connects synthetic UI scenarios to isolated Rust/SQLite test files; it is not a supported production browser mode or proof of native Tauri IPC.
+## Rust responsibilities
 
-The installed application needs no HTTP server, SaaS, cloud database, subscription or internet connection for invoice work. Local assets and fonts ship with the build. A localhost test server is only development/test infrastructure. Tauri capabilities expose only intended commands; CSP must not permit arbitrary remote resources. The app relies on the operating-system account for local access; no fake cloud login is provided.
+All paths below are relative to `apps/desktop/src-tauri/src/`.
 
-## Release boundary
+| Location                                        | Responsibility                                                                                                |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `commands.rs`                                   | Tauri argument/state adaptation and explicit registered commands                                              |
+| `contracts.rs`                                  | Transport-neutral serialized DTOs shared by Rust layers                                                       |
+| `application/mod.rs`                            | Backend construction and application-module organization                                                      |
+| `application/masters.rs`                        | Business, Party, and Item use cases                                                                           |
+| `application/invoices.rs`                       | Preview/issue use cases, canonical replay checks, transaction ownership, numbering and snapshot orchestration |
+| `application/drafts.rs`                         | Working-draft persistence and issued-request protection                                                       |
+| `application/queries.rs`                        | Bootstrap, reads, last-rate and health use cases, checked outstanding and saved-invoice validation            |
+| `application/support.rs`                        | Shared application validation/serialization/audit support                                                     |
+| `domain/money.rs`, `billing.rs`, `numbering.rs` | Pure exact arithmetic, billing validation/totals, calendar/FY rules                                           |
+| `infrastructure/sqlite.rs`                      | Database opening, SQLite configuration, migrations, and low-level helpers                                     |
+| `infrastructure/queries.rs`, `writes.rs`        | Concrete parameterized reads and writes over neutral DTO/stored-row shapes                                    |
 
-Phase 1A has no verified automatic backup/restore, tax engine, stock movement, general ledger or mobile sync. The document is explicitly tax-excluded and must not be described as a validated GST tax invoice. See [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md), [PHASE_ROADMAP.md](PHASE_ROADMAP.md) and the actual command evidence in [VERIFICATION.md](VERIFICATION.md).
+Application services decide which operations belong together. Concrete write helpers bind validated values to a caller-owned transaction; they do not begin or commit an invoice transaction. A standalone draft-clear statement remains a single SQLite write. Read helpers do not become financial authority: application/domain code verifies stored lines, totals, allocation invariants, and checked aggregate balances.
 
-Windows 10/11 with WebView2 is the target. Linux browser/Rust checks cannot establish a Windows installer, restart or printer result. Windows launch, keyboard flow, native print preview and installer testing remain release gates when not recorded as verified.
+This is a single local SQLite implementation. There is no speculative generic repository framework, alternate cloud storage, or service locator. Native `desktop` and acceptance `test-support` features keep platform/test infrastructure separate from ordinary domain/SQLite tests.
 
-## Future extension
+## Save and recovery path
 
-GST and inventory require separate explicit domain modules and migrations in Phase 2; general-ledger accounting follows in Phase 3. Future remote reporting requires an authenticated, explicitly enabled gateway or separately approved sync destination. A powered-off or offline desktop cannot serve current records remotely. There is no implicit network gateway in this milestone.
+1. A working invoice has a stable idempotency key. Pending save disables duplicate UI actions; backend replay protection remains authoritative.
+2. Rust canonicalizes the issued payload, excluding raw draft-only editor state. It rejects invalid dates/IDs, quantities/precision, paise, discounts, payment methods, and excessive receipt amounts against current records.
+3. One immediate SQLite transaction checks prior key use. An identical successful retry returns its saved invoice; a changed request using that key is rejected.
+4. Before committing, Rust checks that Party outstanding remains within the signed 64-bit money bound, reserves the financial-year sequence, inserts the invoice and immutable snapshots, records any initial receipt/allocation, adds audit events, and removes the matching completed draft.
+5. Commit precedes success feedback, form clearance, and navigation release. Failure rolls back the entire unit of work without consuming an invoice number and leaves input/draft available.
+
+Blank Packs means `Final Qty = Qty`; a positive integer Packs value means `Final Qty = Packs × Qty`. Rate is per final unit. Item precision limits entered quantity; each line rounds half-up to integer paise before summation. Receipt must match its allocation and cannot exceed total. Party outstanding is accumulated with checked arithmetic; paid historical turnover does not become an artificial outstanding limit.
+
+A draft is separate unsaved form state, has no issued serial number, and may preserve incomplete raw input. Draft recovery metadata cannot weaken final validation or change the canonical issued request. Queued saves/flushes must not resurrect a draft after successful issue, and stale last-rate responses must not overwrite a different row or manual rate.
+
+`Received now` belongs to Phase 1A's initial invoice transaction. General Payment-In, allocation changes/reversals, invoice edits/cancellation, and complete receivable reporting remain later approved work. A schema that could hold those records does not implement those workflows.
+
+## Persistence and security
+
+SQLite is the only persistent business-record authority. Normalized masters, invoices, lines, payments, and allocations coexist with transient draft JSON. Foreign keys, unique constraints, conservative durability settings, busy timeout, and service invariants protect writes. Stable IDs remain separate from display invoice numbers.
+
+Saved invoices snapshot business and Party identity, Item labels/Unit/brand/packing/precision, entered/final quantities, rates, and amounts. Reading a saved invoice verifies its stored financial invariants. Master/profile edits must never rewrite the historical document. Balance derives from active allocations rather than independently editable balance fields.
+
+The OS application-data profile is `in.xlbilling.desktop.preview`, with `xl-billing-test-profile.sqlite3`. Tests use isolated synthetic profiles/databases; no real records or legacy data are loaded. Local OS-account access is the current trust boundary; there is no cloud login. Do not commit data files/backups, widen native capabilities casually, or disable TLS/package verification for setup.
+
+The installed app requires no HTTP server, subscription, telemetry, external font, SaaS database, or internet connection for invoice work. Assets ship locally, and Tauri permissions/CSP stay narrow. Browser integration tests use a separate test entry, Vite middleware, and the `test-support` Rust bridge against temporary SQLite. They exercise the real Rust service over a different transport and are not a supported production browser mode or proof of native IPC.
+
+## Extension and evidence boundaries
+
+Keep new modules tied to implemented responsibilities. GST/inventory require separately approved domain/migration work; general ledger, remote reporting, import, and backup/restore are not architecture-maintenance features. [AI integration](AI_INTEGRATION.md) describes an optional, off-by-default future provider boundary only. There are no runtime AI modules, keys, tools, or provider calls.
+
+An offline/powered-off desktop cannot serve current data remotely. Any future gateway/sync needs explicit destination, authentication, access, privacy, and offline rules; no implicit server exists here. Backup/restore requires a validated workflow and drills, not an informal SQLite-file copy.
+
+[Phase 1A acceptance](PHASE1A_ACCEPTANCE.md) retains actual native Windows Tauri/WebView2 and six PDF results at `d3ab8bb`; [original verification](VERIFICATION.md) retains earlier Linux/source evidence. Neither is a claim about an untested later binary. The owner's Windows 10/11 device, system print dialogs, physical printer, display scaling, installer, and backup/restore remain release gates where not verified. This tax-excluded preview is not a validated GST invoice or complete accounting product.

@@ -1,69 +1,64 @@
 # XL Billing desktop
 
-Offline invoice entry for an owner-operated wholesale business. Phase 0 / Phase 1A preview: Tauri 2, React, TypeScript, Rust and local SQLite. The application starts empty in a separate **test profile**. Use synthetic records until later backup/restore and Windows acceptance gates pass.
+Offline invoice entry for an owner-operated wholesale business, built with Tauri 2, React, TypeScript, Rust, and local SQLite. This Phase 0 / Phase 1A preview starts empty in a separate **test profile**. Use synthetic records exclusively; backup/restore and owner-device release gates remain open.
 
-The owner's [updated charter](docs/PROJECT_CHARTER.md) overrides the original blueprint's old repository target. `billing-2` and `Xl-billing` remain read-only references.
+Start engineering work with [AGENTS.md](AGENTS.md), then use the [repository map](docs/REPOSITORY_MAP.md) and [development guide](docs/DEVELOPMENT_GUIDE.md). The owner's [updated charter](docs/PROJECT_CHARTER.md) overrides the original blueprint's old repository target. `billing-2` and `Xl-billing` remain read-only references.
 
 ## Develop
 
-Prerequisites: Node 24 LTS, npm, Rust 1.96, and the [official Tauri 2 platform prerequisites](https://v2.tauri.app/start/prerequisites/). On Windows install the Visual Studio C++ build tools and WebView2. No business account, database server, API key, or internet connection is needed to run the installed application.
+Use Node 24 LTS, npm, Rust 1.96 (pinned by `rust-toolchain.toml`), and the [official Tauri 2 platform prerequisites](https://v2.tauri.app/start/prerequisites/). Windows requires the Microsoft C++ build tools with the appropriate desktop workload and the WebView2 runtime. No business account, database server, API key, or internet connection is needed to run the installed application. Installing development tools and dependencies does require network access.
+
+From the repository root:
 
 ```sh
 npm ci
 npm run desktop:dev
 ```
 
-In the non-root Debian 13 cloud image:
+For the non-root Debian 13 x86_64 cloud image:
 
 ```sh
 bash scripts/setup-native.sh
 source scripts/native-env.sh
 npm ci
 npm run desktop:build:test
-XL_NATIVE_PROFILE_DIR=/workspace/.toolchains/profiles/xl-preview bash scripts/run-native-cloud.sh
+bash scripts/run-native-cloud.sh
 ```
 
-The cloud runner supplies WebKit’s fixed system paths through a read-only library namespace and uses Xvfb when no display exists. It keeps WebKit’s sandbox enabled. A restrictive command sandbox may require reviewed namespace access. Set `XL_NATIVE_PROFILE_DIR` to reuse a synthetic profile across launches; otherwise the runner creates a fresh temporary profile. Rebuild the embedded debug app after UI changes. Standard desktop installations use the normal hot-reload development command above.
+The helper installs verified workspace-local tooling under `/workspace/.toolchains` without replacing system packages. Source `native-env.sh` in every shell before Cargo, Tauri, or browser-to-Rust tests. The cloud runner supplies WebKit's fixed system paths through a read-only library namespace and uses Xvfb when no display exists. It keeps WebKit's sandbox enabled; the managed command sandbox may require reviewed namespace access. It creates a fresh synthetic profile unless `XL_NATIVE_PROFILE_DIR` is explicitly set. Rebuild the embedded debug app after UI changes. Use the existing isolated cloud checkout.
 
-The helper installs workspace-local verified toolchains under `/workspace/.toolchains`; it does not replace system packages. Source `native-env.sh` in each shell. Cloud tasks are already isolated: use this existing checkout rather than creating a worktree.
-
-`npm run dev` serves only the frontend for development. A plain browser has no native SQLite backend and explicitly reports that limitation. Tests inject a separate adapter into a test-only entry point and call the real Rust/SQLite core; there is no browser database fallback in the production bundle.
+`npm run dev` serves the frontend alone. A plain browser explicitly reports that the native backend is unavailable. Automated browser tests use a test-only adapter connected to real Rust/SQLite in temporary synthetic databases. The production bundle has no browser database fallback or test server. See the [development guide](docs/DEVELOPMENT_GUIDE.md) for Chromium setup and platform-specific checks.
 
 ## Verify
 
-From this repository root (source the cloud native environment first if applicable):
+Run from the repository root, after sourcing the cloud environment when applicable:
 
 ```sh
 npm run typecheck
 npm run lint
+npm run test:architecture
 npm test
 npm run test:rust
 npm run test:e2e
 npm run build
-npm run desktop:build:test
+npm run format:check
+cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
 ```
 
-`desktop:build:test` is the verified embedded debug executable build, without an installer. `desktop:build` requests an optimized executable build and remains unverified here. For the Linux native functional check, run `bash tests/native/run-smoke.sh` after building; it types a fictional business into the actual Tauri window and verifies its SQLite record and audit event. It requires X11/XTest/ImageMagick and reviewed namespace access in this container.
+`npm run desktop:build:test` builds an embedded debug executable; `npm run desktop:build` builds an optimized executable. Both use `--no-bundle` and produce no installer. The actual Linux Tauri smoke is `npm run test:native` after the debug build; it requires X11/XTest/ImageMagick and namespace access in this container. For direct Rust checks, run `cargo test --locked` from `apps/desktop/src-tauri`. Full commands and appropriate check selection are in the [development guide](docs/DEVELOPMENT_GUIDE.md).
 
-E2E requires Chromium. This cloud environment uses `/usr/bin/chromium`. On other systems set `PLAYWRIGHT_CHROMIUM_PATH` to a supported local Chromium executable, or adjust the Playwright installation for that development host. E2E starts a test-only local Vite bridge; the installed desktop app does not run an HTTP server. Browser tests use exclusively temporary synthetic SQLite databases.
-
-Native checks directly from the documented Tauri directory:
-
-```sh
-cd apps/desktop/src-tauri
-cargo test
-```
-
-On a configured Windows machine `npm run tauri -- build --features desktop --no-bundle` compiles the native executable. Installer packaging, installer launch, WebView2 keyboard smoke and real Windows print/PDF validation remain Phase 1C gates; a Linux build cannot satisfy them.
+The retained [Phase 1A acceptance review](docs/PHASE1A_ACCEPTANCE.md) records **14 passing native Windows Tauri/WebView2 checks**, six inspected A4/A5 PDFs, and a successful optimized Windows CI build at application commit `d3ab8bb`. That evidence is historical and does not establish that a later refactor passed the same native suite. The owner's Windows 10/11 device, display scaling, system Print/Microsoft Print to PDF dialogs, physical printers, and installer behavior still require separate checks. [Original implementation verification](docs/VERIFICATION.md) is retained with its original source identity.
 
 ## Use the preview
 
-Create a business profile, Party and Items, then open New Sale. Blank Packs bills Qty directly; positive integer Packs bills Packs × Qty. Rates are per final unit. Amounts use checked integer paise and half-up rounding. Save commits the invoice, immutable snapshots, unique FY number, optional initial receipt/allocation and audit event together. Reopen the saved invoice from Sales for its print preview.
+Create a business profile, Party, and Items, then open New Sale. Blank Packs bills Qty directly; positive integer Packs bills Packs × Qty. Rates are per final unit. Rust calculates checked integer-paise amounts with half-up rounding. Save atomically commits the invoice, immutable snapshots, unique financial-year number, optional initial receipt/allocation, audit events, and draft clearance. Reopen the saved invoice from Sales for its print preview.
 
-F2 focuses Party, Enter from the final rate adds/focuses a row, F8 saves and F9 saves then prints. These proposed shortcuts still need validation in Windows WebView2. Drafts reside separately in SQLite and can be resumed after restart.
+F2 focuses Party, Enter from the final rate adds/focuses a row, F8 saves, and F9 saves then requests printing. Keyboard, layout, save, and restart behavior has actual Windows automation evidence described above; owner interaction with the system print dialog remains pending. Working drafts are stored separately in SQLite and can be resumed after restart, including incomplete input text.
 
-Database path is in the OS application-data directory for `in.xlbilling.desktop.preview`, filename `xl-billing-test-profile.sqlite3`. The application has no telemetry, external fonts, remote data store, or runtime network integration. No existing application's data is loaded or migrated.
+The database lives in the OS application-data directory for `in.xlbilling.desktop.preview`, filename `xl-billing-test-profile.sqlite3`. Do not copy a real business database into this profile. The application has no telemetry, external fonts, remote data store, or runtime network integration. No existing application's data is loaded or migrated.
 
-## Scope and evidence
+## Scope and documentation
 
-See [architecture](docs/ARCHITECTURE.md), [owner guide](docs/OWNER_GUIDE.md), [verification](docs/VERIFICATION.md), and [known limitations](docs/KNOWN_LIMITATIONS.md). This is not a GST-compliant tax invoicing release or a full accounting system. General Payment-In/receivables, safe edits/cancellation, automatic backups/validated restore, exports and Windows release checks belong to subsequent approved milestones.
+[Architecture](docs/ARCHITECTURE.md) describes the UI, contract, Rust service/domain, and SQLite boundaries. [AI integration](docs/AI_INTEGRATION.md) is an optional future design contract only: no AI feature, SDK, credentials, or network activation is implemented. See also the [owner guide](docs/OWNER_GUIDE.md), [known limitations](docs/KNOWN_LIMITATIONS.md), and [phase roadmap](docs/PHASE_ROADMAP.md).
+
+This is a tax-excluded invoice preview, not a validated GST tax invoicing release or full accounting system. General Payment-In/receivables, safe edits/cancellation, backup/restore, exports, inventory, GST, ledger accounting, remote reporting, and live-data migration require separately approved milestones. No merge, deployment, or live-use approval is implied by a build or test pass.

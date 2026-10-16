@@ -1,12 +1,81 @@
-# XL Billing engineering instructions
+# Repository engineering guide
 
-- Work only in this application checkout. `billing-2` and `Xl-billing` are strictly read-only references. Never modify, deploy, reset, or migrate them or their live data.
-- Read `docs/PROJECT_CHARTER.md` before the retained blueprint. The owner's updated repository instructions override the blueprint's old target-repository direction.
-- Current scope is Phase 0 and Phase 1A. No GST, inventory, general payments/ledger, data migration, deployment, or merging. Use synthetic test records exclusively.
-- Use the existing isolated cloud checkout; do not create a worktree unless explicitly requested.
-- Keep financial authority in Rust and all persistent business records in SQLite. IPC paise fields are integer decimal strings to preserve signed 64-bit accuracy. Never replace persistence with browser localStorage or a cloud API.
-- Preserve exact Packs semantics and immutable historical snapshots. Invoice numbering, lines, initial receipt/allocation, audit and draft clearance must commit atomically. Failed saves retain the form and draft.
-- Delegate bounded architecture, backend, UI, and QA tasks with non-overlapping file ownership when useful.
-- Run root typecheck, lint, tests, E2E, build and `cargo test` for changes across this slice. Never claim Linux/Chromium tests verify Windows printing or installation.
-- In this Debian cloud image source `scripts/native-env.sh` first. `scripts/setup-native.sh` installs verified, workspace-local tooling without changing system packages. Standard Windows development uses official Tauri prerequisites.
-- Never store real business data, credentials, database files, or customer backups in Git. No runtime network dependency.
+This is the primary, tool-neutral entry point for people and coding assistants working in XL Billing. Read it before making changes. It does not require a particular editor, assistant, model, or plugin.
+
+## Scope and authority
+
+- Work only in `xl-billing-desktop`. `billing-2` and `Xl-billing` are strictly read-only references: never modify, reset, deploy, migrate, or write to their data.
+- Read [the project charter](docs/PROJECT_CHARTER.md) before [the retained blueprint](docs/reference/XL_BILLING_CODEX_MASTER_BLUEPRINT.md). The owner's updated instructions override the blueprint's old target-repository direction. Historical branch names and test results describe their recorded milestone; they are not instructions to switch branches.
+- Implemented product scope is Phase 0 / Phase 1A: a synthetic-data, offline desktop invoice preview. Architecture improvements do not authorize Phase 1B, GST, inventory, a general ledger, data migration, remote access, deployment, merging, or live use.
+- Use the existing isolated cloud checkout. Do not create a worktree unless the user requests one. Inspect `git status` and the active branch before editing; preserve other work. Use a feature branch for new work and keep changes reviewable.
+- Delegate only when the task or applicable instructions authorize it, with bounded ownership of files. Do not create competing edits to the same module.
+
+## Find the right place
+
+Read [the repository map](docs/REPOSITORY_MAP.md) for file ownership and common change paths, [architecture](docs/ARCHITECTURE.md) for dependencies and save invariants, and [the development guide](docs/DEVELOPMENT_GUIDE.md) for setup, checks, and review expectations.
+
+| Change                                                               | Start here                                                                |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Navigation, bootstrapping, native close protection                   | `apps/desktop/src/app/`                                                   |
+| Invoice entry, draft recovery, keyboard behavior                     | `apps/desktop/src/features/invoice-entry/`                                |
+| Business setup, master records, Sales, Settings, saved invoice/print | The relevant directory in `apps/desktop/src/features/`                    |
+| Shared accessible controls or styling                                | `apps/desktop/src/components/`, `design-system/`                          |
+| IPC shape or native adapter                                          | `packages/contracts/index.ts`, `apps/desktop/src/services/billing-api.ts` |
+| Financial validation, quantity/rounding/FY rules                     | `apps/desktop/src-tauri/src/domain/`                                      |
+| Transactions, persisted snapshots, queries, migrations               | Rust `application/`, `infrastructure/`, and `migrations/`                 |
+| Regression evidence                                                  | Colocated frontend tests, Rust `tests/`, `tests/e2e/`, `tests/windows/`   |
+
+Do not edit generated `dist`, Rust `target`, Tauri `gen`, reports, or historical evidence to make a check appear to pass.
+
+## Boundaries and conventions
+
+- Keep `App.tsx` as composition. Put feature-specific UI/state in its feature; keep reusable controls independent of application workflows. Extract a module when it has a concrete responsibility, not to populate speculative layers.
+- Production React calls the typed `BillingApi` through the native adapter. Features must not issue SQL, access SQLite/files directly, import test transports, or add a browser-storage business backend. Keep direct Tauri invocation inside the native transport; native window lifecycle remains shell infrastructure.
+- Rust commands adapt DTOs to application services. Application code owns use cases and transaction orchestration; pure domain code owns calculations and validation; infrastructure owns SQLite opening/migration and persistence helpers. Domain code must not depend on Tauri, UI, or a provider SDK.
+- Maintain TypeScript strictness and explicit contracts. Avoid `any`, blanket lint suppression, unchecked casts, and export barrels that hide dependencies. Follow existing naming and formatting; use parameterized SQL and narrow error handling.
+- Use `PascalCase.tsx` for React components, `useCamelCase.ts` for hooks, descriptive `camelCase.ts` for other TypeScript modules, and `snake_case.rs` for Rust modules. Colocate frontend `*.test.ts(x)` files; put database/transaction integration tests in the Rust `tests/` directory. Keep a feature's presentation and lifecycle hooks together.
+- Use English for identifiers, comments, development documentation, UI, and invoice labels. Preserve Unicode customer-entered names and addresses. Hindi/Gujarati belong only in isolated compatibility fixtures/tests and retained historical evidence; do not transliterate customer data or remove Unicode coverage.
+- Keep production assets local. No runtime network dependency, telemetry, external fonts, SaaS storage, provider SDK, or new secrets are authorized by this architecture task. [AI integration](docs/AI_INTEGRATION.md) is a future design contract only; it adds no working AI feature.
+
+## Financial and data safety
+
+- Rust is the financial authority. SQLite stores persistent business records. All IPC money fields are decimal strings of integer paise, within checked signed 64-bit limits; quantities remain decimal strings. Never use floating-point arithmetic or JSON numbers for persisted money.
+- Blank Packs means `Final Qty = Qty`; positive integer Packs means `Final Qty = Packs × Qty`. Rate is per final unit. Enforce item quantity precision and explicit half-up line rounding. Do not silently normalize invalid billing inputs.
+- Keep invoice numbering, invoice/line snapshots, initial receipt/allocation, audit, and successful draft clearance in one transaction. Failure must leave no partial invoice or consumed number and must retain the editor/draft. Preserve idempotency and reject a changed request that reuses a successful key.
+- Historical invoices use immutable business, Party, Item, Unit, packing, rate, quantity, and amount snapshots. Master edits cannot rewrite issued documents. Derive receipt/balance from valid allocations; no independent editable balance authority.
+- Use synthetic records exclusively. Never read/copy real business databases for a test or commit database files, backups, credentials, personal data, or secret values. Do not reset an existing profile to run acceptance tests.
+- Schema changes require an explicit migration, invariant review, and a test against a disposable database. Do not rewrite an applied migration or present a file copy as a verified backup. Backup/restore is not implemented in this milestone.
+
+## Bug workflow
+
+1. Read the relevant feature, contract, implementation, and existing tests. Establish the failing behavior with a minimal synthetic case; distinguish native Tauri transport from the browser test bridge.
+2. Fix the responsible layer and add a focused regression for meaningful behavior. For races, drafts, money, numbering, or transactions, cover failure/retry behavior as well as success. Preserve keyboard order and saved snapshots.
+3. Run the affected checks and then the required suite for a change across layers. Record exact commands and outcomes, including platform limits. Update current guidance if behavior changed; preserve historical evidence.
+
+## Feature workflow
+
+1. Check approved milestone scope before implementation. Define the concrete user flow, data contract, acceptance criteria, and failure behavior; do not implement later roadmap items implicitly.
+2. Trace the flow through UI → contract → command → application/domain → SQLite. Keep authority in Rust and use a migration only when persistence actually changes. Add practical modules rather than empty future scaffolding.
+3. Verify success, validation, error recovery, and relevant restart/keyboard/print behavior with synthetic data. Keep the owner-facing flow in plain English and document any new limit.
+
+## Validation and handoff
+
+From the repository root, first `source scripts/native-env.sh` in the Debian cloud environment. Use `npm ci` for dependency installation. See [the development guide](docs/DEVELOPMENT_GUIDE.md) for platform prerequisites and focused checks.
+
+For changes across the application slice, run:
+
+```sh
+npm run typecheck
+npm run lint
+npm run test:architecture
+npm test
+npm run test:rust
+npm run test:e2e
+npm run build
+npm run format:check
+cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
+```
+
+The architecture check runs guard self-tests and source-boundary checks; it complements code review and behavior tests. Run the native build/Clippy and platform acceptance checks when their layers are affected. A documentation-only edit needs link/path and formatting checks, not fabricated application-test claims. A passed browser/SQLite bridge test does not establish native IPC or Windows printer behavior. [Phase 1A acceptance](docs/PHASE1A_ACCEPTANCE.md) contains the actual historical Windows evidence; rerun affected native checks when claiming the changed application is verified.
+
+Before review, inspect the diff and status for accidental generated files, data, secrets, unrelated formatting, and scope expansion. A PR/handoff must state the problem and resulting behavior, relevant boundaries/invariants, exact validation and remaining limitations. Include screenshots for material UI changes and source/platform identity for native evidence. Do not commit, push, merge, publish, or deploy unless authorized for that action.

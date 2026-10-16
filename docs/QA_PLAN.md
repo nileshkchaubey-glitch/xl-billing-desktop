@@ -1,45 +1,52 @@
 # Phase 0 / Phase 1A quality gates
 
-All fixtures and generated evidence use fictional businesses, parties, and items. Tests must never read a browser profile, import a legacy export, or open an operator database. Only the new `xl-billing-desktop` checkout is writable.
+Use synthetic businesses, parties, Items, invoices, and profiles exclusively. Never open an operator database, import a legacy export, or clear an existing business profile for testing. Only `xl-billing-desktop` is writable; legacy repositories remain read-only.
 
-## Independent layers
+## Independent verification layers
 
-1. Rust domain and SQLite integration tests verify the authoritative result: fixed-point quantity/money calculations, unit precision, invalid numeric text, initial receipt allocation, transactional save, immutable historical snapshots, number uniqueness, idempotency, drafts, and restart persistence. Database rows and constraints provide evidence independent of a React calculation.
-2. React tests cover typed boundary behavior and user-facing validation where useful. They do not replace Rust validation.
-3. Playwright mounts the real application through a test-only adapter under `tests/e2e`. That adapter sends commands to a Rust JSON-line bridge backed by a temporary synthetic SQLite database. It is excluded from production builds. There is no production browser fallback or browser-localStorage database.
-4. Browser evidence checks the complete five-line keyboard flow, persistence after reload, draft recovery, initial receipt limits, safe rendering of hostile text, accessibility, desktop layouts, and printable totals. Playwright screenshots and Chromium-generated PDFs are retained as synthetic evidence.
+1. Rust domain/SQLite tests establish authoritative money, quantity, rounding, numbering, replay, transaction, snapshot, allocation, draft, and restart behavior. Inspect persisted rows and rollback effects independently of React previews.
+2. React interaction tests cover input validation, focus, delayed requests, persistence queues, close guards, and failure recovery. Architecture guard tests check source-boundary policy. Neither replaces Rust validation or native acceptance.
+3. Playwright uses an explicit test-only adapter and Rust JSON-line bridge over temporary SQLite. It covers keyboard entry, restart, recovery, hostile text, accessibility, desktop geometry, and print layout. Production has no browser database fallback or test server.
+4. Native Linux smoke exercises an actual Tauri window and business-save IPC. Native Windows acceptance exercises actual Tauri/WebView2, keyboard input, IPC, restart, preview, and native PDF output. Browser rendering alone does not establish either native result.
+5. Owner-device testing covers Windows 10/11, display scaling, system print dialogs, installation, and physical printers. Automated native PDF output does not certify these interactions.
 
-## Phase 1A acceptance matrix
+## Required regression matrix
 
-| Requirement                                                                                     | Automated evidence                                                    | Gate                            |
-| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------- |
-| Blank Packs, Qty 25, rate 420 paise gives final 25 / amount 10500 paise                         | Rust integration and browser invoice                                  | Required                        |
-| Packs 3, Qty 25, rate 420 paise gives final 75 / amount 31500 paise                             | Rust integration and browser invoice                                  | Required                        |
-| Reject zero/negative/fractional/exponential Packs, invalid/over-precision Qty, overflow         | Rust numeric tables                                                   | Required                        |
-| Decimal quantity uses half-up rounding and checked integer paise                                | Rust boundary cases                                                   | Required                        |
-| Overpayment cannot persist a negative balance                                                   | Rust transaction and browser feedback                                 | Required                        |
-| Identical request replay creates one invoice; changed payload with reused key is rejected       | Rust replay tests                                                     | Required                        |
-| Concurrent independent connections cannot duplicate invoice numbers                             | Rust multithreaded test                                               | Required                        |
-| Failed save leaves no partial invoice, lines, receipt, allocation, audit, or consumed sequence  | Rust DB assertions                                                    | Required                        |
-| Saved label/rate/quantity snapshots survive restart and master updates                          | Rust reload and browser saved detail                                  | Required                        |
-| Draft survives reload and clears only on confirmed invoice save                                 | Rust draft and browser resume                                         | Required                        |
-| Five-item invoice entered using keyboard; Enter creates next row                                | Timed Playwright keyboard script                                      | Required                        |
-| Persisted and print-view quantities/totals match                                                | Playwright saved detail and print; PDF text extraction when available | Required                        |
-| Party/item HTML payload renders as text; no script execution                                    | Browser hostile-name test                                             | Required                        |
-| Core screens have no serious/critical axe issues                                                | Playwright axe scan                                                   | Required                        |
-| Totals and Save controls fit 1366×768 and 1920×1080                                             | Screenshots and browser geometry                                      | Required                        |
-| No production telemetry, HTTP service, UI SQL, `eval`, unsafe HTML, or localStorage persistence | Source review and production build inspection                         | Required                        |
-| Windows installer launch, WebView2 keyboard behavior, native print dialog/PDF                   | Windows smoke test                                                    | Unverified until run on Windows |
+| Requirement                                                                              | Appropriate evidence                                               |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Blank Packs: Qty 25 × 420 paise = 10500; Packs 3: final Qty 75 and 31500 paise           | Rust integration and saved browser/native invoice                  |
+| Reject invalid Packs/Qty/precision, half-up ties, checked money overflow and overpayment | Rust boundary tables and relevant UI feedback                      |
+| Identical replay creates one invoice; changed payload with reused key is rejected        | Rust replay tests                                                  |
+| Concurrent connections cannot duplicate FY numbers                                       | Rust concurrent transaction test                                   |
+| Failure leaves no partial rows, consumed number, audit fragments, or cleared draft       | Rust database assertions, including late draft-delete failure      |
+| Immutable snapshots survive master changes/restart; corrupt saved totals are rejected    | Rust snapshot/reload/corruption tests                              |
+| Raw incomplete draft survives restart and clears only after successful issue             | Editor lifecycle, Rust draft, browser and native restart tests     |
+| Busy/dirty close guards await draft flush; failed flush remains recoverable              | Controlled frontend regressions and native close/restart           |
+| Keyboard-only entry with 1, 5 and 40 Items; focus/Enter/F2/F8/F9 behavior                | Browser scenarios plus actual Windows native acceptance            |
+| Persisted and A4/A5 print-view quantities/totals agree                                   | Browser/native preview, native PDFs and independent PDF inspection |
+| Safe customer text and Unicode round trips with English application controls             | Hostile-text tests and isolated compatibility suites               |
+| Core screens have no serious/critical axe issues; Save/totals fit desktop geometry       | Browser accessibility and 1366×768 / 1920×1080 layout checks       |
+| Local production assets, narrow native access, no UI SQL/storage or test transport       | Source review, architecture guard and production build inspection  |
 
-## Evidence discipline
+## Platform evidence and remaining gates
 
-Commands, dates, platform/tool versions, actual results, and artifact paths belong in `docs/VERIFICATION.md`. A test file existing is not evidence of a passing test. Browser Chromium rendering on Linux does not verify Windows printing or an installable Windows application. Timed browser entry with synthetic data describes this machine only; it is not an owner usability study.
+[Phase 1A acceptance](PHASE1A_ACCEPTANCE.md) retains historical results at application commit `d3ab8bb`: 14 automated Windows Tauri/WebView2 checks and six independently inspected A4/A5 PDFs. It also links the successful optimized Windows build. These observed results apply to that source, not automatically to a later architecture refactor.
 
-Phase 1A stops after this vertical slice. Payment-In/reversal/edit/cancel reports, complete backup/restore, import/export, large-scale list benchmarks, and live-data rollout remain later gates; their absence must be explicit in the handoff. Restore testing cannot be claimed until the corresponding backup workflow exists.
+The current Windows harness strengthens close evidence by requiring the owned process to exit cleanly before cleanup and adds an isolated Unicode compatibility scenario. Existing checks or a new test file do not establish that the changed harness/application passed. Record fresh native results against their exact source revision before making that claim.
 
-## Failure handling and review
+| Platform behavior                                                                    | Evidence status / required next evidence                                                        |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Automated Windows GUI, IPC, 1/5/40 keyboard entry, restart, A4/A5 preview/native PDF | Historical baseline passed; rerun for changed application                                       |
+| Normal dirty-close process exit and added Unicode scenario                           | Require fresh native execution of the strengthened harness                                      |
+| Owner's Windows 10/11 hardware and display scaling                                   | Owner/device access required                                                                    |
+| System Print, Save & Print and Microsoft Print to PDF dialogs                        | Owner interactive Windows check required                                                        |
+| Physical A4/A5 output, margins and printer drivers                                   | Physical printer access required                                                                |
+| Installer installation/upgrade/uninstall                                             | Installer artifact and separate acceptance required; current build commands produce executables |
 
-- Any failed save must leave the form and draft recoverable. Repeating a request must not silently create a duplicate.
-- Inspect failing output and correct a diagnosed prerequisite or implementation defect before retrying.
-- Review stored totals independently of the preview and distinguish business dates from UTC audit timestamps.
-- Do not deploy, merge, migrate real data, or advance beyond Phase 1A as part of QA.
+## Evidence and failure discipline
+
+Record commands, date, source SHA, OS/runtime, profile provenance, outcomes, CI links and artifact paths in a report for the actual run. Preserve [original verification](VERIFICATION.md) and historical `docs/evidence/`; do not overwrite them to imply a new pass. Generated E2E output is a run artifact, not proof until inspected. Timings from synthetic automation describe that environment, not an owner usability study.
+
+Diagnose failures before retrying. A failed save must retain recoverable input/draft; retries must not create duplicates. A native close check must distinguish application exit from test cleanup or forced termination. Report failures, blocked checks, skips and unrun checks plainly.
+
+Phase 1A excludes general Payment-In/reversal/edit/cancel workflows, complete backup/restore, import/export, large-scale benchmarks and live-data rollout. Do not merge, deploy, migrate real data, connect AI providers, or advance the milestone as part of QA. Backup/restore cannot pass until its approved workflow and recovery drills exist.
