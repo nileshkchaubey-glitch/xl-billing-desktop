@@ -138,12 +138,17 @@ for (const viewport of [
         await page.keyboard.press('ControlOrMeta+A');
         await page.keyboard.type('25');
         await expect
-          .poll(
-            async () =>
-              (await backendCommand<Bootstrap>(request, 'bootstrap')).draft
-                ?.lines.length,
-          )
-          .toBe(count);
+          .poll(async () => {
+            const saved = (
+              await backendCommand<Bootstrap>(request, 'bootstrap')
+            ).draft;
+            return {
+              rows: saved?.lines.length,
+              qty: saved?.lines[count - 1]?.qty,
+              editorQty: saved?.editorState?.lines[count - 1]?.qty,
+            };
+          })
+          .toEqual({ rows: count, qty: '25', editorQty: '25' });
         if (count === 7) {
           await request.post('/__test/restart');
           await page.reload();
