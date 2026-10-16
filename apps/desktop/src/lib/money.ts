@@ -154,7 +154,13 @@ export const invoiceSchema = z
     partyId: z.string().min(1, 'Select a Party'),
     invoiceDate: z.iso.date(),
     dueDate: z.iso.date().nullable(),
-    notes: z.string().max(2000),
+    notes: z
+      .string()
+      .max(2000)
+      .refine(
+        (value) => new TextEncoder().encode(value).length <= 4000,
+        'Notes are too long. Shorten the text before saving.',
+      ),
     lines: z
       .array(
         z.object({

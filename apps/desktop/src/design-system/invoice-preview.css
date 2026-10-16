@@ -1,0 +1,189 @@
+.print-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 17px;
+  margin-bottom: 22px;
+  font-size: 12px;
+}
+.paper-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  color: #5b687c;
+}
+.paper-label select {
+  width: 70px;
+}
+.print-document {
+  background: #fff;
+  padding: 38px;
+  max-width: 850px;
+  margin: 0 auto;
+  box-shadow: 0 2px 15px #25314b14;
+  border: 1px solid #e3e7ef;
+  color: #202631;
+  font-size: 12px;
+  min-height: 800px;
+}
+.print-document.paper-a5 {
+  max-width: 650px;
+  padding: 26px;
+  min-height: 680px;
+  font-size: 11px;
+}
+.print-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 25px;
+  border-bottom: 2px solid #27374f;
+  padding-bottom: 22px;
+}
+.print-header > div {
+  max-width: 54%;
+  overflow-wrap: anywhere;
+}
+.print-header h2 {
+  font-size: 22px;
+  margin-bottom: 9px;
+}
+.print-header p {
+  line-height: 1.7;
+  color: #6e7785;
+  font-size: 11px;
+}
+.print-invoice-title {
+  text-align: right;
+  flex-shrink: 0;
+}
+.print-invoice-title h2 {
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: #5b687c;
+  margin-bottom: 10px;
+}
+.print-invoice-title strong {
+  display: block;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.print-customer {
+  padding: 22px 0;
+}
+.print-customer h3 {
+  margin: 7px 0 5px;
+  overflow-wrap: anywhere;
+}
+.print-customer p {
+  font-size: 11px;
+  color: #6e7785;
+  line-height: 1.6;
+}
+.preserve-lines {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.print-table {
+  font-size: 10px;
+}
+.print-table th {
+  padding: 9px 5px;
+  color: #61718a;
+  background: #f2f5f9;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.print-table td {
+  padding: 12px 5px;
+  border-bottom: 1px solid #e7ebf1;
+  vertical-align: top;
+}
+.print-table th:nth-child(n + 3),
+.print-table td:nth-child(n + 3) {
+  text-align: right;
+  white-space: nowrap;
+}
+.print-table td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.print-table td:nth-child(6) {
+  /* Units are user-entered text (up to 30 characters), unlike the numeric
+     columns. Keep long units inside the printable A5 width. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.print-table td small {
+  display: block;
+  margin-top: 5px;
+  color: #5b687c;
+  font-size: 9px;
+}
+.print-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 30px;
+  margin-top: 22px;
+}
+.print-notes {
+  font-size: 10px;
+  line-height: 1.7;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.print-notes strong {
+  display: block;
+  margin-bottom: 5px;
+}
+.print-scope {
+  font-size: 9px;
+  color: #5b687c;
+  margin-top: 20px;
+}
+.print-totals {
+  width: 240px;
+  flex-shrink: 0;
+  font-size: 11px;
+  margin: 0;
+}
+.print-totals > div {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  justify-content: space-between;
+  padding: 7px 0;
+}
+.print-totals dt {
+  color: #5b687c;
+}
+.print-totals dd {
+  margin: 0;
+  margin-left: auto;
+  font-weight: 600;
+}
+.print-totals .print-total {
+  border-top: 1px solid #cbd3de;
+  border-bottom: 1px solid #e3e8ef;
+  padding: 11px 0;
+  margin: 5px 0;
+  font-size: 14px;
+}
+.print-total dt {
+  color: #33445d;
+  font-weight: 600;
+}
+.print-footer {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 60px;
+  margin-top: 30px;
+  color: #5b687c;
+  font-size: 10px;
+}
+.print-note {
+  max-width: 850px;
+  margin: 20px auto;
+  font-size: 10px;
+  line-height: 1.7;
+}

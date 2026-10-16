@@ -1,0 +1,142 @@
+import type { InvoiceInput } from '../../../../../packages/contracts';
+import { Field } from '../../components/ui';
+import { money } from '../../lib/money';
+import type { InvoicePreview } from './invoiceSnapshot';
+
+interface Props {
+  notes: string;
+  discountKind: 'AMOUNT' | 'PERCENT';
+  discount: string;
+  received: string;
+  paymentMethod: InvoiceInput['paymentMethod'];
+  preview: InvoicePreview | null;
+  previewError: string | null;
+  dirty: boolean;
+  saving: boolean;
+  onNotesChange: (value: string) => void;
+  onDiscountKindChange: (value: 'AMOUNT' | 'PERCENT') => void;
+  onDiscountChange: (value: string) => void;
+  onReceivedChange: (value: string) => void;
+  onPaymentMethodChange: (value: InvoiceInput['paymentMethod']) => void;
+}
+
+export function InvoiceSummary({
+  notes,
+  discountKind,
+  discount,
+  received,
+  paymentMethod,
+  preview,
+  previewError,
+  dirty,
+  saving,
+  onNotesChange,
+  onDiscountKindChange,
+  onDiscountChange,
+  onReceivedChange,
+  onPaymentMethodChange,
+}: Props) {
+  return (
+    <div className="invoice-bottom">
+      <div className="invoice-notes">
+        <Field label="Notes (optional)">
+          <textarea
+            placeholder="Reference, delivery instructions, or terms…"
+            value={notes}
+            onChange={(event) => {
+              onNotesChange(event.target.value);
+            }}
+            disabled={saving}
+            maxLength={2000}
+          />
+        </Field>
+        <div className="scope-note">
+          <span className="status-dot" /> Offline billing · No GST calculation ·
+          No stock deduction
+        </div>
+      </div>
+      <div className="summary card" aria-label="Invoice summary">
+        <div className="summary-row">
+          <span>Subtotal</span>
+          <strong>{preview ? money(preview.subtotal) : '—'}</strong>
+        </div>
+        <div className="summary-row">
+          <label htmlFor="discount-value">Discount</label>
+          <div className="inline-money">
+            <select
+              aria-label="Discount type"
+              value={discountKind}
+              onChange={(event) => {
+                onDiscountKindChange(
+                  event.target.value as 'AMOUNT' | 'PERCENT',
+                );
+              }}
+              disabled={saving}
+            >
+              <option value="AMOUNT">₹ amount</option>
+              <option value="PERCENT">% percent</option>
+            </select>
+            <input
+              id="discount-value"
+              inputMode="decimal"
+              value={discount}
+              onChange={(event) => {
+                onDiscountChange(event.target.value);
+              }}
+              disabled={saving}
+            />
+          </div>
+        </div>
+        <div className="summary-row grand-total">
+          <span>Grand total</span>
+          <strong data-testid="grand-total">
+            {preview ? money(preview.total) : '—'}
+          </strong>
+        </div>
+        <div className="summary-row">
+          <label htmlFor="received-value">Received now (₹)</label>
+          <input
+            id="received-value"
+            className="received-input"
+            inputMode="decimal"
+            value={received}
+            onChange={(event) => {
+              onReceivedChange(event.target.value);
+            }}
+            disabled={saving}
+          />
+        </div>
+        {received !== '0.00' && received !== '0' && (
+          <div className="summary-row">
+            <label htmlFor="payment-method">Payment method</label>
+            <select
+              id="payment-method"
+              value={paymentMethod}
+              onChange={(event) => {
+                onPaymentMethodChange(
+                  event.target.value as InvoiceInput['paymentMethod'],
+                );
+              }}
+              disabled={saving}
+            >
+              {['Cash', 'Bank', 'UPI', 'Other'].map((method) => (
+                <option key={method}>{method}</option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className="summary-row balance">
+          <span>Balance due</span>
+          <strong data-testid="balance-due">
+            {preview ? money(preview.balance) : '—'}
+          </strong>
+        </div>
+        {previewError && dirty && (
+          <p className="field-error" role="status">
+            {previewError}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

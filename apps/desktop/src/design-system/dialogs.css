@@ -1,0 +1,63 @@
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: #18294365;
+  backdrop-filter: blur(2px);
+}
+.dialog-content {
+  position: fixed;
+  z-index: 81;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  background: #fff;
+  padding: 23px;
+  border-radius: 10px;
+  box-shadow: 0 16px 70px #15233640;
+}
+.dialog-wide {
+  width: min(700px, calc(100vw - 32px));
+}
+.dialog-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 3px;
+}
+.dialog-heading h2 {
+  font-size: 19px;
+  letter-spacing: -0.3px;
+}
+.dialog-description {
+  font-size: 12px;
+  margin: 2px 0 22px;
+  line-height: 1.6;
+}
+.dialog-actions {
+  margin-top: 22px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.shortcut-list {
+  margin: 0;
+}
+.shortcut-list > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid #edf0f6;
+}
+.shortcut-list dd {
+  margin: 0;
+}
+.shortcut-list + p {
+  margin-top: 18px;
+  font-size: 11px;
+}

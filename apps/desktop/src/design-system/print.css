@@ -1,0 +1,140 @@
+@media print {
+  html,
+  body,
+  #root {
+    margin: 0 !important;
+    padding: 0 !important;
+    min-width: 0 !important;
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .no-print,
+  .sidebar,
+  .topbar,
+  .invoice-actions,
+  .dialog-overlay,
+  .dialog-content,
+  .main-content > .error-banner {
+    display: none !important;
+  }
+  .app-shell,
+  .app-main,
+  .main-content,
+  .invoice-detail {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+  .print-document,
+  .print-document.paper-a5 {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .print-table {
+    width: 100%;
+  }
+  .print-table thead {
+    display: table-header-group;
+  }
+  .print-table tr,
+  .print-bottom,
+  .print-header,
+  .print-customer {
+    break-inside: avoid;
+  }
+  .print-table td,
+  .print-table th {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+  .print-footer {
+    padding-top: 30px;
+  }
+  .print-header h2 {
+    font-size: 18px;
+  }
+  .print-invoice-title h2 {
+    font-size: 12px;
+  }
+  .paper-a5 .print-header {
+    padding-bottom: 12px;
+  }
+  .paper-a5 .print-header h2 {
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+  .paper-a5 .print-invoice-title h2 {
+    font-size: 10px;
+  }
+  .paper-a5 .print-header p {
+    font-size: 9px;
+    line-height: 1.5;
+  }
+  .paper-a5 .print-invoice-title strong {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .paper-a5 .print-customer {
+    padding: 13px 0;
+  }
+  .paper-a5 .print-customer h3 {
+    font-size: 12px;
+    margin: 5px 0 3px;
+  }
+  .paper-a5 .print-customer p {
+    font-size: 9px;
+    line-height: 1.5;
+  }
+  .paper-a5 .print-table {
+    font-size: 9px;
+  }
+  .paper-a5 .print-table th {
+    font-size: 8px;
+    padding: 6px 4px;
+  }
+  .paper-a5 .print-table td {
+    padding: 6px 4px;
+  }
+  .paper-a5 .print-table td small {
+    font-size: 8px;
+    margin-top: 3px;
+  }
+  .paper-a5 .print-bottom {
+    margin-top: 13px;
+    gap: 18px;
+  }
+  .paper-a5 .print-notes {
+    font-size: 9px;
+    line-height: 1.5;
+  }
+  .paper-a5 .print-scope {
+    font-size: 8px;
+    margin-top: 12px;
+  }
+  .paper-a5 .print-totals {
+    width: 195px;
+    font-size: 10px;
+  }
+  .paper-a5 .print-totals > div {
+    padding: 5px 0;
+  }
+  .paper-a5 .print-totals .print-total {
+    font-size: 12px;
+    padding: 7px 0;
+    margin: 3px 0;
+  }
+  .paper-a5 .print-footer {
+    padding-top: 25px;
+    margin-top: 18px;
+    font-size: 9px;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

@@ -1,26 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { z } from 'zod';
-import { isTauri } from '@tauri-apps/api/core';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import type {
   BillingApi,
   Bootstrap,
-  Business,
-  Health,
   Invoice,
   InvoiceInput,
   Item,
   Party,
 } from '../../../../packages/contracts';
-import { ErrorBanner, Field, Modal } from '../components/ui';
+import { ErrorBanner, Modal } from '../components/ui';
 import {
   InvoiceEditor,
   type EditorHandle,
 } from '../features/invoice-entry/InvoiceEditor';
 import { InvoiceDetail } from '../features/invoices/InvoiceDetail';
 import { ItemDialog, PartyDialog } from '../features/masters/MasterDialogs';
-import { displayDate, errorMessage, money } from '../lib/money';
+import { errorMessage } from '../lib/money';
 import { nativeBillingApi } from '../services/billing-api';
+import { BusinessSetup } from '../features/business/BusinessSetup';
+import { SalesRegister } from '../features/sales/SalesRegister';
+import { PartyRegister } from '../features/masters/PartyRegister';
+import { ItemRegister } from '../features/masters/ItemRegister';
+import { Settings } from '../features/settings/Settings';
+import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 
 type View = 'new' | 'sales' | 'parties' | 'items' | 'settings' | 'detail';
 const navigation: { view: View; label: string; icon: string }[] = [
@@ -50,41 +51,19 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [partyDialog, setPartyDialog] = useState(false);
   const [itemDialog, setItemDialog] = useState(false);
   const editor = useRef<EditorHandle>(null);
-  const [closeDialog, setCloseDialog] = useState(false);
-  const [closing, setClosing] = useState(false);
-  const [closeError, setCloseError] = useState<string | null>(null);
-  const closeState = useRef({ dirty, busy });
-  closeState.current = { dirty, busy };
-  const permitClose = useRef(false);
-  useEffect(() => {
-    if (!isTauri()) return;
-    let disposed = false;
-    let unlisten: (() => void) | undefined;
-    void getCurrentWindow()
-      .onCloseRequested((event) => {
-        if (
-          !permitClose.current &&
-          (closeState.current.dirty || closeState.current.busy)
-        ) {
-          event.preventDefault();
-          setCloseError(null);
-          setCloseDialog(true);
-        }
-      })
-      .then((stop) => {
-        if (disposed) stop();
-        else unlisten = stop;
-      })
-      .catch(() =>
-        setBanner(
-          'Window close protection is unavailable. Save your invoice before closing the app.',
-        ),
-      );
-    return () => {
-      disposed = true;
-      unlisten?.();
-    };
-  }, []);
+  const flushDraft = useCallback(() => editor.current?.flushDraft(), []);
+  const {
+    closeDialog,
+    setCloseDialog,
+    closing,
+    closeError,
+    keepDraftAndClose,
+  } = useWindowCloseProtection({
+    dirty,
+    busy,
+    flushDraft,
+    onUnavailable: setBanner,
+  });
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
@@ -214,8 +193,6 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         }
       />
     );
-  const matches = (value: string) =>
-    value.toLocaleLowerCase().includes(search.toLocaleLowerCase());
   return (
     <div className="app-shell">
       <aside className="sidebar no-print">
@@ -307,237 +284,29 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
             />
           )}
           {view === 'sales' && (
-            <>
-              <div className="page-heading">
-                <div>
-                  <p className="eyebrow">SALES REGISTER</p>
-                  <h1>Sales</h1>
-                  <p className="muted">
-                    Saved invoices and their recorded totals.
-                  </p>
-                </div>
-                <button
-                  className="button primary"
-                  onClick={() => navigate('new')}
-                >
-                  + New Sale
-                </button>
-              </div>
-              <div className="card register">
-                <div className="register-toolbar">
-                  <input
-                    className="search-input"
-                    aria-label="Search invoices"
-                    placeholder="Search invoice number or Party…"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                  />
-                  <span className="muted">
-                    {data.invoices.length} saved invoices
-                  </span>
-                </div>
-                <div className="register-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Invoice</th>
-                        <th>Date</th>
-                        <th>Party</th>
-                        <th className="text-right">Total</th>
-                        <th className="text-right">Received</th>
-                        <th className="text-right">Balance</th>
-                        <th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.invoices
-                        .filter((record) =>
-                          matches(
-                            `${record.invoiceNumber} ${record.partyName}`,
-                          ),
-                        )
-                        .map((record) => (
-                          <tr key={record.id}>
-                            <td>
-                              <strong>{record.invoiceNumber}</strong>
-                            </td>
-                            <td>{displayDate(record.invoiceDate)}</td>
-                            <td>{record.partyName}</td>
-                            <td className="text-right">
-                              {money(record.totalPaise)}
-                            </td>
-                            <td className="text-right">
-                              {money(record.receivedPaise)}
-                            </td>
-                            <td className="text-right">
-                              {money(record.balancePaise)}
-                            </td>
-                            <td>
-                              <button
-                                className="text-button"
-                                aria-label={`Open invoice ${record.invoiceNumber}`}
-                                onClick={() => {
-                                  void openInvoice(record.id);
-                                }}
-                              >
-                                Open →
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!data.invoices.length && (
-                  <EmptyState
-                    title="Your first sale starts here"
-                    description="Create a Party, add Items, and save an invoice. No sample business data is added."
-                    action="Create New Sale"
-                    onAction={() => navigate('new')}
-                  />
-                )}
-              </div>
-            </>
+            <SalesRegister
+              invoices={data.invoices}
+              search={search}
+              onSearch={setSearch}
+              onNewSale={() => navigate('new')}
+              onOpenInvoice={openInvoice}
+            />
           )}
           {view === 'parties' && (
-            <>
-              <div className="page-heading">
-                <div>
-                  <p className="eyebrow">CUSTOMER MASTER</p>
-                  <h1>Parties</h1>
-                  <p className="muted">Customers and their invoice balances.</p>
-                </div>
-                <button
-                  className="button primary"
-                  onClick={() => setPartyDialog(true)}
-                >
-                  + Add Party
-                </button>
-              </div>
-              <div className="card register">
-                <div className="register-toolbar">
-                  <input
-                    className="search-input"
-                    aria-label="Search Parties"
-                    placeholder="Search Party name or phone…"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                  />
-                  <span className="muted">{data.parties.length} Parties</span>
-                </div>
-                <div className="register-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Party name</th>
-                        <th>Phone</th>
-                        <th>Address</th>
-                        <th className="text-right">Outstanding</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.parties
-                        .filter((party) =>
-                          matches(`${party.name} ${party.phone}`),
-                        )
-                        .map((party) => (
-                          <tr key={party.id}>
-                            <td>
-                              <strong>{party.name}</strong>
-                            </td>
-                            <td>{party.phone || '—'}</td>
-                            <td>{party.address || '—'}</td>
-                            <td className="text-right">
-                              {money(party.outstandingPaise)}
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!data.parties.length && (
-                  <EmptyState
-                    title="Add your first Party"
-                    description="Only a name is required. You can also create a Party while entering a sale."
-                    action="Add Party"
-                    onAction={() => setPartyDialog(true)}
-                  />
-                )}
-              </div>
-            </>
+            <PartyRegister
+              parties={data.parties}
+              search={search}
+              onSearch={setSearch}
+              onAddParty={() => setPartyDialog(true)}
+            />
           )}
           {view === 'items' && (
-            <>
-              <div className="page-heading">
-                <div>
-                  <p className="eyebrow">ITEM MASTER</p>
-                  <h1>Items</h1>
-                  <p className="muted">
-                    Rates, units and quantity precision. No stock management.
-                  </p>
-                </div>
-                <button
-                  className="button primary"
-                  onClick={() => setItemDialog(true)}
-                >
-                  + Add Item
-                </button>
-              </div>
-              <div className="card register">
-                <div className="register-toolbar">
-                  <input
-                    className="search-input"
-                    aria-label="Search Items"
-                    placeholder="Search Item name or brand…"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                  />
-                  <span className="muted">{data.items.length} Items</span>
-                </div>
-                <div className="register-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Item name</th>
-                        <th>Brand / Packing</th>
-                        <th>Unit</th>
-                        <th>Qty decimals</th>
-                        <th className="text-right">Sale rate</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.items
-                        .filter((item) => matches(`${item.name} ${item.brand}`))
-                        .map((item) => (
-                          <tr key={item.id}>
-                            <td>
-                              <strong>{item.name}</strong>
-                            </td>
-                            <td>
-                              {[item.brand, item.packing]
-                                .filter(Boolean)
-                                .join(' · ') || '—'}
-                            </td>
-                            <td>{item.unit}</td>
-                            <td>{item.qtyPrecision}</td>
-                            <td className="text-right">
-                              {money(item.saleRatePaise)}
-                            </td>
-                          </tr>
-                        ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!data.items.length && (
-                  <EmptyState
-                    title="Add your first Item"
-                    description="Set a sale rate and unit. The invoice can use a different rate when needed."
-                    action="Add Item"
-                    onAction={() => setItemDialog(true)}
-                  />
-                )}
-              </div>
-            </>
+            <ItemRegister
+              items={data.items}
+              search={search}
+              onSearch={setSearch}
+              onAddItem={() => setItemDialog(true)}
+            />
           )}
           {view === 'settings' && (
             <Settings
@@ -667,244 +436,12 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           <button
             className="button primary"
             disabled={busy || closing}
-            onClick={async () => {
-              setClosing(true);
-              setCloseError(null);
-              try {
-                await editor.current?.flushDraft();
-                permitClose.current = true;
-                await getCurrentWindow().close();
-              } catch (cause) {
-                permitClose.current = false;
-                setCloseError(`Unable to close safely: ${errorMessage(cause)}`);
-              } finally {
-                setClosing(false);
-              }
-            }}
+            onClick={keepDraftAndClose}
           >
             {closing ? 'Saving draft…' : 'Keep draft & close'}
           </button>
         </div>
       </Modal>
     </div>
-  );
-}
-function EmptyState({
-  title,
-  description,
-  action,
-  onAction,
-}: {
-  title: string;
-  description: string;
-  action: string;
-  onAction: () => void;
-}) {
-  return (
-    <div className="empty-state">
-      <div className="empty-icon">+</div>
-      <h2>{title}</h2>
-      <p className="muted">{description}</p>
-      <button className="button" onClick={onAction}>
-        {action}
-      </button>
-    </div>
-  );
-}
-function BusinessSetup({
-  api,
-  onSaved,
-}: {
-  api: BillingApi;
-  onSaved: (business: Business) => void;
-}) {
-  return (
-    <div className="setup-screen">
-      <div className="setup-brand">
-        <div className="brand-mark">XL</div>
-        <strong>XL Billing</strong>
-      </div>
-      <section className="setup-card card">
-        <span className="eyebrow">WELCOME TO YOUR WORKSPACE</span>
-        <h1>Set up your business</h1>
-        <p className="muted">
-          Your business name and contact details appear on new invoices.
-          Everything stays on this device.
-        </p>
-        <BusinessForm api={api} onSaved={onSaved} />
-        <p className="setup-note">
-          Phase 1A is for evaluation with a test database. Backups and Windows
-          release validation follow in later phases.
-        </p>
-      </section>
-    </div>
-  );
-}
-function BusinessForm({
-  api,
-  business,
-  onSaved,
-}: {
-  api: BillingApi;
-  business?: Business;
-  onSaved: (business: Business) => void;
-}) {
-  const [name, setName] = useState(business?.name ?? '');
-  const [address, setAddress] = useState(business?.address ?? '');
-  const [phone, setPhone] = useState(business?.phone ?? '');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [success, setSuccess] = useState(false);
-  return (
-    <form
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (busy) return;
-        setError(null);
-        setSuccess(false);
-        try {
-          const cleanName = z
-            .string()
-            .trim()
-            .min(1, 'Business name is required')
-            .max(160)
-            .parse(name);
-          setBusy(true);
-          const record = await api.saveBusiness({
-            name: cleanName,
-            address: address.trim(),
-            phone: phone.trim(),
-          });
-          onSaved(record);
-          setSuccess(true);
-        } catch (cause) {
-          setError(errorMessage(cause));
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <div className="form-stack">
-        <ErrorBanner message={error} />
-        <Field label="Business name">
-          <input
-            autoFocus
-            required
-            value={name}
-            maxLength={160}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </Field>
-        <Field label="Business address">
-          <textarea
-            value={address}
-            maxLength={2000}
-            onChange={(event) => setAddress(event.target.value)}
-          />
-        </Field>
-        <Field label="Business phone">
-          <input
-            type="tel"
-            value={phone}
-            maxLength={60}
-            onChange={(event) => setPhone(event.target.value)}
-          />
-        </Field>
-        <button className="button primary" disabled={busy}>
-          {busy
-            ? 'Saving…'
-            : business
-              ? 'Save business details'
-              : 'Save business & start'}
-        </button>
-        {success && (
-          <p className="success-label" role="status">
-            Business details saved. Existing invoice snapshots remain unchanged.
-          </p>
-        )}
-      </div>
-    </form>
-  );
-}
-function Settings({
-  api,
-  business,
-  onBusiness,
-}: {
-  api: BillingApi;
-  business: Business;
-  onBusiness: (business: Business) => void;
-}) {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  return (
-    <>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">WORKSPACE SETTINGS</p>
-          <h1>Business & local data</h1>
-          <p className="muted">Business details apply to future invoices.</p>
-        </div>
-      </div>
-      <div className="settings-grid">
-        <section className="card settings-card">
-          <h2>Business profile</h2>
-          <BusinessForm api={api} business={business} onSaved={onBusiness} />
-        </section>
-        <section className="card settings-card">
-          <h2>Local database</h2>
-          <p className="muted">
-            Check database integrity without changing your records.
-          </p>
-          <ErrorBanner message={error} />
-          <button
-            className="button"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              setError(null);
-              try {
-                setHealth(await api.health());
-              } catch (cause) {
-                setError(errorMessage(cause));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {busy ? 'Checking…' : 'Check database health'}
-          </button>
-          {health && (
-            <dl className="health-details">
-              <div>
-                <dt>Integrity</dt>
-                <dd>{health.integrity}</dd>
-              </div>
-              <div>
-                <dt>Foreign key violations</dt>
-                <dd>{health.foreignKeyViolations}</dd>
-              </div>
-              <div>
-                <dt>Schema version</dt>
-                <dd>{health.schemaVersion}</dd>
-              </div>
-              <div>
-                <dt>Database path</dt>
-                <dd className="path-text">{health.databasePath}</dd>
-              </div>
-            </dl>
-          )}
-          <div className="scope-callout">
-            <strong>Phase 1A scope</strong>
-            <p>
-              Column presets, backup and restore, invoice edits, cancellation,
-              and general Payment-In are scheduled for later phases. Do not use
-              this milestone for live business records.
-            </p>
-          </div>
-        </section>
-      </div>
-    </>
   );
 }

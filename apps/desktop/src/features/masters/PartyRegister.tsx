@@ -1,0 +1,80 @@
+import type { Party } from '../../../../../packages/contracts';
+import { EmptyState } from '../../components/EmptyState';
+import { money } from '../../lib/money';
+
+export function PartyRegister({
+  parties,
+  search,
+  onSearch,
+  onAddParty,
+}: {
+  parties: Party[];
+  search: string;
+  onSearch: (search: string) => void;
+  onAddParty: () => void;
+}) {
+  const matches = (value: string) =>
+    value.toLocaleLowerCase().includes(search.toLocaleLowerCase());
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">CUSTOMER MASTER</p>
+          <h1>Parties</h1>
+          <p className="muted">Customers and their invoice balances.</p>
+        </div>
+        <button className="button primary" onClick={onAddParty}>
+          + Add Party
+        </button>
+      </div>
+      <div className="card register">
+        <div className="register-toolbar">
+          <input
+            className="search-input"
+            aria-label="Search Parties"
+            placeholder="Search Party name or phone…"
+            value={search}
+            onChange={(event) => onSearch(event.target.value)}
+          />
+          <span className="muted">{parties.length} Parties</span>
+        </div>
+        <div className="register-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Party name</th>
+                <th>Phone</th>
+                <th>Address</th>
+                <th className="text-right">Outstanding</th>
+              </tr>
+            </thead>
+            <tbody>
+              {parties
+                .filter((party) => matches(`${party.name} ${party.phone}`))
+                .map((party) => (
+                  <tr key={party.id}>
+                    <td>
+                      <strong>{party.name}</strong>
+                    </td>
+                    <td>{party.phone || '—'}</td>
+                    <td>{party.address || '—'}</td>
+                    <td className="text-right">
+                      {money(party.outstandingPaise)}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+        {!parties.length && (
+          <EmptyState
+            title="Add your first Party"
+            description="Only a name is required. You can also create a Party while entering a sale."
+            action="Add Party"
+            onAction={onAddParty}
+          />
+        )}
+      </div>
+    </>
+  );
+}

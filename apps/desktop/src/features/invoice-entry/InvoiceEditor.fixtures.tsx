@@ -1,0 +1,134 @@
+import { createRef } from 'react';
+import { render } from '@testing-library/react';
+import { vi } from 'vitest';
+import type {
+  BillingApi,
+  Bootstrap,
+  Invoice,
+  InvoiceInput,
+  Totals,
+} from '../../../../../packages/contracts';
+import { InvoiceEditor, type EditorHandle } from './InvoiceEditor';
+
+export const party = {
+  id: 'p1',
+  name: 'Synthetic Party',
+  address: '',
+  phone: '',
+  outstandingPaise: '0',
+};
+export const item = {
+  id: 'i1',
+  name: 'Synthetic Item',
+  unit: 'pcs',
+  saleRatePaise: '420',
+  qtyPrecision: 0,
+  brand: '',
+  packing: '',
+};
+export const business = {
+  id: 'b1',
+  name: 'Synthetic Business',
+  address: '',
+  phone: '',
+};
+export const totals: Totals = {
+  lines: [
+    {
+      itemId: 'i1',
+      itemName: item.name,
+      unit: 'pcs',
+      brand: '',
+      packing: '',
+      packs: '',
+      qty: '25',
+      finalQty: '25',
+      ratePaise: '420',
+      amountPaise: '10500',
+    },
+  ],
+  subtotalPaise: '10500',
+  discountPaise: '0',
+  totalPaise: '10500',
+  receivedPaise: '0',
+  balancePaise: '10500',
+};
+export const record: Invoice = {
+  ...totals,
+  id: 'inv1',
+  invoiceNumber: 'XL/2026-27/0001',
+  invoiceDate: '2026-10-15',
+  dueDate: null,
+  notes: '',
+  partyId: party.id,
+  partyName: party.name,
+  partyPhone: '',
+  partyAddress: '',
+  business,
+  revision: 1,
+  status: 'ISSUED',
+};
+export const draft: InvoiceInput = {
+  idempotencyKey: 'same-key-after-retry',
+  partyId: party.id,
+  invoiceDate: '2026-10-15',
+  dueDate: null,
+  notes: '',
+  lines: [{ itemId: item.id, packs: '', qty: '25', ratePaise: '420' }],
+  discount: { kind: 'AMOUNT', value: '0' },
+  receivedPaise: '0',
+  paymentMethod: 'Cash',
+};
+export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
+  const bootstrap: Bootstrap = {
+    business,
+    parties: [party],
+    items: [item],
+    invoices: [],
+    draft: null,
+  };
+  return {
+    bootstrap: vi.fn().mockResolvedValue(bootstrap),
+    saveBusiness: vi.fn().mockResolvedValue(business),
+    createParty: vi.fn().mockResolvedValue(party),
+    createItem: vi.fn().mockResolvedValue(item),
+    lastRate: vi.fn().mockResolvedValue(null),
+    previewInvoice: vi.fn().mockResolvedValue(totals),
+    createInvoice: vi.fn().mockResolvedValue(record),
+    getInvoice: vi.fn().mockResolvedValue(record),
+    saveDraft: vi.fn().mockResolvedValue(undefined),
+    clearDraft: vi.fn().mockResolvedValue(undefined),
+    health: vi.fn().mockResolvedValue({
+      integrity: 'ok',
+      foreignKeyViolations: 0,
+      schemaVersion: 1,
+      databasePath: 'synthetic-only.db',
+    }),
+    ...overrides,
+  };
+}
+export function renderEditor(
+  api: BillingApi,
+  initialDraft: InvoiceInput | null = draft,
+) {
+  const saved = vi.fn();
+  const editor = createRef<EditorHandle>();
+  const onDirty = vi.fn();
+  const onBusy = vi.fn();
+  const view = render(
+    <InvoiceEditor
+      ref={editor}
+      api={api}
+      parties={[party, { ...party, id: 'p2', name: 'Second Synthetic Party' }]}
+      items={[item]}
+      initialDraft={initialDraft}
+      onParty={vi.fn()}
+      onItem={vi.fn()}
+      onDirty={onDirty}
+      onBusy={onBusy}
+      onSaved={saved}
+      onCancel={vi.fn()}
+    />,
+  );
+  return { saved, editor, onDirty, onBusy, ...view };
+}

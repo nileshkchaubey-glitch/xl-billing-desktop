@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clientPreview,
+  invoiceSchema,
   parseDisplayDate,
   parseRupees,
   rupees,
@@ -94,6 +95,14 @@ describe('exact non-authoritative UI preview', () => {
   });
   it('uses the business timezone at the date boundary', () => {
     expect(todayInIndia(new Date('2026-10-14T20:00:00Z'))).toBe('2026-10-15');
+  });
+  it('preflights the existing Rust UTF-8 notes limit without altering Unicode text', () => {
+    const notes = invoiceSchema.shape.notes;
+    const boundary = '\u20b9'.repeat(1333) + 'A';
+    expect(notes.parse(boundary)).toBe(boundary);
+    expect(() => notes.parse(boundary + 'B')).toThrow(/Notes are too long/);
+    expect(notes.parse('A'.repeat(2000))).toHaveLength(2000);
+    expect(() => notes.parse('A'.repeat(2001))).toThrow();
   });
   it('converts unambiguous Indian display dates to ISO and rejects invalid calendar days', () => {
     expect(parseDisplayDate('15/10/2026')).toBe('2026-10-15');

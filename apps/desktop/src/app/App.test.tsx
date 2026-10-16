@@ -1,0 +1,200 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  business,
+  draft,
+  item,
+  makeApi,
+  party,
+  record,
+} from '../features/invoice-entry/InvoiceEditor.fixtures';
+import App from './App';
+
+describe('workspace coordination', () => {
+  it('resets register search on navigation and keeps the register visible when opening an invoice fails', async () => {
+    const user = userEvent.setup();
+    const api = makeApi({
+      bootstrap: vi.fn().mockResolvedValue({
+        business,
+        parties: [party],
+        items: [item],
+        invoices: [record],
+        draft: null,
+      }),
+      getInvoice: vi
+        .fn()
+        .mockRejectedValue(new Error('Synthetic invoice could not be loaded')),
+    });
+    render(<App api={api} />);
+    await screen.findByRole('heading', { name: 'New Sale' });
+    await user.click(screen.getByRole('button', { name: 'Sales' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Search invoices' }),
+      'no matching invoice',
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: `Open invoice ${record.invoiceNumber}`,
+      }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Parties' }));
+    expect(screen.getByRole('textbox', { name: 'Search Parties' })).toHaveValue(
+      '',
+    );
+    expect(screen.getByRole('cell', { name: party.name })).toBeInTheDocument();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Search Parties' }),
+      'no matching party',
+    );
+    expect(
+      screen.queryByRole('cell', { name: party.name }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Items' }));
+    expect(screen.getByRole('textbox', { name: 'Search Items' })).toHaveValue(
+      '',
+    );
+    expect(screen.getByRole('cell', { name: item.name })).toBeInTheDocument();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Search Items' }),
+      item.name.toLowerCase(),
+    );
+    expect(screen.getByRole('cell', { name: item.name })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Sales' }));
+    expect(
+      screen.getByRole('textbox', { name: 'Search invoices' }),
+    ).toHaveValue('');
+    await user.click(
+      screen.getByRole('button', {
+        name: `Open invoice ${record.invoiceNumber}`,
+      }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Synthetic invoice could not be loaded',
+    );
+    expect(screen.getByRole('heading', { name: 'Sales' })).toBeInTheDocument();
+    expect(api.getInvoice).toHaveBeenCalledWith(record.id);
+  });
+
+  it('retains a restored invoice when draft discard fails and navigates only after a successful retry', async () => {
+    const user = userEvent.setup();
+    const api = makeApi({
+      bootstrap: vi.fn().mockResolvedValue({
+        business,
+        parties: [party],
+        items: [item],
+        invoices: [],
+        draft,
+      }),
+      clearDraft: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('Synthetic saved draft is locked'))
+        .mockRejectedValueOnce(new Error('Synthetic working draft is locked'))
+        .mockResolvedValue(undefined),
+    });
+    render(<App api={api} />);
+    await user.click(
+      await screen.findByRole('button', { name: 'Discard saved draft' }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Discard saved draft' }),
+      ).toBeEnabled(),
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Resume your saved draft?' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Resume draft' }));
+    expect(screen.getByRole('textbox', { name: 'Qty 1' })).toHaveValue('25');
+    await user.click(screen.getByRole('button', { name: 'Parties' }));
+    expect(
+      screen.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Synthetic working draft is locked',
+    );
+    expect(screen.getByRole('textbox', { name: 'Qty 1' })).toHaveValue('25');
+    expect(
+      screen.getByRole('heading', { name: 'New Sale' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Parties' }));
+    await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Parties' }),
+    ).toBeInTheDocument();
+    expect(api.clearDraft).toHaveBeenCalledTimes(3);
+  });
+
+  it('releases navigation after saving even when the list refresh fails', async () => {
+    const user = userEvent.setup();
+    const api = makeApi({
+      bootstrap: vi
+        .fn()
+        .mockResolvedValueOnce({
+          business,
+          parties: [party],
+          items: [item],
+          invoices: [],
+          draft,
+        })
+        .mockRejectedValueOnce(new Error('Synthetic refresh failed')),
+    });
+    render(<App api={api} />);
+    await user.click(
+      await screen.findByRole('button', { name: 'Resume draft' }),
+    );
+    await user.click(screen.getByRole('button', { name: /Save invoice/ }));
+    expect(
+      await screen.findByRole('heading', { name: record.invoiceNumber }),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Invoice saved. List refresh failed: Synthetic refresh failed',
+    );
+    expect(screen.getByRole('button', { name: 'Sales' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Sales' }));
+    expect(screen.getByRole('heading', { name: 'Sales' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.clearDraft).not.toHaveBeenCalled();
+  });
+
+  it('retries bootstrap and enters the workspace after business setup', async () => {
+    const user = userEvent.setup();
+    const api = makeApi({
+      bootstrap: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('Synthetic database could not open'))
+        .mockResolvedValueOnce({
+          business: null,
+          parties: [],
+          items: [],
+          invoices: [],
+          draft: null,
+        }),
+    });
+    render(<App api={api} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Synthetic database could not open',
+    );
+    await user.click(screen.getByRole('button', { name: 'Retry connection' }));
+    fireEvent.change(
+      await screen.findByRole('textbox', { name: 'Business name' }),
+      { target: { value: business.name } },
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Save business & start' }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'New Sale' }),
+    ).toBeInTheDocument();
+    expect(api.saveBusiness).toHaveBeenCalledWith({
+      name: business.name,
+      address: '',
+      phone: '',
+    });
+  });
+});
