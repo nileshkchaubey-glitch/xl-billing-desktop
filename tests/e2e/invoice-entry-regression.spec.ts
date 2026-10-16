@@ -100,8 +100,8 @@ test('seven invoice rows and the last Item dropdown remain reachable without a c
     .locator('.line-table-wrap')
     .evaluate((element) => getComputedStyle(element).overflowY);
   expect(gridOverflow).toBe('visible');
-  await lastItem.fill('Synthetic');
-  const choice = page.getByRole('option', { name: /Synthetic Item/ }).first();
+  await lastItem.fill('Demo');
+  const choice = page.getByRole('option', { name: /Demo Loose Biscuits/ }).first();
   await choice.scrollIntoViewIfNeeded();
   await expect(choice).toBeInViewport();
 });
