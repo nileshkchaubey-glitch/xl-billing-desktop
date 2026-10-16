@@ -116,6 +116,8 @@ try {
     }
   }
   $result.checks += 'PASS: installed owner executable opens verified restored profile, closes normally and restarts twice'
+  $restoredDatabase = Join-Path $restoredProfile 'xl-billing-test-profile.sqlite3'
+  $result.databaseSha256BeforeUninstall = (Get-FileHash $restoredDatabase -Algorithm SHA256).Hash.ToLowerInvariant()
   $uninstaller = Join-Path $installDirectory 'uninstall.exe'
   if (-not (Test-Path $uninstaller)) { throw 'Uninstaller is missing' }
   $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru
@@ -123,8 +125,10 @@ try {
   $deadline = [DateTime]::UtcNow.AddSeconds(15)
   while ((Test-Path $exe) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 200 }
   if (Test-Path $exe) { throw 'Uninstaller left the installed executable' }
-  if (-not (Test-Path (Join-Path $restoredProfile 'xl-billing-test-profile.sqlite3'))) { throw 'Uninstall removed the disposable restored database' }
-  $result.checks += 'PASS: uninstall removes installed executable and preserves restored synthetic database'
+  if (-not (Test-Path $restoredDatabase)) { throw 'Uninstall removed the disposable restored database' }
+  $result.databaseSha256AfterUninstall = (Get-FileHash $restoredDatabase -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($result.databaseSha256BeforeUninstall -ne $result.databaseSha256AfterUninstall) { throw 'Uninstall changed the restored synthetic database contents' }
+  $result.checks += 'PASS: uninstall removes installed executable and preserves restored synthetic database bytes'
   $result.status = 'PASS'
 } catch {
   $result.status = 'FAIL'
