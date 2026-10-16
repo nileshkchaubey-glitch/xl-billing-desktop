@@ -1,0 +1,60 @@
+{
+  "backend": "Rust application APIs / SQLite WAL synchronous FULL; release profile recommended",
+  "bootstrap": {
+    "maxMs": 32.943015,
+    "medianMs": 20.388969,
+    "minMs": 18.527185000000003,
+    "p95Ms": 32.04055,
+    "samples": 25
+  },
+  "bootstrapJsonBytes": 2637673,
+  "fixture": {
+    "invoices": 5000,
+    "items": 10000,
+    "parties": 100
+  },
+  "invoiceSeedMs": 1355.8889510000001,
+  "itemSeedMs": 321.733172,
+  "lastRateExistingAndMissingPair": {
+    "maxMs": 0.26416999999999996,
+    "medianMs": 0.11666599999999999,
+    "minMs": 0.096907,
+    "p95Ms": 0.195015,
+    "samples": 25
+  },
+  "limitations": "No native IPC/UI/paint timing; browser search and Windows event-loop responsiveness require separate acceptance",
+  "lockRecovery": "no partial invoice, number gap or duplicate; retry clears draft; integrity and FK checks pass",
+  "lockedSaveError": "Database is busy. Your invoice was not saved; retry shortly.",
+  "lockedSaveMs": 5012.670182,
+  "platform": {
+    "arch": "x86_64",
+    "os": "linux"
+  },
+  "postSaveBootstrap": {
+    "maxMs": 49.581724,
+    "medianMs": 21.451003999999998,
+    "minMs": 17.870783000000003,
+    "p95Ms": 46.861754,
+    "samples": 25
+  },
+  "reopen": {
+    "maxMs": 29.165574,
+    "medianMs": 21.544309000000002,
+    "minMs": 19.881632,
+    "p95Ms": 29.165574,
+    "samples": 10
+  },
+  "saveInvoice": {
+    "maxMs": 1.675372,
+    "medianMs": 0.660538,
+    "minMs": 0.497092,
+    "p95Ms": 0.883135,
+    "samples": 25
+  },
+  "syntheticOnly": true,
+  "sourceRevision": "556f6ec047158102f3a2e92e4eefac6bbe6dbc88",
+  "machine": {
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "processor": "x86_64"
+  }
+}

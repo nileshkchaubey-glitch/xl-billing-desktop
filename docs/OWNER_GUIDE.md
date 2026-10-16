@@ -36,7 +36,7 @@ A busy/locked database, disk-full condition or permission problem must not be tr
 
 ## Data safety and next release
 
-Settings provides verified backups and a restore drill into a new disposable test-profile directory. Existing profiles are never overwritten. Type the displayed confirmation, then use the displayed `--synthetic-profile` launch command to inspect the restored workspace. Startup snapshots protect existing synthetic profiles on subsequent launches; they stay on the same device, have no automatic pruning, and do not provide off-device protection. Check the automatic-backup status through database health. See [the recovery guide](BACKUP_AND_RESTORE.md); do not copy an open SQLite file and call it a verified backup.
+Settings provides verified backups and a restore drill into a new disposable test-profile directory. Existing profiles are never overwritten. Type the displayed confirmation, then use the displayed `--synthetic-profile` launch command in Windows Command Prompt to inspect the restored workspace. Startup snapshots protect existing synthetic profiles on subsequent launches; they stay on the same device, have no automatic pruning, and do not provide off-device protection. Check the automatic-backup status through database health. See [the recovery guide](BACKUP_AND_RESTORE.md); do not copy an open SQLite file and call it a verified backup.
 
 The application stores this preview database in the OS app-data directory for `in.xlbilling.desktop.preview`. Keep this separate from the older applications. This milestone does not access their business databases or browser storage.
 
@@ -46,4 +46,4 @@ Open Payment-In, choose a Party, enter date/amount/method and allocate the full 
 
 Open an unpaid invoice to Amend invoice or Cancel invoice. Provide a reason. Active allocated receipts block both operations; reverse eligible independent receipts first. An initial receipt continues to block them. Revision history opens saved prior snapshots for reprint; cancelled invoices are labelled on the document and retain their number.
 
-Reports provides Party statements, receivables, aging and sales with date/Party filters and exact paise CSV export. Review the as-of/date scope and totals. CSV export includes the scope and checks that its pages belong to one unchanged dataset. Settings also persists compact/comfortable density and standard/detailed sales columns in SQLite.
+Reports provides Party statements, receivables, aging and sales with date/Party filters and exact paise CSV export. Review the as-of/date scope and totals. CSV export includes the scope and checks that its pages belong to one unchanged dataset. Settings also persists compact/comfortable density, entry Brand/packing columns and standard/detailed sales columns in SQLite.

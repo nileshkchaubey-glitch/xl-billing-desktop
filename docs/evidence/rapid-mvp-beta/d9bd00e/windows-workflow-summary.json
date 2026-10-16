@@ -1,0 +1,53 @@
+{
+  "sourceRevision": "d9bd00e0afc08100f589fea43656de0ad499506c",
+  "runId": 38909841222,
+  "jobs": [
+    {
+      "id": 117003216791,
+      "name": "native-acceptance",
+      "conclusion": "success"
+    },
+    {
+      "id": 117012160754,
+      "name": "inspect-windows-artifacts",
+      "conclusion": "success"
+    }
+  ],
+  "retrieval": "Completed GitHub workflow job logs via connector; exact printed JSON saved separately",
+  "rustTestsPassed": 46,
+  "nativeChecks": [
+    "PASS Windows desktop GUI and native IPC boot with a fresh synthetic-only profile",
+    "PASS Keyboard-only 1-item invoice: focus, Packs × Qty, save and duplicate-save protection",
+    "PASS Windows WebView2 1-item A4 print preview and PDF output",
+    "PASS Windows WebView2 1-item A5 print preview and PDF output",
+    "PASS Keyboard-only 5-item invoice: focus, Packs × Qty, save and duplicate-save protection",
+    "PASS Windows WebView2 5-item A4 print preview and PDF output",
+    "PASS Windows WebView2 5-item A5 print preview and PDF output",
+    "PASS Keyboard-only 40-item invoice: focus, Packs × Qty, save and duplicate-save protection",
+    "PASS Windows WebView2 40-item A4 print preview and PDF output",
+    "PASS Windows WebView2 40-item A5 print preview and PDF output",
+    "PASS Saved invoices survive full native application restart with identical snapshots",
+    "PASS Invalid Packs, Qty, date and overpayment retain fields and never create invoices",
+    "PASS Unsaved invoice draft survives native close/restart and restores focus and values",
+    "PASS Incomplete date and money text survives native draft close/restart without creating a sale",
+    "PASS Isolated Unicode compatibility: native masters, GUI entry, saved snapshots and print text",
+    "PASS Phase 1B native GUI multi-invoice receipt, audited reversal and restart reconciliation",
+    "PASS Phase 1B native GUI unpaid revision, immutable history, cancellation and reports",
+    "PASS Phase 1C native verified online backup and isolated restore with manifest and unchanged live profile"
+  ],
+  "summary": {
+    "PASS": 18,
+    "FAIL": 0,
+    "BLOCKED": 0
+  },
+  "independentStandardPdfChecks": [
+    "PASS Windows native 1-line A4: 1 page(s)",
+    "PASS Windows native 1-line A5: 1 page(s)",
+    "PASS Windows native 5-line A4: 1 page(s)",
+    "PASS Windows native 5-line A5: 1 page(s)",
+    "PASS Windows native 40-line A4: 3 page(s)",
+    "PASS Windows native 40-line A5: 4 page(s)"
+  ],
+  "installerStatus": "PASS",
+  "ownerByteInspectionStatus": "PASS"
+}

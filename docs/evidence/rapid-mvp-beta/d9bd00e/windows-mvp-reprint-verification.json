@@ -1,0 +1,114 @@
+{
+  "sourceRevision": "d9bd00e0afc08100f589fea43656de0ad499506c",
+  "method": "Poppler inspection of downloaded native Windows bytes; no PDF regenerated",
+  "results": [
+    {
+      "file": "windows-native-revision-1-A4.pdf",
+      "sourceRevision": "d9bd00e0afc08100f589fea43656de0ad499506c",
+      "route": "W3C Print Page on Windows WebView2",
+      "status": "PASS",
+      "totalPaise": "10500",
+      "balancePaise": "10500",
+      "sha256": "2b093d101faaa5eb4c2d8bcab25dc9a7214cddb946ecb043ca232053a9dbf835"
+    },
+    {
+      "file": "windows-native-cancelled-A4.pdf",
+      "sourceRevision": "d9bd00e0afc08100f589fea43656de0ad499506c",
+      "route": "W3C Print Page on Windows WebView2",
+      "status": "PASS",
+      "totalPaise": "12600",
+      "balancePaise": "12600",
+      "sha256": "7f97ab59ab1289ee7fae7ba0a95cb503cf758b09ed20c905a850674fb53ba4af"
+    }
+  ],
+  "nativeSummary": {
+    "PASS": 18,
+    "FAIL": 0,
+    "BLOCKED": 0
+  },
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.26100",
+    "node": "v24.21.0",
+    "headless": false,
+    "driverEndpoint": "http://127.0.0.1:4444",
+    "application": {
+      "path": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\apps\\desktop\\src-tauri\\target\\debug\\xl-billing-desktop.exe",
+      "sha256": "31c1a7847f15543aac24e55528f81291c487c843872d3f3c5e309e2f63d08c06"
+    },
+    "capabilities": {
+      "acceptInsecureCerts": false,
+      "browserName": "webview2",
+      "browserVersion": "154.0.4258.62",
+      "fedcm:accounts": true,
+      "ms:edgeOptions": {
+        "debuggerAddress": "127.0.0.1:9222"
+      },
+      "msedge": {
+        "msedgedriverVersion": "154.0.4258.62 (49f7c5590dad654f33b924537ccc8be227c5a43a)"
+      },
+      "pageLoadStrategy": "normal",
+      "platformName": "",
+      "proxy": {},
+      "setWindowRect": false,
+      "strictFileInteractability": false,
+      "timeouts": {
+        "implicit": 0,
+        "pageLoad": 300000,
+        "script": 30000
+      },
+      "unhandledPromptBehavior": "dismiss and notify",
+      "webauthn:extension:cmtgKey": true,
+      "webauthn:extension:credBlob": true,
+      "webauthn:extension:largeBlob": true,
+      "webauthn:extension:minPinLength": true,
+      "webauthn:extension:prf": true,
+      "webauthn:virtualAuthenticators": true
+    },
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36 Edg/154.0.0.0",
+    "location": "http://tauri.localhost/",
+    "database": {
+      "databasePath": "C:\\Users\\runneradmin\\AppData\\Roaming\\in.xlbilling.desktop.preview\\xl-billing-test-profile.sqlite3",
+      "foreignKeyViolations": 0,
+      "integrity": "ok",
+      "schemaVersion": 2,
+      "startupBackupStatus": "Automatic startup backup skipped: no saved synthetic business yet"
+    }
+  },
+  "normalCloseExits": [
+    {
+      "scenario": "valid working draft",
+      "pid": 1660,
+      "requestedAt": "2026-10-16T13:52:03.281Z",
+      "exitedAt": "2026-10-16T13:52:03.552Z",
+      "exitCode": 0,
+      "signalCode": null,
+      "observedBeforeSessionCleanup": true,
+      "status": "PASS"
+    },
+    {
+      "scenario": "incomplete working draft",
+      "pid": 5284,
+      "requestedAt": "2026-10-16T13:52:07.719Z",
+      "exitedAt": "2026-10-16T13:52:08.015Z",
+      "exitCode": 0,
+      "signalCode": null,
+      "observedBeforeSessionCleanup": true,
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "Windows interactive system print dialog and Microsoft Print to PDF printer selection are not automated by WebDriver.",
+    "Physical printer, paper feed, margins and print-driver behavior require owner hardware.",
+    "Actual Windows display scaling at 100%, 125% and 150% requires owner display settings; renderer viewport checks do not certify OS DPI scaling.",
+    "Core lock timeout/retry integrity is tested separately; Windows native event-loop responsiveness during an external database lock remains unverified by this harness."
+  ],
+  "csvExports": [
+    {
+      "status": "PASS",
+      "file": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\report-exports-1792158742236\\xl-billing-receivables-2026-10-16.csv",
+      "bytes": 1223,
+      "sha256": "74a6699366d7f2eade0700c355bc5b39a516fca5786fe06d82e56e08124b9243"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "command": "python3 tests/e2e/verify_pdf_evidence.py",
+  "platform": "Linux Chromium / Poppler; Windows printing is unverified",
+  "results": [
+    {
+      "path": "artifacts/rapid-mvp/e2e/invoice-1-lines-A4.pdf",
+      "lines": 1,
+      "paper": "A4",
+      "expectedTotal": "₹105.00",
+      "totalFound": true,
+      "itemNamesFound": true,
+      "pages": 1,
+      "pageSize": "594.96 x 841.92 pts (A4)",
+      "applicationChromeAbsent": true,
+      "sha256": "dd8e0cc22977771be1e648ea4b2d386f1669b2d6f88ac457c36ffd6e0fe1cd5a"
+    },
+    {
+      "path": "artifacts/rapid-mvp/e2e/invoice-1-lines-A5.pdf",
+      "lines": 1,
+      "paper": "A5",
+      "expectedTotal": "₹105.00",
+      "totalFound": true,
+      "itemNamesFound": true,
+      "pages": 1,
+      "pageSize": "420 x 594.96 pts (A5)",
+      "applicationChromeAbsent": true,
+      "sha256": "ef8830144fb13f737bf4fc66bcbde927af02cb5ccbcff840b6c03e35a431bca5"
+    },
+    {
+      "path": "artifacts/rapid-mvp/e2e/invoice-5-lines-A4.pdf",
+      "lines": 5,
+      "paper": "A4",
+      "expectedTotal": "₹525.00",
+      "totalFound": true,
+      "itemNamesFound": true,
+      "pages": 1,
+      "pageSize": "594.96 x 841.92 pts (A4)",
+      "applicationChromeAbsent": true,
+      "sha256": "5665a99613108af23412ca9d2eddd434d995b0b2efaff930b30c9c82ecd1dda4"
+    },
+    {
+      "path": "artifacts/rapid-mvp/e2e/invoice-5-lines-A5.pdf",
+      "lines": 5,
+      "paper": "A5",
+      "expectedTotal": "₹525.00",
+      "totalFound": true,
+      "itemNamesFound": true,
+      "pages": 1,
+      "pageSize": "420 x 594.96 pts (A5)",
+      "applicationChromeAbsent": true,
+      "sha256": "8e687165f3f89604362f8632177e6da9de803d1aa218c091c4d976c6f08e4eae"
+    },
+    {
+      "path": "artifacts/rapid-mvp/e2e/invoice-40-lines-A4.pdf",
+      "lines": 40,
+      "paper": "A4",
+      "expectedTotal": "₹4,200.00",
+      "totalFound": true,
+      "itemNamesFound": true,
+      "pages": 3,
+      "pageSize": "594.96 x 841.92 pts (A4)",
+      "applicationChromeAbsent": true,
+      "sha256": "1e1781d88518777b9f6f58055b925c2e9ff2046d38a74dbfb60aa6a358163c77"
+    },
+    {
+      "path": "artifacts/rapid-mvp/e2e/invoice-40-lines-A5.pdf",
+      "lines": 40,
+      "paper": "A5",
+      "expectedTotal": "₹4,200.00",
+      "totalFound": true,
+      "itemNamesFound": true,
+      "pages": 4,
+      "pageSize": "420 x 594.96 pts (A5)",
+      "applicationChromeAbsent": true,
+      "sha256": "8937ad31aefcc4c6e9e76a8997ab7ce46f43b80e8b7d4a1c96c1646127c35def"
+    },
+    {
+      "path": "artifacts/rapid-mvp/e2e/keyboard-invoice-5-lines-A4.pdf",
+      "lines": 5,
+      "paper": "A4",
+      "expectedTotal": "₹1,000.00",
+      "totalFound": true,
+      "itemNamesFound": true,
+      "pages": 1,
+      "pageSize": "595.92 x 842.88 pts (A4)",
+      "applicationChromeAbsent": true,
+      "sha256": "022e1941d7c513b3764385f2d0120322bef1dca6e5fad7d03c808e2c309c5717"
+    }
+  ]
+}
