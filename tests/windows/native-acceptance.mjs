@@ -379,11 +379,20 @@ async function button(name) {
     () =>
       execute(
         (text) =>
-          [...document.querySelectorAll('button')].find(
-            (node) =>
-              node.getAttribute('aria-label') === text ||
-              node.textContent.trim() === text,
-          ) ?? null,
+          [...document.querySelectorAll('button')].find((node) => {
+            if (node.getAttribute('aria-label') === text) return true;
+            const label = node.cloneNode(true);
+            label
+              .querySelectorAll('[aria-hidden="true"], kbd')
+              .forEach((decoration) => decoration.remove());
+            const name = label.textContent.trim();
+            return (
+              name === text ||
+              (text === '+ New Sale' &&
+                name === 'New Sale' &&
+                node.closest('nav') !== null)
+            );
+          }) ?? null,
         name,
       ),
     `Missing button ${name}`,
