@@ -1814,7 +1814,13 @@ try {
       ) => {
         await press('F2');
         await expectActive('Party');
-        await type(query);
+        await replace(query);
+        const input = await field('Party');
+        assert.equal(
+          await command('GET', `/element/${input[elementKey]}/property/value`),
+          query,
+          'Party lookup must replace the prior selected name with the exact search query',
+        );
         const choice = await until(
           () =>
             execute(
@@ -2003,7 +2009,12 @@ try {
       await start();
       await click(await button('Resume draft'));
       await expectActive('Party');
-      assert.deepEqual((await native('bootstrap')).draft, draft);
+      const restarted = await native('bootstrap');
+      assert.deepEqual(restarted.draft, draft);
+      assert.equal(
+        restarted.parties.find((row) => row.id === party.id).city,
+        'Surat — સુરત',
+      );
       await assertPicker('સુરત', 'City: Surat — સુરત', '₹80.00');
       await press('Enter');
       await expectActive('Item 1');

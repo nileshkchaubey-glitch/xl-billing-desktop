@@ -146,7 +146,15 @@ test('structured Unicode City creation, maintenance and keyboard lookup preserve
     page.getByLabel('Received now (₹)', { exact: true }),
   ).toHaveValue('10.00');
   await page.keyboard.press('F2');
-  await picker.fill('સુરત');
+  await expect(picker).toBeFocused();
+  expect(
+    (await backendCommand<Bootstrap>(request, 'bootstrap')).parties.find(
+      (row) => row.id === party.id,
+    )?.city,
+  ).toBe('Surat — સુરત');
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type('સુરત');
+  await expect(picker).toHaveValue('સુરત');
   await expect(
     page.getByRole('option', { name: new RegExp(name) }),
   ).toContainText('City: Surat — સુરત');
