@@ -1,0 +1,27 @@
+{
+  "sourceRevision": "00e1a29e9aa97e1d0fcbb1aeea26c7da135aa928",
+  "workflowRun": 38971877112,
+  "url": "https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38971877112",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "name": "core-and-web",
+      "id": 117212158303,
+      "conclusion": "success",
+      "frontendPass": 55,
+      "rustPass": 59,
+      "e2ePass": 29,
+      "e2eSkip": 0,
+      "releaseScalePass": 1,
+      "browserPdfPass": 7
+    },
+    {
+      "name": "windows-build",
+      "id": 117212157930,
+      "conclusion": "success",
+      "rustPass": 58,
+      "platformExcluded": "Unix-only symlink backup rejection test",
+      "releaseExecutableBuild": "PASS"
+    }
+  ]
+}
