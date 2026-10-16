@@ -47,6 +47,8 @@ cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
 
 `npm run desktop:build:test` builds an embedded debug executable; `npm run desktop:build` builds an optimized executable. Both use `--no-bundle` and produce no installer. The actual Linux Tauri smoke is `npm run test:native` after the debug build; it requires X11/XTest/ImageMagick and namespace access in this container. For direct Rust checks, run `cargo test --locked` from `apps/desktop/src-tauri`. Full commands and appropriate check selection are in the [development guide](docs/DEVELOPMENT_GUIDE.md).
 
+The [architecture verification](docs/ARCHITECTURE_VERIFICATION.md) records **15 passing native Windows checks** and six independently inspected PDFs at `7e7c1fa`, including the corrected close permission and two observed clean exits before cleanup. It links the fresh CI runs and owner test executable.
+
 The retained [Phase 1A acceptance review](docs/PHASE1A_ACCEPTANCE.md) records **14 passing native Windows Tauri/WebView2 checks**, six inspected A4/A5 PDFs, and a successful optimized Windows CI build at application commit `d3ab8bb`. That evidence is historical and does not establish that a later refactor passed the same native suite. The owner's Windows 10/11 device, display scaling, system Print/Microsoft Print to PDF dialogs, physical printers, and installer behavior still require separate checks. [Original implementation verification](docs/VERIFICATION.md) is retained with its original source identity.
 
 ## Use the preview

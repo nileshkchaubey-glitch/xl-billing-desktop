@@ -1,8 +1,8 @@
 # Architecture maintenance verification
 
-Base: `9247fcb69489fd4e6cb70f3c17e7a19716c196f6` on `feature/desktop-billing-phase1a`. Review branch: `feature/repository-architecture-agents`. Application refactor: `ea4cc70`; final test/tooling source: `5f24dc185e89b06d6ee2888c4a3d75a1da9aa951`. Subsequent documentation commits do not change the application or test harness. All records and profiles are synthetic.
+Base: `9247fcb69489fd4e6cb70f3c17e7a19716c196f6` on `feature/desktop-billing-phase1a`. Review branch: `feature/repository-architecture-agents`. Final application, capability and test source: `7e7c1faa27e441203b7da2de0bb5f6e199a0bce2`. Subsequent documentation/evidence commits do not change the application or test harness. All records and profiles are synthetic.
 
-This report records local execution on 16 October 2026. The Draft PR records the final head SHA and links the new GitHub Actions runs/artifacts. Historical Phase 1A evidence remains unchanged; its Windows PASS does not establish a PASS for this refactor.
+This report records local and fresh Windows execution on 16 October 2026. **Automated acceptance: PASS.** The Draft PR records the final head SHA. Historical Phase 1A artifacts remain unchanged; all new Windows results below identify their exact tested source.
 
 ## Changes and independent review
 
@@ -20,7 +20,7 @@ An independent specialist reviewed the source and updated [the prioritized audit
 | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run typecheck`, `npm run lint`                                                                                   | PASS                                                                                                                                           |
 | `npm test`                                                                                                            | PASS: 34 frontend tests, seven files                                                                                                           |
-| `npm run test:architecture`                                                                                           | PASS: five guard regressions; 28 production TypeScript modules and Rust domain checked                                                         |
+| `npm run test:architecture`                                                                                           | PASS: seven guard/SDK regressions; 28 production TypeScript modules and Rust domain checked                                                    |
 | `cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml`                                               | PASS: 22 integration tests; no skipped/ignored integration tests                                                                               |
 | `cargo clippy --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets --all-features -- -D warnings` | PASS                                                                                                                                           |
 | `cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check`                                                 | PASS                                                                                                                                           |
@@ -33,11 +33,40 @@ Local host: Debian Linux x86_64, Node 24, Rust 1.96.0, system Chromium for brows
 
 Browser integration uses the explicit test bridge and is not native Windows evidence. Generated local reports/screenshots/PDFs were retained outside the checkout under `/workspace/artifacts/architecture-refactor-local`; tracked historical evidence was restored. CI uploads reproducible fresh browser and Windows evidence.
 
-## Windows verification contract
+## Confirmed native close defect and correction
 
-The branch workflows run the actual embedded Windows Tauri/WebView2 executable on a fresh synthetic profile. The strengthened harness requires two observed clean process exits after **Keep draft & close**, before session deletion or process cleanup. It covers keyboard-only 1/5/40-item invoices, native IPC, validation, layout, restart and A4/A5 WebView2 PDF export, plus an isolated Unicode compatibility scenario. The separate owner executable excludes acceptance commands and the debugging endpoint.
+The first fresh Windows run at `4e70dc6` passed 12 checks, including 1/5/40-item keyboard entry and all six PDFs, then failed the stronger normal-close assertion. The process remained alive before cleanup. Its driver log recorded `window.destroy not allowed`: the installed Tauri SDK completes an allowed close listener through `destroy()`, but the main-window capability granted only `allow-close`. Earlier acceptance cleanup could hide this failure. [Before-fix evidence](evidence/architecture-refactor/close-before-fix.json) retains the actual failure and log identity.
 
-Do not infer execution from this harness description. Use the exact new run/revision and its `results.json`/platform/PDF evidence linked in the Draft PR. A Windows run with failed, blocked or unexecuted checks is not a PASS. Independent PDF inspection must read the actual Windows-produced files; it must not regenerate them with a browser on another platform.
+The correction grants only `core:window:allow-destroy` to the existing main window. Draft flushing, dirty/busy checks, financial behavior and process handling remain unchanged. A regression using the real installed SDK failed before the correction, passed afterward, and includes a missing-permission negative control plus prevented-close coverage. No forced process termination or relaxed native assertion was introduced.
+
+## Fresh Windows and CI results
+
+Tested source: `7e7c1faa27e441203b7da2de0bb5f6e199a0bce2`. [Quality CI](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38838963627) **PASS**: Linux core/web, all nine E2E tests, and optimized Windows desktop build. [Native Windows workflow](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38838963624) **PASS**: architecture checks, native Clippy/format, 22 Rust integration tests plus one Windows export guard, actual GUI acceptance, and separate owner executable build.
+
+Actual native GUI execution: 02:13:53–02:14:50 UTC, GitHub-hosted Windows build `10.0.26100.0`, signed Microsoft WebView2/EdgeDriver `154.0.4258.62`. [Platform identity](evidence/architecture-refactor/platform.json), [all assertions](evidence/architecture-refactor/results.json), [independent PDF results/hashes](evidence/architecture-refactor/pdf-verification.json).
+
+| Native check                                                                 | Result                                                                                                                |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Actual Tauri GUI/IPC; fresh synthetic profile                                | PASS                                                                                                                  |
+| Keyboard-only 1/5/40-item entry, focus, repeated F8, exact Rust totals       | PASS                                                                                                                  |
+| Validation and saved-snapshot restart                                        | PASS                                                                                                                  |
+| 1366×768 and 1920×1080 layout/Unit bounds                                    | PASS                                                                                                                  |
+| Valid and incomplete draft close, clean exit, restart, recovery and issue    | PASS: both owned processes exited with code zero, no signal, before cleanup; IDs/times retained in `normalCloseExits` |
+| Isolated Unicode native masters, GUI save, snapshots, print text and restart | PASS                                                                                                                  |
+| A4/A5 Windows WebView2 PDF output                                            | PASS: six standard PDFs plus isolated compatibility A4 PDF                                                            |
+| Independent Poppler inspection of six Windows standard PDFs                  | PASS: dimensions, all rows once, totals/received/balance, margins, repeated headings, no application chrome           |
+
+**15 native checks passed; zero failed, blocked or skipped.** The six standard PDFs were exported through W3C Print Page on the actual Windows WebView2. One/five rows occupy one page; 40 rows occupy three A4 or four A5 pages. Inspection read the downloaded Windows files without regenerating PDFs. Native desktop screenshots and rendered A5/compatibility PDF samples were visually inspected. The separate compatibility output is not an automated certification of every script/font/printer combination.
+
+## Owner test executable
+
+[Download the unsigned Windows test executable](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38838963624/artifacts/12020755608). Source: `7e7c1fa`; embedded frontend, desktop feature only, no acceptance command or debugging endpoint. This is a test executable, not an installer or production release. Size: 15,823,360 bytes. SHA-256:
+
+```text
+8668de27d5f508cd1b131e123b0286255cb3eb11b6f99398c2ca3ce0c9e14618
+```
+
+The downloaded executable matches the workflow checksum and contains neither the acceptance PDF command nor the acceptance debugging arguments. [Build identity](evidence/architecture-refactor/owner-BUILD.txt) and [checksum](evidence/architecture-refactor/owner-SHA256SUMS.txt) are retained. Follow the synthetic-only [owner checklist](../tests/windows/OWNER_TEST.md); owner-device launch and printer acceptance are still required.
 
 ## Remaining risks and owner gates
 

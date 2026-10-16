@@ -32,12 +32,12 @@ Use synthetic businesses, parties, Items, invoices, and profiles exclusively. Ne
 
 [Phase 1A acceptance](PHASE1A_ACCEPTANCE.md) retains historical results at application commit `d3ab8bb`: 14 automated Windows Tauri/WebView2 checks and six independently inspected A4/A5 PDFs. It also links the successful optimized Windows build. These observed results apply to that source, not automatically to a later architecture refactor.
 
-The current Windows harness strengthens close evidence by requiring the owned process to exit cleanly before cleanup and adds an isolated Unicode compatibility scenario. Existing checks or a new test file do not establish that the changed harness/application passed. Record fresh native results against their exact source revision before making that claim.
+The strengthened harness exposed a missing native destroy permission, now corrected. [Fresh architecture verification](ARCHITECTURE_VERIFICATION.md) records 15 passing Windows checks at `7e7c1fa`, both clean process exits before cleanup, the isolated Unicode scenario, six independently inspected standard PDFs and the owner artifact. This result remains separate from owner hardware acceptance.
 
 | Platform behavior                                                                    | Evidence status / required next evidence                                                        |
 | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Automated Windows GUI, IPC, 1/5/40 keyboard entry, restart, A4/A5 preview/native PDF | Historical baseline passed; rerun for changed application                                       |
-| Normal dirty-close process exit and added Unicode scenario                           | Require fresh native execution of the strengthened harness                                      |
+| Automated Windows GUI, IPC, 1/5/40 keyboard entry, restart, A4/A5 preview/native PDF | PASS at `7e7c1fa`; see architecture verification                                                |
+| Normal dirty-close process exit and added Unicode scenario                           | PASS at `7e7c1fa`; two clean exits and Unicode restart verified                                 |
 | Owner's Windows 10/11 hardware and display scaling                                   | Owner/device access required                                                                    |
 | System Print, Save & Print and Microsoft Print to PDF dialogs                        | Owner interactive Windows check required                                                        |
 | Physical A4/A5 output, margins and printer drivers                                   | Physical printer access required                                                                |

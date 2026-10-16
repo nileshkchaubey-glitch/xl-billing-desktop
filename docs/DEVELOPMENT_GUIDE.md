@@ -96,7 +96,9 @@ cargo test --locked
 
 Do not run the direct command from the repository root without `--manifest-path`; this repository has no root Cargo workspace manifest. Native Linux smoke uses `npm run test:native` from the root after the embedded debug build. It exercises the actual Tauri window and business-save IPC with a synthetic profile and inspects SQLite/audit state. X11/XTest/ImageMagick and namespace access are additional prerequisites.
 
-Run Rust tests before the final embedded acceptance build. Desktop-feature tests can replace the debug executable with a differently configured build; rebuild through the Tauri CLI before launching an embedded GUI acceptance binary. Windows acceptance uses its separate loopback-debug configuration; the owner artifact uses the normal configuration without that debug endpoint or `test-support` feature.
+Run Rust tests before the final embedded acceptance build. Desktop-feature tests can replace the debug executable with a differently configured build; rebuild through the Tauri CLI before launching an embedded GUI acceptance binary. The main-window capability must retain both `core:window:allow-close` and `core:window:allow-destroy`: the SDK completes an approved close listener with `destroy()`. The real-SDK regression in `tests/architecture/native-close.test.mjs` checks this route, while native acceptance must observe a clean process exit before cleanup.
+
+Windows acceptance uses its separate loopback-debug configuration; the owner artifact uses the normal configuration without that debug endpoint or `test-support` feature.
 
 For browser integration, Playwright starts its own local Vite test bridge and temporary SQLite profile; do not pre-start a competing server on port 1420. It compiles the `billing-bridge` binary with `test-support`. This validates UI behavior against Rust/SQLite, not the production Tauri transport. Production builds exclude the test entry and middleware.
 

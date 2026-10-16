@@ -38,7 +38,7 @@ All money crosses JSON as decimal strings of integer paise because JavaScript nu
 | `src/services/billing-api.ts`                       | Production typed Tauri transport                                                                        |
 | `src/components/`, `src/design-system/`, `src/lib/` | Shared controlled UI, local styling, and display/input helpers                                          |
 
-Paths above are relative to `apps/desktop/`. Features receive typed data/callbacks; the app shell composes them without taking over their markup and form state. Features do not access SQL, filesystem storage, or test transports. Native command invocation remains in the adapter, while native window lifecycle belongs to the app hook.
+Paths above are relative to `apps/desktop/`. Features receive typed data/callbacks; the app shell composes them without taking over their markup and form state. Features do not access SQL, filesystem storage, or test transports. Native command invocation remains in the adapter, while native window lifecycle belongs to the app hook. The main-window capability grants close and destroy because Tauri completes a permitted close listener through its destroy command; the hook still flushes the draft before permitting that event. No process-termination, filesystem or network capability is added.
 
 Shared controls and helpers do not import feature or app workflows. Features keep their implementation local; invoice entry explicitly reuses master-create dialogs, and Settings reuses the business profile form. These are the declared cross-feature dependencies.
 

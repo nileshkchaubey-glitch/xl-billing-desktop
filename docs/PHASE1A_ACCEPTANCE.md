@@ -20,6 +20,8 @@ The first complete Windows GUI run also confirmed two further defects:
 
 ## Automated evidence
 
+Architecture-review follow-up: the historical harness below cleaned up the process before proving a normal draft-close exit. Stronger acceptance at `4e70dc6` exposed a missing Tauri window-destroy permission. The correction and 15 passing checks at `7e7c1fa`, including two clean exits before cleanup, are recorded in [current architecture verification](ARCHITECTURE_VERIFICATION.md). Historical artifacts/results below remain intact; use the new report for normal-close acceptance.
+
 Application/test commit: `d3ab8bbbaf85b27d80034ef14c86132214bd966a`. **Automated Windows acceptance: PASS — 14 checks, zero failures or blocked checks.** Full owner/device sign-off remains pending the manual checks below. Original `b44fd75` is not accepted without the documented fixes.
 
 Executed on 15 October 2026, 22:28:49–22:30:00 Asia/Kolkata, in an interactive GitHub-hosted **Windows Server 2025** desktop, OS build `10.0.26100`, WebView2/EdgeDriver `154.0.4258.62`, Node `24.21.0`, Rust `1.96.0`. This establishes actual Windows Tauri/WebView2 behavior on that VM; it does not certify an owner's Windows 10/11 device or printer.

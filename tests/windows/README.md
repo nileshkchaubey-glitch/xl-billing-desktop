@@ -62,11 +62,20 @@ profile are still explicitly a Phase 1A preview; no real data import is supporte
 
 ## Assertions and evidence
 
-The harness writes `results.json`, actual GUI PNG screenshots, and six PDFs for
-1/5/40 rows on A4/A5 when supported. Each PDF has a companion JSON file recording
-the native route and independently expected financial totals and item names.
-Run the workflow's PDF validation step as well: a `%PDF-` header alone does not
-establish page dimensions, pagination, legibility or complete contents.
+The harness writes `results.json`, actual GUI PNG screenshots, six standard PDFs
+for 1/5/40 rows on A4/A5, and a separate Unicode-compatibility A4 PDF when supported.
+Each PDF has a companion JSON recording the native route and expected contents.
+Download the fresh Windows evidence artifact and inspect the six standard PDFs
+independently on a machine with Poppler:
+
+```sh
+python3 tests/windows/verify_pdf_evidence.py /path/to/downloaded/windows-evidence
+```
+
+This reads the existing Windows files without regenerating them. A `%PDF-` header
+alone does not establish dimensions, pagination or complete contents. The standard
+checker does not certify Unicode glyph rendering; visually inspect the separate
+compatibility output and test the intended fonts/printer.
 
 Coverage includes:
 
@@ -85,6 +94,14 @@ Coverage includes:
   values, and saving the restored draft with atomic clearance. A separate restart
   preserves incomplete date/quantity/rate/discount/received text and the latest
   notes, rejects an invalid save, then saves after correction.
+- Both keep-draft-and-close checks require the harness-owned native process to
+  exit with code zero and no termination signal before session deletion or forced
+  cleanup. `normalCloseExits` records that evidence. A disappearing window alone
+  cannot satisfy the assertion; non-owned process mode is blocked for this check.
+- An isolated compatibility scenario creates Unicode masters through native IPC,
+  selects them through the English GUI, saves exact snapshots, verifies print
+  text/A4 export, and reloads the same invoice after a full restart. Ordinary
+  workflow fixtures remain English.
 - A4/A5 in-app preview and actual Windows WebView2 PDF output. The harness first
   probes W3C `/print`, then CDP `Page.printToPDF` **on the same native WebView2
   session**, and finally the restricted `test-support` native WebView2

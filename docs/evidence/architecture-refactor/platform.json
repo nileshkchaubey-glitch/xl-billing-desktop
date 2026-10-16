@@ -1,0 +1,10 @@
+{
+  "driverSha256": "0f4600639201ccd2e84c72c3977ac33c67e19152e197c89eb16a6591d1fbe9f7",
+  "runnerImage": "20261007.264.1",
+  "webView2Path": "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\154.0.4258.62\\msedgewebview2.exe",
+  "signer": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+  "edgeDriverVersion": "154.0.4258.62",
+  "signature": "Valid",
+  "windows": "Microsoft Windows NT 10.0.26100.0",
+  "webView2Version": "154.0.4258.62"
+}
