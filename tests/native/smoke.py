@@ -91,7 +91,9 @@ with connect() as connection:
     assert connection.execute("SELECT count(*) FROM audit_events WHERE entity_type='business' AND action='CREATED'").fetchone()[0] == 1
     result = {'platform': 'Linux GTK/WebKit/X11; real Tauri window and IPC',
               'windowRendered': True, 'businessSavedThroughNativeUI': True,
-              'integrity': health, 'schemaVersion': 1, 'businesses': 1,
+              'integrity': health,
+              'schemaVersion': connection.execute('SELECT max(version) FROM schema_migrations').fetchone()[0],
+              'businesses': 1,
               'invoices': 0, 'businessAuditEvents': 1,
               'webKitSandboxDisabled': False, 'windowsVerified': False}
 (evidence / 'native-smoke.json').write_text(json.dumps(result, indent=2) + '\n')
