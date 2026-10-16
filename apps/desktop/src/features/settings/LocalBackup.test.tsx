@@ -61,9 +61,7 @@ it('explains the safe new-folder backup workflow before restore', () => {
   expect(
     screen.getByText(/Step 3 — Restore into another test profile/),
   ).toBeInTheDocument();
-  expect(
-    screen.getByText(/Creating or checking a backup/),
-  ).toBeInTheDocument();
+  expect(screen.getByText(/Creating or checking a backup/)).toBeInTheDocument();
   expect(
     screen.getByText(/never overwrites the active billing profile/),
   ).toBeInTheDocument();

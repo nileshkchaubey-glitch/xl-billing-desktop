@@ -8,13 +8,15 @@ it('identifies a Party by its entered address and exact current outstanding bala
   const user = userEvent.setup();
   render(
     <InvoiceMetadata
-      parties={[{
-        id: 'party-1',
-        name: 'Synthetic Party',
-        phone: '',
-        address: '44 Example Society\nSurat',
-        outstandingPaise: '10500',
-      }]}
+      parties={[
+        {
+          id: 'party-1',
+          name: 'Synthetic Party',
+          phone: '',
+          address: '44 Example Society\nSurat',
+          outstandingPaise: '10500',
+        },
+      ]}
       partyId=""
       invoiceDate="16/10/2026"
       dueDate=""

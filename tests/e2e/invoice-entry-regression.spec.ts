@@ -81,7 +81,10 @@ test('incomplete draft text and latest notes survive a real Rust restart and req
   expect(issued.notes).toBe('Latest synthetic note');
 });
 
-test('seven invoice rows and the last Item dropdown remain reachable without a clipped desktop grid', async ({ page, request }) => {
+test('seven invoice rows and the last Item dropdown remain reachable without a clipped desktop grid', async ({
+  page,
+  request,
+}) => {
   expect((await request.post('/__test/reset')).ok()).toBe(true);
   await seedMasters(request);
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -93,9 +96,9 @@ test('seven invoice rows and the last Item dropdown remain reachable without a c
   const lastItem = page.getByRole('combobox', { name: 'Item 7' });
   await lastItem.scrollIntoViewIfNeeded();
   await expect(lastItem).toBeInViewport();
-  const gridOverflow = await page.locator('.line-table-wrap').evaluate(
-    (element) => getComputedStyle(element).overflowY,
-  );
+  const gridOverflow = await page
+    .locator('.line-table-wrap')
+    .evaluate((element) => getComputedStyle(element).overflowY);
   expect(gridOverflow).toBe('visible');
   await lastItem.fill('Synthetic');
   const choice = page.getByRole('option', { name: /Synthetic Item/ }).first();

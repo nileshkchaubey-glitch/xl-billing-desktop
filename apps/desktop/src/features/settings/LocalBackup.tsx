@@ -54,8 +54,8 @@ export function LocalBackup({ api }: { api: BillingApi }) {
       <fieldset className="workflow-fieldset form-stack" disabled={busy}>
         <h3>Step 1 — Create a backup</h3>
         <p className="muted">
-          Enter the full path of a <strong>new folder</strong>, not a folder that
-          already exists. Its parent folder must exist. For example, if
+          Enter the full path of a <strong>new folder</strong>, not a folder
+          that already exists. Its parent folder must exist. For example, if
           <code> C:\\development </code> exists, enter
           <code> C:\\development\\XL-Billing-Test-Backup-01</code>.
         </p>
@@ -137,10 +137,10 @@ export function LocalBackup({ api }: { api: BillingApi }) {
         <h3>Step 3 — Restore into another test profile (advanced)</h3>
         <p className="muted">
           Only use this when you want to test recovery. First validate an
-          existing backup in Step 2. Enter a second, different <strong>new
-          folder</strong>, type the confirmation exactly, then restore. This
-          never overwrites the active billing profile. You must close the app
-          and launch the restored test profile separately.
+          existing backup in Step 2. Enter a second, different{' '}
+          <strong>new folder</strong>, type the confirmation exactly, then
+          restore. This never overwrites the active billing profile. You must
+          close the app and launch the restored test profile separately.
         </p>
         <Field
           label="New restore profile directory"
