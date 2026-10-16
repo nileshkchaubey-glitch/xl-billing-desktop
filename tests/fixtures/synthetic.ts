@@ -6,7 +6,7 @@ export const SYNTHETIC_BUSINESS = {
 };
 
 export const SYNTHETIC_PARTY = {
-  name: 'Demo Traders — नमूना વેપારી',
+  name: 'Demo Traders — Synthetic',
   address: '17 Fictional Road, Sample City',
   phone: '0000000001',
 };

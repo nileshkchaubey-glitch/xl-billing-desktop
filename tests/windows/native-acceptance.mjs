@@ -29,7 +29,7 @@ const business = {
   phone: '0000000000',
 };
 const partyInput = {
-  name: 'Windows QA नमूना વેપારી — Synthetic',
+  name: 'Windows QA Trading — Synthetic',
   address: '17 Fictional Road, Sample City',
   phone: '0000000001',
 };
@@ -281,6 +281,69 @@ async function stop() {
       10_000,
     );
     application = undefined;
+  }
+}
+async function keepDraftAndWaitForCleanExit(scenario) {
+  if (!application)
+    throw new Blocked(
+      'Normal-close acceptance requires XL_EDGE_DRIVER_ATTACH=1 so the harness owns and observes the native application process',
+    );
+  const owned = application;
+  assert.equal(owned.exitCode, null, 'Native process exited before close');
+  assert.equal(owned.signalCode, null, 'Native process was already terminated');
+  const evidence = {
+    scenario,
+    pid: owned.pid,
+    requestedAt: new Date().toISOString(),
+    exitedAt: null,
+    exitCode: null,
+    signalCode: null,
+    observedBeforeSessionCleanup: false,
+    status: 'PENDING',
+  };
+  report.normalCloseExits ??= [];
+  report.normalCloseExits.push(evidence);
+  const exited = (code, signal) => {
+    evidence.exitedAt = new Date().toISOString();
+    evidence.exitCode = code;
+    evidence.signalCode = signal;
+  };
+  owned.once('exit', exited);
+  try {
+    try {
+      await click(await button('Keep draft & close'));
+    } catch (error) {
+      if (
+        !['no such window', 'invalid session id', 'disconnected'].some((text) =>
+          error.message.includes(text),
+        )
+      )
+        throw error;
+      evidence.driverDisconnectedDuringClose = error.message;
+    }
+    // DELETE session and application.kill() may both terminate an application.
+    // Observe its own exit first so cleanup cannot make this assertion pass.
+    await until(
+      () => evidence.exitedAt !== null,
+      'Keep draft & close did not exit the owned native process before cleanup',
+      15_000,
+    );
+    assert.equal(evidence.exitCode, 0, 'Normal native close must exit cleanly');
+    assert.equal(
+      evidence.signalCode,
+      null,
+      'Normal close must not kill the app',
+    );
+    evidence.observedBeforeSessionCleanup = true;
+    evidence.status = 'PASS';
+    return evidence;
+  } catch (error) {
+    evidence.status = 'FAIL';
+    evidence.error = error.message;
+    throw error;
+  } finally {
+    owned.removeListener('exit', exited);
+    await persistReport();
   }
 }
 async function field(label) {
@@ -550,7 +613,7 @@ async function layout(count, width, height) {
   await screenshot(`entry-${count}-${width}x${height}`);
   return metrics;
 }
-async function pdf(invoice, paper) {
+async function pdf(invoice, paper, evidenceLabel) {
   const select = await field('Paper size');
   await click(select);
   await press(paper === 'A4' ? '\uE011' : '\uE010'); // Home / End in the native select.
@@ -586,10 +649,10 @@ async function pdf(invoice, paper) {
   );
   for (const row of invoice.lines)
     assert.ok(preview.text.includes(row.itemName));
-  await screenshot(`preview-${invoice.lines.length}-${paper}`);
+  await screenshot(`preview-${evidenceLabel ?? invoice.lines.length}-${paper}`);
   const path = resolve(
     output,
-    `windows-native-${invoice.lines.length}-lines-${paper}.pdf`,
+    `windows-native-${evidenceLabel ?? `${invoice.lines.length}-lines`}-${paper}.pdf`,
   );
   const attempts = [];
   let bytes;
@@ -634,7 +697,7 @@ async function pdf(invoice, paper) {
   if (!bytes && process.env.XL_ACCEPTANCE_NATIVE_PDF === '1') {
     try {
       const nativePath = await native('acceptance_print_to_pdf', {
-        fileName: `invoice-${invoice.lines.length}-lines-${paper.toLowerCase()}.pdf`,
+        fileName: `invoice-${evidenceLabel ?? `${invoice.lines.length}-lines`}-${paper.toLowerCase()}.pdf`,
         paper,
       });
       bytes = await until(
@@ -946,7 +1009,7 @@ try {
       };
     },
   );
-  await check(
+  const draftClosePassed = await check(
     'Unsaved invoice draft survives native close/restart and restores focus and values',
     async () => {
       const before = await native('bootstrap');
@@ -970,16 +1033,9 @@ try {
       await press('F2');
       await expectActive('Party');
       await native('plugin:window|close', { label: 'main' });
-      try {
-        await click(await button('Keep draft & close'));
-      } catch (error) {
-        if (
-          !['no such window', 'invalid session id', 'disconnected'].some(
-            (text) => error.message.includes(text),
-          )
-        )
-          throw error;
-      }
+      const closeExit = await keepDraftAndWaitForCleanExit(
+        'valid working draft',
+      );
       await stop();
       await start();
       await click(await button('Resume draft'));
@@ -1017,12 +1073,17 @@ try {
       assert.equal(final.invoices.length, before.invoices.length + 1);
       assert.equal((await native('health')).integrity, 'ok');
       return {
+        closeExit,
         restoredInvoiceCount: final.invoices.length,
         foreignKeyViolations: (await native('health')).foreignKeyViolations,
       };
     },
   );
-  await check(
+  if (!draftClosePassed)
+    throw new Error(
+      'Native draft close/restart failed; stopping dependent checks',
+    );
+  const incompleteClosePassed = await check(
     'Incomplete date and money text survives native draft close/restart without creating a sale',
     async () => {
       await newSale();
@@ -1055,16 +1116,9 @@ try {
           ),
         'Native close did not protect incomplete draft',
       );
-      try {
-        await click(await button('Keep draft & close'));
-      } catch (error) {
-        if (
-          !['no such window', 'invalid session id', 'disconnected'].some(
-            (text) => error.message.includes(text),
-          )
-        )
-          throw error;
-      }
+      const closeExit = await keepDraftAndWaitForCleanExit(
+        'incomplete working draft',
+      );
       await stop();
       await start();
       await click(await button('Resume draft'));
@@ -1126,8 +1180,133 @@ try {
       assert.equal(final.invoices.length, before.invoices.length + 1);
       assert.equal(final.draft, null);
       return {
+        closeExit,
         recoveredFields: Object.keys(raw),
         finalSavedInvoiceCount: final.invoices.length,
+      };
+    },
+  );
+  if (!incompleteClosePassed)
+    throw new Error(
+      'Incomplete native draft recovery failed; stopping dependent checks',
+    );
+  await check(
+    'Isolated Unicode compatibility: native masters, GUI entry, saved snapshots and print text',
+    async () => {
+      // Non-English synthetic data belongs only in this compatibility scenario.
+      const compatibilityParty = {
+        name: 'Compatibility नमूना વેપારી 😀',
+        address: 'Synthetic पता સરનામું',
+        phone: '0000000002',
+      };
+      const compatibilityItem = {
+        name: 'Compatibility चावल ચોખા 😀',
+        unit: 'किलो',
+        saleRatePaise: '420',
+        qtyPrecision: 3,
+        brand: 'Synthetic ब्रांड',
+        packing: 'Synthetic પેકિંગ',
+      };
+      const notes = 'Synthetic note: नमूना વેપારી, combining e\u0301.';
+      const party = await native('create_party', { input: compatibilityParty });
+      const item = await native('create_item', { input: compatibilityItem });
+      for (const [field, value] of Object.entries(compatibilityParty))
+        assert.equal(party[field], value);
+      for (const [field, value] of Object.entries(compatibilityItem))
+        assert.equal(item[field], value);
+      await command('POST', '/refresh', {});
+      await until(
+        () =>
+          execute(() => !!document.querySelector('input[aria-label="Party"]')),
+        'Unicode master reload did not open the English invoice editor',
+      );
+      const before = await native('bootstrap');
+      await press('F2');
+      // Select by an ASCII prefix; master values still include their full Unicode.
+      await type('Compatibility');
+      await press('Enter');
+      await expectActive('Item 1');
+      await type('Compatibility');
+      await press('Enter');
+      await expectActive('Packs 1');
+      for (const [label, value] of [
+        ['Party', compatibilityParty.name],
+        ['Item 1', compatibilityItem.name],
+      ]) {
+        const element = await field(label);
+        assert.equal(
+          await command(
+            'GET',
+            `/element/${element[elementKey]}/property/value`,
+          ),
+          value,
+          `Unicode ${label} changed during GUI selection`,
+        );
+      }
+      await fill('Qty 1', '1.25');
+      await fill('Rate 1', '4.20');
+      await fill('Notes (optional)', notes);
+      await press('F8');
+      await until(
+        () =>
+          execute(
+            () => !!document.querySelector('[data-testid="invoice-print"]'),
+          ),
+        'Unicode invoice did not save through the GUI',
+      );
+      const after = await native('bootstrap');
+      assert.equal(after.invoices.length, before.invoices.length + 1);
+      assert.equal(after.draft, null);
+      const summary = after.invoices.find(
+        (row) => !before.invoices.some((old) => old.id === row.id),
+      );
+      const invoice = await native('get_invoice', { id: summary.id });
+      assert.equal(invoice.partyName, compatibilityParty.name);
+      assert.equal(invoice.partyAddress, compatibilityParty.address);
+      assert.equal(invoice.notes, notes);
+      assert.equal(invoice.lines.length, 1);
+      for (const [field, value] of [
+        ['itemName', compatibilityItem.name],
+        ['unit', compatibilityItem.unit],
+        ['brand', compatibilityItem.brand],
+        ['packing', compatibilityItem.packing],
+        ['finalQty', '1.25'],
+        ['amountPaise', '525'],
+      ])
+        assert.equal(invoice.lines[0][field], value);
+      assert.equal(invoice.totalPaise, '525');
+      const printText = await execute(
+        () =>
+          document.querySelector('[data-testid="invoice-print"]').textContent,
+      );
+      for (const text of [
+        compatibilityParty.name,
+        compatibilityParty.address,
+        compatibilityItem.name,
+        compatibilityItem.unit,
+        compatibilityItem.brand,
+        compatibilityItem.packing,
+        notes,
+      ])
+        assert.ok(
+          printText.includes(text),
+          `Unicode print text changed: ${text}`,
+        );
+      await screenshot('unicode-compatibility-native');
+      const output = await pdf(invoice, 'A4', 'unicode-compatibility');
+      await stop();
+      await start();
+      assert.deepEqual(
+        await native('get_invoice', { id: invoice.id }),
+        invoice,
+      );
+      return {
+        invoice,
+        pdf: output,
+        exactUnicodePrintText: true,
+        persistedAfterNativeRestart: true,
+        limitation:
+          'PDF bytes are exported from Windows WebView2; this check does not independently inspect Unicode glyph rendering or physical print output.',
       };
     },
   );

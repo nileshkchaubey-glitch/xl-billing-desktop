@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite --config apps/desktop/vite.config.ts",
-    "dev:test": "VITE_TEST_ADAPTER=true vite --config apps/desktop/vite.config.ts --mode test",
+    "dev:test": "node scripts/dev-test.mjs",
     "build": "tsc --noEmit && vite build --config apps/desktop/vite.config.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:architecture": "node --test tests/architecture/*.test.mjs && node scripts/check-architecture.mjs",
     "test:watch": "vitest",
     "test:rust": "cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml",
     "test:e2e": "playwright test",
@@ -25,12 +26,8 @@
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
     "@tauri-apps/api": "^2.9.0",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "lucide-react": "^0.468.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "tailwind-merge": "^3.3.1",
     "zod": "^4.1.12"
   },
   "devDependencies": {
@@ -48,7 +45,6 @@
     "@vitejs/plugin-react": "^5.1.0",
     "eslint": "^10.12.0",
     "eslint-plugin-react-hooks": "^7.0.1",
-    "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "jsdom": "^27.1.0",
     "prettier": "^3.6.2",
