@@ -1,0 +1,23 @@
+{
+  "sourceRevision": "0c21fb9f2f6f03d83884ddfafe0311c781f464df",
+  "runId": 38946880059,
+  "url": "https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38946880059",
+  "jobs": [
+    {
+      "id": 117128749859,
+      "name": "core-and-web",
+      "conclusion": "success"
+    },
+    {
+      "id": 117128750348,
+      "name": "windows-build",
+      "conclusion": "success"
+    }
+  ],
+  "frontendPassed": 50,
+  "rustPassed": 46,
+  "browserPassed": 26,
+  "browserScaleSkippedByDefault": 1,
+  "backendReleaseScale": "PASS: explicit 10k Item / 5k invoice drill",
+  "note": "All 27 browser scenarios, including opt-in scale, separately passed locally at this source. PR quality checkout may use GitHub merge ref; sourceRevision identifies verified PR head."
+}
