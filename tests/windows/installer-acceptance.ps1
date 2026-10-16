@@ -68,12 +68,32 @@ try {
         if (-not $restoredBusinessVisible) { Start-Sleep -Milliseconds 200 }
       } while (-not $restoredBusinessVisible -and [DateTime]::UtcNow -lt $deadline)
       if (-not $restoredBusinessVisible) { throw 'Installed owner executable did not render the restored business through Windows accessibility' }
+      $settingsCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Settings')
+      $settings = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $settingsCondition)
+      if ($null -eq $settings) { throw 'Installed Settings navigation is not accessible' }
+      $settings.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+      $healthCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Check database health')
+      $deadline = [DateTime]::UtcNow.AddSeconds(15)
+      do {
+        $healthButton = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $healthCondition)
+        if ($null -eq $healthButton) { Start-Sleep -Milliseconds 200 }
+      } while ($null -eq $healthButton -and [DateTime]::UtcNow -lt $deadline)
+      if ($null -eq $healthButton) { throw 'Installed database health control is not accessible' }
+      $healthButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+      $expectedDatabase = Join-Path $restoredProfile 'xl-billing-test-profile.sqlite3'
+      $pathCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $expectedDatabase)
+      $deadline = [DateTime]::UtcNow.AddSeconds(15)
+      do {
+        $pathNode = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $pathCondition)
+        if ($null -eq $pathNode) { Start-Sleep -Milliseconds 200 }
+      } while ($null -eq $pathNode -and [DateTime]::UtcNow -lt $deadline)
+      if ($null -eq $pathNode) { throw 'Installed application health did not identify the restored database path' }
       # This invokes the normal native close listener; no forced termination can
       # satisfy the launch/restart acceptance assertion.
       if (-not $app.CloseMainWindow()) { throw 'Installed application refused native close' }
       if (-not $app.WaitForExit(15000)) { throw 'Installed application did not exit cleanly' }
       if ($app.ExitCode -ne 0) { throw "Installed application exited with $($app.ExitCode)" }
-      $result.launches += [ordered]@{ attempt = $attempt; processId = $app.Id; startedAt = $startedAt; exitedAt = [DateTime]::UtcNow.ToString('o'); title = $title; restoredBusinessVisible = $restoredBusinessVisible; exitCode = $app.ExitCode; executable = $exe }
+      $result.launches += [ordered]@{ attempt = $attempt; processId = $app.Id; startedAt = $startedAt; exitedAt = [DateTime]::UtcNow.ToString('o'); title = $title; restoredBusinessVisible = $restoredBusinessVisible; healthDatabasePath = $expectedDatabase; exitCode = $app.ExitCode; executable = $exe }
     } finally {
       # Cleanup only after the assertion; forced cleanup never yields a PASS.
       if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
