@@ -496,6 +496,7 @@ async function check(name, action) {
       error: error.stack ?? String(error),
     });
     console.error(`${status} ${name}: ${error.message}`);
+    console.error(error.stack ?? String(error));
     if (session) {
       try {
         await screenshot(`failure-${report.checks.length}`);
@@ -1633,6 +1634,16 @@ try {
       assert.equal(amended.invoiceNumber, original.invoiceNumber);
       await click(await button('Revision history'));
       await click(await button('View revision 1'));
+      await until(
+        () =>
+          execute(
+            () =>
+              !!document.querySelector(
+                '[role="dialog"] [data-testid="invoice-print"]',
+              ),
+          ),
+        'Original revision did not render in its history dialog',
+      );
       const historyText = await execute(
         () => document.querySelector('[role="dialog"]').textContent,
       );
@@ -1741,6 +1752,13 @@ try {
       );
       await click(await button('Sales'));
       await click(await button(`Open invoice ${original.invoiceNumber}`));
+      await until(
+        () =>
+          execute(
+            () => !!document.querySelector('[data-testid="invoice-print"]'),
+          ),
+        'Cancelled saved invoice did not reopen after native restart',
+      );
       assert.ok(
         await execute(() =>
           document
