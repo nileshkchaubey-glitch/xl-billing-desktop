@@ -50,7 +50,14 @@ export function InvoiceMetadata({
           value={partyId}
           options={parties.map((candidate) => ({
             ...candidate,
-            detail: candidate.phone || undefined,
+            detail: [
+              candidate.address.trim()
+                ? `Address: ${candidate.address.replace(/\\s+/g, ' ').trim().slice(0, 70)}`
+                : null,
+              `Outstanding: ${money(candidate.outstandingPaise)}`,
+            ]
+              .filter(Boolean)
+              .join(' · '),
           }))}
           onChange={onPartyChange}
           onChosen={onPartyChosen}
