@@ -89,7 +89,7 @@ test('seven invoice rows and the last Item dropdown remain reachable without a c
   await seedMasters(request);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'New Sale' }).click();
+  await page.getByRole('button', { name: 'New Sale', exact: true }).click();
   for (let index = 0; index < 6; index += 1) {
     await page.getByRole('button', { name: '+ Add row' }).click();
   }
