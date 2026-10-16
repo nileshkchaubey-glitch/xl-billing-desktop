@@ -52,7 +52,7 @@ export function InvoiceMetadata({
             ...candidate,
             detail: [
               candidate.address.trim()
-                ? `Address: ${candidate.address.replace(/\\s+/g, ' ').trim().slice(0, 70)}`
+                ? `Address: ${candidate.address.replace(/\s+/g, ' ').trim().slice(0, 70)}`
                 : null,
               `Outstanding: ${money(candidate.outstandingPaise)}`,
             ]
