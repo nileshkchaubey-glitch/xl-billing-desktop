@@ -145,6 +145,8 @@ Generated `node_modules`, frontend `dist`, Cargo `target`, Tauri `gen`, Playwrig
 
 ## Common change paths
 
+Phase 1B + 1C additions: `application/payments.rs`, `revisions.rs`, `reports.rs`, and `backups.rs` own the new native use cases; `migrations/0002_finance.sql` is the schema extension; `src/profile.rs` handles explicit restored-profile selection. Frontend features are `features/payments/`, `features/reports/`, `features/invoices/InvoiceAmendment.tsx`, and `features/settings/LocalBackup.tsx`. Independent regression suites are `tests/rapid_mvp_qa.rs`, `tests/backups.rs`, `tests/profile.rs`, `tests/performance.rs`, and `tests/e2e/rapid-mvp.spec.ts`. The Windows beta installer config and lifecycle drill are `tauri.windows-beta.conf.json` and `tests/windows/installer-acceptance.ps1`. Current evidence belongs to ignored `artifacts/rapid-mvp/`, Playwright output, or the source-identified Windows artifacts; never overwrite historical `docs/evidence/`.
+
 - **Keyboard or row-selection defect:** editor view/shortcut/rate hook → focused interaction regression → browser keyboard scenario → actual Windows check when making a native claim.
 - **Incomplete draft or close failure:** snapshot/persistence hook and app close hook → controlled async regression → Rust draft/restart checks if payload/persistence changes → native close/restart scenario.
 - **Money/Packs/rounding defect:** neutral contract if needed → Rust domain → invoice application service → transaction/edge-case tests → client preview formatting and E2E. Rust remains authoritative.

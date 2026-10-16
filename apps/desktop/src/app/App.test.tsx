@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -197,4 +203,49 @@ describe('workspace coordination', () => {
       phone: '',
     });
   });
+});
+
+it('reloads the saved entry preset and keeps billing inputs in their existing tab order', async () => {
+  const user = userEvent.setup();
+  let preferences: import('../../../../packages/contracts').WorkspacePreferences =
+    {
+      density: 'COMFORTABLE',
+      salesColumns: 'DETAILED',
+      entryColumns: 'STANDARD',
+    };
+  const api = makeApi({
+    getPreferences: vi.fn().mockImplementation(async () => preferences),
+    savePreferences: vi.fn().mockImplementation(async (input) => {
+      preferences = input;
+      return input;
+    }),
+  });
+  const first = render(<App api={api} />);
+  await screen.findByRole('heading', { name: 'New Sale' });
+  expect(
+    screen.queryByRole('columnheader', { name: 'Brand / packing' }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Settings' }));
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Entry column preset' }),
+    'DETAILS',
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Save workspace layout' }),
+  );
+  await screen.findByText('Workspace layout saved on this device.');
+  first.unmount();
+  render(<App api={api} />);
+  await screen.findByRole('heading', { name: 'New Sale' });
+  expect(
+    screen.getByRole('columnheader', { name: 'Brand / packing' }),
+  ).toBeInTheDocument();
+  const packs = screen.getByRole('textbox', { name: 'Packs 1' });
+  act(() => packs.focus());
+  await user.tab();
+  expect(screen.getByRole('textbox', { name: 'Qty 1' })).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole('textbox', { name: 'Rate 1' })).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Remove row 1' })).toHaveFocus();
 });

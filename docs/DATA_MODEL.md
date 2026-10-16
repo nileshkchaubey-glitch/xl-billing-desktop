@@ -1,6 +1,6 @@
 # Data model
 
-Schema version: **1**, defined by `apps/desktop/src-tauri/migrations/0001_core.sql`. The SQLite connection creates the migration ledger and applies the migration in a transaction; the SQL source's SHA-256 is recorded and checked when opening. Never edit an applied migration. Future schema changes require a new numbered migration and upgrade tests. Evidence of successful migration/reopen is separate in [VERIFICATION.md](VERIFICATION.md).
+Schema version: **2**, extending immutable `0001_core.sql` with `apps/desktop/src-tauri/migrations/0002_finance.sql`. The SQLite connection applies pending migrations atomically and verifies every recorded source SHA-256. Unknown, incomplete, newer or changed migration ledgers are refused. Upgrade tests create genuine synthetic v1 profiles and verify rollback and preservation of initial receipts. Current evidence is in [the sprint record](RAPID_MVP_SPRINT.md).
 
 ```mermaid
 erDiagram
@@ -35,7 +35,7 @@ erDiagram
 | `audit_events`        | UUID, business/entity/action, before/after JSON, UTC timestamp and source; immutable event evidence.                                                                                                                                                                         |
 | `schema_migrations`   | Integer version PK, source checksum and applied-at timestamp; runtime-managed migration ledger.                                                                                                                                                                              |
 
-Schema status enums reserve future concepts; there are no Phase 1A update/cancel/reverse APIs. Current triggers reject invoice, line, payment and allocation mutation/deletion. An intentional later migration must replace those guards only with an audited, tested service workflow. `preferences`, `backup_runs`, item SKU, payment reference/reversal linkage and cancellation metadata are deferred until the corresponding feature exists. No hidden tax/stock fields are active.
+Version 2 adds payment reference/notes, request hashes, reversal reason/date/key/hash; immutable `invoice_revisions` and replay `invoice_operations`; a short-lived `invoice_edit_context` used only inside revision transactions; and constrained `workspace_preferences`. Targeted replacement guards permit audited unpaid revisions and independent ACTIVE→REVERSED receipts. They preserve number/origin/business/Party identity and reject legacy initial-receipt reversal. Allocation and audit history remains immutable. No tax/stock fields are active. Verified backups store a versioned manifest alongside a consistent standalone snapshot, outside the active database.
 
 All monetary SQL columns use SQLite INTEGER and are constrained nonnegative (positive for receipt/allocation). The Rust boundary enforces signed `i64` range with checked operations. JSON transport uses decimal strings, not floating-point numbers. Decimal quantities use canonical plain text, while arithmetic uses checked thousandths. Unit precision is validated before scaling. For example Qty `1.25` becomes `1250` thousandths; Packs `3` gives `3750` thousandths; rate `8000` paise gives `30000` paise.
 
@@ -80,7 +80,7 @@ Primary keys and unique constraints create additional SQLite indexes. Query-plan
 
 Connection policy: `foreign_keys=ON`, `journal_mode=WAL`, `synchronous=FULL`, five-second busy timeout. WAL allows readers alongside a writer; SQLite still serializes writes. `FULL` favors durability over maximum throughput; it cannot guarantee against every hardware/OS failure. Startup runs `quick_check`. The health command and future controlled restore need integrity and foreign-key checks.
 
-The installed app chooses an OS app-data path; the current development profile is explicitly a test-profile SQLite file. Do not put that live file in a sync folder or Git. Temporary Rust tests must open isolated paths, and test-only browser infrastructure must not be treated as native-app durability evidence. Backups and restoration remain unimplemented; see [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md).
+The installed app chooses an OS app-data path; the current profile is explicitly synthetic-only. Do not put the live file in a sync folder or Git. Temporary Rust tests use isolated paths, and browser infrastructure is not native-app durability evidence. See [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md) for verified snapshots, startup copies and recovery into a new disposable profile.
 
 ## Receivable aggregate limit
 

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Item } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
 import { money } from '../../lib/money';
@@ -13,8 +14,19 @@ export function ItemRegister({
   onSearch: (search: string) => void;
   onAddItem: () => void;
 }) {
-  const matches = (value: string) =>
-    value.toLocaleLowerCase().includes(search.toLocaleLowerCase());
+  const [pagination, setPagination] = useState({ search, page: 0 });
+  const normalizedSearch = search.toLocaleLowerCase();
+  const matchingItems = items.filter((item) =>
+    `${item.name} ${item.brand}`.toLocaleLowerCase().includes(normalizedSearch),
+  );
+  const pageSize = 100;
+  const lastPage = Math.max(0, Math.ceil(matchingItems.length / pageSize) - 1);
+  const page =
+    pagination.search === search ? Math.min(pagination.page, lastPage) : 0;
+  const visibleItems = matchingItems.slice(
+    page * pageSize,
+    (page + 1) * pageSize,
+  );
   return (
     <>
       <div className="page-heading">
@@ -36,7 +48,11 @@ export function ItemRegister({
             aria-label="Search Items"
             placeholder="Search Item name or brand…"
             value={search}
-            onChange={(event) => onSearch(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value;
+              setPagination({ search: next, page: 0 });
+              onSearch(next);
+            }}
           />
           <span className="muted">{items.length} Items</span>
         </div>
@@ -52,25 +68,52 @@ export function ItemRegister({
               </tr>
             </thead>
             <tbody>
-              {items
-                .filter((item) => matches(`${item.name} ${item.brand}`))
-                .map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <strong>{item.name}</strong>
-                    </td>
-                    <td>
-                      {[item.brand, item.packing].filter(Boolean).join(' · ') ||
-                        '—'}
-                    </td>
-                    <td>{item.unit}</td>
-                    <td>{item.qtyPrecision}</td>
-                    <td className="text-right">{money(item.saleRatePaise)}</td>
-                  </tr>
-                ))}
+              {visibleItems.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <strong>{item.name}</strong>
+                  </td>
+                  <td>
+                    {[item.brand, item.packing].filter(Boolean).join(' · ') ||
+                      '—'}
+                  </td>
+                  <td>{item.unit}</td>
+                  <td>{item.qtyPrecision}</td>
+                  <td className="text-right">{money(item.saleRatePaise)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
+        {items.length > 0 && (
+          <div className="register-toolbar">
+            <span className="muted" role="status">
+              {matchingItems.length > 0
+                ? `Showing ${page * pageSize + 1}–${Math.min((page + 1) * pageSize, matchingItems.length)} of ${matchingItems.length} matching Items`
+                : 'No matching Items'}
+            </span>
+            {matchingItems.length > pageSize && (
+              <nav aria-label="Item pages">
+                <button
+                  className="button"
+                  aria-label="Previous Items page"
+                  disabled={page === 0}
+                  onClick={() => setPagination({ search, page: page - 1 })}
+                >
+                  Previous
+                </button>
+                <button
+                  className="button"
+                  aria-label="Next Items page"
+                  disabled={page === lastPage}
+                  onClick={() => setPagination({ search, page: page + 1 })}
+                >
+                  Next
+                </button>
+              </nav>
+            )}
+          </div>
+        )}
         {!items.length && (
           <EmptyState
             title="Add your first Item"

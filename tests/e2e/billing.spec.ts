@@ -18,7 +18,9 @@ import {
   syntheticInvoice,
 } from './helpers';
 
-const evidence = resolve('docs/evidence');
+const evidence = resolve(
+  process.env.XL_E2E_EVIDENCE ?? 'artifacts/rapid-mvp/e2e',
+);
 
 test.beforeEach(async ({ request, page }) => {
   const reset = await request.post('/__test/reset');

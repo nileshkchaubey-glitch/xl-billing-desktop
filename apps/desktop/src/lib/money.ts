@@ -23,11 +23,14 @@ export function parseRupees(value: string): string {
 }
 export function rupees(paise: string | bigint): string {
   const value = BigInt(paise);
-  return `${value / 100n}.${(value % 100n).toString().padStart(2, '0')}`;
+  const absolute = value < 0n ? -value : value;
+  return `${value < 0n ? '-' : ''}${absolute / 100n}.${(absolute % 100n).toString().padStart(2, '0')}`;
 }
 export function money(paise: string | bigint): string {
   const [whole, fraction] = rupees(paise).split('.');
-  return `₹${BigInt(whole).toLocaleString('en-IN')}.${fraction}`;
+  const negative = whole.startsWith('-');
+  const absolute = negative ? whole.slice(1) : whole;
+  return `${negative ? '-' : ''}₹${BigInt(absolute).toLocaleString('en-IN')}.${fraction}`;
 }
 export function todayInIndia(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {

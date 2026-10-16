@@ -136,7 +136,7 @@ fn saved_invoice_reads_reject_corrupt_line_and_total_snapshots() {
         .create_invoice(input.clone())
         .unwrap_err()
         .contains("line invariant"));
-    connection.execute_batch("UPDATE invoice_lines SET final_qty_decimal = '3.75'; DROP TRIGGER invoice_no_update; UPDATE invoices SET subtotal_paise = subtotal_paise + 1, total_paise = total_paise + 1;").unwrap();
+    connection.execute_batch("UPDATE invoice_lines SET final_qty_decimal = '3.75'; DROP TRIGGER invoice_update_guard; UPDATE invoices SET subtotal_paise = subtotal_paise + 1, total_paise = total_paise + 1;").unwrap();
     assert!(backend
         .get_invoice(&saved.id)
         .unwrap_err()

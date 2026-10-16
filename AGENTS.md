@@ -6,7 +6,7 @@ This is the primary, tool-neutral entry point for people and coding assistants w
 
 - Work only in `xl-billing-desktop`. `billing-2` and `Xl-billing` are strictly read-only references: never modify, reset, deploy, migrate, or write to their data.
 - Read [the project charter](docs/PROJECT_CHARTER.md) before [the retained blueprint](docs/reference/XL_BILLING_CODEX_MASTER_BLUEPRINT.md). The owner's updated instructions override the blueprint's old target-repository direction. Historical branch names and test results describe their recorded milestone; they are not instructions to switch branches.
-- Implemented product scope is Phase 0 / Phase 1A: a synthetic-data, offline desktop invoice preview. Architecture improvements do not authorize Phase 1B, GST, inventory, a general ledger, data migration, remote access, deployment, merging, or live use.
+- Current work is the synthetic-only Phase 1B + 1C beta authorized by [Issue #5](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/5) and [the rapid sprint handoff](docs/RAPID_MVP_SPRINT.md). Historical Phase 1A scope statements describe earlier milestones. GST, inventory, a general ledger, real-data migration, remote access, merging, deployment, and live use remain outside scope.
 - Use the existing isolated cloud checkout. Do not create a worktree unless the user requests one. Inspect `git status` and the active branch before editing; preserve other work. Use a feature branch for new work and keep changes reviewable.
 - Delegate only when the task or applicable instructions authorize it, with bounded ownership of files. Do not create competing edits to the same module.
 
@@ -44,7 +44,7 @@ Do not edit generated `dist`, Rust `target`, Tauri `gen`, reports, or historical
 - Keep invoice numbering, invoice/line snapshots, initial receipt/allocation, audit, and successful draft clearance in one transaction. Failure must leave no partial invoice or consumed number and must retain the editor/draft. Preserve idempotency and reject a changed request that reuses a successful key.
 - Historical invoices use immutable business, Party, Item, Unit, packing, rate, quantity, and amount snapshots. Master edits cannot rewrite issued documents. Derive receipt/balance from valid allocations; no independent editable balance authority.
 - Use synthetic records exclusively. Never read/copy real business databases for a test or commit database files, backups, credentials, personal data, or secret values. Do not reset an existing profile to run acceptance tests.
-- Schema changes require an explicit migration, invariant review, and a test against a disposable database. Do not rewrite an applied migration or present a file copy as a verified backup. Backup/restore is not implemented in this milestone.
+- Schema changes require an explicit migration, invariant review, and a test against a disposable database. Never rewrite `0001_core.sql` or another applied migration. Use the verified snapshot/isolated restore services in [the recovery guide](docs/BACKUP_AND_RESTORE.md); a file copy alone is not a verified backup. Never restore over an existing profile.
 
 ## Bug workflow
 

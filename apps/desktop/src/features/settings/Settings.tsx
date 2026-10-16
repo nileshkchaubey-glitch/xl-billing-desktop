@@ -3,20 +3,36 @@ import type {
   BillingApi,
   Business,
   Health,
+  WorkspacePreferences,
 } from '../../../../../packages/contracts';
-import { ErrorBanner } from '../../components/ui';
+import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
+import { LocalBackup } from './LocalBackup';
 import { BusinessForm } from '../business/BusinessForm';
 
 export function Settings({
   api,
   business,
   onBusiness,
+  preferences = { density: 'COMFORTABLE', salesColumns: 'DETAILED' },
+  onPreferences,
 }: {
   api: BillingApi;
   business: Business;
   onBusiness: (business: Business) => void;
+  preferences?: WorkspacePreferences;
+  onPreferences?: (preferences: WorkspacePreferences) => void;
 }) {
+  const [density, setDensity] = useState(preferences.density);
+  const [columns, setColumns] = useState(preferences.salesColumns);
+  const [entryColumns, setEntryColumns] = useState<'STANDARD' | 'DETAILS'>(
+    preferences.entryColumns ?? 'STANDARD',
+  );
+  const [preferenceError, setPreferenceError] = useState<string | null>(null);
+  const [preferenceBusy, setPreferenceBusy] = useState(false);
+  const [preferenceMessage, setPreferenceMessage] = useState<string | null>(
+    null,
+  );
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,6 +84,10 @@ export function Settings({
                 <dd>{health.foreignKeyViolations}</dd>
               </div>
               <div>
+                <dt>Startup backup</dt>
+                <dd>{health.startupBackupStatus ?? 'Status unavailable'}</dd>
+              </div>
+              <div>
                 <dt>Schema version</dt>
                 <dd>{health.schemaVersion}</dd>
               </div>
@@ -78,14 +98,92 @@ export function Settings({
             </dl>
           )}
           <div className="scope-callout">
-            <strong>Phase 1A scope</strong>
+            <strong>Synthetic beta workspace</strong>
             <p>
-              Column presets, backup and restore, invoice edits, cancellation,
-              and general Payment-In are scheduled for later phases. Do not use
-              this milestone for live business records.
+              Complete isolated backup and restore drills and Windows acceptance
+              before considering live use.
             </p>
           </div>
         </section>
+        <section className="card settings-card">
+          <h2>Workspace layout</h2>
+          <ErrorBanner message={preferenceError} />
+          <form
+            className="form-stack"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (preferenceBusy) return;
+              setPreferenceBusy(true);
+              setPreferenceError(null);
+              setPreferenceMessage(null);
+              try {
+                const saved = await api.savePreferences({
+                  density,
+                  salesColumns: columns,
+                  entryColumns,
+                });
+                onPreferences?.(saved);
+                setPreferenceMessage('Workspace layout saved on this device.');
+              } catch (cause) {
+                setPreferenceError(errorMessage(cause));
+              } finally {
+                setPreferenceBusy(false);
+              }
+            }}
+          >
+            <Field label="Table density">
+              <select
+                disabled={preferenceBusy}
+                value={density}
+                onChange={(event) =>
+                  setDensity(
+                    event.target.value as WorkspacePreferences['density'],
+                  )
+                }
+              >
+                <option value="COMFORTABLE">Comfortable</option>
+                <option value="COMPACT">Compact</option>
+              </select>
+            </Field>
+            <Field label="Sales column preset">
+              <select
+                disabled={preferenceBusy}
+                value={columns}
+                onChange={(event) =>
+                  setColumns(
+                    event.target.value as WorkspacePreferences['salesColumns'],
+                  )
+                }
+              >
+                <option value="STANDARD">
+                  Standard: invoice, Party, total, balance
+                </option>
+                <option value="DETAILED">
+                  Detailed: include date and received
+                </option>
+              </select>
+            </Field>
+            <Field label="Entry column preset">
+              <select
+                disabled={preferenceBusy}
+                value={entryColumns}
+                onChange={(event) =>
+                  setEntryColumns(event.target.value as 'STANDARD' | 'DETAILS')
+                }
+              >
+                <option value="STANDARD">Standard: billing fields</option>
+                <option value="DETAILS">
+                  Details: include Brand / packing
+                </option>
+              </select>
+            </Field>
+            <button className="button primary" disabled={preferenceBusy}>
+              {preferenceBusy ? 'Saving layout…' : 'Save workspace layout'}
+            </button>
+            {preferenceMessage && <p role="status">{preferenceMessage}</p>}
+          </form>
+        </section>
+        <LocalBackup api={api} />
       </div>
     </>
   );

@@ -3,10 +3,14 @@
 
 pub mod dto;
 
+pub mod backups;
 mod drafts;
 mod invoices;
 mod masters;
+mod payments;
 mod queries;
+mod reports;
+mod revisions;
 mod support;
 
 use crate::infrastructure::sqlite;
@@ -21,6 +25,7 @@ use std::{
 pub struct Backend {
     connection: Mutex<Connection>,
     database_path: String,
+    startup_backup_status: Mutex<String>,
 }
 
 impl Backend {
@@ -29,6 +34,9 @@ impl Backend {
         Ok(Self {
             connection: Mutex::new(sqlite::open(path)?),
             database_path: path.to_string_lossy().into_owned(),
+            startup_backup_status: Mutex::new(
+                "Automatic backup has not run in this session".into(),
+            ),
         })
     }
 

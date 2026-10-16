@@ -110,6 +110,7 @@ impl Backend {
             )?;
         }
         let invoice = load_invoice(&transaction, &id)?;
+        super::revisions::remember(&transaction, &invoice, "ISSUED", "Original issued snapshot")?;
         audit(
             &transaction,
             &business.id,
@@ -125,8 +126,13 @@ impl Backend {
     }
 
     pub fn get_invoice(&self, id: &str) -> Result<Invoice, String> {
-        let connection = self.connection()?;
-        load_invoice(&connection, id)
+        let mut connection = self.connection()?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Deferred)
+            .map_err(sqlite::error)?;
+        let invoice = load_invoice(&transaction, id)?;
+        transaction.commit().map_err(sqlite::error)?;
+        Ok(invoice)
     }
 }
 
@@ -149,7 +155,7 @@ pub(super) fn party_outstanding(connection: &Connection, party_id: &str) -> Resu
         .map_err(|_| "Party outstanding exceeds the supported 64-bit money limit".into())
 }
 
-fn calculate(connection: &Connection, input: &InvoiceInput) -> Result<Totals, String> {
+pub(super) fn calculate(connection: &Connection, input: &InvoiceInput) -> Result<Totals, String> {
     billing::validate_header(input)?;
     let business = required_business(connection)?;
     queries::party(connection, &input.party_id, &business.id)?;
@@ -166,7 +172,7 @@ fn calculate(connection: &Connection, input: &InvoiceInput) -> Result<Totals, St
     billing::totals(input, lines)
 }
 
-fn load_invoice(connection: &Connection, id: &str) -> Result<Invoice, String> {
+pub(super) fn load_invoice(connection: &Connection, id: &str) -> Result<Invoice, String> {
     let (mut invoice, discount) = queries::invoice_header(connection, id)?;
     let rows = queries::invoice_lines(connection, id)?;
     if rows.is_empty() {

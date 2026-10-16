@@ -1,6 +1,6 @@
-# Owner guide — Phase 1A evaluation
+# Owner guide — synthetic MVP beta evaluation
 
-This preview uses a separate test profile. Enter fictional records only. It does not replace either older billing application. It has no live-data import, GST calculation, inventory deduction, general Payment-In, invoice editing/cancellation, or safe backup/restore workflow yet.
+This beta uses a separate test profile. Enter fictional records only. It does not replace either older billing application. Live-data import, GST calculation, inventory deduction, merging, deployment and live billing remain outside scope. See [the sprint record](RAPID_MVP_SPRINT.md) for source-specific results and remaining owner checks.
 
 ## Start and business setup
 
@@ -17,7 +17,7 @@ Open Parties and choose Add Party, or use Add Party within New Sale. A name is r
 3. Choose an Item. Its most recent rate for that Party is suggested when available; otherwise its master rate is used. Check the rate before saving; it can be overridden for this invoice.
 4. Leave Packs blank for an open box: Qty 25 at ₹4.20 gives Final Qty 25 and Amount ₹105.00. For 3 parcels, enter Packs 3 and Qty 25 per pack: Final Qty 75 and Amount ₹315.00. Rate is always per final unit. Zero/fractional/negative Packs are invalid.
 5. Tab through quantity and rate. Enter from Rate adds/focuses the next item. An unused final row is excluded when saving.
-6. Choose an amount discount or percentage discount explicitly. Enter Received now only for money actually received as part of this sale. It cannot exceed the invoice total. Positive receipts record a method and allocation to this invoice in the same transaction. There is no facility for later payments in this milestone.
+6. Choose an amount discount or percentage discount explicitly. Enter Received now for the synthetic receipt accompanying this sale. It cannot exceed the invoice total. Positive initial receipts record a method and allocation atomically. Use Payment-In for later synthetic payments.
 7. Save invoice (F8) or Save & Print (F9). Wait for confirmed saved detail. If saving fails, the invoice remains available for correction/retry. Retry uses the same request key to avoid duplication.
 
 F2 focuses Party. Keyboard help lists the implemented shortcuts. Actual Windows WebView2 automation verified F2, F8, Enter, Tab and Shift+Tab for 1/5/40 items. Check OS/menu conflicts and the F9 print-dialog workflow on the intended owner device.
@@ -36,6 +36,14 @@ A busy/locked database, disk-full condition or permission problem must not be tr
 
 ## Data safety and next release
 
-There is no automatic backup or restore control in Phase 1A. No restore drill has been performed. Do not enter real records or copy an open SQLite file as a purported backup. Phase 1C must implement consistent snapshots, checksums, safety backups and a tested restore workflow before live use. Local files alone also provide no off-device protection.
+Settings provides verified backups and a restore drill into a new disposable test-profile directory. Existing profiles are never overwritten. Type the displayed confirmation, then use the displayed `--synthetic-profile` launch command to inspect the restored workspace. Startup snapshots protect existing synthetic profiles on subsequent launches; they stay on the same device, have no automatic pruning, and do not provide off-device protection. Check the automatic-backup status through database health. See [the recovery guide](BACKUP_AND_RESTORE.md); do not copy an open SQLite file and call it a verified backup.
 
 The application stores this preview database in the OS app-data directory for `in.xlbilling.desktop.preview`. Keep this separate from the older applications. This milestone does not access their business databases or browser storage.
+
+## Payments, revisions and reports
+
+Open Payment-In, choose a Party, enter date/amount/method and allocate the full positive amount across one or more listed outstanding invoices. Partial payment of an invoice is supported; unallocated advances and overpayment are rejected. Receipt history preserves allocations. Reverse an independent receipt only to void a bookkeeping entry, with a reason and confirmation; this does not issue a cash refund. Legacy initial invoice receipts cannot be reversed independently.
+
+Open an unpaid invoice to Amend invoice or Cancel invoice. Provide a reason. Active allocated receipts block both operations; reverse eligible independent receipts first. An initial receipt continues to block them. Revision history opens saved prior snapshots for reprint; cancelled invoices are labelled on the document and retain their number.
+
+Reports provides Party statements, receivables, aging and sales with date/Party filters and exact paise CSV export. Review the as-of/date scope and totals. CSV export includes the scope and checks that its pages belong to one unchanged dataset. Settings also persists compact/comfortable density and standard/detailed sales columns in SQLite.

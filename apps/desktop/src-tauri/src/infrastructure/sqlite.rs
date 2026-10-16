@@ -3,8 +3,11 @@ use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use sha2::{Digest, Sha256};
 use std::{path::Path, time::Duration};
 
-pub const SCHEMA_VERSION: i64 = 1;
-const MIGRATION: &str = include_str!("../../migrations/0001_core.sql");
+pub const SCHEMA_VERSION: i64 = 2;
+const MIGRATIONS: &[(i64, &str)] = &[
+    (1, include_str!("../../migrations/0001_core.sql")),
+    (2, include_str!("../../migrations/0002_finance.sql")),
+];
 
 pub fn timestamp() -> String {
     Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
@@ -72,39 +75,31 @@ pub fn open(path: &Path) -> Result<Connection, String> {
                 .into(),
         );
     }
-    let unknown: i64 = transaction
-        .query_row(
-            "SELECT count(*) FROM schema_migrations WHERE version != 1",
-            [],
-            |row| row.get(0),
-        )
-        .map_err(error)?;
-    if unknown != 0 {
-        return Err(
-            "Database contains an unsupported migration version; use the recovery guide".into(),
-        );
-    }
-    let existing: Option<String> = transaction
-        .query_row(
-            "SELECT checksum FROM schema_migrations WHERE version = 1",
-            [],
-            |row| row.get(0),
-        )
-        .optional()
-        .map_err(error)?;
-    let expected = checksum(MIGRATION.as_bytes());
-    match existing {
-        Some(recorded) if recorded != expected => {
-            return Err(
-                "Database migration checksum mismatch; do not modify historical migrations".into(),
+    for &(version, migration) in MIGRATIONS {
+        let existing: Option<String> = transaction
+            .query_row(
+                "SELECT checksum FROM schema_migrations WHERE version = ?1",
+                [version],
+                |row| row.get(0),
             )
-        }
-        Some(_) => {}
-        None => {
-            transaction.execute_batch(MIGRATION).map_err(error)?;
-            transaction.execute("INSERT INTO schema_migrations(version, checksum, applied_at) VALUES(1, ?1, ?2)", params![expected, timestamp()]).map_err(error)?;
+            .optional()
+            .map_err(error)?;
+        let expected = checksum(migration.as_bytes());
+        match existing {
+            Some(recorded) if recorded != expected => {
+                return Err(
+                    "Database migration checksum mismatch; do not modify historical migrations"
+                        .into(),
+                )
+            }
+            Some(_) => {}
+            None => {
+                transaction.execute_batch(migration).map_err(error)?;
+                transaction.execute("INSERT INTO schema_migrations(version, checksum, applied_at) VALUES(?1, ?2, ?3)", params![version, expected, timestamp()]).map_err(error)?;
+            }
         }
     }
+    validate_schema(&transaction)?;
     transaction.commit().map_err(error)?;
     let integrity: String = connection
         .query_row("PRAGMA quick_check", [], |row| row.get(0))
@@ -113,4 +108,29 @@ pub fn open(path: &Path) -> Result<Connection, String> {
         return Err("Database integrity check failed; use the recovery guide".into());
     }
     Ok(connection)
+}
+
+/// Read-only verification used before accepting a backup or restored profile.
+pub fn validate_schema(connection: &Connection) -> Result<(), String> {
+    let mut statement = connection
+        .prepare("SELECT version, checksum FROM schema_migrations ORDER BY version")
+        .map_err(error)?;
+    let rows = statement
+        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))
+        .map_err(error)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(error)?;
+    if rows.len() != MIGRATIONS.len() {
+        return Err(
+            "Database contains an unsupported migration version; use the recovery guide".into(),
+        );
+    }
+    for ((version, recorded), &(expected_version, migration)) in rows.iter().zip(MIGRATIONS) {
+        if *version != expected_version || *recorded != checksum(migration.as_bytes()) {
+            return Err(
+                "Database migration checksum mismatch; do not modify historical migrations".into(),
+            );
+        }
+    }
+    Ok(())
 }

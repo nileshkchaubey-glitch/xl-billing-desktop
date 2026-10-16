@@ -2,6 +2,7 @@ pub mod application;
 pub mod contracts;
 pub mod domain;
 pub mod infrastructure;
+pub mod profile;
 pub use application::dto::*;
 pub use application::Backend;
 

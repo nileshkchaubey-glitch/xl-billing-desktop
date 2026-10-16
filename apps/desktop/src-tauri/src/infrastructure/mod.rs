@@ -4,3 +4,5 @@
 pub(crate) mod queries;
 pub mod sqlite;
 pub(crate) mod writes;
+
+pub(crate) mod finance;

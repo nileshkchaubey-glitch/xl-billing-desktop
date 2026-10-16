@@ -1,20 +1,52 @@
-import { useEffect, useState } from 'react';
-import type { Invoice } from '../../../../../packages/contracts';
+import { useEffect, useRef, useState } from 'react';
+import type {
+  BillingApi,
+  Invoice,
+  InvoiceRevision,
+  Item,
+} from '../../../../../packages/contracts';
+import { ErrorBanner, Field, Modal } from '../../components/ui';
+import { errorMessage, money } from '../../lib/money';
+import { InvoiceAmendment } from './InvoiceAmendment';
 import { InvoiceDocument, type PaperSize } from './InvoiceDocument';
 
 export function InvoiceDetail({
+  api,
   invoice,
+  items,
+  onChanged,
+  onBusy,
   autoPrint,
   onNew,
   onSales,
   onPrintDone,
 }: {
+  api: BillingApi;
   invoice: Invoice;
+  items: Item[];
+  onChanged: (invoice: Invoice) => void;
+  onBusy?: (busy: boolean) => void;
   autoPrint: boolean;
   onNew: () => void;
   onSales: () => void;
   onPrintDone: () => void;
 }) {
+  const [amending, setAmending] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState<InvoiceRevision[]>([]);
+  const [historicInvoice, setHistoricInvoice] = useState<Invoice | null>(null);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    onBusy?.(busy);
+    return () => onBusy?.(false);
+  }, [busy, onBusy]);
+  const cancelKey = useRef(crypto.randomUUID());
+  const cancelLock = useRef(false);
+  const mutable =
+    invoice.status === 'ISSUED' && BigInt(invoice.receivedPaise) === 0n;
   const [paper, setPaper] = useState<PaperSize>('A4');
   useEffect(() => {
     if (autoPrint) {
@@ -32,7 +64,8 @@ export function InvoiceDetail({
           <p className="eyebrow">SALES / INVOICE</p>
           <h1>{invoice.invoiceNumber}</h1>
           <p className="muted">
-            Saved invoice · Historical details and totals are preserved.
+            {invoice.status} · Revision {invoice.revision} · Historical details
+            and totals are preserved.
           </p>
         </div>
         <div className="action-buttons">
@@ -62,6 +95,176 @@ export function InvoiceDetail({
           </button>
         </div>
       </div>
+      <section className="card settings-card no-print workflow-section">
+        <ErrorBanner message={error} />
+        <div className="action-buttons">
+          <button
+            className="button"
+            disabled={!mutable || busy}
+            onClick={() => setAmending(true)}
+          >
+            Amend invoice
+          </button>
+          <button
+            className="button danger-button"
+            disabled={!mutable || busy}
+            onClick={() => {
+              setReason('');
+              cancelKey.current = crypto.randomUUID();
+              setError(null);
+              setCancelling(true);
+            }}
+          >
+            Cancel invoice
+          </button>
+          <button
+            className="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError(null);
+              setHistoricInvoice(null);
+              try {
+                setHistory(await api.invoiceHistory(invoice.id));
+                setHistoryOpen(true);
+              } catch (cause) {
+                setError(errorMessage(cause));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Revision history
+          </button>
+        </div>
+        {!mutable && (
+          <p className="muted workflow-section">
+            {invoice.status === 'CANCELLED'
+              ? 'Cancelled invoices retain their number and history.'
+              : 'Paid invoices cannot be amended or cancelled. Reverse eligible receipts first.'}
+          </p>
+        )}
+      </section>
+      <Modal
+        open={amending}
+        onOpenChange={(open) => {
+          if (!busy) setAmending(open);
+        }}
+        title="Amend invoice"
+        description="Save an audited revision of an unpaid invoice."
+        wide
+      >
+        <InvoiceAmendment
+          api={api}
+          invoice={invoice}
+          items={items}
+          onSaved={(record) => {
+            onChanged(record);
+            setAmending(false);
+          }}
+          onBusy={setBusy}
+          onCancel={() => setAmending(false)}
+        />
+      </Modal>
+      <Modal
+        open={cancelling}
+        onOpenChange={(open) => {
+          if (!busy) setCancelling(open);
+        }}
+        title="Cancel this invoice?"
+        description="Cancellation is audited. The invoice number remains reserved and the invoice is excluded from receivables."
+      >
+        <ErrorBanner message={error} />
+        <Field label="Reason for cancellation">
+          <textarea
+            value={reason}
+            disabled={busy}
+            maxLength={1000}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </Field>
+        <div className="dialog-actions">
+          <button
+            className="button"
+            disabled={busy}
+            onClick={() => setCancelling(false)}
+          >
+            Keep invoice
+          </button>
+          <button
+            className="button danger-button"
+            disabled={busy || !reason.trim()}
+            onClick={async () => {
+              if (cancelLock.current) return;
+              cancelLock.current = true;
+              setBusy(true);
+              setError(null);
+              try {
+                const record = await api.cancelInvoice({
+                  invoiceId: invoice.id,
+                  expectedRevision: invoice.revision,
+                  idempotencyKey: cancelKey.current,
+                  reason,
+                });
+                onChanged(record);
+                setCancelling(false);
+              } catch (cause) {
+                setError(errorMessage(cause));
+              } finally {
+                cancelLock.current = false;
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? 'Cancelling…' : 'Confirm cancellation'}
+          </button>
+        </div>
+      </Modal>
+      <Modal
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        title="Invoice revision history"
+        description="Each revision retains its saved business, Party, line, and financial snapshots."
+        wide
+      >
+        <div className="register-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Revision</th>
+                <th>Action</th>
+                <th>Reason / timestamp</th>
+                <th>Total</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {history.map((entry) => (
+                <tr key={entry.revision}>
+                  <td>{entry.revision}</td>
+                  <td>{entry.action}</td>
+                  <td>
+                    {entry.reason}
+                    <small className="record-subtitle">{entry.createdAt}</small>
+                  </td>
+                  <td>{money(entry.invoice.totalPaise)}</td>
+                  <td>
+                    <button
+                      className="text-button"
+                      onClick={() => setHistoricInvoice(entry.invoice)}
+                    >
+                      View revision {entry.revision}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {historicInvoice && (
+          <InvoiceDocument invoice={historicInvoice} paper="A4" />
+        )}
+      </Modal>
       <style>{`@media print { @page { size: ${paper} portrait; margin: 10mm; } }`}</style>
       <InvoiceDocument invoice={invoice} paper={paper} />
       <p className="muted no-print print-note">

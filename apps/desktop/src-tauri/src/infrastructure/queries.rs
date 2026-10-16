@@ -78,7 +78,7 @@ pub(crate) struct StoredInvoiceSummary {
 pub(crate) fn invoice_summaries(
     connection: &Connection,
 ) -> Result<Vec<StoredInvoiceSummary>, String> {
-    let mut statement = connection.prepare("SELECT i.id, i.invoice_number, i.invoice_date, i.party_name_snapshot, i.total_paise, COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id = a.payment_id WHERE a.invoice_id = i.id AND p.status = 'ACTIVE'), 0) FROM invoices i ORDER BY i.invoice_date DESC, i.created_at DESC, i.id DESC").map_err(sqlite::error)?;
+    let mut statement = connection.prepare("SELECT i.id, i.invoice_number, i.invoice_date, i.party_name_snapshot, i.total_paise, COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id = a.payment_id WHERE a.invoice_id = i.id AND p.status = 'ACTIVE'), 0) FROM invoices i WHERE i.status = 'ISSUED' ORDER BY i.invoice_date DESC, i.created_at DESC, i.id DESC").map_err(sqlite::error)?;
     let rows = statement
         .query_map([], |row| {
             Ok(StoredInvoiceSummary {
@@ -218,7 +218,7 @@ pub(crate) fn health(connection: &Connection) -> Result<DatabaseHealth, String> 
             row.get(0)
         })
         .map_err(sqlite::error)?;
-    let invalid_payments: i64 = connection.query_row("SELECT count(*) FROM payments p WHERE p.amount_paise != COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a WHERE a.payment_id = p.id), 0)", [], |row| row.get(0)).map_err(sqlite::error)?;
+    let invalid_payments: i64 = connection.query_row("SELECT (SELECT count(*) FROM payments p WHERE p.amount_paise != COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a WHERE a.payment_id = p.id), 0)) + (SELECT count(*) FROM invoice_edit_context)", [], |row| row.get(0)).map_err(sqlite::error)?;
     Ok(DatabaseHealth {
         integrity,
         foreign_key_violations,

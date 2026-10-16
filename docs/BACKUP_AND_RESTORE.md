@@ -1,35 +1,44 @@
-# Backup and restore
+# Backup and isolated recovery
 
-**Phase 1A status: backup/restore is not implemented or verified. Do not use this milestone for live business data. No restoration drill has been performed.** SQLite transactional persistence is not a backup and does not protect against PC loss, disk failure or accidental file deletion.
+This beta handles **synthetic test records only**. Settings provides native SQLite backup, verification and recovery into a new disposable profile. Recovery never overwrites an existing directory or replaces the running application's database.
 
-This document records the Phase 1C contract, not completed functionality. See [VERIFICATION.md](VERIFICATION.md) for actual evidence.
+## Create and verify a backup
 
-## Planned backup contract
+1. In Settings, enter an absolute path for a **new** backup directory inside an existing writable folder, for example `C:\XL-Billing-Synthetic\backup-2026-10-16-01`. Choose a new name for every backup.
+2. Create the backup and wait for success. A failure leaves the active database untouched. Incomplete files created by the operation are removed where possible; an interrupted process can leave an incomplete directory, which verification refuses.
+3. Verify the backup directory. Retain both `xl-billing-test-profile.sqlite3` and `manifest.json` together. Do not edit the database or manifest and do not open the backup database as a working profile.
 
-- User selects an app-managed backup folder. Offer Backup Now, daily backups while the app runs, and a backup after every N successful invoices (default 10).
-- Use SQLite Online Backup API or another documented consistent live snapshot. Do not copy an actively written database file without its WAL/journal semantics.
-- Write a temporary file, verify open/integrity/foreign keys, compute a checksum, attach app/schema version and record counts, then rename atomically where supported. Mark success only after validation.
-- Retain a bounded number of app-owned files. Never remove arbitrary files or unrelated backups from the chosen folder.
-- Show last successful backup, pending/failure status and a visible noncritical warning without interrupting invoice entry. A scheduler cannot make backups while the app is closed.
-- Backups are unencrypted unless a future explicit feature states otherwise. Restrict folder access through the OS. Credentials and customer data must never enter repository fixtures or logs.
+The backend uses SQLite `VACUUM INTO`, which creates a consistent standalone snapshot including committed WAL data. It does not copy an active SQLite file. The source connection is serialized with other application operations. A versioned JSON manifest records schema version, UTC creation time, database byte length and SHA-256. A success response follows database/file flush and verification.
 
-## Planned restore contract
+Database/manifest/marker payloads use OS file flushes. Unix also flushes the new directory's parent and completed directory entries. Windows directory-entry flushing is not provided by this portable implementation; Windows power-loss durability still needs platform acceptance. Storage hardware and OS behavior remain limits, so verify retained backups and run recovery drills.
 
-1. User explicitly chooses a candidate backup.
-2. Verify checksum, supported format/schema, `integrity_check`, `foreign_key_check`, counts and business identity; show a read-only preview.
-3. Make and verify an automatic safety snapshot of the current database before replacement.
-4. Require explicit confirmation for the selected restore. A missed response is not approval.
-5. Close database handles and perform a controlled atomic replacement/migration. Reopen and verify integrity, schema and counts.
-6. Any failure returns to the intact original database and reports the failure. Never claim restoration from checksum alone.
+The native app also starts one automatic verified snapshot per launch for an existing saved business, under `verified-backups/startup-<UTC-time>-<unique-id>` beside the active database. First-run empty profiles are skipped; the first automatic backup follows the next launch after business setup. Settings' database health result reports whether the startup backup is running, skipped, verified or failed. Refresh health to see its latest result. A failure keeps the app/profile intact and asks for a manual backup. Database operations may wait briefly while the snapshot holds the shared SQLite connection.
 
-## Required synthetic restoration drill
+Automatic snapshots are never pruned in this beta. Monitor disk space and retain/remove only your known synthetic backups deliberately. The adjacent folder shares the database's device: it helps recover application/profile mistakes, but does not protect against losing that device. Create manual verified backups in another protected local location when testing recovery across devices.
 
-Create known synthetic invoices and initial receipts; back up while writes occur; reopen the snapshot; compare row counts, number sequence, line snapshots, total/paid/balance and audit data. Reject modified checksum, corrupt SQLite, foreign schema and incompatible version. Inject replacement/reopen failure and demonstrate the original remains intact. Repeat on Windows with the packaged app and document exact commands/files/results.
+Verification checks the manifest format/schema/timestamp, exact database bytes/checksum, every applied migration's immutable checksum, `PRAGMA integrity_check` and `PRAGMA foreign_key_check`. Links, missing files, unexpected SQLite sidecars, unknown versions and changed checksums fail closed. SHA-256 detects accidental changes; this manifest is not a signed authenticity guarantee. Local OS-account access remains the trust boundary. Backups contain all saved records and drafts; keep them in a suitably protected local folder.
 
-This drill is pending. Do not describe planned steps as a verified restore.
+## Restore into a new test profile
 
-## Off-device protection
+1. Select the verified backup directory and an absolute path for a **new** recovery directory inside an existing writable folder.
+2. Type `RESTORE TO NEW TEST PROFILE` and run recovery. Existing destinations, including the running profile and the backup directory itself, are refused.
+3. Wait for success. The backend copies into the new directory, flushes it, then independently verifies the copied bytes, schema, integrity and foreign keys. Failure removes the newly created files where possible. It never resets the active profile. If an unexpected file or process interruption prevents cleanup, preserve that failed directory for inspection and retry with another new path.
+4. Close the app normally, then open the recovered synthetic profile explicitly:
 
-A folder on the same PC is local recovery only. Keep a separately verified second copy outside that PC. A sync folder may hold completed backup snapshots, but must not host the live database. There is no automatic cloud upload or off-device copy in this milestone.
+```powershell
+& "C:\Path\To\XL Billing.exe" --synthetic-profile "C:\XL-Billing-Synthetic\recovered-01"
+```
 
-Reference design: [SQLite Online Backup API](https://www.sqlite.org/backup.html), supplied by the owner blueprint. External page content was not fetched for this milestone; the final implementation must be checked against the selected `rusqlite` API and tested.
+Use the installed executable's actual path. The same `--synthetic-profile` argument is available on Linux. A successful recovery writes `xl-synthetic-profile.json` containing `formatVersion: 1` and `syntheticOnly: true`; the native launcher requires that marker before selecting an alternate profile. Normal launches continue to use the normal preview profile. The restored profile is a separate working copy; opening it may create normal SQLite WAL/SHM files, and it should not then be reused as an untouched backup.
+
+5. Check business identity, invoice numbers/snapshots, payments, statements and totals against the synthetic source. Create a new backup of the recovered working profile if needed. Preserve the original backup as recovery evidence.
+
+## Recovery limits and drills
+
+- Backups must match the current schema version. Unknown/older backup versions are refused rather than migrated implicitly during verification. Upgrade a disposable synthetic working profile through the supported application migration path first, then create a fresh backup.
+- Automatic startup snapshots, manual backup and explicit restore are available; this workflow does not claim timed scheduling, encryption, remote storage or replacement of an existing business profile.
+- The restore API is designed for synthetic isolated recovery. It is not a production cutover command, and this beta is not approved for real business records.
+- `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --test backups` covers WAL snapshot fidelity, restart, no-overwrite/confirmation rules, manifest/database corruption, immutable migration checks, foreign-key failures and symlink refusal (Unix). Independent finance recovery checks live in `tests/rapid_mvp_qa.rs`.
+- Browser bridge tests exercise Rust/SQLite over the test transport. Current Windows native installer/GUI/PDF evidence must be recorded separately; Linux/unit results do not establish Windows printer or owner acceptance.
+
+If verification fails, preserve the original backup, stop using that candidate and choose another verified synthetic backup. Never repair a checksum manually to make verification pass, copy over an existing profile, delete its SQLite sidecars, or reset a profile to run an acceptance check.

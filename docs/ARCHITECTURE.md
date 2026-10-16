@@ -1,6 +1,8 @@
 # Architecture
 
-Scope: the implemented Phase 0 / Phase 1A synthetic-data desktop preview and its architecture maintenance. This is not an approved business release. The [project charter](PROJECT_CHARTER.md) makes `xl-billing-desktop` the application and `billing-2` / `Xl-billing` strictly read-only references; it overrides the retained blueprint's older repository direction.
+Scope: the offline synthetic-only desktop beta, including the approved Phase 1B + 1C sprint. This is not an approved business release. The [project charter](PROJECT_CHARTER.md) makes `xl-billing-desktop` the application and `billing-2` / `Xl-billing` strictly read-only references; it overrides the retained blueprint's older repository direction.
+
+The sprint adds `application/payments.rs` for fully allocated receipts and audited reversals; `application/revisions.rs` for unpaid amendments/cancellations and immutable revision snapshots; `application/reports.rs` for exact paginated reports/preferences; `application/backups.rs` for consistent verified snapshots and isolated recovery; and `profile.rs` for explicitly reopening marked disposable restores. Migration `0002_finance.sql` extends the immutable v1 schema. All native database commands dispatch to blocking worker tasks using one shared `Arc<Backend>`; SQLite locks and disk operations do not execute on the native event loop. React Payments, Reports, amendment/history and recovery views use the same typed native boundary. Current acceptance and remaining platform limits are in [the sprint record](RAPID_MVP_SPRINT.md).
 
 ## Authority and dependency direction
 
@@ -82,7 +84,7 @@ Blank Packs means `Final Qty = Qty`; a positive integer Packs value means `Final
 
 A draft is separate unsaved form state, has no issued serial number, and may preserve incomplete raw input. Draft recovery metadata cannot weaken final validation or change the canonical issued request. Queued saves/flushes must not resurrect a draft after successful issue, and stale last-rate responses must not overwrite a different row or manual rate.
 
-`Received now` belongs to Phase 1A's initial invoice transaction. General Payment-In, allocation changes/reversals, invoice edits/cancellation, and complete receivable reporting remain later approved work. A schema that could hold those records does not implement those workflows.
+`Received now` remains part of the initial invoice transaction. Independent Payment-In requires a positive receipt fully allocated across outstanding invoices from the same Party/business. Only independent receipts can be reversed; initial invoice receipts remain immutable. Edits/cancellation require an issued invoice with no active allocated receipt, an expected revision, a reason and replay key. Revision history retains prior document snapshots, and cancelled invoice numbers remain reserved.
 
 ## Persistence and security
 
@@ -96,7 +98,7 @@ The installed app requires no HTTP server, subscription, telemetry, external fon
 
 ## Extension and evidence boundaries
 
-Keep new modules tied to implemented responsibilities. GST/inventory require separately approved domain/migration work; general ledger, remote reporting, import, and backup/restore are not architecture-maintenance features. [AI integration](AI_INTEGRATION.md) describes an optional, off-by-default future provider boundary only. There are no runtime AI modules, keys, tools, or provider calls.
+Keep new modules tied to implemented responsibilities. GST/inventory, a general ledger, remote reporting and import require separate approval. Backup/restore belongs to the approved beta sprint and must follow its isolated recovery policy. [AI integration](AI_INTEGRATION.md) describes an optional, off-by-default future provider boundary only. There are no runtime AI modules, keys, tools, or provider calls.
 
 An offline/powered-off desktop cannot serve current data remotely. Any future gateway/sync needs explicit destination, authentication, access, privacy, and offline rules; no implicit server exists here. Backup/restore requires a validated workflow and drills, not an informal SQLite-file copy.
 

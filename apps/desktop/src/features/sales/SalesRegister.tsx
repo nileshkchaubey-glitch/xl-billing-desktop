@@ -4,12 +4,14 @@ import { displayDate, money } from '../../lib/money';
 
 export function SalesRegister({
   invoices,
+  columns = 'DETAILED',
   search,
   onSearch,
   onNewSale,
   onOpenInvoice,
 }: {
   invoices: InvoiceSummary[];
+  columns?: 'STANDARD' | 'DETAILED';
   search: string;
   onSearch: (search: string) => void;
   onNewSale: () => void;
@@ -45,10 +47,12 @@ export function SalesRegister({
             <thead>
               <tr>
                 <th>Invoice</th>
-                <th>Date</th>
+                {columns === 'DETAILED' && <th>Date</th>}
                 <th>Party</th>
                 <th className="text-right">Total</th>
-                <th className="text-right">Received</th>
+                {columns === 'DETAILED' && (
+                  <th className="text-right">Received</th>
+                )}
                 <th className="text-right">Balance</th>
                 <th />
               </tr>
@@ -63,12 +67,16 @@ export function SalesRegister({
                     <td>
                       <strong>{record.invoiceNumber}</strong>
                     </td>
-                    <td>{displayDate(record.invoiceDate)}</td>
+                    {columns === 'DETAILED' && (
+                      <td>{displayDate(record.invoiceDate)}</td>
+                    )}
                     <td>{record.partyName}</td>
                     <td className="text-right">{money(record.totalPaise)}</td>
-                    <td className="text-right">
-                      {money(record.receivedPaise)}
-                    </td>
+                    {columns === 'DETAILED' && (
+                      <td className="text-right">
+                        {money(record.receivedPaise)}
+                      </td>
+                    )}
                     <td className="text-right">{money(record.balancePaise)}</td>
                     <td>
                       <button

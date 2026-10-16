@@ -1,4 +1,6 @@
-# Windows Phase 1A native acceptance
+# Windows MVP beta native acceptance
+
+The current suite adds native payments/reversal, unpaid revisions/cancellation, report reconciliation and backup/isolated restore to the retained keyboard/draft/PDF regressions. `installer-acceptance.ps1` installs the separate release NSIS bundle into a new disposable destination, reopens the verified restored profile twice with normal close, then uninstalls while preserving data. Results carry the source SHA. Physical printers, system dialogs and real OS DPI scaling remain owner gates.
 
 `native-acceptance.mjs` drives the embedded **Windows Tauri GUI and its actual
 WebView2** through a matching Microsoft Edge WebDriver. CI uses EdgeDriver directly

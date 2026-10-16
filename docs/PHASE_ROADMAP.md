@@ -1,6 +1,6 @@
 # Phase roadmap
 
-Current authorized scope: Phase 0 + Phase 1A only. Stop for review of the milestone evidence before expanding to Phase 1B. No merge, deployment, real-data access/import or business cutover is authorized.
+Current authorized scope: Phase 1B + 1C synthetic-only beta under [Issue #5](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/5). Implementation and validation status are in [the sprint record](RAPID_MVP_SPRINT.md). No merge, deployment, real-data access/import or business cutover is authorized. Owner hardware/printer acceptance remains a separate gate.
 
 | Stage | Deliverable                                                                                                                                                                               | Completion gate                                                                                                                         |
 | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |

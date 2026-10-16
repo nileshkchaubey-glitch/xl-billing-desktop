@@ -104,6 +104,31 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
       schemaVersion: 1,
       databasePath: 'synthetic-only.db',
     }),
+    getPreferences: vi
+      .fn()
+      .mockResolvedValue({ density: 'COMFORTABLE', salesColumns: 'DETAILED' }),
+    savePreferences: vi.fn().mockImplementation(async (input) => input),
+    createBackup: vi.fn(),
+    validateBackup: vi.fn(),
+    restoreBackup: vi.fn(),
+    createPayment: vi.fn(),
+    listPayments: vi
+      .fn()
+      .mockResolvedValue({ rows: [], totalRows: 0, activeTotalPaise: '0' }),
+    reversePayment: vi.fn(),
+    amendInvoice: vi.fn(),
+    cancelInvoice: vi.fn(),
+    invoiceHistory: vi.fn().mockResolvedValue([]),
+    financialReport: vi.fn().mockResolvedValue({
+      rows: [],
+      totalRows: 0,
+      debitPaise: '0',
+      creditPaise: '0',
+      balancePaise: '0',
+      datasetToken: 'synthetic-snapshot',
+      openingBalancePaise: '0',
+      closingBalancePaise: '0',
+    }),
     ...overrides,
   };
 }

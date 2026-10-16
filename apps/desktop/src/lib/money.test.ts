@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clientPreview,
+  money,
   invoiceSchema,
   parseDisplayDate,
   parseRupees,
@@ -24,6 +25,12 @@ describe('exact non-authoritative UI preview', () => {
     expect(rupees('420')).toBe('4.20');
     for (const value of ['-1', '1e3', 'Infinity', '0.001', '1,000', ''])
       expect(() => parseRupees(value)).toThrow();
+  });
+  it('formats signed statement balances exactly, including less than one rupee', () => {
+    expect(rupees('-1')).toBe('-0.01');
+    expect(money('-1')).toBe('-₹0.01');
+    expect(money('-123456789')).toBe('-₹12,34,567.89');
+    expect(rupees('-9223372036854775808')).toBe('-92233720368547758.08');
   });
   it('keeps blank packs loose, multiplies parcels, and rounds half up', () => {
     expect(

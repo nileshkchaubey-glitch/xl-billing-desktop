@@ -35,6 +35,25 @@ const api: BillingApi = {
   saveDraft: (input) => command('save_draft', { input }),
   clearDraft: () => command('clear_draft'),
   health: () => command('health'),
+  createPayment: (input) => command('create_payment', { input }),
+  listPayments: (filter) => command('list_payments', { filter }),
+  reversePayment: (input) => command('reverse_payment', { input }),
+  amendInvoice: (input) => command('amend_invoice', { input }),
+  cancelInvoice: (input) => command('cancel_invoice', { input }),
+  invoiceHistory: (id) => command('invoice_history', { id }),
+  financialReport: (filter) => command('financial_report', { filter }),
+  getPreferences: () => command('get_preferences'),
+  savePreferences: (input) => command('save_preferences', { input }),
+  createBackup: (destinationDirectory) =>
+    command('create_backup', { destinationDirectory }),
+  validateBackup: (backupDirectory) =>
+    command('validate_backup', { backupDirectory }),
+  restoreBackup: (backupDirectory, destinationDirectory, confirmation) =>
+    command('restore_backup', {
+      backupDirectory,
+      destinationDirectory,
+      confirmation,
+    }),
 };
 
 createRoot(document.getElementById('root')!).render(

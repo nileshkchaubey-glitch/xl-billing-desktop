@@ -1,0 +1,361 @@
+import { expect, test } from '@playwright/test';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import type { Invoice, PaymentPage } from '../../packages/contracts';
+import {
+  assertNoSeriousAccessibilityIssues,
+  backendCommand,
+  seedMasters,
+  syntheticInvoice,
+} from './helpers';
+
+test.beforeEach(async ({ page, request }) => {
+  expect((await request.post('/__test/reset')).ok()).toBe(true);
+  await page.clock.setFixedTime(new Date('2026-10-16T06:00:00Z'));
+});
+
+test('Payment-In validates allocations, saves once, survives restart and reverses through the GUI', async ({
+  page,
+  request,
+}, testInfo) => {
+  const { party, items } = await seedMasters(request);
+  const first = await backendCommand<Invoice>(request, 'create_invoice', {
+    input: syntheticInvoice(party, items[0], 'qa-gui-first'),
+  });
+  const second = await backendCommand<Invoice>(request, 'create_invoice', {
+    input: {
+      ...syntheticInvoice(party, items[0], 'qa-gui-second'),
+      lines: [{ itemId: items[0].id, packs: '', qty: '50', ratePaise: '420' }],
+    },
+  });
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: 'New Sale', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Payment-In', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Payment-In', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('combobox', { name: /^Party/ }).selectOption(party.id);
+  await page.getByLabel('Receipt amount (₹)', { exact: true }).fill('100.00');
+  await page
+    .getByRole('combobox', { name: /^Payment method/ })
+    .selectOption('UPI');
+  await page
+    .getByLabel('Reference', { exact: true })
+    .fill('Synthetic GUI receipt');
+  await page
+    .getByLabel(`Allocate to ${first.invoiceNumber}`, { exact: true })
+    .fill('40.00');
+  await page.getByRole('button', { name: 'Save receipt', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Allocations must exactly match',
+  );
+  await expect(
+    page.getByLabel('Receipt amount (₹)', { exact: true }),
+  ).toHaveValue('100.00');
+  expect(
+    (
+      await backendCommand<PaymentPage>(request, 'list_payments', {
+        filter: {
+          partyId: party.id,
+          fromDate: null,
+          toDate: null,
+          offset: 0,
+          limit: 100,
+        },
+      })
+    ).totalRows,
+  ).toBe(0);
+  await page
+    .getByLabel(`Allocate to ${second.invoiceNumber}`, { exact: true })
+    .fill('60.00');
+  await page.getByRole('button', { name: 'Save receipt', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'saved: ₹100.00' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('1 receipts · Active total ₹100.00', { exact: true }),
+  ).toBeVisible();
+  await assertNoSeriousAccessibilityIssues(page);
+  await page.screenshot({
+    path: testInfo.outputPath('payment-in.png'),
+    fullPage: true,
+  });
+  expect(
+    (await backendCommand<Invoice>(request, 'get_invoice', { id: first.id }))
+      .balancePaise,
+  ).toBe('6500');
+  expect(
+    (await backendCommand<Invoice>(request, 'get_invoice', { id: second.id }))
+      .balancePaise,
+  ).toBe('15000');
+  await request.post('/__test/restart');
+  await page.reload();
+  await page.getByRole('button', { name: 'Payment-In', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Payment-In', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Synthetic GUI receipt', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Reverse', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Reverse receipt?' });
+  await assertNoSeriousAccessibilityIssues(page);
+  await expect(
+    dialog.getByRole('button', { name: 'Reverse receipt', exact: true }),
+  ).toBeDisabled();
+  await dialog
+    .getByLabel('Reason for reversal', { exact: true })
+    .fill('Synthetic QA mistaken receipt');
+  await dialog
+    .getByRole('button', { name: 'Reverse receipt', exact: true })
+    .click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Receipt reversed' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell').filter({ hasText: /^REVERSED/ }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('receipt-reversed.png'),
+    fullPage: true,
+  });
+  expect(
+    (await backendCommand<Invoice>(request, 'get_invoice', { id: first.id }))
+      .balancePaise,
+  ).toBe('10500');
+  expect(
+    (await backendCommand<Invoice>(request, 'get_invoice', { id: second.id }))
+      .balancePaise,
+  ).toBe('21000');
+});
+
+test('Party statement filters dates and exports the same saved numerical totals', async ({
+  page,
+  request,
+}, testInfo) => {
+  const { party, items } = await seedMasters(request);
+  const invoice = await backendCommand<Invoice>(request, 'create_invoice', {
+    input: {
+      ...syntheticInvoice(party, items[0], 'qa-report-gui'),
+      receivedPaise: '2500',
+    },
+  });
+  await backendCommand(request, 'create_payment', {
+    input: {
+      idempotencyKey: 'qa-report-payment',
+      partyId: party.id,
+      paymentDate: '2026-10-16',
+      amountPaise: '3000',
+      method: 'Cash',
+      reference: 'Synthetic report receipt',
+      notes: '',
+      allocations: [{ invoiceId: invoice.id, amountPaise: '3000' }],
+    },
+  });
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: 'New Sale', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Reports', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Reports & statements', exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('combobox', { name: /^Report/ })
+    .selectOption('STATEMENT');
+  await page.getByRole('combobox', { name: /^Party/ }).selectOption(party.id);
+  await page.getByLabel('From date', { exact: true }).fill('2026-10-16');
+  await page.getByLabel('To date', { exact: true }).fill('2026-10-16');
+  await page.getByRole('button', { name: 'Run report', exact: true }).click();
+  await expect(
+    page.getByText('Opening: ₹80.00', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('Credit: ₹30.00', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Closing: ₹50.00', { exact: true }),
+  ).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page
+    .getByRole('button', { name: 'Export all rows (CSV)', exact: true })
+    .click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('xl-billing-statement-2026-10-16.csv');
+  const stream = await file.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const csv = Buffer.concat(chunks).toString('utf8');
+  expect(csv).toContain('3000');
+  expect(csv).toContain(party.name);
+  expect(csv).toContain('5000');
+  await page.screenshot({
+    path: testInfo.outputPath('party-statement.png'),
+    fullPage: true,
+  });
+  await assertNoSeriousAccessibilityIssues(page);
+});
+
+test('unpaid invoice amendment keeps old printable revision and cancellation reserves its number', async ({
+  page,
+  request,
+}, testInfo) => {
+  const { party, items } = await seedMasters(request);
+  const invoice = await backendCommand<Invoice>(request, 'create_invoice', {
+    input: syntheticInvoice(party, items[0], 'qa-revision-gui'),
+  });
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: 'New Sale', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await page
+    .getByRole('button', {
+      name: `Open invoice ${invoice.invoiceNumber}`,
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole('button', { name: 'Amend invoice', exact: true })
+    .click();
+  const amendment = page.getByRole('dialog', {
+    name: 'Amend invoice',
+    exact: true,
+  });
+  await amendment.getByLabel('Amend Qty 1', { exact: true }).fill('30');
+  await assertNoSeriousAccessibilityIssues(page);
+  await amendment
+    .getByLabel('Reason for amendment', { exact: true })
+    .fill('Synthetic QA quantity correction');
+  await amendment
+    .getByRole('button', { name: 'Save revision', exact: true })
+    .click();
+  await expect(amendment).not.toBeVisible();
+  await expect(page.getByTestId('invoice-print')).toContainText('₹126.00');
+  await page
+    .getByRole('button', { name: 'Revision history', exact: true })
+    .click();
+  const history = page.getByRole('dialog', {
+    name: 'Invoice revision history',
+    exact: true,
+  });
+  await history
+    .getByRole('button', { name: 'View revision 1', exact: true })
+    .click();
+  await expect(history.getByTestId('invoice-print')).toContainText('₹105.00');
+  await assertNoSeriousAccessibilityIssues(page);
+  await page.screenshot({
+    path: testInfo.outputPath('amendment-history.png'),
+    fullPage: true,
+  });
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('button', { name: 'Cancel invoice', exact: true })
+    .click();
+  const cancellation = page.getByRole('dialog', {
+    name: 'Cancel this invoice?',
+  });
+  await assertNoSeriousAccessibilityIssues(page);
+  await cancellation
+    .getByLabel('Reason for cancellation', { exact: true })
+    .fill('Synthetic QA cancellation');
+  await cancellation
+    .getByRole('button', { name: 'Confirm cancellation', exact: true })
+    .click();
+  await expect(cancellation).not.toBeVisible();
+  await expect(
+    page.getByText(
+      'CANCELLED · Revision 3 · Historical details and totals are preserved.',
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Amend invoice', exact: true }),
+  ).toBeDisabled();
+  await request.post('/__test/restart');
+  await page.reload();
+  const cancelled = await backendCommand<Invoice>(request, 'get_invoice', {
+    id: invoice.id,
+  });
+  expect(cancelled.status).toBe('CANCELLED');
+  expect(cancelled.invoiceNumber).toBe(invoice.invoiceNumber);
+  const next = await backendCommand<Invoice>(request, 'create_invoice', {
+    input: syntheticInvoice(party, items[0], 'qa-revision-next'),
+  });
+  expect(next.invoiceNumber).toMatch(/000002$/);
+});
+
+test('Settings verifies backup, refuses an occupied restore target and restores a separate synthetic profile', async ({
+  page,
+  request,
+}, testInfo) => {
+  const directory = await mkdtemp(join(tmpdir(), 'xl-qa-backup-'));
+  try {
+    const { party, items } = await seedMasters(request);
+    const invoice = await backendCommand<Invoice>(request, 'create_invoice', {
+      input: syntheticInvoice(party, items[0], 'qa-backup-gui'),
+    });
+    await page.goto('/');
+    await expect(
+      page.getByRole('heading', { name: 'New Sale', exact: true }),
+    ).toBeVisible();
+    await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page
+      .getByLabel(/^New backup directory/)
+      .fill(join(directory, 'backup'));
+    await page
+      .getByRole('button', { name: 'Create verified backup', exact: true })
+      .click();
+    await expect(page.getByRole('status')).toContainText(
+      'Backup created and verified',
+    );
+    const manifest = JSON.parse(
+      await readFile(join(directory, 'backup', 'manifest.json'), 'utf8'),
+    ) as { schemaVersion: number; databaseSha256: string };
+    expect(manifest.schemaVersion).toBe(2);
+    expect(manifest.databaseSha256).toMatch(/^[a-f0-9]{64}$/);
+    await page
+      .getByRole('button', { name: 'Validate backup', exact: true })
+      .click();
+    await expect(page.getByRole('status')).toContainText(
+      'foreign keys verified',
+    );
+    await page.getByLabel(/^New restore profile directory/).fill(directory);
+    await page
+      .getByLabel(/^Restore confirmation/)
+      .fill('RESTORE TO NEW TEST PROFILE');
+    await page
+      .getByRole('button', { name: 'Restore to new test profile', exact: true })
+      .click();
+    await expect(page.getByRole('alert')).toContainText(/exist|new|empty/i);
+    await page
+      .getByLabel(/^New restore profile directory/)
+      .fill(join(directory, 'restore'));
+    await page
+      .getByRole('button', { name: 'Restore to new test profile', exact: true })
+      .click();
+    await expect(page.getByRole('status')).toContainText(
+      'Restore verified in a new test profile',
+    );
+    await expect(page.getByLabel(/^Restore confirmation/)).toHaveValue('');
+    const restoredManifest = JSON.parse(
+      await readFile(join(directory, 'restore', 'manifest.json'), 'utf8'),
+    ) as unknown;
+    expect(restoredManifest).toEqual(manifest);
+    expect(
+      await backendCommand<Invoice>(request, 'get_invoice', { id: invoice.id }),
+    ).toEqual(invoice);
+    await assertNoSeriousAccessibilityIssues(page);
+    await page.screenshot({
+      path: testInfo.outputPath('backup-restore-settings.png'),
+      fullPage: true,
+    });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

@@ -1,4 +1,4 @@
-name: Windows Phase 1A acceptance (synthetic only)
+name: Windows MVP beta acceptance (synthetic only)
 on:
   push:
     paths-ignore:
@@ -53,27 +53,34 @@ jobs:
           XL_EDGE_DRIVER_ATTACH: '1'
           XL_WINDOWS_EVIDENCE: artifacts/windows-acceptance
         run: ./tests/windows/run-acceptance.ps1
-      - name: Build owner test executable without acceptance commands
-        if: always()
+      - name: Build offline Windows beta installer without acceptance commands
         run: |
-          npm run desktop:build:test
+          npm run tauri -- build --features desktop --config src-tauri/tauri.windows-beta.conf.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force artifacts/owner-test | Out-Null
-          Copy-Item apps/desktop/src-tauri/target/debug/xl-billing-desktop.exe artifacts/owner-test/XL-Billing-Phase1A-Test.exe
+          Copy-Item apps/desktop/src-tauri/target/release/xl-billing-desktop.exe artifacts/owner-test/XL-Billing-MVP-Beta.exe
+          Copy-Item apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe artifacts/owner-test/
           Copy-Item tests/windows/OWNER_TEST.md artifacts/owner-test/README.md
-          $artifact = 'artifacts/owner-test/XL-Billing-Phase1A-Test.exe'
-          $hash = (Get-FileHash $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  XL-Billing-Phase1A-Test.exe" | Set-Content artifacts/owner-test/SHA256SUMS.txt
-          "Source: $env:GITHUB_SHA`nProfile: debug, embedded frontend, desktop feature only; no acceptance PDF command.`nUnsigned test executable; synthetic records only." | Set-Content artifacts/owner-test/BUILD.txt
+          Get-ChildItem artifacts/owner-test/*.exe | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Set-Content artifacts/owner-test/SHA256SUMS.txt
+          "Source: $env:GITHUB_SHA`nProfile: release, embedded frontend, desktop feature only; no acceptance PDF command or debug endpoint.`nUnsigned synthetic-only beta. Offline installer requires preinstalled Microsoft WebView2." | Set-Content artifacts/owner-test/BUILD.txt
+      - name: Install, launch restored profile, restart and uninstall beta
+        env:
+          XL_WINDOWS_ACCEPTANCE_SYNTHETIC: '1'
+        run: |
+          $installer = (Get-ChildItem apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1).FullName
+          ./tests/windows/installer-acceptance.ps1 -Installer $installer -EvidenceDirectory artifacts/windows-acceptance
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: windows-phase1a-evidence-${{ github.sha }}
+          name: windows-mvp-evidence-${{ github.sha }}
           path: artifacts/windows-acceptance
           if-no-files-found: warn
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: windows-phase1a-owner-test-${{ github.sha }}
+          name: windows-mvp-owner-test-${{ github.sha }}
           path: artifacts/owner-test
           if-no-files-found: error

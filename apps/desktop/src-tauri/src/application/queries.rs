@@ -85,6 +85,11 @@ impl Backend {
             foreign_key_violations,
             schema_version,
             database_path: self.database_path.clone(),
+            startup_backup_status: self
+                .startup_backup_status
+                .lock()
+                .map_err(|_| "Automatic backup status is unavailable; restart the app".to_string())?
+                .clone(),
         })
     }
 }

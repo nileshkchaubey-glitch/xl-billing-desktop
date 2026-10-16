@@ -9,6 +9,7 @@ interface Props {
   items: Item[];
   preview: InvoicePreview | null;
   saving: boolean;
+  entryColumns?: 'STANDARD' | 'DETAILS';
   lastRateStatus: Record<number, string>;
   itemInputs: RefObject<(HTMLInputElement | null)[]>;
   packsInputs: RefObject<(HTMLInputElement | null)[]>;
@@ -26,6 +27,7 @@ export function InvoiceLines({
   items,
   preview,
   saving,
+  entryColumns = 'STANDARD',
   lastRateStatus,
   itemInputs,
   packsInputs,
@@ -51,7 +53,9 @@ export function InvoiceLines({
         </span>
       </div>
       <div className="line-table-wrap">
-        <table className="line-table">
+        <table
+          className={`line-table ${entryColumns === 'DETAILS' ? 'line-table--details' : ''}`}
+        >
           <thead>
             <tr>
               <th className="row-number">#</th>
@@ -62,6 +66,9 @@ export function InvoiceLines({
               <th>Unit</th>
               <th>Rate (₹)</th>
               <th className="amount-column">Amount</th>
+              {entryColumns === 'DETAILS' && (
+                <th className="brand-packing-column">Brand / packing</th>
+              )}
               <th>
                 <span className="sr-only">Actions</span>
               </th>
@@ -173,6 +180,16 @@ export function InvoiceLines({
                   <td className="amount-column">
                     {preview ? money(preview.lines[index]?.amount ?? 0n) : '—'}
                   </td>
+                  {entryColumns === 'DETAILS' && (
+                    <td
+                      className="brand-packing-column"
+                      aria-label={`Brand / packing ${index + 1}`}
+                    >
+                      {[item?.brand, item?.packing]
+                        .filter(Boolean)
+                        .join(' · ') || '—'}
+                    </td>
+                  )}
                   <td>
                     <button
                       className="icon-button row-remove"

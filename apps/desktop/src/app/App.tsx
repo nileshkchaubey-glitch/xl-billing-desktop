@@ -6,6 +6,7 @@ import type {
   InvoiceInput,
   Item,
   Party,
+  WorkspacePreferences,
 } from '../../../../packages/contracts';
 import { ErrorBanner, Modal } from '../components/ui';
 import {
@@ -21,18 +22,34 @@ import { SalesRegister } from '../features/sales/SalesRegister';
 import { PartyRegister } from '../features/masters/PartyRegister';
 import { ItemRegister } from '../features/masters/ItemRegister';
 import { Settings } from '../features/settings/Settings';
+import { Payments } from '../features/payments/Payments';
+import { Reports } from '../features/reports/Reports';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 
-type View = 'new' | 'sales' | 'parties' | 'items' | 'settings' | 'detail';
+type View =
+  | 'new'
+  | 'sales'
+  | 'payments'
+  | 'reports'
+  | 'parties'
+  | 'items'
+  | 'settings'
+  | 'detail';
 const navigation: { view: View; label: string; icon: string }[] = [
   { view: 'new', label: 'New Sale', icon: '+' },
   { view: 'sales', label: 'Sales', icon: '▤' },
+  { view: 'payments', label: 'Payment-In', icon: '₹' },
+  { view: 'reports', label: 'Reports', icon: '▥' },
   { view: 'parties', label: 'Parties', icon: '♙' },
   { view: 'items', label: 'Items', icon: '▦' },
   { view: 'settings', label: 'Settings', icon: '⚙' },
 ];
 
 export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
+  const [preferences, setPreferences] = useState<WorkspacePreferences>({
+    density: 'COMFORTABLE',
+    salesColumns: 'DETAILED',
+  });
   const [data, setData] = useState<Bootstrap | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -70,6 +87,11 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     try {
       const bootstrap = await api.bootstrap();
       setData(bootstrap);
+      try {
+        setPreferences(await api.getPreferences());
+      } catch (cause) {
+        setBanner(`Workspace preferences unavailable: ${errorMessage(cause)}`);
+      }
       if (bootstrap.draft) setRestore(true);
     } catch (cause) {
       setLoadError(errorMessage(cause));
@@ -194,7 +216,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
       />
     );
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-density={preferences.density}>
       <aside className="sidebar no-print">
         <div className="brand">
           <div className="brand-mark">XL</div>
@@ -230,9 +252,9 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           ))}
         </nav>
         <div className="roadmap-note">
-          <span className="eyebrow">PHASE 1A</span>
-          <p>Invoice entry & local records</p>
-          <small>Payments, reports and backups follow in later phases.</small>
+          <span className="eyebrow">MVP BETA</span>
+          <p>Offline billing & receivables</p>
+          <small>Synthetic test records only. Validate before live use.</small>
         </div>
         <div className="sidebar-status">
           <span className="status-dot" />
@@ -251,7 +273,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           </span>
           <div>
             <span className="local-badge">● Local database</span>
-            <span className="phase-badge">Phase 1A · Test before live use</span>
+            <span className="phase-badge">MVP beta · Synthetic data only</span>
           </div>
         </header>
         <main
@@ -266,6 +288,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               parties={data.parties}
               items={data.items}
               initialDraft={initialDraft}
+              entryColumns={preferences.entryColumns ?? 'STANDARD'}
               onParty={partyCreated}
               onItem={itemCreated}
               onDirty={setDirty}
@@ -276,7 +299,17 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           )}
           {view === 'detail' && invoice && (
             <InvoiceDetail
+              api={api}
+              onBusy={setBusy}
               invoice={invoice}
+              items={data.items}
+              onChanged={(record) => {
+                setInvoice(record);
+                void api
+                  .bootstrap()
+                  .then(setData)
+                  .catch((cause) => setBanner(errorMessage(cause)));
+              }}
               autoPrint={autoPrint}
               onPrintDone={printDone}
               onNew={() => navigate('new')}
@@ -285,6 +318,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           )}
           {view === 'sales' && (
             <SalesRegister
+              columns={preferences.salesColumns}
               invoices={data.invoices}
               search={search}
               onSearch={setSearch}
@@ -292,6 +326,16 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onOpenInvoice={openInvoice}
             />
           )}
+          {view === 'payments' && (
+            <Payments
+              api={api}
+              parties={data.parties}
+              invoiceSummaries={data.invoices}
+              onBusy={setBusy}
+              onChanged={async () => setData(await api.bootstrap())}
+            />
+          )}
+          {view === 'reports' && <Reports api={api} parties={data.parties} />}
           {view === 'parties' && (
             <PartyRegister
               parties={data.parties}
@@ -312,6 +356,8 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
             <Settings
               api={api}
               business={data.business}
+              preferences={preferences}
+              onPreferences={setPreferences}
               onBusiness={(business) =>
                 setData((current) =>
                   current ? { ...current, business } : current,

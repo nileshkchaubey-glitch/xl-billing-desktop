@@ -81,7 +81,9 @@ wait_for(saved, 'Native UI save_business IPC did not persist the synthetic busin
 time.sleep(2)
 key('F2')
 time.sleep(0.5)
-subprocess.run(['import', '-window', 'root', 'docs/evidence/native-linux-smoke.png'], check=True)
+evidence = Path(os.environ.get('XL_NATIVE_EVIDENCE', 'artifacts/rapid-mvp/native'))
+evidence.mkdir(parents=True, exist_ok=True)
+subprocess.run(['import', '-window', 'root', str(evidence / 'native-linux-smoke.png')], check=True)
 with connect() as connection:
     health = connection.execute('PRAGMA integrity_check').fetchone()[0]
     assert health == 'ok'
@@ -92,5 +94,5 @@ with connect() as connection:
               'integrity': health, 'schemaVersion': 1, 'businesses': 1,
               'invoices': 0, 'businessAuditEvents': 1,
               'webKitSandboxDisabled': False, 'windowsVerified': False}
-Path('docs/evidence/native-smoke.json').write_text(json.dumps(result, indent=2) + '\n')
+(evidence / 'native-smoke.json').write_text(json.dumps(result, indent=2) + '\n')
 print('PASS: native Tauri UI saved the synthetic business through Rust IPC; database integrity ok; audited once.')

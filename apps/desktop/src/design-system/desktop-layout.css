@@ -264,3 +264,35 @@
     padding: 25px;
   }
 }
+/* The optional information column preserves all editable billing columns and their tab order. */
+.line-table-wrap:has(.line-table--details) {
+  overflow-x: auto;
+}
+.line-table.line-table--details {
+  min-width: 1114px;
+}
+.line-table.line-table--details .item-column {
+  width: 260px;
+}
+.line-table--details th:nth-child(3) {
+  width: 90px;
+}
+.line-table--details th:nth-child(4),
+.line-table--details th:nth-child(5) {
+  width: 100px;
+}
+.line-table--details th:nth-child(6) {
+  width: 60px;
+}
+.line-table--details th:nth-child(7),
+.line-table--details th:nth-child(8) {
+  width: 130px;
+}
+.line-table--details .brand-packing-column {
+  width: 180px;
+  overflow-wrap: anywhere;
+}
+.line-table--details td.brand-packing-column {
+  color: #5b687c;
+  padding-top: 23px;
+}

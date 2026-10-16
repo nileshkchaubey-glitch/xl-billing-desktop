@@ -48,6 +48,51 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             db.clear_draft()?;
             Ok(Value::Null)
         }
+        "create_payment" => serde_json::to_value(
+            db.create_payment(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "list_payments" => serde_json::to_value(db.list_payments(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?)
+        .map_err(|e| e.to_string()),
+        "reverse_payment" => serde_json::to_value(
+            db.reverse_payment(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "amend_invoice" => serde_json::to_value(
+            db.amend_invoice(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "cancel_invoice" => serde_json::to_value(
+            db.cancel_invoice(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "invoice_history" => serde_json::to_value(db.invoice_history(&parse(&args, "id")?)?)
+            .map_err(|e| e.to_string()),
+        "financial_report" => serde_json::to_value(db.financial_report(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?)
+        .map_err(|e| e.to_string()),
+        "get_preferences" => serde_json::to_value(db.get_preferences()?).map_err(|e| e.to_string()),
+        "save_preferences" => serde_json::to_value(
+            db.save_preferences(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "create_backup" => {
+            serde_json::to_value(db.create_backup(parse(&args, "destinationDirectory")?)?)
+                .map_err(|e| e.to_string())
+        }
+        "validate_backup" => {
+            serde_json::to_value(db.validate_backup(parse(&args, "backupDirectory")?)?)
+                .map_err(|e| e.to_string())
+        }
+        "restore_backup" => serde_json::to_value(db.restore_backup(
+            parse(&args, "backupDirectory")?,
+            parse(&args, "destinationDirectory")?,
+            parse(&args, "confirmation")?,
+        )?)
+        .map_err(|e| e.to_string()),
         "health" => serde_json::to_value(db.health()?).map_err(|e| e.to_string()),
         _ => Err("Unknown test command".into()),
     }

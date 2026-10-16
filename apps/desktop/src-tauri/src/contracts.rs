@@ -112,5 +112,54 @@ dto!(Health {
     integrity: String,
     foreign_key_violations: i64,
     schema_version: i64,
-    database_path: String
+    database_path: String,
+    startup_backup_status: String
 });
+
+dto!(PaymentAllocation {
+    invoice_id: String,
+    amount_paise: String
+});
+dto!(PaymentInput { idempotency_key: String, party_id: String, payment_date: String, amount_paise: String, method: String, reference: String, notes: String, allocations: Vec<PaymentAllocation> });
+dto!(Payment { id: String, party_name: String, idempotency_key: String, party_id: String, payment_date: String, amount_paise: String, method: String, reference: String, notes: String, allocations: Vec<PaymentAllocation>, status: String, reversal_reason: Option<String>, reversed_at: Option<String>, created_at: String });
+dto!(ListFilter { party_id: Option<String>, from_date: Option<String>, to_date: Option<String>, offset: i64, limit: i64 });
+dto!(PaymentPage { rows: Vec<Payment>, total_rows: i64, active_total_paise: String });
+dto!(ReversePaymentInput {
+    payment_id: String,
+    idempotency_key: String,
+    reason: String
+});
+dto!(AmendInvoiceInput {
+    invoice_id: String,
+    expected_revision: i64,
+    input: InvoiceInput,
+    reason: String
+});
+dto!(CancelInvoiceInput {
+    invoice_id: String,
+    expected_revision: i64,
+    idempotency_key: String,
+    reason: String
+});
+dto!(InvoiceRevision {
+    revision: i64,
+    action: String,
+    reason: String,
+    created_at: String,
+    invoice: Invoice
+});
+dto!(ReportFilter { kind: String, party_id: Option<String>, from_date: Option<String>, to_date: Option<String>, as_of_date: String, offset: i64, limit: i64 });
+dto!(ReportRow { id: String, date: String, kind: String, reference: String, party_id: String, party_name: String, debit_paise: String, credit_paise: String, balance_paise: String, due_date: Option<String>, aging_bucket: String });
+dto!(FinancialReport { dataset_token: String, rows: Vec<ReportRow>, total_rows: i64, debit_paise: String, credit_paise: String, balance_paise: String, opening_balance_paise: String, closing_balance_paise: String });
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkspacePreferences {
+    pub density: String,
+    pub sales_columns: String,
+    #[serde(default = "standard_entry_columns")]
+    pub entry_columns: String,
+}
+fn standard_entry_columns() -> String {
+    "STANDARD".into()
+}

@@ -1,6 +1,6 @@
 # XL Billing desktop
 
-Offline invoice entry for an owner-operated wholesale business, built with Tauri 2, React, TypeScript, Rust, and local SQLite. This Phase 0 / Phase 1A preview starts empty in a separate **test profile**. Use synthetic records exclusively; backup/restore and owner-device release gates remain open.
+Offline billing for an owner-operated wholesale business, built with Tauri 2, React, TypeScript, Rust, and local SQLite. This Phase 1B + 1C **synthetic-only beta** adds payments, audited invoice revisions, reports/export, layout preferences, verified backups and isolated restore. [The sprint record](docs/RAPID_MVP_SPRINT.md) identifies actual source-specific tests, Windows artifacts and remaining owner gates. No live-use approval is implied.
 
 Start engineering work with [AGENTS.md](AGENTS.md), then use the [repository map](docs/REPOSITORY_MAP.md) and [development guide](docs/DEVELOPMENT_GUIDE.md). The owner's [updated charter](docs/PROJECT_CHARTER.md) overrides the original blueprint's old repository target. `billing-2` and `Xl-billing` remain read-only references.
 
@@ -47,6 +47,8 @@ cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
 
 `npm run desktop:build:test` builds an embedded debug executable; `npm run desktop:build` builds an optimized executable. Both use `--no-bundle` and produce no installer. The actual Linux Tauri smoke is `npm run test:native` after the debug build; it requires X11/XTest/ImageMagick and namespace access in this container. For direct Rust checks, run `cargo test --locked` from `apps/desktop/src-tauri`. Full commands and appropriate check selection are in the [development guide](docs/DEVELOPMENT_GUIDE.md).
 
+On Windows, build the offline per-user NSIS beta installer with `npm run tauri -- build --features desktop --config src-tauri/tauri.windows-beta.conf.json`. Preinstalled Microsoft WebView2 is required; installation downloads no runtime. The Windows workflow separately tests native GUI/IPC and the installed release executable. [Owner checks](tests/windows/OWNER_TEST.md) include system dialogs, physical printing and display scaling.
+
 The [architecture verification](docs/ARCHITECTURE_VERIFICATION.md) records **15 passing native Windows checks** and six independently inspected PDFs at `7e7c1fa`, including the corrected close permission and two observed clean exits before cleanup. It links the fresh CI runs and owner test executable.
 
 The retained [Phase 1A acceptance review](docs/PHASE1A_ACCEPTANCE.md) records **14 passing native Windows Tauri/WebView2 checks**, six inspected A4/A5 PDFs, and a successful optimized Windows CI build at application commit `d3ab8bb`. That evidence is historical and does not establish that a later refactor passed the same native suite. The owner's Windows 10/11 device, display scaling, system Print/Microsoft Print to PDF dialogs, physical printers, and installer behavior still require separate checks. [Original implementation verification](docs/VERIFICATION.md) is retained with its original source identity.
@@ -63,4 +65,4 @@ The database lives in the OS application-data directory for `in.xlbilling.deskto
 
 [Architecture](docs/ARCHITECTURE.md) describes the UI, contract, Rust service/domain, and SQLite boundaries. [AI integration](docs/AI_INTEGRATION.md) is an optional future design contract only: no AI feature, SDK, credentials, or network activation is implemented. See also the [owner guide](docs/OWNER_GUIDE.md), [known limitations](docs/KNOWN_LIMITATIONS.md), and [phase roadmap](docs/PHASE_ROADMAP.md).
 
-This is a tax-excluded invoice preview, not a validated GST tax invoicing release or full accounting system. General Payment-In/receivables, safe edits/cancellation, backup/restore, exports, inventory, GST, ledger accounting, remote reporting, and live-data migration require separately approved milestones. No merge, deployment, or live-use approval is implied by a build or test pass.
+This is a tax-excluded synthetic beta, not a validated GST release or full accounting system. Inventory, GST, ledger accounting, remote reporting and live-data migration need separate approval. No merge, deployment, production switchover or live-use approval is implied by a build or test pass.

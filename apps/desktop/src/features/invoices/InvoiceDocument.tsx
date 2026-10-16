@@ -24,7 +24,15 @@ export function InvoiceDocument({
           {invoice.business.phone && <p>Phone: {invoice.business.phone}</p>}
         </div>
         <div className="print-invoice-title">
-          <h2>SALE INVOICE</h2>
+          <h2>
+            {invoice.status === 'CANCELLED'
+              ? 'CANCELLED INVOICE'
+              : 'SALE INVOICE'}
+          </h2>
+          {invoice.status === 'CANCELLED' && (
+            <p className="cancelled-document">CANCELLED — no amount is due</p>
+          )}
+          {invoice.revision > 1 && <p>Revision {invoice.revision}</p>}
           <strong>{invoice.invoiceNumber}</strong>
           <p>Date: {displayDate(invoice.invoiceDate)}</p>
           {invoice.dueDate && <p>Due: {displayDate(invoice.dueDate)}</p>}

@@ -31,9 +31,9 @@ The saved document includes business and customer snapshots, number/date, entere
 
 Phase 1C must validate A4/A5 templates for 1, 5 and 40 lines, repeated table headers, page breaks, long names and totals matching storage. Actual Windows print preview and sample PDFs are required before a Windows print release claim.
 
-## Deferred workflows
+## Approved beta workflows
 
-Payment-In, allocation/reversal, safe edits/cancellations and receivable reports are Phase 1B. Column presets/reordering/density and robust backup/restore are Phase 1C. Navigation must not present unfinished screens as working features. See [SHORTCUTS.md](SHORTCUTS.md) for keyboard intent and platform verification limits.
+Phase 1B adds Payment-In/allocation/reversal, unpaid amendments/cancellation/history, Party statements, receivables/aging/sales reports and CSV. Phase 1C adds persisted entry and sales column presets, density, verified snapshots, startup backups and isolated restore. New Sale retains its original keyboard order; Details adds read-only Brand/packing. [The sprint record](RAPID_MVP_SPRINT.md) records executed acceptance and open owner gates. See [SHORTCUTS.md](SHORTCUTS.md) for keyboard intent/platform limits. Quick-create search-name prefill remains deferred until core gates pass; free column reordering is not implemented.
 
 ## Measurable acceptance
 

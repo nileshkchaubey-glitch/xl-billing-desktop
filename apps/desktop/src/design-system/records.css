@@ -168,3 +168,51 @@
   font-size: 10px;
   line-height: 1.7;
 }
+.workflow-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.workflow-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.workflow-fieldset > .button,
+.workflow-fieldset > .field {
+  margin-top: 16px;
+}
+.workflow-section {
+  margin-top: 22px;
+}
+.record-subtitle {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+  color: #637188;
+}
+.report-totals {
+  flex-wrap: wrap;
+  gap: 16px;
+}
+[data-density='COMPACT'] .register td {
+  padding: 8px 12px;
+}
+[data-density='COMPACT'] .register th {
+  padding: 7px 12px;
+}
+[data-density='COMPACT'] .main-content {
+  padding-top: 16px;
+}
+.dialog-content .register-scroll {
+  margin: 16px 0;
+}
+.dialog-content td,
+.dialog-content th {
+  padding: 8px;
+}
+.dialog-content table input {
+  min-width: 70px;
+}

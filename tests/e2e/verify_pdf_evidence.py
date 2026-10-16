@@ -4,6 +4,8 @@ import hashlib
 import json
 import re
 import subprocess
+import os
+import sys
 
 
 def inspect(path: Path, line_count: int, paper: str, total: str, names: list[str]):
@@ -30,7 +32,7 @@ def inspect(path: Path, line_count: int, paper: str, total: str, names: list[str
 
 
 if __name__ == "__main__":
-    root = Path("docs/evidence")
+    root = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("XL_E2E_EVIDENCE", "artifacts/rapid-mvp/e2e"))
     results = []
     for count, expected in [(1, "₹105.00"), (5, "₹525.00"), (40, "₹4,200.00")]:
         for paper in ["A4", "A5"]:

@@ -47,6 +47,7 @@ interface Props {
   parties: Party[];
   items: Item[];
   initialDraft: InvoiceInput | null;
+  entryColumns?: 'STANDARD' | 'DETAILS';
   onParty: (party: Party) => void;
   onItem: (item: Item) => void;
   onDirty: (dirty: boolean) => void;
@@ -61,6 +62,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       parties,
       items,
       initialDraft,
+      entryColumns,
       onParty,
       onItem,
       onDirty,
@@ -242,6 +244,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           }}
         />
         <InvoiceLines
+          entryColumns={entryColumns}
           lines={lines}
           items={items}
           preview={preview}
