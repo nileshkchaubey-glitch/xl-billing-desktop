@@ -33,10 +33,17 @@ export function LocalBackup({ api }: { api: BillingApi }) {
   }
   return (
     <section className="card settings-card">
-      <h2>Backup & restore drill</h2>
+      <h2>Backup and restore — test data only</h2>
       <p className="muted">
-        Create a verified SQLite backup with a checksum manifest. Restore
-        creates a new test profile directory. Use synthetic data only.
+        A backup is a separate copy of your saved billing records. It can help
+        you recover them if you make a mistake. Creating or checking a backup
+        does not change your current invoices.
+      </p>
+      <p className="scope-callout">
+        Follow Steps 1 and 2 to make a safe test copy. Step 3 is an advanced
+        recovery drill and opens only in a different test profile. Automatic
+        startup backups stay on the same disk; keep a separate copy on another
+        drive for protection against disk failure.
       </p>
       <ErrorBanner message={error} />
       {message && (
@@ -45,9 +52,16 @@ export function LocalBackup({ api }: { api: BillingApi }) {
         </p>
       )}
       <fieldset className="workflow-fieldset form-stack" disabled={busy}>
+        <h3>Step 1 — Create a backup</h3>
+        <p className="muted">
+          Enter the full path of a <strong>new folder</strong>, not a folder that
+          already exists. Its parent folder must exist. For example, if
+          <code> C:\\development </code> exists, enter
+          <code> C:\\development\\XL-Billing-Test-Backup-01</code>.
+        </p>
         <Field
           label="New backup directory"
-          hint="Enter a new absolute directory path on this device."
+          hint="Use a new child folder; do not enter C:\\development alone."
         >
           <input
             value={destination}
@@ -70,6 +84,12 @@ export function LocalBackup({ api }: { api: BillingApi }) {
         >
           Create verified backup
         </button>
+        <h3>Step 2 — Check a backup</h3>
+        <p className="muted">
+          After Step 1, the folder path is filled in automatically. Select
+          Validate backup to check its checksum, database integrity and links.
+          Keep the database file and manifest.json together.
+        </p>
         <Field label="Existing backup directory">
           <input
             value={backup}
@@ -114,9 +134,17 @@ export function LocalBackup({ api }: { api: BillingApi }) {
             </div>
           </dl>
         )}
+        <h3>Step 3 — Restore into another test profile (advanced)</h3>
+        <p className="muted">
+          Only use this when you want to test recovery. First validate an
+          existing backup in Step 2. Enter a second, different <strong>new
+          folder</strong>, type the confirmation exactly, then restore. This
+          never overwrites the active billing profile. You must close the app
+          and launch the restored test profile separately.
+        </p>
         <Field
           label="New restore profile directory"
-          hint="Choose a new empty destination for the isolated restore drill."
+          hint="Example: C:\\development\\XL-Billing-Test-Restore-01 (must not exist yet)."
         >
           <input
             value={restoreDestination}
