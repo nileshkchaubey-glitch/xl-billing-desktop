@@ -1,5 +1,11 @@
 //! Narrow IPC boundary. The UI has no SQL or filesystem mutation capability.
-use crate::*;
+use crate::{
+    application::Backend,
+    contracts::{
+        Bootstrap, Business, BusinessInput, Health, Invoice, InvoiceInput, Item, ItemInput, Party,
+        PartyInput, Totals,
+    },
+};
 use tauri::{Manager, State};
 
 #[tauri::command]

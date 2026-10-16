@@ -13,7 +13,7 @@ fn masters(backend: &Backend) -> (String, String) {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
-            name: "QA Party नमूना વેપારી".into(),
+            name: "QA Party — Synthetic".into(),
             phone: "".into(),
             address: "".into(),
         })

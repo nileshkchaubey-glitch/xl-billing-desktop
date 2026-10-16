@@ -1,5 +1,5 @@
 use super::{money, numbering};
-use crate::application::dto::*;
+use crate::contracts::*;
 
 pub fn validate_header(input: &InvoiceInput) -> Result<(), String> {
     if input.idempotency_key.trim().is_empty() || input.idempotency_key.len() > 128 {
