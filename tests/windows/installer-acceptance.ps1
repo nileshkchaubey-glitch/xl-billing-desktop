@@ -22,6 +22,18 @@ $result = [ordered]@{
   limitations = @('Unsigned beta; endpoint protection and owner-device approval remain open.', 'System print dialog and physical printer are owner checks.')
 }
 try {
+  # Tauri patches the executable's bundle-type marker for NSIS, then restores
+  # the standalone file. Verify the installed bytes against the exact archive
+  # payload rather than incorrectly requiring equality with the standalone.
+  $payloadDirectory = Join-Path $env:RUNNER_TEMP ("xl-beta-payload-" + [guid]::NewGuid().ToString('N'))
+  $sevenZip = Join-Path $env:ProgramFiles '7-Zip/7z.exe'
+  if (-not (Test-Path $sevenZip)) { $sevenZip = (Get-Command 7z -ErrorAction Stop).Source }
+  & $sevenZip x -y "-o$payloadDirectory" $installerPath | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw 'Cannot independently extract the NSIS payload' }
+  $payloads = @(Get-ChildItem $payloadDirectory -Recurse -File -Filter 'xl-billing-desktop.exe')
+  if ($payloads.Count -ne 1) { throw 'Installer must contain exactly one billing application payload' }
+  $result.payloadExecutableSha256 = (Get-FileHash $payloads[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+  $result.standaloneExecutableSha256 = (Get-FileHash 'apps/desktop/src-tauri/target/release/xl-billing-desktop.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
   # /D must be the last NSIS option. Build-time WebView installation mode is
   # skip: the application requires the installed Microsoft WebView2 runtime.
   $setup = Start-Process -FilePath $installerPath -ArgumentList "/S /D=$installDirectory" -Wait -PassThru
@@ -30,8 +42,12 @@ try {
   if (-not (Test-Path $exe)) { throw 'Installed executable is missing' }
   $result.checks += 'PASS: per-user NSIS silent install into new disposable destination'
   $result.installedExecutableSha256 = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-  $result.ownerExecutableMatches = $result.installedExecutableSha256 -eq (Get-FileHash 'apps/desktop/src-tauri/target/release/xl-billing-desktop.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
-  if (-not $result.ownerExecutableMatches) { throw 'Installed executable differs from the separately built owner executable' }
+  $result.payloadExecutableMatches = $result.installedExecutableSha256 -eq $result.payloadExecutableSha256
+  if (-not $result.payloadExecutableMatches) { throw 'Installed executable differs from its exact NSIS payload' }
+  $installedText = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($exe))
+  foreach ($forbidden in @('acceptance_print_to_pdf', '--remote-debugging-port=9222', '/__test/command')) {
+    if ($installedText.Contains($forbidden)) { throw "Installed owner executable includes forbidden acceptance feature: $forbidden" }
+  }
   $nativeResults = Get-Content (Join-Path $evidencePath 'results.json') -Raw | ConvertFrom-Json
   $restoredProfile = $nativeResults.restoreProfileDirectory
   if (-not $restoredProfile -or -not (Test-Path (Join-Path $restoredProfile 'xl-synthetic-profile.json'))) {

@@ -31,6 +31,7 @@ jobs:
           workspaces: apps/desktop/src-tauri
           cache-all-crates: true
           cache-on-failure: true
+          key: mvp-release-installer-v1
       - run: npm ci
       - run: npm run test:architecture
       - name: Native Rust formatting and lint
@@ -88,6 +89,7 @@ jobs:
           if-no-files-found: error
   inspect-windows-artifacts:
     needs: native-acceptance
+    if: ${{ always() && needs.native-acceptance.result != 'cancelled' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
