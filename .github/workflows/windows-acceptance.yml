@@ -66,6 +66,8 @@ jobs:
             "$hash  $($_.Name)"
           } | Set-Content artifacts/owner-test/SHA256SUMS.txt
           "Source: $env:GITHUB_SHA`nProfile: release, embedded frontend, desktop feature only; no acceptance PDF command or debug endpoint.`nUnsigned synthetic-only beta. Offline installer requires preinstalled Microsoft WebView2." | Set-Content artifacts/owner-test/BUILD.txt
+          Get-Content artifacts/owner-test/BUILD.txt
+          Get-Content artifacts/owner-test/SHA256SUMS.txt
       - name: Install, launch restored profile, restart and uninstall beta
         env:
           XL_WINDOWS_ACCEPTANCE_SYNTHETIC: '1'
@@ -84,3 +86,31 @@ jobs:
           name: windows-mvp-owner-test-${{ github.sha }}
           path: artifacts/owner-test
           if-no-files-found: error
+  inspect-windows-artifacts:
+    needs: native-acceptance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-mvp-evidence-${{ github.sha }}
+          path: artifacts/inspect-windows/evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-mvp-owner-test-${{ github.sha }}
+          path: artifacts/inspect-windows/owner
+      - name: Independently inspect existing Windows PDFs and owner bytes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          python3 tests/windows/verify_pdf_evidence.py artifacts/inspect-windows/evidence
+          python3 tests/windows/verify_mvp_reprints.py artifacts/inspect-windows/evidence
+          python3 tests/windows/verify_owner_artifact.py artifacts/inspect-windows/owner "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-mvp-independent-inspection-${{ github.sha }}
+          path: |
+            artifacts/inspect-windows/evidence/pdf-verification.json
+            artifacts/inspect-windows/evidence/mvp-reprint-verification.json
+            artifacts/inspect-windows/owner/owner-verification.json
