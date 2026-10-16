@@ -1595,6 +1595,15 @@ try {
         await native('get_invoice', { id: summary.id }),
         cancelled,
       );
+      await click(await button('Sales'));
+      await click(await button(`Open invoice ${original.invoiceNumber}`));
+      assert.ok(
+        await execute(() =>
+          document
+            .querySelector('[data-testid="invoice-print"]')
+            .textContent.includes('CANCELLED INVOICE'),
+        ),
+      );
       return {
         invoiceNumber: original.invoiceNumber,
         revision: cancelled.revision,

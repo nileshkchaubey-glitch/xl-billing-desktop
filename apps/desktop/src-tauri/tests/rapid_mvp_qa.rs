@@ -306,6 +306,15 @@ fn paid_amend_and_cancel_guards_revision_history_and_number_preservation() {
         .unwrap();
     assert_eq!(cancelled.status, "CANCELLED");
     assert_eq!(cancelled.invoice_number, issued.invoice_number);
+    let saved = backend
+        .bootstrap()
+        .unwrap()
+        .invoices
+        .into_iter()
+        .find(|row| row.id == issued.id)
+        .expect("Cancelled records remain discoverable for audit and reprint");
+    assert_eq!(saved.status, "CANCELLED");
+    assert_eq!(saved.balance_paise, "0");
     input.idempotency_key = "qa-next-invoice".into();
     let next = backend.create_invoice(input).unwrap();
     assert!(next.invoice_number.ends_with("000002"));

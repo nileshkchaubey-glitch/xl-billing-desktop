@@ -103,6 +103,7 @@ dto!(InvoiceSummary {
     invoice_number: String,
     invoice_date: String,
     party_name: String,
+    status: String,
     total_paise: String,
     received_paise: String,
     balance_paise: String

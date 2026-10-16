@@ -298,6 +298,23 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
   ).toBeDisabled();
   await request.post('/__test/restart');
   await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'New Sale', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await expect(
+    page.getByText('CANCELLED · no amount due', { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', {
+      name: `Open invoice ${invoice.invoiceNumber}`,
+      exact: true,
+    })
+    .click();
+  await expect(page.getByTestId('invoice-print')).toContainText(
+    'CANCELLED INVOICE',
+  );
   const cancelled = await backendCommand<Invoice>(request, 'get_invoice', {
     id: invoice.id,
   });

@@ -27,11 +27,20 @@ impl Backend {
                 party_name: stored.party_name,
                 total_paise: stored.total.to_string(),
                 received_paise: stored.received.to_string(),
-                balance_paise: stored
-                    .total
-                    .checked_sub(stored.received)
-                    .unwrap_or(-1)
-                    .to_string(),
+                balance_paise: if stored.status == "CANCELLED" {
+                    if stored.received == 0 {
+                        "0".into()
+                    } else {
+                        "-1".into()
+                    }
+                } else {
+                    stored
+                        .total
+                        .checked_sub(stored.received)
+                        .unwrap_or(-1)
+                        .to_string()
+                },
+                status: stored.status,
             })
             .collect::<Vec<_>>();
         if invoices

@@ -71,6 +71,7 @@ pub(crate) struct StoredInvoiceSummary {
     pub(crate) invoice_number: String,
     pub(crate) invoice_date: String,
     pub(crate) party_name: String,
+    pub(crate) status: String,
     pub(crate) total: i64,
     pub(crate) received: i64,
 }
@@ -78,7 +79,7 @@ pub(crate) struct StoredInvoiceSummary {
 pub(crate) fn invoice_summaries(
     connection: &Connection,
 ) -> Result<Vec<StoredInvoiceSummary>, String> {
-    let mut statement = connection.prepare("SELECT i.id, i.invoice_number, i.invoice_date, i.party_name_snapshot, i.total_paise, COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id = a.payment_id WHERE a.invoice_id = i.id AND p.status = 'ACTIVE'), 0) FROM invoices i WHERE i.status = 'ISSUED' ORDER BY i.invoice_date DESC, i.created_at DESC, i.id DESC").map_err(sqlite::error)?;
+    let mut statement = connection.prepare("SELECT i.id, i.invoice_number, i.invoice_date, i.party_name_snapshot, i.total_paise, COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id = a.payment_id WHERE a.invoice_id = i.id AND p.status = 'ACTIVE'), 0), i.status FROM invoices i ORDER BY i.invoice_date DESC, i.created_at DESC, i.id DESC").map_err(sqlite::error)?;
     let rows = statement
         .query_map([], |row| {
             Ok(StoredInvoiceSummary {
@@ -86,6 +87,7 @@ pub(crate) fn invoice_summaries(
                 invoice_number: row.get(1)?,
                 invoice_date: row.get(2)?,
                 party_name: row.get(3)?,
+                status: row.get(6)?,
                 total: row.get(4)?,
                 received: row.get(5)?,
             })

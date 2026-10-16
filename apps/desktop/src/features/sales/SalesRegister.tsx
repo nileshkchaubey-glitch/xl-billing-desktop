@@ -60,12 +60,19 @@ export function SalesRegister({
             <tbody>
               {invoices
                 .filter((record) =>
-                  matches(`${record.invoiceNumber} ${record.partyName}`),
+                  matches(
+                    `${record.invoiceNumber} ${record.partyName} ${record.status}`,
+                  ),
                 )
                 .map((record) => (
                   <tr key={record.id}>
                     <td>
                       <strong>{record.invoiceNumber}</strong>
+                      {record.status === 'CANCELLED' && (
+                        <small className="record-subtitle">
+                          CANCELLED · no amount due
+                        </small>
+                      )}
                     </td>
                     {columns === 'DETAILED' && (
                       <td>{displayDate(record.invoiceDate)}</td>

@@ -105,6 +105,7 @@ export interface InvoiceSummary {
   invoiceNumber: string;
   invoiceDate: string;
   partyName: string;
+  status: 'ISSUED' | 'CANCELLED';
   totalPaise: Paise;
   receivedPaise: Paise;
   balancePaise: Paise;
