@@ -132,5 +132,7 @@ try {
   throw
 } finally {
   $result.finishedAt = [DateTime]::UtcNow.ToString('o')
-  $result | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $evidencePath 'installer-results.json')
+  $json = $result | ConvertTo-Json -Depth 8
+  $json | Set-Content (Join-Path $evidencePath 'installer-results.json')
+  Write-Output $json
 }
