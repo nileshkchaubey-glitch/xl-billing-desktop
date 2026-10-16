@@ -48,6 +48,8 @@ export function InvoiceDetail({
   const mutable =
     invoice.status === 'ISSUED' && BigInt(invoice.receivedPaise) === 0n;
   const [paper, setPaper] = useState<PaperSize>('A4');
+  const selectedRevision =
+    historicInvoice?.id === invoice.id ? historicInvoice : null;
   useEffect(() => {
     if (autoPrint) {
       const timer = setTimeout(() => {
@@ -91,10 +93,22 @@ export function InvoiceDetail({
             </select>
           </label>
           <button className="button" onClick={() => window.print()}>
-            Print invoice
+            {selectedRevision
+              ? `Print revision ${selectedRevision.revision}`
+              : 'Print invoice'}
           </button>
         </div>
       </div>
+      {selectedRevision && (
+        <div className="scope-callout no-print" role="status">
+          Viewing saved revision {selectedRevision.revision}. The current
+          invoice is revision {invoice.revision}. Printing uses this saved
+          revision.
+          <button className="button" onClick={() => setHistoricInvoice(null)}>
+            Return to latest revision
+          </button>
+        </div>
+      )}
       <section className="card settings-card no-print workflow-section">
         <ErrorBanner message={error} />
         <div className="action-buttons">
@@ -159,6 +173,7 @@ export function InvoiceDetail({
           invoice={invoice}
           items={items}
           onSaved={(record) => {
+            setHistoricInvoice(null);
             onChanged(record);
             setAmending(false);
           }}
@@ -206,6 +221,7 @@ export function InvoiceDetail({
                   idempotencyKey: cancelKey.current,
                   reason,
                 });
+                setHistoricInvoice(null);
                 onChanged(record);
                 setCancelling(false);
               } catch (cause) {
@@ -266,7 +282,7 @@ export function InvoiceDetail({
         )}
       </Modal>
       <style>{`@media print { @page { size: ${paper} portrait; margin: 10mm; } }`}</style>
-      <InvoiceDocument invoice={invoice} paper={paper} />
+      <InvoiceDocument invoice={selectedRevision ?? invoice} paper={paper} />
       <p className="muted no-print print-note">
         Use your system print dialog to print or save a PDF. Windows printer and
         PDF output require verification before live use.

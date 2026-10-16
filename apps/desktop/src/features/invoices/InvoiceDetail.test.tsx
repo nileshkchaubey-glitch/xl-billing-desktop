@@ -89,3 +89,48 @@ it('preserves amendment input after failure and retries the same revision and re
     },
   });
 });
+
+it('keeps the selected historical snapshot as the print target until returning to latest', async () => {
+  const user = userEvent.setup();
+  const latest = { ...record, revision: 2, totalPaise: '12600' };
+  render(
+    <InvoiceDetail
+      api={makeApi({
+        invoiceHistory: vi.fn().mockResolvedValue([
+          {
+            revision: 1,
+            action: 'ISSUED',
+            reason: 'Original',
+            createdAt: '2026-10-16T00:00:00Z',
+            invoice: record,
+          },
+        ]),
+      })}
+      invoice={latest}
+      items={[item]}
+      onChanged={vi.fn()}
+      autoPrint={false}
+      onNew={vi.fn()}
+      onSales={vi.fn()}
+      onPrintDone={vi.fn()}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: 'Revision history' }));
+  await user.click(
+    await screen.findByRole('button', { name: 'View revision 1' }),
+  );
+  await user.keyboard('{Escape}');
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  expect(
+    screen.getByRole('button', { name: 'Print revision 1' }),
+  ).toBeVisible();
+  expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹105.00');
+  expect(screen.getByTestId('invoice-print')).not.toHaveTextContent('₹126.00');
+  await user.click(
+    screen.getByRole('button', { name: 'Return to latest revision' }),
+  );
+  expect(screen.getByRole('button', { name: 'Print invoice' })).toBeVisible();
+  expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹126.00');
+});

@@ -1495,6 +1495,8 @@ try {
       assert.ok(historyText.includes('₹105.00'));
       await screenshot('invoice-history-native');
       await press('Escape');
+      await pdf(original, 'A4', 'revision-1');
+      await click(await button('Return to latest revision'));
       await click(await button('Cancel invoice'));
       await fill('Reason for cancellation', 'Synthetic native cancellation');
       await click(await button('Confirm cancellation'));
@@ -1508,6 +1510,7 @@ try {
       assert.equal(cancelled.invoiceNumber, original.invoiceNumber);
       assert.equal(cancelled.revision, 3);
       await screenshot('invoice-cancelled-native');
+      await pdf(cancelled, 'A4', 'cancelled');
       const filter = {
         kind: 'RECEIVABLES',
         partyId: null,

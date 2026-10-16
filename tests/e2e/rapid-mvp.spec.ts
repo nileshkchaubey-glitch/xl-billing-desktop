@@ -253,6 +253,26 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
     fullPage: true,
   });
   await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('button', { name: 'Print revision 1', exact: true }),
+  ).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  const printTarget = page
+    .getByTestId('invoice-print')
+    .filter({ visible: true });
+  await expect(printTarget).toHaveCount(1);
+  await expect(printTarget).toContainText('₹105.00');
+  await expect(printTarget).not.toContainText('₹126.00');
+  await page.pdf({
+    path: testInfo.outputPath('original-revision-reprint.pdf'),
+    format: 'A4',
+    printBackground: true,
+  });
+  await page.emulateMedia({ media: 'screen' });
+  await page
+    .getByRole('button', { name: 'Return to latest revision', exact: true })
+    .click();
+  await expect(page.getByTestId('invoice-print')).toContainText('₹126.00');
   await page
     .getByRole('button', { name: 'Cancel invoice', exact: true })
     .click();
