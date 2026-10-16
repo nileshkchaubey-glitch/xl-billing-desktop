@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import type { Item } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { money, type EditorLine } from '../../lib/money';
@@ -22,6 +22,19 @@ interface Props {
   onAddRow: () => void;
 }
 
+function revealRow(grid: HTMLDivElement, target: Element) {
+  const row = target.closest('tr');
+  if (!row || !grid.contains(row)) return;
+  const rowBox = row.getBoundingClientRect();
+  const gridBox = grid.getBoundingClientRect();
+  const headerHeight =
+    grid.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+  if (rowBox.top < gridBox.top + headerHeight)
+    grid.scrollTop -= gridBox.top + headerHeight - rowBox.top;
+  else if (rowBox.bottom > gridBox.bottom)
+    grid.scrollTop += rowBox.bottom - gridBox.bottom;
+}
+
 export function InvoiceLines({
   lines,
   items,
@@ -39,6 +52,22 @@ export function InvoiceLines({
   onRemoveRow,
   onAddRow,
 }: Props) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const reveal = () => {
+      if (document.activeElement) revealRow(grid, document.activeElement);
+    };
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
+    observer?.observe(grid);
+    window.addEventListener('resize', reveal);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', reveal);
+    };
+  }, []);
   return (
     <div className="card line-card">
       <div className="section-heading">
@@ -52,7 +81,13 @@ export function InvoiceLines({
           Blank Packs = Open Box · Rate per final unit
         </span>
       </div>
-      <div className="line-table-wrap">
+      <div
+        className="line-table-wrap"
+        ref={gridRef}
+        onFocusCapture={(event) => {
+          revealRow(event.currentTarget, event.target);
+        }}
+      >
         <table
           className={`line-table ${entryColumns === 'DETAILS' ? 'line-table--details' : ''}`}
         >

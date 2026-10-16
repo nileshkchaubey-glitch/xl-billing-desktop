@@ -296,25 +296,3 @@
   color: #5b687c;
   padding-top: 23px;
 }
-
-/* Invoice rows must remain accessible beyond the second item.
-   Use the main document's scrollbar rather than a clipped nested scrollport:
-   the latter also cuts off autocomplete choices near the bottom of the grid.
-   The fixed Save/Print bar stays in place while the page scrolls. */
-@media (min-width: 1000px) {
-  .invoice-workspace {
-    height: auto;
-    min-height: calc(100dvh - 164px);
-  }
-  .line-card {
-    flex: 0 0 auto;
-  }
-  .line-table-wrap {
-    flex: none;
-    min-height: 0;
-    overflow: visible;
-  }
-  .line-table th {
-    position: static;
-  }
-}

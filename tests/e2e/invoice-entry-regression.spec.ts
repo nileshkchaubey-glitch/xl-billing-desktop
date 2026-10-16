@@ -89,7 +89,7 @@ test('seven invoice rows and the last Item dropdown remain reachable without a c
   await seedMasters(request);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'New Sale', exact: true }).click();
+  await page.getByRole('button', { name: 'New Sale F2', exact: true }).click();
   for (let index = 0; index < 6; index += 1) {
     await page.getByRole('button', { name: '+ Add row' }).click();
   }
@@ -99,9 +99,10 @@ test('seven invoice rows and the last Item dropdown remain reachable without a c
   const gridOverflow = await page
     .locator('.line-table-wrap')
     .evaluate((element) => getComputedStyle(element).overflowY);
-  expect(gridOverflow).toBe('visible');
+  expect(gridOverflow).toBe('auto');
   await lastItem.fill('Demo');
-  const choice = page.getByRole('option', { name: /Demo Loose Biscuits/ }).first();
-  await choice.scrollIntoViewIfNeeded();
-  await expect(choice).toBeInViewport();
+  const choice = page
+    .getByRole('option', { name: /Demo Loose Biscuits/ })
+    .first();
+  await expect(choice).toBeInViewport({ ratio: 1 });
 });

@@ -22,6 +22,7 @@ const key = {
   Escape: '\uE00C',
   F2: '\uE032',
   F8: '\uE038',
+  ArrowDown: '\uE015',
 };
 const business = {
   name: 'Windows QA Wholesale — Synthetic',
@@ -577,7 +578,7 @@ async function enterLines(count) {
   await replace('50.00');
   return Date.now() - started;
 }
-async function layout(count, width, height) {
+async function layout(count, width, height, columns = '') {
   await command('POST', '/window/rect', { width, height });
   await sleep(150);
   const metrics = await execute(() => {
@@ -627,12 +628,14 @@ async function layout(count, width, height) {
     metrics.summary.bottom <= metrics.footer.top + 1,
     `Summary overlaps save controls: ${JSON.stringify(metrics)}`,
   );
-  if (count === 40)
+  if (count >= 40)
     assert.ok(
       metrics.lineScroll.scrollHeight > metrics.lineScroll.height,
       'Forty lines should scroll in the line panel',
     );
-  await screenshot(`entry-${count}-${width}x${height}`);
+  await screenshot(
+    `entry-${columns ? `${columns}-` : ''}${count}-${width}x${height}`,
+  );
   return metrics;
 }
 async function pdf(invoice, paper, evidenceLabel) {
@@ -967,6 +970,138 @@ try {
         );
       await screenshot('saved-restart-native');
       return { persistedInvoices: after.invoices.length };
+    },
+  );
+  await check(
+    'Native 3/7/41-row keyboard scrolling and unclipped choices in STANDARD and DETAILS',
+    async () => {
+      const before = await native('bootstrap');
+      const preferences = await native('get_preferences');
+      const item = before.items.find((row) => row.name === fixtures[0].name);
+      const party = before.parties.find((row) => row.name === partyInput.name);
+      const results = [];
+      try {
+        for (const entryColumns of ['STANDARD', 'DETAILS']) {
+          await native('save_preferences', {
+            input: { ...preferences, entryColumns },
+          });
+          for (const count of [3, 7, 41]) {
+            await native('save_draft', {
+              input: {
+                idempotencyKey: `native-scroll-${entryColumns}-${count}`,
+                partyId: party.id,
+                invoiceDate: before.invoices[0].invoiceDate,
+                dueDate: null,
+                notes: 'Synthetic scrolling regression',
+                lines: Array.from({ length: count - 1 }, () => ({
+                  itemId: item.id,
+                  packs: '',
+                  qty: '25',
+                  ratePaise: '420',
+                })),
+                discount: { kind: 'AMOUNT', value: '0' },
+                receivedPaise: '5000',
+                paymentMethod: 'Cash',
+              },
+            });
+            await command('POST', '/refresh', {});
+            await click(await button('Resume draft'));
+            await click(await field(`Rate ${count - 1}`));
+            await press('Enter');
+            await expectActive(`Item ${count}`);
+            await type('Synthetic Item');
+            for (let down = 0; down < 7; down++) await press('ArrowDown');
+            const viewports = [];
+            for (const size of [
+              { width: 1366, height: 768 },
+              { width: 1920, height: 1080 },
+            ]) {
+              await layout(count, size.width, size.height, entryColumns);
+              const metrics = await execute(() => {
+                const box = (node) => {
+                  const r = node.getBoundingClientRect();
+                  return {
+                    top: r.top,
+                    bottom: r.bottom,
+                    left: r.left,
+                    right: r.right,
+                  };
+                };
+                const input = document.activeElement;
+                const popup = document.querySelector('.autocomplete-options');
+                const option = popup.querySelector('[aria-selected="true"]');
+                const grid = document.querySelector('.line-table-wrap');
+                const r = option.getBoundingClientRect();
+                return {
+                  input: box(input),
+                  grid: box(grid),
+                  header: box(grid.querySelector('thead')),
+                  popup: box(popup),
+                  option: box(option),
+                  footer: box(document.querySelector('.invoice-actions')),
+                  hit: option.contains(
+                    document.elementFromPoint(
+                      r.left + r.width / 2,
+                      r.top + r.height / 2,
+                    ),
+                  ),
+                  gridScrollTop: grid.scrollTop,
+                };
+              });
+              assert.ok(
+                metrics.input.top >= metrics.header.bottom &&
+                  metrics.input.bottom <= metrics.grid.bottom,
+                `Focused Item is clipped: ${JSON.stringify(metrics)}`,
+              );
+              assert.ok(
+                metrics.popup.top >= 0 &&
+                  metrics.popup.bottom <= metrics.footer.top,
+                `Choices overlap fixed actions: ${JSON.stringify(metrics)}`,
+              );
+              assert.ok(
+                metrics.option.top >= metrics.popup.top &&
+                  metrics.option.bottom <= metrics.popup.bottom &&
+                  metrics.hit,
+                `Keyboard choice is clipped: ${JSON.stringify(metrics)}`,
+              );
+              if (count >= 7)
+                assert.ok(
+                  metrics.gridScrollTop > 0,
+                  'New row must scroll automatically',
+                );
+              viewports.push(metrics);
+            }
+            await press('Escape');
+            await replace(fixtures[0].name);
+            await press('Enter');
+            await expectActive(`Packs ${count}`);
+            await until(async () => {
+              const draft = (await native('bootstrap')).draft;
+              return (
+                draft?.lines.length === count &&
+                draft.lines[count - 1].itemId === item.id
+              );
+            }, 'Latest synthetic scrolling draft was not persisted');
+            results.push({ count, entryColumns, viewports });
+            await click(await button('Cancel / Back'));
+            await click(await button('Discard invoice'));
+            await until(
+              () =>
+                execute(
+                  () => !document.querySelector('input[aria-label="Party"]'),
+                ),
+              'Synthetic scrolling editor was not discarded through its normal UI',
+            );
+            assert.equal((await native('bootstrap')).draft, null);
+          }
+        }
+      } finally {
+        await native('clear_draft');
+        await native('save_preferences', { input: preferences });
+        await command('POST', '/refresh', {});
+      }
+      assert.deepEqual((await native('bootstrap')).invoices, before.invoices);
+      return { cases: results, financialRecordsUnchanged: true };
     },
   );
   await check(
