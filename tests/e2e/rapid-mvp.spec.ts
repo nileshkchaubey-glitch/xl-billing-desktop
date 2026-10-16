@@ -315,6 +315,22 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
   await expect(page.getByTestId('invoice-print')).toContainText(
     'CANCELLED INVOICE',
   );
+  await expect(page.getByTestId('invoice-print')).toContainText(
+    'Original balance',
+  );
+  await expect(page.getByTestId('invoice-print')).not.toContainText(
+    'Balance due',
+  );
+  await expect(page.getByTestId('invoice-print')).toContainText(
+    'no amount is due',
+  );
+  await page.emulateMedia({ media: 'print' });
+  await page.pdf({
+    path: testInfo.outputPath('cancelled-invoice-reprint.pdf'),
+    format: 'A4',
+    printBackground: true,
+  });
+  await page.emulateMedia({ media: 'screen' });
   const cancelled = await backendCommand<Invoice>(request, 'get_invoice', {
     id: invoice.id,
   });
