@@ -6,3 +6,5 @@ pub mod sqlite;
 pub(crate) mod writes;
 
 pub(crate) mod finance;
+
+mod upgrade_snapshot;

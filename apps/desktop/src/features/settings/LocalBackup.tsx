@@ -175,8 +175,11 @@ export function LocalBackup({ api }: { api: BillingApi }) {
                 restoreDestination,
                 confirmation,
               );
+              const sourceSchema =
+                result.sourceManifest?.schemaVersion ??
+                result.manifest.schemaVersion;
               setMessage(
-                `Restore verified in a new test profile: ${result.directory}. The active workspace is unchanged. Close normally, then run: "XL-Billing-MVP-Beta.exe" --synthetic-profile "${result.directory}" (or use your installed xl-billing-desktop.exe path).`,
+                `Restore verified in a new test profile: ${result.directory}. Source schema ${sourceSchema}; restored schema ${result.manifest.schemaVersion}. The original backup and active workspace are unchanged. Close normally, then run: "XL-Billing-MVP-Beta.exe" --synthetic-profile "${result.directory}" (or use your installed xl-billing-desktop.exe path).`,
               );
               setConfirmation('');
             });

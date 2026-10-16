@@ -21,7 +21,23 @@ pub(crate) fn insert_party(
     party: &Party,
     now: &str,
 ) -> Result<(), String> {
-    transaction.execute("INSERT INTO parties(id, business_id, name, phone, address, created_at, updated_at) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?6)", params![party.id, business_id, party.name, party.phone, party.address, now]).map_err(sqlite::error)?;
+    transaction.execute("INSERT INTO parties(id, business_id, name, phone, address, city, created_at, updated_at) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)", params![party.id, business_id, party.name, party.phone, party.address, party.city, now]).map_err(sqlite::error)?;
+    Ok(())
+}
+
+pub(crate) fn update_party_city(
+    transaction: &Transaction<'_>,
+    business_id: &str,
+    party: &Party,
+    now: &str,
+) -> Result<(), String> {
+    let changed = transaction.execute(
+        "UPDATE parties SET city = ?1, updated_at = ?2 WHERE id = ?3 AND business_id = ?4 AND is_active = 1",
+        params![party.city, now, party.id, business_id],
+    ).map_err(sqlite::error)?;
+    if changed != 1 {
+        return Err("Party is missing or inactive; select an active Party".into());
+    }
     Ok(())
 }
 

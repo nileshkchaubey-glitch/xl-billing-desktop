@@ -7,11 +7,13 @@ export function PartyRegister({
   search,
   onSearch,
   onAddParty,
+  onEditCity,
 }: {
   parties: Party[];
   search: string;
   onSearch: (search: string) => void;
   onAddParty: () => void;
+  onEditCity: (party: Party) => void;
 }) {
   const matches = (value: string) =>
     value.toLocaleLowerCase().includes(search.toLocaleLowerCase());
@@ -32,7 +34,7 @@ export function PartyRegister({
           <input
             className="search-input"
             aria-label="Search Parties"
-            placeholder="Search Party name or phone…"
+            placeholder="Search Party name, City or phone…"
             value={search}
             onChange={(event) => onSearch(event.target.value)}
           />
@@ -43,23 +45,37 @@ export function PartyRegister({
             <thead>
               <tr>
                 <th>Party name</th>
+                <th>City</th>
                 <th>Phone</th>
                 <th>Address</th>
                 <th className="text-right">Outstanding</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {parties
-                .filter((party) => matches(`${party.name} ${party.phone}`))
+                .filter((party) =>
+                  matches(`${party.name} ${party.city} ${party.phone}`),
+                )
                 .map((party) => (
                   <tr key={party.id}>
                     <td>
                       <strong>{party.name}</strong>
                     </td>
+                    <td>{party.city || 'City not provided'}</td>
                     <td>{party.phone || '—'}</td>
                     <td>{party.address || '—'}</td>
                     <td className="text-right">
                       {money(party.outstandingPaise)}
+                    </td>
+                    <td>
+                      <button
+                        className="text-button"
+                        aria-label={`Edit City for ${party.name}`}
+                        onClick={() => onEditCity(party)}
+                      >
+                        Edit City
+                      </button>
                     </td>
                   </tr>
                 ))}

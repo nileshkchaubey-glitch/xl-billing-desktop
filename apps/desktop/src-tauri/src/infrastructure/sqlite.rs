@@ -3,10 +3,11 @@ use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use sha2::{Digest, Sha256};
 use std::{path::Path, time::Duration};
 
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../../migrations/0001_core.sql")),
     (2, include_str!("../../migrations/0002_finance.sql")),
+    (3, include_str!("../../migrations/0003_party_city.sql")),
 ];
 // Phase 1A Windows checkouts used Git's CRLF conversion before .gitattributes
 // pinned SQL to LF. Accept only those two exact reviewed v1 byte sequences;
@@ -56,6 +57,17 @@ pub fn error(error: rusqlite::Error) -> String {
 }
 
 pub fn open(path: &Path) -> Result<Connection, String> {
+    open_with_upgrade_snapshot(path, true)
+}
+
+/// Only isolated restore uses this: its original, read-only verified backup is
+/// already the protected pre-upgrade snapshot. The copied bytes must be checked
+/// against that manifest before calling this function.
+pub(crate) fn open_verified_restore(path: &Path) -> Result<Connection, String> {
+    open_with_upgrade_snapshot(path, false)
+}
+
+fn open_with_upgrade_snapshot(path: &Path, safety_snapshot: bool) -> Result<Connection, String> {
     if path != Path::new(":memory:") {
         if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
             std::fs::create_dir_all(parent).map_err(|_| {
@@ -72,6 +84,30 @@ pub fn open(path: &Path) -> Result<Connection, String> {
             "PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;",
         )
         .map_err(error)?;
+    let has_ledger: bool = connection
+        .query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations')", [], |r| r.get(0))
+        .map_err(error)?;
+    if has_ledger {
+        let version: i64 = connection
+            .query_row(
+                "SELECT COALESCE(max(version), 0) FROM schema_migrations",
+                [],
+                |r| r.get(0),
+            )
+            .map_err(error)?;
+        if version > SCHEMA_VERSION {
+            return Err(
+                "Database schema is newer than this application; open it with the matching version"
+                    .into(),
+            );
+        }
+        // Validate the entire historical prefix before any schema changes or
+        // protective snapshot. Missing/unknown rows are never filled silently.
+        validate_schema_version(&connection, version)?;
+        if safety_snapshot && version < SCHEMA_VERSION && path != Path::new(":memory:") {
+            super::upgrade_snapshot::create(&connection, path, version)?;
+        }
+    }
     let transaction = connection
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(error)?;
@@ -124,6 +160,16 @@ pub fn open(path: &Path) -> Result<Connection, String> {
 
 /// Read-only verification used before accepting a backup or restored profile.
 pub fn validate_schema(connection: &Connection) -> Result<(), String> {
+    validate_schema_version(connection, SCHEMA_VERSION)
+}
+
+/// Accept only an exact, contiguous reviewed prefix. A backup manifest's version
+/// cannot hide a missing, additional or modified migration ledger row.
+pub fn validate_schema_version(connection: &Connection, schema_version: i64) -> Result<(), String> {
+    let supported = MIGRATIONS
+        .get(..usize::try_from(schema_version).unwrap_or(usize::MAX))
+        .filter(|prefix| !prefix.is_empty())
+        .ok_or("Database contains an unsupported migration version; use the recovery guide")?;
     let mut statement = connection
         .prepare("SELECT version, checksum FROM schema_migrations ORDER BY version")
         .map_err(error)?;
@@ -132,17 +178,41 @@ pub fn validate_schema(connection: &Connection) -> Result<(), String> {
         .map_err(error)?
         .collect::<Result<Vec<_>, _>>()
         .map_err(error)?;
-    if rows.len() != MIGRATIONS.len() {
+    if rows.len() != supported.len() {
         return Err(
             "Database contains an unsupported migration version; use the recovery guide".into(),
         );
     }
-    for ((version, recorded), &(expected_version, migration)) in rows.iter().zip(MIGRATIONS) {
+    for ((version, recorded), &(expected_version, migration)) in rows.iter().zip(supported) {
         if *version != expected_version || !checksum_matches(*version, migration, recorded) {
             return Err(
                 "Database migration checksum mismatch; do not modify historical migrations".into(),
             );
         }
+    }
+    Ok(())
+}
+
+/// Full read-only database checks shared by snapshots and recovery verification.
+pub fn validate_database_version(connection: &Connection, version: i64) -> Result<(), String> {
+    validate_schema_version(connection, version)?;
+    let integrity: String = connection
+        .query_row("PRAGMA integrity_check", [], |r| r.get(0))
+        .map_err(error)?;
+    if integrity != "ok" {
+        return Err("Backup database integrity check failed".into());
+    }
+    let mut statement = connection
+        .prepare("PRAGMA foreign_key_check")
+        .map_err(error)?;
+    if statement
+        .query([])
+        .map_err(error)?
+        .next()
+        .map_err(error)?
+        .is_some()
+    {
+        return Err("Backup database contains broken foreign-key references".into());
     }
     Ok(())
 }

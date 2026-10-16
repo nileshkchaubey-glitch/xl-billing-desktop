@@ -32,7 +32,7 @@ jobs:
       - run: npm run build
       - run: npm run build:bridge
       - run: npx playwright install --with-deps chromium
-      - run: PLAYWRIGHT_CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())") npm run test:e2e
+      - run: XL_SCALE_ACCEPTANCE=1 PLAYWRIGHT_CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())") npm run test:e2e
       - name: Independent browser PDF inspection
         run: |
           sudo apt-get update

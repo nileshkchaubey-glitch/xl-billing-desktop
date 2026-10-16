@@ -104,6 +104,18 @@ Coverage includes:
   selects them through the English GUI, saves exact snapshots, verifies print
   text/A4 export, and reloads the same invoice after a full restart. Ordinary
   workflow fixtures remain English.
+- Issue #7 creates a synthetic Party with structured Unicode City through the
+  GUI, updates it through Edit City, and uses Name/City keyboard lookup with
+  visible options and a valid active-descendant relationship. Legacy creation
+  without City remains blank. A real GUI receipt and audited reversal must
+  immediately refresh the Rust-authoritative dropdown balance from ₹80 to ₹50
+  and back to ₹80. The scenario then changes City while a draft exists, closes
+  normally, restarts, verifies exact draft identity/quantity/money and current
+  City, and saves without changing the previously issued invoice or history.
+- Current-schema backups explicitly require schema 3. Genuine schema-2 upgrade,
+  isolated restore, source-byte preservation and failure/rollback regressions
+  run in the Windows Rust support-regressions step; the GUI harness does not
+  fabricate an old schema or write directly to SQLite.
 - A4/A5 in-app preview and actual Windows WebView2 PDF output. The harness first
   probes W3C `/print`, then CDP `Page.printToPDF` **on the same native WebView2
   session**, and finally the restricted `test-support` native WebView2

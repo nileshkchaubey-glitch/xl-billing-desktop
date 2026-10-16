@@ -3,6 +3,7 @@
 
 use super::{
     dto::*,
+    invoices::party_outstanding,
     support::{audit, json, required_business, text},
     Backend,
 };
@@ -56,6 +57,7 @@ impl Backend {
             name: text(&input.name, "Party name", 160, true)?,
             phone: text(&input.phone, "Party phone", 60, false)?,
             address: text(&input.address, "Party address", 2000, false)?,
+            city: text(&input.city, "City", 160, false)?,
             outstanding_paise: "0".into(),
         };
         let mut connection = self.connection()?;
@@ -72,6 +74,32 @@ impl Backend {
             &party.id,
             "CREATED",
             None,
+            &party,
+        )?;
+        transaction.commit().map_err(sqlite::error)?;
+        Ok(party)
+    }
+
+    /// City is current master data; issued invoice snapshots are never rewritten.
+    pub fn update_party_city(&self, input: PartyCityInput) -> Result<Party, String> {
+        let city = text(&input.city, "City", 160, false)?;
+        let mut connection = self.connection()?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(sqlite::error)?;
+        let business = required_business(&transaction)?;
+        let mut previous = queries::party(&transaction, &input.party_id, &business.id)?;
+        previous.outstanding_paise = party_outstanding(&transaction, &previous.id)?.to_string();
+        let mut party = previous.clone();
+        party.city = city;
+        writes::update_party_city(&transaction, &business.id, &party, &sqlite::timestamp())?;
+        audit(
+            &transaction,
+            &business.id,
+            "party",
+            &party.id,
+            "CITY_UPDATED",
+            Some(json(&previous)?),
             &party,
         )?;
         transaction.commit().map_err(sqlite::error)?;

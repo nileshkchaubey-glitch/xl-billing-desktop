@@ -50,11 +50,13 @@ export function InvoiceMetadata({
           value={partyId}
           options={parties.map((candidate) => ({
             ...candidate,
+            searchText: `${candidate.name} ${candidate.city}`,
             detail: [
+              candidate.city ? `City: ${candidate.city}` : 'City not provided',
+              `Current outstanding: ${money(candidate.outstandingPaise)}`,
               candidate.address.trim()
                 ? `Address: ${candidate.address.replace(/\s+/g, ' ').trim().slice(0, 70)}`
                 : null,
-              `Outstanding: ${money(candidate.outstandingPaise)}`,
             ]
               .filter(Boolean)
               .join(' · '),
@@ -65,7 +67,7 @@ export function InvoiceMetadata({
           inputRef={(element) => {
             partyInput.current = element;
           }}
-          placeholder="Search Party name · F2"
+          placeholder="Search Party name or City · F2"
           disabled={saving}
         />
         <div className="party-outstanding">

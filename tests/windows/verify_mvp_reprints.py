@@ -39,6 +39,7 @@ output = {
     'limitations': native_report['limitations'],
     'csvExports': [check['details']['csvExport'] for check in native_report['checks'] if 'csvExport' in check.get('details', {})],
     'entryScrollCases': [check['details'] for check in native_report['checks'] if check['name'].startswith('Native 3/7/41-row') and 'details' in check],
+    'partyCityCases': [check['details'] for check in native_report['checks'] if check['name'].startswith('Issue 7 native City') and 'details' in check],
 }
 (root / 'mvp-reprint-verification.json').write_text(json.dumps(output, indent=2) + '\n')
 print(json.dumps(output, indent=2))

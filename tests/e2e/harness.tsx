@@ -27,6 +27,7 @@ const api: BillingApi = {
   bootstrap: () => command('bootstrap'),
   saveBusiness: (input) => command('save_business', { input }),
   createParty: (input) => command('create_party', { input }),
+  updatePartyCity: (input) => command('update_party_city', { input }),
   createItem: (input) => command('create_item', { input }),
   lastRate: (partyId, itemId) => command('last_rate', { partyId, itemId }),
   previewInvoice: (input) => command('preview_invoice', { input }),

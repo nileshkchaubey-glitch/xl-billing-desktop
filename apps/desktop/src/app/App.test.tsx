@@ -249,3 +249,53 @@ it('reloads the saved entry preset and keeps billing inputs in their existing ta
   await user.tab();
   expect(screen.getByRole('button', { name: 'Remove row 1' })).toHaveFocus();
 });
+
+it('refreshes the invoice Party picker from the City update result without changing identity or draft state', async () => {
+  const user = userEvent.setup();
+  const updatedParty = {
+    ...party,
+    city: 'New Example City',
+    outstandingPaise: '9701',
+  };
+  const api = makeApi({
+    updatePartyCity: vi.fn().mockResolvedValue(updatedParty),
+  });
+  render(<App api={api} />);
+  await screen.findByRole('heading', { name: 'New Sale' });
+  await user.click(screen.getByRole('button', { name: 'Parties' }));
+  await user.click(
+    screen.getByRole('button', { name: `Edit City for ${party.name}` }),
+  );
+  await user.type(
+    screen.getByRole('textbox', { name: 'City (optional)' }),
+    'New Example City',
+  );
+  await user.click(screen.getByRole('button', { name: 'Save City' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole('button', { name: `Edit City for ${party.name}` }),
+    ).toHaveFocus(),
+  );
+  expect(screen.getByRole('cell', { name: 'New Example City' })).toBeVisible();
+  expect(screen.getByRole('cell', { name: '₹97.01' })).toBeVisible();
+  expect(api.updatePartyCity).toHaveBeenCalledWith({
+    partyId: party.id,
+    city: 'New Example City',
+  });
+  await user.click(screen.getByRole('button', { name: /New Sale/ }));
+  await user.type(
+    screen.getByRole('combobox', { name: 'Party' }),
+    'New Example City',
+  );
+  const option = screen.getByRole('option', { name: new RegExp(party.name) });
+  expect(option).toHaveTextContent('Current outstanding: ₹97.01');
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('combobox', { name: 'Party' })).toHaveValue(
+    party.name,
+  );
+  expect(api.clearDraft).not.toHaveBeenCalled();
+  expect(api.createInvoice).not.toHaveBeenCalled();
+});

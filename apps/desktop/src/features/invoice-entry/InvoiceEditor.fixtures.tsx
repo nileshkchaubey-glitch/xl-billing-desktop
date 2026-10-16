@@ -14,6 +14,7 @@ export const party = {
   id: 'p1',
   name: 'Synthetic Party',
   address: '',
+  city: '',
   phone: '',
   outstandingPaise: '0',
 };
@@ -91,6 +92,7 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     bootstrap: vi.fn().mockResolvedValue(bootstrap),
     saveBusiness: vi.fn().mockResolvedValue(business),
     createParty: vi.fn().mockResolvedValue(party),
+    updatePartyCity: vi.fn().mockResolvedValue(party),
     createItem: vi.fn().mockResolvedValue(item),
     lastRate: vi.fn().mockResolvedValue(null),
     previewInvoice: vi.fn().mockResolvedValue(totals),

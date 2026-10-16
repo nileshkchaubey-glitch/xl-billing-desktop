@@ -5,6 +5,7 @@ export interface Choice {
   id: string;
   name: string;
   detail?: string;
+  searchText?: string;
 }
 export function Autocomplete({
   label,
@@ -36,7 +37,9 @@ export function Autocomplete({
   const focused = useRef(false);
   const visible = options
     .filter((option) =>
-      option.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
+      (option.searchText ?? option.name)
+        .toLocaleLowerCase()
+        .includes(query.toLocaleLowerCase()),
     )
     .slice(0, 30);
   const { popup, style } = useAutocompletePopup(container, open, query);

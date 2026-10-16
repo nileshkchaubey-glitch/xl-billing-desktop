@@ -14,6 +14,7 @@ fn fixture(path: &std::path::Path) -> (Backend, InvoiceInput) {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            city: "".into(),
             name: "QA Synthetic Party".into(),
             address: "".into(),
             phone: "".into(),
@@ -397,7 +398,7 @@ fn verify_version_one_upgrade(old: &str) {
     );
     sql.execute_batch("DROP TABLE invoice_revisions").unwrap();
     let backend = Backend::open(&path).unwrap();
-    assert_eq!(backend.health().unwrap().schema_version, 2);
+    assert_eq!(backend.health().unwrap().schema_version, 3);
     assert_eq!(
         sql.query_row(
             "SELECT checksum FROM schema_migrations WHERE version=1",
@@ -558,6 +559,7 @@ fn same_receipt_key_race_creates_one_receipt_and_invalid_allocations_leave_no_ro
     assert!(backend.create_payment(duplicate).is_err());
     let other = backend
         .create_party(PartyInput {
+            city: "".into(),
             name: "QA Unrelated Synthetic Party".into(),
             phone: "".into(),
             address: "".into(),

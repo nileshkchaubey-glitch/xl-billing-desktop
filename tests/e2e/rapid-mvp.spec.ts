@@ -370,7 +370,7 @@ test('Settings verifies backup, refuses an occupied restore target and restores 
     const manifest = JSON.parse(
       await readFile(join(directory, 'backup', 'manifest.json'), 'utf8'),
     ) as { schemaVersion: number; databaseSha256: string };
-    expect(manifest.schemaVersion).toBe(2);
+    expect(manifest.schemaVersion).toBe(3);
     expect(manifest.databaseSha256).toMatch(/^[a-f0-9]{64}$/);
     await page
       .getByRole('button', { name: 'Validate backup', exact: true })
