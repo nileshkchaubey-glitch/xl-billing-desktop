@@ -80,3 +80,25 @@ test('incomplete draft text and latest notes survive a real Rust restart and req
   expect(issued.totalPaise).toBe('10500');
   expect(issued.notes).toBe('Latest synthetic note');
 });
+
+test('seven invoice rows and the last Item dropdown remain reachable without a clipped desktop grid', async ({ page, request }) => {
+  expect((await request.post('/__test/reset')).ok()).toBe(true);
+  await seedMasters(request);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New Sale' }).click();
+  for (let index = 0; index < 6; index += 1) {
+    await page.getByRole('button', { name: '+ Add row' }).click();
+  }
+  const lastItem = page.getByRole('combobox', { name: 'Item 7' });
+  await lastItem.scrollIntoViewIfNeeded();
+  await expect(lastItem).toBeInViewport();
+  const gridOverflow = await page.locator('.line-table-wrap').evaluate(
+    (element) => getComputedStyle(element).overflowY,
+  );
+  expect(gridOverflow).toBe('visible');
+  await lastItem.fill('Synthetic');
+  const choice = page.getByRole('option', { name: /Synthetic Item/ }).first();
+  await choice.scrollIntoViewIfNeeded();
+  await expect(choice).toBeInViewport();
+});
