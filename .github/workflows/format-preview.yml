@@ -1,0 +1,27 @@
+name: Temporary Prettier preview (remove before merge)
+on:
+  push:
+    branches:
+      - fix/desktop-entry-ux-backup
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Format working copy and print content
+        shell: bash
+        run: |
+          npx prettier --write apps/desktop/src/features/invoice-entry/InvoiceMetadata.test.tsx apps/desktop/src/features/settings/LocalBackup.test.tsx apps/desktop/src/features/settings/LocalBackup.tsx tests/e2e/invoice-entry-regression.spec.ts
+          for file in apps/desktop/src/features/invoice-entry/InvoiceMetadata.test.tsx apps/desktop/src/features/settings/LocalBackup.test.tsx apps/desktop/src/features/settings/LocalBackup.tsx tests/e2e/invoice-entry-regression.spec.ts; do
+            echo "FORMAT_START:$file"
+            base64 -w0 "$file"
+            echo
+            echo "FORMAT_END:$file"
+          done
