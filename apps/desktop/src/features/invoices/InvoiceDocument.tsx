@@ -112,7 +112,11 @@ export function InvoiceDocument({
             <dd>{money(invoice.receivedPaise)}</dd>
           </div>
           <div>
-            <dt>Balance due</dt>
+            <dt>
+              {invoice.status === 'CANCELLED'
+                ? 'Original balance'
+                : 'Balance due'}
+            </dt>
             <dd>{money(invoice.balancePaise)}</dd>
           </div>
         </dl>

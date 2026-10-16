@@ -39,6 +39,8 @@ it('blocks paid changes and marks cancelled snapshots in the printable document'
     within(printable).getByText('CANCELLED — no amount is due'),
   ).toBeInTheDocument();
   expect(within(printable).getByText('Revision 3')).toBeInTheDocument();
+  expect(within(printable).getByText('Original balance')).toBeInTheDocument();
+  expect(within(printable).queryByText('Balance due')).not.toBeInTheDocument();
 });
 
 it('preserves amendment input after failure and retries the same revision and request key', async () => {

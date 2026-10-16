@@ -11,7 +11,7 @@ native_report = json.loads((root / 'results.json').read_text(encoding='utf-8-sig
 source = native_report['sourceRevision']
 assert source != 'unrecorded'
 results = []
-for label, total, balance in [('revision-1', '105.00', '105.00'), ('cancelled', '126.00', '0.00')]:
+for label, total, balance in [('revision-1', '105.00', '105.00'), ('cancelled', '126.00', '126.00')]:
     path = root / f'windows-native-{label}-A4.pdf'
     metadata = json.loads(path.with_suffix('.json').read_text(encoding='utf-8-sig'))
     text = subprocess.check_output(['pdftotext', '-layout', str(path), '-'], text=True)
@@ -19,13 +19,15 @@ for label, total, balance in [('revision-1', '105.00', '105.00'), ('cancelled', 
     assert metadata['invoiceNumber'] in text
     assert all(name in text for name in metadata['expected']['itemNames'])
     assert re.search(r'Grand total\s+₹' + re.escape(total) + r'\b', text), (path, 'total')
-    assert re.search(r'Balance due\s+₹' + re.escape(balance) + r'\b', text), (path, 'balance')
+    balance_label = 'Original balance' if label == 'cancelled' else 'Balance due'
+    assert re.search(balance_label + r'\s+₹' + re.escape(balance) + r'\b', text), (path, 'balance')
     assert '(A4)' in info
     assert 'Billing workspace' not in text and 'Return to latest revision' not in text
     if label == 'revision-1':
         assert '₹126.00' not in text and 'CANCELLED INVOICE' not in text
     else:
         assert 'CANCELLED INVOICE' in text and 'no amount is due' in text and 'Revision 3' in text
+        assert 'Balance due' not in text
     results.append({'file': path.name, 'sourceRevision': source, 'route': metadata['route'], 'status': 'PASS', 'totalPaise': metadata['expected']['totalPaise'], 'balancePaise': metadata['expected']['balancePaise'], 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
 output = {
     'sourceRevision': source,
