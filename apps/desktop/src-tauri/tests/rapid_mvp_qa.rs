@@ -327,15 +327,29 @@ fn paid_amend_and_cancel_guards_revision_history_and_number_preservation() {
 
 #[test]
 fn version_one_upgrade_preserves_original_receipts_and_atomic_failure_is_retryable() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("qa-v1.sqlite3");
-    let sql = Connection::open(&path).unwrap();
     let old = include_str!("../migrations/0001_core.sql");
     assert_eq!(
         xl_billing_core::infrastructure::sqlite::checksum(old.as_bytes()),
         "e26efe0fa044bcff9b9d17d05aa9d20b2cb134e9ea57369d6071801394354842",
         "Applied version-one migration must match reviewed d44cf366 source"
     );
+    verify_version_one_upgrade(old);
+}
+
+#[test]
+fn historical_windows_v1_crlf_checksum_upgrades_without_rewriting_its_ledger() {
+    let old = include_str!("../migrations/0001_core.sql").replace('\n', "\r\n");
+    assert_eq!(
+        xl_billing_core::infrastructure::sqlite::checksum(old.as_bytes()),
+        "64cfd4d616ce4c2e00047e1f40ad90d1e89e0f36b3ba7b62c731f23bc52e3795"
+    );
+    verify_version_one_upgrade(&old);
+}
+
+fn verify_version_one_upgrade(old: &str) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("qa-v1.sqlite3");
+    let sql = Connection::open(&path).unwrap();
     sql.execute_batch("PRAGMA foreign_keys=ON; CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, checksum TEXT NOT NULL, applied_at TEXT NOT NULL);").unwrap();
     sql.execute_batch(old).unwrap();
     sql.execute(
@@ -375,6 +389,23 @@ fn version_one_upgrade_preserves_original_receipts_and_atomic_failure_is_retryab
     sql.execute_batch("DROP TABLE invoice_revisions").unwrap();
     let backend = Backend::open(&path).unwrap();
     assert_eq!(backend.health().unwrap().schema_version, 2);
+    assert_eq!(
+        sql.query_row(
+            "SELECT checksum FROM schema_migrations WHERE version=1",
+            [],
+            |r| r.get::<_, String>(0)
+        )
+        .unwrap(),
+        xl_billing_core::infrastructure::sqlite::checksum(old.as_bytes()),
+        "Upgrade must preserve the applied v1 ledger checksum"
+    );
+    let backup = dir.path().join("upgraded-backup");
+    backend
+        .create_backup(backup.to_string_lossy().into_owned())
+        .unwrap();
+    backend
+        .validate_backup(backup.to_string_lossy().into_owned())
+        .unwrap();
     let invoice = backend.get_invoice("invoice").unwrap();
     assert_eq!(invoice.total_paise, "10500");
     assert_eq!(invoice.received_paise, "2500");

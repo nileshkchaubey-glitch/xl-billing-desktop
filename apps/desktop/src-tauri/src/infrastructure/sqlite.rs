@@ -8,6 +8,18 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../../migrations/0001_core.sql")),
     (2, include_str!("../../migrations/0002_finance.sql")),
 ];
+// Phase 1A Windows checkouts used Git's CRLF conversion before .gitattributes
+// pinned SQL to LF. Accept only those two exact reviewed v1 byte sequences;
+// preserve the original ledger rather than rewriting historical evidence.
+const V1_LF_CHECKSUM: &str = "e26efe0fa044bcff9b9d17d05aa9d20b2cb134e9ea57369d6071801394354842";
+const V1_WINDOWS_CHECKSUM: &str =
+    "64cfd4d616ce4c2e00047e1f40ad90d1e89e0f36b3ba7b62c731f23bc52e3795";
+
+fn checksum_matches(version: i64, migration: &str, recorded: &str) -> bool {
+    let expected = checksum(migration.as_bytes());
+    recorded == expected
+        || (version == 1 && expected == V1_LF_CHECKSUM && recorded == V1_WINDOWS_CHECKSUM)
+}
 
 pub fn timestamp() -> String {
     Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
@@ -86,7 +98,7 @@ pub fn open(path: &Path) -> Result<Connection, String> {
             .map_err(error)?;
         let expected = checksum(migration.as_bytes());
         match existing {
-            Some(recorded) if recorded != expected => {
+            Some(recorded) if !checksum_matches(version, migration, &recorded) => {
                 return Err(
                     "Database migration checksum mismatch; do not modify historical migrations"
                         .into(),
@@ -126,7 +138,7 @@ pub fn validate_schema(connection: &Connection) -> Result<(), String> {
         );
     }
     for ((version, recorded), &(expected_version, migration)) in rows.iter().zip(MIGRATIONS) {
-        if *version != expected_version || *recorded != checksum(migration.as_bytes()) {
+        if *version != expected_version || !checksum_matches(*version, migration, recorded) {
             return Err(
                 "Database migration checksum mismatch; do not modify historical migrations".into(),
             );
