@@ -358,6 +358,7 @@ test('Settings verifies backup, refuses an occupied restore target and restores 
     ).toBeVisible();
     await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByLabel('Use exact backup path (advanced)').check();
     await page
       .getByLabel(/^New backup directory/)
       .fill(join(directory, 'backup'));
@@ -378,6 +379,7 @@ test('Settings verifies backup, refuses an occupied restore target and restores 
     await expect(page.getByRole('status')).toContainText(
       'foreign keys verified',
     );
+    await page.getByLabel('Use exact restore path (advanced)').check();
     await page.getByLabel(/^New restore profile directory/).fill(directory);
     await page
       .getByLabel(/^Restore confirmation/)
@@ -389,6 +391,9 @@ test('Settings verifies backup, refuses an occupied restore target and restores 
     await page
       .getByLabel(/^New restore profile directory/)
       .fill(join(directory, 'restore'));
+    await page
+      .getByLabel(/^Restore confirmation/)
+      .fill('RESTORE TO NEW TEST PROFILE');
     await page
       .getByRole('button', { name: 'Restore to new test profile', exact: true })
       .click();
@@ -408,6 +413,137 @@ test('Settings verifies backup, refuses an occupied restore target and restores 
       path: testInfo.outputPath('backup-restore-settings.png'),
       fullPage: true,
     });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('Owner backup workflow uses selected folders, preserves cancellation and creates isolated recovery', async ({
+  page,
+  request,
+}, testInfo) => {
+  const directory = await mkdtemp(join(tmpdir(), 'xl-owner-backup-'));
+  try {
+    const { party, items } = await seedMasters(request);
+    const invoice = await backendCommand<Invoice>(request, 'create_invoice', {
+      input: syntheticInvoice(party, items[0], 'owner-backup-workflow'),
+    });
+    let selectedFolder: string | null = directory;
+    // Only the OS picker is simulated in a browser. All backup and restore
+    // operations below go through the actual Rust service and SQLite.
+    await page.route('**/__test/command', async (route) => {
+      const data: { command: string } = route.request().postDataJSON();
+      if (data.command === 'select_backup_folder')
+        await route.fulfill({ json: { result: selectedFolder } });
+      else await route.continue();
+    });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page
+      .getByRole('button', {
+        name: 'Browse for backup destination',
+        exact: true,
+      })
+      .click();
+    await expect(page.getByLabel(/^Backup destination folder/)).toHaveValue(
+      directory,
+    );
+    await page
+      .getByRole('button', { name: 'Create verified backup', exact: true })
+      .click();
+    await expect(page.getByRole('status')).toContainText(
+      'Backup created and verified',
+    );
+    const first = await page
+      .getByLabel('Existing backup directory', { exact: true })
+      .inputValue();
+    expect(first).toContain('XL-Billing-Backup-');
+    const originalManifest = await readFile(
+      join(first, 'manifest.json'),
+      'utf8',
+    );
+    await page
+      .getByRole('button', { name: 'Create verified backup', exact: true })
+      .click();
+    await expect(page.getByRole('status')).toContainText(
+      'Backup created and verified',
+    );
+    const second = await page
+      .getByLabel('Existing backup directory', { exact: true })
+      .inputValue();
+    expect(second).not.toEqual(first);
+    selectedFolder = first;
+    await page
+      .getByRole('button', { name: 'Browse for existing backup', exact: true })
+      .click();
+    await expect(
+      page.getByText('Verification passed', { exact: true }),
+    ).not.toBeVisible();
+    await page
+      .getByRole('button', { name: 'Validate backup', exact: true })
+      .click();
+    await expect(
+      page.getByText('Verification passed', { exact: true }),
+    ).toBeVisible();
+    selectedFolder = null;
+    const browse = page.getByRole('button', {
+      name: 'Browse for existing backup',
+      exact: true,
+    });
+    await browse.focus();
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByLabel('Existing backup directory', { exact: true }),
+    ).toHaveValue(first);
+    await expect(
+      page.getByText('Verification passed', { exact: true }),
+    ).toBeVisible();
+    selectedFolder = directory;
+    await page
+      .getByRole('button', {
+        name: 'Browse for restore destination',
+        exact: true,
+      })
+      .click();
+    const restore = page.getByRole('button', {
+      name: 'Restore to new test profile',
+      exact: true,
+    });
+    await expect(restore).toBeDisabled();
+    await page
+      .getByLabel(/^Restore confirmation/)
+      .fill('RESTORE TO NEW TEST PROFILE');
+    await restore.click();
+    await expect(page.getByRole('status')).toContainText(
+      'Restore verified in a new test profile',
+    );
+    const instructions = page.getByRole('complementary', {
+      name: 'Open restored test profile',
+    });
+    await expect(instructions).toContainText('XL-Billing-Restored-Test-');
+    await expect(instructions).toContainText('--synthetic-profile');
+    expect(await readFile(join(first, 'manifest.json'), 'utf8')).toEqual(
+      originalManifest,
+    );
+    expect(
+      await backendCommand<Invoice>(request, 'get_invoice', { id: invoice.id }),
+    ).toEqual(invoice);
+    for (const size of [
+      { width: 1366, height: 768 },
+      { width: 1024, height: 768 },
+    ]) {
+      await page.setViewportSize(size);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await assertNoSeriousAccessibilityIssues(page);
+      await page.screenshot({
+        path: testInfo.outputPath(`owner-backup-${size.width}.png`),
+        fullPage: true,
+      });
+    }
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

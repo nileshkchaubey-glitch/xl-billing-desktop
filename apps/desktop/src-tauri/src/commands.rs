@@ -9,6 +9,81 @@ use crate::{
 };
 use std::sync::Arc;
 use tauri::{Manager, State};
+use tauri_plugin_dialog::DialogExt;
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+enum BackupFolderPurpose {
+    BackupDestination,
+    ExistingBackup,
+    RestoreDestination,
+}
+
+#[tauri::command]
+async fn select_backup_folder(
+    window: tauri::WebviewWindow,
+    purpose: BackupFolderPurpose,
+) -> Result<Option<String>, String> {
+    let title = match purpose {
+        BackupFolderPurpose::BackupDestination => "Choose backup destination folder",
+        BackupFolderPurpose::ExistingBackup => "Choose existing XL Billing backup",
+        BackupFolderPurpose::RestoreDestination => "Choose restored test profile destination",
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        window
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title(title)
+            .blocking_pick_folder()
+            .map(|path| {
+                path.into_path()
+                    .map_err(|_| "Choose a local folder, not a remote document".to_string())
+                    .and_then(|path| {
+                        path.into_os_string().into_string().map_err(|_| {
+                            "This folder name cannot be represented; choose another folder".into()
+                        })
+                    })
+            })
+            .transpose()
+    })
+    .await
+    .map_err(|_| {
+        "Folder selection was interrupted. Try again or enter the path manually.".to_string()
+    })?
+}
+
+fn recovery_instructions(mut result: BackupResult) -> BackupResult {
+    result.executable_path = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.into_os_string().into_string().ok());
+    result
+}
+
+#[tauri::command]
+async fn create_backup_in(
+    db: State<'_, Arc<Backend>>,
+    parent_directory: String,
+) -> Result<BackupResult, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.create_backup_in(parent_directory)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn restore_backup_in(
+    db: State<'_, Arc<Backend>>,
+    backup_directory: String,
+    parent_directory: String,
+    confirmation: String,
+) -> Result<BackupResult, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.restore_backup_in(backup_directory, parent_directory, confirmation)
+            .map(recovery_instructions)
+    })
+    .await
+}
 
 async fn database_task<T: Send + 'static>(
     db: Arc<Backend>,
@@ -205,6 +280,7 @@ async fn restore_backup(
 ) -> Result<BackupResult, String> {
     database_task(Arc::clone(db.inner()), move |db| {
         db.restore_backup(backup_directory, destination_directory, confirmation)
+            .map(recovery_instructions)
     })
     .await
 }
@@ -220,21 +296,25 @@ async fn acceptance_print_to_pdf(
 }
 
 pub fn run() {
-    let builder = tauri::Builder::default().setup(|app| {
-        let path =
-            crate::profile::database_path(app.path().app_data_dir()?, std::env::args_os().skip(1))
-                .map_err(std::io::Error::other)?;
-        let db = Backend::open(path).map_err(std::io::Error::other)?;
-        let db = Arc::new(db);
-        let startup_db = Arc::clone(&db);
-        app.manage(db);
-        // Startup snapshots can wait for SQLite or disk; keep the event loop free.
-        // The service records its outcome for the Settings health display.
-        std::thread::spawn(move || {
-            let _ = startup_db.create_startup_backup();
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let path = crate::profile::database_path(
+                app.path().app_data_dir()?,
+                std::env::args_os().skip(1),
+            )
+            .map_err(std::io::Error::other)?;
+            let db = Backend::open(path).map_err(std::io::Error::other)?;
+            let db = Arc::new(db);
+            let startup_db = Arc::clone(&db);
+            app.manage(db);
+            // Startup snapshots can wait for SQLite or disk; keep the event loop free.
+            // The service records its outcome for the Settings health display.
+            std::thread::spawn(move || {
+                let _ = startup_db.create_startup_backup();
+            });
+            Ok(())
         });
-        Ok(())
-    });
     #[cfg(not(all(windows, feature = "test-support")))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         bootstrap,
@@ -258,6 +338,9 @@ pub fn run() {
         financial_report,
         get_preferences,
         save_preferences,
+        select_backup_folder,
+        create_backup_in,
+        restore_backup_in,
         create_backup,
         validate_backup,
         restore_backup
@@ -285,6 +368,9 @@ pub fn run() {
         financial_report,
         get_preferences,
         save_preferences,
+        select_backup_folder,
+        create_backup_in,
+        restore_backup_in,
         create_backup,
         validate_backup,
         restore_backup,

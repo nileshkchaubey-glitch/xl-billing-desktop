@@ -83,6 +83,16 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             db.save_preferences(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
         )
         .map_err(|e| e.to_string()),
+        "create_backup_in" => {
+            serde_json::to_value(db.create_backup_in(parse(&args, "parentDirectory")?)?)
+                .map_err(|e| e.to_string())
+        }
+        "restore_backup_in" => serde_json::to_value(db.restore_backup_in(
+            parse(&args, "backupDirectory")?,
+            parse(&args, "parentDirectory")?,
+            parse(&args, "confirmation")?,
+        )?)
+        .map_err(|e| e.to_string()),
         "create_backup" => {
             serde_json::to_value(db.create_backup(parse(&args, "destinationDirectory")?)?)
                 .map_err(|e| e.to_string())

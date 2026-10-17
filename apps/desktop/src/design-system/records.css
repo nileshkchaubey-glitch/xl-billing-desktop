@@ -216,3 +216,63 @@
 .dialog-content table input {
   min-width: 70px;
 }
+
+.backup-card {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.backup-card .form-stack {
+  max-width: 760px;
+}
+.backup-step {
+  border-top: 1px solid var(--border, #e1e6ee);
+  padding-top: 16px;
+  margin-top: 24px;
+}
+.backup-card legend {
+  font-weight: 700;
+  font-size: 16px;
+  padding: 0 0 10px;
+}
+.backup-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.backup-option input {
+  width: 18px;
+  min-height: 18px;
+  flex-shrink: 0;
+}
+.backup-feedback {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 16px;
+}
+.backup-feedback:empty {
+  display: none;
+}
+.backup-verified {
+  border-left: 3px solid #207344;
+  padding-left: 14px;
+}
+.backup-card .path-text {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.backup-card .health-details > div {
+  grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr);
+}
+.backup-card .scope-callout ol {
+  padding-left: 20px;
+}
+.backup-feedback:not(:empty) {
+  position: sticky;
+  top: 12px;
+  z-index: 2;
+  padding: 12px;
+  border: 1px solid #dbe4ed;
+  border-radius: 6px;
+  background: #f3f7fb;
+}

@@ -229,7 +229,10 @@ export interface BackupManifest {
   databaseSha256: string;
   databaseBytes: number;
 }
+export type BackupFolderPurpose =
+  'BACKUP_DESTINATION' | 'EXISTING_BACKUP' | 'RESTORE_DESTINATION';
 export interface BackupResult {
+  executablePath?: string;
   sourceManifest?: BackupManifest;
   directory: string;
   manifest: BackupManifest;
@@ -249,6 +252,13 @@ export interface BillingApi {
   health(): Promise<Health>;
   getPreferences(): Promise<WorkspacePreferences>;
   savePreferences(input: WorkspacePreferences): Promise<WorkspacePreferences>;
+  selectBackupFolder(purpose: BackupFolderPurpose): Promise<string | null>;
+  createBackupIn(parentDirectory: string): Promise<BackupResult>;
+  restoreBackupIn(
+    backupDirectory: string,
+    parentDirectory: string,
+    confirmation: string,
+  ): Promise<BackupResult>;
   createBackup(destinationDirectory: string): Promise<BackupResult>;
   validateBackup(backupDirectory: string): Promise<BackupManifest>;
   restoreBackup(

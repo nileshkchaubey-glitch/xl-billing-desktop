@@ -169,6 +169,74 @@ async function native(name, args = {}) {
   assert.equal(result.ok, true, `Native ${name}: ${result.error}`);
   return result.value;
 }
+async function selectNativeFolder(buttonName, title, folder, evidenceName) {
+  assert.ok(
+    application?.pid,
+    'Native folder acceptance requires the owned GUI process',
+  );
+  const args = [
+    '-NoProfile',
+    '-File',
+    resolve('tests/windows/folder-dialog.ps1'),
+    '-OwnedProcessId',
+    String(application.pid),
+    '-DialogTitle',
+    title,
+    '-ScreenshotPath',
+    resolve(output, `${evidenceName}.png`),
+    ...(folder === null ? ['-Cancel'] : ['-FolderPath', folder]),
+  ];
+  const worker = spawn('pwsh', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+  let stdout = '';
+  let stderr = '';
+  worker.stdout.on('data', (data) => {
+    stdout += data;
+  });
+  worker.stderr.on('data', (data) => {
+    stderr += data;
+  });
+  const completed = new Promise((done, reject) => {
+    const timer = setTimeout(() => {
+      worker.kill();
+      reject(new Error('Native folder UI Automation timed out'));
+    }, 40_000);
+    worker.on('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    worker.on('exit', (code) => {
+      clearTimeout(timer);
+      if (code !== 0)
+        reject(
+          new Error(
+            `Native folder dialog failed (${code}): ${stderr} ${stdout}`,
+          ),
+        );
+      else {
+        try {
+          done(JSON.parse(stdout.trim().split(/\r?\n/).at(-1)));
+        } catch (error) {
+          reject(error);
+        }
+      }
+    });
+  });
+  // Attach rejection handling before the WebDriver action opens an OS window.
+  completed.catch(() => {});
+  await click(await button(buttonName));
+  const evidence = await completed;
+  await until(
+    () =>
+      execute(
+        () =>
+          document.querySelector('.backup-card')?.getAttribute('aria-busy') ===
+          'false',
+      ),
+    'Folder picker did not release the backup workflow',
+  );
+  return evidence;
+}
+
 async function start() {
   if (process.env.XL_EDGE_DRIVER_ATTACH === '1') {
     application = spawn(resolve(process.env.TAURI_APPLICATION), [], {
@@ -2332,6 +2400,191 @@ try {
     },
   );
   await check(
+    'Owner backup GUI uses real native folder selection, cancellation, unique backups and isolated restore',
+    async () => {
+      const parent = resolve(output, 'Owner backup folders with spaces');
+      await mkdir(parent);
+      const before = await native('bootstrap');
+      await click(await button('Settings'));
+      const dialogs = [];
+      dialogs.push(
+        await selectNativeFolder(
+          'Browse for backup destination',
+          'Choose backup destination folder',
+          parent,
+          'owner-native-backup-folder',
+        ),
+      );
+      assert.equal(
+        await execute(
+          (node) => node.value,
+          await field('Backup destination folder'),
+        ),
+        parent,
+      );
+      await click(await button('Create verified backup'));
+      await until(
+        () =>
+          execute(() =>
+            document
+              .querySelector('.backup-feedback')
+              ?.textContent.includes('Backup created and verified'),
+          ),
+        'Owner backup did not verify',
+      );
+      const first = await execute(
+        (node) => node.value,
+        await field('Existing backup directory'),
+      );
+      assert.ok(first.startsWith(parent));
+      assert.ok(first.includes('XL-Billing-Backup-'));
+      const originalManifest = await readFile(
+        resolve(first, 'manifest.json'),
+        'utf8',
+      );
+      const originalDatabase = createHash('sha256')
+        .update(
+          await readFile(resolve(first, 'xl-billing-test-profile.sqlite3')),
+        )
+        .digest('hex');
+      await click(await button('Create verified backup'));
+      await until(
+        () =>
+          execute(() =>
+            document
+              .querySelector('.backup-feedback')
+              ?.textContent.includes('Backup created and verified'),
+          ),
+        'Second owner backup did not verify',
+      );
+      const second = await execute(
+        (node) => node.value,
+        await field('Existing backup directory'),
+      );
+      assert.notEqual(first, second);
+      dialogs.push(
+        await selectNativeFolder(
+          'Browse for existing backup',
+          'Choose existing XL Billing backup',
+          first,
+          'owner-native-existing-backup',
+        ),
+      );
+      assert.equal(
+        await execute(
+          (node) => node.value,
+          await field('Existing backup directory'),
+        ),
+        first,
+      );
+      assert.equal(
+        await execute(() => !!document.querySelector('.backup-verified')),
+        false,
+      );
+      await click(await button('Validate backup'));
+      await until(
+        () => execute(() => !!document.querySelector('.backup-verified')),
+        'Selected native backup did not verify',
+      );
+      dialogs.push(
+        await selectNativeFolder(
+          'Browse for existing backup',
+          'Choose existing XL Billing backup',
+          null,
+          'owner-native-cancel-folder',
+        ),
+      );
+      assert.equal(
+        await execute(
+          (node) => node.value,
+          await field('Existing backup directory'),
+        ),
+        first,
+      );
+      assert.equal(
+        await execute(() => !!document.querySelector('.backup-verified')),
+        true,
+      );
+      dialogs.push(
+        await selectNativeFolder(
+          'Browse for restore destination',
+          'Choose restored test profile destination',
+          parent,
+          'owner-native-restore-folder',
+        ),
+      );
+      assert.equal(
+        await execute(
+          (node) => node.value,
+          await field('Restore destination folder'),
+        ),
+        parent,
+      );
+      assert.equal(
+        await execute(
+          (node) => node.disabled,
+          await button('Restore to new test profile'),
+        ),
+        true,
+      );
+      await fill('Restore confirmation', 'RESTORE TO NEW TEST PROFILE');
+      await click(await button('Restore to new test profile'));
+      await until(
+        () =>
+          execute(() =>
+            document
+              .querySelector('.backup-feedback')
+              ?.textContent.includes('Restore verified in a new test profile'),
+          ),
+        'Owner restore did not verify',
+      );
+      const guiRestored = await execute(
+        () =>
+          document.querySelector(
+            'aside[aria-label="Open restored test profile"] p .path-text',
+          )?.textContent,
+      );
+      assert.ok(guiRestored?.startsWith(parent));
+      const restoredManifest = await native('validate_backup', {
+        backupDirectory: guiRestored,
+      });
+      assert.deepEqual(restoredManifest, JSON.parse(originalManifest));
+      report.ownerBackupRestoredProfileDirectory = guiRestored;
+      const instructions = await execute(
+        () =>
+          document.querySelector(
+            'aside[aria-label="Open restored test profile"]',
+          )?.textContent,
+      );
+      assert.ok(instructions.includes('--synthetic-profile'));
+      assert.ok(instructions.includes('XL-Billing-Restored-Test-'));
+      assert.ok(instructions.includes(process.env.TAURI_APPLICATION));
+      assert.equal(
+        await readFile(resolve(first, 'manifest.json'), 'utf8'),
+        originalManifest,
+      );
+      assert.equal(
+        createHash('sha256')
+          .update(
+            await readFile(resolve(first, 'xl-billing-test-profile.sqlite3')),
+          )
+          .digest('hex'),
+        originalDatabase,
+      );
+      assert.deepEqual(await native('bootstrap'), before);
+      await screenshot('owner-backup-restored-native');
+      return {
+        dialogs,
+        backupDirectories: [first, second],
+        originalManifest: JSON.parse(originalManifest),
+        originalBackupUnchanged: true,
+        liveProfileUnchanged: true,
+        explicitConfirmationRequired: true,
+        openingInstructions: instructions,
+      };
+    },
+  );
+  await check(
     'Phase 1C native verified online backup and isolated restore with manifest and unchanged live profile',
     async () => {
       const destinationDirectory = resolve(output, 'verified-backup');
@@ -2380,7 +2633,8 @@ try {
       );
       assert.equal((await native('health')).integrity, 'ok');
       assert.equal((await native('health')).foreignKeyViolations, 0);
-      report.restoreProfileDirectory = restoreProfileDirectory;
+      report.restoreProfileDirectory =
+        report.ownerBackupRestoredProfileDirectory ?? restoreProfileDirectory;
       report.restoreExpected = {
         invoiceCount: before.invoices.length,
         businessName: before.business.name,

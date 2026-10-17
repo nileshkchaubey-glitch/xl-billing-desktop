@@ -472,3 +472,139 @@ fn verified_version_one_safety_snapshot_is_recoverable_as_an_isolated_schema_thr
     );
     assert_eq!(recovered.health().unwrap().schema_version, 3);
 }
+
+#[test]
+fn owner_workflow_creates_unique_children_in_existing_folder_and_preserves_source() {
+    let root = tempfile::tempdir().unwrap();
+    let backend = fixture(&root.path().join("live.sqlite3"));
+    let before = serde_json::to_value(backend.bootstrap().unwrap()).unwrap();
+    let first = backend.create_backup_in(string(root.path())).unwrap();
+    let original = fs::read(Path::new(&first.directory).join(DB)).unwrap();
+    let original_manifest = fs::read(Path::new(&first.directory).join("manifest.json")).unwrap();
+    let second = backend.create_backup_in(string(root.path())).unwrap();
+    assert_ne!(first.directory, second.directory);
+    assert!(Path::new(&first.directory)
+        .file_name()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .starts_with("XL-Billing-Backup-"));
+    for _ in 0..2 {
+        let result = backend
+            .restore_backup_in(first.directory.clone(), string(root.path()), CONFIRM.into())
+            .unwrap();
+        assert_eq!(result.manifest, first.manifest);
+        assert!(Path::new(&result.directory)
+            .file_name()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .starts_with("XL-Billing-Restored-Test-"));
+        let recovered = Backend::open(Path::new(&result.directory).join(DB)).unwrap();
+        assert_eq!(
+            serde_json::to_value(recovered.bootstrap().unwrap()).unwrap(),
+            before
+        );
+    }
+    assert_eq!(
+        original,
+        fs::read(Path::new(&first.directory).join(DB)).unwrap()
+    );
+    assert_eq!(
+        original_manifest,
+        fs::read(Path::new(&first.directory).join("manifest.json")).unwrap()
+    );
+    assert_eq!(
+        serde_json::to_value(backend.bootstrap().unwrap()).unwrap(),
+        before
+    );
+}
+
+#[test]
+fn owner_workflow_refuses_invalid_parent_confirmation_and_restore_inside_source() {
+    let root = tempfile::tempdir().unwrap();
+    let backend = fixture(&root.path().join("live.sqlite3"));
+    let backup = backend.create_backup_in(string(root.path())).unwrap();
+    let before_entries = fs::read_dir(&backup.directory).unwrap().count();
+    for parent in [
+        "relative".into(),
+        string(&root.path().join("missing")),
+        string(&root.path().join("live.sqlite3")),
+    ] {
+        assert!(backend.create_backup_in(parent.clone()).is_err());
+        assert!(backend
+            .restore_backup_in(backup.directory.clone(), parent, CONFIRM.into())
+            .is_err());
+    }
+    assert!(backend
+        .restore_backup_in(backup.directory.clone(), string(root.path()), "yes".into())
+        .is_err());
+    assert!(backend
+        .restore_backup_in(
+            backup.directory.clone(),
+            backup.directory.clone(),
+            CONFIRM.into()
+        )
+        .unwrap_err()
+        .contains("outside"));
+    assert_eq!(
+        fs::read_dir(&backup.directory).unwrap().count(),
+        before_entries
+    );
+    assert!(!root.path().join("missing").exists());
+    assert_eq!(
+        backend.validate_backup(backup.directory).unwrap(),
+        backup.manifest
+    );
+}
+
+#[test]
+fn interrupted_owner_backup_is_refused_and_retry_uses_new_child() {
+    let root = tempfile::tempdir().unwrap();
+    let backend = fixture(&root.path().join("live.sqlite3"));
+    let interrupted = root.path().join("XL-Billing-Backup-interrupted");
+    fs::create_dir(&interrupted).unwrap();
+    fs::write(interrupted.join(DB), b"synthetic partial snapshot").unwrap();
+    let original = fs::read(interrupted.join(DB)).unwrap();
+    assert!(backend.validate_backup(string(&interrupted)).is_err());
+    assert!(backend
+        .restore_backup_in(string(&interrupted), string(root.path()), CONFIRM.into())
+        .is_err());
+    let retry = backend.create_backup_in(string(root.path())).unwrap();
+    assert_eq!(
+        backend.validate_backup(retry.directory).unwrap(),
+        retry.manifest
+    );
+    assert_eq!(fs::read(interrupted.join(DB)).unwrap(), original);
+}
+
+#[cfg(unix)]
+#[test]
+fn owner_workflow_rejects_symlink_parent_and_read_only_disk() {
+    use std::os::unix::fs::symlink;
+    let root = tempfile::tempdir().unwrap();
+    let backend = fixture(&root.path().join("live.sqlite3"));
+    let link = root.path().join("linked-parent");
+    symlink(root.path(), &link).unwrap();
+    assert!(backend.create_backup_in(string(&link)).is_err());
+    let backup = backend.create_backup_in(string(root.path())).unwrap();
+    let alias = root.path().join("backup-alias");
+    symlink(&backup.directory, &alias).unwrap();
+    assert!(backend
+        .restore_backup(
+            backup.directory.clone(),
+            string(&alias.join("nested-restore")),
+            CONFIRM.into()
+        )
+        .unwrap_err()
+        .contains("outside"));
+    assert!(!Path::new(&backup.directory).join("nested-restore").exists());
+    assert_eq!(
+        backend.validate_backup(backup.directory).unwrap(),
+        backup.manifest
+    );
+
+    // /sys is read-only in both developer containers and Linux CI, even for root.
+    assert!(backend.create_backup_in("/sys".into()).is_err());
+    assert_eq!(backend.bootstrap().unwrap().parties.len(), 1);
+}

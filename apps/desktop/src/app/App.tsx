@@ -60,6 +60,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [view, setView] = useState<View>('new');
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
   const [initialDraft, setInitialDraft] = useState<InvoiceInput | null>(null);
   const [restore, setRestore] = useState(false);
@@ -82,7 +83,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     keepDraftAndClose,
   } = useWindowCloseProtection({
     dirty,
-    busy,
+    busy: busy || backupBusy,
     flushDraft,
     onUnavailable: setBanner,
   });
@@ -136,7 +137,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     [],
   );
   function navigate(next: View) {
-    if (busy) return;
+    if (busy || backupBusy) return;
     if (next === view && next !== 'new') return;
     if (dirty) {
       setPendingView(next);
@@ -246,7 +247,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               className={`nav-button ${view === entry.view || (entry.view === 'sales' && view === 'detail') ? 'active' : ''}`}
               aria-current={view === entry.view ? 'page' : undefined}
               onClick={() => navigate(entry.view)}
-              disabled={busy}
+              disabled={busy || backupBusy}
             >
               <span className="nav-icon" aria-hidden="true">
                 {entry.icon}
@@ -362,6 +363,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
             <Settings
               api={api}
               business={data.business}
+              onBackupBusy={setBackupBusy}
               preferences={preferences}
               onPreferences={setPreferences}
               onBusiness={(business) =>
@@ -490,12 +492,24 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         onOpenChange={(open) => {
           if (!closing) setCloseDialog(open);
         }}
-        title="Keep your unfinished invoice?"
-        description="Keep a working draft on this device before closing. It does not create a saved sale."
+        title={
+          backupBusy
+            ? 'Backup or recovery in progress'
+            : 'Keep your unfinished invoice?'
+        }
+        description={
+          backupBusy
+            ? 'Keep XL Billing open until verification finishes. You can close it normally afterwards.'
+            : 'Keep a working draft on this device before closing. It does not create a saved sale.'
+        }
       >
         <ErrorBanner message={closeError} />
-        {busy && (
-          <p className="muted">Please wait for the invoice save to finish.</p>
+        {(busy || backupBusy) && (
+          <p className="muted">
+            {backupBusy
+              ? 'Please wait for the backup or recovery operation to finish.'
+              : 'Please wait for the invoice save to finish.'}
+          </p>
         )}
         <div className="dialog-actions">
           <button
@@ -503,11 +517,11 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
             disabled={closing}
             onClick={() => setCloseDialog(false)}
           >
-            Continue editing
+            {backupBusy ? 'Return to Settings' : 'Continue editing'}
           </button>
           <button
             className="button primary"
-            disabled={busy || closing}
+            disabled={busy || backupBusy || closing}
             onClick={keepDraftAndClose}
           >
             {closing ? 'Saving draft…' : 'Keep draft & close'}

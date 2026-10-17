@@ -16,7 +16,9 @@ export function Settings({
   onBusiness,
   preferences = { density: 'COMFORTABLE', salesColumns: 'DETAILED' },
   onPreferences,
+  onBackupBusy,
 }: {
+  onBackupBusy?: (busy: boolean) => void;
   api: BillingApi;
   business: Business;
   onBusiness: (business: Business) => void;
@@ -105,6 +107,7 @@ export function Settings({
             </p>
           </div>
         </section>
+        <LocalBackup api={api} onBusy={onBackupBusy} />
         <section className="card settings-card">
           <h2>Workspace layout</h2>
           <ErrorBanner message={preferenceError} />
@@ -183,7 +186,6 @@ export function Settings({
             {preferenceMessage && <p role="status">{preferenceMessage}</p>}
           </form>
         </section>
-        <LocalBackup api={api} />
       </div>
     </>
   );

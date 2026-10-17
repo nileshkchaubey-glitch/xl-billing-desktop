@@ -4,15 +4,17 @@ This beta handles **synthetic test records only**. Settings provides native SQLi
 
 ## Create and verify a backup
 
-1. In Settings, enter an absolute path for a **new** backup directory inside an existing writable folder, for example `C:\XL-Billing-Synthetic\backup-2026-10-16-01`. Choose a new name for every backup.
-2. Create the backup and wait for success. A failure leaves the active database untouched. Incomplete files created by the operation are removed where possible; an interrupted process can leave an incomplete directory, which verification refuses.
-3. Verify the backup directory. Retain both `xl-billing-test-profile.sqlite3` and `manifest.json` together. Do not edit the database or manifest and do not open the backup database as a working profile.
+1. In Settings → Step 1, choose **Browse for backup destination** and select an existing writable folder, preferably on a separate drive. Alternatively, type that existing folder's absolute path.
+2. Select **Create verified backup** and wait. Rust creates a new `XL-Billing-Backup-<UTC-date/time>-<unique-id>` child folder; it never reuses an existing backup. Success displays the location, date, schema and verification result. Failure leaves the active database untouched; incomplete owned files are removed where possible. An interrupted process can leave an incomplete directory, which verification refuses. Retry with a fresh copy rather than repairing it.
+3. To check a retained backup, use **Browse for existing backup** in Step 2 and select the folder containing both `xl-billing-test-profile.sqlite3` and `manifest.json`, then **Validate backup**. Verification is read-only. Cancellation preserves your current selection. Changing the selection or a failed recheck revokes prior verification and restore confirmation.
+
+For compatibility, **Use exact backup path (advanced)** retains the original workflow: specify a new directory under an existing writable parent. Existing destinations are refused. No folder permissions, shell permission or frontend filesystem access are granted: the native adapter calls a Rust command with one of three fixed-purpose folder dialogs. File selection, multi-selection and arbitrary dialog configuration are not exposed to the frontend.
 
 The backend uses SQLite `VACUUM INTO`, which creates a consistent standalone snapshot including committed WAL data. It does not copy an active SQLite file. The source connection is serialized with other application operations. A versioned JSON manifest records schema version, UTC creation time, database byte length and SHA-256. A success response follows database/file flush and verification.
 
 Database/manifest/marker payloads use OS file flushes. Unix also flushes the new directory's parent and completed directory entries. Windows directory-entry flushing is not provided by this portable implementation; Windows power-loss durability still needs platform acceptance. Storage hardware and OS behavior remain limits, so verify retained backups and run recovery drills.
 
-The native app also starts one automatic verified snapshot per launch for an existing saved business, under `verified-backups/startup-<UTC-time>-<unique-id>` beside the active database. First-run empty profiles are skipped; the first automatic backup follows the next launch after business setup. Settings' database health result reports whether the startup backup is running, skipped, verified or failed. Refresh health to see its latest result. A failure keeps the app/profile intact and asks for a manual backup. Database operations may wait briefly while the snapshot holds the shared SQLite connection.
+The native app also starts one automatic verified snapshot per launch for an existing saved business, under `verified-backups/startup-<UTC-time>-<unique-id>` beside the active database. First-run empty profiles are skipped; the first automatic backup follows the next launch after business setup. Settings' **Check automatic backup** and database health result report whether the startup backup is running, skipped, verified or failed. Check again to see its latest result. A failure keeps the app/profile intact and asks for a manual backup. Database operations may wait briefly while the snapshot holds the shared SQLite connection.
 
 Before an existing schema-1 or schema-2 working profile upgrades to schema 3, database opening creates and verifies a standalone snapshot under `verified-backups/pre-upgrade-v<source>-to-v3-<unique-id>`. Failure to create, flush or verify that snapshot refuses the schema change. This also checks the immutable contiguous migration ledger, integrity and foreign keys first. The snapshot retains its original source schema and can use the same isolated restore workflow below. Migration 0003 adds optional structured Party City with blank values for existing Parties; it does not rewrite invoice snapshots or financial history.
 
@@ -22,14 +24,10 @@ Verification checks the manifest format/schema/timestamp, exact database bytes/c
 
 ## Restore into a new test profile
 
-1. Select the verified backup directory and an absolute path for a **new** recovery directory inside an existing writable folder.
-2. Type `RESTORE TO NEW TEST PROFILE` and run recovery. Existing destinations, including the running profile and the backup directory itself, are refused.
+1. Check the backup in Step 2. In Step 3, use **Browse for restore destination** to select an existing writable folder outside the backup. Rust creates a unique `XL-Billing-Restored-Test-<UTC-date/time>-<unique-id>` child folder. **Use exact restore path (advanced)** retains the manual new-directory workflow.
+2. Type `RESTORE TO NEW TEST PROFILE` and run recovery. Existing destinations, including the running profile, are refused. Recovery inside the original backup folder is also refused. Changing the destination clears the confirmation.
 3. Wait for success. The backend copies into the new directory, flushes it, then independently verifies the copied bytes, schema, integrity and foreign keys. A reviewed schema-1 or schema-2 backup is upgraded only in this new working copy to schema 3; the source database and original manifest stay unchanged. The result identifies the source and restored schemas separately, because migration changes the restored database checksum. Failure removes the newly created files where possible. It never resets the active profile. If an unexpected file or process interruption prevents cleanup, preserve that failed directory for inspection and retry with another new path.
-4. Close the app normally, then open the recovered synthetic profile explicitly:
-
-```powershell
-& "C:\Path\To\XL Billing.exe" --synthetic-profile "C:\XL-Billing-Synthetic\recovered-01"
-```
+4. Close XL Billing normally after completion. Copy the original XL Billing Windows shortcut and name the copy **XL Billing — restored test**. Open the copy's Properties and replace its **Target** with the full text shown by the native app (the actual executable path plus `--synthetic-profile "<restored-folder>"`). Open that copied shortcut. Keep the original shortcut unchanged; it still opens the original workspace. No command or program is automatically executed by the restore UI.
 
 Use the installed executable's actual path. The same `--synthetic-profile` argument is available on Linux. A successful recovery writes `xl-synthetic-profile.json` containing `formatVersion: 1` and `syntheticOnly: true`; the native launcher requires that marker before selecting an alternate profile. Normal launches continue to use the normal preview profile. The restored profile is a separate working copy; opening it may create normal SQLite WAL/SHM files, and it should not then be reused as an untouched backup.
 

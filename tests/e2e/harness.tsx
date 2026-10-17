@@ -45,6 +45,15 @@ const api: BillingApi = {
   financialReport: (filter) => command('financial_report', { filter }),
   getPreferences: () => command('get_preferences'),
   savePreferences: (input) => command('save_preferences', { input }),
+  selectBackupFolder: (purpose) => command('select_backup_folder', { purpose }),
+  createBackupIn: (parentDirectory) =>
+    command('create_backup_in', { parentDirectory }),
+  restoreBackupIn: (backupDirectory, parentDirectory, confirmation) =>
+    command('restore_backup_in', {
+      backupDirectory,
+      parentDirectory,
+      confirmation,
+    }),
   createBackup: (destinationDirectory) =>
     command('create_backup', { destinationDirectory }),
   validateBackup: (backupDirectory) =>

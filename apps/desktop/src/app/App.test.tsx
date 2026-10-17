@@ -299,3 +299,39 @@ it('refreshes the invoice Party picker from the City update result without chang
   expect(api.clearDraft).not.toHaveBeenCalled();
   expect(api.createInvoice).not.toHaveBeenCalled();
 });
+
+it('keeps workspace navigation disabled during backup verification and unlocks after failure', async () => {
+  const user = userEvent.setup();
+  let rejectBackup: (reason: Error) => void = () => {};
+  const api = makeApi({
+    bootstrap: vi.fn().mockResolvedValue({
+      business,
+      parties: [party],
+      items: [item],
+      invoices: [],
+      draft: null,
+    }),
+    createBackupIn: vi.fn().mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectBackup = reject;
+        }),
+    ),
+  });
+  render(<App api={api} />);
+  await screen.findByRole('heading', { name: 'New Sale' });
+  await user.click(screen.getByRole('button', { name: 'Settings' }));
+  await user.type(
+    screen.getByLabelText(/^Backup destination folder/),
+    'C:\\Synthetic',
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Create verified backup' }),
+  );
+  expect(screen.getByRole('button', { name: /New Sale/ })).toBeDisabled();
+  await act(async () => rejectBackup(new Error('Synthetic disk failure')));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Synthetic disk failure',
+  );
+  expect(screen.getByRole('button', { name: /New Sale/ })).toBeEnabled();
+});

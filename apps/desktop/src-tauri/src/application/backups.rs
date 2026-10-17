@@ -36,9 +36,29 @@ pub struct BackupResult {
     /// newly verified current-schema manifest/checksum.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_manifest: Option<BackupManifest>,
+    /// Native-shell identity for copy-only recovery instructions, never executed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub executable_path: Option<String>,
 }
 
 impl Backend {
+    pub fn create_backup_in(&self, parent_directory: String) -> Result<BackupResult, String> {
+        self.create_backup(unique_destination(&parent_directory, "Backup")?)
+    }
+
+    pub fn restore_backup_in(
+        &self,
+        backup_directory: String,
+        parent_directory: String,
+        confirmation: String,
+    ) -> Result<BackupResult, String> {
+        self.restore_backup(
+            backup_directory,
+            unique_destination(&parent_directory, "Restored-Test")?,
+            confirmation,
+        )
+    }
+
     /// Take an app-managed verified snapshot during native application startup. The
     /// native shell decides how to present a failure; no retention deletion occurs.
     pub fn create_startup_backup(&self) -> Result<Option<BackupResult>, String> {
@@ -138,6 +158,7 @@ impl Backend {
                 directory: directory.to_string_lossy().into_owned(),
                 manifest,
                 source_manifest: None,
+                executable_path: None,
             })
         })();
         if result.is_err() {
@@ -163,6 +184,15 @@ impl Backend {
         }
         let source = absolute_path(&backup_directory)?;
         let manifest = validate_directory(&source)?;
+        let destination = absolute_path(&destination_directory)?;
+        let parent = destination.parent().ok_or("Choose a new profile folder")?;
+        let parent = fs::canonicalize(parent)
+            .map_err(|_| "Choose a new directory in an existing writable folder")?;
+        let source_path =
+            fs::canonicalize(&source).map_err(|_| "Cannot inspect the backup folder")?;
+        if parent.starts_with(source_path) {
+            return Err("Choose a restore destination outside the original backup folder".into());
+        }
         // create_dir refuses all existing destinations, including the currently
         // active profile. No application database is closed, deleted or replaced.
         let directory = new_directory(&destination_directory)?;
@@ -238,6 +268,7 @@ impl Backend {
                 directory: directory.to_string_lossy().into_owned(),
                 manifest: restored_manifest,
                 source_manifest,
+                executable_path: None,
             })
         })();
         if result.is_err() {
@@ -245,6 +276,27 @@ impl Backend {
         }
         result
     }
+}
+
+fn unique_destination(parent_directory: &str, kind: &str) -> Result<String, String> {
+    let parent = absolute_path(parent_directory)?;
+    if !fs::symlink_metadata(&parent)
+        .map_err(|_| "Choose an existing destination folder that you can write to")?
+        .file_type()
+        .is_dir()
+    {
+        return Err("The destination must be an existing folder, not a file or link".into());
+    }
+    // Naming does not reserve or overwrite anything. The existing service's
+    // atomic create_dir remains the final authority, including a UUID collision.
+    Ok(parent
+        .join(format!(
+            "XL-Billing-{kind}-{}-{}",
+            chrono::Utc::now().format("%Y-%m-%d_%H-%M-%SZ"),
+            sqlite::id()
+        ))
+        .to_string_lossy()
+        .into_owned())
 }
 
 fn absolute_path(value: &str) -> Result<PathBuf, String> {

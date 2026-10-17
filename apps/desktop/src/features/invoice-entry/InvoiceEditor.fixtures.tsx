@@ -110,6 +110,9 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
       .fn()
       .mockResolvedValue({ density: 'COMFORTABLE', salesColumns: 'DETAILED' }),
     savePreferences: vi.fn().mockImplementation(async (input) => input),
+    selectBackupFolder: vi.fn().mockResolvedValue(null),
+    createBackupIn: vi.fn(),
+    restoreBackupIn: vi.fn(),
     createBackup: vi.fn(),
     validateBackup: vi.fn(),
     restoreBackup: vi.fn(),
