@@ -2177,6 +2177,23 @@ try {
         );
       }, 'Original quick-create draft values were not flushed');
       const originalKey = (await native('bootstrap')).draft.idempotencyKey;
+      // Reach the existing row through normal entry navigation before clicking.
+      // WebDriver's automatic click-scroll alone can place it under sticky ths.
+      await press('F2');
+      await expectActive('Party');
+      for (const label of [
+        'Bill date',
+        'Due date (optional)',
+        'Item 1',
+        'Packs 1',
+        'Qty 1',
+        'Rate 1',
+      ]) {
+        await press('Tab');
+        await expectActive(label);
+      }
+      await press('Enter');
+      await expectActive('Item 2');
       await click(await field('Item 2'));
       await press('n', 'Alt');
       await expectActive('Item name');
