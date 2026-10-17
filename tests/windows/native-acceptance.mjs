@@ -2075,9 +2075,10 @@ try {
     'Issue 3 native quick-create search prefill, originating row, cancellation, draft restart and exact invoice',
     async () => {
       const before = await native('bootstrap');
-      const oldInvoices = await Promise.all(
-        before.invoices.map((row) => native('get_invoice', { id: row.id })),
-      );
+      // WebDriver commands share one session and must complete in sequence.
+      const oldInvoices = [];
+      for (const row of before.invoices)
+        oldInvoices.push(await native('get_invoice', { id: row.id }));
       const existingItem = before.items.find(
         (row) => row.name === fixtures[0].name,
       );
