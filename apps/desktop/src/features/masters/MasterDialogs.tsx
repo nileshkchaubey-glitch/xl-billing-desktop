@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { z } from 'zod';
 import type {
   BillingApi,
@@ -13,6 +13,12 @@ const nameSchema = z
   .trim()
   .min(1, 'Name is required')
   .max(160, 'Name must have at most 160 characters');
+const citySchema = z
+  .string()
+  .trim()
+  .refine((value) => Array.from(value).length <= 160, {
+    message: 'City must have at most 160 characters',
+  });
 export function PartyDialog({
   open,
   onClose,
@@ -29,6 +35,7 @@ export function PartyDialog({
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [city, setCity] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const duplicate = existing.some(
@@ -51,6 +58,7 @@ export function PartyDialog({
           setError(null);
           try {
             const cleanName = nameSchema.parse(name);
+            const cleanCity = citySchema.parse(city);
             if (duplicate)
               throw new Error(
                 'A Party with this name already exists. Choose the existing Party.',
@@ -60,11 +68,13 @@ export function PartyDialog({
               name: cleanName,
               phone: phone.trim(),
               address: address.trim(),
+              city: cleanCity,
             });
             onCreated(party);
             setName('');
             setPhone('');
             setAddress('');
+            setCity('');
             onClose();
           } catch (cause) {
             setError(errorMessage(cause));
@@ -82,6 +92,13 @@ export function PartyDialog({
               value={name}
               maxLength={160}
               onChange={(event) => setName(event.target.value)}
+            />
+          </Field>
+          <Field label="City (optional)" hint="Up to 160 characters.">
+            <input
+              aria-label="City (optional)"
+              value={city}
+              onChange={(event) => setCity(event.target.value)}
             />
           </Field>
           <Field label="Phone (optional)">
@@ -116,6 +133,95 @@ export function PartyDialog({
           </button>
           <button className="button primary" disabled={busy}>
             {busy ? 'Creating…' : 'Create Party'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+export function PartyCityDialog({
+  party,
+  onClose,
+  api,
+  onUpdated,
+}: {
+  party: Party;
+  onClose: () => void;
+  api: BillingApi;
+  onUpdated: (party: Party) => void;
+}) {
+  const [city, setCity] = useState(party.city);
+  const returnFocus = useRef(document.activeElement);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal
+      open
+      onOpenChange={(open) => {
+        if (!open && !busy) onClose();
+      }}
+      title="Edit Party City"
+      description="Update this Party's City. Saved invoice details stay as issued."
+      onCloseAutoFocus={(event) => {
+        if (
+          returnFocus.current instanceof HTMLElement &&
+          returnFocus.current.isConnected
+        ) {
+          event.preventDefault();
+          returnFocus.current.focus();
+        }
+      }}
+    >
+      <form
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (busy) return;
+          setError(null);
+          try {
+            const cleanCity = citySchema.parse(city);
+            setBusy(true);
+            const updated = await api.updatePartyCity({
+              partyId: party.id,
+              city: cleanCity,
+            });
+            onUpdated(updated);
+            onClose();
+          } catch (cause) {
+            setError(errorMessage(cause));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <div className="form-stack">
+          <ErrorBanner message={error} />
+          <p>
+            <strong>{party.name}</strong>
+          </p>
+          <Field
+            label="City (optional)"
+            hint="Up to 160 characters. Leave blank if unknown."
+          >
+            <input
+              autoFocus
+              aria-label="City (optional)"
+              value={city}
+              disabled={busy}
+              onChange={(event) => setCity(event.target.value)}
+            />
+          </Field>
+        </div>
+        <div className="dialog-actions">
+          <button
+            type="button"
+            className="button"
+            onClick={onClose}
+            disabled={busy}
+          >
+            Cancel
+          </button>
+          <button className="button primary" disabled={busy}>
+            {busy ? 'Saving…' : 'Save City'}
           </button>
         </div>
       </form>

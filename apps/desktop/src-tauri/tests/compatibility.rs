@@ -14,6 +14,7 @@ fn fixture(path: &std::path::Path) -> (Backend, InvoiceInput) {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            city: "".into(),
             name: "Unicode party ग्राहक".into(),
             phone: "000".into(),
             address: "Unicode party address અમદાવાદ".into(),
@@ -156,5 +157,61 @@ fn notes_keep_the_existing_4000_utf8_byte_boundary() {
             .unwrap()
             .notes,
         input.notes
+    );
+}
+
+#[test]
+fn structured_city_preserves_trimmed_unicode_and_counts_characters_not_bytes() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("unicode-city.sqlite3");
+    let (backend, input) = fixture(&path);
+    let city = "नगर અમદાવાદ 東京 🧾 café";
+    let created = backend
+        .create_party(PartyInput {
+            name: "Synthetic Unicode City Creation".into(),
+            phone: "".into(),
+            address: "Address remains separate".into(),
+            city: format!("  {city}  "),
+        })
+        .unwrap();
+    assert_eq!(created.city, city);
+    assert_eq!(created.address, "Address remains separate");
+    let changed = backend
+        .update_party_city(PartyCityInput {
+            party_id: input.party_id.clone(),
+            city: format!("  {city}  "),
+        })
+        .unwrap();
+    assert_eq!(changed.city, city);
+    assert!(changed.city.len() > changed.city.chars().count());
+    let boundary = "東".repeat(160);
+    assert_eq!(
+        backend
+            .update_party_city(PartyCityInput {
+                party_id: input.party_id.clone(),
+                city: boundary.clone(),
+            })
+            .unwrap()
+            .city,
+        boundary
+    );
+    assert!(backend
+        .update_party_city(PartyCityInput {
+            party_id: input.party_id.clone(),
+            city: "東".repeat(161),
+        })
+        .is_err());
+    drop(backend);
+    assert_eq!(
+        Backend::open(&path)
+            .unwrap()
+            .bootstrap()
+            .unwrap()
+            .parties
+            .into_iter()
+            .find(|party| party.id == input.party_id)
+            .unwrap()
+            .city,
+        boundary
     );
 }

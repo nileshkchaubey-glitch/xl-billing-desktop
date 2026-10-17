@@ -24,7 +24,7 @@ pub(crate) fn business(connection: &Connection) -> Result<Option<Business>, Stri
 }
 
 pub(crate) fn party(connection: &Connection, id: &str, business_id: &str) -> Result<Party, String> {
-    connection.query_row("SELECT id, name, phone, address FROM parties WHERE id = ?1 AND business_id = ?2 AND is_active = 1", params![id, business_id], |row| Ok(Party { id: row.get(0)?, name: row.get(1)?, phone: row.get(2)?, address: row.get(3)?, outstanding_paise: "0".into() })).optional().map_err(sqlite::error)?.ok_or_else(|| "Party is missing or inactive; select an active Party".into())
+    connection.query_row("SELECT id, name, phone, address, city FROM parties WHERE id = ?1 AND business_id = ?2 AND is_active = 1", params![id, business_id], |row| Ok(Party { id: row.get(0)?, name: row.get(1)?, phone: row.get(2)?, address: row.get(3)?, city: row.get(4)?, outstanding_paise: "0".into() })).optional().map_err(sqlite::error)?.ok_or_else(|| "Party is missing or inactive; select an active Party".into())
 }
 
 fn map_item(row: &rusqlite::Row<'_>) -> rusqlite::Result<Item> {
@@ -44,7 +44,7 @@ pub(crate) fn item(connection: &Connection, id: &str, business_id: &str) -> Resu
 }
 
 pub(crate) fn active_parties(connection: &Connection) -> Result<Vec<Party>, String> {
-    let mut statement = connection.prepare("SELECT id, name, phone, address FROM parties WHERE is_active = 1 ORDER BY name COLLATE NOCASE, id").map_err(sqlite::error)?;
+    let mut statement = connection.prepare("SELECT id, name, phone, address, city FROM parties WHERE is_active = 1 ORDER BY name COLLATE NOCASE, id").map_err(sqlite::error)?;
     let rows = statement
         .query_map([], |row| {
             Ok(Party {
@@ -52,6 +52,7 @@ pub(crate) fn active_parties(connection: &Connection) -> Result<Vec<Party>, Stri
                 name: row.get(1)?,
                 phone: row.get(2)?,
                 address: row.get(3)?,
+                city: row.get(4)?,
                 outstanding_paise: "0".into(),
             })
         })

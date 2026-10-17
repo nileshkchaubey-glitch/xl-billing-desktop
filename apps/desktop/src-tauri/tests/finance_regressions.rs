@@ -11,6 +11,7 @@ fn fixture(path: &std::path::Path) -> (Backend, String, String) {
     .unwrap();
     let party = db
         .create_party(PartyInput {
+            city: "".into(),
             name: "Synthetic Party".into(),
             phone: "".into(),
             address: "".into(),

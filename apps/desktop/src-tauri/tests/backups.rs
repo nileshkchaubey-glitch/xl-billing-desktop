@@ -1,3 +1,5 @@
+#[path = "support/schema_two.rs"]
+mod schema_two;
 use rusqlite::Connection;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -23,6 +25,7 @@ fn fixture(path: &Path) -> Backend {
     backend
         .create_party(PartyInput {
             name: "Synthetic Recovery Party".into(),
+            city: "".into(),
             address: "".into(),
             phone: "".into(),
         })
@@ -51,13 +54,14 @@ fn consistent_wal_snapshot_restores_to_fresh_profile_and_survives_restart() {
     let backend = fixture(&root.path().join("live.sqlite3"));
     let backup = root.path().join("backup");
     let result = backend.create_backup(string(&backup)).unwrap();
-    assert_eq!(result.manifest.schema_version, 2);
+    assert_eq!(result.manifest.schema_version, 3);
     assert!(result.manifest.database_bytes > 0);
     assert_eq!(result.manifest.database_sha256.len(), 64);
     assert!(!backup.join(format!("{DB}-wal")).exists());
     backend
         .create_party(PartyInput {
             name: "Synthetic Party After Snapshot".into(),
+            city: "".into(),
             address: "".into(),
             phone: "".into(),
         })
@@ -147,7 +151,7 @@ fn manifest_versions_and_migration_history_are_validated_read_only() {
         value["schemaVersion"] = 99.into();
     });
     assert!(backend.validate_backup(string(&backup)).is_err());
-    manifest_change(&backup, |value| value["schemaVersion"] = 2.into());
+    manifest_change(&backup, |value| value["schemaVersion"] = 3.into());
     let connection = Connection::open(backup.join(DB)).unwrap();
     connection
         .execute(
@@ -266,4 +270,205 @@ fn failed_source_validation_cleans_up_new_backup_directory() {
     assert!(backend.create_backup(string(&destination)).is_err());
     assert!(!destination.exists());
     assert!(source.is_file());
+}
+
+fn schema_two_backup(directory: &Path) {
+    fs::create_dir(directory).unwrap();
+    schema_two::fixture(&directory.join(DB));
+    let bytes = fs::read(directory.join(DB)).unwrap();
+    fs::write(
+        directory.join("manifest.json"),
+        serde_json::to_vec_pretty(&serde_json::json!({
+            "formatVersion": 1, "schemaVersion": 2, "createdAt": "2026-10-16T00:00:00.000Z",
+            "databaseSha256": format!("{:x}", Sha256::digest(&bytes)), "databaseBytes": bytes.len(),
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+}
+
+#[test]
+fn schema_two_restore_upgrades_only_new_clone_and_reports_both_verified_identities() {
+    let root = tempfile::tempdir().unwrap();
+    let active = root.path().join("active.sqlite3");
+    let backend = fixture(&active);
+    let active_before = schema_two::records(&active);
+    let source = root.path().join("legacy-backup");
+    schema_two_backup(&source);
+    let original_database = fs::read(source.join(DB)).unwrap();
+    let original_manifest = fs::read(source.join("manifest.json")).unwrap();
+    let before = schema_two::records(&source.join(DB));
+    assert_eq!(
+        backend
+            .validate_backup(string(&source))
+            .unwrap()
+            .schema_version,
+        2
+    );
+    let destination = root.path().join("restored");
+    let result = backend
+        .restore_backup(string(&source), string(&destination), CONFIRM.into())
+        .unwrap();
+    assert_eq!(result.manifest.schema_version, 3);
+    let original = result.source_manifest.unwrap();
+    assert_eq!(original.schema_version, 2);
+    assert_ne!(result.manifest.database_sha256, original.database_sha256);
+    assert_eq!(
+        backend.validate_backup(string(&destination)).unwrap(),
+        result.manifest
+    );
+    assert_eq!(fs::read(source.join(DB)).unwrap(), original_database);
+    assert_eq!(
+        fs::read(source.join("manifest.json")).unwrap(),
+        original_manifest
+    );
+    assert_eq!(
+        fs::read_dir(&source).unwrap().count(),
+        2,
+        "Read-only validation must not add source sidecars"
+    );
+    assert_eq!(schema_two::records(&destination.join(DB)), before);
+    assert_eq!(schema_two::records(&active), active_before);
+    assert_eq!(
+        serde_json::from_slice::<Value>(
+            &fs::read(destination.join("source-manifest.json")).unwrap()
+        )
+        .unwrap()["schemaVersion"],
+        2
+    );
+    let restored = Backend::open(destination.join(DB)).unwrap();
+    let boot = restored.bootstrap().unwrap();
+    assert_eq!(boot.parties[0].city, "");
+    assert_eq!(boot.parties[0].outstanding_paise, "29000");
+    assert_eq!(boot.draft.unwrap().lines[0].qty, "7.125");
+    assert_eq!(
+        restored.get_preferences().unwrap(),
+        WorkspacePreferences {
+            density: "COMPACT".into(),
+            sales_columns: "DETAILED".into(),
+            entry_columns: "DETAILS".into()
+        }
+    );
+    for invoice in boot.invoices {
+        let saved = restored.get_invoice(&invoice.id).unwrap();
+        if saved.status == "CANCELLED" {
+            assert_eq!(saved.revision, 3);
+            assert_eq!(restored.invoice_history(&saved.id).unwrap().len(), 3);
+        }
+    }
+}
+
+#[test]
+fn schema_two_failed_migration_removes_only_new_destination_and_preserves_source() {
+    let root = tempfile::tempdir().unwrap();
+    let backend = fixture(&root.path().join("live.sqlite3"));
+    let source = root.path().join("legacy-backup");
+    schema_two_backup(&source);
+    let connection = Connection::open(source.join(DB)).unwrap();
+    connection.execute_batch("CREATE TRIGGER synthetic_migration_failure BEFORE INSERT ON schema_migrations WHEN NEW.version=3 BEGIN SELECT RAISE(ABORT,'synthetic restore migration failure'); END;").unwrap();
+    drop(connection);
+    resign(&source);
+    let original = fs::read(source.join(DB)).unwrap();
+    let manifest = fs::read(source.join("manifest.json")).unwrap();
+    let destination = root.path().join("failed-restore");
+    assert!(backend
+        .restore_backup(string(&source), string(&destination), CONFIRM.into())
+        .unwrap_err()
+        .contains("synthetic restore migration failure"));
+    assert!(!destination.exists());
+    assert_eq!(original, fs::read(source.join(DB)).unwrap());
+    assert_eq!(manifest, fs::read(source.join("manifest.json")).unwrap());
+    assert_eq!(backend.bootstrap().unwrap().parties.len(), 1);
+    backend.validate_backup(string(&source)).unwrap();
+}
+
+#[test]
+fn schema_two_damaged_ledger_hash_and_fk_never_create_a_restore_destination() {
+    for damage in [
+        "DELETE FROM schema_migrations WHERE version=1",
+        "UPDATE schema_migrations SET checksum='tampered' WHERE version=2",
+        "INSERT INTO schema_migrations VALUES(3,'unknown','2026-10-16')",
+        "PRAGMA foreign_keys=OFF; UPDATE parties SET business_id='missing'",
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let backend = fixture(&root.path().join("live.sqlite3"));
+        let source = root.path().join("legacy-backup");
+        schema_two_backup(&source);
+        let connection = Connection::open(source.join(DB)).unwrap();
+        connection.execute_batch(damage).unwrap();
+        drop(connection);
+        resign(&source);
+        let original = fs::read(source.join(DB)).unwrap();
+        let destination = root.path().join("refused");
+        assert!(backend
+            .restore_backup(string(&source), string(&destination), CONFIRM.into())
+            .is_err());
+        assert!(!destination.exists());
+        assert_eq!(original, fs::read(source.join(DB)).unwrap());
+        assert_eq!(backend.bootstrap().unwrap().parties.len(), 1);
+    }
+}
+
+#[test]
+fn verified_version_one_safety_snapshot_is_recoverable_as_an_isolated_schema_three_profile() {
+    let root = tempfile::tempdir().unwrap();
+    let live = root.path().join("legacy-one.sqlite3");
+    let connection = Connection::open(&live).unwrap();
+    let migration = include_str!("../migrations/0001_core.sql");
+    connection.execute_batch("CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, checksum TEXT NOT NULL, applied_at TEXT NOT NULL);").unwrap();
+    connection.execute_batch(migration).unwrap();
+    connection
+        .execute(
+            "INSERT INTO schema_migrations VALUES(1,?1,'2026-10-15')",
+            [xl_billing_core::infrastructure::sqlite::checksum(
+                migration.as_bytes(),
+            )],
+        )
+        .unwrap();
+    connection.execute_batch("INSERT INTO businesses(id,name,created_at,updated_at) VALUES('business','Synthetic V1 Safety Business','2026-10-15','2026-10-15');
+      INSERT INTO parties(id,business_id,name,address,created_at,updated_at) VALUES('party','business','Synthetic V1 Party','Address is not City','2026-10-15','2026-10-15');
+      INSERT INTO items(id,business_id,name,unit,sale_rate_paise,qty_precision,created_at,updated_at) VALUES('item','business','Synthetic V1 Item','kg',420,3,'2026-10-15','2026-10-15');
+      INSERT INTO invoice_series VALUES('series','business','2026-27','XL',2);
+      INSERT INTO invoices(id,business_id,party_id,series_id,invoice_number,idempotency_key,request_hash,invoice_date,subtotal_paise,discount_paise,discount_kind,discount_value,total_paise,party_name_snapshot,party_phone_snapshot,party_address_snapshot,business_name_snapshot,business_phone_snapshot,business_address_snapshot,created_at,updated_at) VALUES('invoice','business','party','series','XL/2026-27/000001','legacy-key','synthetic-hash','2026-10-15',10500,0,'AMOUNT','0',10500,'Synthetic V1 Party','','Address is not City','Synthetic V1 Safety Business','','','2026-10-15','2026-10-15');
+      INSERT INTO invoice_lines VALUES('line','invoice',0,'item','Synthetic V1 Item','kg','','',3,NULL,'25','25',420,10500);
+      INSERT INTO payments(id,business_id,party_id,payment_date,amount_paise,method,idempotency_key,created_at) VALUES('initial','business','party','2026-10-15',2500,'Cash','invoice:invoice','2026-10-15');
+      INSERT INTO payment_allocations VALUES('allocation','initial','invoice',2500);").unwrap();
+    drop(connection);
+    let backend = Backend::open(&live).unwrap();
+    let snapshots = fs::read_dir(root.path().join("verified-backups"))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(snapshots.len(), 1);
+    let snapshot = snapshots[0].path();
+    let manifest = backend.validate_backup(string(&snapshot)).unwrap();
+    assert_eq!(manifest.schema_version, 1);
+    let original = fs::read(snapshot.join(DB)).unwrap();
+    let original_manifest = fs::read(snapshot.join("manifest.json")).unwrap();
+    let destination = root.path().join("recovered-one");
+    let result = backend
+        .restore_backup(string(&snapshot), string(&destination), CONFIRM.into())
+        .unwrap();
+    assert_eq!(result.manifest.schema_version, 3);
+    assert_eq!(result.source_manifest.unwrap(), manifest);
+    assert_eq!(fs::read(snapshot.join(DB)).unwrap(), original);
+    assert_eq!(
+        fs::read(snapshot.join("manifest.json")).unwrap(),
+        original_manifest
+    );
+    let recovered = Backend::open(destination.join(DB)).unwrap();
+    assert_eq!(
+        recovered.get_invoice("invoice").unwrap(),
+        backend.get_invoice("invoice").unwrap()
+    );
+    assert_eq!(
+        recovered.get_invoice("invoice").unwrap().balance_paise,
+        "8000"
+    );
+    assert_eq!(recovered.bootstrap().unwrap().parties[0].city, "");
+    assert_eq!(
+        recovered.bootstrap().unwrap().parties[0].outstanding_paise,
+        "8000"
+    );
+    assert_eq!(recovered.health().unwrap().schema_version, 3);
 }

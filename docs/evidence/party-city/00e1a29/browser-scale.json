@@ -1,0 +1,22 @@
+{
+  "syntheticOnly": true,
+  "fixture": {
+    "items": 10000,
+    "invoices": 5000,
+    "parties": 100
+  },
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+  "build": "Vite development frontend / debug Rust SQLite bridge; one sample per UI metric",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "bootMs": 2096.9265920000034,
+  "autocompleteSearchMs": 131.96965700000874,
+  "postSaveMs": 747.5354529999895,
+  "itemRegisterOpenMs": 163.66181300001335,
+  "itemRegisterSearchMs": 109.53964400000405,
+  "limits": "Chromium + Rust/SQLite bridge; does not establish native IPC or Windows behavior",
+  "sourceRevision": "00e1a29e9aa97e1d0fcbb1aeea26c7da135aa928",
+  "evidenceMethod": "Exact JSON attachment extracted from final29PASS Playwright HTML report"
+}

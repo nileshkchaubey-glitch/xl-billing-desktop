@@ -21,6 +21,10 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             db.create_party(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
         )
         .map_err(|e| e.to_string()),
+        "update_party_city" => serde_json::to_value(
+            db.update_party_city(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
         "create_item" => serde_json::to_value(
             db.create_item(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
         )

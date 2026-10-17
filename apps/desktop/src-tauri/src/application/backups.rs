@@ -32,6 +32,10 @@ pub struct BackupManifest {
 pub struct BackupResult {
     pub directory: String,
     pub manifest: BackupManifest,
+    /// For an upgraded restore, preserve source identity separately from the
+    /// newly verified current-schema manifest/checksum.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_manifest: Option<BackupManifest>,
 }
 
 impl Backend {
@@ -133,6 +137,7 @@ impl Backend {
             Ok(BackupResult {
                 directory: directory.to_string_lossy().into_owned(),
                 manifest,
+                source_manifest: None,
             })
         })();
         if result.is_err() {
@@ -175,6 +180,54 @@ impl Backend {
             // Validate the destination bytes again, so a changed source or failed
             // copy cannot become an accepted recovery profile.
             validate_directory(&directory)?;
+            let source_manifest =
+                (manifest.schema_version < sqlite::SCHEMA_VERSION).then(|| manifest.clone());
+            let restored_manifest = if source_manifest.is_some() {
+                // The source remains read-only and untouched. Upgrade only the
+                // newly created, byte-verified clone in a transaction.
+                let connection = sqlite::open_verified_restore(&directory.join(DATABASE_FILE))?;
+                validate_database(&connection)?;
+                connection
+                    .execute_batch("PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;")
+                    .map_err(sqlite::error)?;
+                drop(connection);
+                let database = directory.join(DATABASE_FILE);
+                OpenOptions::new()
+                    .read(true)
+                    .write(true)
+                    .open(&database)
+                    .and_then(|file| file.sync_all())
+                    .map_err(|_| "Cannot flush the upgraded recovery profile")?;
+                let (database_sha256, database_bytes) = hash_file(&database)?;
+                let upgraded = BackupManifest {
+                    format_version: FORMAT_VERSION,
+                    schema_version: sqlite::SCHEMA_VERSION,
+                    created_at: sqlite::timestamp(),
+                    database_sha256,
+                    database_bytes,
+                };
+                // Keep the original identity beside the new current-schema
+                // manifest. Never relabel v2 bytes as v3 or rewrite the source.
+                let mut original = create_file(&directory.join("source-manifest.json"))?;
+                original
+                    .write_all(
+                        &serde_json::to_vec_pretty(&manifest)
+                            .map_err(|_| "Cannot encode source manifest")?,
+                    )
+                    .and_then(|()| original.sync_all())
+                    .map_err(|_| "Cannot flush source manifest")?;
+                fs::remove_file(directory.join(MANIFEST_FILE))
+                    .map_err(|_| "Cannot replace the new recovery manifest")?;
+                write_manifest(&directory, &upgraded)?;
+                validate_directory(&directory)?;
+                // Verify the protected source again before reporting success.
+                if validate_directory(&source)? != manifest {
+                    return Err("Backup changed during recovery; recovery was refused".into());
+                }
+                upgraded
+            } else {
+                manifest
+            };
             let mut marker = create_file(&directory.join(PROFILE_MARKER))?;
             marker
                 .write_all(b"{\"formatVersion\":1,\"syntheticOnly\":true}\n")
@@ -183,7 +236,8 @@ impl Backend {
             sync_directory(&directory)?;
             Ok(BackupResult {
                 directory: directory.to_string_lossy().into_owned(),
-                manifest,
+                manifest: restored_manifest,
+                source_manifest,
             })
         })();
         if result.is_err() {
@@ -293,7 +347,7 @@ fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
     if manifest.format_version != FORMAT_VERSION {
         return Err("Backup format is unsupported; use the matching application version".into());
     }
-    if manifest.schema_version != sqlite::SCHEMA_VERSION {
+    if !matches!(manifest.schema_version, 1..=3) {
         return Err("Backup schema version does not match this application".into());
     }
     if chrono::DateTime::parse_from_rfc3339(&manifest.created_at).is_err() {
@@ -311,7 +365,7 @@ fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
     }
     let connection = Connection::open_with_flags(&database, OpenFlags::SQLITE_OPEN_READ_ONLY)
         .map_err(sqlite::error)?;
-    validate_database(&connection)?;
+    sqlite::validate_database_version(&connection, manifest.schema_version)?;
     if hash_file(&database)? != (checksum, length) {
         return Err("Backup changed during verification; recovery was refused".into());
     }
@@ -319,33 +373,18 @@ fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
 }
 
 fn validate_database(connection: &Connection) -> Result<(), String> {
-    sqlite::validate_schema(connection)?;
-    let integrity: String = connection
-        .query_row("PRAGMA integrity_check", [], |row| row.get(0))
-        .map_err(sqlite::error)?;
-    if integrity != "ok" {
-        return Err("Backup database integrity check failed".into());
-    }
-    let mut statement = connection
-        .prepare("PRAGMA foreign_key_check")
-        .map_err(sqlite::error)?;
-    if statement
-        .query([])
-        .map_err(sqlite::error)?
-        .next()
-        .map_err(sqlite::error)?
-        .is_some()
-    {
-        return Err("Backup database contains broken foreign-key references".into());
-    }
-    Ok(())
+    sqlite::validate_database_version(connection, sqlite::SCHEMA_VERSION)
 }
 
 fn cleanup_created_directory(directory: &Path) {
-    // Never recursively delete a supplied path. Only our two fresh files are
-    // removed; an unexpected entry keeps the directory for manual inspection.
+    // Never recursively delete a supplied path. Remove only known fresh files
+    // and SQLite sidecars; unexpected entries preserve the directory for inspection.
+    let _ = fs::remove_file(directory.join("source-manifest.json"));
     let _ = fs::remove_file(directory.join(MANIFEST_FILE));
     let _ = fs::remove_file(directory.join(PROFILE_MARKER));
+    for suffix in ["-wal", "-shm", "-journal"] {
+        let _ = fs::remove_file(directory.join(format!("{DATABASE_FILE}{suffix}")));
+    }
     let _ = fs::remove_file(directory.join(DATABASE_FILE));
     let _ = fs::remove_dir(directory);
 }

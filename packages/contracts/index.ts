@@ -12,6 +12,7 @@ export interface BusinessInput {
   phone: string;
 }
 export interface Party {
+  city: string;
   id: string;
   name: string;
   phone: string;
@@ -19,9 +20,14 @@ export interface Party {
   outstandingPaise: Paise;
 }
 export interface PartyInput {
+  city?: string;
   name: string;
   phone: string;
   address: string;
+}
+export interface PartyCityInput {
+  partyId: string;
+  city: string;
 }
 export interface Item {
   id: string;
@@ -224,6 +230,7 @@ export interface BackupManifest {
   databaseBytes: number;
 }
 export interface BackupResult {
+  sourceManifest?: BackupManifest;
   directory: string;
   manifest: BackupManifest;
 }
@@ -231,6 +238,7 @@ export interface BillingApi {
   bootstrap(): Promise<Bootstrap>;
   saveBusiness(input: BusinessInput): Promise<Business>;
   createParty(input: PartyInput): Promise<Party>;
+  updatePartyCity(input: PartyCityInput): Promise<Party>;
   createItem(input: ItemInput): Promise<Item>;
   lastRate(partyId: string, itemId: string): Promise<Paise | null>;
   previewInvoice(input: InvoiceInput): Promise<Totals>;

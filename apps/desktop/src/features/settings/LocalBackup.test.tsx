@@ -16,7 +16,15 @@ it('requires validation and explicit isolated-profile confirmation, preserving f
   const restoreBackup = vi
     .fn()
     .mockRejectedValueOnce(new Error('Synthetic restore failure'))
-    .mockResolvedValueOnce({ directory: 'C:\\synthetic-restored', manifest });
+    .mockResolvedValueOnce({
+      directory: 'C:\\synthetic-restored',
+      sourceManifest: manifest,
+      manifest: {
+        ...manifest,
+        schemaVersion: 3,
+        databaseSha256: 'upgraded-checksum',
+      },
+    });
   const api = makeApi({
     validateBackup: vi.fn().mockResolvedValue(manifest),
     restoreBackup,
@@ -52,6 +60,9 @@ it('requires validation and explicit isolated-profile confirmation, preserving f
     '--synthetic-profile "C:\\synthetic-restored"',
   );
   expect(restoreBackup).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Source schema 2; restored schema 3. The original backup and active workspace are unchanged.',
+  );
 });
 
 it('explains the safe new-folder backup workflow before restore', () => {

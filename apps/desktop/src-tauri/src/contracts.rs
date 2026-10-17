@@ -4,10 +4,10 @@
 use serde::{Deserialize, Serialize};
 
 macro_rules! dto {
-    ($name:ident { $($field:ident: $ty:ty),* $(,)? }) => {
+    ($name:ident { $($(#[$meta:meta])* $field:ident: $ty:ty),* $(,)? }) => {
         #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
         #[serde(rename_all = "camelCase", deny_unknown_fields)]
-        pub struct $name { $(pub $field: $ty),* }
+        pub struct $name { $($(#[$meta])* pub $field: $ty),* }
     };
 }
 
@@ -23,6 +23,7 @@ dto!(BusinessInput {
     phone: String
 });
 dto!(Party {
+    city: String,
     id: String,
     name: String,
     phone: String,
@@ -30,9 +31,15 @@ dto!(Party {
     outstanding_paise: String
 });
 dto!(PartyInput {
+    #[serde(default)]
+    city: String,
     name: String,
     phone: String,
     address: String
+});
+dto!(PartyCityInput {
+    party_id: String,
+    city: String
 });
 dto!(Item {
     id: String,

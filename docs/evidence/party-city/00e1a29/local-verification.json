@@ -1,0 +1,39 @@
+{
+  "sourceRevision": "00e1a29e9aa97e1d0fcbb1aeea26c7da135aa928",
+  "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+  "node": "v24.19.0",
+  "syntheticOnly": true,
+  "frontend": {
+    "pass": 55,
+    "fail": 0,
+    "files": 15
+  },
+  "rust": {
+    "pass": 59,
+    "fail": 0,
+    "ignoredScale": 1,
+    "scaleExecutedSeparately": true
+  },
+  "e2e": {
+    "pass": 29,
+    "fail": 0,
+    "skip": 0,
+    "scaleOptIn": true
+  },
+  "checks": {
+    "npm ci": "PASS",
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "architecture guards+selftests": "PASS",
+    "prettier": "PASS",
+    "cargo fmt": "PASS",
+    "strict desktop Clippy all targets": "PASS",
+    "frontend build": "PASS",
+    "embedded debug desktop build": "PASS",
+    "real Linux Tauri IPC smoke": "PASS",
+    "seven browser PDF inspections": "PASS"
+  },
+  "earlierAttempt": {
+    "e2e": "28 PASS, 1 FAIL: five-line entry page unexpectedly navigated during concurrent integration. Frozen-source rerun passed all29 without altering this test or its assertions."
+  }
+}

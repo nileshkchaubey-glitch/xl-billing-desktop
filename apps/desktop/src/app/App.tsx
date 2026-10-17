@@ -14,7 +14,11 @@ import {
   type EditorHandle,
 } from '../features/invoice-entry/InvoiceEditor';
 import { InvoiceDetail } from '../features/invoices/InvoiceDetail';
-import { ItemDialog, PartyDialog } from '../features/masters/MasterDialogs';
+import {
+  ItemDialog,
+  PartyCityDialog,
+  PartyDialog,
+} from '../features/masters/MasterDialogs';
 import { errorMessage } from '../lib/money';
 import { nativeBillingApi } from '../services/billing-api';
 import { BusinessSetup } from '../features/business/BusinessSetup';
@@ -66,6 +70,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [banner, setBanner] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [partyDialog, setPartyDialog] = useState(false);
+  const [editingParty, setEditingParty] = useState<Party | null>(null);
   const [itemDialog, setItemDialog] = useState(false);
   const editor = useRef<EditorHandle>(null);
   const flushDraft = useCallback(() => editor.current?.flushDraft(), []);
@@ -342,6 +347,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               search={search}
               onSearch={setSearch}
               onAddParty={() => setPartyDialog(true)}
+              onEditCity={setEditingParty}
             />
           )}
           {view === 'items' && (
@@ -381,6 +387,26 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         existing={data.items}
         onCreated={itemCreated}
       />
+      {editingParty && (
+        <PartyCityDialog
+          key={editingParty.id}
+          party={editingParty}
+          api={api}
+          onClose={() => setEditingParty(null)}
+          onUpdated={(updated) =>
+            setData((current) =>
+              current
+                ? {
+                    ...current,
+                    parties: current.parties.map((party) =>
+                      party.id === updated.id ? updated : party,
+                    ),
+                  }
+                : current,
+            )
+          }
+        />
+      )}
       <Modal
         open={restore}
         onOpenChange={() => undefined}
