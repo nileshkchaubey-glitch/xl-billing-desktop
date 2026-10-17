@@ -172,10 +172,18 @@ test('Unicode quick create captures live search, retries and cancels safely, and
     { ...working.lines[1], itemId: createdItem.id, ratePaise: '777' },
     working.lines[2],
   ]);
+  const draftBeforeRestart = state.draft;
   await request.post('/__test/restart');
   await page.reload();
   await page.getByRole('button', { name: 'Resume draft', exact: true }).click();
+  await expect(partyInput).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Bill date', { exact: true })).toBeFocused();
   await expect(partyInput).toHaveValue(partyName);
+  expect((await backendCommand<Bootstrap>(request, 'bootstrap')).draft).toEqual(
+    draftBeforeRestart,
+  );
   await expect(second).toHaveValue(itemName);
   await expect(
     page.getByRole('textbox', { name: 'Notes (optional)', exact: true }),

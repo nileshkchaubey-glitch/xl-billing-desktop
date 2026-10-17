@@ -2264,10 +2264,15 @@ try {
       await click(await button('Resume draft'));
       await expectActive('Party');
       assert.deepEqual((await native('bootstrap')).draft, draft);
+      // Close the search before Tab so a visible match cannot accept/focus Item 1.
+      await press('Escape');
+      await press('Tab');
+      await expectActive('Bill date');
       await until(
         async () => (await value('Party')) === partyName,
         'Restored quick-create Party name changed',
       );
+      assert.deepEqual((await native('bootstrap')).draft, draft);
       assert.equal(await value('Item 2'), itemName);
       assert.equal(await value('Rate 1'), '9.99');
       assert.equal(await value('Rate 3'), '6.01');
