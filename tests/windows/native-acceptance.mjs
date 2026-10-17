@@ -19,6 +19,7 @@ const key = {
   Tab: '\uE004',
   Control: '\uE009',
   Shift: '\uE008',
+  Alt: '\uE00A',
   Escape: '\uE00C',
   F2: '\uE032',
   F8: '\uE038',
@@ -2067,6 +2068,243 @@ try {
           balancePaise: nextInvoice.balancePaise,
         },
         closeExit,
+      };
+    },
+  );
+  await check(
+    'Issue 3 native quick-create search prefill, originating row, cancellation, draft restart and exact invoice',
+    async () => {
+      const before = await native('bootstrap');
+      const oldInvoices = await Promise.all(
+        before.invoices.map((row) => native('get_invoice', { id: row.id })),
+      );
+      const existingItem = before.items.find(
+        (row) => row.name === fixtures[0].name,
+      );
+      assert.ok(existingItem);
+      const value = async (label) => {
+        const node = await field(label);
+        return command('GET', `/element/${node[elementKey]}/property/value`);
+      };
+      const closed = () =>
+        until(
+          () => execute(() => !document.querySelector('[role="dialog"]')),
+          'Quick create dialog did not close',
+        );
+      await newSale();
+      await click(await button('+ Add Party'));
+      await expectActive('Party name');
+      assert.equal(await value('Party name'), '');
+      await click(await button('Cancel'));
+      await expectActive('Party');
+      const partyName = 'Synthetic Quick Party — શ્રી ट्रेडिंग';
+      await replace(`  ${partyName}  `);
+      await click(await button('+ Add new Party'));
+      await expectActive('Party name');
+      assert.equal(await value('Party name'), partyName);
+      await replace('Discarded synthetic dialog edits');
+      await press('Escape');
+      await expectActive('Party');
+      assert.equal(await value('Party'), `  ${partyName}  `);
+      assert.equal(
+        (await native('bootstrap')).parties.length,
+        before.parties.length,
+      );
+      await press('n', 'Alt');
+      await expectActive('Party name');
+      assert.equal(await value('Party name'), partyName);
+      await fill('City (optional)', 'Example City');
+      await screenshot('quick-party-name-prefill-native');
+      await click(await button('Create Party'));
+      await closed();
+      await expectActive('Item 1');
+      let state = await native('bootstrap');
+      const party = state.parties.find((row) => row.name === partyName);
+      assert.ok(party);
+      assert.equal(party.city, 'Example City');
+      assert.equal(state.parties.length, before.parties.length + 1);
+      await press('F2');
+      await expectActive('Party');
+      await replace(partyName);
+      await press('n', 'Alt');
+      await expectActive('Party name');
+      await click(await button('Create Party'));
+      await until(
+        () =>
+          execute(() =>
+            [...document.querySelectorAll('[role="alert"]')].some((node) =>
+              node.textContent.includes('already exists'),
+            ),
+          ),
+        'Quick create duplicate Party was not refused',
+      );
+      assert.equal(
+        (await native('bootstrap')).parties.length,
+        before.parties.length + 1,
+      );
+      await press('Escape');
+      await expectActive('Party');
+      await press('Enter');
+      await expectActive('Item 1');
+      const amounts = [
+        { packs: '2', qty: '25', rate: '9.99' },
+        { packs: '', qty: '7', rate: '5.00' },
+        { packs: '3', qty: '11', rate: '6.01' },
+      ];
+      for (const [index, row] of amounts.entries()) {
+        await expectActive(`Item ${index + 1}`);
+        await replace(fixtures[0].name);
+        await press('Enter');
+        await fill(`Packs ${index + 1}`, row.packs);
+        await fill(`Qty ${index + 1}`, row.qty);
+        await fill(`Rate ${index + 1}`, row.rate);
+        if (index < amounts.length - 1) await press('Enter');
+      }
+      await fill('Discount', '1.23');
+      await fill('Received now (₹)', '10.00');
+      await fill(
+        'Notes (optional)',
+        'Retain synthetic quick-create draft values',
+      );
+      await until(async () => {
+        const d = (await native('bootstrap')).draft;
+        return (
+          d?.lines.length === 3 &&
+          d.editorState?.lines.map((row) => row.rate).join('|') ===
+            '9.99|5.00|6.01' &&
+          d.receivedPaise === '1000' &&
+          d.discount.value === '123'
+        );
+      }, 'Original quick-create draft values were not flushed');
+      const originalKey = (await native('bootstrap')).draft.idempotencyKey;
+      await click(await field('Item 2'));
+      await press('n', 'Alt');
+      await expectActive('Item name');
+      assert.equal(await value('Item name'), '');
+      await press('Escape');
+      await expectActive('Item 2');
+      const itemName = 'Synthetic Quick Item — सामान';
+      await replace(`  ${itemName}  `);
+      await press('Enter');
+      await expectActive('Item name');
+      assert.equal(await value('Item name'), itemName);
+      await fill('Unit', 'kg');
+      await press('Escape');
+      await expectActive('Item 2');
+      assert.equal(await value('Item 2'), `  ${itemName}  `);
+      await press('n', 'Alt');
+      await expectActive('Item name');
+      assert.equal(await value('Item name'), itemName);
+      assert.equal(await value('Unit'), 'pcs');
+      assert.equal(await value('Sale rate (₹)'), '0.00');
+      await fill('Sale rate (₹)', '-1');
+      await click(await button('Create Item'));
+      await until(
+        () => execute(() => !!document.querySelector('[role="alert"]')),
+        'Quick-create invalid rate was not refused',
+      );
+      assert.equal(await value('Item name'), itemName);
+      assert.equal(
+        (await native('bootstrap')).items.length,
+        before.items.length,
+      );
+      await fill('Sale rate (₹)', '7.77');
+      await screenshot('quick-item-row-two-prefill-native');
+      await click(await button('Create Item'));
+      await closed();
+      await expectActive('Packs 2');
+      assert.equal(await value('Qty 2'), '7');
+      assert.equal(await value('Rate 2'), '7.77');
+      assert.equal(await value('Rate 1'), '9.99');
+      assert.equal(await value('Rate 3'), '6.01');
+      assert.equal(await value('Packs 1'), '2');
+      assert.equal(await value('Packs 3'), '3');
+      await until(async () => {
+        const d = (await native('bootstrap')).draft;
+        return (
+          d?.editorState?.lines.map((row) => row.rate).join('|') ===
+          '9.99|7.77|6.01'
+        );
+      }, 'Created Item was not committed to the same working draft');
+      state = await native('bootstrap');
+      const item = state.items.find((row) => row.name === itemName);
+      assert.ok(item);
+      assert.equal(state.items.length, before.items.length + 1);
+      const draft = state.draft;
+      assert.equal(draft.idempotencyKey, originalKey);
+      assert.equal(draft.partyId, party.id);
+      assert.deepEqual(
+        draft.lines.map((row) => row.itemId),
+        [existingItem.id, item.id, existingItem.id],
+      );
+      await native('plugin:window|close', { label: 'main' });
+      const closeExit = await keepDraftAndWaitForCleanExit(
+        'Quick create working draft',
+      );
+      await stop();
+      await start();
+      await click(await button('Resume draft'));
+      await expectActive('Party');
+      assert.deepEqual((await native('bootstrap')).draft, draft);
+      await until(
+        async () => (await value('Party')) === partyName,
+        'Restored quick-create Party name changed',
+      );
+      assert.equal(await value('Item 2'), itemName);
+      assert.equal(await value('Rate 1'), '9.99');
+      assert.equal(await value('Rate 3'), '6.01');
+      await press('F8');
+      await until(
+        () =>
+          execute(
+            () => !!document.querySelector('[data-testid="invoice-print"]'),
+          ),
+        'Quick-create restored invoice did not save',
+      );
+      state = await native('bootstrap');
+      assert.equal(state.draft, null);
+      assert.equal(state.invoices.length, before.invoices.length + 1);
+      const saved = await native('get_invoice', {
+        id: state.invoices.find((row) => row.partyName === partyName).id,
+      });
+      assert.equal(saved.totalPaise, '75099');
+      assert.equal(saved.receivedPaise, '1000');
+      assert.equal(saved.balancePaise, '74099');
+      assert.deepEqual(
+        saved.lines.map((row) => row.finalQty),
+        ['50', '7', '33'],
+      );
+      assert.equal(saved.partyId, party.id);
+      for (const invoice of oldInvoices)
+        assert.deepEqual(
+          await native('get_invoice', { id: invoice.id }),
+          invoice,
+        );
+      const pdfs = [];
+      for (const paper of ['A4', 'A5'])
+        pdfs.push(await pdf(saved, paper, 'quick-create'));
+      return {
+        partyId: party.id,
+        itemId: item.id,
+        partyName,
+        itemName,
+        blankSeparateCreate: true,
+        liveQueryPrefilled: true,
+        duplicateRefused: true,
+        cancellationPreservesSource: true,
+        originatingRow: 2,
+        packsFocus: true,
+        draftKey: originalKey,
+        otherRowsUnchanged: true,
+        originalInvoicesUnchanged: true,
+        invoice: {
+          id: saved.id,
+          totalPaise: saved.totalPaise,
+          receivedPaise: saved.receivedPaise,
+          balancePaise: saved.balancePaise,
+        },
+        closeExit,
+        pdfs,
       };
     },
   );

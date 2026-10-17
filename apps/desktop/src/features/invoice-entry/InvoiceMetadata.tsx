@@ -13,7 +13,7 @@ interface Props {
   partyInput: RefObject<HTMLInputElement | null>;
   onPartyChange: (id: string) => void;
   onPartyChosen: () => void;
-  onAddParty: () => void;
+  onAddParty: (initialName: string) => void;
   onInvoiceDateChange: (value: string) => void;
   onDueDateChange: (value: string) => void;
 }
@@ -39,7 +39,7 @@ export function InvoiceMetadata({
           Party <span className="required">*</span>
           <button
             className="text-button"
-            onClick={() => onAddParty()}
+            onClick={() => onAddParty('')}
             disabled={saving}
           >
             + Add Party
@@ -63,7 +63,7 @@ export function InvoiceMetadata({
           }))}
           onChange={onPartyChange}
           onChosen={onPartyChosen}
-          onAdd={() => onAddParty()}
+          onAdd={onAddParty}
           inputRef={(element) => {
             partyInput.current = element;
           }}

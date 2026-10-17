@@ -55,6 +55,9 @@ interface Props {
   onSaved: (invoice: Invoice, print: boolean, warning?: string) => void;
   onCancel: () => void;
 }
+type CreateIntent =
+  | { kind: 'party'; initialName: string }
+  | { kind: 'item'; initialName: string; row: number };
 export const InvoiceEditor = forwardRef<EditorHandle, Props>(
   function InvoiceEditor(
     {
@@ -106,9 +109,8 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     const [paymentMethod, setPaymentMethod] = useState<
       InvoiceInput['paymentMethod']
     >(initialDraft?.paymentMethod ?? 'Cash');
-    const [partyDialog, setPartyDialog] = useState(false);
-    const [itemDialog, setItemDialog] = useState(false);
-    const [addItemRow, setAddItemRow] = useState(0);
+    const [createIntent, setCreateIntent] = useState<CreateIntent | null>(null);
+    const createFocus = useRef<HTMLElement | null>(null);
     const [help, setHelp] = useState(false);
     const partyInput = useRef<HTMLInputElement | null>(null);
     const itemInputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -212,11 +214,17 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       setLines((current) => [...current, blankLine()]);
       requestAnimationFrame(() => itemInputs.current[lines.length]?.focus());
     }
+    function restoreCreateFocus(event: Event) {
+      event.preventDefault();
+      const target = createFocus.current;
+      createFocus.current = null;
+      if (target?.isConnected) target.focus();
+    }
     useInvoiceShortcuts({
       save,
       partyInput,
-      partyDialog,
-      itemDialog,
+      partyDialog: createIntent?.kind === 'party',
+      itemDialog: createIntent?.kind === 'item',
       help,
       setHelp,
     });
@@ -233,7 +241,10 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           partyInput={partyInput}
           onPartyChange={selectParty}
           onPartyChosen={() => itemInputs.current[0]?.focus()}
-          onAddParty={() => setPartyDialog(true)}
+          onAddParty={(initialName) => {
+            createFocus.current = partyInput.current;
+            setCreateIntent({ kind: 'party', initialName });
+          }}
           onInvoiceDateChange={(value) => {
             markDirty();
             setInvoiceDate(value);
@@ -253,9 +264,9 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           itemInputs={itemInputs}
           packsInputs={packsInputs}
           onChooseItem={chooseItem}
-          onAddItem={(index) => {
-            setAddItemRow(index);
-            setItemDialog(true);
+          onAddItem={(row, initialName) => {
+            createFocus.current = itemInputs.current[row];
+            setCreateIntent({ kind: 'item', initialName, row });
           }}
           onUpdateLine={updateLine}
           onRateChange={changeRate}
@@ -303,30 +314,33 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           onSave={save}
         />
         <PartyDialog
-          open={partyDialog}
-          onClose={() => setPartyDialog(false)}
+          open={createIntent?.kind === 'party'}
+          initialName={createIntent?.initialName}
+          onClose={() => setCreateIntent(null)}
+          onCloseAutoFocus={restoreCreateFocus}
           api={api}
           existing={parties}
           onCreated={(created) => {
             onParty(created);
             selectParty(created.id);
-            requestAnimationFrame(() => itemInputs.current[0]?.focus());
+            createFocus.current = itemInputs.current[0];
           }}
         />
         <ItemDialog
-          open={itemDialog}
-          onClose={() => setItemDialog(false)}
+          open={createIntent?.kind === 'item'}
+          initialName={createIntent?.initialName}
+          onClose={() => setCreateIntent(null)}
+          onCloseAutoFocus={restoreCreateFocus}
           api={api}
           existing={items}
           onCreated={(created) => {
+            if (createIntent?.kind !== 'item') return;
             onItem(created);
-            updateLine(addItemRow, {
+            updateLine(createIntent.row, {
               itemId: created.id,
               rate: rupees(created.saleRatePaise),
             });
-            requestAnimationFrame(() =>
-              packsInputs.current[addItemRow]?.focus(),
-            );
+            createFocus.current = packsInputs.current[createIntent.row];
           }}
         />
         <InvoiceKeyboardHelp open={help} onOpenChange={setHelp} />

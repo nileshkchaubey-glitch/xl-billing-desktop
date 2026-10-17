@@ -82,6 +82,12 @@ export function InvoiceKeyboardHelp({
     >
       <dl className="shortcut-list">
         <div>
+          <dt>Create Party or Item from its search field</dt>
+          <dd>
+            <kbd>Alt+N</kbd>
+          </dd>
+        </div>
+        <div>
           <dt>Focus Party</dt>
           <dd>
             <kbd>F2</kbd>

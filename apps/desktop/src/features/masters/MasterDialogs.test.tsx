@@ -1,8 +1,14 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import { makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
-import { PartyCityDialog, PartyDialog } from './MasterDialogs';
+import { item, makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
+import { ItemDialog, PartyCityDialog, PartyDialog } from './MasterDialogs';
 
 it('creates optional trimmed City and preserves all input after a failed save', async () => {
   const user = userEvent.setup();
@@ -132,4 +138,101 @@ it('counts City Unicode scalar characters and permits clearing optional City', a
     partyId: party.id,
     city: '',
   });
+});
+
+it('initializes Party name once per opening and resets unrelated fields on reopen', async () => {
+  const user = userEvent.setup();
+  const props = {
+    api: makeApi(),
+    existing: [],
+    onCreated: vi.fn(),
+    onClose: vi.fn(),
+  };
+  const view = render(
+    <PartyDialog {...props} open initialName="  First Synthetic Party  " />,
+  );
+  const name = screen.getByRole('textbox', { name: 'Party name' });
+  expect(name).toHaveValue('First Synthetic Party');
+  expect(name).toHaveFocus();
+  await user.type(name, ' edited');
+  await user.type(screen.getByLabelText('City (optional)'), 'Old City');
+  view.rerender(
+    <PartyDialog
+      {...props}
+      open
+      initialName="Async refresh must not overwrite"
+    />,
+  );
+  expect(name).toHaveValue('First Synthetic Party edited');
+  view.rerender(<PartyDialog {...props} open={false} />);
+  view.rerender(
+    <PartyDialog {...props} open initialName="Second Synthetic Party" />,
+  );
+  expect(screen.getByRole('textbox', { name: 'Party name' })).toHaveValue(
+    'Second Synthetic Party',
+  );
+  expect(screen.getByLabelText('City (optional)')).toHaveValue('');
+  expect(screen.getByLabelText('Address (optional)')).toHaveValue('');
+});
+
+it('resets Item defaults, rejects a prefilled duplicate and keeps edited name after save failure', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    createItem: vi
+      .fn()
+      .mockRejectedValue(new Error('Synthetic create failure')),
+  });
+  const props = { api, existing: [item], onCreated: vi.fn(), onClose: vi.fn() };
+  const view = render(
+    <ItemDialog {...props} open initialName={` ${item.name.toUpperCase()} `} />,
+  );
+  await user.click(screen.getByRole('button', { name: 'Create Item' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('already exists');
+  expect(api.createItem).not.toHaveBeenCalled();
+  const name = screen.getByLabelText('Item name');
+  await user.clear(name);
+  await user.type(name, 'New Synthetic Item');
+  await user.clear(screen.getByLabelText('Unit'));
+  await user.type(screen.getByLabelText('Unit'), 'kg');
+  await user.selectOptions(screen.getByLabelText(/Qty decimal places/), '3');
+  await user.click(screen.getByRole('button', { name: 'Create Item' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Synthetic create failure',
+  );
+  view.rerender(<ItemDialog {...props} open initialName="Refreshed name" />);
+  expect(name).toHaveValue('New Synthetic Item');
+  view.rerender(<ItemDialog {...props} open={false} />);
+  view.rerender(<ItemDialog {...props} open initialName="" />);
+  expect(screen.getByLabelText('Item name')).toHaveValue('');
+  expect(screen.getByLabelText('Unit')).toHaveValue('pcs');
+  expect(screen.getByLabelText('Sale rate (₹)')).toHaveValue('0.00');
+  expect(screen.getByLabelText(/Qty decimal places/)).toHaveValue('0');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('does not let a creation response from an unmounted dialog close a fresh session', async () => {
+  const user = userEvent.setup();
+  let complete: (value: typeof item) => void = () => undefined;
+  const api = makeApi({
+    createItem: vi.fn().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          complete = resolve;
+        }),
+    ),
+  });
+  const props = { api, existing: [], onCreated: vi.fn(), onClose: vi.fn() };
+  const view = render(
+    <ItemDialog {...props} open initialName="First Pending Item" />,
+  );
+  await user.click(screen.getByRole('button', { name: 'Create Item' }));
+  await waitFor(() => expect(api.createItem).toHaveBeenCalledOnce());
+  view.rerender(<ItemDialog {...props} open={false} />);
+  view.rerender(
+    <ItemDialog {...props} open initialName="Fresh Item Session" />,
+  );
+  await act(async () => complete(item));
+  expect(screen.getByLabelText('Item name')).toHaveValue('Fresh Item Session');
+  expect(props.onCreated).not.toHaveBeenCalled();
+  expect(props.onClose).not.toHaveBeenCalled();
 });

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import type {
   BillingApi,
@@ -19,25 +19,40 @@ const citySchema = z
   .refine((value) => Array.from(value).length <= 160, {
     message: 'City must have at most 160 characters',
   });
-export function PartyDialog({
-  open,
-  onClose,
-  api,
-  existing,
-  onCreated,
-}: {
+interface PartyDialogProps {
   open: boolean;
+  initialName?: string;
   onClose: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
   api: BillingApi;
   existing: Party[];
   onCreated: (party: Party) => void;
-}) {
-  const [name, setName] = useState('');
+}
+export function PartyDialog(props: PartyDialogProps) {
+  return props.open ? <PartyCreateForm {...props} /> : null;
+}
+function PartyCreateForm({
+  open,
+  initialName = '',
+  onClose,
+  onCloseAutoFocus,
+  api,
+  existing,
+  onCreated,
+}: PartyDialogProps) {
+  const [name, setName] = useState(() => initialName.trim());
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const duplicate = existing.some(
     (party) =>
       party.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase(),
@@ -48,6 +63,7 @@ export function PartyDialog({
       onOpenChange={(value) => {
         if (!value && !busy) onClose();
       }}
+      onCloseAutoFocus={onCloseAutoFocus}
       title="Add Party"
       description="Create a customer without leaving your invoice."
     >
@@ -70,16 +86,13 @@ export function PartyDialog({
               address: address.trim(),
               city: cleanCity,
             });
+            if (!mounted.current) return;
             onCreated(party);
-            setName('');
-            setPhone('');
-            setAddress('');
-            setCity('');
             onClose();
           } catch (cause) {
-            setError(errorMessage(cause));
+            if (mounted.current) setError(errorMessage(cause));
           } finally {
-            setBusy(false);
+            if (mounted.current) setBusy(false);
           }
         }}
       >
@@ -228,20 +241,28 @@ export function PartyCityDialog({
     </Modal>
   );
 }
-export function ItemDialog({
-  open,
-  onClose,
-  api,
-  existing,
-  onCreated,
-}: {
+interface ItemDialogProps {
   open: boolean;
+  initialName?: string;
   onClose: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
   api: BillingApi;
   existing: Item[];
   onCreated: (item: Item) => void;
-}) {
-  const [name, setName] = useState('');
+}
+export function ItemDialog(props: ItemDialogProps) {
+  return props.open ? <ItemCreateForm {...props} /> : null;
+}
+function ItemCreateForm({
+  open,
+  initialName = '',
+  onClose,
+  onCloseAutoFocus,
+  api,
+  existing,
+  onCreated,
+}: ItemDialogProps) {
+  const [name, setName] = useState(() => initialName.trim());
   const [unit, setUnit] = useState('pcs');
   const [rate, setRate] = useState('0.00');
   const [precision, setPrecision] = useState('0');
@@ -249,6 +270,13 @@ export function ItemDialog({
   const [packing, setPacking] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const duplicate = existing.some(
     (item) =>
       item.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase(),
@@ -259,6 +287,7 @@ export function ItemDialog({
       onOpenChange={(value) => {
         if (!value && !busy) onClose();
       }}
+      onCloseAutoFocus={onCloseAutoFocus}
       title="Add Item"
       description="The sale rate is per final unit. No inventory is deducted."
     >
@@ -295,16 +324,13 @@ export function ItemDialog({
               brand: brand.trim(),
               packing: packing.trim(),
             });
+            if (!mounted.current) return;
             onCreated(item);
-            setName('');
-            setRate('0.00');
-            setBrand('');
-            setPacking('');
             onClose();
           } catch (cause) {
-            setError(errorMessage(cause));
+            if (mounted.current) setError(errorMessage(cause));
           } finally {
-            setBusy(false);
+            if (mounted.current) setBusy(false);
           }
         }}
       >
