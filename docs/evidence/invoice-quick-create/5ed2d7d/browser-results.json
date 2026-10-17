@@ -1,0 +1,448 @@
+{
+  "sourceRevision": "5ed2d7d2b681e312a5ab8897af166842d8833ad3",
+  "command": "XL_SCALE_ACCEPTANCE=1 npm run test:e2e",
+  "stats": {
+    "total": 33,
+    "expected": 33,
+    "unexpected": 0,
+    "flaky": 0,
+    "skipped": 0,
+    "ok": true
+  },
+  "tests": [
+    {
+      "title": "business setup and quick-create masters keep the working invoice",
+      "location": {
+        "file": "billing.spec.ts",
+        "line": 32,
+        "column": 1
+      },
+      "duration": 4396,
+      "outcome": "expected"
+    },
+    {
+      "title": "five-line keyboard sale persists through Rust restart and matches print totals",
+      "location": {
+        "file": "billing.spec.ts",
+        "line": 86,
+        "column": 1
+      },
+      "duration": 11450,
+      "outcome": "expected"
+    },
+    {
+      "title": "working draft resumes after backend restart and overpayment cannot save",
+      "location": {
+        "file": "billing.spec.ts",
+        "line": 241,
+        "column": 1
+      },
+      "duration": 2475,
+      "outcome": "expected"
+    },
+    {
+      "title": "customer and item markup stays plain text in saved and printed invoices",
+      "location": {
+        "file": "billing.spec.ts",
+        "line": 275,
+        "column": 1
+      },
+      "duration": 1991,
+      "outcome": "expected"
+    },
+    {
+      "title": "synthetic one, five and forty-line invoices produce A4 and A5 PDF samples",
+      "location": {
+        "file": "billing.spec.ts",
+        "line": 312,
+        "column": 1
+      },
+      "duration": 3176,
+      "outcome": "expected"
+    },
+    {
+      "title": "structured Unicode City creation, maintenance and keyboard lookup preserve draft and issued snapshots",
+      "location": {
+        "file": "compatibility/party-city.spec.ts",
+        "line": 15,
+        "column": 1
+      },
+      "duration": 8253,
+      "outcome": "expected"
+    },
+    {
+      "title": "Party dropdown current outstanding refreshes from Rust after GUI receipt, reversal and restart",
+      "location": {
+        "file": "compatibility/party-city.spec.ts",
+        "line": 181,
+        "column": 1
+      },
+      "duration": 5734,
+      "outcome": "expected"
+    },
+    {
+      "title": "Unicode quick create captures live search, retries and cancels safely, and preserves draft and money through restart",
+      "location": {
+        "file": "compatibility/quick-create.spec.ts",
+        "line": 10,
+        "column": 1
+      },
+      "duration": 5814,
+      "outcome": "expected"
+    },
+    {
+      "title": "quick create returns to the originating Packs cell in a 3-row DETAILS grid",
+      "location": {
+        "file": "compatibility/quick-create.spec.ts",
+        "line": 204,
+        "column": 3
+      },
+      "duration": 1638,
+      "outcome": "expected"
+    },
+    {
+      "title": "quick create returns to the originating Packs cell in a 7-row DETAILS grid",
+      "location": {
+        "file": "compatibility/quick-create.spec.ts",
+        "line": 204,
+        "column": 3
+      },
+      "duration": 1660,
+      "outcome": "expected"
+    },
+    {
+      "title": "quick create returns to the originating Packs cell in a 41-row DETAILS grid",
+      "location": {
+        "file": "compatibility/quick-create.spec.ts",
+        "line": 204,
+        "column": 3
+      },
+      "duration": 2234,
+      "outcome": "expected"
+    },
+    {
+      "title": "Unicode business data survives draft restart, issue and saved print views while controls remain English",
+      "location": {
+        "file": "compatibility/unicode.spec.ts",
+        "line": 33,
+        "column": 1
+      },
+      "duration": 3075,
+      "outcome": "expected"
+    },
+    {
+      "title": "incomplete draft text and latest notes survive a real Rust restart and require correction before issue",
+      "location": {
+        "file": "invoice-entry-regression.spec.ts",
+        "line": 5,
+        "column": 1
+      },
+      "duration": 2857,
+      "outcome": "expected"
+    },
+    {
+      "title": "seven invoice rows and the last Item dropdown remain reachable without a clipped desktop grid",
+      "location": {
+        "file": "invoice-entry-regression.spec.ts",
+        "line": 84,
+        "column": 1
+      },
+      "duration": 1757,
+      "outcome": "expected"
+    },
+    {
+      "title": "STANDARD 3 rows auto-scroll and keyboard choices clear fixed actions at 1366x768",
+      "location": {
+        "file": "invoice-scroll.spec.ts",
+        "line": 16,
+        "column": 7
+      },
+      "duration": 3697,
+      "outcome": "expected"
+    },
+    {
+      "title": "STANDARD 7 rows auto-scroll and keyboard choices clear fixed actions at 1366x768",
+      "location": {
+        "file": "invoice-scroll.spec.ts",
+        "line": 16,
+        "column": 7
+      },
+      "duration": 4155,
+      "outcome": "expected"
+    },
+    {
+      "title": "STANDARD 41 rows auto-scroll and keyboard choices clear fixed actions at 1366x768",
+      "location": {
+        "file": "invoice-scroll.spec.ts",
+        "line": 16,
+        "column": 7
+      },
+      "duration": 6370,
+      "outcome": "expected"
+    },
+    {
+      "title": "DETAILS 3 rows auto-scroll and keyboard choices clear fixed actions at 1366x768",
+      "location": {
+        "file": "invoice-scroll.spec.ts",
+        "line": 16,
+        "column": 7
+      },
+      "duration": 3353,
+      "outcome": "expected"
+    },
+    {
+      "title": "DETAILS 7 rows auto-scroll and keyboard choices clear fixed actions at 1366x768",
+      "location": {
+        "file": "invoice-scroll.spec.ts",
+        "line": 16,
+        "column": 7
+      },
+      "duration": 4131,
+      "outcome": "expected"
+    },
+    {
+      "title": "DETAILS 41 rows auto-scroll and keyboard choices clear fixed actions at 1366x768",
+      "location": {
+        "file": "invoice-scroll.spec.ts",
+        "line": 16,
+        "column": 7
+      },
+      "duration": 6687,
+      "outcome": "expected"
+    },
+    {
+      "title": "STANDARD 3 rows auto-scroll and keyboard choices clear fixed actions at 1920x1080",
+      "location": {
+        "file": "invoice-scroll.spec.ts",
+        "line": 16,
+        "column": 7
+      },
+      "duration": 5343,
+      "outcome": "expected"
+    },
+    {
+      "title": "STANDARD 7 rows auto-scroll and keyboard choices clear fixed actions at 1920x1080",
+      "location": {
+        "file": "invoice-scroll.spec.ts",
+        "line": 16,
+        "column": 7
+      },
+      "duration": 5127,
+      "outcome": "expected"
+    },
+    {
+      "title": "STANDARD 41 rows auto-scroll and keyboard choices clear fixed actions at 1920x1080",
+      "location": {
+        "file": "invoice-scroll.spec.ts",
+        "line": 16,
+        "column": 7
+      },
+      "duration": 7508,
+      "outcome": "expected"
+    },
+    {
+      "title": "DETAILS 3 rows auto-scroll and keyboard choices clear fixed actions at 1920x1080",
+      "location": {
+        "file": "invoice-scroll.spec.ts",
+        "line": 16,
+        "column": 7
+      },
+      "duration": 3815,
+      "outcome": "expected"
+    },
+    {
+      "title": "DETAILS 7 rows auto-scroll and keyboard choices clear fixed actions at 1920x1080",
+      "location": {
+        "file": "invoice-scroll.spec.ts",
+        "line": 16,
+        "column": 7
+      },
+      "duration": 4521,
+      "outcome": "expected"
+    },
+    {
+      "title": "DETAILS 41 rows auto-scroll and keyboard choices clear fixed actions at 1920x1080",
+      "location": {
+        "file": "invoice-scroll.spec.ts",
+        "line": 16,
+        "column": 7
+      },
+      "duration": 6756,
+      "outcome": "expected"
+    },
+    {
+      "title": "long units stay in their entry cell and saving allows the next invoice without restart",
+      "location": {
+        "file": "invoice-sequence.spec.ts",
+        "line": 5,
+        "column": 1
+      },
+      "duration": 1586,
+      "outcome": "expected"
+    },
+    {
+      "title": "synthetic 10k item and 5k invoice browser search and save timings",
+      "location": {
+        "file": "performance.spec.ts",
+        "line": 32,
+        "column": 1
+      },
+      "duration": 53967,
+      "outcome": "expected"
+    },
+    {
+      "title": "valid long units and large quantities stay inside A4 and A5 printable width",
+      "location": {
+        "file": "print-layout.spec.ts",
+        "line": 5,
+        "column": 1
+      },
+      "duration": 1315,
+      "outcome": "expected"
+    },
+    {
+      "title": "Payment-In validates allocations, saves once, survives restart and reverses through the GUI",
+      "location": {
+        "file": "rapid-mvp.spec.ts",
+        "line": 18,
+        "column": 1
+      },
+      "duration": 4214,
+      "outcome": "expected"
+    },
+    {
+      "title": "Party statement filters dates and exports the same saved numerical totals",
+      "location": {
+        "file": "rapid-mvp.spec.ts",
+        "line": 136,
+        "column": 1
+      },
+      "duration": 2400,
+      "outcome": "expected"
+    },
+    {
+      "title": "unpaid invoice amendment keeps old printable revision and cancellation reserves its number",
+      "location": {
+        "file": "rapid-mvp.spec.ts",
+        "line": 202,
+        "column": 1
+      },
+      "duration": 5838,
+      "outcome": "expected"
+    },
+    {
+      "title": "Settings verifies backup, refuses an occupied restore target and restores a separate synthetic profile",
+      "location": {
+        "file": "rapid-mvp.spec.ts",
+        "line": 345,
+        "column": 1
+      },
+      "duration": 2747,
+      "outcome": "expected"
+    }
+  ],
+  "quickCreateOriginGeometry": [
+    {
+      "count": 3,
+      "bounds": {
+        "x": 528,
+        "y": 402,
+        "width": 80,
+        "height": 34
+      },
+      "grid": {
+        "x": 231,
+        "y": 310,
+        "width": 1108,
+        "height": 152.5
+      },
+      "header": {
+        "x": 231,
+        "y": 225.5,
+        "width": 1114,
+        "height": 34
+      },
+      "add": {
+        "x": 273,
+        "y": 340,
+        "width": 240,
+        "height": 54.796875
+      }
+    },
+    {
+      "count": 7,
+      "bounds": {
+        "x": 528,
+        "y": 402,
+        "width": 80,
+        "height": 34
+      },
+      "grid": {
+        "x": 231,
+        "y": 310,
+        "width": 1108,
+        "height": 152.5
+      },
+      "header": {
+        "x": 231,
+        "y": -44.5,
+        "width": 1114,
+        "height": 34
+      },
+      "add": {
+        "x": 273,
+        "y": 340,
+        "width": 240,
+        "height": 54.796875
+      }
+    },
+    {
+      "count": 41,
+      "bounds": {
+        "x": 528,
+        "y": 402,
+        "width": 80,
+        "height": 34
+      },
+      "grid": {
+        "x": 231,
+        "y": 310,
+        "width": 1108,
+        "height": 152.5
+      },
+      "header": {
+        "x": 231,
+        "y": -2339.5,
+        "width": 1114,
+        "height": 34
+      },
+      "add": {
+        "x": 273,
+        "y": 340,
+        "width": 240,
+        "height": 54.796875
+      }
+    }
+  ],
+  "syntheticScale": {
+    "syntheticOnly": true,
+    "fixture": {
+      "items": 10000,
+      "invoices": 5000,
+      "parties": 100
+    },
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+    "build": "Vite development frontend / debug Rust SQLite bridge; one sample per UI metric",
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "bootMs": 2886.3423260000127,
+    "autocompleteSearchMs": 137.98196499998448,
+    "postSaveMs": 815.0133769999957,
+    "itemRegisterOpenMs": 246.69090600000345,
+    "itemRegisterSearchMs": 98.46362900000531,
+    "limits": "Chromium + Rust/SQLite bridge; does not establish native IPC or Windows behavior"
+  },
+  "limitations": "Chromium 154 / Vite frontend / debug Rust SQLite test bridge; does not establish native Windows behavior"
+}

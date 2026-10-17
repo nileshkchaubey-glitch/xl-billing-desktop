@@ -1,0 +1,17 @@
+{
+  "sourceRevision": "2f228a7321db5c282c9a6c0b77dc2e02e63e442b",
+  "applicationRevision": "5ed2d7d2b681e312a5ab8897af166842d8833ad3",
+  "browserTestRevision": "5f6433d8ace42ed93009b9788d06a22f84bc3c8f",
+  "startingRevision": "e0d21503affa1aba931f3f3f74ee891fd2908267",
+  "branch": "feature/invoice-quick-create-prefill",
+  "pullRequest": "https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/10",
+  "base": "feature/rapid-mvp-beta",
+  "trees": {
+    "apps": "6c981093e3a2560404080d548fb14da3bb64ee7b",
+    "packages": "06c712f3df5fcfae0089d0cc7609f3d0f6916ed4",
+    "tests": "ea42987b7c209eefdb45ab51773831e4aab06e0f",
+    "scripts": "ea98d9263bdf49e6eacc6b383619a2cb1488777b",
+    ".github": "9d0635aa5e15ab348f7abe93c46b214b254d9f6b"
+  },
+  "followUp": "Evidence and owner-guide documentation follow this source. Application and acceptance-test trees must retain these IDs."
+}

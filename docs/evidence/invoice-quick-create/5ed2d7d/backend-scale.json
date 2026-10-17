@@ -1,0 +1,60 @@
+{
+  "sourceRevision": "5ed2d7d2b681e312a5ab8897af166842d8833ad3",
+  "command": "cargo test --locked --release --manifest-path apps/desktop/src-tauri/Cargo.toml --test performance -- --ignored --nocapture",
+  "status": "PASS",
+  "details": {
+    "backend": "Rust application APIs / SQLite WAL synchronous FULL; release profile recommended",
+    "bootstrap": {
+      "maxMs": 18.947748,
+      "medianMs": 15.902496,
+      "minMs": 15.024842999999999,
+      "p95Ms": 16.706879,
+      "samples": 25
+    },
+    "bootstrapJsonBytes": 2728673,
+    "fixture": {
+      "invoices": 5000,
+      "items": 10000,
+      "parties": 100
+    },
+    "invoiceSeedMs": 1185.0142720000001,
+    "itemSeedMs": 332.794475,
+    "lastRateExistingAndMissingPair": {
+      "maxMs": 0.11241,
+      "medianMs": 0.08858300000000001,
+      "minMs": 0.070066,
+      "p95Ms": 0.102895,
+      "samples": 25
+    },
+    "limitations": "No native IPC/UI/paint timing; browser search and Windows event-loop responsiveness require separate acceptance",
+    "lockRecovery": "no partial invoice, number gap or duplicate; retry clears draft; integrity and FK checks pass",
+    "lockedSaveError": "Database is busy. Your invoice was not saved; retry shortly.",
+    "lockedSaveMs": 5007.148247,
+    "platform": {
+      "arch": "x86_64",
+      "os": "linux"
+    },
+    "postSaveBootstrap": {
+      "maxMs": 16.85328,
+      "medianMs": 15.734343,
+      "minMs": 15.120036,
+      "p95Ms": 16.719617999999997,
+      "samples": 25
+    },
+    "reopen": {
+      "maxMs": 18.983722,
+      "medianMs": 18.47183,
+      "minMs": 17.921941,
+      "p95Ms": 18.983722,
+      "samples": 10
+    },
+    "saveInvoice": {
+      "maxMs": 1.1096229999999998,
+      "medianMs": 0.507084,
+      "minMs": 0.425541,
+      "p95Ms": 0.587736,
+      "samples": 25
+    },
+    "syntheticOnly": true
+  }
+}

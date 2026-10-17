@@ -1,0 +1,13 @@
+{
+  "sourceRevision": "5f6433d8ace42ed93009b9788d06a22f84bc3c8f",
+  "runId": 39002588448,
+  "url": "https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/39002588448",
+  "summary": {
+    "PASS": 20,
+    "FAIL": 1,
+    "BLOCKED": 0
+  },
+  "failure": "FAIL Issue 3 native quick-create search prefill, originating row, cancellation, draft restart and exact invoice: POST /session/621a7657442d87cbeded15f4ea3d3617/execute/async: fetch failed\nError: POST /session/621a7657442d87cbeded15f4ea3d3617/execute/async: fetch failed\n    at request (file:///D:/a/xl-billing-desktop/xl-billing-desktop/tests/windows/native-acceptance.mjs:136:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async native (file:///D:/a/xl-billing-desktop/xl-billing-desktop/tests/windows/native-acceptance.mjs:165:18)\n    at async Promise.all (index 6)\n    at async file:///D:/a/xl-billing-desktop/xl-billing-desktop/tests/windows/native-acceptance.mjs:2078:27\n    at async check (file:///D:/a/xl-billing-desktop/xl-billing-desktop/tests/windows/native-acceptance.mjs:482:21)\n    at async file:///D:/a/xl-billing-desktop/xl-billing-desktop/tests/windows/native-acceptance.mjs:2074:3",
+  "correction": "Serialize old invoice snapshot reads through the single WebDriver session. Retain every original invoice comparison and all navigation/data/PDF assertions. No application change.",
+  "installer": "Skipped following GUI failure; no owner build claimed."
+}

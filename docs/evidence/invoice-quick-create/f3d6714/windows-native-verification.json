@@ -1,0 +1,787 @@
+{
+  "sourceRevision": "f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6",
+  "method": "Poppler inspection of downloaded native Windows bytes; no PDF regenerated",
+  "results": [
+    {
+      "file": "windows-native-revision-1-A4.pdf",
+      "sourceRevision": "f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6",
+      "route": "W3C Print Page on Windows WebView2",
+      "status": "PASS",
+      "totalPaise": "10500",
+      "balancePaise": "10500",
+      "sha256": "2b49ee40c3cd6dea579cfd6b7e64b20727bb4801b2ec1959c9e7283b7fe427cd"
+    },
+    {
+      "file": "windows-native-cancelled-A4.pdf",
+      "sourceRevision": "f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6",
+      "route": "W3C Print Page on Windows WebView2",
+      "status": "PASS",
+      "totalPaise": "12600",
+      "balancePaise": "12600",
+      "sha256": "7868e8620f8d4c82b3f3338d8522873bdb69ed4f68f23bb5208b5ee8a290d5a7"
+    },
+    {
+      "file": "windows-native-quick-create-A4.pdf",
+      "sourceRevision": "f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6",
+      "route": "W3C Print Page on Windows WebView2",
+      "status": "PASS",
+      "totalPaise": "75099",
+      "receivedPaise": "1000",
+      "balancePaise": "74099",
+      "sha256": "1d3267cfda87c248193ed0f9c6fa24bca2c7bc476460da8410dcbffaeea96a8c"
+    },
+    {
+      "file": "windows-native-quick-create-A5.pdf",
+      "sourceRevision": "f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6",
+      "route": "W3C Print Page on Windows WebView2",
+      "status": "PASS",
+      "totalPaise": "75099",
+      "receivedPaise": "1000",
+      "balancePaise": "74099",
+      "sha256": "61ebe48a2be4eccde3297335e608364632331cf22a85ea84fd0a6b8f790fadd6"
+    }
+  ],
+  "nativeSummary": {
+    "PASS": 21,
+    "FAIL": 0,
+    "BLOCKED": 0
+  },
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.26100",
+    "node": "v24.21.0",
+    "headless": false,
+    "driverEndpoint": "http://127.0.0.1:4444",
+    "application": {
+      "path": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\apps\\desktop\\src-tauri\\target\\debug\\xl-billing-desktop.exe",
+      "sha256": "9ba852774cbe57624f76d324c5cb591e521b9399736d441dbc10895249e0979c"
+    },
+    "capabilities": {
+      "acceptInsecureCerts": false,
+      "browserName": "webview2",
+      "browserVersion": "154.0.4258.62",
+      "fedcm:accounts": true,
+      "ms:edgeOptions": {
+        "debuggerAddress": "127.0.0.1:9222"
+      },
+      "msedge": {
+        "msedgedriverVersion": "154.0.4258.62 (49f7c5590dad654f33b924537ccc8be227c5a43a)"
+      },
+      "pageLoadStrategy": "normal",
+      "platformName": "",
+      "proxy": {},
+      "setWindowRect": false,
+      "strictFileInteractability": false,
+      "timeouts": {
+        "implicit": 0,
+        "pageLoad": 300000,
+        "script": 30000
+      },
+      "unhandledPromptBehavior": "dismiss and notify",
+      "webauthn:extension:cmtgKey": true,
+      "webauthn:extension:credBlob": true,
+      "webauthn:extension:largeBlob": true,
+      "webauthn:extension:minPinLength": true,
+      "webauthn:extension:prf": true,
+      "webauthn:virtualAuthenticators": true
+    },
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36 Edg/154.0.0.0",
+    "location": "http://tauri.localhost/",
+    "database": {
+      "databasePath": "C:\\Users\\runneradmin\\AppData\\Roaming\\in.xlbilling.desktop.preview\\xl-billing-test-profile.sqlite3",
+      "foreignKeyViolations": 0,
+      "integrity": "ok",
+      "schemaVersion": 3,
+      "startupBackupStatus": "Automatic startup backup skipped: no saved synthetic business yet"
+    }
+  },
+  "normalCloseExits": [
+    {
+      "scenario": "valid working draft",
+      "pid": 4900,
+      "requestedAt": "2026-10-17T04:54:01.306Z",
+      "exitedAt": "2026-10-17T04:54:01.847Z",
+      "exitCode": 0,
+      "signalCode": null,
+      "observedBeforeSessionCleanup": true,
+      "status": "PASS"
+    },
+    {
+      "scenario": "incomplete working draft",
+      "pid": 7668,
+      "requestedAt": "2026-10-17T04:54:06.381Z",
+      "exitedAt": "2026-10-17T04:54:06.994Z",
+      "exitCode": 0,
+      "signalCode": null,
+      "observedBeforeSessionCleanup": true,
+      "status": "PASS"
+    },
+    {
+      "scenario": "Party City working draft",
+      "pid": 1480,
+      "requestedAt": "2026-10-17T04:54:35.765Z",
+      "exitedAt": "2026-10-17T04:54:36.103Z",
+      "exitCode": 0,
+      "signalCode": null,
+      "observedBeforeSessionCleanup": true,
+      "status": "PASS"
+    },
+    {
+      "scenario": "Quick create working draft",
+      "pid": 6956,
+      "requestedAt": "2026-10-17T04:54:47.526Z",
+      "exitedAt": "2026-10-17T04:54:47.838Z",
+      "exitCode": 0,
+      "signalCode": null,
+      "observedBeforeSessionCleanup": true,
+      "status": "PASS"
+    }
+  ],
+  "limitations": [
+    "Windows interactive system print dialog and Microsoft Print to PDF printer selection are not automated by WebDriver.",
+    "Physical printer, paper feed, margins and print-driver behavior require owner hardware.",
+    "Actual Windows display scaling at 100%, 125% and 150% requires owner display settings; renderer viewport checks do not certify OS DPI scaling.",
+    "Core lock timeout/retry integrity is tested separately; Windows native event-loop responsiveness during an external database lock remains unverified by this harness."
+  ],
+  "csvExports": [
+    {
+      "status": "PASS",
+      "file": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\report-exports-1792212867289\\xl-billing-receivables-2026-10-17.csv",
+      "bytes": 1223,
+      "sha256": "eabd3ca9f0e18cd83aa62bbb1db24f21b4755668770aff6c6ef868f0e3fd3736"
+    }
+  ],
+  "entryScrollCases": [
+    {
+      "cases": [
+        {
+          "count": 3,
+          "entryColumns": "STANDARD",
+          "viewports": [
+            {
+              "footer": {
+                "bottom": 768,
+                "left": 204,
+                "right": 1351,
+                "top": 706
+              },
+              "grid": {
+                "bottom": 433.5,
+                "left": 231,
+                "right": 1324,
+                "top": 310
+              },
+              "gridScrollTop": 114,
+              "header": {
+                "bottom": 230.5,
+                "left": 231,
+                "right": 1309,
+                "top": 196.5
+              },
+              "hit": true,
+              "input": {
+                "bottom": 407,
+                "left": 300.703125,
+                "right": 614.09375,
+                "top": 373
+              },
+              "option": {
+                "bottom": 367.375,
+                "left": 305.703125,
+                "right": 594.09375,
+                "top": 315.578125
+              },
+              "popup": {
+                "bottom": 369,
+                "left": 300.703125,
+                "right": 614.09375,
+                "top": 119
+              }
+            },
+            {
+              "footer": {
+                "bottom": 1080,
+                "left": 204,
+                "right": 1920,
+                "top": 1014
+              },
+              "grid": {
+                "bottom": 683,
+                "left": 241,
+                "right": 1883,
+                "top": 367
+              },
+              "gridScrollTop": 0,
+              "header": {
+                "bottom": 401.5,
+                "left": 241,
+                "right": 1883,
+                "top": 367.5
+              },
+              "hit": true,
+              "input": {
+                "bottom": 614,
+                "left": 344.546875,
+                "right": 827.140625,
+                "top": 580
+              },
+              "option": {
+                "bottom": 574.375,
+                "left": 349.546875,
+                "right": 784.546875,
+                "top": 522.578125
+              },
+              "popup": {
+                "bottom": 576,
+                "left": 344.546875,
+                "right": 804.546875,
+                "top": 326
+              }
+            }
+          ]
+        },
+        {
+          "count": 7,
+          "entryColumns": "STANDARD",
+          "viewports": [
+            {
+              "footer": {
+                "bottom": 768,
+                "left": 204,
+                "right": 1351,
+                "top": 706
+              },
+              "grid": {
+                "bottom": 433.5,
+                "left": 231,
+                "right": 1324,
+                "top": 310
+              },
+              "gridScrollTop": 384,
+              "header": {
+                "bottom": -39.5,
+                "left": 231,
+                "right": 1309,
+                "top": -73.5
+              },
+              "hit": true,
+              "input": {
+                "bottom": 407,
+                "left": 300.703125,
+                "right": 614.09375,
+                "top": 373
+              },
+              "option": {
+                "bottom": 367.375,
+                "left": 305.703125,
+                "right": 594.09375,
+                "top": 315.578125
+              },
+              "popup": {
+                "bottom": 369,
+                "left": 300.703125,
+                "right": 614.09375,
+                "top": 119
+              }
+            },
+            {
+              "footer": {
+                "bottom": 1080,
+                "left": 204,
+                "right": 1920,
+                "top": 1014
+              },
+              "grid": {
+                "bottom": 683,
+                "left": 241,
+                "right": 1883,
+                "top": 367
+              },
+              "gridScrollTop": 290,
+              "header": {
+                "bottom": 111.5,
+                "left": 241,
+                "right": 1868,
+                "top": 77.5
+              },
+              "hit": true,
+              "input": {
+                "bottom": 650,
+                "left": 343.640625,
+                "right": 821.734375,
+                "top": 616
+              },
+              "option": {
+                "bottom": 610.375,
+                "left": 348.640625,
+                "right": 783.640625,
+                "top": 558.578125
+              },
+              "popup": {
+                "bottom": 612,
+                "left": 343.640625,
+                "right": 803.640625,
+                "top": 362
+              }
+            }
+          ]
+        },
+        {
+          "count": 41,
+          "entryColumns": "STANDARD",
+          "viewports": [
+            {
+              "footer": {
+                "bottom": 768,
+                "left": 204,
+                "right": 1351,
+                "top": 706
+              },
+              "grid": {
+                "bottom": 433.5,
+                "left": 231,
+                "right": 1324,
+                "top": 310
+              },
+              "gridScrollTop": 2679,
+              "header": {
+                "bottom": -2334.5,
+                "left": 231,
+                "right": 1309,
+                "top": -2368.5
+              },
+              "hit": true,
+              "input": {
+                "bottom": 407,
+                "left": 300.703125,
+                "right": 614.09375,
+                "top": 373
+              },
+              "option": {
+                "bottom": 367.375,
+                "left": 305.703125,
+                "right": 594.09375,
+                "top": 315.578125
+              },
+              "popup": {
+                "bottom": 369,
+                "left": 300.703125,
+                "right": 614.09375,
+                "top": 119
+              }
+            },
+            {
+              "footer": {
+                "bottom": 1080,
+                "left": 204,
+                "right": 1920,
+                "top": 1014
+              },
+              "grid": {
+                "bottom": 683,
+                "left": 241,
+                "right": 1883,
+                "top": 367
+              },
+              "gridScrollTop": 3060,
+              "header": {
+                "bottom": -2658.5,
+                "left": 241,
+                "right": 1868,
+                "top": -2692.5
+              },
+              "hit": true,
+              "input": {
+                "bottom": 651,
+                "left": 343.640625,
+                "right": 821.734375,
+                "top": 617
+              },
+              "option": {
+                "bottom": 611.375,
+                "left": 348.640625,
+                "right": 783.640625,
+                "top": 559.578125
+              },
+              "popup": {
+                "bottom": 613,
+                "left": 343.640625,
+                "right": 803.640625,
+                "top": 363
+              }
+            }
+          ]
+        },
+        {
+          "count": 3,
+          "entryColumns": "DETAILS",
+          "viewports": [
+            {
+              "footer": {
+                "bottom": 768,
+                "left": 204,
+                "right": 1351,
+                "top": 706
+              },
+              "grid": {
+                "bottom": 433.5,
+                "left": 231,
+                "right": 1324,
+                "top": 310
+              },
+              "gridScrollTop": 114,
+              "header": {
+                "bottom": 230.5,
+                "left": 231,
+                "right": 1345,
+                "top": 196.5
+              },
+              "hit": true,
+              "input": {
+                "bottom": 407,
+                "left": 268,
+                "right": 518,
+                "top": 373
+              },
+              "option": {
+                "bottom": 367.375,
+                "left": 273,
+                "right": 498,
+                "top": 315.578125
+              },
+              "popup": {
+                "bottom": 369,
+                "left": 268,
+                "right": 518,
+                "top": 119
+              }
+            },
+            {
+              "footer": {
+                "bottom": 1080,
+                "left": 204,
+                "right": 1920,
+                "top": 1014
+              },
+              "grid": {
+                "bottom": 683,
+                "left": 241,
+                "right": 1883,
+                "top": 367
+              },
+              "gridScrollTop": 0,
+              "header": {
+                "bottom": 401.5,
+                "left": 241,
+                "right": 1883,
+                "top": 367.5
+              },
+              "hit": true,
+              "input": {
+                "bottom": 614,
+                "left": 293.15625,
+                "right": 666.375,
+                "top": 580
+              },
+              "option": {
+                "bottom": 574.375,
+                "left": 298.15625,
+                "right": 646.375,
+                "top": 522.578125
+              },
+              "popup": {
+                "bottom": 576,
+                "left": 293.15625,
+                "right": 666.375,
+                "top": 326
+              }
+            }
+          ]
+        },
+        {
+          "count": 7,
+          "entryColumns": "DETAILS",
+          "viewports": [
+            {
+              "footer": {
+                "bottom": 768,
+                "left": 204,
+                "right": 1351,
+                "top": 706
+              },
+              "grid": {
+                "bottom": 433.5,
+                "left": 231,
+                "right": 1324,
+                "top": 310
+              },
+              "gridScrollTop": 384,
+              "header": {
+                "bottom": -39.5,
+                "left": 231,
+                "right": 1345,
+                "top": -73.5
+              },
+              "hit": true,
+              "input": {
+                "bottom": 407,
+                "left": 268,
+                "right": 518,
+                "top": 373
+              },
+              "option": {
+                "bottom": 367.375,
+                "left": 273,
+                "right": 498,
+                "top": 315.578125
+              },
+              "popup": {
+                "bottom": 369,
+                "left": 268,
+                "right": 518,
+                "top": 119
+              }
+            },
+            {
+              "footer": {
+                "bottom": 1080,
+                "left": 204,
+                "right": 1920,
+                "top": 1014
+              },
+              "grid": {
+                "bottom": 683,
+                "left": 241,
+                "right": 1883,
+                "top": 367
+              },
+              "gridScrollTop": 290,
+              "header": {
+                "bottom": 111.5,
+                "left": 241,
+                "right": 1868,
+                "top": 77.5
+              },
+              "hit": true,
+              "input": {
+                "bottom": 650,
+                "left": 292.734375,
+                "right": 662.453125,
+                "top": 616
+              },
+              "option": {
+                "bottom": 610.375,
+                "left": 297.734375,
+                "right": 642.453125,
+                "top": 558.578125
+              },
+              "popup": {
+                "bottom": 612,
+                "left": 292.734375,
+                "right": 662.453125,
+                "top": 362
+              }
+            }
+          ]
+        },
+        {
+          "count": 41,
+          "entryColumns": "DETAILS",
+          "viewports": [
+            {
+              "footer": {
+                "bottom": 768,
+                "left": 204,
+                "right": 1351,
+                "top": 706
+              },
+              "grid": {
+                "bottom": 433.5,
+                "left": 231,
+                "right": 1324,
+                "top": 310
+              },
+              "gridScrollTop": 2694,
+              "header": {
+                "bottom": -2349.5,
+                "left": 231,
+                "right": 1345,
+                "top": -2383.5
+              },
+              "hit": true,
+              "input": {
+                "bottom": 392,
+                "left": 268,
+                "right": 518,
+                "top": 358
+              },
+              "option": {
+                "bottom": 352.375,
+                "left": 273,
+                "right": 498,
+                "top": 300.578125
+              },
+              "popup": {
+                "bottom": 354,
+                "left": 268,
+                "right": 518,
+                "top": 104
+              }
+            },
+            {
+              "footer": {
+                "bottom": 1080,
+                "left": 204,
+                "right": 1920,
+                "top": 1014
+              },
+              "grid": {
+                "bottom": 683,
+                "left": 241,
+                "right": 1883,
+                "top": 367
+              },
+              "gridScrollTop": 3060,
+              "header": {
+                "bottom": -2658.5,
+                "left": 241,
+                "right": 1868,
+                "top": -2692.5
+              },
+              "hit": true,
+              "input": {
+                "bottom": 651,
+                "left": 292.734375,
+                "right": 662.453125,
+                "top": 617
+              },
+              "option": {
+                "bottom": 611.375,
+                "left": 297.734375,
+                "right": 642.453125,
+                "top": 559.578125
+              },
+              "popup": {
+                "bottom": 613,
+                "left": 292.734375,
+                "right": 662.453125,
+                "top": 363
+              }
+            }
+          ]
+        }
+      ],
+      "financialRecordsUnchanged": true
+    }
+  ],
+  "quickCreateCases": [
+    {
+      "partyId": "9e7ead4c-6cd9-4d55-a0ba-18e8c39cc95b",
+      "itemId": "97df1986-9eb6-45ac-a2c5-aa17858970cd",
+      "partyName": "Synthetic Quick Party — શ્રી ट्रेडिंग",
+      "itemName": "Synthetic Quick Item — सामान",
+      "blankSeparateCreate": true,
+      "liveQueryPrefilled": true,
+      "duplicateRefused": true,
+      "cancellationPreservesSource": true,
+      "originatingRow": 2,
+      "packsFocus": true,
+      "draftKey": "aaab7bf2-47b6-4812-bcd6-22e01135367f",
+      "otherRowsUnchanged": true,
+      "originalInvoicesUnchanged": true,
+      "invoice": {
+        "id": "5e6db2a7-d258-477b-8f59-ac270a80bf81",
+        "totalPaise": "75099",
+        "receivedPaise": "1000",
+        "balancePaise": "74099"
+      },
+      "closeExit": {
+        "scenario": "Quick create working draft",
+        "pid": 6956,
+        "requestedAt": "2026-10-17T04:54:47.526Z",
+        "exitedAt": "2026-10-17T04:54:47.838Z",
+        "exitCode": 0,
+        "signalCode": null,
+        "observedBeforeSessionCleanup": true,
+        "status": "PASS"
+      },
+      "pdfs": [
+        {
+          "invoiceNumber": "XL/2026-27/000010",
+          "lineCount": 3,
+          "paper": "A4",
+          "route": "W3C Print Page on Windows WebView2",
+          "path": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\windows-native-quick-create-A4.pdf",
+          "bytes": 75349,
+          "expected": {
+            "totalPaise": "75099",
+            "receivedPaise": "1000",
+            "balancePaise": "74099",
+            "itemNames": [
+              "Synthetic Item 01",
+              "Synthetic Quick Item — सामान",
+              "Synthetic Item 01"
+            ]
+          },
+          "attempts": []
+        },
+        {
+          "invoiceNumber": "XL/2026-27/000010",
+          "lineCount": 3,
+          "paper": "A5",
+          "route": "W3C Print Page on Windows WebView2",
+          "path": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\windows-native-quick-create-A5.pdf",
+          "bytes": 75309,
+          "expected": {
+            "totalPaise": "75099",
+            "receivedPaise": "1000",
+            "balancePaise": "74099",
+            "itemNames": [
+              "Synthetic Item 01",
+              "Synthetic Quick Item — सामान",
+              "Synthetic Item 01"
+            ]
+          },
+          "attempts": []
+        }
+      ]
+    }
+  ],
+  "partyCityCases": [
+    {
+      "partyId": "5f05560d-2c64-46e7-ae42-7741a950ecc8",
+      "unicodeCity": "અમદાવાદ — जयपुर",
+      "maintainedCity": "વડોદરા — उदयपुर",
+      "restartedCity": "Surat — સુરત",
+      "outstandingPaise": [
+        "8000",
+        "5000",
+        "8000"
+      ],
+      "legacyCityBlank": true,
+      "nativeKeyboardAndActiveDescendant": true,
+      "immutableInvoiceAndHistory": true,
+      "restoredDraft": {
+        "partyId": "5f05560d-2c64-46e7-ae42-7741a950ecc8",
+        "qty": "50",
+        "receivedPaise": "1000"
+      },
+      "restoredInvoice": {
+        "id": "ba183f21-8656-4ded-bb44-a41f9d68e8f5",
+        "totalPaise": "21000",
+        "receivedPaise": "1000",
+        "balancePaise": "20000"
+      },
+      "closeExit": {
+        "scenario": "Party City working draft",
+        "pid": 1480,
+        "requestedAt": "2026-10-17T04:54:35.765Z",
+        "exitedAt": "2026-10-17T04:54:36.103Z",
+        "exitCode": 0,
+        "signalCode": null,
+        "observedBeforeSessionCleanup": true,
+        "status": "PASS"
+      }
+    }
+  ]
+}

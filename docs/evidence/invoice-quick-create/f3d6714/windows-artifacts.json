@@ -1,0 +1,63 @@
+{
+  "sourceRevision": "f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6",
+  "runId": 39003820885,
+  "artifacts": [
+    {
+      "id": 12090647018,
+      "name": "windows-mvp-owner-test-f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6",
+      "size_in_bytes": 7501322,
+      "url": "https://api.github.com/repos/nileshkchaubey-glitch/xl-billing-desktop/actions/artifacts/12090647018",
+      "archive_download_url": "https://api.github.com/repos/nileshkchaubey-glitch/xl-billing-desktop/actions/artifacts/12090647018/zip",
+      "expired": false,
+      "created_at": "2026-10-17T05:04:52Z",
+      "expires_at": "2027-01-15T04:46:27Z",
+      "updated_at": "2026-10-17T05:04:52Z",
+      "digest": "sha256:d353f00c49b131ba68081485ff4c4de012f8e6f6beab40361c0fa280bdfdf7ba",
+      "workflow_run": {
+        "id": 39003820885,
+        "repository_id": 1420375240,
+        "head_repository_id": 1420375240,
+        "head_branch": "feature/invoice-quick-create-prefill",
+        "head_sha": "f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6"
+      }
+    },
+    {
+      "id": 12090497495,
+      "name": "windows-mvp-evidence-f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6",
+      "size_in_bytes": 6871692,
+      "url": "https://api.github.com/repos/nileshkchaubey-glitch/xl-billing-desktop/actions/artifacts/12090497495",
+      "archive_download_url": "https://api.github.com/repos/nileshkchaubey-glitch/xl-billing-desktop/actions/artifacts/12090497495/zip",
+      "expired": false,
+      "created_at": "2026-10-17T05:04:49Z",
+      "expires_at": "2027-01-15T04:46:27Z",
+      "updated_at": "2026-10-17T05:04:49Z",
+      "digest": "sha256:7cde0b9cd376b6140468dd437249690b878c1aab125b6a76af57299b2ffe1d5e",
+      "workflow_run": {
+        "id": 39003820885,
+        "repository_id": 1420375240,
+        "head_repository_id": 1420375240,
+        "head_branch": "feature/invoice-quick-create-prefill",
+        "head_sha": "f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6"
+      }
+    },
+    {
+      "id": 12089479847,
+      "name": "windows-mvp-independent-inspection-f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6",
+      "size_in_bytes": 5656,
+      "url": "https://api.github.com/repos/nileshkchaubey-glitch/xl-billing-desktop/actions/artifacts/12089479847",
+      "archive_download_url": "https://api.github.com/repos/nileshkchaubey-glitch/xl-billing-desktop/actions/artifacts/12089479847/zip",
+      "expired": false,
+      "created_at": "2026-10-17T05:05:14Z",
+      "expires_at": "2027-01-15T04:46:27Z",
+      "updated_at": "2026-10-17T05:05:14Z",
+      "digest": "sha256:96e8b453b1ac534919ebcaaf66da62f7009130fc0645dc1970b9e931e26317c0",
+      "workflow_run": {
+        "id": 39003820885,
+        "repository_id": 1420375240,
+        "head_repository_id": 1420375240,
+        "head_branch": "feature/invoice-quick-create-prefill",
+        "head_sha": "f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6"
+      }
+    }
+  ]
+}
