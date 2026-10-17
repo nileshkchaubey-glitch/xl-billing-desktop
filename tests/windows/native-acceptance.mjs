@@ -224,7 +224,20 @@ async function selectNativeFolder(buttonName, title, folder, evidenceName) {
   // Attach rejection handling before the WebDriver action opens an OS window.
   completed.catch(() => {});
   await click(await button(buttonName));
-  const evidence = await completed;
+  let evidence;
+  try {
+    evidence = await completed;
+  } catch (error) {
+    const state = await execute(() => ({
+      busy: document.querySelector('.backup-card')?.getAttribute('aria-busy'),
+      error: document.querySelector('[role="alert"]')?.textContent,
+      feedback: document.querySelector('.backup-feedback')?.textContent,
+    }));
+    throw new Error(
+      `${error.message}; application state: ${JSON.stringify(state)}`,
+      { cause: error },
+    );
+  }
   await until(
     () =>
       execute(

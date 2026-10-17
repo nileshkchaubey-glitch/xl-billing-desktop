@@ -16,12 +16,18 @@ $condition = [System.Windows.Automation.AndCondition]::new(
   [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $DialogTitle)
 )
 $deadline = [DateTime]::UtcNow.AddSeconds(25)
+# Owned modal windows can be nested beneath the application in the UIA tree.
+# Match both exact title and process; do not accept an unrelated system dialog.
 $dialog = $null
 while ($null -eq $dialog -and [DateTime]::UtcNow -lt $deadline) {
-  $dialog = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
+  $dialog = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
   if ($null -eq $dialog) { Start-Sleep -Milliseconds 150 }
 }
-if ($null -eq $dialog) { throw "Owned native folder dialog not found: $DialogTitle (PID $OwnedProcessId)" }
+if ($null -eq $dialog) {
+  $windows = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
+  $windows | ForEach-Object { @{ name=$_.Current.Name; processId=$_.Current.ProcessId; id=$_.Current.AutomationId } } | ConvertTo-Json -Depth 3 | Write-Output
+  throw "Owned native folder dialog not found: $DialogTitle (PID $OwnedProcessId)"
+}
 $bounds = $dialog.Current.BoundingRectangle
 $bitmap = [System.Drawing.Bitmap]::new([int]$bounds.Width, [int]$bounds.Height)
 $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
