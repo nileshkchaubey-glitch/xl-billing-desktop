@@ -310,3 +310,45 @@ it('handles a folder-dialog failure and keeps manual destination entry available
   ).toBeEnabled();
   expect(api.createBackupIn).not.toHaveBeenCalled();
 });
+
+it('uses the returned imported-profile argument without claiming recovered business data is synthetic', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    validateBackup: vi.fn().mockResolvedValue(checkedManifest),
+    restoreBackupIn: vi.fn().mockResolvedValue({
+      directory: 'C:\\Synthetic\\Imported-Recovery',
+      manifest: checkedManifest,
+      profileArgument: '--imported-profile',
+      executablePath: 'C:\\XL Billing\\xl-billing-desktop.exe',
+    }),
+  });
+  render(<LocalBackup api={api} />);
+  fireEvent.change(screen.getByLabelText('Existing backup directory'), {
+    target: { value: 'C:\\Synthetic\\Imported-Backup' },
+  });
+  await user.click(screen.getByRole('button', { name: 'Validate backup' }));
+  await screen.findByText('Verification passed');
+  fireEvent.change(screen.getByLabelText(/^Restore destination folder/), {
+    target: { value: 'C:\\Synthetic' },
+  });
+  fireEvent.change(screen.getByLabelText(/^Restore confirmation/), {
+    target: { value: 'RESTORE TO NEW TEST PROFILE' },
+  });
+  await user.click(
+    screen.getByRole('button', { name: 'Restore to new test profile' }),
+  );
+  const instructions = await screen.findByRole('complementary', {
+    name: 'Open restored test profile',
+  });
+  expect(instructions).toHaveTextContent(
+    '"C:\\XL Billing\\xl-billing-desktop.exe" --imported-profile "C:\\Synthetic\\Imported-Recovery"',
+  );
+  expect(instructions).toHaveTextContent('retains imported-profile provenance');
+  expect(instructions).toHaveTextContent(
+    'business records remains business data',
+  );
+  expect(instructions).not.toHaveTextContent('--synthetic-profile');
+  expect(
+    screen.queryByText(/new, isolated synthetic test profile/),
+  ).not.toBeInTheDocument();
+});

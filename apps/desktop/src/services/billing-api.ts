@@ -12,6 +12,14 @@ async function command<T>(
   return invoke<T>(name, args);
 }
 export const nativeBillingApi: BillingApi = {
+  selectLegacyBackup: () => command('select_legacy_backup'),
+  previewLegacyImport: (input) => command('preview_legacy_import', { input }),
+  importLegacy: (input) => command('import_legacy', { input }),
+  legacyArchive: (filter) => command('legacy_archive', { filter }),
+  listOpeningReceivables: (partyId) =>
+    command('list_opening_receivables', { partyId }),
+  correctOpeningReceivable: (input) =>
+    command('correct_opening_receivable', { input }),
   bootstrap: () => command('bootstrap'),
   saveBusiness: (input) => command('save_business', { input }),
   createParty: (input) => command('create_party', { input }),

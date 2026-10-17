@@ -11,7 +11,10 @@ fn schema_two_upgrade_has_verified_safety_snapshot_and_preserves_every_old_row()
     schema_two::fixture(&path);
     let before = schema_two::records(&path);
     let backend = Backend::open(&path).unwrap();
-    assert_eq!(backend.health().unwrap().schema_version, 3);
+    assert_eq!(
+        backend.health().unwrap().schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     assert_eq!(schema_two::records(&path), before);
     let boot = backend.bootstrap().unwrap();
     assert_eq!(boot.parties[0].city, "");
@@ -37,7 +40,7 @@ fn schema_two_upgrade_has_verified_safety_snapshot_and_preserves_every_old_row()
         .unwrap()
         .to_str()
         .unwrap()
-        .starts_with("pre-upgrade-v2-to-v3-"));
+        .starts_with("pre-upgrade-v2-to-v4-"));
     drop(backend);
     Backend::open(&path).unwrap();
     assert_eq!(
@@ -81,7 +84,7 @@ fn blocked_pre_upgrade_snapshot_refuses_schema_change_and_retry_preserves_data()
             .health()
             .unwrap()
             .schema_version,
-        3
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
     );
 }
 
@@ -144,7 +147,10 @@ fn migration_three_failure_rolls_back_ledger_and_is_retryable() {
         .execute_batch("DROP TRIGGER synthetic_migration_failure")
         .unwrap();
     let backend = Backend::open(&path).unwrap();
-    assert_eq!(backend.health().unwrap().schema_version, 3);
+    assert_eq!(
+        backend.health().unwrap().schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     assert_eq!(schema_two::records(&path), before);
 }
 

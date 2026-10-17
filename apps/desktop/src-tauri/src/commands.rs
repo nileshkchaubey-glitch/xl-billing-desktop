@@ -11,6 +11,85 @@ use std::sync::Arc;
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+#[tauri::command]
+async fn select_legacy_backup(window: tauri::WebviewWindow) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        window
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title("Choose XL Billing private JSON backup")
+            .add_filter("XL Billing JSON backup", &["json"])
+            .blocking_pick_file()
+            .map(|p| {
+                p.into_path()
+                    .map_err(|_| "Choose a local JSON file".to_string())
+                    .and_then(|p| {
+                        p.into_os_string()
+                            .into_string()
+                            .map_err(|_| "Backup path cannot be represented".into())
+                    })
+            })
+            .transpose()
+    })
+    .await
+    .map_err(|_| {
+        "File selection was interrupted. Retry or enter the file path manually.".to_string()
+    })?
+}
+#[tauri::command]
+async fn preview_legacy_import(
+    db: State<'_, Arc<Backend>>,
+    input: LegacyPreviewInput,
+) -> Result<LegacyImportPreview, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.preview_legacy_import(input)
+    })
+    .await
+}
+#[tauri::command]
+async fn import_legacy(
+    db: State<'_, Arc<Backend>>,
+    input: LegacyImportInput,
+) -> Result<LegacyImportResult, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.import_legacy(input).map(|mut result| {
+            result.executable_path = std::env::current_exe()
+                .ok()
+                .and_then(|p| p.into_os_string().into_string().ok());
+            result
+        })
+    })
+    .await
+}
+#[tauri::command]
+async fn legacy_archive(
+    db: State<'_, Arc<Backend>>,
+    filter: LegacyArchiveFilter,
+) -> Result<LegacyArchivePage, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.legacy_archive(filter)).await
+}
+#[tauri::command]
+async fn list_opening_receivables(
+    db: State<'_, Arc<Backend>>,
+    party_id: Option<String>,
+) -> Result<Vec<OpeningReceivable>, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.list_opening_receivables(party_id)
+    })
+    .await
+}
+#[tauri::command]
+async fn correct_opening_receivable(
+    db: State<'_, Arc<Backend>>,
+    input: OpeningCorrectionInput,
+) -> Result<OpeningReceivable, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.correct_opening_receivable(input)
+    })
+    .await
+}
+
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 enum BackupFolderPurpose {
@@ -317,6 +396,12 @@ pub fn run() {
         });
     #[cfg(not(all(windows, feature = "test-support")))]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        select_legacy_backup,
+        preview_legacy_import,
+        import_legacy,
+        legacy_archive,
+        list_opening_receivables,
+        correct_opening_receivable,
         bootstrap,
         save_business,
         create_party,
@@ -347,6 +432,12 @@ pub fn run() {
     ]);
     #[cfg(all(windows, feature = "test-support"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        select_legacy_backup,
+        preview_legacy_import,
+        import_legacy,
+        legacy_archive,
+        list_opening_receivables,
+        correct_opening_receivable,
         bootstrap,
         save_business,
         create_party,

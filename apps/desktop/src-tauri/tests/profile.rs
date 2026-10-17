@@ -33,6 +33,12 @@ fn restore_selection_requires_absolute_path_marker_and_existing_regular_database
     .unwrap();
     assert!(select().is_err());
     std::fs::write(path.join("xl-billing-test-profile.sqlite3"), b"fixture").unwrap();
+    assert!(
+        select().is_err(),
+        "A regular file is not proof of a valid synthetic database"
+    );
+    std::fs::remove_file(path.join("xl-billing-test-profile.sqlite3")).unwrap();
+    xl_billing_core::Backend::open(path.join("xl-billing-test-profile.sqlite3")).unwrap();
     assert_eq!(
         select().unwrap(),
         path.join("xl-billing-test-profile.sqlite3")

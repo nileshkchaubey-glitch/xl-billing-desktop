@@ -87,6 +87,9 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  flex-shrink: 1;
 }
 .nav-button {
   width: 100%;

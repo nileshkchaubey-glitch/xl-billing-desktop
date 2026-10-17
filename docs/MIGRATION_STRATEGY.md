@@ -1,5 +1,7 @@
 # Reference inspection and migration boundary
 
+Local finalization now implements the owner-authorized private-v1 analyzer, isolated import, historical archive and Party opening receivables. See [current migration support](LEGACY_MIGRATION.md) and [verified source-format notes](LEGACY_FORMAT_NOTES.md). No owner export was read; all tests use synthetic fixtures. Actual cutover remains a separate owner action. The original milestone record below explains earlier read-only research and does not limit the newer implementation authorization.
+
 Migration action for this milestone: **NONE**. The new desktop application uses only synthetic test records. The user has not approved deployment, merging, real-data access or real-data migration.
 
 ## Read-only reference

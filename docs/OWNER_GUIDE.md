@@ -1,6 +1,6 @@
 # Owner guide — synthetic MVP beta evaluation
 
-This beta uses a separate test profile. Enter fictional records only. It does not replace either older billing application. Live-data import, GST calculation, inventory deduction, merging, deployment and live billing remain outside scope. See [the sprint record](RAPID_MVP_SPRINT.md) for source-specific results and remaining owner checks.
+This candidate uses a separate test profile for owner acceptance. Enter fictional records only. [Legacy JSON import support](LEGACY_MIGRATION.md) now preserves source history and verified opening receivables in a new profile; actual business import/cutover requires fresh owner authorization. It does not replace either older billing application automatically. GST, inventory, merging, deployment and live billing remain outside this local task. Earlier [sprint evidence](RAPID_MVP_SPRINT.md) identifies its own source, not this changed candidate.
 
 ## Start and business setup
 

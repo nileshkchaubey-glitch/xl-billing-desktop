@@ -1,5 +1,7 @@
 # Beta limits and owner gates
 
+Local finalization adds migration support as described in [the migration guide](LEGACY_MIGRATION.md). Tests remain synthetic and actual business cutover is unapproved. Private-v1 imports with unresolved IDs, source inconsistencies, negative customer credits, unrecognized precision or unsupported versions are blocked. Unknown/secret fields are explicitly omitted; the original JSON remains the authoritative retained source. Archived documents are source snapshots, not newly issued tax documents. Opening due dates are unknown, and corrections are immutable versioned events effective on the recorded India-local day. Windows publishes complete imports atomically; an interrupted portable non-Windows publication may require another destination parent. Existing same-disk startup backup/no-pruning and checked-i64 report aggregate limits remain.
+
 This is a synthetic-only Phase 1B + 1C beta candidate. [The sprint record](RAPID_MVP_SPRINT.md) identifies executed checks and open gates. Historical evidence does not certify a changed binary.
 
 - One business and one invoice draft per profile. No real-data import, GST, stock, ledger, sync, remote access, AI provider or live billing is approved.

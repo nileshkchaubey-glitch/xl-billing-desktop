@@ -117,6 +117,7 @@ export interface InvoiceSummary {
   balancePaise: Paise;
 }
 export interface Bootstrap {
+  importedProfile?: ImportedProfile;
   business: Business | null;
   parties: Party[];
   items: Item[];
@@ -144,6 +145,7 @@ export interface PaymentInput {
   reference: string;
   notes: string;
   allocations: PaymentAllocation[];
+  openingAllocations?: OpeningAllocation[];
 }
 export interface Payment extends PaymentInput {
   id: string;
@@ -232,12 +234,21 @@ export interface BackupManifest {
 export type BackupFolderPurpose =
   'BACKUP_DESTINATION' | 'EXISTING_BACKUP' | 'RESTORE_DESTINATION';
 export interface BackupResult {
+  profileArgument?: '--synthetic-profile' | '--imported-profile';
   executablePath?: string;
   sourceManifest?: BackupManifest;
   directory: string;
   manifest: BackupManifest;
 }
 export interface BillingApi {
+  selectLegacyBackup(): Promise<string | null>;
+  previewLegacyImport(input: LegacyPreviewInput): Promise<LegacyImportPreview>;
+  importLegacy(input: LegacyImportInput): Promise<LegacyImportResult>;
+  legacyArchive(filter: LegacyArchiveFilter): Promise<LegacyArchivePage>;
+  listOpeningReceivables(partyId: string | null): Promise<OpeningReceivable[]>;
+  correctOpeningReceivable(
+    input: OpeningCorrectionInput,
+  ): Promise<OpeningReceivable>;
   bootstrap(): Promise<Bootstrap>;
   saveBusiness(input: BusinessInput): Promise<Business>;
   createParty(input: PartyInput): Promise<Party>;
@@ -273,4 +284,94 @@ export interface BillingApi {
   cancelInvoice(input: CancelInvoiceInput): Promise<Invoice>;
   invoiceHistory(id: string): Promise<InvoiceRevision[]>;
   financialReport(filter: ReportFilter): Promise<FinancialReport>;
+}
+
+export interface OpeningAllocation {
+  openingReceivableId: string;
+  amountPaise: Paise;
+}
+export interface ImportedProfile {
+  batchId: string;
+  sourceSha256: string;
+  cutoffDate: string;
+  syntheticOnly: boolean;
+}
+export interface OpeningReceivable {
+  id: string;
+  partyId: string;
+  partyName: string;
+  cutoffDate: string;
+  amountPaise: Paise;
+  paidPaise: Paise;
+  balancePaise: Paise;
+  revision: number;
+  batchId: string;
+  sourceReferences: string;
+  updatedAt: string;
+}
+export interface OpeningCorrectionInput {
+  id: string;
+  expectedRevision: number;
+  amountPaise: Paise;
+  reason: string;
+  idempotencyKey: string;
+}
+export interface LegacyPreviewInput {
+  sourcePath: string;
+  cutoffDate: string;
+}
+export interface LegacyImportInput extends LegacyPreviewInput {
+  sourceSha256: string;
+  destinationParent: string;
+  confirmation: string;
+  syntheticOnly: boolean;
+}
+export interface LegacyImportPreview {
+  sourceSha256: string;
+  createdAt: string;
+  cutoffDate: string;
+  business: BusinessInput;
+  collectionCounts: Record<string, number>;
+  sourceTotalPaise: Paise;
+  sourcePaidPaise: Paise;
+  openingTotalPaise: Paise;
+  parties: { sourceId: string; name: string; openingPaise: Paise }[];
+  itemCount: number;
+  archiveCount: number;
+  cancelledCount: number;
+  warnings: string[];
+  errors: string[];
+}
+export interface LegacyImportResult {
+  directory: string;
+  batchId: string;
+  sourceSha256: string;
+  partyCount: number;
+  itemCount: number;
+  archiveCount: number;
+  openingTotalPaise: Paise;
+  executablePath?: string;
+}
+export interface LegacyArchiveFilter {
+  search: string;
+  collection: string | null;
+  offset: number;
+  limit: number;
+}
+export interface LegacyArchiveRecord {
+  id: string;
+  batchId: string;
+  collection: string;
+  sourceId: string;
+  reference: string;
+  date: string | null;
+  partyName: string;
+  status: string;
+  totalPaise: Paise;
+  paidPaise: Paise;
+  bodyJson: string;
+}
+export interface LegacyArchivePage {
+  rows: LegacyArchiveRecord[];
+  totalRows: number;
 }

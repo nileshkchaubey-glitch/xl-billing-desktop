@@ -84,7 +84,7 @@ export function LocalBackup({
   }
   return (
     <section className="card settings-card backup-card" aria-busy={busy}>
-      <h2>Backup and restore — test data only</h2>
+      <h2>Backup and isolated restore</h2>
       <p className="muted">
         A backup is a separate copy of your saved billing records. Creating or
         checking a backup does not change your current invoices. Keep a verified
@@ -256,9 +256,10 @@ export function LocalBackup({
         <legend>Step 3 — Restore into another test profile</legend>
         <p className="muted">
           First check a backup in Step 2. Choose an existing destination folder
-          for a new, isolated synthetic test profile. This never overwrites the
-          active billing profile or an existing backup. Nothing switches
-          automatically.
+          for a new, isolated recovery copy. Recovery preserves the source
+          profile's provenance and does not anonymize business data. This never
+          overwrites the active billing profile or an existing backup. Nothing
+          switches automatically.
         </p>
         <button
           className="button"
@@ -366,7 +367,8 @@ export function LocalBackup({
             </ol>
             <code className="path-text">
               {restored.executablePath ? `"${restored.executablePath}" ` : ''}
-              --synthetic-profile "{restored.directory}"
+              {restored.profileArgument ?? '--synthetic-profile'} "
+              {restored.directory}"
             </code>
             {restored.executablePath && (
               <p>
@@ -379,6 +381,13 @@ export function LocalBackup({
               the copy for testing. Your original shortcut still opens the
               original workspace. These instructions do not run any commands.
             </p>
+            {restored.profileArgument === '--imported-profile' && (
+              <p>
+                This recovery copy retains imported-profile provenance. A copy
+                of business records remains business data; owner approval is
+                required before live use.
+              </p>
+            )}
           </aside>
         )}
       </fieldset>

@@ -4,6 +4,8 @@ Read [AGENTS.md](../AGENTS.md) first. The [repository map](REPOSITORY_MAP.md) id
 
 ## Start safely
 
+For this owner's local Windows checkout, source `. .\scripts\local-native-env.ps1` from the root. The approved Rust 1.96/rustfmt/Clippy installation lives in ignored `.cache`; MSVC Build Tools and Windows SDK are official system prerequisites. Builds use C: NTFS, two Cargo jobs and no dev debug symbols/incremental cache to limit this 8 GB PC's resources. Run frontend tests serially with `npm test -- --maxWorkers=1 --no-file-parallelism`; no timeout assertions are weakened. Windows import directory publication needs reviewed filesystem access in the managed sandbox. Use the dedicated local native runner instead of the CI wrapper, which assumes an empty hosted account. Never start native acceptance against the owner's default profile.
+
 Inspect `git status --short --branch` before editing. Preserve existing changes and use the branch approved for the task. The architecture-maintenance branch starts from Phase 1A evidence commit `9247fcb`; the charter's older implementation branch name is historical. Do not switch to or merge another branch to follow that old name. Cloud tasks already have an isolated checkout, so use it without adding a worktree unless asked.
 
 Read the charter, current acceptance report, and relevant feature/tests before changing behavior. `docs/reference/` and `docs/evidence/` retain source material and historical evidence. An old specification describes intent; only a dated result tied to source and platform establishes an observed test outcome.

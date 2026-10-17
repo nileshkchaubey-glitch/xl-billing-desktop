@@ -118,6 +118,7 @@ fn city_edit_reconciles_allocations_reversal_and_preserves_snapshots_draft_and_a
         .unwrap();
     let payment = db
         .create_payment(PaymentInput {
+            opening_allocations: vec![],
             idempotency_key: "city-payment".into(),
             party_id: party.id.clone(),
             payment_date: "2000-01-02".into(),

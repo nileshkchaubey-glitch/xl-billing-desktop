@@ -1,11 +1,13 @@
 /** Actual Windows Tauri/WebView2 acceptance. No browser bridge or direct SQL. */
 import assert from 'node:assert/strict';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { isAbsolute, resolve } from 'node:path';
 import { platform, release } from 'node:os';
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { createServer } from 'node:net';
+import { buildLegacySyntheticBackup } from '../fixtures/legacy-synthetic.ts';
 
 const output = resolve(
   process.env.XL_WINDOWS_EVIDENCE ?? 'artifacts/windows-acceptance',
@@ -100,7 +102,7 @@ const report = {
     driverEndpoint: endpoint,
   },
   dataProvenance:
-    'Fresh synthetic-only native SQLite profile. Business entered through GUI. Party and 40 Item masters seeded through real Tauri IPC. Every invoice and working draft entered through W3C keyboard events in the production GUI; no test HTTP adapter or direct SQL.',
+    'Fresh synthetic-only SQLite profile, explicitly selected on local runs. The local wrapper initializes an empty schema through the test CLI Backend, never through direct SQL. Business entered through GUI. Party and 40 Item masters seeded through real Tauri IPC. Core invoice and draft scenarios use W3C keyboard events in the production GUI. The separate migration scenario uses independently serialized fictional JSON, the visible import wizard, and native IPC for opening receipts and one new invoice; no test HTTP adapter or owner profile.',
   checks: [],
   invoices: [],
   limitations: [
@@ -111,6 +113,7 @@ const report = {
   ],
 };
 let session;
+let sessionOwned = false;
 let application;
 
 class DriverError extends Error {
@@ -169,7 +172,13 @@ async function native(name, args = {}) {
   assert.equal(result.ok, true, `Native ${name}: ${result.error}`);
   return result.value;
 }
-async function selectNativeFolder(buttonName, title, folder, evidenceName) {
+async function selectNativeFolder(
+  buttonName,
+  title,
+  folder,
+  evidenceName,
+  workflow = 'backup',
+) {
   assert.ok(
     application?.pid,
     'Native folder acceptance requires the owned GUI process',
@@ -241,20 +250,114 @@ async function selectNativeFolder(buttonName, title, folder, evidenceName) {
   await until(
     () =>
       execute(
-        () =>
-          document.querySelector('.backup-card')?.getAttribute('aria-busy') ===
-          'false',
+        (kind) =>
+          kind === 'legacy'
+            ? [...document.querySelectorAll('button')].some(
+                (node) =>
+                  node.textContent.trim() === 'Browse for legacy JSON' &&
+                  !node.disabled,
+              )
+            : document
+                .querySelector('.backup-card')
+                ?.getAttribute('aria-busy') === 'false',
+        workflow,
       ),
     'Folder picker did not release the backup workflow',
   );
   return evidence;
 }
 
-async function start() {
+async function validatedProfile(directory, imported) {
+  assert.ok(
+    isAbsolute(directory),
+    'Acceptance profile must be an absolute path',
+  );
+  const metadata = await lstat(directory);
+  assert.ok(
+    metadata.isDirectory() && !metadata.isSymbolicLink(),
+    'Acceptance profile must be an existing regular directory',
+  );
+  const markerName = imported
+    ? 'xl-imported-profile.json'
+    : 'xl-synthetic-profile.json';
+  const markerPath = resolve(directory, markerName);
+  const markerMetadata = await lstat(markerPath);
+  assert.ok(
+    markerMetadata.isFile() &&
+      !markerMetadata.isSymbolicLink() &&
+      markerMetadata.size <= 4096,
+    'Acceptance requires a bounded regular profile marker',
+  );
+  const marker = JSON.parse(await readFile(markerPath, 'utf8'));
+  assert.equal(marker.formatVersion, 1);
+  assert.equal(
+    marker.syntheticOnly,
+    true,
+    'Native acceptance must never open a business import',
+  );
+  const database = resolve(directory, 'xl-billing-test-profile.sqlite3');
+  const databaseMetadata = await lstat(database);
+  assert.ok(
+    databaseMetadata.isFile() && !databaseMetadata.isSymbolicLink(),
+    'Acceptance requires an existing regular synthetic SQLite file',
+  );
+  return database;
+}
+
+async function start({
+  profileDirectory = process.env.XL_WINDOWS_PROFILE_DIR,
+  imported = false,
+} = {}) {
+  const expectedDatabase = profileDirectory
+    ? await validatedProfile(profileDirectory, imported)
+    : undefined;
+  if (profileDirectory) {
+    assert.equal(
+      process.env.XL_EDGE_DRIVER_ATTACH,
+      '1',
+      'An explicit local profile requires a harness-owned app process',
+    );
+    assert.equal(
+      process.env.XL_EDGE_DRIVER_DIRECT,
+      '1',
+      'An explicit local profile requires direct attachment to the owned app',
+    );
+    assert.equal(
+      process.env.XL_WEBDRIVER_CAPABILITIES,
+      undefined,
+      'Explicit local profiles cannot use capability overrides',
+    );
+  } else {
+    assert.equal(
+      process.env.GITHUB_ACTIONS,
+      'true',
+      'Local acceptance requires XL_WINDOWS_PROFILE_DIR; the owner default profile must never be opened',
+    );
+  }
   if (process.env.XL_EDGE_DRIVER_ATTACH === '1') {
-    application = spawn(resolve(process.env.TAURI_APPLICATION), [], {
-      stdio: ['ignore', 'pipe', 'pipe'],
+    await new Promise((done, reject) => {
+      const probe = createServer();
+      probe.once('error', () =>
+        reject(
+          new Error(
+            'Loopback port 9222 is already in use; acceptance must not attach to an existing application',
+          ),
+        ),
+      );
+      probe.listen(9222, '127.0.0.1', () => probe.close(done));
     });
+    application = spawn(
+      resolve(process.env.TAURI_APPLICATION),
+      profileDirectory
+        ? [
+            imported ? '--imported-profile' : '--synthetic-profile',
+            profileDirectory,
+          ]
+        : [],
+      {
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
     application.stdout.on('data', (data) =>
       appendFileSync(resolve(output, 'native-stdout.log'), data),
     );
@@ -301,6 +404,7 @@ async function start() {
     capabilities: { alwaysMatch: capabilities },
   });
   session = value.sessionId;
+  sessionOwned = !expectedDatabase;
   report.environment.capabilities ??= value.capabilities;
   await command('POST', '/timeouts', {
     implicit: 0,
@@ -333,17 +437,85 @@ async function start() {
     false,
     'A browser/test bridge cannot count as native acceptance',
   );
+  if (expectedDatabase) {
+    const health = await native('health');
+    assert.equal(
+      resolve(health.databasePath).toLowerCase(),
+      expectedDatabase.toLowerCase(),
+      'Native application opened a different profile; stop before fixture creation',
+    );
+    sessionOwned = true;
+    report.environment.profileLaunches ??= [];
+    report.environment.profileLaunches.push({
+      directory: profileDirectory,
+      database: health.databasePath,
+      imported,
+      syntheticOnly: true,
+    });
+  }
 }
 async function stop() {
-  if (session) {
+  let closeError;
+  if (
+    session &&
+    sessionOwned &&
+    application?.exitCode === null &&
+    application.signalCode === null
+  ) {
+    try {
+      try {
+        await native('plugin:window|close', { label: 'main' });
+      } catch (error) {
+        if (
+          !['no such window', 'invalid session id', 'disconnected'].some(
+            (text) => error.message.includes(text),
+          )
+        )
+          throw error;
+      }
+      await until(
+        async () => {
+          if (application.exitCode !== null || application.signalCode !== null)
+            return true;
+          const keep = await execute(() =>
+            [...document.querySelectorAll('button')].some(
+              (node) => node.textContent.trim() === 'Keep draft & close',
+            ),
+          );
+          if (keep) await click(await button('Keep draft & close'));
+          return (
+            application.exitCode !== null || application.signalCode !== null
+          );
+        },
+        'Owned native application did not close normally',
+        15_000,
+      );
+      assert.equal(
+        application.exitCode,
+        0,
+        'Owned native application must close with exit code zero',
+      );
+      assert.equal(
+        application.signalCode,
+        null,
+        'Owned native application must close without termination',
+      );
+    } catch (error) {
+      // Cleanup may terminate only this harness-owned process. Such a cleanup
+      // cannot count as normal-close acceptance or silently pass the run.
+      closeError = error;
+    }
+  }
+  if (session && sessionOwned) {
     try {
       await command('DELETE', '');
     } catch (error) {
       report.sessionCleanup ??= [];
       report.sessionCleanup.push(error.message);
     }
-    session = undefined;
   }
+  session = undefined;
+  sessionOwned = false;
   if (application) {
     if (application.exitCode === null) application.kill();
     await until(
@@ -367,6 +539,7 @@ async function stop() {
     );
     application = undefined;
   }
+  if (closeError) throw closeError;
 }
 async function keepDraftAndWaitForCleanExit(scenario) {
   if (!application)
@@ -887,7 +1060,7 @@ try {
       const health = await native('health');
       assert.equal(health.integrity, 'ok');
       assert.equal(health.foreignKeyViolations, 0);
-      assert.equal(health.schemaVersion, 3);
+      assert.equal(health.schemaVersion, 4);
       const state = await native('bootstrap');
       assert.equal(
         state.business,
@@ -2127,7 +2300,7 @@ try {
         await native('invoice_history', { id: invoice.id }),
         originalHistory,
       );
-      assert.equal((await native('health')).schemaVersion, 3);
+      assert.equal((await native('health')).schemaVersion, 4);
       return {
         partyId: party.id,
         unicodeCity: city,
@@ -2616,7 +2789,7 @@ try {
         },
       });
       const backup = await native('create_backup', { destinationDirectory });
-      assert.equal(backup.manifest.schemaVersion, 3);
+      assert.equal(backup.manifest.schemaVersion, 4);
       assert.ok(backup.manifest.databaseBytes > 0);
       assert.match(backup.manifest.databaseSha256, /^[a-f0-9]{64}$/);
       assert.deepEqual(
@@ -2661,6 +2834,390 @@ try {
         manifest: backup.manifest,
         liveProfileUnchanged: true,
         expectedRestoredData: report.restoreExpected,
+      };
+    },
+  );
+  await check(
+    'Native synthetic import wizard, opening receipts, mixed reversal, archive, restart and schema-four recovery',
+    async () => {
+      assert.ok(
+        application?.pid,
+        'Migration acceptance requires an owned native application',
+      );
+      const original = await native('bootstrap');
+      const originalReceipts = await native('list_payments', {
+        filter: {
+          partyId: null,
+          fromDate: null,
+          toDate: null,
+          offset: 0,
+          limit: 200,
+        },
+      });
+      const sourcePath = resolve(output, 'independent-legacy-synthetic.json');
+      const parent = resolve(output, 'native-synthetic-imports');
+      await mkdir(parent);
+      // Start with the independently serialized fixture, then add a cancelled
+      // historical document. Its old number must never reserve a new sequence.
+      const envelope = JSON.parse(buildLegacySyntheticBackup());
+      const invoiceRecords = envelope.payload.records.find(
+        (record) => record.key === 'shop4_invoices',
+      );
+      invoiceRecords.value = JSON.stringify([
+        {
+          id: 'native-old-cancelled',
+          invoiceNo: 'LEGACY-CANCELLED-1',
+          date: '2026-10-09',
+          partyId: 'p1',
+          partyName: 'Synthetic Legacy Customer',
+          status: 'cancelled',
+          items: [
+            {
+              id: 'native-old-line',
+              itemId: 'i1',
+              name: 'Synthetic Item',
+              qty: 1,
+              rate: 30,
+              amt: 30,
+            },
+          ],
+          subtotal: 30,
+          discount: 0,
+          taxAmt: 0,
+          total: 30,
+          paid: 0,
+          balance: 30,
+          payments: [],
+        },
+      ]);
+      const signed = {
+        format: envelope.format,
+        version: envelope.version,
+        createdAt: envelope.createdAt,
+        payload: envelope.payload,
+      };
+      const sourceBytes = JSON.stringify({
+        ...signed,
+        checksum: {
+          algorithm: 'SHA-256',
+          value: createHash('sha256')
+            .update(JSON.stringify(signed), 'utf8')
+            .digest('hex'),
+        },
+      });
+      await writeFile(sourcePath, sourceBytes, {
+        encoding: 'utf8',
+        flag: 'wx',
+      });
+      const cutoffDate = new Date(Date.now() + 19_800_000)
+        .toISOString()
+        .slice(0, 10);
+      const preview = await native('preview_legacy_import', {
+        input: { sourcePath, cutoffDate },
+      });
+      assert.deepEqual(preview.errors, []);
+      assert.equal(preview.openingTotalPaise, '2000000');
+      assert.equal(preview.cancelledCount, 1);
+      assert.equal(preview.sourceTotalPaise, '0');
+      await click(await button('Import legacy backup'));
+      const cancelDialog = await selectNativeFolder(
+        'Browse for legacy JSON',
+        'Choose XL Billing private JSON backup',
+        null,
+        'native-json-picker-cancel',
+        'legacy',
+      );
+      assert.equal(cancelDialog.cancelled, true);
+      assert.equal(
+        await execute((node) => node.value, await field('Legacy JSON file')),
+        '',
+      );
+      // The existing owned-dialog helper accepts directories for selection.
+      // Cancellation is real OS UI; selection uses the product's explicit path
+      // input and is not reported as native file-picker selection coverage.
+      await fill('Legacy JSON file', sourcePath);
+      assert.equal(
+        await execute(
+          (node) => node.value,
+          await field('Migration cutoff date'),
+        ),
+        cutoffDate,
+      );
+      await click(await button('Validate and preview import'));
+      await until(
+        () =>
+          execute(() =>
+            document
+              .querySelector('[aria-label="Legacy import preview"]')
+              ?.textContent.includes('Source validation passed'),
+          ),
+        'Native GUI import preview did not validate',
+      );
+      await fill('Import destination folder', parent);
+      assert.equal(
+        await execute(
+          (node) => node.disabled,
+          await button('Import into new profile'),
+        ),
+        true,
+      );
+      await fill('Import confirmation', 'IMPORT INTO NEW PROFILE');
+      await click(await button('Import into new profile'));
+      const importedDirectory = await until(
+        () =>
+          execute(() => {
+            const aside = document.querySelector(
+              '[aria-label="Open imported profile"]',
+            );
+            const paragraph =
+              aside &&
+              [...aside.querySelectorAll('p')].find((node) =>
+                node.textContent.trim().startsWith('New profile:'),
+              );
+            return paragraph?.querySelector('.path-text')?.textContent;
+          }),
+        'Native GUI import did not return a verified new profile',
+        45_000,
+      );
+      assert.ok(importedDirectory.startsWith(parent));
+      assert.deepEqual(
+        await native('bootstrap'),
+        original,
+        'Import must leave current data unchanged',
+      );
+      assert.deepEqual(
+        await native('list_payments', {
+          filter: {
+            partyId: null,
+            fromDate: null,
+            toDate: null,
+            offset: 0,
+            limit: 200,
+          },
+        }),
+        originalReceipts,
+      );
+      assert.equal(await readFile(sourcePath, 'utf8'), sourceBytes);
+      const replay = await native('import_legacy', {
+        input: {
+          sourcePath,
+          cutoffDate,
+          sourceSha256: preview.sourceSha256,
+          destinationParent: parent,
+          confirmation: 'IMPORT INTO NEW PROFILE',
+          syntheticOnly: true,
+        },
+      });
+      assert.equal(
+        replay.directory,
+        importedDirectory,
+        'Import retry must return the same completed profile',
+      );
+      await screenshot('native-import-wizard-verified');
+      let importedState;
+      let recoveredDirectory;
+      try {
+        await stop();
+        await start({ profileDirectory: importedDirectory, imported: true });
+        const imported = await native('bootstrap');
+        assert.equal(imported.parties.length, 1);
+        assert.equal(imported.items.length, 1);
+        assert.equal(imported.invoices.length, 0);
+        const party = imported.parties[0];
+        const item = imported.items[0];
+        assert.equal(party.outstandingPaise, '2000000');
+        const openings = await native('list_opening_receivables', {
+          partyId: party.id,
+        });
+        assert.equal(openings.length, 1);
+        const opening = openings[0];
+        const makeReceipt = (
+          requestKey,
+          amountPaise,
+          openingPaise,
+          allocations = [],
+        ) => ({
+          idempotencyKey: requestKey,
+          partyId: party.id,
+          paymentDate: cutoffDate,
+          amountPaise,
+          method: 'Bank',
+          reference: 'Native synthetic migration QA',
+          notes: '',
+          allocations,
+          openingAllocations: [
+            { openingReceivableId: opening.id, amountPaise: openingPaise },
+          ],
+        });
+        await native('create_payment', {
+          input: makeReceipt('native-opening-5000', '500000', '500000'),
+        });
+        assert.equal(
+          (await native('bootstrap')).parties[0].outstandingPaise,
+          '1500000',
+        );
+        const invoice = await native('create_invoice', {
+          input: {
+            idempotencyKey: 'native-new-3000',
+            partyId: party.id,
+            invoiceDate: cutoffDate,
+            dueDate: null,
+            notes: 'Synthetic current Sale after migration',
+            lines: [
+              { itemId: item.id, packs: '', qty: '1', ratePaise: '300000' },
+            ],
+            discount: { kind: 'AMOUNT', value: '0' },
+            receivedPaise: '0',
+            paymentMethod: 'Cash',
+          },
+        });
+        assert.equal(
+          (await native('bootstrap')).parties[0].outstandingPaise,
+          '1800000',
+        );
+        const intent = makeReceipt('native-mixed-opening', '400000', '250000', [
+          { invoiceId: invoice.id, amountPaise: '150000' },
+        ]);
+        const mixed = await native('create_payment', { input: intent });
+        assert.equal(
+          (await native('create_payment', { input: intent })).id,
+          mixed.id,
+        );
+        assert.equal(
+          (await native('bootstrap')).parties[0].outstandingPaise,
+          '1400000',
+        );
+        await native('reverse_payment', {
+          input: {
+            paymentId: mixed.id,
+            reason: 'Synthetic native mixed reversal',
+            idempotencyKey: 'native-mixed-reversal',
+          },
+        });
+        assert.equal(
+          (await native('bootstrap')).parties[0].outstandingPaise,
+          '1800000',
+        );
+        const reportFilter = {
+          partyId: party.id,
+          fromDate: null,
+          toDate: null,
+          asOfDate: '2099-01-01',
+          offset: 0,
+          limit: 200,
+        };
+        const sales = await native('financial_report', {
+          filter: { ...reportFilter, kind: 'SALES' },
+        });
+        assert.equal(sales.debitPaise, '300000');
+        assert.equal(sales.totalRows, 1);
+        const aging = await native('financial_report', {
+          filter: { ...reportFilter, kind: 'AGING' },
+        });
+        assert.equal(aging.balancePaise, '1800000');
+        assert.equal(
+          aging.rows.find((row) => row.kind === 'OPENING').agingBucket,
+          'UNKNOWN',
+        );
+        const archive = await native('legacy_archive', {
+          filter: {
+            search: 'LEGACY-CANCELLED-1',
+            collection: null,
+            offset: 0,
+            limit: 25,
+          },
+        });
+        assert.equal(archive.totalRows, 1);
+        assert.equal(archive.rows[0].status, 'cancelled');
+        await command('POST', '/refresh', {});
+        await click(await button('Opening receivables'));
+        await until(
+          () =>
+            execute(
+              () =>
+                document.body.textContent.includes(
+                  'Synthetic Legacy Customer',
+                ) && document.body.textContent.includes('Revision 1'),
+            ),
+          'Imported opening screen did not show native records',
+        );
+        await screenshot('native-imported-opening-receivables');
+        await click(await button('Historical archive'));
+        await fill('Search historical records', 'LEGACY-CANCELLED-1');
+        await click(await button('View LEGACY-CANCELLED-1'));
+        assert.equal(
+          await execute(
+            () =>
+              !!document.querySelector(
+                '[aria-label="Historical source snapshot"]',
+              ),
+          ),
+          true,
+        );
+        await screenshot('native-imported-historical-snapshot');
+        importedState = await native('bootstrap');
+        await stop();
+        await start({ profileDirectory: importedDirectory, imported: true });
+        assert.deepEqual(
+          await native('bootstrap'),
+          importedState,
+          'Imported principal and payments must survive native restart',
+        );
+        const backup = await native('create_backup', {
+          destinationDirectory: resolve(output, 'native-migrated-backup'),
+        });
+        assert.equal(backup.manifest.schemaVersion, 4);
+        recoveredDirectory = resolve(output, 'native-migrated-recovery');
+        await native('restore_backup', {
+          backupDirectory: backup.directory,
+          destinationDirectory: recoveredDirectory,
+          confirmation: 'RESTORE TO NEW TEST PROFILE',
+        });
+        await stop();
+        await start({ profileDirectory: recoveredDirectory });
+        assert.deepEqual(
+          await native('bootstrap'),
+          importedState,
+          'Actual restored native profile must preserve migrated financial records',
+        );
+        assert.equal(
+          (
+            await native('legacy_archive', {
+              filter: {
+                search: 'LEGACY-CANCELLED-1',
+                collection: null,
+                offset: 0,
+                limit: 25,
+              },
+            })
+          ).totalRows,
+          1,
+        );
+        assert.equal(await readFile(sourcePath, 'utf8'), sourceBytes);
+      } finally {
+        await stop();
+        await start();
+      }
+      assert.deepEqual(
+        await native('bootstrap'),
+        original,
+        'Original explicit synthetic profile changed after imported/recovered launches',
+      );
+      report.limitations.push(
+        'Legacy JSON file-picker cancellation was exercised in the owned OS dialog; JSON file selection used the visible manual path field. Actual file-picker selection remains owner acceptance.',
+      );
+      return {
+        importedDirectory,
+        recoveredDirectory,
+        sourceSha256: preview.sourceSha256,
+        cancelledHistoricalRecords: 1,
+        originalProfileUnchanged: true,
+        sourceBytesUnchanged: true,
+        openingOutstandingAfterReceiptAndSale: '1800000',
+        mixedReceiptAndReversal: true,
+        nativeRestartAndRecovery: true,
+        filePickerCancellation: cancelDialog,
+        filePickerSelection: 'NOT_RUN: supported manual path input used',
       };
     },
   );

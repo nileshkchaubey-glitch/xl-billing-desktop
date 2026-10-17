@@ -5,6 +5,8 @@ import hooks from 'eslint-plugin-react-hooks';
 export default tseslint.config(
   {
     ignores: [
+      '.cache/**',
+      'artifacts/**',
       '**/dist/**',
       '**/target/**',
       'node_modules/**',

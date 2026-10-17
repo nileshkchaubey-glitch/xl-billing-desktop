@@ -28,6 +28,9 @@ import { ItemRegister } from '../features/masters/ItemRegister';
 import { Settings } from '../features/settings/Settings';
 import { Payments } from '../features/payments/Payments';
 import { Reports } from '../features/reports/Reports';
+import { LegacyMigration } from '../features/migration/LegacyMigration';
+import { LegacyArchive } from '../features/migration/LegacyArchive';
+import { OpeningReceivables } from '../features/migration/OpeningReceivables';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 
 type View =
@@ -35,6 +38,9 @@ type View =
   | 'sales'
   | 'payments'
   | 'reports'
+  | 'import'
+  | 'archive'
+  | 'openings'
   | 'parties'
   | 'items'
   | 'settings'
@@ -44,6 +50,9 @@ const navigation: { view: View; label: string; icon: string }[] = [
   { view: 'sales', label: 'Sales', icon: '▤' },
   { view: 'payments', label: 'Payment-In', icon: '₹' },
   { view: 'reports', label: 'Reports', icon: '▥' },
+  { view: 'openings', label: 'Opening receivables', icon: '₹' },
+  { view: 'archive', label: 'Historical archive', icon: '▤' },
+  { view: 'import', label: 'Import legacy backup', icon: '↗' },
   { view: 'parties', label: 'Parties', icon: '♙' },
   { view: 'items', label: 'Items', icon: '▦' },
   { view: 'settings', label: 'Settings', icon: '⚙' },
@@ -212,14 +221,44 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         </button>
       </div>
     );
+  if (!data.business && view === 'import')
+    return (
+      <main className="main-content">
+        <button
+          className="button"
+          disabled={backupBusy}
+          onClick={() => setView('new')}
+        >
+          Back to business setup
+        </button>
+        <LegacyMigration api={api} onBusy={setBackupBusy} />
+        <Modal
+          open={closeDialog}
+          onOpenChange={setCloseDialog}
+          title="Import in progress"
+          description="Keep XL Billing open until the new profile has been verified."
+        >
+          <button className="button" onClick={() => setCloseDialog(false)}>
+            Return to import
+          </button>
+        </Modal>
+      </main>
+    );
   if (!data.business)
     return (
-      <BusinessSetup
-        api={api}
-        onSaved={(business) =>
-          setData((current) => (current ? { ...current, business } : current))
-        }
-      />
+      <>
+        <BusinessSetup
+          api={api}
+          onSaved={(business) =>
+            setData((current) => (current ? { ...current, business } : current))
+          }
+        />
+        <div className="scope-callout">
+          <button className="button" onClick={() => setView('import')}>
+            Import an existing Chrome backup into a new profile
+          </button>
+        </div>
+      </>
     );
   return (
     <div className="app-shell" data-density={preferences.density}>
@@ -260,7 +299,11 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         <div className="roadmap-note">
           <span className="eyebrow">MVP BETA</span>
           <p>Offline billing & receivables</p>
-          <small>Synthetic test records only. Validate before live use.</small>
+          <small>
+            {data.importedProfile?.syntheticOnly === false
+              ? 'Imported business profile. Owner approval is required before live use.'
+              : 'Synthetic test records only. Validate before live use.'}
+          </small>
         </div>
         <div className="sidebar-status">
           <span className="status-dot" />
@@ -279,7 +322,11 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           </span>
           <div>
             <span className="local-badge">● Local database</span>
-            <span className="phase-badge">MVP beta · Synthetic data only</span>
+            <span className="phase-badge">
+              {data.importedProfile?.syntheticOnly === false
+                ? 'Imported business profile · Owner acceptance pending'
+                : 'MVP beta · Synthetic data only'}
+            </span>
           </div>
         </header>
         <main
@@ -342,6 +389,18 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
             />
           )}
           {view === 'reports' && <Reports api={api} parties={data.parties} />}
+          {view === 'import' && (
+            <LegacyMigration api={api} onBusy={setBackupBusy} />
+          )}
+          {view === 'archive' && <LegacyArchive api={api} />}
+          {view === 'openings' && (
+            <OpeningReceivables
+              api={api}
+              parties={data.parties}
+              onChanged={async () => setData(await api.bootstrap())}
+              onBusy={setBackupBusy}
+            />
+          )}
           {view === 'parties' && (
             <PartyRegister
               parties={data.parties}

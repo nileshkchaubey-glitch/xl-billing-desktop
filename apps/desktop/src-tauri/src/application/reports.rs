@@ -2,7 +2,7 @@
 use super::{dto::*, payments::filter_valid, support::required_business, Backend};
 use crate::{
     domain::{money, numbering},
-    infrastructure::{finance, sqlite},
+    infrastructure::{finance, openings, sqlite},
 };
 
 fn add(a: i64, b: i64) -> Result<i64, String> {
@@ -91,6 +91,15 @@ impl Backend {
                 due_date: due,
                 aging_bucket: bucket.into(),
             });
+        }
+        if filter.kind == "STATEMENT" {
+            all.extend(openings::statement(&tx, &business.id, &filter)?);
+        } else if filter.kind != "SALES" {
+            all.extend(
+                openings::report(&tx, &business.id, &filter)?
+                    .into_iter()
+                    .filter(|r| r.balance_paise != "0"),
+            );
         }
         if filter.kind == "STATEMENT" {
             let rows = finance::report_payments(&tx, &business.id, &filter)?;

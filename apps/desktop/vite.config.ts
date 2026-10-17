@@ -14,6 +14,9 @@ export default defineConfig(({ mode }) => ({
       : []),
   ],
   server: {
+    watch: {
+      ignored: ['**/src-tauri/**', '**/.cache/**', '**/artifacts/**'],
+    },
     port: 1420,
     strictPort: true,
     host: '127.0.0.1',

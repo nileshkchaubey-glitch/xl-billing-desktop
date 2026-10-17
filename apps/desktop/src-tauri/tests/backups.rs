@@ -54,7 +54,10 @@ fn consistent_wal_snapshot_restores_to_fresh_profile_and_survives_restart() {
     let backend = fixture(&root.path().join("live.sqlite3"));
     let backup = root.path().join("backup");
     let result = backend.create_backup(string(&backup)).unwrap();
-    assert_eq!(result.manifest.schema_version, 3);
+    assert_eq!(
+        result.manifest.schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     assert!(result.manifest.database_bytes > 0);
     assert_eq!(result.manifest.database_sha256.len(), 64);
     assert!(!backup.join(format!("{DB}-wal")).exists());
@@ -151,7 +154,9 @@ fn manifest_versions_and_migration_history_are_validated_read_only() {
         value["schemaVersion"] = 99.into();
     });
     assert!(backend.validate_backup(string(&backup)).is_err());
-    manifest_change(&backup, |value| value["schemaVersion"] = 3.into());
+    manifest_change(&backup, |value| {
+        value["schemaVersion"] = xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION.into()
+    });
     let connection = Connection::open(backup.join(DB)).unwrap();
     connection
         .execute(
@@ -309,7 +314,10 @@ fn schema_two_restore_upgrades_only_new_clone_and_reports_both_verified_identiti
     let result = backend
         .restore_backup(string(&source), string(&destination), CONFIRM.into())
         .unwrap();
-    assert_eq!(result.manifest.schema_version, 3);
+    assert_eq!(
+        result.manifest.schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     let original = result.source_manifest.unwrap();
     assert_eq!(original.schema_version, 2);
     assert_ne!(result.manifest.database_sha256, original.database_sha256);
@@ -449,7 +457,10 @@ fn verified_version_one_safety_snapshot_is_recoverable_as_an_isolated_schema_thr
     let result = backend
         .restore_backup(string(&snapshot), string(&destination), CONFIRM.into())
         .unwrap();
-    assert_eq!(result.manifest.schema_version, 3);
+    assert_eq!(
+        result.manifest.schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     assert_eq!(result.source_manifest.unwrap(), manifest);
     assert_eq!(fs::read(snapshot.join(DB)).unwrap(), original);
     assert_eq!(
@@ -470,7 +481,10 @@ fn verified_version_one_safety_snapshot_is_recoverable_as_an_isolated_schema_thr
         recovered.bootstrap().unwrap().parties[0].outstanding_paise,
         "8000"
     );
-    assert_eq!(recovered.health().unwrap().schema_version, 3);
+    assert_eq!(
+        recovered.health().unwrap().schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
 }
 
 #[test]

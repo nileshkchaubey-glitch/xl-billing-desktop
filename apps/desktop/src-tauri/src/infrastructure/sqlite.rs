@@ -3,11 +3,12 @@ use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use sha2::{Digest, Sha256};
 use std::{path::Path, time::Duration};
 
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../../migrations/0001_core.sql")),
     (2, include_str!("../../migrations/0002_finance.sql")),
     (3, include_str!("../../migrations/0003_party_city.sql")),
+    (4, include_str!("../../migrations/0004_legacy_openings.sql")),
 ];
 // Phase 1A Windows checkouts used Git's CRLF conversion before .gitattributes
 // pinned SQL to LF. Accept only those two exact reviewed v1 byte sequences;

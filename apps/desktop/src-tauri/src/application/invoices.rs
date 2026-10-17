@@ -157,6 +157,12 @@ pub(super) fn party_outstanding(connection: &Connection, party_id: &str) -> Resu
 
 pub(super) fn calculate(connection: &Connection, input: &InvoiceInput) -> Result<Totals, String> {
     billing::validate_header(input)?;
+    if crate::infrastructure::legacy::cutoff(connection)?
+        .as_ref()
+        .is_some_and(|cutoff| input.invoice_date < *cutoff)
+    {
+        return Err("New Sales cannot precede the imported opening cutoff date".into());
+    }
     let business = required_business(connection)?;
     queries::party(connection, &input.party_id, &business.id)?;
     let lines = input

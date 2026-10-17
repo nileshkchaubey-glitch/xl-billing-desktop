@@ -1,5 +1,7 @@
 # XL Billing desktop
 
+Current local finalization adds [legacy migration support and opening receivables](docs/LEGACY_MIGRATION.md), on top of the existing offline beta. Development uses synthetic records; actual business cutover remains an explicit owner decision. For local Windows tools, source `. .\scripts\local-native-env.ps1`.
+
 Offline billing for an owner-operated wholesale business, built with Tauri 2, React, TypeScript, Rust, and local SQLite. This Phase 1B + 1C **synthetic-only beta** adds payments, audited invoice revisions, reports/export, layout preferences, verified backups and isolated restore. [The sprint record](docs/RAPID_MVP_SPRINT.md) identifies actual source-specific tests, Windows artifacts and remaining owner gates. No live-use approval is implied.
 
 Start engineering work with [AGENTS.md](AGENTS.md), then use the [repository map](docs/REPOSITORY_MAP.md) and [development guide](docs/DEVELOPMENT_GUIDE.md). The owner's [updated charter](docs/PROJECT_CHARTER.md) overrides the original blueprint's old repository target. `billing-2` and `Xl-billing` remain read-only references.

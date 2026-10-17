@@ -2,6 +2,9 @@
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 use xl_billing_core::Backend;
+fn ser(value: impl serde::Serialize) -> Result<Value, String> {
+    serde_json::to_value(value).map_err(|e| e.to_string())
+}
 fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
     let input = args.get("input").cloned().unwrap_or(Value::Null);
     let parse = |v: &Value, key: &str| -> Result<String, String> {
@@ -10,8 +13,24 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             .map(str::to_owned)
             .ok_or_else(|| format!("Missing {key}"))
     };
-    let ser = |v| serde_json::to_value(v).map_err(|e| e.to_string());
     match command {
+        "select_legacy_backup" => Ok(Value::Null),
+        "preview_legacy_import" => {
+            ser(db
+                .preview_legacy_import(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "import_legacy" => {
+            ser(db.import_legacy(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "legacy_archive" => ser(db.legacy_archive(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
+        "list_opening_receivables" => ser(db.list_opening_receivables(
+            serde_json::from_value(args["partyId"].clone()).map_err(|e| e.to_string())?,
+        )?),
+        "correct_opening_receivable" => ser(db.correct_opening_receivable(
+            serde_json::from_value(input).map_err(|e| e.to_string())?,
+        )?),
         "bootstrap" => ser(db.bootstrap()?),
         "save_business" => serde_json::to_value(
             db.save_business(serde_json::from_value(input).map_err(|e| e.to_string())?)?,

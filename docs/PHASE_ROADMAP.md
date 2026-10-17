@@ -1,5 +1,7 @@
 # Phase roadmap
 
+Current local finalization: owner-authorized legacy-v1 migration support and opening receivables, with synthetic development and a local Windows candidate. History stays outside Sales; actual business cutover and final acceptance remain owner decisions. See [migration workflow](LEGACY_MIGRATION.md). The earlier stages and sprint authorization below retain their historical context.
+
 Current authorized scope: Phase 1B + 1C synthetic-only beta under [Issue #5](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/5). Implementation and validation status are in [the sprint record](RAPID_MVP_SPRINT.md). No merge, deployment, real-data access/import or business cutover is authorized. Owner hardware/printer acceptance remains a separate gate.
 
 | Stage | Deliverable                                                                                                                                                                               | Completion gate                                                                                                                         |

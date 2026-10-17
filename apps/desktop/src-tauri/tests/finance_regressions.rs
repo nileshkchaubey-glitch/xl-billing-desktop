@@ -64,6 +64,7 @@ fn report(kind: &str, as_of: &str) -> ReportFilter {
 }
 fn payment(party: &str, id: &str, amount: &str) -> PaymentInput {
     PaymentInput {
+        opening_allocations: vec![],
         idempotency_key: "independent-receipt".into(),
         party_id: party.into(),
         payment_date: "2000-01-05".into(),

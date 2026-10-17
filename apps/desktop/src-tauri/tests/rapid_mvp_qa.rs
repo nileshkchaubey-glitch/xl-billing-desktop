@@ -57,6 +57,7 @@ fn fixture(path: &std::path::Path) -> (Backend, InvoiceInput) {
 
 fn payment(input: &InvoiceInput, invoice: &Invoice, key: &str, amount: &str) -> PaymentInput {
     PaymentInput {
+        opening_allocations: vec![],
         idempotency_key: key.into(),
         party_id: input.party_id.clone(),
         payment_date: "2026-10-16".into(),
@@ -398,7 +399,10 @@ fn verify_version_one_upgrade(old: &str) {
     );
     sql.execute_batch("DROP TABLE invoice_revisions").unwrap();
     let backend = Backend::open(&path).unwrap();
-    assert_eq!(backend.health().unwrap().schema_version, 3);
+    assert_eq!(
+        backend.health().unwrap().schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     assert_eq!(
         sql.query_row(
             "SELECT checksum FROM schema_migrations WHERE version=1",
@@ -425,6 +429,7 @@ fn verify_version_one_upgrade(old: &str) {
     assert_eq!(receipts.rows[0].amount_paise, "2500");
     backend
         .create_payment(PaymentInput {
+            opening_allocations: vec![],
             idempotency_key: "qa-after-upgrade".into(),
             party_id: invoice.party_id.clone(),
             payment_date: "2026-10-16".into(),

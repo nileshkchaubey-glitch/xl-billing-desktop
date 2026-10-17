@@ -7,7 +7,7 @@ use super::{
 };
 use crate::{
     domain::{money, numbering},
-    infrastructure::{finance, queries, sqlite},
+    infrastructure::{finance, openings, queries, sqlite},
 };
 use rusqlite::{Connection, TransactionBehavior};
 use std::collections::HashSet;
@@ -26,10 +26,15 @@ pub(super) fn filter_valid(filter: &ListFilter) -> Result<(), String> {
 }
 pub(super) fn load_payment(c: &Connection, id: &str) -> Result<Payment, String> {
     let payment = finance::payment(c, id)?;
-    let total = payment.allocations.iter().try_fold(0_i64, |sum, a| {
-        sum.checked_add(money::paise(&a.amount_paise, "Allocation")?)
-            .ok_or_else(|| "Receipt allocation overflow".to_string())
-    })?;
+    let total = payment
+        .allocations
+        .iter()
+        .map(|a| &a.amount_paise)
+        .chain(payment.opening_allocations.iter().map(|a| &a.amount_paise))
+        .try_fold(0_i64, |sum, a| {
+            sum.checked_add(money::paise(a, "Allocation")?)
+                .ok_or_else(|| "Receipt allocation overflow".to_string())
+        })?;
     if total != money::paise(&payment.amount_paise, "Receipt")? {
         return Err("Stored receipt allocation invariant failed".into());
     }
@@ -48,7 +53,8 @@ impl Backend {
         input.reference = text(&input.reference, "Reference", 160, false)?;
         input.notes = text(&input.notes, "Notes", 4000, false)?;
         let amount = money::paise(&input.amount_paise, "Receipt amount")?;
-        if amount == 0 || input.allocations.is_empty() || input.allocations.len() > 500 {
+        let allocation_count = input.allocations.len() + input.opening_allocations.len();
+        if amount == 0 || allocation_count == 0 || allocation_count > 500 {
             return Err("Receipt needs a positive amount and 1–500 allocations".into());
         }
         input.amount_paise = amount.to_string();
@@ -67,6 +73,23 @@ impl Backend {
                 .checked_add(n)
                 .ok_or("Allocation total exceeds supported money limit")?;
         }
+        let mut seen_openings = HashSet::new();
+        for a in &mut input.opening_allocations {
+            if !seen_openings.insert(a.opening_receivable_id.clone()) {
+                return Err("Each opening receivable may be allocated only once".into());
+            }
+            let n = money::paise(&a.amount_paise, "Opening allocation")?;
+            if n == 0 {
+                return Err("Opening allocation must be positive".into());
+            }
+            a.amount_paise = n.to_string();
+            sum = sum
+                .checked_add(n)
+                .ok_or("Allocation total exceeds supported money limit")?;
+        }
+        input
+            .opening_allocations
+            .sort_by(|a, b| a.opening_receivable_id.cmp(&b.opening_receivable_id));
         if sum != amount {
             return Err(
                 "Allocations must exactly equal receipt amount; advances are not supported".into(),
@@ -116,6 +139,26 @@ impl Backend {
                 return Err("Payment date cannot precede the allocated invoice's latest recorded amendment or reversal business day".into());
             }
         }
+        for a in &input.opening_allocations {
+            let opening = openings::load(&tx, &a.opening_receivable_id)?;
+            if opening.party_id != input.party_id {
+                return Err("Opening allocation requires the same Party".into());
+            }
+            if money::paise(&a.amount_paise, "Opening allocation")?
+                > money::paise(&opening.balance_paise, "Opening balance")?
+            {
+                return Err("Allocation exceeds opening receivable balance".into());
+            }
+            if input.payment_date < opening.cutoff_date {
+                return Err("Payment date cannot precede opening cutoff date".into());
+            }
+            if openings::latest_change(&tx, &opening.id)?
+                .as_ref()
+                .is_some_and(|day| input.payment_date < *day)
+            {
+                return Err("Payment date cannot precede the opening's latest correction or reversal business day".into());
+            }
+        }
         let id = sqlite::id();
         finance::insert_payment(
             &tx,
@@ -133,6 +176,14 @@ impl Backend {
                 &id,
                 &a.invoice_id,
                 money::paise(&a.amount_paise, "Allocation")?,
+            )?;
+        }
+        for a in &input.opening_allocations {
+            openings::allocate(
+                &tx,
+                &id,
+                a,
+                money::paise(&a.amount_paise, "Opening allocation")?,
             )?;
         }
         let result = load_payment(&tx, &id)?;

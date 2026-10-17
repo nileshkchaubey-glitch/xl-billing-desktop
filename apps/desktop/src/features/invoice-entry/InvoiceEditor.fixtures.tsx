@@ -89,6 +89,12 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     draft: null,
   };
   return {
+    selectLegacyBackup: vi.fn(),
+    previewLegacyImport: vi.fn(),
+    importLegacy: vi.fn(),
+    legacyArchive: vi.fn().mockResolvedValue({ rows: [], totalRows: 0 }),
+    listOpeningReceivables: vi.fn().mockResolvedValue([]),
+    correctOpeningReceivable: vi.fn(),
     bootstrap: vi.fn().mockResolvedValue(bootstrap),
     saveBusiness: vi.fn().mockResolvedValue(business),
     createParty: vi.fn().mockResolvedValue(party),

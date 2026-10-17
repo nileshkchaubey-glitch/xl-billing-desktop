@@ -7,4 +7,6 @@ pub(crate) mod writes;
 
 pub(crate) mod finance;
 
+pub(crate) mod legacy;
+pub(crate) mod openings;
 mod upgrade_snapshot;

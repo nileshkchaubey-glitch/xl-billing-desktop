@@ -4,7 +4,7 @@ use crate::contracts::*;
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 
 pub(crate) fn payment(c: &Connection, id: &str) -> Result<Payment, String> {
-    let mut payment = c.query_row("SELECT p.id,p.party_id,t.name,p.payment_date,p.amount_paise,p.method,p.idempotency_key,p.reference,p.notes,p.status,p.reversal_reason,p.reversed_at,p.created_at FROM payments p JOIN parties t ON t.id=p.party_id WHERE p.id=?1",[id],|r|Ok(Payment{id:r.get(0)?,party_id:r.get(1)?,party_name:r.get(2)?,payment_date:r.get(3)?,amount_paise:r.get::<_,i64>(4)?.to_string(),method:r.get(5)?,idempotency_key:r.get(6)?,reference:r.get(7)?,notes:r.get(8)?,status:r.get(9)?,reversal_reason:r.get(10)?,reversed_at:r.get(11)?,created_at:r.get(12)?,allocations:vec![]})).optional().map_err(sqlite::error)?.ok_or("Receipt was not found")?;
+    let mut payment = c.query_row("SELECT p.id,p.party_id,t.name,p.payment_date,p.amount_paise,p.method,p.idempotency_key,p.reference,p.notes,p.status,p.reversal_reason,p.reversed_at,p.created_at FROM payments p JOIN parties t ON t.id=p.party_id WHERE p.id=?1",[id],|r|Ok(Payment{id:r.get(0)?,party_id:r.get(1)?,party_name:r.get(2)?,payment_date:r.get(3)?,amount_paise:r.get::<_,i64>(4)?.to_string(),method:r.get(5)?,idempotency_key:r.get(6)?,reference:r.get(7)?,notes:r.get(8)?,status:r.get(9)?,reversal_reason:r.get(10)?,reversed_at:r.get(11)?,created_at:r.get(12)?,allocations:vec![],opening_allocations:vec![]})).optional().map_err(sqlite::error)?.ok_or("Receipt was not found")?;
     let mut statement=c.prepare("SELECT invoice_id,amount_paise FROM payment_allocations WHERE payment_id=?1 ORDER BY invoice_id").map_err(sqlite::error)?;
     payment.allocations = statement
         .query_map([id], |r| {
@@ -16,6 +16,7 @@ pub(crate) fn payment(c: &Connection, id: &str) -> Result<Payment, String> {
         .map_err(sqlite::error)?
         .collect::<Result<_, _>>()
         .map_err(sqlite::error)?;
+    payment.opening_allocations = super::openings::allocations(c, id)?;
     Ok(payment)
 }
 pub(crate) fn payment_ids(

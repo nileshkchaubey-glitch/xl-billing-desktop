@@ -1,5 +1,7 @@
 # Project charter and instruction precedence
 
+17 October 2026 local authorization supersedes earlier scope limits below: complete owner-acceptance support on `feature/local-mvp-finalization` from `5b731de`, including checksummed legacy JSON preview/import into a new profile, a read-only historical archive, audited Party opening receivables and mixed receipts. All implementation/testing uses synthetic records. Local verified commits are authorized. Production JSON will be freshly exported and explicitly approved at cutover; no actual owner-data access/import, push, merge, Actions dispatch, deployment or live billing is authorized now. Existing PRs #1 → #2 → #6 → #11 remain stacked and unchanged. See [migration workflow](LEGACY_MIGRATION.md).
+
 Current authorization: [Issue #5](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/5) extends the earlier scope below to Phase 1B + 1C synthetic-only beta implementation and a Draft PR. Work is on `feature/rapid-mvp-beta`, targeting `feature/repository-architecture-agents`. The owner explicitly required fetching branches and verifying starting HEAD `d44cf366b44dc11754fb63ed882c65397cf5ab5e`; both checks preceded implementation. No merge, deployment, real-data access/import or live billing is authorized. [The sprint record](RAPID_MVP_SPRINT.md) records current delivery and evidence.
 
 The owner asked on 15 October 2026 to read the entire attached master blueprint and implement Phase 0 and Phase 1A. The retained original is [the master blueprint](reference/XL_BILLING_CODEX_MASTER_BLUEPRINT.md).

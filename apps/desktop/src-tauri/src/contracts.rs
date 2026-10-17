@@ -115,7 +115,13 @@ dto!(InvoiceSummary {
     received_paise: String,
     balance_paise: String
 });
-dto!(Bootstrap { business: Option<Business>, parties: Vec<Party>, items: Vec<Item>, invoices: Vec<InvoiceSummary>, draft: Option<InvoiceInput> });
+dto!(ImportedProfile {
+    batch_id: String,
+    source_sha256: String,
+    cutoff_date: String,
+    synthetic_only: bool
+});
+dto!(Bootstrap { business: Option<Business>, parties: Vec<Party>, items: Vec<Item>, invoices: Vec<InvoiceSummary>, draft: Option<InvoiceInput>, #[serde(default, skip_serializing_if = "Option::is_none")] imported_profile: Option<ImportedProfile> });
 dto!(Health {
     integrity: String,
     foreign_key_violations: i64,
@@ -128,8 +134,12 @@ dto!(PaymentAllocation {
     invoice_id: String,
     amount_paise: String
 });
-dto!(PaymentInput { idempotency_key: String, party_id: String, payment_date: String, amount_paise: String, method: String, reference: String, notes: String, allocations: Vec<PaymentAllocation> });
-dto!(Payment { id: String, party_name: String, idempotency_key: String, party_id: String, payment_date: String, amount_paise: String, method: String, reference: String, notes: String, allocations: Vec<PaymentAllocation>, status: String, reversal_reason: Option<String>, reversed_at: Option<String>, created_at: String });
+dto!(OpeningAllocation {
+    opening_receivable_id: String,
+    amount_paise: String
+});
+dto!(PaymentInput { idempotency_key: String, party_id: String, payment_date: String, amount_paise: String, method: String, reference: String, notes: String, allocations: Vec<PaymentAllocation>, #[serde(default, skip_serializing_if = "Vec::is_empty")] opening_allocations: Vec<OpeningAllocation> });
+dto!(Payment { id: String, party_name: String, idempotency_key: String, party_id: String, payment_date: String, amount_paise: String, method: String, reference: String, notes: String, allocations: Vec<PaymentAllocation>, #[serde(default, skip_serializing_if = "Vec::is_empty")] opening_allocations: Vec<OpeningAllocation>, status: String, reversal_reason: Option<String>, reversed_at: Option<String>, created_at: String });
 dto!(ListFilter { party_id: Option<String>, from_date: Option<String>, to_date: Option<String>, offset: i64, limit: i64 });
 dto!(PaymentPage { rows: Vec<Payment>, total_rows: i64, active_total_paise: String });
 dto!(ReversePaymentInput {
@@ -171,3 +181,46 @@ pub struct WorkspacePreferences {
 fn standard_entry_columns() -> String {
     "STANDARD".into()
 }
+
+dto!(OpeningReceivable {
+    id: String,
+    party_id: String,
+    party_name: String,
+    cutoff_date: String,
+    amount_paise: String,
+    paid_paise: String,
+    balance_paise: String,
+    revision: i64,
+    batch_id: String,
+    source_references: String,
+    updated_at: String
+});
+dto!(OpeningCorrectionInput {
+    id: String,
+    expected_revision: i64,
+    amount_paise: String,
+    reason: String,
+    idempotency_key: String
+});
+dto!(LegacyPreviewInput {
+    source_path: String,
+    cutoff_date: String
+});
+dto!(LegacyImportInput {
+    source_path: String,
+    cutoff_date: String,
+    source_sha256: String,
+    destination_parent: String,
+    confirmation: String,
+    synthetic_only: bool
+});
+dto!(LegacyPreviewParty {
+    source_id: String,
+    name: String,
+    opening_paise: String
+});
+dto!(LegacyImportPreview { source_sha256: String, created_at: String, cutoff_date: String, business: BusinessInput, collection_counts: std::collections::BTreeMap<String, usize>, source_total_paise: String, source_paid_paise: String, opening_total_paise: String, parties: Vec<LegacyPreviewParty>, item_count: usize, archive_count: usize, cancelled_count: usize, warnings: Vec<String>, errors: Vec<String> });
+dto!(LegacyImportResult { directory: String, batch_id: String, source_sha256: String, party_count: usize, item_count: usize, archive_count: usize, opening_total_paise: String, #[serde(skip_serializing_if = "Option::is_none")] executable_path: Option<String> });
+dto!(LegacyArchiveFilter { search: String, collection: Option<String>, offset: i64, limit: i64 });
+dto!(LegacyArchiveRecord { id: String, batch_id: String, collection: String, source_id: String, reference: String, date: Option<String>, party_name: String, status: String, total_paise: String, paid_paise: String, body_json: String });
+dto!(LegacyArchivePage { rows: Vec<LegacyArchiveRecord>, total_rows: i64 });

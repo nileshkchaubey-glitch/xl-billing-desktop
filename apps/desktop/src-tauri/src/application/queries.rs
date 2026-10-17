@@ -60,6 +60,7 @@ impl Backend {
             })
             .transpose()?;
         let result = Bootstrap {
+            imported_profile: crate::infrastructure::legacy::identity(connection)?,
             business,
             parties,
             items,

@@ -77,6 +77,7 @@ pub fn fixture(path: &Path) {
     let second = backend.create_invoice(input.clone()).unwrap();
     let receipt = backend
         .create_payment(PaymentInput {
+            opening_allocations: vec![],
             idempotency_key: "legacy-multi-receipt".into(),
             party_id: party.id,
             payment_date: "2026-10-16".into(),

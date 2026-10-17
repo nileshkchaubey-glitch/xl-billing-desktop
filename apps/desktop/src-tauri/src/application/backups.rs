@@ -30,6 +30,8 @@ pub struct BackupManifest {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BackupResult {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub profile_argument: Option<String>,
     pub directory: String,
     pub manifest: BackupManifest,
     /// For an upgraded restore, preserve source identity separately from the
@@ -159,6 +161,7 @@ impl Backend {
                 manifest,
                 source_manifest: None,
                 executable_path: None,
+                profile_argument: None,
             })
         })();
         if result.is_err() {
@@ -258,17 +261,44 @@ impl Backend {
             } else {
                 manifest
             };
-            let mut marker = create_file(&directory.join(PROFILE_MARKER))?;
+            let c = Connection::open_with_flags(
+                directory.join(DATABASE_FILE),
+                OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )
+            .map_err(sqlite::error)?;
+            let identity = crate::infrastructure::legacy::identity(&c)?;
+            drop(c);
+            let (marker_name, marker_bytes, profile_argument) = if let Some(identity) = identity {
+                (
+                    super::legacy::IMPORT_MARKER,
+                    serde_json::to_vec(&super::legacy::ImportMarker {
+                        format_version: 1,
+                        synthetic_only: identity.synthetic_only,
+                        source_sha256: identity.source_sha256,
+                        batch_id: identity.batch_id,
+                    })
+                    .map_err(|_| "Cannot encode restored profile provenance")?,
+                    "--imported-profile",
+                )
+            } else {
+                (
+                    PROFILE_MARKER,
+                    b"{\"formatVersion\":1,\"syntheticOnly\":true}\n".to_vec(),
+                    "--synthetic-profile",
+                )
+            };
+            let mut marker = create_file(&directory.join(marker_name))?;
             marker
-                .write_all(b"{\"formatVersion\":1,\"syntheticOnly\":true}\n")
+                .write_all(&marker_bytes)
                 .and_then(|()| marker.sync_all())
-                .map_err(|_| "Cannot mark the restored synthetic test profile".to_string())?;
+                .map_err(|_| "Cannot mark the restored profile".to_string())?;
             sync_directory(&directory)?;
             Ok(BackupResult {
                 directory: directory.to_string_lossy().into_owned(),
                 manifest: restored_manifest,
                 source_manifest,
                 executable_path: None,
+                profile_argument: Some(profile_argument.into()),
             })
         })();
         if result.is_err() {
@@ -399,7 +429,7 @@ fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
     if manifest.format_version != FORMAT_VERSION {
         return Err("Backup format is unsupported; use the matching application version".into());
     }
-    if !matches!(manifest.schema_version, 1..=3) {
+    if !(1..=sqlite::SCHEMA_VERSION).contains(&manifest.schema_version) {
         return Err("Backup schema version does not match this application".into());
     }
     if chrono::DateTime::parse_from_rfc3339(&manifest.created_at).is_err() {
@@ -434,6 +464,7 @@ fn cleanup_created_directory(directory: &Path) {
     let _ = fs::remove_file(directory.join("source-manifest.json"));
     let _ = fs::remove_file(directory.join(MANIFEST_FILE));
     let _ = fs::remove_file(directory.join(PROFILE_MARKER));
+    let _ = fs::remove_file(directory.join(super::legacy::IMPORT_MARKER));
     for suffix in ["-wal", "-shm", "-journal"] {
         let _ = fs::remove_file(directory.join(format!("{DATABASE_FILE}{suffix}")));
     }

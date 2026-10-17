@@ -51,7 +51,9 @@ export function Payments({
   const [reversing, setReversing] = useState<Payment | null>(null);
   const [reason, setReason] = useState('');
   const requestKey = useRef(crypto.randomUUID());
+  const requestIdentity = useRef('');
   const reversalKey = useRef(crypto.randomUUID());
+  const reversalIdentity = useRef('');
   const lock = useRef(false);
   useEffect(() => {
     let active = true;
@@ -83,7 +85,7 @@ export function Payments({
     setInvoices([]);
     setAllocations({});
     if (partyId) {
-      // Fetch every page: invoice selection must not silently omit older debt.
+      // Fetch every page so allocation selection includes older opening debt.
       void (async () => {
         const rows: ReportRow[] = [];
         let next = 0;
@@ -132,10 +134,17 @@ export function Payments({
         .filter(
           ([, value]) => value !== '' && value !== '0' && value !== '0.00',
         )
-        .map(([invoiceId, value]) => ({
-          invoiceId,
-          amountPaise: parseRupees(value),
-        }));
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([key, value]) => {
+          const row = invoices.find(
+            (candidate) => receivableKey(candidate) === key,
+          );
+          if (!row)
+            throw new Error(
+              'Receivables changed. Review allocations before saving.',
+            );
+          return { row, amountPaise: parseRupees(value) };
+        });
       if (BigInt(amountPaise) <= 0n)
         throw new Error('Enter a receipt amount greater than zero');
       if (
@@ -146,17 +155,36 @@ export function Payments({
         throw new Error('Allocations must exactly match the receipt amount');
       lock.current = true;
       setBusy(true);
-      const receipt = await api.createPayment({
-        idempotencyKey: requestKey.current,
+      const input = {
         partyId,
         paymentDate: date,
         amountPaise,
         method,
         reference,
         notes,
-        allocations: selected,
+        allocations: selected
+          .filter(({ row }) => row.kind !== 'OPENING')
+          .map(({ row, amountPaise: allocated }) => ({
+            invoiceId: row.id,
+            amountPaise: allocated,
+          })),
+        openingAllocations: selected
+          .filter(({ row }) => row.kind === 'OPENING')
+          .map(({ row, amountPaise: allocated }) => ({
+            openingReceivableId: row.id,
+            amountPaise: allocated,
+          })),
+      };
+      const identity = JSON.stringify(input);
+      if (requestIdentity.current && requestIdentity.current !== identity)
+        requestKey.current = crypto.randomUUID();
+      requestIdentity.current = identity;
+      const receipt = await api.createPayment({
+        idempotencyKey: requestKey.current,
+        ...input,
       });
       requestKey.current = crypto.randomUUID();
+      requestIdentity.current = '';
       setAmount('');
       setReference('');
       setNotes('');
@@ -177,8 +205,8 @@ export function Payments({
           <p className="eyebrow">PAYMENTS & RECEIPTS</p>
           <h1>Payment-In</h1>
           <p className="muted">
-            Allocate a receipt to one or more unpaid invoices. Reversals
-            preserve the audit trail.
+            Allocate a receipt to opening receivables and unpaid invoices.
+            Reversals preserve the audit trail.
           </p>
         </div>
       </div>
@@ -266,25 +294,32 @@ export function Payments({
                 <table>
                   <thead>
                     <tr>
-                      <th>Invoice</th>
+                      <th>Receivable</th>
                       <th>Outstanding</th>
                       <th>Allocate (₹)</th>
                     </tr>
                   </thead>
                   <tbody>
                     {invoices.map((row) => (
-                      <tr key={row.id}>
-                        <td>{row.reference}</td>
+                      <tr key={receivableKey(row)}>
+                        <td>
+                          {row.reference}
+                          {row.kind === 'OPENING' && (
+                            <small className="record-subtitle">
+                              Opening receivable
+                            </small>
+                          )}
+                        </td>
                         <td>{money(row.balancePaise)}</td>
                         <td>
                           <input
                             aria-label={`Allocate to ${row.reference}`}
                             inputMode="decimal"
-                            value={allocations[row.id] ?? ''}
+                            value={allocations[receivableKey(row)] ?? ''}
                             onChange={(event) =>
                               setAllocations((current) => ({
                                 ...current,
-                                [row.id]: event.target.value,
+                                [receivableKey(row)]: event.target.value,
                               }))
                             }
                           />
@@ -294,7 +329,7 @@ export function Payments({
                   </tbody>
                 </table>
                 {!invoices.length && (
-                  <p className="muted">No unpaid invoices available.</p>
+                  <p className="muted">No unpaid receivables available.</p>
                 )}
               </div>
             )}
@@ -355,17 +390,29 @@ export function Payments({
                   </td>
                   <td>
                     <details>
-                      <summary>{payment.allocations.length} invoices</summary>
+                      <summary>
+                        {payment.allocations.length +
+                          (payment.openingAllocations?.length ?? 0)}{' '}
+                        receivables
+                      </summary>
                       {payment.allocations.map((row) => (
                         <p key={row.invoiceId}>
                           {invoices.find(
-                            (invoice) => invoice.id === row.invoiceId,
+                            (invoice) =>
+                              invoice.kind !== 'OPENING' &&
+                              invoice.id === row.invoiceId,
                           )?.reference ??
                             invoiceSummaries.find(
                               (invoice) => invoice.id === row.invoiceId,
                             )?.invoiceNumber ??
                             row.invoiceId}
                           : {money(row.amountPaise)}
+                        </p>
+                      ))}
+                      {payment.openingAllocations?.map((row) => (
+                        <p key={row.openingReceivableId}>
+                          Opening receivable {row.openingReceivableId}:{' '}
+                          {money(row.amountPaise)}
                         </p>
                       ))}
                     </details>
@@ -386,6 +433,7 @@ export function Payments({
                           setReversing(payment);
                           setReason('');
                           reversalKey.current = crypto.randomUUID();
+                          reversalIdentity.current = '';
                         }}
                       >
                         Reverse
@@ -426,7 +474,7 @@ export function Payments({
           if (!open && !busy) setReversing(null);
         }}
         title="Reverse receipt?"
-        description="This audited reversal releases all allocations and restores invoice balances. The original receipt remains in history."
+        description="This audited reversal releases all allocations and restores receivable balances. The original receipt remains in history."
       >
         <ErrorBanner message={error} />
         <Field label="Reason for reversal">
@@ -454,6 +502,16 @@ export function Payments({
               setBusy(true);
               setError(null);
               try {
+                const identity = JSON.stringify({
+                  paymentId: reversing.id,
+                  reason,
+                });
+                if (
+                  reversalIdentity.current &&
+                  reversalIdentity.current !== identity
+                )
+                  reversalKey.current = crypto.randomUUID();
+                reversalIdentity.current = identity;
                 await api.reversePayment({
                   paymentId: reversing.id,
                   idempotencyKey: reversalKey.current,
@@ -461,7 +519,7 @@ export function Payments({
                 });
                 setReversing(null);
                 setMessage(
-                  'Receipt reversed. Invoice balances have been restored.',
+                  'Receipt reversed. Receivable balances have been restored.',
                 );
                 await refreshRecords();
               } catch (cause) {
@@ -478,4 +536,8 @@ export function Payments({
       </Modal>
     </>
   );
+}
+
+function receivableKey(row: ReportRow) {
+  return `${row.kind === 'OPENING' ? 'OPENING' : 'INVOICE'}:${row.id}`;
 }

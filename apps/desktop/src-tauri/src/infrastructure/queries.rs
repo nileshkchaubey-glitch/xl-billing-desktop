@@ -135,7 +135,7 @@ pub(crate) fn party_balances(
     connection: &Connection,
     party_id: &str,
 ) -> Result<Vec<(i64, i64)>, String> {
-    let mut statement = connection.prepare("SELECT i.total_paise, COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id = a.payment_id WHERE a.invoice_id = i.id AND p.status = 'ACTIVE'), 0) FROM invoices i WHERE i.party_id = ?1 AND i.status = 'ISSUED'").map_err(sqlite::error)?;
+    let mut statement = connection.prepare("SELECT i.total_paise, COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id = a.payment_id WHERE a.invoice_id = i.id AND p.status = 'ACTIVE'), 0) FROM invoices i WHERE i.party_id = ?1 AND i.status = 'ISSUED' UNION ALL SELECT v.amount_paise, COALESCE((SELECT sum(a.amount_paise) FROM opening_allocations a JOIN payments p ON p.id=a.payment_id WHERE a.opening_id=o.id AND p.status='ACTIVE'),0) FROM opening_receivables o JOIN opening_versions v ON v.opening_id=o.id AND v.revision=(SELECT max(revision) FROM opening_versions WHERE opening_id=o.id) WHERE o.party_id=?1").map_err(sqlite::error)?;
     let rows = statement
         .query_map([party_id], |row| {
             Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
@@ -221,7 +221,7 @@ pub(crate) fn health(connection: &Connection) -> Result<DatabaseHealth, String> 
             row.get(0)
         })
         .map_err(sqlite::error)?;
-    let invalid_payments: i64 = connection.query_row("SELECT (SELECT count(*) FROM payments p WHERE p.amount_paise != COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a WHERE a.payment_id = p.id), 0)) + (SELECT count(*) FROM invoice_edit_context)", [], |row| row.get(0)).map_err(sqlite::error)?;
+    let invalid_payments: i64 = connection.query_row("SELECT (SELECT count(*) FROM payments p WHERE p.amount_paise != COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a WHERE a.payment_id = p.id), 0) + COALESCE((SELECT sum(a.amount_paise) FROM opening_allocations a WHERE a.payment_id = p.id), 0)) + (SELECT count(*) FROM invoice_edit_context)", [], |row| row.get(0)).map_err(sqlite::error)?;
     Ok(DatabaseHealth {
         integrity,
         foreign_key_violations,

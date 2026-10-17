@@ -1,0 +1,181 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import type { LegacyImportPreview } from '../../../../../packages/contracts';
+import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
+import { LegacyMigration } from './LegacyMigration';
+
+const preview: LegacyImportPreview = {
+  sourceSha256: 'a'.repeat(64),
+  createdAt: '2026-10-17T10:00:00Z',
+  cutoffDate: '2026-10-17',
+  business: { name: 'Synthetic Business', address: '', phone: '' },
+  collectionCounts: { invoices: 2, payments: 1 },
+  sourceTotalPaise: '2300000',
+  sourcePaidPaise: '300000',
+  openingTotalPaise: '2000000',
+  parties: [
+    { sourceId: 'source-p1', name: 'Synthetic Party', openingPaise: '2000000' },
+  ],
+  itemCount: 1,
+  archiveCount: 3,
+  cancelledCount: 0,
+  warnings: [],
+  errors: [],
+};
+function source() {
+  fireEvent.change(screen.getByLabelText(/Legacy JSON file/), {
+    target: { value: 'C:\\Synthetic\\backup.json' },
+  });
+}
+function confirmation() {
+  fireEvent.change(screen.getByLabelText(/Import destination folder/), {
+    target: { value: 'C:\\Synthetic' },
+  });
+  fireEvent.change(screen.getByLabelText(/Import confirmation/), {
+    target: { value: 'IMPORT INTO NEW PROFILE' },
+  });
+}
+
+it('invalidates verification after source/cutoff changes and a failed recheck, but preserves it when the picker is cancelled', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    previewLegacyImport: vi
+      .fn()
+      .mockResolvedValueOnce(preview)
+      .mockRejectedValueOnce(new Error('Checksum mismatch')),
+    selectLegacyBackup: vi.fn().mockResolvedValue(null),
+  });
+  render(<LegacyMigration api={api} />);
+  source();
+  await user.click(
+    screen.getByRole('button', { name: 'Validate and preview import' }),
+  );
+  await screen.findByText('Source validation passed');
+  confirmation();
+  const importButton = screen.getByRole('button', {
+    name: 'Import into new profile',
+  });
+  expect(importButton).toBeEnabled();
+  await user.click(
+    screen.getByRole('button', { name: 'Browse for legacy JSON' }),
+  );
+  expect(importButton).toBeEnabled();
+  expect(screen.getByLabelText(/Import confirmation/)).toHaveValue(
+    'IMPORT INTO NEW PROFILE',
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Validate and preview import' }),
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Checksum mismatch',
+  );
+  expect(importButton).toBeDisabled();
+  expect(
+    screen.queryByText('Source validation passed'),
+  ).not.toBeInTheDocument();
+});
+
+it('discards a delayed preview when source identity changes', async () => {
+  const user = userEvent.setup();
+  let resolve: (value: LegacyImportPreview) => void = () => {};
+  const api = makeApi({
+    previewLegacyImport: vi.fn().mockImplementation(
+      () =>
+        new Promise<LegacyImportPreview>((done) => {
+          resolve = done;
+        }),
+    ),
+  });
+  const onBusy = vi.fn();
+  render(<LegacyMigration api={api} onBusy={onBusy} />);
+  source();
+  await user.click(
+    screen.getByRole('button', { name: 'Validate and preview import' }),
+  );
+  expect(onBusy).toHaveBeenLastCalledWith(true);
+  // A queued input event must revoke an in-flight result as well.
+  fireEvent.change(screen.getByLabelText(/Migration cutoff date/), {
+    target: { value: '2026-10-16' },
+  });
+  await act(async () => resolve(preview));
+  expect(
+    screen.queryByText('Source validation passed'),
+  ).not.toBeInTheDocument();
+  expect(onBusy).toHaveBeenLastCalledWith(false);
+});
+
+it('blocks source errors and production mode without owner acknowledgement; retries import without losing confirmed inputs', async () => {
+  const user = userEvent.setup();
+  const importLegacy = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('Synthetic disk failure'))
+    .mockResolvedValueOnce({
+      directory: 'C:\\Synthetic\\Imported',
+      batchId: 'batch-1',
+      sourceSha256: preview.sourceSha256,
+      partyCount: 1,
+      itemCount: 1,
+      archiveCount: 3,
+      openingTotalPaise: '2000000',
+      executablePath: 'C:\\XL Billing\\xl-billing-desktop.exe',
+    });
+  const api = makeApi({
+    previewLegacyImport: vi
+      .fn()
+      .mockResolvedValueOnce({ ...preview, errors: ['Ambiguous source Party'] })
+      .mockResolvedValue(preview),
+    importLegacy,
+  });
+  render(<LegacyMigration api={api} />);
+  source();
+  await user.click(
+    screen.getByRole('button', { name: 'Validate and preview import' }),
+  );
+  await screen.findByText('Ambiguous source Party');
+  confirmation();
+  const importButton = screen.getByRole('button', {
+    name: 'Import into new profile',
+  });
+  expect(importButton).toBeDisabled();
+  await user.click(
+    screen.getByRole('button', { name: 'Validate and preview import' }),
+  );
+  await screen.findByText('Source validation passed');
+  confirmation();
+  await user.selectOptions(screen.getByLabelText('Import mode'), 'PRODUCTION');
+  confirmation();
+  expect(importButton).toBeDisabled();
+  await user.selectOptions(screen.getByLabelText('Import mode'), 'SYNTHETIC');
+  confirmation();
+  await user.click(importButton);
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Synthetic disk failure',
+  );
+  expect(screen.getByLabelText(/Import confirmation/)).toHaveValue(
+    'IMPORT INTO NEW PROFILE',
+  );
+  await user.click(importButton);
+  const instructions = await screen.findByRole('complementary', {
+    name: 'Open imported profile',
+  });
+  expect(instructions).toHaveTextContent(
+    '"C:\\XL Billing\\xl-billing-desktop.exe" --imported-profile "C:\\Synthetic\\Imported"',
+  );
+  expect(instructions).toHaveTextContent('do not run any commands');
+  await waitFor(() => expect(importLegacy).toHaveBeenCalledTimes(2));
+  expect(importLegacy.mock.calls[0][0]).toEqual(importLegacy.mock.calls[1][0]);
+  expect(importLegacy.mock.calls[0][0].syntheticOnly).toBe(true);
+  fireEvent.change(screen.getByLabelText(/Migration cutoff date/), {
+    target: { value: '2026-10-15' },
+  });
+  expect(
+    screen.queryByText('Source validation passed'),
+  ).not.toBeInTheDocument();
+});
