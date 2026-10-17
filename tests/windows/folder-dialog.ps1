@@ -49,8 +49,8 @@ public static class OwnedFolderControls {
   [DllImport("user32.dll")] public static extern bool IsChild(IntPtr parent, IntPtr child);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr window, StringBuilder name, int size);
-  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern bool SetWindowText(IntPtr window, string text);
-  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr window, StringBuilder text, int size);
+  [DllImport("user32.dll", EntryPoint="SendMessageTimeoutW", CharSet=CharSet.Unicode, SetLastError=true)] public static extern IntPtr SetTextMessage(IntPtr window, uint message, UIntPtr wParam, string text, uint flags, uint timeout, out UIntPtr result);
+  [DllImport("user32.dll", EntryPoint="SendMessageTimeoutW", CharSet=CharSet.Unicode, SetLastError=true)] public static extern IntPtr GetTextMessage(IntPtr window, uint message, UIntPtr wParam, StringBuilder text, uint flags, uint timeout, out UIntPtr result);
   [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern IntPtr SendMessageTimeout(IntPtr window, uint message, UIntPtr wParam, IntPtr lParam, uint flags, uint timeout, out UIntPtr result);
   public static string ClassName(IntPtr window) {
     var name = new StringBuilder(256); GetClassName(window, name, name.Capacity); return name.ToString();
@@ -85,9 +85,11 @@ if ($Cancel) {
   if ($null -eq $edit) { throw 'Native folder-name control is unavailable' }
   $editHandle = [OwnedFolderControls]::EditWithin([IntPtr]::new($edit.Current.NativeWindowHandle))
   Assert-OwnedControl $editHandle
-  if (-not [OwnedFolderControls]::SetWindowText($editHandle, $FolderPath)) { throw 'Cannot enter the native folder path' }
+  # WM_SETTEXT/WM_GETTEXT support cross-process controls; GetWindowText does not.
+  [UIntPtr]$textResult = [UIntPtr]::Zero
+  if ([OwnedFolderControls]::SetTextMessage($editHandle, 0x000C, [UIntPtr]::Zero, $FolderPath, 2, 5000, [ref]$textResult) -eq [IntPtr]::Zero) { throw 'Cannot enter the native folder path' }
   $entered = [System.Text.StringBuilder]::new(32768)
-  [OwnedFolderControls]::GetWindowText($editHandle, $entered, $entered.Capacity) | Out-Null
+  if ([OwnedFolderControls]::GetTextMessage($editHandle, 0x000D, [UIntPtr]::new([uint64]$entered.Capacity), $entered, 2, 5000, [ref]$textResult) -eq [IntPtr]::Zero) { throw 'Cannot read the native folder control' }
   if ($entered.ToString() -ne $FolderPath) { throw 'Native folder control did not retain the requested path' }
   $button = Find-Control '1'
 }
