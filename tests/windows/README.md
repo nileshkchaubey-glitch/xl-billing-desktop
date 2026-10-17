@@ -116,6 +116,14 @@ Coverage includes:
   isolated restore, source-byte preservation and failure/rollback regressions
   run in the Windows Rust support-regressions step; the GUI harness does not
   fabricate an old schema or write directly to SQLite.
+- Issue #3 creates Unicode Party/Item names from the live invoice search query
+  through pointer, unmatched Enter and Alt+N. It verifies blank header creation,
+  duplicate rejection, validation/retry, fresh dialog defaults after cancellation,
+  return focus and selection of only the originating Item row. A native normal
+  close/restart must recover the same three-row draft and untouched manual values;
+  saving must yield exactly ₹750.99 total, ₹10.00 received and ₹740.99 balance
+  without changing prior invoices. Its additional A4/A5 native PDFs are inspected
+  by `verify_mvp_reprints.py` alongside the retained revision/cancellation PDFs.
 - A4/A5 in-app preview and actual Windows WebView2 PDF output. The harness first
   probes W3C `/print`, then CDP `Page.printToPDF` **on the same native WebView2
   session**, and finally the restricted `test-support` native WebView2

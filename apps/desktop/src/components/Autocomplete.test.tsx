@@ -59,3 +59,58 @@ it('exposes keyboard selection through aria-activedescendant and keeps add actio
   await user.keyboard('{Enter}');
   expect(change).toHaveBeenCalledWith('b');
 });
+
+it('captures the trimmed live query on pointer create without choosing a visible match', async () => {
+  const user = userEvent.setup();
+  const add = vi.fn();
+  const change = vi.fn();
+  const chosen = vi.fn();
+  render(
+    <Autocomplete
+      label="Party"
+      value=""
+      options={[{ id: 'p', name: 'Synthetic Match' }]}
+      onChange={change}
+      onChosen={chosen}
+      onAdd={add}
+    />,
+  );
+  const input = screen.getByRole('combobox');
+  await user.click(input);
+  await user.type(input, ' Synthetic ');
+  await user.click(screen.getByRole('button', { name: '+ Add new Party' }));
+  expect(add).toHaveBeenCalledWith('Synthetic');
+  expect(change).not.toHaveBeenCalled();
+  expect(chosen).not.toHaveBeenCalled();
+  expect(input).toHaveAttribute('aria-keyshortcuts', 'Alt+N');
+  expect(input).toHaveAccessibleDescription(/Alt\+N creates a new Party/);
+});
+
+it('supports Alt+N with matches, Enter without matches, and blank creation without accidental selection', async () => {
+  const user = userEvent.setup();
+  const add = vi.fn();
+  const change = vi.fn();
+  render(
+    <Autocomplete
+      label="Item 7"
+      value=""
+      options={[{ id: 'i', name: 'Known Item' }]}
+      onChange={change}
+      onAdd={add}
+    />,
+  );
+  const input = screen.getByRole('combobox');
+  await user.click(input);
+  await user.type(input, 'Known');
+  await user.keyboard('{Alt>}n{/Alt}');
+  expect(add).toHaveBeenLastCalledWith('Known');
+  expect(change).not.toHaveBeenCalled();
+  await user.clear(input);
+  await user.type(input, 'Missing Item');
+  await user.keyboard('{Enter}');
+  expect(add).toHaveBeenLastCalledWith('Missing Item');
+  await user.clear(input);
+  await user.keyboard('{Alt>}n{/Alt}');
+  expect(add).toHaveBeenLastCalledWith('');
+  expect(change).not.toHaveBeenCalled();
+});

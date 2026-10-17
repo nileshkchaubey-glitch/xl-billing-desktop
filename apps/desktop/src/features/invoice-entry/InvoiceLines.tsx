@@ -14,7 +14,7 @@ interface Props {
   itemInputs: RefObject<(HTMLInputElement | null)[]>;
   packsInputs: RefObject<(HTMLInputElement | null)[]>;
   onChooseItem: (index: number, id: string) => Promise<void>;
-  onAddItem: (index: number) => void;
+  onAddItem: (index: number, initialName: string) => void;
   onUpdateLine: (index: number, change: Partial<EditorLine>) => void;
   onRateChange: (index: number, value: string) => void;
   onNextItem: (index: number) => void;
@@ -129,7 +129,7 @@ export function InvoiceLines({
                         void onChooseItem(index, id);
                       }}
                       onChosen={() => packsInputs.current[index]?.focus()}
-                      onAdd={() => onAddItem(index)}
+                      onAdd={(initialName) => onAddItem(index, initialName)}
                       inputRef={(element) => {
                         itemInputs.current[index] = element;
                       }}

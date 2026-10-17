@@ -29,6 +29,27 @@ for label, total, balance in [('revision-1', '105.00', '105.00'), ('cancelled', 
         assert 'CANCELLED INVOICE' in text and 'no amount is due' in text and 'Revision 3' in text
         assert 'Balance due' not in text
     results.append({'file': path.name, 'sourceRevision': source, 'route': metadata['route'], 'status': 'PASS', 'totalPaise': metadata['expected']['totalPaise'], 'balancePaise': metadata['expected']['balancePaise'], 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
+# The quick-create PDFs come from the actual native saved invoice. Check its
+# exact Rust-authoritative figures and paper geometry without regenerating it.
+# Native DOM assertions preserve complete Unicode labels; physical glyph output
+# remains the existing owner-font/printer acceptance gate.
+for paper in ['A4', 'A5']:
+    path = root / f'windows-native-quick-create-{paper}.pdf'
+    metadata = json.loads(path.with_suffix('.json').read_text(encoding='utf-8-sig'))
+    text = subprocess.check_output(['pdftotext', '-layout', str(path), '-'], text=True)
+    info = subprocess.check_output(['pdfinfo', str(path)], text=True)
+    assert metadata['invoiceNumber'] in text
+    assert metadata['lineCount'] == 3
+    assert metadata['expected']['totalPaise'] == '75099'
+    assert metadata['expected']['receivedPaise'] == '1000'
+    assert metadata['expected']['balancePaise'] == '74099'
+    assert re.search(r'Grand total\s+₹750\.99\b', text), (path, 'total')
+    assert re.search(r'Received\s+₹10\.00\b', text), (path, 'received')
+    assert re.search(r'Balance due\s+₹740\.99\b', text), (path, 'balance')
+    assert 'Synthetic Quick Item' in text
+    assert f'({paper})' in info
+    assert 'Billing workspace' not in text and 'Alt+N' not in text
+    results.append({'file': path.name, 'sourceRevision': source, 'route': metadata['route'], 'status': 'PASS', 'totalPaise': '75099', 'receivedPaise': '1000', 'balancePaise': '74099', 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
 output = {
     'sourceRevision': source,
     'method': 'Poppler inspection of downloaded native Windows bytes; no PDF regenerated',
@@ -39,6 +60,7 @@ output = {
     'limitations': native_report['limitations'],
     'csvExports': [check['details']['csvExport'] for check in native_report['checks'] if 'csvExport' in check.get('details', {})],
     'entryScrollCases': [check['details'] for check in native_report['checks'] if check['name'].startswith('Native 3/7/41-row') and 'details' in check],
+    'quickCreateCases': [check['details'] for check in native_report['checks'] if check['name'].startswith('Issue 3 native quick-create') and 'details' in check],
     'partyCityCases': [check['details'] for check in native_report['checks'] if check['name'].startswith('Issue 7 native City') and 'details' in check],
 }
 (root / 'mvp-reprint-verification.json').write_text(json.dumps(output, indent=2) + '\n')

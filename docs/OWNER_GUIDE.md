@@ -10,6 +10,8 @@ Start the Tauri desktop application on a machine with its platform prerequisites
 
 Open Parties and choose Add Party, or use Add Party within New Sale. A name is required. Add fictional phone/address details if helpful. The item picker also offers Add Item. Set the sale rate in rupees, the unit, and allowed quantity decimals: 0 for whole pieces, up to 3 for weight/volume. Brand and Packing are optional descriptions. Creating a master while entering a sale keeps the working invoice.
 
+Within New Sale, type a new Party or Item name and choose **+ Add new Party/Item**. The form starts with that search name. Press **Alt+N** in the search field to create using the current name, even when matching records are visible; Enter selects a visible match or creates when there are no matches. The separate **+ Add Party** button starts blank. Cancel returns to the original search; reopening starts a fresh form. Creating an Item selects it only in that row and moves focus to Packs. Creating a Party moves focus to the first Item.
+
 ## Enter a sale
 
 1. Open New Sale. Type the Party name and choose with arrows/Enter. The prior invoice balance appears below the field.

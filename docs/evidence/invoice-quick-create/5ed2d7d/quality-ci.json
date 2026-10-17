@@ -1,0 +1,30 @@
+{
+  "sourceRevision": "5ed2d7d2b681e312a5ab8897af166842d8833ad3",
+  "pullRequestMergeRevision": "2e8ad8ab9a902a7ebd39fa58036cf7ed7ae88933",
+  "workflowRun": 39001168587,
+  "url": "https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/39001168587",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "id": 117304437812,
+      "name": "windows-build",
+      "conclusion": "success",
+      "rustPass": 58,
+      "platformExcluded": "Unix-only symlink backup rejection test",
+      "releaseExecutableBuild": "PASS"
+    },
+    {
+      "id": 117304437992,
+      "name": "core-and-web",
+      "conclusion": "success",
+      "frontendPass": 62,
+      "rustPass": 59,
+      "e2ePass": 33,
+      "e2eFail": 0,
+      "e2eSkip": 0,
+      "releaseScalePass": 1,
+      "browserPdfPass": 7
+    }
+  ],
+  "note": "Quality pull-request checkout uses a synthetic merge commit; application/test trees are identical to the head. Windows native acceptance separately checks out the exact head on push."
+}

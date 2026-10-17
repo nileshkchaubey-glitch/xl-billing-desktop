@@ -23,18 +23,22 @@ export function Autocomplete({
   options: Choice[];
   onChange: (id: string) => void;
   onChosen?: () => void;
-  onAdd?: () => void;
+  onAdd?: (initialName: string) => void;
   inputRef?: (element: HTMLInputElement | null) => void;
   placeholder?: string;
   disabled?: boolean;
 }) {
   const id = useId();
   const selected = options.find((option) => option.id === value);
+  const selectedId = selected?.id;
+  const selectedName = selected?.name;
   const [query, setQuery] = useState(selected?.name ?? '');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const container = useRef<HTMLDivElement>(null);
   const focused = useRef(false);
+  const createQuery = useRef<string | null>(null);
+  const recordType = label.startsWith('Party') ? 'Party' : 'Item';
   const visible = options
     .filter((option) =>
       (option.searchText ?? option.name)
@@ -55,8 +59,16 @@ export function Autocomplete({
     }
   }, [active, open, query, popup, style.maxHeight]);
   useEffect(() => {
-    if (selected || !focused.current) setQuery(selected?.name ?? '');
-  }, [selected]);
+    if (selectedName !== undefined || !focused.current)
+      setQuery(selectedName ?? '');
+    if (selectedId) createQuery.current = null;
+  }, [selectedId, selectedName]);
+  function create() {
+    if (!onAdd || disabled) return;
+    createQuery.current = query;
+    setOpen(false);
+    onAdd(query.trim());
+  }
   function choose(option: Choice) {
     onChange(option.id);
     setQuery(option.name);
@@ -74,7 +86,7 @@ export function Autocomplete({
         ) {
           focused.current = false;
           setOpen(false);
-          setQuery(selected?.name ?? '');
+          if (createQuery.current === null) setQuery(selected?.name ?? '');
         }
       }}
     >
@@ -83,6 +95,8 @@ export function Autocomplete({
         role="combobox"
         aria-label={label}
         aria-autocomplete="list"
+        aria-keyshortcuts={onAdd ? 'Alt+N' : undefined}
+        aria-describedby={onAdd ? `${id}-create-hint` : undefined}
         aria-expanded={open}
         aria-controls={`${id}-list`}
         aria-activedescendant={
@@ -95,7 +109,8 @@ export function Autocomplete({
         onFocus={(event) => {
           focused.current = true;
           event.target.select();
-          setQuery('');
+          setQuery(createQuery.current ?? '');
+          createQuery.current = null;
           setActive(0);
           setOpen(true);
         }}
@@ -106,7 +121,16 @@ export function Autocomplete({
           setOpen(true);
         }}
         onKeyDown={(event) => {
-          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          if (
+            onAdd &&
+            event.altKey &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            event.key.toLowerCase() === 'n'
+          ) {
+            event.preventDefault();
+            create();
+          } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             setOpen(true);
             setActive((current) =>
@@ -118,7 +142,7 @@ export function Autocomplete({
           } else if (event.key === 'Enter') {
             event.preventDefault();
             if (open && visible[active]) choose(visible[active]);
-            else if (!query && onAdd) onAdd();
+            else if (onAdd && (!query || (open && !visible.length))) create();
             else onChosen?.();
           } else if (event.key === 'Escape') {
             setOpen(false);
@@ -134,6 +158,11 @@ export function Autocomplete({
           }
         }}
       />
+      {onAdd && (
+        <span id={`${id}-create-hint`} className="sr-only">
+          Alt+N creates a new {recordType} using the current search name.
+        </span>
+      )}
       {open &&
         createPortal(
           <div ref={popup} style={style} className="autocomplete-options">
@@ -165,10 +194,13 @@ export function Autocomplete({
               <button
                 type="button"
                 className="add-option"
+                aria-label={`+ Add new ${recordType}`}
+                title={`Create from current search (Alt+N)`}
+                onPointerDown={(event) => event.preventDefault()}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={onAdd}
+                onClick={create}
               >
-                + Add new {label.startsWith('Party') ? 'Party' : 'Item'}
+                + Add new {recordType} <kbd aria-hidden="true">Alt+N</kbd>
               </button>
             )}
           </div>,
