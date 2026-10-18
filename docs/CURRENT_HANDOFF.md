@@ -1,17 +1,19 @@
 # XL Billing Desktop - Current Development Handoff
 
-Repository: `C:\dev\xl-billing-desktop`
+Repository: `C:\dev\xl-billing-desktop` · Branch: `feature/local-mvp-finalization`
 
-Branch: `feature/local-mvp-finalization`
+Application source: `4fca75f58d5d621aa580015ae0802b9f25722f3c`.
 
-Application source: `6fc252070a8f1ec6878ebc8413752e3163a85d32`
+Settings now has one customer Backup & Restore workflow with remembered verified backup location, automatic restore verification, explicit confirmation, isolated copy creation and an in-app workspace switch. Add Party and invoice quick-create both support an optional exact manual opening/date, atomically created with audited provenance and idempotency. Existing Payment-In, reversal, correction, statement and outstanding services remain authoritative. Schema 6 preserves existing legacy openings/allocations and old serialized correction replay records.
 
-Unified historical invoice/payment migration is implemented and verified with synthetic records in regular Sales, Payments, Party statements and Reports. Source invoice debt is never duplicated as opening debt; genuine independent openings need explicit reconciliation approval. Existing opening profiles, prior commits and the content-driven invoice layout are preserved.
+Unified source `6fc252070a8f1ec6878ebc8413752e3163a85d32`, evidence `49eb117666982b2cb0a0c353066fc14b93e86697`, invoice-entry layout and all earlier work remain preserved. Invoice debt is never duplicated through manual openings. No owner JSON, business database or installed application was accessed or changed. The untracked reference folder remains unopened and excluded.
 
-Observed checks: 82 focused Rust, 17 frontend, 3 browser, 2 native Windows (15 unrelated skipped), one independently inspected native imported A4 PDF, and two normal release EXE launches passed. Static checks, Clippy, builds and NSIS packaging passed. No real customer data or existing owner installation was touched; the untracked reference folder remains unopened/excluded.
+Owner candidate: `artifacts/workspace-tools/owner-candidate/XL-Billing-Workspace-Tools.exe` and `XL-Billing-Workspace-Tools-Setup.exe`. Release and NSIS packaging passed; two normal release EXE launches/closes passed against the synthetic restored profile. The unsigned installer was built, never executed. Exact hashes, build/cache warnings and GUI testing steps accompany the artifacts.
 
-[Acceptance report](UNIFIED_LEGACY_ACCEPTANCE.md) records exact source/binary identity, reconciliation, commands and evidence. Owner EXE and installer are under `artifacts/unified-legacy/owner-candidate/`, with hashes, owner instructions and a fictional export.
+Current checks: 59 unique focused Rust regressions, 22 frontend, architecture guards/boundaries, TypeScript, scoped lint/formatting, desktop Clippy and embedded native build passed. Actual Windows acceptance: 2 PASS, 0 FAIL/BLOCKED, 15 unrelated SKIP; real folder pickers, manual receipts/reversal, corruption rejection, restore, in-app selection and restart. Native evidence: `artifacts/windows-local-20261018-164330-69bcfb0e8f1e4b72ba9f8758e6b4dce8/`. [Current acceptance](WORKSPACE_TOOLS_ACCEPTANCE.md) records commands, reconciliation, source/platform identities and limits. [Unified-history evidence](UNIFIED_LEGACY_ACCEPTANCE.md) remains a separate historical milestone.
 
-Remaining: clean disposable Windows-account installation, full native picker/ordinary-shortcut migration acceptance, OS scaling/security prompts and physical/system printing. Windows Sandbox is unavailable here. The installer was built, never executed. Native tests verified isolated profile selection and used explicit harness launches; do not present this as installed-account acceptance. Actual cutover still needs a fresh owner-approved export and reconciliation. Do not run upgrade/uninstall against the owner installation.
+Backup preferences are snapshot state. The first-ever backup predates its own successful location/status record; restoring that particular snapshot may require choosing a backup location again. Original-workspace restart persistence and latest-snapshot restored preferences passed.
 
-Work stays local. No push, merge, deployment, Actions dispatch, owner JSON access or live billing is authorized. GST, purchases, stock, a general ledger and remote access remain deferred.
+Remaining owner gates: clean disposable-account installation and ordinary installed-shortcut reopening of the GUI-selected restored copy, actual removable-drive failures/security prompts/display settings and power-loss durability. Windows Sandbox is unavailable. Do not run upgrade/uninstall against the owner installation. Native acceptance used explicit disposable profiles; it does not establish installed-account behavior. Real-data access/import and cutover still require separate owner action and reconciliation.
+
+No push, merge, deployment or Actions dispatch. GST, purchases, stock, a general ledger and remote access remain deferred.

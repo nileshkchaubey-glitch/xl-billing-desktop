@@ -69,6 +69,15 @@ export async function workspaceToolsAcceptance({
     );
     await click(await button('Payment-In'));
     await click(await button('Discard invoice'));
+    await until(
+      () =>
+        execute(
+          () =>
+            document.querySelector('h1')?.textContent === 'Payment-In' &&
+            !!document.querySelector('select'),
+        ),
+      'Payment-In navigation did not finish clearing the draft',
+    );
     await choose('Party', customer.id);
     await fill('Receipt amount (₹)', '234.57');
     await fill('Reference', 'Synthetic manual partial receipt');
@@ -185,10 +194,12 @@ export async function workspaceToolsAcceptance({
       ),
       false,
     );
+    // The latest snapshot contains the settings saved after the first verified
+    // backup. A first-ever snapshot predates its own success record.
     await selectNativeFolder(
       'Choose Backup to Restore',
       'Choose existing XL Billing backup',
-      first.directory,
+      second.directory,
       'customer-valid-restore-picker',
     );
     const restore = await button('Create Restored Copy');
@@ -324,6 +335,12 @@ export async function workspaceToolsAcceptance({
   } finally {
     await stop();
     await start();
+    if (copy)
+      assert.equal(
+        (await native('backup_status')).destination,
+        parent,
+        'Original workspace must remember its backup location after restart',
+      );
     if (copy)
       assert.ok(
         (await native('bootstrap')).parties.some(

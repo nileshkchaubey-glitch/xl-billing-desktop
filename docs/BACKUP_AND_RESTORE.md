@@ -8,7 +8,7 @@ Settings contains one **Backup & Restore** panel. Development and acceptance use
 2. Wait for verification. Each backup gets a new dated, unique folder. The location is remembered in the current workspace only after a successful verified snapshot.
 3. Next time, select **Create Backup** once. **Change backup location** selects another destination for the next backup.
 
-The panel displays the last successful manual backup's time, folder and verification at creation. A failed attempt preserves the previous successful details. Removing a drive does not silently choose another location. Reconnect it or choose another folder. This is local storage, without encryption or remote upload.
+The panel displays the last successful manual backup's time, folder and verification at creation. A restored copy contains settings as they stood when its snapshot was taken; the first-ever backup predates saving its own success/location record, so that particular restored copy may need a backup location chosen again. A failed attempt preserves the previous successful details. Removing a drive does not silently choose another location. Reconnect it or choose another folder. This is local storage, without encryption or remote upload.
 
 Rust uses SQLite `VACUUM INTO` for a consistent committed snapshot, flushes it, and verifies the manifest, SHA-256, exact migration ledger, SQLite integrity, foreign keys and imported snapshot invariants. It never copies the active WAL files as a backup.
 

@@ -166,6 +166,21 @@ try {
             $settings = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $settingsCondition)
             if ($null -eq $settings) { throw 'Owned Settings navigation is not accessible' }
             $settings.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $diagnosticCondition = [System.Windows.Automation.PropertyCondition]::new(
+                [System.Windows.Automation.AutomationElement]::NameProperty, 'Database diagnostics'
+            )
+            $deadline = [DateTime]::UtcNow.AddSeconds(15)
+            do {
+                $diagnostics = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $diagnosticCondition)
+                if ($null -eq $diagnostics) { Start-Sleep -Milliseconds 200 }
+            } while ($null -eq $diagnostics -and [DateTime]::UtcNow -lt $deadline)
+            if ($null -eq $diagnostics) { throw 'Owned database diagnostics are not accessible' }
+            $diagnosticPattern = $null
+            if ($diagnostics.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$diagnosticPattern)) {
+                $diagnosticPattern.Expand()
+            } else {
+                $diagnostics.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            }
             $deadline = [DateTime]::UtcNow.AddSeconds(15)
             do {
                 $healthButton = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $healthCondition)

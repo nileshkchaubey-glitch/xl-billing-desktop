@@ -2455,7 +2455,7 @@ try {
         await native('invoice_history', { id: invoice.id }),
         originalHistory,
       );
-      assert.equal((await native('health')).schemaVersion, 5);
+      assert.equal((await native('health')).schemaVersion, 6);
       return {
         partyId: party.id,
         unicodeCity: city,
@@ -2828,7 +2828,7 @@ try {
     },
   );
   await check(
-    'Native synthetic import wizard, unified Sales and Payments, reversal, restart and schema-five recovery',
+    'Native synthetic import wizard, unified Sales and Payments, reversal, restart and schema-six recovery',
     async () => {
       assert.ok(
         application?.pid,

@@ -129,6 +129,7 @@ try {
         sourceRevision = $revision.Trim(); syntheticProfile = $profile; database = $database
         application = $ApplicationPath; applicationSha256 = (Get-FileHash -LiteralPath $ApplicationPath -Algorithm SHA256).Hash.ToLowerInvariant()
         harnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\native-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
+        workspaceToolsHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\workspace-tools-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         runnerSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant()
         edgeDriver = $EdgeDriverPath; edgeDriverSha256 = (Get-FileHash -LiteralPath $EdgeDriverPath -Algorithm SHA256).Hash.ToLowerInvariant()
         edgeDriverSigner = $signature.SignerCertificate.Subject; node = $nodeVersion; availableDiskBytes = $drive.AvailableFreeSpace
