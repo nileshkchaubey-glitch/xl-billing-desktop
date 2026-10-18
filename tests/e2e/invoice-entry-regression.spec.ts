@@ -98,8 +98,8 @@ test('seven invoice rows and the last Item dropdown remain reachable without a c
   await expect(lastItem).toBeInViewport();
   const gridOverflow = await page
     .locator('.line-table-wrap')
-    .evaluate((element) => getComputedStyle(element).overflowY);
-  expect(gridOverflow).toBe('auto');
+    .evaluate((element) => element.scrollHeight - element.clientHeight);
+  expect(gridOverflow).toBeLessThanOrEqual(1);
   await lastItem.fill('Demo');
   const choice = page
     .getByRole('option', { name: /Demo Loose Biscuits/ })

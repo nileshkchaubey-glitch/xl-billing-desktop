@@ -10,7 +10,7 @@ import {
 } from 'node:fs/promises';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { platform, release } from 'node:os';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
@@ -102,7 +102,11 @@ const report = {
     process.env.GITHUB_SHA ?? process.env.XL_SOURCE_REVISION ?? 'unrecorded',
   requestedReviewBase: 'feature/rapid-mvp-beta',
   selection:
-    process.env.XL_NATIVE_MIGRATION_ONLY === '1' ? 'MIGRATION_ONLY' : 'FULL',
+    process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1'
+      ? 'INVOICE_LAYOUT_ONLY'
+      : process.env.XL_NATIVE_MIGRATION_ONLY === '1'
+        ? 'MIGRATION_ONLY'
+        : 'FULL',
   environment: {
     platform: platform(),
     release: release(),
@@ -740,18 +744,7 @@ async function fill(label, value) {
   // behind the fixed action bar. Scroll as an owner would before the real
   // pointer click; values still use W3C keyboard events, never DOM assignment.
   await execute((node) => {
-    const grid = node.closest('.line-table-wrap');
-    if (grid) {
-      // Center within the usable grid, below its sticky heading. Native
-      // scrollIntoView ignores that heading when choosing a click target.
-      const bounds = grid.getBoundingClientRect();
-      const heading = grid.querySelector('thead').getBoundingClientRect();
-      const input = node.getBoundingClientRect();
-      grid.scrollTop +=
-        (input.top + input.bottom) / 2 - (heading.bottom + bounds.bottom) / 2;
-    } else {
-      node.scrollIntoView({ block: 'center', inline: 'nearest' });
-    }
+    node.scrollIntoView({ block: 'center', inline: 'nearest' });
   }, element);
   await click(element);
   await replace(value);
@@ -772,6 +765,18 @@ async function screenshot(name) {
   await writeFile(resolve(output, `${name}.png`), Buffer.from(data, 'base64'));
 }
 async function check(name, action) {
+  if (
+    process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1' &&
+    !name.startsWith('Windows desktop GUI and native IPC boot') &&
+    !name.startsWith('Native 1/6/8/15/40-row page scrolling')
+  ) {
+    report.checks.push({
+      name,
+      status: 'SKIP',
+      reason: 'Focused invoice layout rerun',
+    });
+    return true;
+  }
   if (
     process.env.XL_NATIVE_MIGRATION_ONLY === '1' &&
     name !==
@@ -899,7 +904,7 @@ async function layout(count, width, height, columns = '') {
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
     };
     return {
-      viewport: { width: innerWidth, height: innerHeight },
+      viewport: { width: innerWidth, height: innerHeight, devicePixelRatio },
       documentWidth: document.documentElement.scrollWidth,
       overflowingUnits: [...document.querySelectorAll('.unit-cell')].filter(
         (cell) => {
@@ -915,6 +920,9 @@ async function layout(count, width, height, columns = '') {
       total: box('[data-testid="grand-total"]'),
       balance: box('[data-testid="balance-due"]'),
       lineScroll: {
+        bottom: document
+          .querySelector('.line-table-wrap')
+          .getBoundingClientRect().bottom,
         height: document.querySelector('.line-table-wrap').clientHeight,
         scrollHeight: document.querySelector('.line-table-wrap').scrollHeight,
       },
@@ -929,22 +937,19 @@ async function layout(count, width, height, columns = '') {
     0,
     'Unit text must not overlap quantity, rate or amount',
   );
-  for (const name of ['summary', 'footer', 'total', 'balance']) {
-    assert.ok(
-      metrics[name].top >= 0 &&
-        metrics[name].bottom <= metrics.viewport.height + 1,
-      `${name} is clipped: ${JSON.stringify(metrics)}`,
-    );
-  }
   assert.ok(
-    metrics.summary.bottom <= metrics.footer.top + 1,
-    `Summary overlaps save controls: ${JSON.stringify(metrics)}`,
+    metrics.footer.top >= 0 &&
+      metrics.footer.bottom <= metrics.viewport.height + 1,
+    `Save controls are clipped: ${JSON.stringify(metrics)}`,
   );
-  if (count >= 40)
-    assert.ok(
-      metrics.lineScroll.scrollHeight > metrics.lineScroll.height,
-      'Forty lines should scroll in the line panel',
-    );
+  assert.ok(
+    metrics.summary.top >= metrics.lineScroll.bottom,
+    'Summary must follow the full item table',
+  );
+  assert.ok(
+    metrics.lineScroll.scrollHeight <= metrics.lineScroll.height + 1,
+    `The item list must grow with its rows: ${JSON.stringify(metrics)}`,
+  );
   await screenshot(
     `entry-${columns ? `${columns}-` : ''}${count}-${width}x${height}`,
   );
@@ -1110,6 +1115,27 @@ try {
       .digest('hex'),
   };
   await start();
+  if (process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1' && application?.pid) {
+    // Read the owned native window's actual monitor DPI. Do not change the
+    // owner's display settings or confuse a resized viewport with OS scaling.
+    const dpi = Number(
+      execFileSync(
+        'pwsh',
+        [
+          '-NoProfile',
+          '-Command',
+          `Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class XLLayoutDpi { [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window); }'; $xlWindow = (Get-Process -Id ${application.pid}).MainWindowHandle; [XLLayoutDpi]::GetDpiForWindow($xlWindow)`,
+        ],
+        { encoding: 'utf8', windowsHide: true, timeout: 15000 },
+      ).trim(),
+    );
+    assert.ok(dpi > 0, 'Owned window monitor DPI must be observable');
+    report.environment.nativeWindowDpi = {
+      dpi,
+      percent: (dpi / 96) * 100,
+      settingsChanged: false,
+    };
+  }
   const ready = await check(
     'Windows desktop GUI and native IPC boot with a fresh synthetic-only profile',
     async () => {
@@ -1286,7 +1312,7 @@ try {
     },
   );
   await check(
-    'Native 3/7/41-row keyboard scrolling and unclipped choices in STANDARD and DETAILS',
+    'Native 1/6/8/15/40-row page scrolling and unclipped choices in STANDARD and DETAILS',
     async () => {
       const before = await native('bootstrap');
       const preferences = await native('get_preferences');
@@ -1299,7 +1325,8 @@ try {
           await native('save_preferences', {
             input: { ...preferences, entryColumns },
           });
-          for (const count of [3, 7, 41]) {
+          for (const count of [1, 6, 8, 15, 40]) {
+            const seededCount = Math.max(1, count - 1);
             await until(
               () =>
                 execute(
@@ -1311,10 +1338,10 @@ try {
               input: {
                 idempotencyKey: `native-scroll-${entryColumns}-${count}`,
                 partyId: party.id,
-                invoiceDate: before.invoices[0].invoiceDate,
+                invoiceDate: before.invoices[0]?.invoiceDate ?? '2026-10-15',
                 dueDate: null,
                 notes: 'Synthetic scrolling regression',
-                lines: Array.from({ length: count - 1 }, () => ({
+                lines: Array.from({ length: seededCount }, () => ({
                   itemId: item.id,
                   packs: '',
                   qty: '25',
@@ -1330,7 +1357,7 @@ try {
               seeded.idempotencyKey,
               `native-scroll-${entryColumns}-${count}`,
             );
-            assert.equal(seeded.lines.length, count - 1);
+            assert.equal(seeded.lines.length, seededCount);
             // Reopen from SQLite rather than racing a WebDriver refresh with
             // the previous renderer's dialog and draft lifecycle.
             await stop();
@@ -1342,7 +1369,7 @@ try {
                   (expected) =>
                     document.querySelectorAll('.line-table tbody tr').length ===
                     expected,
-                  count - 1,
+                  seededCount,
                 ),
               'Seeded draft rows did not render after the explicit restart',
             );
@@ -1352,13 +1379,14 @@ try {
             for (let tab = 0; tab < count * 6 + 10; tab++) {
               if (
                 (await active())[elementKey] ===
-                (await field(`Rate ${count - 1}`))[elementKey]
+                (await field(`Rate ${seededCount}`))[elementKey]
               )
                 break;
               await press('Tab');
             }
-            await expectActive(`Rate ${count - 1}`);
-            await press('Enter');
+            await expectActive(`Rate ${seededCount}`);
+            if (count > 1) await press('Enter');
+            else for (let tab = 0; tab < 3; tab++) await press('Tab', 'Shift');
             await expectActive(`Item ${count}`);
             await type('Synthetic Item');
             for (let down = 0; down < 7; down++) await press('ArrowDown');
@@ -1397,11 +1425,14 @@ try {
                     ),
                   ),
                   gridScrollTop: grid.scrollTop,
+                  pageScrollTop: scrollY,
+                  gridHeight: grid.clientHeight,
+                  gridScrollHeight: grid.scrollHeight,
                 };
               });
               assert.ok(
-                metrics.input.top >= metrics.header.bottom &&
-                  metrics.input.bottom <= metrics.grid.bottom,
+                metrics.input.top >= Math.max(0, metrics.header.bottom) &&
+                  metrics.input.bottom <= metrics.footer.top,
                 `Focused Item is clipped: ${JSON.stringify(metrics)}`,
               );
               assert.ok(
@@ -1415,10 +1446,15 @@ try {
                   metrics.hit,
                 `Keyboard choice is clipped: ${JSON.stringify(metrics)}`,
               );
-              if (count >= 7)
+              assert.ok(
+                metrics.gridScrollHeight <= metrics.gridHeight + 1,
+                'No nested vertical item scrolling',
+              );
+              assert.equal(metrics.gridScrollTop, 0);
+              if (count >= 15)
                 assert.ok(
-                  metrics.gridScrollTop > 0,
-                  'New row must scroll automatically',
+                  metrics.pageScrollTop > 0,
+                  'New row must reveal itself in the main page',
                 );
               viewports.push(metrics);
             }

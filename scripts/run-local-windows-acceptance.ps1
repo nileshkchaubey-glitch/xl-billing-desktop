@@ -5,10 +5,12 @@ param(
     [Parameter(Mandatory = $true)][string]$ApplicationPath,
     [Parameter(Mandatory = $true)][string]$BridgePath,
     [switch]$MigrationOnly,
+    [switch]$InvoiceLayoutOnly,
     [string]$EdgeDriverPath = $env:XL_EDGE_DRIVER,
     [string]$NodePath = 'C:\dev\tools\node-v24.22.0-win-x64\node.exe'
 )
 $ErrorActionPreference = 'Stop'
+if ($MigrationOnly -and $InvoiceLayoutOnly) { throw 'Choose one focused acceptance mode' }
 if (-not $IsWindows) { throw 'Run with PowerShell 7 on actual Windows' }
 if (-not $SyntheticOnly) { throw 'Explicit -SyntheticOnly opt-in is mandatory' }
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -75,6 +77,7 @@ try {
 $environmentValues = @{
     XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
     XL_NATIVE_MIGRATION_ONLY = $(if ($MigrationOnly) { '1' } else { '0' })
+    XL_NATIVE_INVOICE_LAYOUT_ONLY = $(if ($InvoiceLayoutOnly) { '1' } else { '0' })
     XL_WINDOWS_PROFILE_DIR = $profile
     XL_WINDOWS_EVIDENCE = $evidence
     XL_ACCEPTANCE_NATIVE_PDF = '1'

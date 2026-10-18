@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 import type { Bootstrap, Invoice } from '../../packages/contracts';
 import {
   assertNoSeriousAccessibilityIssues,
@@ -7,173 +8,348 @@ import {
   syntheticInvoice,
 } from './helpers';
 
-for (const viewport of [
+for (const scale of [1.25, 1.5]) {
+  test.describe(`Details horizontal return at ${scale * 100}% simulated scaling`, () => {
+    test.use({
+      viewport: {
+        width: Math.round(1366 / scale),
+        height: Math.round(768 / scale),
+      },
+      deviceScaleFactor: scale,
+    });
+    test('Rate Enter reveals the next Item in both page and horizontal table scrolling', async ({
+      page,
+      request,
+    }) => {
+      expect((await request.post('/__test/reset')).ok()).toBe(true);
+      const { party, items } = await seedMasters(request);
+      await backendCommand(request, 'save_preferences', {
+        input: {
+          density: 'COMFORTABLE',
+          salesColumns: 'STANDARD',
+          entryColumns: 'DETAILS',
+        },
+      });
+      await backendCommand(request, 'save_draft', {
+        input: syntheticInvoice(party, items[0], 'horizontal-return', 8),
+      });
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Resume draft' }).click();
+      await page.getByLabel('Rate 8', { exact: true }).focus();
+      await page.locator('.line-table-wrap').evaluate((node) => {
+        node.scrollLeft = node.scrollWidth;
+      });
+      await page.keyboard.press('Enter');
+      const input = page.getByRole('combobox', { name: 'Item 9', exact: true });
+      await expectClearOfActions(page, input);
+      const bounds = await input.evaluate((node) => {
+        const r = node.getBoundingClientRect(),
+          g = node.closest('.line-table-wrap')!.getBoundingClientRect();
+        return {
+          left: r.left,
+          right: r.right,
+          gridLeft: g.left,
+          gridRight: g.right,
+        };
+      });
+      expect(bounds.left).toBeGreaterThanOrEqual(bounds.gridLeft);
+      expect(bounds.right).toBeLessThanOrEqual(bounds.gridRight);
+      await expect(input).toBeInViewport({ ratio: 1 });
+      await page.keyboard.type(items[0].name);
+      await page.keyboard.press('Enter');
+      await expectClearOfActions(
+        page,
+        page.getByLabel('Packs 9', { exact: true }),
+      );
+      expect(
+        await page
+          .locator('.line-table-wrap')
+          .evaluate((node) => node.scrollTop),
+      ).toBe(0);
+    });
+  });
+}
+
+async function expectClearOfActions(page: Page, control: Locator) {
+  await expect(control).toBeFocused();
+  const bounds = await control.evaluate((node) => {
+    const row =
+      node.closest('tr')?.getBoundingClientRect() ??
+      node.getBoundingClientRect();
+    return {
+      top: row.top,
+      bottom: row.bottom,
+      usableBottom: document
+        .querySelector('.invoice-actions')!
+        .getBoundingClientRect().top,
+    };
+  });
+  expect(bounds.top).toBeGreaterThanOrEqual(0);
+  expect(bounds.bottom).toBeLessThanOrEqual(bounds.usableBottom);
+  await expect(
+    page.getByRole('button', { name: 'Save invoice F8', exact: true }),
+  ).toBeInViewport({ ratio: 1 });
+}
+
+// Logical viewport + DPR emulation exercises reduced workspace, not Windows DPI.
+for (const display of [
   { width: 1366, height: 768 },
   { width: 1920, height: 1080 },
 ]) {
-  for (const entryColumns of ['STANDARD', 'DETAILS'] as const) {
-    for (const count of [3, 7, 41]) {
-      test(`${entryColumns} ${count} rows auto-scroll and keyboard choices clear fixed actions at ${viewport.width}x${viewport.height}`, async ({
-        page,
-        request,
-      }, testInfo) => {
-        await request.post('/__test/reset');
-        const { party, items } = await seedMasters(request);
-        await backendCommand(request, 'save_preferences', {
-          input: {
-            density: 'COMFORTABLE',
-            salesColumns: 'STANDARD',
-            entryColumns,
-          },
-        });
-        const draft = syntheticInvoice(
-          party,
-          items[0],
-          `scroll-${count}`,
-          count - 1,
-        );
-        draft.receivedPaise = '5000';
-        await backendCommand(request, 'save_draft', { input: draft });
-        await page.setViewportSize(viewport);
-        await page.goto('/');
-        await page.getByRole('button', { name: 'Resume draft' }).click();
-        await page.getByLabel(`Rate ${count - 1}`, { exact: true }).focus();
-        await page.keyboard.press('Enter');
-        const input = page.getByRole('combobox', {
-          name: `Item ${count}`,
-          exact: true,
-        });
-        await expect(input).toBeFocused();
-        await input.fill('Demo');
-        const list = page.getByRole('listbox', {
-          name: `Item ${count} choices`,
-          exact: true,
-        });
-        await expect(list).toBeVisible();
-        if (entryColumns === 'DETAILS') {
-          await page.locator('.line-table-wrap').evaluate((node) => {
-            node.scrollLeft = node.scrollWidth;
-          });
-          await expect
-            .poll(async () => {
-              const anchor = await input.boundingBox();
-              const popup = await page
-                .locator('.autocomplete-options')
-                .boundingBox();
-              return Math.abs(anchor!.x - popup!.x);
-            })
-            .toBeLessThanOrEqual(1);
-        }
-        const metrics = await input.evaluate((element) => {
-          const rect = (node: Element) => {
-            const r = node.getBoundingClientRect();
-            return {
-              top: r.top,
-              bottom: r.bottom,
-              left: r.left,
-              right: r.right,
-            };
-          };
-          const grid = document.querySelector('.line-table-wrap')!;
-          return {
-            input: rect(element),
-            grid: rect(grid),
-            header: rect(grid.querySelector('thead')!),
-            footer: rect(document.querySelector('.invoice-actions')!),
-            summary: rect(document.querySelector('.summary')!),
-            scrollTop: grid.scrollTop,
-            height: grid.clientHeight,
-            scrollHeight: grid.scrollHeight,
-            documentWidth: document.documentElement.scrollWidth,
-          };
-        });
-        expect(metrics.summary.bottom).toBeLessThanOrEqual(metrics.footer.top);
-        expect(metrics.summary.top).toBeGreaterThanOrEqual(0);
-        expect(metrics.input.top).toBeGreaterThanOrEqual(metrics.header.bottom);
-        expect(metrics.input.bottom).toBeLessThanOrEqual(metrics.grid.bottom);
-        expect(metrics.documentWidth).toBeLessThanOrEqual(viewport.width);
-        if (count >= 7) {
-          expect(metrics.scrollHeight).toBeGreaterThan(metrics.height);
-          expect(metrics.scrollTop).toBeGreaterThan(0);
-        }
-        for (let index = 0; index < 4; index++)
-          await page.keyboard.press('ArrowDown');
-        const option = page.locator('[role="option"][aria-selected="true"]');
-        await expect(option).toBeInViewport({ ratio: 1 });
-        expect(
-          await option.evaluate((node) => {
-            const r = node.getBoundingClientRect();
-            return node.contains(
-              document.elementFromPoint(
-                r.left + r.width / 2,
-                r.top + r.height / 2,
+  for (const scale of [1, 1.25, 1.5]) {
+    const viewport = {
+      width: Math.round(display.width / scale),
+      height: Math.round(display.height / scale),
+    };
+    test.describe(`${display.width}x${display.height} at ${scale * 100}% simulated scaling`, () => {
+      test.use({ viewport, deviceScaleFactor: scale });
+      for (const entryColumns of ['STANDARD', 'DETAILS'] as const) {
+        for (const count of [1, 6, 8, 15, 40]) {
+          test(`${entryColumns} ${count} rows use the page and keep keyboard entry clear of pinned actions`, async ({
+            page,
+            request,
+          }, testInfo) => {
+            expect((await request.post('/__test/reset')).ok()).toBe(true);
+            const { party, items } = await seedMasters(request);
+            await backendCommand(request, 'save_preferences', {
+              input: {
+                density: 'COMFORTABLE',
+                salesColumns: 'STANDARD',
+                entryColumns,
+              },
+            });
+            const draft = syntheticInvoice(
+              party,
+              items[0],
+              `page-${count}`,
+              count,
+            );
+            draft.receivedPaise = '5000';
+            await backendCommand(request, 'save_draft', { input: draft });
+            await page.goto('/');
+            await page.getByRole('button', { name: 'Resume draft' }).click();
+            await expect(page.locator('.line-table tbody tr')).toHaveCount(
+              count,
+            );
+            await page.getByLabel('Bill date', { exact: true }).click();
+            await page.evaluate(() => window.scrollTo(0, 0));
+            const metrics = await page.evaluate(() => {
+              const grid = document.querySelector('.line-table-wrap')!;
+              const rows = [...grid.querySelectorAll('tbody tr')].map((row) => {
+                const box = row.getBoundingClientRect();
+                return { top: box.top, bottom: box.bottom, height: box.height };
+              });
+              const box = grid.getBoundingClientRect();
+              const footer = document
+                .querySelector('.invoice-actions')!
+                .getBoundingClientRect();
+              return {
+                rows,
+                grid: {
+                  top: box.top,
+                  bottom: box.bottom,
+                  height: grid.clientHeight,
+                  scrollHeight: grid.scrollHeight,
+                  scrollTop: grid.scrollTop,
+                },
+                summaryTop: document
+                  .querySelector('.summary')!
+                  .getBoundingClientRect().top,
+                documentWidth: document.documentElement.scrollWidth,
+                documentHeight: document.documentElement.scrollHeight,
+                visibleRows: rows.filter(
+                  (row) => row.top >= 0 && row.bottom <= footer.top,
+                ).length,
+                dpr: devicePixelRatio,
+              };
+            });
+            expect(metrics.grid.scrollHeight).toBeLessThanOrEqual(
+              metrics.grid.height + 1,
+            );
+            expect(metrics.grid.scrollTop).toBe(0);
+            expect(metrics.summaryTop).toBeGreaterThanOrEqual(
+              metrics.grid.bottom,
+            );
+            expect(metrics.documentWidth).toBeLessThanOrEqual(viewport.width);
+            for (const [index, row] of metrics.rows.entries()) {
+              expect(row.height).toBeLessThanOrEqual(64);
+              if (index)
+                expect(row.top).toBeCloseTo(metrics.rows[index - 1].bottom, 0);
+            }
+            if (count >= 15)
+              expect(metrics.documentHeight).toBeGreaterThan(viewport.height);
+            await writeFile(
+              testInfo.outputPath('geometry.json'),
+              JSON.stringify(
+                {
+                  display,
+                  scale,
+                  viewport,
+                  entryColumns,
+                  count,
+                  kind: 'Browser viewport and DPR simulation; not actual Windows DPI',
+                  metrics,
+                },
+                null,
+                2,
               ),
             );
-          }),
-        ).toBe(true);
-        const popup = await page.locator('.autocomplete-options').boundingBox();
-        expect(popup!.y).toBeGreaterThanOrEqual(0);
-        expect(popup!.y + popup!.height).toBeLessThanOrEqual(
-          metrics.footer.top,
-        );
-        await testInfo.attach('scroll-and-popup-geometry', {
-          body: JSON.stringify({
-            viewport,
-            count,
-            entryColumns,
-            metrics,
-            popup,
-          }),
-          contentType: 'application/json',
-        });
-        await page.screenshot({ path: testInfo.outputPath('popup.png') });
-        await page.keyboard.press('Escape');
-        await expect(list).toBeHidden();
-        await input.fill(items[0].name);
-        await page.keyboard.press('Enter');
-        await expect(
-          page.getByLabel(`Packs ${count}`, { exact: true }),
-        ).toBeFocused();
-        await page.keyboard.press('Tab');
-        await page.keyboard.press('ControlOrMeta+A');
-        await page.keyboard.type('25');
-        await expect
-          .poll(async () => {
-            const saved = (
-              await backendCommand<Bootstrap>(request, 'bootstrap')
-            ).draft;
-            return {
-              rows: saved?.lines.length,
-              qty: saved?.lines[count - 1]?.qty,
-              editorQty: saved?.editorState?.lines[count - 1]?.qty,
-            };
-          })
-          .toEqual({ rows: count, qty: '25', editorQty: '25' });
-        if (count === 7) {
-          await request.post('/__test/restart');
-          await page.reload();
-          await page.getByRole('button', { name: 'Resume draft' }).click();
-          await expect(
-            page.getByLabel(`Qty ${count}`, { exact: true }),
-          ).toHaveValue('25');
+            await page.screenshot({ path: testInfo.outputPath('rows.png') });
+            // Every row must be reachable. Moving within a visible row must not recenter the page.
+            for (let row = 1; row <= count; row++) {
+              const qty = page.getByLabel(`Qty ${row}`, { exact: true });
+              await qty.focus();
+              await expectClearOfActions(page, qty);
+              const scroll = await page.evaluate(() => scrollY);
+              await page.getByLabel(`Rate ${row}`, { exact: true }).focus();
+              expect(await page.evaluate(() => scrollY)).toBe(scroll);
+            }
+            if (count >= 15)
+              expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+            const input = page.getByRole('combobox', {
+              name: `Item ${count}`,
+              exact: true,
+            });
+            await input.focus();
+            await page.keyboard.press('ArrowDown');
+            const list = page.getByRole('listbox', {
+              name: `Item ${count} choices`,
+              exact: true,
+            });
+            await expect(list).toBeVisible();
+            if (entryColumns === 'DETAILS') {
+              await page.locator('.line-table-wrap').evaluate((node) => {
+                node.scrollLeft = node.scrollWidth;
+              });
+              await page.locator('.line-table-wrap').evaluate((node) => {
+                node.scrollLeft = 0;
+              });
+            }
+            await expect
+              .poll(async () => {
+                const anchor = await input.boundingBox();
+                const popup = await page
+                  .locator('.autocomplete-options')
+                  .boundingBox();
+                return Math.abs(anchor!.x - popup!.x);
+              })
+              .toBeLessThanOrEqual(1);
+            // Popup tracks page scrolling, including a row near the save bar.
+            await page.evaluate(() => window.scrollBy(0, -12));
+            for (let index = 0; index < 3; index++)
+              await page.keyboard.press('ArrowDown');
+            const option = page.locator(
+              '[role="option"][aria-selected="true"]',
+            );
+            await expect(option).toBeInViewport({ ratio: 1 });
+            expect(
+              await option.evaluate((node) => {
+                const r = node.getBoundingClientRect();
+                return node.contains(
+                  document.elementFromPoint(
+                    r.left + r.width / 2,
+                    r.top + r.height / 2,
+                  ),
+                );
+              }),
+            ).toBe(true);
+            const popup = await page
+              .locator('.autocomplete-options')
+              .boundingBox();
+            const footer = await page.locator('.invoice-actions').boundingBox();
+            expect(popup!.y).toBeGreaterThanOrEqual(0);
+            expect(popup!.y + popup!.height).toBeLessThanOrEqual(footer!.y);
+            await page.screenshot({
+              path: testInfo.outputPath('focused-popup.png'),
+            });
+            await page.keyboard.press('Escape');
+            await expect(list).toBeHidden();
+            if (count === 8) {
+              await page.getByLabel(`Rate ${count}`, { exact: true }).focus();
+              await page.keyboard.press('Enter');
+              const added = page.getByRole('combobox', {
+                name: `Item ${count + 1}`,
+                exact: true,
+              });
+              await expectClearOfActions(page, added);
+              await page.keyboard.type(items[0].name);
+              await page.keyboard.press('Enter');
+              await expectClearOfActions(
+                page,
+                page.getByLabel(`Packs ${count + 1}`, { exact: true }),
+              );
+              await page
+                .getByRole('button', {
+                  name: `Remove row ${count + 1}`,
+                  exact: true,
+                })
+                .click();
+              await expect(page.locator('.line-table tbody tr')).toHaveCount(
+                count,
+              );
+              await assertNoSeriousAccessibilityIssues(page);
+            }
+            await page
+              .getByLabel('Received now (₹)', { exact: true })
+              .scrollIntoViewIfNeeded();
+            await page.getByLabel('Received now (₹)', { exact: true }).focus();
+            await expect(
+              page.getByLabel('Received now (₹)', { exact: true }),
+            ).toBeInViewport({ ratio: 1 });
+            await page.evaluate(() =>
+              window.scrollTo(0, document.documentElement.scrollHeight),
+            );
+            const summary = await page.locator('.summary').boundingBox();
+            expect(summary!.y + summary!.height).toBeLessThanOrEqual(footer!.y);
+            if (count === 8 || count === 40) {
+              // Exact arithmetic, receipt, draft restart and both save shortcuts.
+              await page
+                .getByLabel(`Packs ${count}`, { exact: true })
+                .fill('3');
+              await expect(
+                page.getByLabel(`Final Qty ${count}`, { exact: true }),
+              ).toHaveText('75');
+              await expect
+                .poll(
+                  async () =>
+                    (await backendCommand<Bootstrap>(request, 'bootstrap'))
+                      .draft?.editorState?.lines[count - 1]?.packs,
+                )
+                .toBe('3');
+              await request.post('/__test/restart');
+              await page.reload();
+              await page.getByRole('button', { name: 'Resume draft' }).click();
+              await expect(
+                page.getByLabel(`Packs ${count}`, { exact: true }),
+              ).toHaveValue('3');
+              await page.keyboard.press(count === 8 ? 'F8' : 'F9');
+              await expect(
+                page.getByRole('button', {
+                  name: 'Print invoice',
+                  exact: true,
+                }),
+              ).toBeVisible();
+              const state = await backendCommand<Bootstrap>(
+                request,
+                'bootstrap',
+              );
+              expect(state.invoices).toHaveLength(1);
+              expect(state.draft).toBeNull();
+              const invoice = await backendCommand<Invoice>(
+                request,
+                'get_invoice',
+                { id: state.invoices[0].id },
+              );
+              expect(invoice.lines).toHaveLength(count);
+              expect(invoice.totalPaise).toBe(String((count + 2) * 10500));
+              expect(invoice.receivedPaise).toBe('5000');
+              expect(invoice.balancePaise).toBe(
+                String((count + 2) * 10500 - 5000),
+              );
+            }
+          });
         }
-        await page.screenshot({ path: testInfo.outputPath('entry.png') });
-        await assertNoSeriousAccessibilityIssues(page);
-        await page.keyboard.press('F8');
-        await expect(
-          page.getByRole('button', { name: 'Print invoice', exact: true }),
-        ).toBeVisible();
-        const state = await backendCommand<Bootstrap>(request, 'bootstrap');
-        expect(state.invoices).toHaveLength(1);
-        expect(state.draft).toBeNull();
-        const invoice = await backendCommand<Invoice>(request, 'get_invoice', {
-          id: state.invoices[0].id,
-        });
-        expect(invoice.lines).toHaveLength(count);
-        expect(invoice.totalPaise).toBe(String(count * 10500));
-        expect(invoice.receivedPaise).toBe('5000');
-        expect(invoice.balancePaise).toBe(String(count * 10500 - 5000));
-      });
-    }
+      }
+    });
   }
 }

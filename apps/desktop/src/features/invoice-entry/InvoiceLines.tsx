@@ -26,13 +26,26 @@ function revealRow(grid: HTMLDivElement, target: Element) {
   const row = target.closest('tr');
   if (!row || !grid.contains(row)) return;
   const rowBox = row.getBoundingClientRect();
+  if (!rowBox.height) return;
   const gridBox = grid.getBoundingClientRect();
-  const headerHeight =
-    grid.querySelector('thead')?.getBoundingClientRect().height ?? 0;
-  if (rowBox.top < gridBox.top + headerHeight)
-    grid.scrollTop -= gridBox.top + headerHeight - rowBox.top;
-  else if (rowBox.bottom > gridBox.bottom)
-    grid.scrollTop += rowBox.bottom - gridBox.bottom;
+  const targetBox = target.getBoundingClientRect();
+  // Details may scroll horizontally. Keyboard focus must reveal the new Item
+  // without giving the browser permission to recenter the entire page.
+  if (targetBox.left < gridBox.left)
+    grid.scrollLeft += targetBox.left - gridBox.left - 4;
+  else if (targetBox.right > gridBox.right)
+    grid.scrollLeft += targetBox.right - gridBox.right + 4;
+  const top = 8;
+  const bottom =
+    Math.min(
+      window.innerHeight,
+      document.querySelector('.invoice-actions')?.getBoundingClientRect().top ??
+        window.innerHeight,
+    ) - 8;
+  // Move only as far as needed in the page. The table has no vertical scroller.
+  if (rowBox.top < top) window.scrollBy(0, rowBox.top - top);
+  else if (rowBox.bottom > bottom)
+    window.scrollBy(0, Math.min(rowBox.top - top, rowBox.bottom - bottom));
 }
 
 export function InvoiceLines({
@@ -128,7 +141,11 @@ export function InvoiceLines({
                       onChange={(id) => {
                         void onChooseItem(index, id);
                       }}
-                      onChosen={() => packsInputs.current[index]?.focus()}
+                      onChosen={() =>
+                        packsInputs.current[index]?.focus({
+                          preventScroll: true,
+                        })
+                      }
                       onAdd={(initialName) => onAddItem(index, initialName)}
                       inputRef={(element) => {
                         itemInputs.current[index] = element;

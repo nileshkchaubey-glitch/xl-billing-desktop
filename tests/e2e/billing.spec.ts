@@ -148,6 +148,10 @@ test('five-line keyboard sale persists through Rust restart and matches print to
     const box = await save.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+    // Summary follows the content-driven table; use the main page scrollbar.
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
     const total = await page.getByTestId('grand-total').boundingBox();
     expect(total).not.toBeNull();
     expect(total!.y + total!.height).toBeLessThanOrEqual(viewport.height);
@@ -259,6 +263,9 @@ test('working draft resumes after backend restart and overpayment cannot save', 
     (await backendCommand<Bootstrap>(request, 'bootstrap')).invoices,
   ).toHaveLength(0);
   await page.getByLabel('Received now (₹)', { exact: true }).fill('50.00');
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
   const footer = await page.locator('footer.invoice-actions').boundingBox();
   const balance = await page.getByTestId('balance-due').boundingBox();
   expect(balance!.y + balance!.height).toBeLessThanOrEqual(footer!.y);

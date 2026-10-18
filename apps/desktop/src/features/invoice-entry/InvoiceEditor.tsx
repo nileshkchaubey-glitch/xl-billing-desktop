@@ -198,7 +198,9 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       if (index >= lines.length - 1) {
         setLines((current) => [...current, blankLine()]);
       }
-      requestAnimationFrame(() => itemInputs.current[index + 1]?.focus());
+      requestAnimationFrame(() =>
+        itemInputs.current[index + 1]?.focus({ preventScroll: true }),
+      );
     }
     function removeRow(index: number) {
       markDirty();
@@ -212,7 +214,9 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     function addRow() {
       markDirty();
       setLines((current) => [...current, blankLine()]);
-      requestAnimationFrame(() => itemInputs.current[lines.length]?.focus());
+      requestAnimationFrame(() =>
+        itemInputs.current[lines.length]?.focus({ preventScroll: true }),
+      );
     }
     function restoreCreateFocus(event: Event) {
       event.preventDefault();
@@ -240,7 +244,9 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           saving={saving}
           partyInput={partyInput}
           onPartyChange={selectParty}
-          onPartyChosen={() => itemInputs.current[0]?.focus()}
+          onPartyChosen={() =>
+            itemInputs.current[0]?.focus({ preventScroll: true })
+          }
           onAddParty={(initialName) => {
             createFocus.current = partyInput.current;
             setCreateIntent({ kind: 'party', initialName });

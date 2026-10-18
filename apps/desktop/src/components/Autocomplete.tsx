@@ -51,11 +51,16 @@ export function Autocomplete({
     if (!open) return;
     const option = popup.current?.querySelector('[aria-selected="true"]');
     if (option instanceof HTMLElement) {
-      const top = option.offsetTop;
       const list = popup.current!;
-      if (top < list.scrollTop) list.scrollTop = top;
-      else if (top + option.offsetHeight > list.scrollTop + list.clientHeight)
-        list.scrollTop = top + option.offsetHeight - list.clientHeight;
+      const optionBox = option.getBoundingClientRect();
+      const listBox = list.getBoundingClientRect();
+      const top = listBox.top + list.clientTop;
+      const bottom = listBox.bottom - list.clientTop;
+      // Retain fractional pixels at display scaling boundaries. Integer
+      // offsetHeight/clientHeight can leave the active option partly clipped.
+      if (optionBox.top < top) list.scrollTop += optionBox.top - top - 1;
+      else if (optionBox.bottom > bottom)
+        list.scrollTop += optionBox.bottom - bottom + 1;
     }
   }, [active, open, query, popup, style.maxHeight]);
   useEffect(() => {

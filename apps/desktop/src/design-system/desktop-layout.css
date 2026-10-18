@@ -9,58 +9,15 @@
   .invoice-meta {
     gap: 36px;
   }
-  .line-table td {
-    padding-top: 15px;
-    padding-bottom: 13px;
-  }
 }
-@media (min-width: 1000px) {
-  .invoice-workspace {
-    display: flex;
-    flex-direction: column;
-    height: calc(100dvh - 164px);
-  }
-  .invoice-workspace > .page-heading,
-  .invoice-workspace > .invoice-meta,
-  .invoice-workspace > .error-banner,
-  .invoice-workspace > .invoice-bottom {
-    flex-shrink: 0;
-  }
-  .line-card {
-    display: flex;
-    flex-direction: column;
-    min-height: 145px;
-    flex: 1;
-  }
-  .line-card > .section-heading,
-  .line-card > .table-footer {
-    flex-shrink: 0;
-  }
-  .line-table-wrap {
-    flex: 1;
-    min-height: 65px;
-    overflow-y: auto;
-  }
-  .line-table th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-  }
-  .invoice-bottom {
-    flex-shrink: 0;
-  }
-}
-/* Keep the invoice summary and save controls visible on a 1366×768 desktop.
-   Only the line grid scrolls as more items are entered. */
+/* Compact invoice chrome on short displays. Rows remain in the page flow;
+   the summary follows the table instead of competing for viewport height. */
 @media (max-height: 850px) and (min-width: 1000px) {
   .topbar {
     height: 44px;
   }
   .main-content.editor-content {
     padding-top: 17px;
-  }
-  .invoice-workspace {
-    height: calc(100dvh - 139px);
   }
   .invoice-workspace .page-heading {
     margin-bottom: 14px;
@@ -81,28 +38,6 @@
   }
   .section-heading {
     padding: 11px 16px;
-  }
-  .line-table-wrap {
-    max-height: none;
-  }
-  .line-table th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-  }
-  .line-table td {
-    padding-top: 7px;
-    padding-bottom: 7px;
-  }
-  .line-table td.row-number {
-    padding-top: 18px;
-  }
-  .line-table .final-qty,
-  .line-table .amount-column {
-    padding-top: 17px;
-  }
-  .line-table .unit-cell {
-    padding-top: 18px;
   }
   .table-footer {
     padding-top: 8px;
@@ -294,5 +229,5 @@
 }
 .line-table--details td.brand-packing-column {
   color: #5b687c;
-  padding-top: 23px;
+  padding-top: 14px;
 }

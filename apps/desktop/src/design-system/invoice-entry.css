@@ -1,5 +1,9 @@
-.editor-content {
+.main-content.editor-content {
+  /* Reserve the pinned action bar even at the end of a long invoice. */
   padding-bottom: 90px;
+}
+:root:has(.invoice-workspace) {
+  scroll-padding-bottom: 90px;
 }
 .invoice-meta {
   padding: 17px 18px 13px;
@@ -96,6 +100,10 @@
 .line-card {
   margin-bottom: 18px;
 }
+.line-table-wrap {
+  /* Contain absolute assistive labels when the Details table scrolls sideways. */
+  position: relative;
+}
 .section-heading {
   padding: 15px 17px;
   display: flex;
@@ -140,7 +148,7 @@ th {
   padding: 9px 5px;
 }
 .line-table td {
-  padding: 13px 5px 10px;
+  padding: 4px 5px;
   border-bottom: 1px solid #edf0f5;
   vertical-align: top;
 }
@@ -152,7 +160,7 @@ th {
   color: #5b687c;
 }
 .line-table td.row-number {
-  padding-top: 24px;
+  padding-top: 15px;
 }
 .line-table .item-column {
   width: 30%;
@@ -181,8 +189,8 @@ th {
   width: 32px;
 }
 .line-table input {
-  min-height: 34px;
-  padding: 7px;
+  min-height: 32px;
+  padding: 6px;
   font-size: 12px;
 }
 .line-table td:nth-child(3) input,
@@ -193,19 +201,19 @@ th {
 .line-table .final-qty {
   text-align: right;
   font-weight: 600;
-  padding-top: 23px;
+  padding-top: 14px;
   color: #455875;
 }
 .line-table .unit-cell {
   text-align: center;
   color: #5b687c;
   font-size: 10px;
-  padding-top: 24px;
+  padding-top: 15px;
   overflow-wrap: anywhere;
 }
 .line-table .amount-column {
   text-align: right;
-  padding-top: 23px;
+  padding-top: 14px;
   font-size: 12px;
   font-weight: 600;
 }
@@ -215,7 +223,7 @@ th {
 }
 .line-meta {
   display: block;
-  margin: 5px 1px 0;
+  margin: 3px 1px 0;
   color: #5b687c;
   font-size: 9px;
   overflow: hidden;
@@ -227,7 +235,7 @@ th {
   display: block;
   font-size: 9px;
   color: #5b687c;
-  margin-top: 5px;
+  margin-top: 3px;
   text-align: right;
   white-space: nowrap;
 }

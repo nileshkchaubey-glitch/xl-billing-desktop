@@ -94,7 +94,10 @@ Coverage includes:
 - Packs × Qty, exact Rust-authoritative amounts, initial received/balance, and
   historical Party/Item/business snapshots for 1, 5 and 40 distinct Items.
 - 1366×768 and 1920×1080 native window sizes, actual inner viewport recorded,
-  summary/save-control visibility and overlap, page overflow and 40-row panel scrolling.
+  content-driven item table, main-page row scrolling, reachable summary and pinned
+  save controls without page overflow. The focused `-InvoiceLayoutOnly` local runner
+  checks 1/6/8/15/40 rows in STANDARD and DETAILS. WebView2's observed DPR and actual
+  viewport are recorded; resizing a native window does not certify every OS DPI setting.
 - Zero/fractional/negative Packs, zero/invalid-precision Qty, negative rate,
   impossible calendar date and overpayment rejection without record creation.
 - Full application restart and identical saved invoices; dirty native-close
