@@ -22,6 +22,12 @@ it('searches read-only source records and renders markup as printable text witho
         bodyJson: JSON.stringify({
           invoiceNumber: 'OLD/001',
           items: [{ name: '<img src=x onerror=alert(1)>', quantity: '4' }],
+          importReferenceResolution: {
+            items: [
+              { line: 1, sourceItemId: 'deleted-item', status: 'unresolved' },
+            ],
+            partyStatus: 'unresolved',
+          },
         }),
       },
     ],
@@ -35,6 +41,10 @@ it('searches read-only source records and renders markup as printable text witho
     screen.getByRole('article', { name: 'Historical source snapshot' }),
   ).toHaveTextContent('<img src=x onerror=alert(1)>');
   expect(container.querySelector('img')).toBeNull();
+  expect(screen.getByRole('article')).toHaveTextContent(
+    'Unresolved Item references; Unresolved Party reference — archive only',
+  );
+  expect(screen.getByRole('article')).toHaveTextContent('deleted-item');
   expect(
     screen.getByRole('button', { name: 'Print historical snapshot' }),
   ).toBeEnabled();

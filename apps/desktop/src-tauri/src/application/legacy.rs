@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     domain::{
-        legacy_import::{build_plan, LegacyImportPlan},
+        legacy_import::{build_plan_with_mappings, LegacyImportPlan},
         numbering,
     },
     infrastructure::{legacy, sqlite},
@@ -47,7 +47,7 @@ fn source(input: &LegacyPreviewInput) -> Result<LegacyImportPlan, String> {
     if bytes.len() as u64 > MAX_SOURCE_BYTES {
         return Err("JSON backup exceeds 20 MB".into());
     }
-    build_plan(&bytes, &input.cutoff_date)
+    build_plan_with_mappings(&bytes, &input.cutoff_date, &input.party_mappings)
 }
 fn preview(plan: &LegacyImportPlan) -> LegacyImportPreview {
     LegacyImportPreview {
@@ -81,6 +81,19 @@ fn preview(plan: &LegacyImportPlan) -> LegacyImportPreview {
             .count(),
         warnings: plan.warnings.clone(),
         errors: plan.errors.clone(),
+        party_mappings: plan.party_mappings.clone(),
+        party_resolutions: plan
+            .party_resolutions
+            .iter()
+            .map(|r| LegacyPartyResolution {
+                invoice_source_id: r.invoice_source_id.clone(),
+                reference: r.reference.clone(),
+                source_party_id: r.source_party_id.clone(),
+                party_name: r.party_name.clone(),
+                outstanding_paise: r.outstanding_paise.clone(),
+                mapped_party_source_id: r.mapped_party_source_id.clone(),
+            })
+            .collect(),
     }
 }
 fn validate_masters(plan: &LegacyImportPlan) -> Result<(), String> {
@@ -122,6 +135,7 @@ impl Backend {
         let plan = source(&LegacyPreviewInput {
             source_path: input.source_path.clone(),
             cutoff_date: input.cutoff_date.clone(),
+            party_mappings: input.party_mappings.clone(),
         })?;
         if plan.source_sha256 != input.source_sha256 {
             return Err("Source changed after preview. Validate it again before importing.".into());
@@ -208,6 +222,7 @@ impl Backend {
             if source(&LegacyPreviewInput {
                 source_path: input.source_path,
                 cutoff_date: input.cutoff_date,
+                party_mappings: input.party_mappings,
             })?
             .source_sha256
                 != plan.source_sha256
@@ -262,6 +277,27 @@ fn completed(
     let matches:bool=c.query_row("SELECT EXISTS(SELECT 1 FROM import_batches WHERE id=?1 AND source_sha256=?2 AND cutoff_date=?3 AND synthetic_only=?4)",rusqlite::params![marker.batch_id,plan.source_sha256,plan.cutoff,synthetic_only],|r|r.get(0)).map_err(sqlite::error)?;
     if !matches {
         return Err("Import profile provenance does not match its database".into());
+    }
+    // Retries may return an existing profile only for the same explicit identity
+    // decisions. Older completed summaries without mappings mean an empty map.
+    let summary: String = c
+        .query_row(
+            "SELECT summary_json FROM import_batches WHERE id=?1",
+            [&marker.batch_id],
+            |r| r.get(0),
+        )
+        .map_err(sqlite::error)?;
+    let summary: serde_json::Value =
+        serde_json::from_str(&summary).map_err(|_| "Import summary is invalid")?;
+    let saved: std::collections::BTreeMap<String, String> = serde_json::from_value(
+        summary
+            .get("partyMappings")
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!({})),
+    )
+    .map_err(|_| "Import mapping provenance is invalid")?;
+    if saved != plan.party_mappings {
+        return Err("Destination already exists with different Party mappings; review the completed profile or choose another parent".into());
     }
     Ok(LegacyImportResult {
         directory: directory

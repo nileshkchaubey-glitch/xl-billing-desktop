@@ -8,6 +8,37 @@ import type {
 import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage, money } from '../../lib/money';
 
+function referenceStatus(record: LegacyArchiveRecord): string {
+  try {
+    const body: unknown = JSON.parse(record.bodyJson);
+    if (
+      !body ||
+      typeof body !== 'object' ||
+      !('importReferenceResolution' in body)
+    )
+      return '';
+    const resolution = body.importReferenceResolution;
+    if (!resolution || typeof resolution !== 'object') return '';
+    const statuses: string[] = [];
+    if (
+      'items' in resolution &&
+      Array.isArray(resolution.items) &&
+      resolution.items.length
+    )
+      statuses.push('Unresolved Item references');
+    if ('partyStatus' in resolution && resolution.partyStatus === 'unresolved')
+      statuses.push('Unresolved Party reference — archive only');
+    if (
+      'partyStatus' in resolution &&
+      resolution.partyStatus === 'explicitly mapped'
+    )
+      statuses.push('Party explicitly mapped for opening receivables');
+    return statuses.join('; ');
+  } catch {
+    return '';
+  }
+}
+
 /** Source strings remain text. Never interpret archived HTML or execute links. */
 function snapshot(value: unknown, depth = 0): ReactNode {
   if (depth > 12) return <span>Nested source data omitted from preview.</span>;
@@ -154,6 +185,9 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
                   <td>
                     {record.collection}
                     <small className="record-subtitle">{record.status}</small>
+                    <small className="record-subtitle">
+                      {referenceStatus(record)}
+                    </small>
                   </td>
                   <td>{money(record.totalPaise)}</td>
                   <td>{money(record.paidPaise)}</td>
@@ -220,6 +254,7 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
               </div>
             </header>
             <p>Party: {selected.partyName || 'Not specified in source'}</p>
+            {referenceStatus(selected) && <p>{referenceStatus(selected)}</p>}
             <p>
               Source total: {money(selected.totalPaise)} · Historical paid:{' '}
               {money(selected.paidPaise)}

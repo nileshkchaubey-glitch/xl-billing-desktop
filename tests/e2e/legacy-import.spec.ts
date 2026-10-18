@@ -22,6 +22,96 @@ test.beforeEach(async ({ page, request }) => {
   await page.clock.setFixedTime(new Date('2026-10-17T06:00:00Z'));
 });
 
+test('sparse private-v1 export preserves orphan Items and requires verified Party choices before importing', async ({
+  page,
+  request,
+}, testInfo) => {
+  const folder = await mkdtemp(join(tmpdir(), 'xl-synthetic-compatibility-'));
+  try {
+    const sourcePath = join(folder, 'synthetic-sparse-export.json');
+    const sourceText = buildLegacySyntheticBackup({ sparseUnresolved: true });
+    await writeFile(sourcePath, sourceText, 'utf8');
+    await page.goto('/');
+    await page
+      .getByRole('button', {
+        name: 'Import an existing Chrome backup into a new profile',
+        exact: true,
+      })
+      .click();
+    const original = await backendCommand<Bootstrap>(request, 'bootstrap');
+    await page.getByLabel(/^Legacy JSON file/).fill(sourcePath);
+    const validate = page.getByRole('button', {
+      name: 'Validate and preview import',
+      exact: true,
+    });
+    const importButton = page.getByRole('button', {
+      name: 'Import into new profile',
+      exact: true,
+    });
+    await validate.click();
+    await expect(
+      page.getByText(
+        'Optional legacy collection purchases is absent; treated as empty. No records were invented.',
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        'Optional legacy collection retail is absent; treated as empty. No records were invented.',
+      ),
+    ).toBeVisible();
+    const orphan = page.getByLabel('Party for OLD-orphan (orphan)');
+    const nameOnly = page.getByLabel('Party for OLD-name-only (name-only)');
+    await expect(orphan).toHaveValue('');
+    await expect(nameOnly).toHaveValue('');
+    await page.getByLabel(/^Import destination folder/).fill(folder);
+    await page
+      .getByLabel(/^Import confirmation/)
+      .fill('IMPORT INTO NEW PROFILE');
+    await expect(importButton).toBeDisabled();
+    await orphan.selectOption('p1');
+    await validate.click();
+    await expect(
+      page.getByText('Resolve import errors', { exact: true }),
+    ).toBeVisible();
+    await expect(importButton).toBeDisabled();
+    await nameOnly.selectOption('p1');
+    await expect(importButton).toBeDisabled();
+    await validate.click();
+    await expect(
+      page.getByText('Source validation passed', { exact: true }),
+    ).toBeVisible();
+    const preview = page.getByLabel('Legacy import preview', { exact: true });
+    await expect(
+      preview.getByRole('row').filter({ hasText: 'Synthetic Legacy Customer' }),
+    ).toContainText('₹20,150.00');
+    await expect(preview).toContainText(
+      'unresolved Item references retained in the read-only snapshot',
+    );
+    await assertNoSeriousAccessibilityIssues(page);
+    await page.screenshot({
+      path: testInfo.outputPath('synthetic-mapping-preview.png'),
+      fullPage: true,
+    });
+    await page
+      .getByLabel(/^Import confirmation/)
+      .fill('IMPORT INTO NEW PROFILE');
+    await importButton.click();
+    await expect(
+      page.getByRole('complementary', { name: 'Open imported profile' }),
+    ).toContainText('Opening receivables: ₹20,150.00');
+    expect(await backendCommand<Bootstrap>(request, 'bootstrap')).toEqual(
+      original,
+    );
+    expect(await readFile(sourcePath, 'utf8')).toBe(sourceText);
+    const children = await readdir(folder);
+    expect(
+      children.filter((name) => name.startsWith('XL-Billing-Imported-Test-')),
+    ).toHaveLength(1);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
 test('first-run import previews independent synthetic JSON, cancels selection safely and creates only a separate profile', async ({
   page,
   request,

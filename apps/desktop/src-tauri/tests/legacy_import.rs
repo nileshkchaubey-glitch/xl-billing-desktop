@@ -37,6 +37,7 @@ fn input(path: &Path, parent: &Path, preview: &LegacyImportPreview) -> LegacyImp
         destination_parent: parent.to_str().unwrap().into(),
         confirmation: "IMPORT INTO NEW PROFILE".into(),
         synthetic_only: true,
+        party_mappings: preview.party_mappings.clone(),
     }
 }
 fn select(directory: &str, argument: &str) -> Result<PathBuf, String> {
@@ -44,6 +45,103 @@ fn select(directory: &str, argument: &str) -> Result<PathBuf, String> {
         PathBuf::from("unused-original"),
         [OsString::from(argument), OsString::from(directory)],
     )
+}
+
+#[test]
+fn sparse_export_requires_explicit_mapping_and_persists_unresolved_archive_references() {
+    let root = tempfile::tempdir().unwrap();
+    let original = Backend::open(":memory:").unwrap();
+    let before = original.bootstrap().unwrap();
+    let source = root.path().join("synthetic-sparse.json");
+    let bytes = backup(|r| {
+        r.as_object_mut().unwrap().remove("purchases");
+        r.as_object_mut().unwrap().remove("retail");
+        r["parties"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"id":"p2","name":"Synthetic Other Customer","openingBal":0}));
+        r["invoices"][0]["partyId"] = json!("deleted-party");
+        r["invoices"][0]["items"][0]["itemId"] = json!("deleted-item");
+        let mut name_only = r["invoices"][0].clone();
+        name_only["id"] = json!("name-only");
+        name_only["invoiceNo"] = json!("NAME-ONLY");
+        name_only.as_object_mut().unwrap().remove("partyId");
+        r["invoices"].as_array_mut().unwrap().push(name_only);
+    });
+    fs::write(&source, &bytes).unwrap();
+    let mut selection = LegacyPreviewInput {
+        source_path: source.to_str().unwrap().into(),
+        cutoff_date: CUTOFF.into(),
+        party_mappings: Default::default(),
+    };
+    let blocked = original.preview_legacy_import(selection.clone()).unwrap();
+    assert_eq!(blocked.party_resolutions.len(), 2);
+    assert_eq!(blocked.source_total_paise, "20000");
+    assert_eq!(blocked.source_paid_paise, "5000");
+    assert!(original
+        .import_legacy(input(&source, root.path(), &blocked))
+        .is_err());
+    assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+    selection.party_mappings = [
+        ("s1".into(), "p1".into()),
+        ("name-only".into(), "p1".into()),
+    ]
+    .into();
+    let checked = original.preview_legacy_import(selection).unwrap();
+    assert!(checked.errors.is_empty(), "{:?}", checked.errors);
+    assert_eq!(checked.opening_total_paise, "2015000");
+    let request = input(&source, root.path(), &checked);
+    let result = original.import_legacy(request.clone()).unwrap();
+    let imported = Backend::open(select(&result.directory, "--imported-profile").unwrap()).unwrap();
+    let boot = imported.bootstrap().unwrap();
+    assert_eq!(
+        boot.parties
+            .iter()
+            .find(|p| p.name == "Synthetic Legacy Customer")
+            .unwrap()
+            .outstanding_paise,
+        "2015000"
+    );
+    assert!(boot.invoices.is_empty());
+    assert_eq!(boot.items.len(), 1);
+    let archive = imported
+        .legacy_archive(LegacyArchiveFilter {
+            search: "".into(),
+            collection: Some("invoices".into()),
+            offset: 0,
+            limit: 25,
+        })
+        .unwrap();
+    let record = archive.rows.iter().find(|r| r.source_id == "s1").unwrap();
+    let body: Value = serde_json::from_str(&record.body_json).unwrap();
+    assert_eq!(body["partyId"], "deleted-party");
+    assert_eq!(
+        body["importReferenceResolution"]["partyStatus"],
+        "explicitly mapped"
+    );
+    assert_eq!(
+        body["importReferenceResolution"]["items"][0]["status"],
+        "unresolved"
+    );
+    assert_eq!(
+        original.import_legacy(request.clone()).unwrap().batch_id,
+        result.batch_id
+    );
+    let mut changed = request;
+    changed.party_mappings.insert("s1".into(), "p2".into());
+    assert!(original
+        .import_legacy(changed)
+        .unwrap_err()
+        .contains("different Party mappings"));
+    assert_eq!(original.bootstrap().unwrap(), before);
+    assert_eq!(fs::read(&source).unwrap(), bytes);
+    let c = Connection::open(select(&result.directory, "--imported-profile").unwrap()).unwrap();
+    let summary: String = c
+        .query_row("SELECT summary_json FROM import_batches", [], |r| r.get(0))
+        .unwrap();
+    let summary: Value = serde_json::from_str(&summary).unwrap();
+    assert_eq!(summary["partyMappings"]["name-only"], "p1");
+    assert_eq!(summary["openingTotalPaise"], "2015000");
 }
 #[test]
 fn import_is_isolated_reconciled_archived_and_restart_idempotent() {
@@ -57,6 +155,7 @@ fn import_is_isolated_reconciled_archived_and_restart_idempotent() {
         .preview_legacy_import(LegacyPreviewInput {
             source_path: source.to_str().unwrap().into(),
             cutoff_date: CUTOFF.into(),
+            party_mappings: Default::default(),
         })
         .unwrap();
     assert!(preview.errors.is_empty(), "{:?}", preview.errors);
@@ -154,6 +253,7 @@ fn changed_source_invalid_confirmation_and_financial_errors_create_nothing() {
         .preview_legacy_import(LegacyPreviewInput {
             source_path: source.to_str().unwrap().into(),
             cutoff_date: CUTOFF.into(),
+            party_mappings: Default::default(),
         })
         .unwrap();
     let mut request = input(&source, root.path(), &preview);
@@ -178,6 +278,7 @@ fn changed_source_invalid_confirmation_and_financial_errors_create_nothing() {
         .preview_legacy_import(LegacyPreviewInput {
             source_path: source.to_str().unwrap().into(),
             cutoff_date: CUTOFF.into(),
+            party_mappings: Default::default(),
         })
         .unwrap();
     assert!(!bad.errors.is_empty());
@@ -197,6 +298,7 @@ fn existing_directory_is_never_overwritten_and_interrupted_staging_does_not_bloc
         .preview_legacy_import(LegacyPreviewInput {
             source_path: source.to_str().unwrap().into(),
             cutoff_date: CUTOFF.into(),
+            party_mappings: Default::default(),
         })
         .unwrap();
     let final_name = format!(
@@ -238,6 +340,7 @@ fn business_mode_provenance_survives_verified_restore_without_becoming_synthetic
         .preview_legacy_import(LegacyPreviewInput {
             source_path: source.to_str().unwrap().into(),
             cutoff_date: CUTOFF.into(),
+            party_mappings: Default::default(),
         })
         .unwrap();
     let mut request = input(&source, root.path(), &preview);

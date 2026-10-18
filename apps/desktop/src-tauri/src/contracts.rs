@@ -204,7 +204,9 @@ dto!(OpeningCorrectionInput {
 });
 dto!(LegacyPreviewInput {
     source_path: String,
-    cutoff_date: String
+    cutoff_date: String,
+    #[serde(default)]
+    party_mappings: std::collections::BTreeMap<String, String>
 });
 dto!(LegacyImportInput {
     source_path: String,
@@ -212,14 +214,17 @@ dto!(LegacyImportInput {
     source_sha256: String,
     destination_parent: String,
     confirmation: String,
-    synthetic_only: bool
+    synthetic_only: bool,
+    #[serde(default)]
+    party_mappings: std::collections::BTreeMap<String, String>
 });
 dto!(LegacyPreviewParty {
     source_id: String,
     name: String,
     opening_paise: String
 });
-dto!(LegacyImportPreview { source_sha256: String, created_at: String, cutoff_date: String, business: BusinessInput, collection_counts: std::collections::BTreeMap<String, usize>, source_total_paise: String, source_paid_paise: String, opening_total_paise: String, parties: Vec<LegacyPreviewParty>, item_count: usize, archive_count: usize, cancelled_count: usize, warnings: Vec<String>, errors: Vec<String> });
+dto!(LegacyPartyResolution { invoice_source_id: String, reference: String, source_party_id: Option<String>, party_name: String, outstanding_paise: String, mapped_party_source_id: Option<String> });
+dto!(LegacyImportPreview { source_sha256: String, created_at: String, cutoff_date: String, business: BusinessInput, collection_counts: std::collections::BTreeMap<String, usize>, source_total_paise: String, source_paid_paise: String, opening_total_paise: String, parties: Vec<LegacyPreviewParty>, item_count: usize, archive_count: usize, cancelled_count: usize, warnings: Vec<String>, errors: Vec<String>, party_mappings: std::collections::BTreeMap<String, String>, party_resolutions: Vec<LegacyPartyResolution> });
 dto!(LegacyImportResult { directory: String, batch_id: String, source_sha256: String, party_count: usize, item_count: usize, archive_count: usize, opening_total_paise: String, #[serde(skip_serializing_if = "Option::is_none")] executable_path: Option<String> });
 dto!(LegacyArchiveFilter { search: String, collection: Option<String>, offset: i64, limit: i64 });
 dto!(LegacyArchiveRecord { id: String, batch_id: String, collection: String, source_id: String, reference: String, date: Option<String>, party_name: String, status: String, total_paise: String, paid_paise: String, body_json: String });

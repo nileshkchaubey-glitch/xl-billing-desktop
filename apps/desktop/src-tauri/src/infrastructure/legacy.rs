@@ -252,6 +252,8 @@ mod tests {
             warnings: vec![],
             errors: vec![],
             preferences: serde_json::json!({}),
+            party_mappings: std::collections::BTreeMap::new(),
+            party_resolutions: vec![],
         };
         c.execute_batch("CREATE TEMP TRIGGER reject_import_audit BEFORE INSERT ON audit_events WHEN NEW.entity_type='import_batch' BEGIN SELECT RAISE(ABORT,'Synthetic late import failure'); END;").unwrap();
         {

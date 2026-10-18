@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 
 /** Independently serialized private-v1 envelope; every record is fictional. */
-export function buildLegacySyntheticBackup(): string {
+export function buildLegacySyntheticBackup({
+  sparseUnresolved = false,
+}: { sparseUnresolved?: boolean } = {}): string {
   const signed = {
     format: 'xl-billing-private',
     version: 1,
@@ -35,6 +37,38 @@ export function buildLegacySyntheticBackup(): string {
       ],
     },
   };
+  if (sparseUnresolved) {
+    signed.payload.records = signed.payload.records.filter(
+      (record) => !['shop4_purchases', 'shop4_retail'].includes(record.key),
+    );
+    const invoices = signed.payload.records.find(
+      (record) => record.key === 'shop4_invoices',
+    );
+    if (!invoices) throw new Error('Synthetic invoice collection is missing');
+    invoices.value = JSON.stringify(
+      ['orphan', 'name-only'].map((id) => ({
+        id,
+        invoiceNo: `OLD-${id}`,
+        date: '2026-10-10',
+        ...(id === 'orphan' ? { partyId: 'deleted-party' } : {}),
+        partyName: 'Synthetic Legacy Customer',
+        total: 100,
+        subtotal: 100,
+        paid: 25,
+        balance: 75,
+        payments: [{ id: `payment-${id}`, date: '2026-10-10', amt: 25 }],
+        items: [
+          {
+            itemId: 'deleted-item',
+            name: 'Synthetic historical Item',
+            qty: 10,
+            rate: 10,
+            amt: 100,
+          },
+        ],
+      })),
+    );
+  }
   const checksum = {
     algorithm: 'SHA-256',
     value: createHash('sha256')

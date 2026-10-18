@@ -28,6 +28,8 @@ const preview: LegacyImportPreview = {
   cancelledCount: 0,
   warnings: [],
   errors: [],
+  partyMappings: {},
+  partyResolutions: [],
 };
 function source() {
   fireEvent.change(screen.getByLabelText(/Legacy JSON file/), {
@@ -42,6 +44,86 @@ function confirmation() {
     target: { value: 'IMPORT INTO NEW PROFILE' },
   });
 }
+
+it('keeps unpaid unresolved Parties blocked until an explicit choice is revalidated; warnings remain visible', async () => {
+  const user = userEvent.setup();
+  const unresolved = {
+    invoiceSourceId: 's1',
+    reference: 'OLD-1',
+    sourcePartyId: null,
+    partyName: 'Synthetic Party',
+    outstandingPaise: '7500',
+    mappedPartySourceId: null,
+  };
+  const warnings = [
+    'Optional legacy collection purchases is absent; treated as empty.',
+    'Unresolved Item references retained in the read-only snapshot.',
+  ];
+  const mapped = {
+    ...preview,
+    warnings,
+    partyMappings: { s1: 'source-p1' },
+    partyResolutions: [{ ...unresolved, mappedPartySourceId: 'source-p1' }],
+  };
+  const importLegacy = vi
+    .fn()
+    .mockRejectedValue(new Error('Synthetic stop after request'));
+  const previewLegacyImport = vi
+    .fn()
+    .mockResolvedValueOnce({
+      ...preview,
+      warnings,
+      errors: ['Invoice s1: unresolved Party affects opening receivables'],
+      partyResolutions: [unresolved],
+    })
+    .mockResolvedValue(mapped);
+  render(
+    <LegacyMigration api={makeApi({ previewLegacyImport, importLegacy })} />,
+  );
+  source();
+  await user.click(
+    screen.getByRole('button', { name: 'Validate and preview import' }),
+  );
+  const choice = await screen.findByLabelText(/^Party for OLD-1 \(s1\)/);
+  expect(choice).toHaveValue('');
+  expect(screen.getByText(warnings[0])).toBeVisible();
+  expect(screen.getByText(warnings[1])).toBeVisible();
+  confirmation();
+  const importButton = screen.getByRole('button', {
+    name: 'Import into new profile',
+  });
+  expect(importButton).toBeDisabled();
+  await user.selectOptions(choice, 'source-p1');
+  confirmation();
+  expect(importButton).toBeDisabled();
+  await user.click(
+    screen.getByRole('button', { name: 'Validate and preview import' }),
+  );
+  await screen.findByText('Source validation passed');
+  expect(previewLegacyImport.mock.calls[1][0].partyMappings).toEqual({
+    s1: 'source-p1',
+  });
+  confirmation();
+  await user.click(importButton);
+  await screen.findByText('Synthetic stop after request');
+  expect(importLegacy.mock.calls[0][0].partyMappings).toEqual(
+    mapped.partyMappings,
+  );
+  await user.selectOptions(
+    screen.getByLabelText(/^Party for OLD-1 \(s1\)/),
+    '',
+  );
+  confirmation();
+  expect(importButton).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(/Legacy JSON file/), {
+    target: { value: 'C:\\Synthetic\\other.json' },
+  });
+  await user.click(
+    screen.getByRole('button', { name: 'Validate and preview import' }),
+  );
+  await screen.findByText('Source validation passed');
+  expect(previewLegacyImport.mock.calls[2][0].partyMappings).toEqual({});
+});
 
 it('invalidates verification after source/cutoff changes and a failed recheck, but preserves it when the picker is cancelled', async () => {
   const user = userEvent.setup();

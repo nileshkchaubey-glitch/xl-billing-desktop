@@ -23,6 +23,10 @@ export function LegacyMigration({
   const [confirmation, setConfirmation] = useState('');
   const [productionAcknowledged, setProductionAcknowledged] = useState(false);
   const [preview, setPreview] = useState<LegacyImportPreview | null>(null);
+  const [partyMappings, setPartyMappings] = useState<Record<string, string>>(
+    {},
+  );
+  const [mappingDirty, setMappingDirty] = useState(false);
   const [result, setResult] = useState<LegacyImportResult | null>(null);
   const [progress, setProgress] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -42,13 +46,15 @@ export function LegacyMigration({
     return () => onBusy?.(false);
   }, [busy, onBusy]);
 
-  function invalidate() {
+  function invalidate(resetMappings = true) {
     generation.current += 1;
     setPreview(null);
     setResult(null);
     setConfirmation('');
     setProductionAcknowledged(false);
     setError(null);
+    if (resetMappings) setPartyMappings({});
+    setMappingDirty(false);
   }
   async function perform(label: string, action: () => Promise<void>) {
     if (lock.current) return;
@@ -67,6 +73,7 @@ export function LegacyMigration({
   const canImport =
     preview !== null &&
     preview.errors.length === 0 &&
+    !mappingDirty &&
     destinationParent.trim() !== '' &&
     confirmation === IMPORT_CONFIRMATION &&
     (syntheticOnly || productionAcknowledged) &&
@@ -128,11 +135,12 @@ export function LegacyMigration({
             void perform(
               'Validating source and reconciling records…',
               async () => {
-                invalidate();
+                invalidate(false);
                 const requestGeneration = generation.current;
                 const checked = await api.previewLegacyImport({
                   sourcePath,
                   cutoffDate,
+                  partyMappings,
                 });
                 if (mounted.current && requestGeneration === generation.current)
                   setPreview(checked);
@@ -146,10 +154,18 @@ export function LegacyMigration({
       {preview && (
         <div className="backup-verified" aria-label="Legacy import preview">
           <h3>
-            {preview.errors.length
-              ? 'Resolve import errors'
-              : 'Source validation passed'}
+            {mappingDirty
+              ? 'Validate the changed Party mappings'
+              : preview.errors.length
+                ? 'Resolve import errors'
+                : 'Source validation passed'}
           </h3>
+          {(preview.errors.length > 0 || mappingDirty) && (
+            <p>
+              Opening receivables are provisional until every financial blocker
+              is resolved and the selected mappings are validated.
+            </p>
+          )}
           <dl className="health-details">
             <div>
               <dt>Business</dt>
@@ -199,6 +215,51 @@ export function LegacyMigration({
               </li>
             ))}
           </ul>
+          {preview.partyResolutions.length > 0 && (
+            <fieldset disabled={busy} className="workflow-fieldset form-stack">
+              <legend>Resolve Parties for unpaid historical sales</legend>
+              <p>
+                Choose a Party only after verifying the customer identity. Names
+                are source evidence, never an automatic match. If no exported
+                Party is correct, resolve it in the legacy application and
+                export again.
+              </p>
+              {preview.partyResolutions.map((entry) => (
+                <Field
+                  key={entry.invoiceSourceId}
+                  label={`Party for ${entry.reference} (${entry.invoiceSourceId})`}
+                  hint={`Source Party: ${entry.partyName || 'Name absent'}; ID: ${entry.sourcePartyId || 'Absent'}. Unpaid: ${money(entry.outstandingPaise)}.`}
+                >
+                  <select
+                    value={partyMappings[entry.invoiceSourceId] ?? ''}
+                    onChange={(event) => {
+                      const next = { ...partyMappings };
+                      if (event.target.value)
+                        next[entry.invoiceSourceId] = event.target.value;
+                      else delete next[entry.invoiceSourceId];
+                      generation.current += 1;
+                      setPartyMappings(next);
+                      setMappingDirty(true);
+                      setConfirmation('');
+                      setProductionAcknowledged(false);
+                      setResult(null);
+                    }}
+                  >
+                    <option value="">Select a verified Party</option>
+                    {preview.parties.map((party) => (
+                      <option key={party.sourceId} value={party.sourceId}>
+                        {party.name} — {party.sourceId}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ))}
+              <p>
+                After selecting Parties, use “Validate and preview import” above
+                to recalculate the opening receivables.
+              </p>
+            </fieldset>
+          )}
           <h3>Party-wise opening receivables</h3>
           <div className="register-scroll">
             <table>
@@ -222,7 +283,7 @@ export function LegacyMigration({
           </div>
           {preview.warnings.length > 0 && (
             <>
-              <h3>Warnings to review</h3>
+              <h3>Warnings to review — these do not block import</h3>
               <ul>
                 {preview.warnings.map((warning, index) => (
                   <li key={index}>{warning}</li>
@@ -232,7 +293,7 @@ export function LegacyMigration({
           )}
           {preview.errors.length > 0 && (
             <div role="alert">
-              <h3>Import blocked</h3>
+              <h3>Financial or mapping blockers — import blocked</h3>
               <ul>
                 {preview.errors.map((issue, index) => (
                   <li key={index}>{issue}</li>
@@ -328,6 +389,7 @@ export function LegacyMigration({
                   destinationParent,
                   confirmation,
                   syntheticOnly,
+                  partyMappings: preview.partyMappings,
                 });
                 if (!mounted.current) return;
                 setResult(imported);

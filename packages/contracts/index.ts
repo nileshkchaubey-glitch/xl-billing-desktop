@@ -319,6 +319,15 @@ export interface OpeningCorrectionInput {
 export interface LegacyPreviewInput {
   sourcePath: string;
   cutoffDate: string;
+  partyMappings?: Record<string, string>;
+}
+export interface LegacyPartyResolution {
+  invoiceSourceId: string;
+  reference: string;
+  sourcePartyId: string | null;
+  partyName: string;
+  outstandingPaise: Paise;
+  mappedPartySourceId: string | null;
 }
 export interface LegacyImportInput extends LegacyPreviewInput {
   sourceSha256: string;
@@ -341,6 +350,8 @@ export interface LegacyImportPreview {
   cancelledCount: number;
   warnings: string[];
   errors: string[];
+  partyMappings: Record<string, string>;
+  partyResolutions: LegacyPartyResolution[];
 }
 export interface LegacyImportResult {
   directory: string;

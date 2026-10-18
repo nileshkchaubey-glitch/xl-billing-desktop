@@ -78,6 +78,19 @@ pub struct LegacyImportPlan {
     pub warnings: Vec<String>,
     pub errors: Vec<String>,
     pub preferences: Value,
+    pub party_mappings: BTreeMap<String, String>,
+    pub party_resolutions: Vec<LegacyPartyResolution>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LegacyPartyResolution {
+    pub invoice_source_id: String,
+    pub reference: String,
+    pub source_party_id: Option<String>,
+    pub party_name: String,
+    pub outstanding_paise: String,
+    pub mapped_party_source_id: Option<String>,
 }
 
 // Struct order deliberately matches backup-core.js's signed object. Raw source
@@ -124,6 +137,14 @@ struct Signed<'a> {
 /// A structural/checksum error rejects the file. Reconciliation errors remain
 /// in the plan for owner review, and MUST prevent its application.
 pub fn build_plan(bytes: &[u8], cutoff: &str) -> Result<LegacyImportPlan, String> {
+    build_plan_with_mappings(bytes, cutoff, &BTreeMap::new())
+}
+
+pub fn build_plan_with_mappings(
+    bytes: &[u8],
+    cutoff: &str,
+    party_mappings: &BTreeMap<String, String>,
+) -> Result<LegacyImportPlan, String> {
     if bytes.len() > MAX_BYTES {
         return Err("Legacy backup exceeds the 20 MiB limit".into());
     }
@@ -178,6 +199,8 @@ pub fn build_plan(bytes: &[u8], cutoff: &str) -> Result<LegacyImportPlan, String
         ],
         errors: Vec::new(),
         preferences: Value::Object(Map::new()),
+        party_mappings: party_mappings.clone(),
+        party_resolutions: Vec::new(),
     };
     if created > cutoff_date {
         plan.errors.push(
@@ -254,14 +277,13 @@ pub fn build_plan(bytes: &[u8], cutoff: &str) -> Result<LegacyImportPlan, String
             });
         }
     }
-    for required in [
-        "settings",
-        "parties",
-        "items",
-        "invoices",
-        "purchases",
-        "retail",
-    ] {
+    for optional in ["purchases", "retail"] {
+        if !collections.contains_key(optional) {
+            plan.collection_counts.insert(optional.into(), 0);
+            plan.warnings.push(format!("Optional legacy collection {optional} is absent; treated as empty. No records were invented."));
+        }
+    }
+    for required in ["settings", "parties", "items", "invoices"] {
         if !collections.contains_key(required) {
             plan.errors
                 .push(format!("Required legacy collection {required} is missing"));
@@ -370,12 +392,76 @@ pub fn build_plan(bytes: &[u8], cutoff: &str) -> Result<LegacyImportPlan, String
         .collect();
     let mut source_total = 0_i64;
     let mut source_paid = 0_i64;
+    let mut used_mappings = BTreeSet::new();
     for name in ["invoices", "purchases", "retail", "audit"] {
         let mut references = BTreeSet::new();
         for row in collection(&collections, name) {
-            let parsed = parse_history(row, name, cutoff_date, &party_ids, &item_ids);
+            let parsed = parse_history(row, name, cutoff_date);
             match parsed {
-                Ok(history) => {
+                Ok(mut history) => {
+                    let mut resolution = Map::new();
+                    if ["invoices", "purchases"].contains(&name) {
+                        let unresolved: Vec<_> = row.get("items").and_then(Value::as_array).into_iter().flatten()
+                            .enumerate().filter(|(_, line)| line.get("itemId").and_then(Value::as_str).is_none_or(|id| !item_ids.contains(id)))
+                            .map(|(index, line)| serde_json::json!({"line":index + 1,"sourceItemId":line.get("itemId").cloned().unwrap_or(Value::Null),"status":"unresolved"})).collect();
+                        if !unresolved.is_empty() {
+                            resolution.insert("items".into(), Value::Array(unresolved));
+                            plan.warnings.push(format!("Legacy {name} {}: unresolved Item references retained in the read-only snapshot; quantities, rates and amounts reconciled. No Item was invented.", history.source_id));
+                        }
+                    }
+                    if ["invoices", "purchases", "retail"].contains(&name)
+                        && history
+                            .party_source_id
+                            .as_deref()
+                            .is_none_or(|id| !party_ids.contains(id))
+                    {
+                        resolution.insert("partyStatus".into(), Value::String("unresolved".into()));
+                        let due = history
+                            .total_paise
+                            .parse::<i64>()
+                            .map_err(|_| "Invalid history total")?
+                            - history
+                                .paid_paise
+                                .parse::<i64>()
+                                .map_err(|_| "Invalid history paid")?;
+                        if name == "invoices" && history.status == "active" && due > 0 {
+                            let mapped = party_mappings.get(&history.source_id);
+                            if let Some(target) = mapped {
+                                used_mappings.insert(history.source_id.clone());
+                                if party_ids.contains(target.as_str()) {
+                                    resolution.insert(
+                                        "partyStatus".into(),
+                                        Value::String("explicitly mapped".into()),
+                                    );
+                                    resolution.insert(
+                                        "mappedPartySourceId".into(),
+                                        Value::String(target.clone()),
+                                    );
+                                    history.party_source_id = Some(target.clone());
+                                } else {
+                                    plan.errors.push(format!("Invoice {}: mapped Party does not exist in the exported Party list; choose an exported Party and validate again", history.source_id));
+                                }
+                            } else {
+                                plan.errors.push(format!("Invoice {} ({}): unresolved Party affects opening receivables; select the verified Party below and validate again. If none is correct, resolve the Party in the legacy application and export again.", history.source_id, history.reference));
+                            }
+                            plan.party_resolutions.push(LegacyPartyResolution {
+                                invoice_source_id: history.source_id.clone(),
+                                reference: history.reference.clone(),
+                                source_party_id: row
+                                    .get("partyId")
+                                    .and_then(Value::as_str)
+                                    .map(str::to_owned),
+                                party_name: history.party_name.clone(),
+                                outstanding_paise: due.to_string(),
+                                mapped_party_source_id: mapped.cloned(),
+                            });
+                        } else if ["invoices", "purchases", "retail"].contains(&name) {
+                            plan.warnings.push(format!("Legacy {name} {}: unresolved Party retained in the read-only archive; this record creates no opening receivable. No customer identity was guessed.", history.source_id));
+                        }
+                    }
+                    if !resolution.is_empty() {
+                        history.body["importReferenceResolution"] = Value::Object(resolution);
+                    }
                     let reference_key = if name == "purchases" {
                         format!(
                             "{}:{}:{}",
@@ -411,9 +497,15 @@ pub fn build_plan(bytes: &[u8], cutoff: &str) -> Result<LegacyImportPlan, String
                     }
                     plan.history.push(history);
                 }
-                Err(error) => plan.errors.push(error),
+                Err(error) => plan.errors.push(format!(
+                    "Legacy {name} {}: {error}",
+                    row["id"].as_str().unwrap_or_default()
+                )),
             }
         }
+    }
+    if party_mappings.keys().any(|id| !used_mappings.contains(id)) {
+        plan.errors.push("Party mapping must refer only to an unresolved unpaid sales invoice; remove stale mappings and validate again".into());
     }
     let mut opening_total = 0_i64;
     for party in &mut plan.parties {
@@ -600,8 +692,6 @@ fn parse_history(
     row: &Value,
     collection: &str,
     cutoff: NaiveDate,
-    parties: &BTreeSet<&str>,
-    items: &BTreeSet<&str>,
 ) -> Result<LegacyHistory, String> {
     metadata_cutoff(row, cutoff)?;
     let financial = ["invoices", "purchases"].contains(&collection);
@@ -618,17 +708,8 @@ fn parse_history(
         Some(Value::String(_)) => None,
         _ => return Err("Legacy party identity is not a stable identifier".into()),
     };
-    if financial && party_id.as_deref().is_none_or(|id| !parties.contains(id)) {
-        return Err(
-            "Legacy bill has an orphan or name-only Party link; map it explicitly before import"
-                .into(),
-        );
-    }
-    if !financial && party_id.as_deref().is_some_and(|id| !parties.contains(id)) {
-        return Err("Legacy archive record has an orphan Party link".into());
-    }
     let (total, paid) = if financial {
-        reconcile_financial(row, collection, cutoff, items)?
+        reconcile_financial(row, collection, cutoff)?
     } else {
         (optional_money(row, "amount")?, 0)
     };
@@ -682,7 +763,6 @@ fn reconcile_financial(
     row: &Value,
     collection: &str,
     cutoff: NaiveDate,
-    item_ids: &BTreeSet<&str>,
 ) -> Result<(i64, i64), String> {
     let total = required_money(row, "total")?;
     let paid = optional_money(row, "paid")?;
@@ -740,11 +820,8 @@ fn reconcile_financial(
             }
         }
         if let Some(item_id) = line.get("itemId") {
-            let item_id = item_id
-                .as_str()
-                .ok_or("Legacy line item identity is invalid")?;
-            if !item_ids.contains(item_id) {
-                return Err("Legacy bill line has an orphan Item link".into());
+            if !item_id.is_null() && !item_id.is_string() {
+                return Err("Legacy line item identity is invalid".into());
             }
         }
         let qty = fixed(line.get("qty").ok_or("Legacy line quantity is missing")?, 3)?;
@@ -1241,6 +1318,16 @@ mod tests {
                 .unwrap_err()
                 .contains("checksum")
         );
+        let mut sparse: Value = serde_json::from_slice(&bytes).unwrap();
+        sparse["payload"]["records"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|r| r["key"] != "shop4_purchases");
+        assert!(
+            build_plan(&serde_json::to_vec(&sparse).unwrap(), "2026-10-10")
+                .unwrap_err()
+                .contains("checksum")
+        );
         assert!(strict_json("{\"id\":\"one\",\"id\":\"two\"}").is_err());
         assert!(build_plan(br#"{"v":4,"settings":{}}"#, "2026-10-10").is_err());
     }
@@ -1276,6 +1363,133 @@ mod tests {
             .errors
             .iter()
             .any(|error| error.contains("aggregate conflicts")));
+    }
+
+    #[test]
+    fn optional_collections_and_orphan_items_are_archive_warnings_not_amount_exceptions() {
+        let mut values = source();
+        values.remove("purchases");
+        values.remove("retail");
+        values.get_mut("invoices").unwrap()[0]["items"][0]["itemId"] = json!("deleted-item");
+        let plan = preview(values.clone());
+        assert!(plan.errors.is_empty(), "{:?}", plan.errors);
+        assert_eq!(plan.collection_counts["purchases"], 0);
+        assert_eq!(plan.collection_counts["retail"], 0);
+        assert_eq!(plan.opening_total_paise, "9250");
+        assert_eq!(
+            plan.warnings
+                .iter()
+                .filter(|w| w.contains("absent; treated as empty"))
+                .count(),
+            2
+        );
+        let archived = plan
+            .history
+            .iter()
+            .find(|h| h.collection == "invoices")
+            .unwrap();
+        assert_eq!(archived.body["items"][0]["itemId"], "deleted-item");
+        assert_eq!(
+            archived.body["importReferenceResolution"]["items"][0]["status"],
+            "unresolved"
+        );
+        assert_eq!(plan.items.len(), 1);
+        values.get_mut("invoices").unwrap()[0]["items"][0]["amt"] = json!(99);
+        assert!(preview(values)
+            .errors
+            .iter()
+            .any(|e| e.contains("recorded amount conflicts")));
+        let mut invalid = source();
+        invalid.insert("purchases".into(), Value::Null);
+        assert!(build_plan(&encoded(invalid), "2026-10-10").is_err());
+    }
+
+    #[test]
+    fn only_explicit_party_mapping_can_assign_unresolved_sales_debt() {
+        for source_id in [json!("deleted-party"), Value::Null, json!("")] {
+            let mut values = source();
+            // Same name as p1 must never become an implicit identity match.
+            values.get_mut("invoices").unwrap()[0]["partyId"] = source_id.clone();
+            let bytes = encoded(values);
+            let blocked = build_plan(&bytes, "2026-10-10").unwrap();
+            assert_eq!(blocked.party_resolutions.len(), 1);
+            assert!(!blocked.errors.is_empty());
+            assert_eq!(blocked.source_total_paise, "10000");
+            assert_eq!(blocked.source_paid_paise, "2000");
+            assert_eq!(blocked.opening_total_paise, "1250");
+            let mappings = BTreeMap::from([("s1".into(), "p1".into())]);
+            let mapped = build_plan_with_mappings(&bytes, "2026-10-10", &mappings).unwrap();
+            assert!(mapped.errors.is_empty(), "{:?}", mapped.errors);
+            assert_eq!(mapped.source_sha256, blocked.source_sha256);
+            assert_eq!(mapped.opening_total_paise, "9250");
+            assert_eq!(
+                mapped
+                    .history
+                    .iter()
+                    .find(|h| h.collection == "invoices")
+                    .unwrap()
+                    .body["partyId"],
+                source_id
+            );
+            assert!(!build_plan_with_mappings(
+                &bytes,
+                "2026-10-10",
+                &BTreeMap::from([("s1".into(), "absent".into())])
+            )
+            .unwrap()
+            .errors
+            .is_empty());
+        }
+        let bytes = encoded(source());
+        assert!(!build_plan_with_mappings(
+            &bytes,
+            "2026-10-10",
+            &BTreeMap::from([("s1".into(), "p1".into())])
+        )
+        .unwrap()
+        .errors
+        .is_empty());
+    }
+
+    #[test]
+    fn unresolved_parties_without_opening_debt_are_archived_with_warnings() {
+        for status in ["paid", "cancelled", "deleted", "purchase"] {
+            let mut values = source();
+            let mut row = values["invoices"][0].clone();
+            row["partyId"] = json!("deleted-party");
+            match status {
+                "paid" => {
+                    row["paid"] = json!(100);
+                    row["balance"] = json!(0);
+                    row["payments"][0]["amt"] = json!(100);
+                }
+                "cancelled" => row["status"] = json!("cancelled"),
+                "deleted" => row["deletedAt"] = json!("2026-10-10T10:00:00Z"),
+                "purchase" => {
+                    row["billNo"] = json!("BUY-1");
+                }
+                _ => unreachable!(),
+            }
+            values.insert(
+                "invoices".into(),
+                if status == "purchase" {
+                    json!([])
+                } else {
+                    json!([row.clone()])
+                },
+            );
+            if status == "purchase" {
+                values.insert("purchases".into(), json!([row]));
+            }
+            let plan = preview(values);
+            assert!(plan.errors.is_empty(), "{status}: {:?}", plan.errors);
+            assert_eq!(plan.opening_total_paise, "1250");
+            assert!(plan.party_resolutions.is_empty());
+            assert!(plan
+                .warnings
+                .iter()
+                .any(|w| w.contains("unresolved Party retained")));
+        }
     }
 
     #[test]
