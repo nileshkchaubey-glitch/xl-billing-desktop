@@ -25,8 +25,12 @@ struct SyntheticMarker {
 struct ProfileSelection {
     format_version: u32,
     directory: PathBuf,
+    #[serde(default)]
     source_sha256: String,
+    #[serde(default)]
     batch_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    restored_id: Option<String>,
 }
 
 struct ExplicitProfile {
@@ -96,7 +100,23 @@ pub fn activate_imported_profile(
         directory,
         source_sha256: marker.source_sha256,
         batch_id: marker.batch_id,
+        restored_id: None,
     };
+    publish_selection(selection_directory, &selection)
+}
+
+fn publish_selection(
+    selection_directory: &Path,
+    selection: &ProfileSelection,
+) -> Result<(), String> {
+    if !selection_directory.is_absolute()
+        || !fs::symlink_metadata(selection_directory)
+            .map_err(|_| "Workspace selection folder is unavailable")?
+            .file_type()
+            .is_dir()
+    {
+        return Err("Workspace selection folder must be an existing absolute directory".into());
+    }
     let bytes = serde_json::to_vec(&selection)
         .map_err(|_| "Cannot encode the selected imported workspace")?;
     if bytes.len() as u64 > MAX_SELECTION_BYTES {
@@ -162,7 +182,16 @@ pub fn database_path(
             .take(MAX_SELECTION_BYTES + 1),
     )
     .map_err(|_| "Selected workspace pointer is invalid; original profile is preserved")?;
-    if selection.format_version != 1 {
+    if selection.format_version == 2 {
+        let (database, marker) = verify_restored_profile(&selection.directory)?;
+        if selection.restored_id.as_deref() != Some(&marker.workspace_id) {
+            return Err(
+                "Restored workspace identity changed; original profile is preserved".into(),
+            );
+        }
+        return Ok(database);
+    }
+    if selection.format_version != 1 || selection.restored_id.is_some() {
         return Err(
             "Selected workspace version is unsupported; original profile is preserved".into(),
         );
@@ -262,5 +291,115 @@ fn verify_explicit_profile(profile: &ExplicitProfile) -> Result<PathBuf, String>
             return Err("A business import cannot be opened as a synthetic profile. Use its imported-profile shortcut.".into());
         }
     }
+    Ok(database)
+}
+
+const RESTORED_MARKER: &str = "xl-restored-profile.json";
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RestoredMarker {
+    format_version: u32,
+    workspace_id: String,
+    business_id: Option<String>,
+    source_manifest: crate::application::backups::BackupManifest,
+}
+/// Written only after the isolated copy passes checksum, schema and integrity checks.
+pub(crate) fn mark_restored_profile(
+    directory: &Path,
+    manifest: &crate::application::backups::BackupManifest,
+) -> Result<(), String> {
+    let c = rusqlite::Connection::open_with_flags(
+        directory.join(DATABASE),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .map_err(crate::infrastructure::sqlite::error)?;
+    let marker = RestoredMarker {
+        format_version: 1,
+        workspace_id: uuid::Uuid::new_v4().to_string(),
+        business_id: crate::infrastructure::queries::business(&c)?.map(|b| b.id),
+        source_manifest: manifest.clone(),
+    };
+    let bytes =
+        serde_json::to_vec(&marker).map_err(|_| "Cannot encode restored workspace identity")?;
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(directory.join(RESTORED_MARKER))
+        .and_then(|mut f| f.write_all(&bytes).and_then(|()| f.sync_all()))
+        .map_err(|_| "Cannot save restored workspace identity".to_string())
+}
+fn verify_restored_profile(directory: &Path) -> Result<(PathBuf, RestoredMarker), String> {
+    if !directory.is_absolute()
+        || !fs::symlink_metadata(directory)
+            .map_err(|_| "Restored workspace is unavailable")?
+            .file_type()
+            .is_dir()
+    {
+        return Err("Restored workspace must be an existing absolute directory, not a link".into());
+    }
+    let path = directory.join(RESTORED_MARKER);
+    let metadata =
+        fs::symlink_metadata(&path).map_err(|_| "Only a verified restored copy can be opened")?;
+    if !metadata.is_file() || metadata.len() > MAX_SELECTION_BYTES {
+        return Err("Restored workspace identity is invalid".into());
+    }
+    let marker: RestoredMarker = serde_json::from_reader(
+        fs::File::open(path)
+            .map_err(|_| "Cannot read restored workspace identity")?
+            .take(MAX_SELECTION_BYTES + 1),
+    )
+    .map_err(|_| "Restored workspace identity is invalid")?;
+    if marker.format_version != 1 || uuid::Uuid::parse_str(&marker.workspace_id).is_err() {
+        return Err("Restored workspace identity is unsupported".into());
+    }
+    let database = directory.join(DATABASE);
+    if !fs::symlink_metadata(&database)
+        .map_err(|_| "Restored database is missing")?
+        .is_file()
+    {
+        return Err("Restored database must be a regular file".into());
+    }
+    let c = rusqlite::Connection::open_with_flags(
+        &database,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .map_err(|_| "Cannot verify restored workspace")?;
+    let version = c
+        .query_row("SELECT max(version) FROM schema_migrations", [], |r| {
+            r.get(0)
+        })
+        .map_err(crate::infrastructure::sqlite::error)?;
+    crate::infrastructure::sqlite::validate_database_version(&c, version)?;
+    if marker.business_id.is_some()
+        && crate::infrastructure::queries::business(&c)?.map(|b| b.id) != marker.business_id
+    {
+        return Err("Restored business identity changed".into());
+    }
+    // Imported source identity remains separately verified by its original marker.
+    if directory
+        .join(crate::application::legacy::IMPORT_MARKER)
+        .exists()
+    {
+        verify_imported_profile(directory)?;
+    }
+    Ok((database, marker))
+}
+pub fn activate_restored_profile(
+    selection_directory: &Path,
+    directory: &Path,
+) -> Result<PathBuf, String> {
+    let (database, marker) = verify_restored_profile(directory)?;
+    publish_selection(
+        selection_directory,
+        &ProfileSelection {
+            format_version: 2,
+            directory: directory
+                .canonicalize()
+                .map_err(|_| "Cannot resolve restored workspace")?,
+            source_sha256: String::new(),
+            batch_id: String::new(),
+            restored_id: Some(marker.workspace_id),
+        },
+    )?;
     Ok(database)
 }

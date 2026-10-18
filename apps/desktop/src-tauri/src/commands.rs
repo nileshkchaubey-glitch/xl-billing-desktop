@@ -1,8 +1,9 @@
 //! Narrow IPC boundary. SQLite work runs off the native event loop, including
 //! lock waits and snapshot operations; the Backend still serializes transactions.
+use crate::workspace::Workspace;
 use crate::{
     application::{
-        backups::{BackupManifest, BackupResult},
+        backups::{BackupManifest, BackupPreview, BackupResult, BackupStatus},
         Backend,
     },
     contracts::*,
@@ -39,7 +40,7 @@ async fn select_legacy_backup(window: tauri::WebviewWindow) -> Result<Option<Str
 }
 #[tauri::command]
 async fn preview_legacy_import(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     input: LegacyPreviewInput,
 ) -> Result<LegacyImportPreview, String> {
     database_task(Arc::clone(db.inner()), move |db| {
@@ -50,7 +51,7 @@ async fn preview_legacy_import(
 #[tauri::command]
 async fn import_legacy(
     app: tauri::AppHandle,
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     input: LegacyImportInput,
 ) -> Result<LegacyImportResult, String> {
     let default_directory = app
@@ -74,14 +75,14 @@ async fn import_legacy(
 }
 #[tauri::command]
 async fn legacy_archive(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     filter: LegacyArchiveFilter,
 ) -> Result<LegacyArchivePage, String> {
     database_task(Arc::clone(db.inner()), move |db| db.legacy_archive(filter)).await
 }
 #[tauri::command]
 async fn list_opening_receivables(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     party_id: Option<String>,
 ) -> Result<Vec<OpeningReceivable>, String> {
     database_task(Arc::clone(db.inner()), move |db| {
@@ -91,7 +92,7 @@ async fn list_opening_receivables(
 }
 #[tauri::command]
 async fn correct_opening_receivable(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     input: OpeningCorrectionInput,
 ) -> Result<OpeningReceivable, String> {
     database_task(Arc::clone(db.inner()), move |db| {
@@ -151,7 +152,7 @@ fn recovery_instructions(mut result: BackupResult) -> BackupResult {
 
 #[tauri::command]
 async fn create_backup_in(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     parent_directory: String,
 ) -> Result<BackupResult, String> {
     database_task(Arc::clone(db.inner()), move |db| {
@@ -162,7 +163,7 @@ async fn create_backup_in(
 
 #[tauri::command]
 async fn restore_backup_in(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     backup_directory: String,
     parent_directory: String,
     confirmation: String,
@@ -175,10 +176,11 @@ async fn restore_backup_in(
 }
 
 async fn database_task<T: Send + 'static>(
-    db: Arc<Backend>,
+    db: Arc<Workspace>,
     operation: impl FnOnce(&Backend) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
-    tauri::async_runtime::spawn_blocking(move || operation(&db))
+    let generation = db.generation();
+    tauri::async_runtime::spawn_blocking(move || db.with_backend_at(generation, operation))
         .await
         .map_err(|_| {
             "Database task was interrupted. Restart the application before retrying.".to_string()
@@ -186,26 +188,26 @@ async fn database_task<T: Send + 'static>(
 }
 
 #[tauri::command]
-async fn bootstrap(db: State<'_, Arc<Backend>>) -> Result<Bootstrap, String> {
+async fn bootstrap(db: State<'_, Arc<Workspace>>) -> Result<Bootstrap, String> {
     database_task(Arc::clone(db.inner()), move |db| db.bootstrap()).await
 }
 
 #[tauri::command]
 async fn save_business(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     input: BusinessInput,
 ) -> Result<Business, String> {
     database_task(Arc::clone(db.inner()), move |db| db.save_business(input)).await
 }
 
 #[tauri::command]
-async fn create_party(db: State<'_, Arc<Backend>>, input: PartyInput) -> Result<Party, String> {
+async fn create_party(db: State<'_, Arc<Workspace>>, input: PartyInput) -> Result<Party, String> {
     database_task(Arc::clone(db.inner()), move |db| db.create_party(input)).await
 }
 
 #[tauri::command]
 async fn update_party_city(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     input: PartyCityInput,
 ) -> Result<Party, String> {
     database_task(Arc::clone(db.inner()), move |db| {
@@ -214,13 +216,13 @@ async fn update_party_city(
     .await
 }
 #[tauri::command]
-async fn create_item(db: State<'_, Arc<Backend>>, input: ItemInput) -> Result<Item, String> {
+async fn create_item(db: State<'_, Arc<Workspace>>, input: ItemInput) -> Result<Item, String> {
     database_task(Arc::clone(db.inner()), move |db| db.create_item(input)).await
 }
 
 #[tauri::command]
 async fn last_rate(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     party_id: String,
     item_id: String,
 ) -> Result<Option<String>, String> {
@@ -232,7 +234,7 @@ async fn last_rate(
 
 #[tauri::command]
 async fn preview_invoice(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     input: InvoiceInput,
 ) -> Result<Totals, String> {
     database_task(Arc::clone(db.inner()), move |db| db.preview_invoice(input)).await
@@ -240,35 +242,35 @@ async fn preview_invoice(
 
 #[tauri::command]
 async fn create_invoice(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     input: InvoiceInput,
 ) -> Result<Invoice, String> {
     database_task(Arc::clone(db.inner()), move |db| db.create_invoice(input)).await
 }
 
 #[tauri::command]
-async fn get_invoice(db: State<'_, Arc<Backend>>, id: String) -> Result<Invoice, String> {
+async fn get_invoice(db: State<'_, Arc<Workspace>>, id: String) -> Result<Invoice, String> {
     database_task(Arc::clone(db.inner()), move |db| db.get_invoice(&id)).await
 }
 
 #[tauri::command]
-async fn save_draft(db: State<'_, Arc<Backend>>, input: InvoiceInput) -> Result<(), String> {
+async fn save_draft(db: State<'_, Arc<Workspace>>, input: InvoiceInput) -> Result<(), String> {
     database_task(Arc::clone(db.inner()), move |db| db.save_draft(input)).await
 }
 
 #[tauri::command]
-async fn clear_draft(db: State<'_, Arc<Backend>>) -> Result<(), String> {
+async fn clear_draft(db: State<'_, Arc<Workspace>>) -> Result<(), String> {
     database_task(Arc::clone(db.inner()), move |db| db.clear_draft()).await
 }
 
 #[tauri::command]
-async fn health(db: State<'_, Arc<Backend>>) -> Result<Health, String> {
+async fn health(db: State<'_, Arc<Workspace>>) -> Result<Health, String> {
     database_task(Arc::clone(db.inner()), move |db| db.health()).await
 }
 
 #[tauri::command]
 async fn create_payment(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     input: PaymentInput,
 ) -> Result<Payment, String> {
     database_task(Arc::clone(db.inner()), move |db| db.create_payment(input)).await
@@ -276,7 +278,7 @@ async fn create_payment(
 
 #[tauri::command]
 async fn list_payments(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     filter: ListFilter,
 ) -> Result<PaymentPage, String> {
     database_task(Arc::clone(db.inner()), move |db| db.list_payments(filter)).await
@@ -284,7 +286,7 @@ async fn list_payments(
 
 #[tauri::command]
 async fn reverse_payment(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     input: ReversePaymentInput,
 ) -> Result<Payment, String> {
     database_task(Arc::clone(db.inner()), move |db| db.reverse_payment(input)).await
@@ -292,7 +294,7 @@ async fn reverse_payment(
 
 #[tauri::command]
 async fn amend_invoice(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     input: AmendInvoiceInput,
 ) -> Result<Invoice, String> {
     database_task(Arc::clone(db.inner()), move |db| db.amend_invoice(input)).await
@@ -300,7 +302,7 @@ async fn amend_invoice(
 
 #[tauri::command]
 async fn cancel_invoice(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     input: CancelInvoiceInput,
 ) -> Result<Invoice, String> {
     database_task(Arc::clone(db.inner()), move |db| db.cancel_invoice(input)).await
@@ -308,7 +310,7 @@ async fn cancel_invoice(
 
 #[tauri::command]
 async fn invoice_history(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     id: String,
 ) -> Result<Vec<InvoiceRevision>, String> {
     database_task(Arc::clone(db.inner()), move |db| db.invoice_history(&id)).await
@@ -316,7 +318,7 @@ async fn invoice_history(
 
 #[tauri::command]
 async fn financial_report(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     filter: ReportFilter,
 ) -> Result<FinancialReport, String> {
     database_task(Arc::clone(db.inner()), move |db| {
@@ -326,13 +328,13 @@ async fn financial_report(
 }
 
 #[tauri::command]
-async fn get_preferences(db: State<'_, Arc<Backend>>) -> Result<WorkspacePreferences, String> {
+async fn get_preferences(db: State<'_, Arc<Workspace>>) -> Result<WorkspacePreferences, String> {
     database_task(Arc::clone(db.inner()), move |db| db.get_preferences()).await
 }
 
 #[tauri::command]
 async fn save_preferences(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     input: WorkspacePreferences,
 ) -> Result<WorkspacePreferences, String> {
     database_task(Arc::clone(db.inner()), move |db| db.save_preferences(input)).await
@@ -340,7 +342,7 @@ async fn save_preferences(
 
 #[tauri::command]
 async fn create_backup(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     destination_directory: String,
 ) -> Result<BackupResult, String> {
     database_task(Arc::clone(db.inner()), move |db| {
@@ -351,7 +353,7 @@ async fn create_backup(
 
 #[tauri::command]
 async fn validate_backup(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     backup_directory: String,
 ) -> Result<BackupManifest, String> {
     database_task(Arc::clone(db.inner()), move |db| {
@@ -362,7 +364,7 @@ async fn validate_backup(
 
 #[tauri::command]
 async fn restore_backup(
-    db: State<'_, Arc<Backend>>,
+    db: State<'_, Arc<Workspace>>,
     backup_directory: String,
     destination_directory: String,
     confirmation: String,
@@ -384,6 +386,55 @@ async fn acceptance_print_to_pdf(
     crate::printing_acceptance::print_to_pdf(window, paper, file_name).await
 }
 
+#[tauri::command]
+async fn backup_status(db: State<'_, Arc<Workspace>>) -> Result<BackupStatus, String> {
+    database_task(Arc::clone(db.inner()), |db| db.backup_status()).await
+}
+#[tauri::command]
+async fn create_manual_backup(
+    db: State<'_, Arc<Workspace>>,
+    destination: Option<String>,
+) -> Result<BackupResult, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.create_manual_backup(destination)
+    })
+    .await
+}
+#[tauri::command]
+async fn preview_backup(
+    db: State<'_, Arc<Workspace>>,
+    backup_directory: String,
+) -> Result<BackupPreview, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.preview_backup(backup_directory)
+    })
+    .await
+}
+#[tauri::command]
+async fn restore_backup_copy(
+    db: State<'_, Arc<Workspace>>,
+    backup_directory: String,
+    expected_sha256: String,
+    confirmed: bool,
+) -> Result<BackupResult, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.restore_backup_copy(backup_directory, expected_sha256, confirmed)
+    })
+    .await
+}
+#[tauri::command]
+async fn open_restored_copy(
+    db: State<'_, Arc<Workspace>>,
+    directory: String,
+) -> Result<(), String> {
+    let workspace = Arc::clone(db.inner());
+    tauri::async_runtime::spawn_blocking(move || {
+        workspace.open_restored_copy(std::path::Path::new(&directory))
+    })
+    .await
+    .map_err(|_| "Workspace selection interrupted. Restart the app.".to_string())?
+}
+
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -394,13 +445,18 @@ pub fn run() {
             )
             .map_err(std::io::Error::other)?;
             let db = Backend::open(path).map_err(std::io::Error::other)?;
-            let db = Arc::new(db);
+            let selection = crate::profile::selection_directory(
+                app.path().app_data_dir()?,
+                std::env::args_os().skip(1),
+            )
+            .map_err(std::io::Error::other)?;
+            let db = Arc::new(Workspace::new(db, selection));
             let startup_db = Arc::clone(&db);
             app.manage(db);
             // Startup snapshots can wait for SQLite or disk; keep the event loop free.
             // The service records its outcome for the Settings health display.
             std::thread::spawn(move || {
-                let _ = startup_db.create_startup_backup();
+                let _ = startup_db.with_backend(|db| db.create_startup_backup());
             });
             Ok(())
         });
@@ -434,6 +490,11 @@ pub fn run() {
         get_preferences,
         save_preferences,
         select_backup_folder,
+        backup_status,
+        create_manual_backup,
+        preview_backup,
+        restore_backup_copy,
+        open_restored_copy,
         create_backup_in,
         restore_backup_in,
         create_backup,
@@ -470,6 +531,11 @@ pub fn run() {
         get_preferences,
         save_preferences,
         select_backup_folder,
+        backup_status,
+        create_manual_backup,
+        preview_backup,
+        restore_backup_copy,
+        open_restored_copy,
         create_backup_in,
         restore_backup_in,
         create_backup,

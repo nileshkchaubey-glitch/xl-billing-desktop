@@ -30,7 +30,14 @@ dto!(Party {
     address: String,
     outstanding_paise: String
 });
+dto!(PartyCreation {
+    idempotency_key: String,
+    opening_balance_paise: String,
+    opening_date: String
+});
 dto!(PartyInput {
+    #[serde(default)]
+    creation: Option<PartyCreation>,
     #[serde(default)]
     city: String,
     name: String,
@@ -185,7 +192,12 @@ fn standard_entry_columns() -> String {
     "STANDARD".into()
 }
 
+fn legacy_opening_source() -> String {
+    "LEGACY".into()
+}
 dto!(OpeningReceivable {
+    #[serde(default = "legacy_opening_source")]
+    source: String,
     id: String,
     party_id: String,
     party_name: String,
@@ -194,7 +206,7 @@ dto!(OpeningReceivable {
     paid_paise: String,
     balance_paise: String,
     revision: i64,
-    batch_id: String,
+    batch_id: Option<String>,
     source_references: String,
     updated_at: String
 });

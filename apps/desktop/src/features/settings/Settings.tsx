@@ -17,8 +17,10 @@ export function Settings({
   preferences = { density: 'COMFORTABLE', salesColumns: 'DETAILED' },
   onPreferences,
   onBackupBusy,
+  onWorkspaceOpened,
 }: {
   onBackupBusy?: (busy: boolean) => void;
+  onWorkspaceOpened?: () => void;
   api: BillingApi;
   business: Business;
   onBusiness: (business: Business) => void;
@@ -43,7 +45,7 @@ export function Settings({
       <div className="page-heading">
         <div>
           <p className="eyebrow">WORKSPACE SETTINGS</p>
-          <h1>Business & local data</h1>
+          <h1>Settings</h1>
           <p className="muted">Business details apply to future invoices.</p>
         </div>
       </div>
@@ -52,8 +54,8 @@ export function Settings({
           <h2>Business profile</h2>
           <BusinessForm api={api} business={business} onSaved={onBusiness} />
         </section>
-        <section className="card settings-card">
-          <h2>Local database</h2>
+        <details className="card settings-card">
+          <summary>Database diagnostics</summary>
           <p className="muted">
             Check database integrity without changing your records.
           </p>
@@ -99,15 +101,12 @@ export function Settings({
               </div>
             </dl>
           )}
-          <div className="scope-callout">
-            <strong>Synthetic beta workspace</strong>
-            <p>
-              Complete isolated backup and restore drills and Windows acceptance
-              before considering live use.
-            </p>
-          </div>
-        </section>
-        <LocalBackup api={api} onBusy={onBackupBusy} />
+        </details>
+        <LocalBackup
+          api={api}
+          onBusy={onBackupBusy}
+          onWorkspaceOpened={onWorkspaceOpened}
+        />
         <section className="card settings-card">
           <h2>Workspace layout</h2>
           <ErrorBanner message={preferenceError} />

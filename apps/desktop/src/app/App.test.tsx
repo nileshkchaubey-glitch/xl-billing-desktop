@@ -311,7 +311,7 @@ it('keeps workspace navigation disabled during backup verification and unlocks a
       invoices: [],
       draft: null,
     }),
-    createBackupIn: vi.fn().mockImplementation(
+    createManualBackup: vi.fn().mockImplementation(
       () =>
         new Promise((_resolve, reject) => {
           rejectBackup = reject;
@@ -321,13 +321,12 @@ it('keeps workspace navigation disabled during backup verification and unlocks a
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
   await user.click(screen.getByRole('button', { name: 'Settings' }));
+  await user.click(screen.getByText('Advanced diagnostics'));
   await user.type(
-    screen.getByLabelText(/^Backup destination folder/),
+    screen.getByLabelText('Backup location (advanced)'),
     'C:\\Synthetic',
   );
-  await user.click(
-    screen.getByRole('button', { name: 'Create verified backup' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Create Backup' }));
   expect(screen.getByRole('button', { name: /New Sale/ })).toBeDisabled();
   await act(async () => rejectBackup(new Error('Synthetic disk failure')));
   expect(await screen.findByRole('alert')).toHaveTextContent(

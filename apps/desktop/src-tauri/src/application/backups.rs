@@ -15,7 +15,7 @@ const FORMAT_VERSION: u32 = 1;
 const DATABASE_FILE: &str = "xl-billing-test-profile.sqlite3";
 const MANIFEST_FILE: &str = "manifest.json";
 const PROFILE_MARKER: &str = "xl-synthetic-profile.json";
-const RESTORE_CONFIRMATION: &str = "RESTORE TO NEW TEST PROFILE";
+pub(crate) const RESTORE_CONFIRMATION: &str = "RESTORE TO NEW TEST PROFILE";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -43,7 +43,135 @@ pub struct BackupResult {
     pub executable_path: Option<String>,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupStatus {
+    pub destination: Option<String>,
+    pub last_backup: Option<BackupResult>,
+    pub automatic_status: String,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupPreview {
+    pub directory: String,
+    pub manifest: BackupManifest,
+    pub business: Option<crate::contracts::Business>,
+    pub party_count: i64,
+    pub invoice_count: i64,
+}
+
 impl Backend {
+    pub fn backup_status(&self) -> Result<BackupStatus, String> {
+        use rusqlite::OptionalExtension;
+        let c = self.connection()?;
+        let saved: Option<(String,String,String)> = c.query_row("SELECT destination,last_directory,last_manifest_json FROM local_backup_settings WHERE singleton=1",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional().map_err(sqlite::error)?;
+        let (destination, last_backup) = if let Some((destination, directory, json)) = saved {
+            let manifest =
+                serde_json::from_str(&json).map_err(|_| "Saved backup details are unreadable")?;
+            (
+                Some(destination),
+                Some(BackupResult {
+                    directory,
+                    manifest,
+                    source_manifest: None,
+                    executable_path: None,
+                    profile_argument: None,
+                }),
+            )
+        } else {
+            (None, None)
+        };
+        Ok(BackupStatus {
+            destination,
+            last_backup,
+            automatic_status: self
+                .startup_backup_status
+                .lock()
+                .map_err(|_| "Automatic backup status unavailable")?
+                .clone(),
+        })
+    }
+    pub fn create_manual_backup(
+        &self,
+        destination: Option<String>,
+    ) -> Result<BackupResult, String> {
+        let destination = destination
+            .or(self.backup_status()?.destination)
+            .ok_or("Choose a backup location first")?;
+        // Remember a destination only after the complete snapshot passes verification.
+        let result = self.create_backup_in(destination.clone())?;
+        let manifest =
+            serde_json::to_string(&result.manifest).map_err(|_| "Cannot encode backup details")?;
+        self.connection()?.execute("INSERT INTO local_backup_settings(singleton,destination,last_directory,last_manifest_json) VALUES(1,?1,?2,?3) ON CONFLICT(singleton) DO UPDATE SET destination=excluded.destination,last_directory=excluded.last_directory,last_manifest_json=excluded.last_manifest_json",rusqlite::params![destination,result.directory,manifest]).map_err(|e|format!("Backup verified at {} but remembering the location failed: {}", result.directory,sqlite::error(e)))?;
+        Ok(result)
+    }
+    pub fn preview_backup(&self, backup_directory: String) -> Result<BackupPreview, String> {
+        let directory = absolute_path(&backup_directory)?;
+        let manifest = validate_directory(&directory)?;
+        let c = Connection::open_with_flags(
+            directory.join(DATABASE_FILE),
+            OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )
+        .map_err(sqlite::error)?;
+        let business = crate::infrastructure::queries::business(&c)?;
+        let party_count = c
+            .query_row("SELECT count(*) FROM parties", [], |r| r.get(0))
+            .map_err(sqlite::error)?;
+        let invoice_count = c
+            .query_row("SELECT count(*) FROM invoices", [], |r| r.get(0))
+            .map_err(sqlite::error)?;
+        if validate_directory(&directory)? != manifest {
+            return Err("Backup changed while reading its details. Select it again.".into());
+        }
+        Ok(BackupPreview {
+            directory: backup_directory,
+            manifest,
+            business,
+            party_count,
+            invoice_count,
+        })
+    }
+    pub fn restore_backup_copy(
+        &self,
+        backup_directory: String,
+        expected_sha256: String,
+        confirmed: bool,
+    ) -> Result<BackupResult, String> {
+        if !confirmed {
+            return Err("Confirm that you want a separate restored workspace".into());
+        }
+        let manifest = self.validate_backup(backup_directory.clone())?;
+        if manifest.database_sha256 != expected_sha256 {
+            return Err(
+                "Backup changed after preview. Select and verify it again before restoring.".into(),
+            );
+        }
+        let active = absolute_path(&self.database_path)?;
+        let parent = active.parent().ok_or("Workspace location unavailable")?;
+        let copies = parent.join("restored-workspaces");
+        match fs::create_dir(&copies) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(_) => return Err("Cannot create the restored-workspaces folder".into()),
+        }
+        let restored = self.restore_backup_in(
+            backup_directory,
+            copies.to_string_lossy().into_owned(),
+            RESTORE_CONFIRMATION.into(),
+        )?;
+        if restored
+            .source_manifest
+            .as_ref()
+            .unwrap_or(&restored.manifest)
+            .database_sha256
+            != expected_sha256
+        {
+            cleanup_created_directory(Path::new(&restored.directory));
+            return Err("Backup changed during recovery. Select and verify it again.".into());
+        }
+        Ok(restored)
+    }
+
     pub fn create_backup_in(&self, parent_directory: String) -> Result<BackupResult, String> {
         self.create_backup(unique_destination(&parent_directory, "Backup")?)
     }
@@ -292,6 +420,7 @@ impl Backend {
                 .write_all(&marker_bytes)
                 .and_then(|()| marker.sync_all())
                 .map_err(|_| "Cannot mark the restored profile".to_string())?;
+            crate::profile::mark_restored_profile(&directory, &restored_manifest)?;
             sync_directory(&directory)?;
             Ok(BackupResult {
                 directory: directory.to_string_lossy().into_owned(),

@@ -34,6 +34,7 @@ pub fn fixture(path: &Path) {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            creation: None,
             name: "Synthetic Legacy Party".into(),
             city: "".into(),
             address: "Address is not a City".into(),

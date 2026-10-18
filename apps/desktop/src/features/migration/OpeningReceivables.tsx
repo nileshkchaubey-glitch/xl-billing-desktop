@@ -63,11 +63,12 @@ export function OpeningReceivables({
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">MIGRATED DEBT</p>
+          <p className="eyebrow">OPENING BALANCES</p>
           <h1>Opening receivables</h1>
           <p className="muted">
-            Current outstanding combines unpaid opening receivables and unpaid
-            new invoices. Historical Sales remain in the archive.
+            Outstanding combines unpaid invoices and independent opening
+            balances. Manual openings are declared when creating a Party.
+            Corrections are audited.
           </p>
         </div>
       </div>
@@ -123,7 +124,11 @@ export function OpeningReceivables({
                   <td>
                     <details>
                       <summary>Source references</summary>
-                      <p className="path-text">Batch: {row.batchId}</p>
+                      <p>
+                        {row.source === 'MANUAL'
+                          ? 'Source: Manual'
+                          : `Import batch: ${row.batchId}`}
+                      </p>
                       <p className="path-text">{row.sourceReferences}</p>
                       <p>Updated: {row.updatedAt}</p>
                     </details>

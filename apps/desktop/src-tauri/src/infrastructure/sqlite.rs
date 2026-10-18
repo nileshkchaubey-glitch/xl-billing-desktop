@@ -3,13 +3,14 @@ use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use sha2::{Digest, Sha256};
 use std::{path::Path, time::Duration};
 
-pub const SCHEMA_VERSION: i64 = 5;
+pub const SCHEMA_VERSION: i64 = 6;
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../../migrations/0001_core.sql")),
     (2, include_str!("../../migrations/0002_finance.sql")),
     (3, include_str!("../../migrations/0003_party_city.sql")),
     (4, include_str!("../../migrations/0004_legacy_openings.sql")),
     (5, include_str!("../../migrations/0005_unified_legacy.sql")),
+    (6, include_str!("../../migrations/0006_manual_openings.sql")),
 ];
 // Phase 1A Windows checkouts used Git's CRLF conversion before .gitattributes
 // pinned SQL to LF. Accept only those two exact reviewed v1 byte sequences;
@@ -89,6 +90,7 @@ fn open_with_upgrade_snapshot(path: &Path, safety_snapshot: bool) -> Result<Conn
     let has_ledger: bool = connection
         .query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations')", [], |r| r.get(0))
         .map_err(error)?;
+    let mut rebuild_openings = !has_ledger;
     if has_ledger {
         let version: i64 = connection
             .query_row(
@@ -97,6 +99,7 @@ fn open_with_upgrade_snapshot(path: &Path, safety_snapshot: bool) -> Result<Conn
                 |r| r.get(0),
             )
             .map_err(error)?;
+        rebuild_openings = version < 6;
         if version > SCHEMA_VERSION {
             return Err(
                 "Database schema is newer than this application; open it with the matching version"
@@ -109,6 +112,13 @@ fn open_with_upgrade_snapshot(path: &Path, safety_snapshot: bool) -> Result<Conn
         if safety_snapshot && version < SCHEMA_VERSION && path != Path::new(":memory:") {
             super::upgrade_snapshot::create(&connection, path, version)?;
         }
+    }
+    // SQLite's supported table-rebuild procedure requires FK OFF outside BEGIN.
+    // No application writes are exposed until the migration and FK check succeed.
+    if rebuild_openings {
+        connection
+            .execute_batch("PRAGMA foreign_keys = OFF;")
+            .map_err(error)?;
     }
     let transaction = connection
         .transaction_with_behavior(TransactionBehavior::Immediate)
@@ -149,8 +159,15 @@ fn open_with_upgrade_snapshot(path: &Path, safety_snapshot: bool) -> Result<Conn
             }
         }
     }
-    validate_schema(&transaction)?;
+    if rebuild_openings {
+        validate_database_version(&transaction, SCHEMA_VERSION)?;
+    } else {
+        validate_schema(&transaction)?;
+    }
     transaction.commit().map_err(error)?;
+    connection
+        .execute_batch("PRAGMA foreign_keys = ON;")
+        .map_err(error)?;
     let integrity: String = connection
         .query_row("PRAGMA quick_check", [], |row| row.get(0))
         .map_err(error)?;

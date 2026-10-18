@@ -433,6 +433,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               api={api}
               business={data.business}
               onBackupBusy={setBackupBusy}
+              onWorkspaceOpened={() => window.location.reload()}
               preferences={preferences}
               onPreferences={setPreferences}
               onBusiness={(business) =>

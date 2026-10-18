@@ -20,6 +20,11 @@ export interface Party {
   outstandingPaise: Paise;
 }
 export interface PartyInput {
+  creation?: {
+    idempotencyKey: string;
+    openingBalancePaise: Paise;
+    openingDate: string;
+  };
   city?: string;
   name: string;
   phone: string;
@@ -257,7 +262,28 @@ export interface BackupResult {
   directory: string;
   manifest: BackupManifest;
 }
+export interface BackupStatus {
+  destination: string | null;
+  lastBackup: BackupResult | null;
+  automaticStatus: string;
+}
+export interface BackupPreview {
+  directory: string;
+  manifest: BackupManifest;
+  business: Business | null;
+  partyCount: number;
+  invoiceCount: number;
+}
 export interface BillingApi {
+  backupStatus(): Promise<BackupStatus>;
+  createManualBackup(destination: string | null): Promise<BackupResult>;
+  previewBackup(backupDirectory: string): Promise<BackupPreview>;
+  restoreBackupCopy(
+    backupDirectory: string,
+    expectedSha256: string,
+    confirmed: boolean,
+  ): Promise<BackupResult>;
+  openRestoredCopy(directory: string): Promise<void>;
   selectLegacyBackup(): Promise<string | null>;
   previewLegacyImport(input: LegacyPreviewInput): Promise<LegacyImportPreview>;
   importLegacy(input: LegacyImportInput): Promise<LegacyImportResult>;
@@ -314,6 +340,7 @@ export interface ImportedProfile {
   syntheticOnly: boolean;
 }
 export interface OpeningReceivable {
+  source: 'LEGACY' | 'MANUAL';
   id: string;
   partyId: string;
   partyName: string;
@@ -322,7 +349,7 @@ export interface OpeningReceivable {
   paidPaise: Paise;
   balancePaise: Paise;
   revision: number;
-  batchId: string;
+  batchId: string | null;
   sourceReferences: string;
   updatedAt: string;
 }

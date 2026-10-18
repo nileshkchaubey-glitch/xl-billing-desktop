@@ -1,354 +1,202 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 import { LocalBackup } from './LocalBackup';
-
-it('requires validation and explicit isolated-profile confirmation, preserving fields on restore failure', async () => {
-  const user = userEvent.setup();
-  const manifest = {
-    formatVersion: 1,
-    schemaVersion: 2,
-    createdAt: '2026-10-16',
-    databaseSha256: 'synthetic-checksum',
-    databaseBytes: 123,
-  };
-  const restoreBackup = vi
-    .fn()
-    .mockRejectedValueOnce(new Error('Synthetic restore failure'))
-    .mockResolvedValueOnce({
-      directory: 'C:\\synthetic-restored',
-      sourceManifest: manifest,
-      manifest: {
-        ...manifest,
-        schemaVersion: 3,
-        databaseSha256: 'upgraded-checksum',
-      },
-    });
-  const api = makeApi({
-    validateBackup: vi.fn().mockResolvedValue(manifest),
-    restoreBackup,
-  });
-  render(<LocalBackup api={api} />);
-  const button = screen.getByRole('button', {
-    name: 'Restore to new test profile',
-  });
-  expect(button).toBeDisabled();
-  fireEvent.change(screen.getByLabelText('Existing backup directory'), {
-    target: { value: 'C:\\synthetic-backup' },
-  });
-  await user.click(screen.getByRole('button', { name: 'Validate backup' }));
-  expect(await screen.findByRole('status')).toHaveTextContent(
-    'Backup checksum, SQLite integrity, and foreign keys verified.',
-  );
-  await user.click(screen.getByLabelText('Use exact restore path (advanced)'));
-  fireEvent.change(screen.getByLabelText(/New restore profile directory/), {
-    target: { value: 'C:\\synthetic-restored' },
-  });
-  expect(button).toBeDisabled();
-  fireEvent.change(screen.getByLabelText(/Restore confirmation/), {
-    target: { value: 'RESTORE TO NEW TEST PROFILE' },
-  });
-  await user.click(button);
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Synthetic restore failure',
-  );
-  expect(screen.getByLabelText(/Restore confirmation/)).toHaveValue(
-    'RESTORE TO NEW TEST PROFILE',
-  );
-  await user.click(button);
-  expect(
-    await screen.findByRole('complementary', {
-      name: 'Open restored test profile',
-    }),
-  ).toHaveTextContent('--synthetic-profile "C:\\synthetic-restored"');
-  expect(restoreBackup).toHaveBeenCalledTimes(2);
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'Source schema 2; restored schema 3. The original backup and active workspace are unchanged.',
-  );
-});
-
-it('explains the safe new-folder backup workflow before restore', () => {
-  render(<LocalBackup api={makeApi()} />);
-  expect(screen.getByText('Step 1 — Create a backup')).toBeInTheDocument();
-  expect(screen.getByText('Step 2 — Check a backup')).toBeInTheDocument();
-  expect(
-    screen.getByText(/Step 3 — Restore into another test profile/),
-  ).toBeInTheDocument();
-  expect(screen.getByText(/Creating or checking a backup/)).toBeInTheDocument();
-  expect(
-    screen.getByText(/never overwrites the active billing profile/),
-  ).toBeInTheDocument();
-});
-
-const checkedManifest = {
+const manifest = {
   formatVersion: 1,
-  schemaVersion: 3,
-  createdAt: '2026-10-17T10:30:00Z',
+  schemaVersion: 6,
+  createdAt: '2026-10-18T10:00:00Z',
   databaseSha256: 'a'.repeat(64),
-  databaseBytes: 123,
+  databaseBytes: 12345,
 };
-
-it('browses an existing parent, creates and automatically displays a verified unique backup', async () => {
+const result = { directory: 'C:\\Synthetic\\backup-1', manifest };
+const preview = {
+  directory: result.directory,
+  manifest,
+  business: {
+    id: 'business',
+    name: 'Synthetic Recovery Shop',
+    phone: '',
+    address: '',
+  },
+  partyCount: 2,
+  invoiceCount: 6,
+};
+it('selects a location on first backup, remembers successful evidence and uses one click next time', async () => {
   const user = userEvent.setup();
   const api = makeApi({
     selectBackupFolder: vi.fn().mockResolvedValue('C:\\Synthetic'),
-    createBackupIn: vi.fn().mockResolvedValue({
-      directory: 'C:\\Synthetic\\XL-Billing-Backup-unique',
-      manifest: checkedManifest,
-    }),
+    createManualBackup: vi.fn().mockResolvedValue(result),
   });
   render(<LocalBackup api={api} />);
-  await user.click(
-    screen.getByRole('button', { name: 'Browse for backup destination' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Create Backup' }));
   expect(api.selectBackupFolder).toHaveBeenCalledWith('BACKUP_DESTINATION');
-  expect(screen.getByLabelText(/^Backup destination folder/)).toHaveValue(
-    'C:\\Synthetic',
-  );
-  await user.click(
-    screen.getByRole('button', { name: 'Create verified backup' }),
-  );
-  expect(await screen.findByRole('status')).toHaveTextContent(
-    'Backup created and verified: C:\\Synthetic\\XL-Billing-Backup-unique',
-  );
-  expect(api.createBackupIn).toHaveBeenCalledWith('C:\\Synthetic');
-  expect(api.createBackup).not.toHaveBeenCalled();
-  expect(screen.getByLabelText('Existing backup directory')).toHaveValue(
-    'C:\\Synthetic\\XL-Billing-Backup-unique',
-  );
-  expect(screen.getByText('Verification passed')).toBeVisible();
-  expect(screen.getByText(/2026-10-17T10:30:00Z/)).toBeVisible();
+  expect(api.createManualBackup).toHaveBeenCalledWith('C:\\Synthetic');
+  expect(
+    await screen.findByText('Last successful backup — Verified at creation'),
+  ).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Create Backup' }));
+  expect(api.selectBackupFolder).toHaveBeenCalledTimes(1);
+  expect(api.createManualBackup).toHaveBeenCalledTimes(2);
 });
-
-it('preserves selected paths and verification when a keyboard-opened folder picker is cancelled', async () => {
+it('loads the previous success, preserves it after failure and preserves location after picker cancellation', async () => {
   const user = userEvent.setup();
   const api = makeApi({
-    validateBackup: vi.fn().mockResolvedValue(checkedManifest),
+    backupStatus: vi.fn().mockResolvedValue({
+      destination: 'C:\\Synthetic',
+      lastBackup: result,
+      automaticStatus: 'Automatic backup verified',
+    }),
     selectBackupFolder: vi.fn().mockResolvedValue(null),
+    createManualBackup: vi
+      .fn()
+      .mockRejectedValue(new Error('Synthetic full disk')),
   });
   render(<LocalBackup api={api} />);
-  await user.type(
-    screen.getByLabelText('Existing backup directory'),
-    'C:\\SyntheticBackup',
-  );
-  await user.click(screen.getByRole('button', { name: 'Validate backup' }));
-  await screen.findByText('Verification passed');
-  await user.type(
-    screen.getByLabelText(/^Restore destination folder/),
-    'C:\\Synthetic',
-  );
-  await user.type(
-    screen.getByLabelText(/^Restore confirmation/),
-    'RESTORE TO NEW TEST PROFILE',
-  );
-  const browse = screen.getByRole('button', {
-    name: 'Browse for existing backup',
-  });
-  browse.focus();
-  await user.keyboard('{Enter}');
-  expect(api.selectBackupFolder).toHaveBeenCalledWith('EXISTING_BACKUP');
-  expect(screen.getByLabelText('Existing backup directory')).toHaveValue(
-    'C:\\SyntheticBackup',
-  );
-  expect(screen.getByLabelText(/^Restore confirmation/)).toHaveValue(
-    'RESTORE TO NEW TEST PROFILE',
-  );
-  expect(screen.getByText('Verification passed')).toBeVisible();
-  expect(
-    screen.getByRole('button', { name: 'Restore to new test profile' }),
-  ).toBeEnabled();
-});
-
-it('revokes prior verification after a failed recheck or a different backup selection', async () => {
-  const user = userEvent.setup();
-  const validateBackup = vi
-    .fn()
-    .mockResolvedValueOnce(checkedManifest)
-    .mockRejectedValueOnce(new Error('Backup checksum or size mismatch'));
-  const api = makeApi({
-    validateBackup,
-    selectBackupFolder: vi.fn().mockResolvedValue('C:\\AnotherBackup'),
-  });
-  render(<LocalBackup api={api} />);
-  await user.type(
-    screen.getByLabelText('Existing backup directory'),
-    'C:\\SyntheticBackup',
-  );
-  await user.click(screen.getByRole('button', { name: 'Validate backup' }));
-  await screen.findByText('Verification passed');
-  await user.click(screen.getByRole('button', { name: 'Validate backup' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('checksum');
-  expect(screen.queryByText('Verification passed')).not.toBeInTheDocument();
-  expect(
-    screen.getByRole('button', { name: 'Restore to new test profile' }),
-  ).toBeDisabled();
+  await screen.findByText('Last successful backup — Verified at creation');
   await user.click(
-    screen.getByRole('button', { name: 'Browse for existing backup' }),
+    screen.getByRole('button', { name: 'Change backup location' }),
   );
-  expect(screen.getByLabelText('Existing backup directory')).toHaveValue(
-    'C:\\AnotherBackup',
+  await user.click(screen.getByRole('button', { name: 'Create Backup' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Synthetic full disk',
   );
   expect(
-    screen.getByRole('button', { name: 'Restore to new test profile' }),
-  ).toBeDisabled();
+    screen.getByText('Last successful backup — Verified at creation'),
+  ).toBeVisible();
+  expect(api.createManualBackup).toHaveBeenCalledWith('C:\\Synthetic');
 });
-
-it('locks navigation while creating, reports disk failure and permits retry without losing destination', async () => {
+it('automatically verifies the chosen backup, requires clear confirmation and switches only after Open Restored Copy', async () => {
   const user = userEvent.setup();
-  let reject: (cause: Error) => void = () => {};
-  const createBackupIn = vi
-    .fn()
-    .mockImplementationOnce(
-      () =>
-        new Promise((_resolve, rejectPromise) => {
-          reject = rejectPromise;
-        }),
-    )
-    .mockResolvedValueOnce({
-      directory: 'C:\\Synthetic\\backup',
-      manifest: checkedManifest,
-    });
-  const onBusy = vi.fn();
-  render(<LocalBackup api={makeApi({ createBackupIn })} onBusy={onBusy} />);
-  await user.type(
-    screen.getByLabelText(/^Backup destination folder/),
-    'C:\\Synthetic',
+  const opened = vi.fn();
+  const api = makeApi({
+    selectBackupFolder: vi.fn().mockResolvedValue(result.directory),
+    previewBackup: vi.fn().mockResolvedValue(preview),
+    restoreBackupCopy: vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Synthetic restore failed'))
+      .mockResolvedValue({ ...result, directory: 'C:\\Synthetic\\restored' }),
+    openRestoredCopy: vi.fn().mockResolvedValue(undefined),
+  });
+  render(<LocalBackup api={api} onWorkspaceOpened={opened} />);
+  await user.click(
+    screen.getByRole('button', { name: 'Choose Backup to Restore' }),
   );
-  const create = screen.getByRole('button', { name: 'Create verified backup' });
-  await user.dblClick(create);
-  expect(createBackupIn).toHaveBeenCalledTimes(1);
+  expect(await screen.findByText('Synthetic Recovery Shop')).toBeVisible();
+  expect(screen.getByText('6 invoices · 2 Parties')).toBeVisible();
+  const restore = screen.getByRole('button', { name: 'Create Restored Copy' });
+  expect(restore).toBeDisabled();
+  await user.click(screen.getByRole('checkbox'));
+  await user.click(restore);
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Synthetic restore failed',
+  );
+  expect(screen.getByRole('checkbox')).toBeChecked();
+  await user.click(restore);
+  expect(api.restoreBackupCopy).toHaveBeenLastCalledWith(
+    result.directory,
+    manifest.databaseSha256,
+    true,
+  );
+  const open = await screen.findByRole('button', {
+    name: 'Open Restored Copy',
+  });
+  expect(api.openRestoredCopy).not.toHaveBeenCalled();
+  expect(opened).not.toHaveBeenCalled();
+  await user.click(open);
+  expect(api.openRestoredCopy).toHaveBeenCalledWith('C:\\Synthetic\\restored');
+  expect(opened).toHaveBeenCalledOnce();
+  expect(
+    screen.queryByText(/PowerShell|shortcut.*Target|RESTORE TO NEW TEST/),
+  ).not.toBeInTheDocument();
+});
+it('rejects corrupt selection and invalidates a previous confirmation before another preview', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    selectBackupFolder: vi.fn().mockResolvedValue(result.directory),
+    previewBackup: vi
+      .fn()
+      .mockResolvedValueOnce(preview)
+      .mockRejectedValueOnce(new Error('Checksum mismatch')),
+  });
+  render(<LocalBackup api={api} />);
+  await user.click(
+    screen.getByRole('button', { name: 'Choose Backup to Restore' }),
+  );
+  await user.click(screen.getByRole('checkbox'));
+  await user.click(
+    screen.getByRole('button', { name: 'Choose Backup to Restore' }),
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Checksum mismatch',
+  );
+  expect(
+    screen.queryByRole('button', { name: 'Create Restored Copy' }),
+  ).not.toBeInTheDocument();
+  expect(api.restoreBackupCopy).not.toHaveBeenCalled();
+});
+it('serializes backup operations and signals the shell busy guard until verification settles', async () => {
+  let finish: (value: typeof result) => void = () => {};
+  const onBusy = vi.fn();
+  const api = makeApi({
+    backupStatus: vi.fn().mockResolvedValue({
+      destination: 'C:\\Synthetic',
+      lastBackup: null,
+      automaticStatus: '',
+    }),
+    createManualBackup: vi.fn().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    ),
+  });
+  render(<LocalBackup api={api} onBusy={onBusy} />);
+  await waitFor(() => expect(screen.getByText('C:\\Synthetic')).toBeVisible());
+  const create = screen.getByRole('button', { name: 'Create Backup' });
+  fireEvent.click(create);
+  fireEvent.click(create);
+  expect(api.createManualBackup).toHaveBeenCalledTimes(1);
   expect(create).toBeDisabled();
   expect(onBusy).toHaveBeenLastCalledWith(true);
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'Creating and verifying',
-  );
-  reject(new Error('Cannot flush the backup database to disk'));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Cannot flush');
+  await act(async () => finish(result));
   expect(onBusy).toHaveBeenLastCalledWith(false);
-  expect(screen.getByLabelText(/^Backup destination folder/)).toHaveValue(
-    'C:\\Synthetic',
-  );
-  expect(screen.queryByText('Verification passed')).not.toBeInTheDocument();
-  await user.click(create);
-  await screen.findByText('Verification passed');
+  expect(create).toBeEnabled();
 });
-
-it('requires explicit confirmation for parent-folder restore and shows copy-only opening instructions', async () => {
+it('keeps the current workspace visible when activation fails', async () => {
   const user = userEvent.setup();
-  const restoreBackupIn = vi.fn().mockResolvedValue({
-    directory: 'C:\\Synthetic\\XL-Billing-Restored-Test-unique',
-    manifest: checkedManifest,
-    executablePath: 'C:\\XL Billing\\xl-billing-desktop.exe',
-  });
+  const opened = vi.fn();
   const api = makeApi({
-    validateBackup: vi.fn().mockResolvedValue(checkedManifest),
-    restoreBackupIn,
-    selectBackupFolder: vi.fn().mockResolvedValue('C:\\Synthetic'),
-  });
-  render(<LocalBackup api={api} />);
-  await user.type(
-    screen.getByLabelText('Existing backup directory'),
-    'C:\\SyntheticBackup',
-  );
-  await user.click(screen.getByRole('button', { name: 'Validate backup' }));
-  await user.click(
-    screen.getByRole('button', { name: 'Browse for restore destination' }),
-  );
-  expect(api.selectBackupFolder).toHaveBeenCalledWith('RESTORE_DESTINATION');
-  const restore = screen.getByRole('button', {
-    name: 'Restore to new test profile',
-  });
-  expect(restore).toBeDisabled();
-  await user.type(
-    screen.getByLabelText(/^Restore confirmation/),
-    'RESTORE TO NEW TEST PROFILE',
-  );
-  await user.click(restore);
-  const instructions = await screen.findByRole('complementary', {
-    name: 'Open restored test profile',
-  });
-  expect(instructions).toHaveTextContent(
-    'C:\\XL Billing\\xl-billing-desktop.exe',
-  );
-  expect(instructions).toHaveTextContent(
-    '--synthetic-profile "C:\\Synthetic\\XL-Billing-Restored-Test-unique"',
-  );
-  expect(instructions).toHaveTextContent('do not run any commands');
-  expect(restoreBackupIn).toHaveBeenCalledWith(
-    'C:\\SyntheticBackup',
-    'C:\\Synthetic',
-    'RESTORE TO NEW TEST PROFILE',
-  );
-  expect(api.restoreBackup).not.toHaveBeenCalled();
-  expect(screen.getByLabelText(/^Restore confirmation/)).toHaveValue('');
-});
-
-it('handles a folder-dialog failure and keeps manual destination entry available', async () => {
-  const user = userEvent.setup();
-  const api = makeApi({
-    selectBackupFolder: vi
+    selectBackupFolder: vi.fn().mockResolvedValue(result.directory),
+    previewBackup: vi.fn().mockResolvedValue(preview),
+    restoreBackupCopy: vi.fn().mockResolvedValue(result),
+    openRestoredCopy: vi
       .fn()
-      .mockRejectedValue(new Error('Folder selection was interrupted')),
+      .mockRejectedValue(new Error('Workspace selection cannot be saved')),
   });
-  render(<LocalBackup api={api} />);
-  await user.type(
-    screen.getByLabelText(/^Backup destination folder/),
-    'C:\\Synthetic',
+  render(<LocalBackup api={api} onWorkspaceOpened={opened} />);
+  await user.click(
+    screen.getByRole('button', { name: 'Choose Backup to Restore' }),
+  );
+  await user.click(screen.getByRole('checkbox'));
+  await user.click(
+    screen.getByRole('button', { name: 'Create Restored Copy' }),
   );
   await user.click(
-    screen.getByRole('button', { name: 'Browse for backup destination' }),
+    await screen.findByRole('button', { name: 'Open Restored Copy' }),
   );
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Folder selection was interrupted',
+    'Workspace selection cannot be saved',
   );
-  expect(screen.getByLabelText(/^Backup destination folder/)).toHaveValue(
-    'C:\\Synthetic',
-  );
+  expect(opened).not.toHaveBeenCalled();
   expect(
-    screen.getByRole('button', { name: 'Create verified backup' }),
+    screen.getByRole('button', { name: 'Open Restored Copy' }),
   ).toBeEnabled();
-  expect(api.createBackupIn).not.toHaveBeenCalled();
-});
-
-it('uses the returned imported-profile argument without claiming recovered business data is synthetic', async () => {
-  const user = userEvent.setup();
-  const api = makeApi({
-    validateBackup: vi.fn().mockResolvedValue(checkedManifest),
-    restoreBackupIn: vi.fn().mockResolvedValue({
-      directory: 'C:\\Synthetic\\Imported-Recovery',
-      manifest: checkedManifest,
-      profileArgument: '--imported-profile',
-      executablePath: 'C:\\XL Billing\\xl-billing-desktop.exe',
-    }),
-  });
-  render(<LocalBackup api={api} />);
-  fireEvent.change(screen.getByLabelText('Existing backup directory'), {
-    target: { value: 'C:\\Synthetic\\Imported-Backup' },
-  });
-  await user.click(screen.getByRole('button', { name: 'Validate backup' }));
-  await screen.findByText('Verification passed');
-  fireEvent.change(screen.getByLabelText(/^Restore destination folder/), {
-    target: { value: 'C:\\Synthetic' },
-  });
-  fireEvent.change(screen.getByLabelText(/^Restore confirmation/), {
-    target: { value: 'RESTORE TO NEW TEST PROFILE' },
-  });
-  await user.click(
-    screen.getByRole('button', { name: 'Restore to new test profile' }),
-  );
-  const instructions = await screen.findByRole('complementary', {
-    name: 'Open restored test profile',
-  });
-  expect(instructions).toHaveTextContent(
-    '"C:\\XL Billing\\xl-billing-desktop.exe" --imported-profile "C:\\Synthetic\\Imported-Recovery"',
-  );
-  expect(instructions).toHaveTextContent('retains imported-profile provenance');
-  expect(instructions).toHaveTextContent(
-    'business records remains business data',
-  );
-  expect(instructions).not.toHaveTextContent('--synthetic-profile');
-  expect(
-    screen.queryByText(/new, isolated synthetic test profile/),
-  ).not.toBeInTheDocument();
 });

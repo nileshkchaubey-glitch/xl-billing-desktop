@@ -44,7 +44,7 @@ pub(crate) fn populate(
         if amount > 0 {
             let id = sqlite::id();
             let refs = serde_json::to_string(&serde_json::json!({"party":p.source_id,"basis":"Owner-approved independent source openingBal; excludes all imported invoices"})).map_err(|_| "Cannot encode provenance")?;
-            tx.execute("INSERT INTO opening_receivables(id,business_id,party_id,batch_id,cutoff_date,source_references) VALUES(?1,?2,?3,?4,?5,?6)",params![id,business.id,party.id,batch,plan.cutoff,refs]).map_err(sqlite::error)?;
+            tx.execute("INSERT INTO opening_receivables(id,business_id,party_id,batch_id,cutoff_date,source_references,source) VALUES(?1,?2,?3,?4,?5,?6,'LEGACY')",params![id,business.id,party.id,batch,plan.cutoff,refs]).map_err(sqlite::error)?;
             tx.execute("INSERT INTO opening_versions(opening_id,revision,amount_paise,effective_date,reason,created_at) VALUES(?1,1,?2,?3,'Explicitly approved independent source debt; invoice debt excluded',?4)",params![id,amount,plan.cutoff,now]).map_err(sqlite::error)?;
             writes::append_audit(
                 tx,

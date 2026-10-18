@@ -685,8 +685,15 @@ fn opening_record_bytes(connection: &Connection) -> BTreeMap<String, Vec<String>
         "payments",
         "audit_events",
     ] {
+        // Schema 6 adds an origin column; compare every original field byte for
+        // byte, and assert the added origin separately below.
+        let projection = if table == "opening_receivables" {
+            "id,business_id,party_id,batch_id,cutoff_date,source_references"
+        } else {
+            "*"
+        };
         let mut statement = connection
-            .prepare(&format!("SELECT * FROM {table} ORDER BY rowid"))
+            .prepare(&format!("SELECT {projection} FROM {table} ORDER BY rowid"))
             .unwrap();
         let columns = statement.column_count();
         let rows = statement
@@ -755,6 +762,8 @@ fn schema_four_opening_history_upgrades_without_conversion_or_record_mutation() 
         "Schema upgrade must not silently convert archived invoice debt"
     );
     let opening = db.list_opening_receivables(None).unwrap().remove(0);
+    assert_eq!(opening.source, "LEGACY");
+    assert_eq!(opening.batch_id.as_deref(), Some("batch"));
     assert_eq!(opening.revision, 2);
     assert_eq!(opening.amount_paise, "120000");
     assert_eq!(opening.paid_paise, "25000");

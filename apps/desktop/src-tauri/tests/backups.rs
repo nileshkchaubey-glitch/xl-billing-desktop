@@ -24,6 +24,7 @@ fn fixture(path: &Path) -> Backend {
         .unwrap();
     backend
         .create_party(PartyInput {
+            creation: None,
             name: "Synthetic Recovery Party".into(),
             city: "".into(),
             address: "".into(),
@@ -63,6 +64,7 @@ fn consistent_wal_snapshot_restores_to_fresh_profile_and_survives_restart() {
     assert!(!backup.join(format!("{DB}-wal")).exists());
     backend
         .create_party(PartyInput {
+            creation: None,
             name: "Synthetic Party After Snapshot".into(),
             city: "".into(),
             address: "".into(),

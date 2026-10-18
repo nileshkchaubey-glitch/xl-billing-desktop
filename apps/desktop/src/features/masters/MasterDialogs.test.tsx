@@ -56,6 +56,11 @@ it('creates optional trimmed City and preserves all input after a failed save', 
     city: 'Example City',
     phone: '',
     address: 'Different Address',
+    creation: {
+      idempotencyKey: expect.any(String),
+      openingBalancePaise: '0',
+      openingDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    },
   });
   expect(created).toHaveBeenCalledWith({ ...party, city: 'Example City' });
   expect(close).toHaveBeenCalledOnce();
@@ -235,4 +240,66 @@ it('does not let a creation response from an unmounted dialog close a fresh sess
   expect(screen.getByLabelText('Item name')).toHaveValue('Fresh Item Session');
   expect(props.onCreated).not.toHaveBeenCalled();
   expect(props.onClose).not.toHaveBeenCalled();
+});
+
+it('sends exact opening paise and a stable request key after a transport retry', async () => {
+  const user = userEvent.setup();
+  const create = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('Synthetic transport interrupted'))
+    .mockResolvedValue({ ...party, outstandingPaise: '123457' });
+  const created = vi.fn();
+  render(
+    <PartyDialog
+      open
+      initialName="Synthetic Manual"
+      existing={[]}
+      api={makeApi({ createParty: create })}
+      onClose={vi.fn()}
+      onCreated={created}
+    />,
+  );
+  const amount = screen.getByLabelText('Opening Balance (INR)');
+  expect(amount).toHaveValue('0.00');
+  await user.clear(amount);
+  await user.type(amount, '1234.57');
+  fireEvent.change(screen.getByLabelText('Opening date'), {
+    target: { value: '2026-10-01' },
+  });
+  await user.click(screen.getByRole('button', { name: 'Create Party' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Synthetic transport interrupted',
+  );
+  await user.click(screen.getByRole('button', { name: 'Create Party' }));
+  expect(create.mock.calls[0][0]).toEqual(create.mock.calls[1][0]);
+  expect(create.mock.calls[1][0].creation).toMatchObject({
+    openingBalancePaise: '123457',
+    openingDate: '2026-10-01',
+  });
+  expect(created).toHaveBeenCalledWith({
+    ...party,
+    outstandingPaise: '123457',
+  });
+});
+it('rejects negative and fractional paise before creating Party or debt', async () => {
+  const user = userEvent.setup();
+  const api = makeApi();
+  render(
+    <PartyDialog
+      open
+      initialName="Synthetic Invalid Opening"
+      existing={[]}
+      api={api}
+      onClose={vi.fn()}
+      onCreated={vi.fn()}
+    />,
+  );
+  for (const value of ['-1', '1.001']) {
+    fireEvent.change(screen.getByLabelText('Opening Balance (INR)'), {
+      target: { value },
+    });
+    await user.click(screen.getByRole('button', { name: 'Create Party' }));
+    expect(await screen.findByRole('alert')).toBeVisible();
+  }
+  expect(api.createParty).not.toHaveBeenCalled();
 });

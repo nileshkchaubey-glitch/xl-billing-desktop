@@ -4,7 +4,7 @@ use crate::contracts::*;
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 
 pub(crate) fn load(c: &Connection, id: &str) -> Result<OpeningReceivable, String> {
-    let mut row = c.query_row("SELECT o.id,o.party_id,p.name,o.cutoff_date,v.amount_paise,v.revision,o.batch_id,o.source_references,v.created_at,COALESCE((SELECT sum(a.amount_paise) FROM opening_allocations a JOIN payments r ON r.id=a.payment_id WHERE a.opening_id=o.id AND r.status='ACTIVE'),0) FROM opening_receivables o JOIN parties p ON p.id=o.party_id JOIN opening_versions v ON v.opening_id=o.id WHERE o.id=?1 ORDER BY v.revision DESC LIMIT 1",[id],|r| Ok(OpeningReceivable {id:r.get(0)?,party_id:r.get(1)?,party_name:r.get(2)?,cutoff_date:r.get(3)?,amount_paise:r.get::<_,i64>(4)?.to_string(),revision:r.get(5)?,batch_id:r.get(6)?,source_references:r.get(7)?,updated_at:r.get(8)?,paid_paise:r.get::<_,i64>(9)?.to_string(),balance_paise:String::new()})).optional().map_err(sqlite::error)?.ok_or("Opening receivable was not found")?;
+    let mut row = c.query_row("SELECT o.id,o.party_id,p.name,o.cutoff_date,v.amount_paise,v.revision,o.batch_id,o.source_references,v.created_at,o.source,COALESCE((SELECT sum(a.amount_paise) FROM opening_allocations a JOIN payments r ON r.id=a.payment_id WHERE a.opening_id=o.id AND r.status='ACTIVE'),0) FROM opening_receivables o JOIN parties p ON p.id=o.party_id JOIN opening_versions v ON v.opening_id=o.id WHERE o.id=?1 ORDER BY v.revision DESC LIMIT 1",[id],|r| Ok(OpeningReceivable {id:r.get(0)?,party_id:r.get(1)?,party_name:r.get(2)?,cutoff_date:r.get(3)?,amount_paise:r.get::<_,i64>(4)?.to_string(),revision:r.get(5)?,batch_id:r.get(6)?,source_references:r.get(7)?,updated_at:r.get(8)?,source:r.get(9)?,paid_paise:r.get::<_,i64>(10)?.to_string(),balance_paise:String::new()})).optional().map_err(sqlite::error)?.ok_or("Opening receivable was not found")?;
     let total = crate::domain::money::paise(&row.amount_paise, "Opening amount")?;
     let paid = crate::domain::money::paise(&row.paid_paise, "Opening paid")?;
     row.balance_paise = total
@@ -163,4 +163,20 @@ pub(crate) fn statement(
         .collect::<Result<Vec<_>, _>>()
         .map_err(sqlite::error)?;
     Ok(rows)
+}
+
+/// Manual principal shares the existing immutable versions and receipt allocations.
+pub(crate) fn create_manual(
+    tx: &Transaction<'_>,
+    business: &str,
+    party: &str,
+    amount: i64,
+    day: &str,
+    key: &str,
+) -> Result<OpeningReceivable, String> {
+    let id = sqlite::id();
+    let provenance = serde_json::json!({"source":"MANUAL","requestKey":key,"partyId":party,"openingDate":day,"amountPaise":amount.to_string()}).to_string();
+    tx.execute("INSERT INTO opening_receivables(id,business_id,party_id,batch_id,cutoff_date,source_references,source) VALUES(?1,?2,?3,NULL,?4,?5,'MANUAL')",params![id,business,party,day,provenance]).map_err(sqlite::error)?;
+    tx.execute("INSERT INTO opening_versions(opening_id,revision,amount_paise,effective_date,reason,created_at) VALUES(?1,1,?2,?3,'Manual opening declared when creating Party',?4)",params![id,amount,day,sqlite::timestamp()]).map_err(sqlite::error)?;
+    load(tx, &id)
 }

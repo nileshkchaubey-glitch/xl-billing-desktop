@@ -6,7 +6,7 @@ import type {
   Party,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
-import { errorMessage, parseRupees } from '../../lib/money';
+import { errorMessage, parseRupees, todayInIndia } from '../../lib/money';
 
 const nameSchema = z
   .string()
@@ -44,6 +44,10 @@ function PartyCreateForm({
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
+  const [opening, setOpening] = useState('0.00');
+  const [openingDate, setOpeningDate] = useState(todayInIndia);
+  const requestKey = useRef(crypto.randomUUID());
+  const submitLock = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const mounted = useRef(true);
@@ -70,7 +74,7 @@ function PartyCreateForm({
       <form
         onSubmit={async (event) => {
           event.preventDefault();
-          if (busy) return;
+          if (submitLock.current) return;
           setError(null);
           try {
             const cleanName = nameSchema.parse(name);
@@ -79,12 +83,19 @@ function PartyCreateForm({
               throw new Error(
                 'A Party with this name already exists. Choose the existing Party.',
               );
+            const openingPaise = parseRupees(opening);
+            submitLock.current = true;
             setBusy(true);
             const party = await api.createParty({
               name: cleanName,
               phone: phone.trim(),
               address: address.trim(),
               city: cleanCity,
+              creation: {
+                idempotencyKey: requestKey.current,
+                openingBalancePaise: openingPaise,
+                openingDate,
+              },
             });
             if (!mounted.current) return;
             onCreated(party);
@@ -92,6 +103,7 @@ function PartyCreateForm({
           } catch (cause) {
             if (mounted.current) setError(errorMessage(cause));
           } finally {
+            submitLock.current = false;
             if (mounted.current) setBusy(false);
           }
         }}
@@ -127,6 +139,28 @@ function PartyCreateForm({
               value={address}
               maxLength={2000}
               onChange={(event) => setAddress(event.target.value)}
+            />
+          </Field>
+          <Field
+            label="Opening Balance (INR)"
+            hint="Amount this customer already owes you. Exclude debt already recorded in invoices. Later changes require an audited correction."
+          >
+            <input
+              aria-label="Opening Balance (INR)"
+              inputMode="decimal"
+              value={opening}
+              onChange={(event) => setOpening(event.target.value)}
+              disabled={busy}
+            />
+          </Field>
+          <Field label="Opening date">
+            <input
+              type="date"
+              required
+              value={openingDate}
+              max={todayInIndia()}
+              onChange={(event) => setOpeningDate(event.target.value)}
+              disabled={busy}
             />
           </Field>
           {duplicate && (

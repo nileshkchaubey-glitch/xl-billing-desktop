@@ -61,6 +61,7 @@ fn synthetic_scale_boot_save_and_lock_recovery() {
         parties.push(
             backend
                 .create_party(PartyInput {
+                    creation: None,
                     city: "".into(),
                     name: format!("Synthetic Party {index:03}"),
                     phone: "".into(),

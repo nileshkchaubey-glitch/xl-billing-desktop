@@ -12,6 +12,18 @@ async function command<T>(
   return invoke<T>(name, args);
 }
 export const nativeBillingApi: BillingApi = {
+  backupStatus: () => command('backup_status'),
+  createManualBackup: (destination) =>
+    command('create_manual_backup', { destination }),
+  previewBackup: (backupDirectory) =>
+    command('preview_backup', { backupDirectory }),
+  restoreBackupCopy: (backupDirectory, expectedSha256, confirmed) =>
+    command('restore_backup_copy', {
+      backupDirectory,
+      expectedSha256,
+      confirmed,
+    }),
+  openRestoredCopy: (directory) => command('open_restored_copy', { directory }),
   selectLegacyBackup: () => command('select_legacy_backup'),
   previewLegacyImport: (input) => command('preview_legacy_import', { input }),
   importLegacy: (input) => command('import_legacy', { input }),

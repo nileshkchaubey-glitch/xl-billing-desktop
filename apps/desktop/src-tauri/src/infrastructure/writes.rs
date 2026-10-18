@@ -181,3 +181,33 @@ pub(crate) fn clear_draft(connection: &Connection) -> Result<(), String> {
         .map_err(sqlite::error)?;
     Ok(())
 }
+
+pub(crate) fn party_creation_replay(
+    c: &rusqlite::Connection,
+    key: &str,
+) -> Result<Option<(String, String)>, String> {
+    use rusqlite::OptionalExtension;
+    c.query_row(
+        "SELECT request_hash,party_id FROM party_creation_operations WHERE idempotency_key=?1",
+        [key],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )
+    .optional()
+    .map_err(sqlite::error)
+}
+pub(crate) fn record_party_creation(
+    tx: &Transaction<'_>,
+    key: &str,
+    hash: &str,
+    party: &str,
+) -> Result<(), String> {
+    tx.execute("INSERT INTO party_creation_operations(idempotency_key,request_hash,party_id) VALUES(?1,?2,?3)",params![key,hash,party]).map_err(sqlite::error)?;
+    Ok(())
+}
+pub(crate) fn party_name_exists(
+    c: &rusqlite::Connection,
+    business: &str,
+    name: &str,
+) -> Result<bool, String> {
+    c.query_row("SELECT EXISTS(SELECT 1 FROM parties WHERE business_id=?1 AND trim(name)=?2 COLLATE NOCASE)",params![business,name],|r|r.get(0)).map_err(sqlite::error)
+}

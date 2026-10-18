@@ -21,6 +21,7 @@ const opening: OpeningReceivable = {
   balancePaise: '1500000',
   revision: 2,
   batchId: 'batch-1',
+  source: 'LEGACY',
   sourceReferences: '["legacy-1"]',
   updatedAt: '2026-10-17T10:00:00Z',
 };

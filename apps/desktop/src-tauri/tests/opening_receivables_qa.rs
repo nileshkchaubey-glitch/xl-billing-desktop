@@ -29,6 +29,7 @@ fn fixture(path: &Path, amount: &str) -> (Backend, InvoiceInput) {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            creation: None,
             name: "Synthetic Opening Party".into(),
             city: "Synthetic City".into(),
             phone: "".into(),
@@ -340,6 +341,7 @@ fn invalid_opening_allocations_leave_no_partial_receipt_or_audit() {
     let (backend, input) = fixture(&path, "2000000");
     let other = backend
         .create_party(PartyInput {
+            creation: None,
             name: "Other Synthetic Party".into(),
             city: "".into(),
             phone: "".into(),

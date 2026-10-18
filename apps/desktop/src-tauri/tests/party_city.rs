@@ -78,6 +78,7 @@ fn legacy_create_city_validation_and_duplicates_keep_existing_semantics() {
         assert!(update(&db, &party.id, &city).unwrap_err().contains("City"));
         assert!(db
             .create_party(PartyInput {
+                creation: None,
                 name: "Invalid Synthetic City".into(),
                 phone: "".into(),
                 address: "".into(),
@@ -91,6 +92,7 @@ fn legacy_create_city_validation_and_duplicates_keep_existing_semantics() {
     // not change their identity, collapse them, or impose a new uniqueness rule.
     let duplicate = db
         .create_party(PartyInput {
+            creation: None,
             name: party.name.clone(),
             phone: party.phone.clone(),
             address: party.address.clone(),

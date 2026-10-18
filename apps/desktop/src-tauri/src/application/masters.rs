@@ -8,8 +8,8 @@ use super::{
     Backend,
 };
 use crate::{
-    domain::money,
-    infrastructure::{queries, sqlite, writes},
+    domain::{money, numbering},
+    infrastructure::{openings, queries, sqlite, writes},
 };
 use rusqlite::TransactionBehavior;
 
@@ -52,7 +52,29 @@ impl Backend {
     }
 
     pub fn create_party(&self, input: PartyInput) -> Result<Party, String> {
-        let party = Party {
+        let hash = sqlite::checksum(json(&input)?.as_bytes());
+        let today = chrono::Utc::now()
+            .with_timezone(
+                &chrono::FixedOffset::east_opt(19_800).ok_or("Invalid business timezone")?,
+            )
+            .format("%Y-%m-%d")
+            .to_string();
+        let amount = if let Some(creation) = &input.creation {
+            text(
+                &creation.idempotency_key,
+                "Party creation request key",
+                128,
+                true,
+            )?;
+            numbering::date(&creation.opening_date, "Opening date")?;
+            if creation.opening_date > today {
+                return Err("Opening date cannot be in the future".into());
+            }
+            money::paise(&creation.opening_balance_paise, "Opening balance")?
+        } else {
+            0
+        };
+        let mut party = Party {
             id: sqlite::id(),
             name: text(&input.name, "Party name", 160, true)?,
             phone: text(&input.phone, "Party phone", 60, false)?,
@@ -65,6 +87,21 @@ impl Backend {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(sqlite::error)?;
         let business = required_business(&transaction)?;
+        if let Some(creation) = &input.creation {
+            if let Some((previous_hash, id)) =
+                writes::party_creation_replay(&transaction, &creation.idempotency_key)?
+            {
+                if previous_hash != hash {
+                    return Err("Party creation request key was used for different data. Retry the original request or reopen Add Party.".into());
+                }
+                let mut saved = queries::party(&transaction, &id, &business.id)?;
+                saved.outstanding_paise = party_outstanding(&transaction, &id)?.to_string();
+                return Ok(saved);
+            }
+        }
+        if writes::party_name_exists(&transaction, &business.id, &party.name)? {
+            return Err("A Party with this name already exists. Choose the existing Party; no opening balance was added.".into());
+        }
         let now = sqlite::timestamp();
         writes::insert_party(&transaction, &business.id, &party, &now)?;
         audit(
@@ -76,6 +113,34 @@ impl Backend {
             None,
             &party,
         )?;
+        if let Some(creation) = &input.creation {
+            if amount > 0 {
+                let opening = openings::create_manual(
+                    &transaction,
+                    &business.id,
+                    &party.id,
+                    amount,
+                    &creation.opening_date,
+                    &creation.idempotency_key,
+                )?;
+                audit(
+                    &transaction,
+                    &business.id,
+                    "opening_receivable",
+                    &opening.id,
+                    "MANUAL_CREATED",
+                    None,
+                    &opening,
+                )?;
+            }
+            writes::record_party_creation(
+                &transaction,
+                &creation.idempotency_key,
+                &hash,
+                &party.id,
+            )?;
+        }
+        party.outstanding_paise = party_outstanding(&transaction, &party.id)?.to_string();
         transaction.commit().map_err(sqlite::error)?;
         Ok(party)
     }

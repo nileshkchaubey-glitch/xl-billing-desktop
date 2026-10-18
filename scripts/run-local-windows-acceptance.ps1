@@ -5,12 +5,13 @@ param(
     [Parameter(Mandatory = $true)][string]$ApplicationPath,
     [Parameter(Mandatory = $true)][string]$BridgePath,
     [switch]$MigrationOnly,
+    [switch]$WorkspaceToolsOnly,
     [switch]$InvoiceLayoutOnly,
     [string]$EdgeDriverPath = $env:XL_EDGE_DRIVER,
     [string]$NodePath = 'C:\dev\tools\node-v24.22.0-win-x64\node.exe'
 )
 $ErrorActionPreference = 'Stop'
-if ($MigrationOnly -and $InvoiceLayoutOnly) { throw 'Choose one focused acceptance mode' }
+if (@($MigrationOnly,$InvoiceLayoutOnly,$WorkspaceToolsOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
 if (-not $IsWindows) { throw 'Run with PowerShell 7 on actual Windows' }
 if (-not $SyntheticOnly) { throw 'Explicit -SyntheticOnly opt-in is mandatory' }
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -66,7 +67,7 @@ try {
     if ($null -ne $state.business -or $null -ne $state.draft -or $state.parties.Count -ne 0 -or $state.items.Count -ne 0 -or $state.invoices.Count -ne 0) {
         throw 'New profile is not empty; it will never be reset'
     }
-    if ($lines[1].result.schemaVersion -ne 5 -or [IO.Path]::GetFullPath($lines[1].result.databasePath) -ine $database) {
+    if ($lines[1].result.schemaVersion -ne 6 -or [IO.Path]::GetFullPath($lines[1].result.databasePath) -ine $database) {
         throw 'Initializer opened an unexpected database or schema'
     }
     [IO.File]::WriteAllText((Join-Path $profile 'xl-synthetic-profile.json'), '{"formatVersion":1,"syntheticOnly":true}', [Text.UTF8Encoding]::new($false))
@@ -76,6 +77,7 @@ try {
 }
 $environmentValues = @{
     XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
+    XL_NATIVE_WORKSPACE_TOOLS_ONLY = $(if ($WorkspaceToolsOnly) { '1' } else { '0' })
     XL_NATIVE_MIGRATION_ONLY = $(if ($MigrationOnly) { '1' } else { '0' })
     XL_NATIVE_INVOICE_LAYOUT_ONLY = $(if ($InvoiceLayoutOnly) { '1' } else { '0' })
     XL_WINDOWS_PROFILE_DIR = $profile

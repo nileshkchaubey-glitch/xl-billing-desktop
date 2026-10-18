@@ -102,6 +102,16 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             db.save_preferences(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
         )
         .map_err(|e| e.to_string()),
+        "backup_status" => ser(db.backup_status()?),
+        "create_manual_backup" => {
+            ser(db.create_manual_backup(args["destination"].as_str().map(str::to_owned))?)
+        }
+        "preview_backup" => ser(db.preview_backup(parse(&args, "backupDirectory")?)?),
+        "restore_backup_copy" => ser(db.restore_backup_copy(
+            parse(&args, "backupDirectory")?,
+            parse(&args, "expectedSha256")?,
+            args["confirmed"].as_bool().unwrap_or(false),
+        )?),
         "create_backup_in" => {
             serde_json::to_value(db.create_backup_in(parse(&args, "parentDirectory")?)?)
                 .map_err(|e| e.to_string())
