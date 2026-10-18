@@ -3283,6 +3283,11 @@ try {
           true,
         );
         await screenshot('native-imported-invoice-detail');
+        await pdf(
+          await native('get_invoice', { id: old.id }),
+          'A4',
+          'imported-history',
+        );
         await click(await button('Payment-In'));
         await choose('Party', party.id);
         await until(
