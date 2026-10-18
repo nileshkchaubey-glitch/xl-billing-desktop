@@ -12,16 +12,32 @@ import { reportCsv } from './reportExport';
 export function Reports({
   api,
   parties,
+  initialPartyId,
 }: {
   api: BillingApi;
   parties: Party[];
+  initialPartyId?: string;
 }) {
-  const [kind, setKind] = useState<ReportFilter['kind']>('RECEIVABLES');
-  const [partyId, setPartyId] = useState('');
+  const [kind, setKind] = useState<ReportFilter['kind']>(
+    initialPartyId ? 'STATEMENT' : 'RECEIVABLES',
+  );
+  const [partyId, setPartyId] = useState(initialPartyId ?? '');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [asOfDate, setAsOfDate] = useState(todayInIndia());
-  const [filter, setFilter] = useState<ReportFilter | null>(null);
+  const [filter, setFilter] = useState<ReportFilter | null>(() =>
+    initialPartyId
+      ? {
+          kind: 'STATEMENT',
+          partyId: initialPartyId,
+          fromDate: null,
+          toDate: null,
+          asOfDate,
+          offset: 0,
+          limit: 50,
+        }
+      : null,
+  );
   const [report, setReport] = useState<FinancialReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

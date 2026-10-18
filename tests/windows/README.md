@@ -4,7 +4,7 @@ The current suite adds native payments/reversal, unpaid revisions/cancellation, 
 
 For this owner's existing Windows account, use `scripts/run-local-windows-acceptance.ps1 -SyntheticOnly` with explicit application, bridge and signed EdgeDriver paths. It creates a new marked profile and records binary and harness hashes. Every native restart restores the explicit 1366 by 768 renderer viewport; the initial viewport and pixel ratio are recorded separately. These checks do not establish operating-system scaling acceptance. Never run the CI installer lifecycle script on an account with an existing XL Billing installation.
 
-After the existing billing scenarios pass, `-MigrationOnly` runs fresh GUI setup and the complete import/opening/reversal/archive/restart/recovery scenario. Its report identifies the focused selection and marks other visited checks `SKIP`; it is not a full-suite result. Imported synthetic recovery profiles reopen with `--imported-profile` and keep their import provenance.
+After the existing billing scenarios pass, `-MigrationOnly` runs fresh GUI setup and the unified Sales/Payments import, independent-debt approval, partial/multi-invoice receipt, audited reversal and restart/recovery scenario. Its report identifies the focused selection and marks other visited checks `SKIP`; it is not a full-suite result. The test verifies the active-profile pointer only inside its explicit synthetic profile. Imported/recovered profiles are inspected through isolated harness relaunches, preserving import provenance. This does not certify a clean installed application or normal-shortcut activation; those remain owner acceptance.
 
 `scripts/verify-local-owner-launch.ps1` checks the release executable against an existing marked synthetic recovery profile, including two normal launch/close cycles and its exact database path. It requires explicit `SourceRevision` and `ExpectedExecutableSha256` build identity. It neither installs nor uninstalls anything and cannot establish installer lifecycle acceptance.
 
@@ -121,7 +121,7 @@ Coverage includes:
   and back to ₹80. The scenario then changes City while a draft exists, closes
   normally, restarts, verifies exact draft identity/quantity/money and current
   City, and saves without changing the previously issued invoice or history.
-- Current-schema backups explicitly require schema 4. Genuine schema-2 upgrade,
+- Current-schema backups explicitly require schema 5. Genuine schema-2 upgrade,
   isolated restore, source-byte preservation and failure/rollback regressions
   run in the Windows Rust support-regressions step; the GUI harness does not
   fabricate an old schema or write directly to SQLite.

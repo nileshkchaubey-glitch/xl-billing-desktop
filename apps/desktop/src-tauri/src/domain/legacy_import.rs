@@ -1,7 +1,7 @@
 //! Read-only, bounded decoding of the legacy private backup format.
 //!
-//! Historical invoices remain an archive. Only reconciled customer receivables
-//! become opening balances; no invoice, payment or numbering is replayed.
+//! Decode and reconcile source evidence. Version-two posting policy is in
+//! legacy_unified; this parser never writes financial records.
 
 use chrono::{DateTime, FixedOffset, NaiveDate};
 use serde::{de, Deserialize, Deserializer, Serialize};
@@ -64,6 +64,8 @@ pub struct LegacyHistory {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LegacyImportPlan {
+    #[serde(default)]
+    pub independent_openings_approved: bool,
     pub source_sha256: String,
     pub created_at: String,
     pub cutoff: String,
@@ -80,6 +82,8 @@ pub struct LegacyImportPlan {
     pub preferences: Value,
     pub party_mappings: BTreeMap<String, String>,
     pub party_resolutions: Vec<LegacyPartyResolution>,
+    #[serde(default)]
+    pub unified_invoices: Vec<super::legacy_unified::LegacyInvoicePlan>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -177,6 +181,7 @@ pub fn build_plan_with_mappings(
         return Err("Legacy checksum does not match; no records were changed".into());
     }
     let mut plan = LegacyImportPlan {
+        independent_openings_approved: false,
         source_sha256: sha256(bytes),
         created_at: envelope.created_at,
         cutoff: cutoff.to_owned(),
@@ -201,6 +206,7 @@ pub fn build_plan_with_mappings(
         preferences: Value::Object(Map::new()),
         party_mappings: party_mappings.clone(),
         party_resolutions: Vec::new(),
+        unified_invoices: Vec::new(),
     };
     if created > cutoff_date {
         plan.errors.push(
@@ -225,6 +231,7 @@ pub fn build_plan_with_mappings(
             "purchases",
             "retail",
             "audit",
+            "invoice_recycle",
         ]
         .contains(&collection)
         {
@@ -424,7 +431,7 @@ pub fn build_plan_with_mappings(
                                 .paid_paise
                                 .parse::<i64>()
                                 .map_err(|_| "Invalid history paid")?;
-                        if name == "invoices" && history.status == "active" && due > 0 {
+                        if name == "invoices" {
                             let mapped = party_mappings.get(&history.source_id);
                             if let Some(target) = mapped {
                                 used_mappings.insert(history.source_id.clone());
@@ -442,7 +449,7 @@ pub fn build_plan_with_mappings(
                                     plan.errors.push(format!("Invoice {}: mapped Party does not exist in the exported Party list; choose an exported Party and validate again", history.source_id));
                                 }
                             } else {
-                                plan.errors.push(format!("Invoice {} ({}): unresolved Party affects opening receivables; select the verified Party below and validate again. If none is correct, resolve the Party in the legacy application and export again.", history.source_id, history.reference));
+                                plan.errors.push(format!("Invoice {} ({}): unresolved Party requires a verified customer identity for integrated history; select the verified Party below and validate again. If none is correct, resolve the Party in the legacy application and export again.", history.source_id, history.reference));
                             }
                             plan.party_resolutions.push(LegacyPartyResolution {
                                 invoice_source_id: history.source_id.clone(),
@@ -489,11 +496,6 @@ pub fn build_plan_with_mappings(
                             .map_err(|_| "Invalid history paid")?;
                         source_total = checked_add(source_total, total)?;
                         source_paid = checked_add(source_paid, paid)?;
-                        if let Some(id) = &history.party_source_id {
-                            if let Some(opening) = openings.get_mut(id) {
-                                *opening = checked_add(*opening, total - paid)?;
-                            }
-                        }
                     }
                     plan.history.push(history);
                 }
@@ -504,8 +506,35 @@ pub fn build_plan_with_mappings(
             }
         }
     }
-    if party_mappings.keys().any(|id| !used_mappings.contains(id)) {
-        plan.errors.push("Party mapping must refer only to an unresolved unpaid sales invoice; remove stale mappings and validate again".into());
+    for wrapper in collection(&collections, "invoice_recycle") {
+        let parsed = (|| {
+            let mut invoice = wrapper
+                .get("invoice")
+                .cloned()
+                .ok_or("Recycle record lacks invoice evidence")?;
+            let deleted_at = text(wrapper, "deletedAt", 80, true)?;
+            if timestamp_date(&deleted_at)? > cutoff_date {
+                return Err("Recycled invoice was deleted after cutoff".into());
+            }
+            invoice["deletedAt"] = Value::String(deleted_at);
+            parse_history(&invoice, "invoices", cutoff_date)
+        })();
+        match parsed {
+            Ok(mut history) => {
+                history.collection = "invoice_recycle".into();
+                plan.history.push(history);
+            }
+            Err(error) => plan.errors.push(format!("Recycled invoice: {error}")),
+        }
+    }
+    if party_mappings.keys().any(|id| {
+        !used_mappings.contains(id)
+            && !plan
+                .history
+                .iter()
+                .any(|h| h.collection == "invoice_recycle" && &h.source_id == id)
+    }) {
+        plan.errors.push("Party mapping must refer only to an unresolved sales invoice; remove stale mappings and validate again".into());
     }
     let mut opening_total = 0_i64;
     for party in &mut plan.parties {
@@ -556,7 +585,7 @@ fn collection<'a>(values: &'a BTreeMap<String, Value>, key: &str) -> &'a [Value]
         .unwrap_or_default()
 }
 
-fn text(row: &Value, key: &str, max: usize, required: bool) -> Result<String, String> {
+pub(super) fn text(row: &Value, key: &str, max: usize, required: bool) -> Result<String, String> {
     let value = match row.get(key) {
         None | Some(Value::Null) if !required => "",
         Some(Value::String(value)) => value.trim(),
@@ -636,7 +665,7 @@ fn business_date(value: &str) -> Result<NaiveDate, String> {
     Ok(date)
 }
 
-fn timestamp_date(value: &str) -> Result<NaiveDate, String> {
+pub(super) fn timestamp_date(value: &str) -> Result<NaiveDate, String> {
     let parsed = DateTime::parse_from_rfc3339(value)
         .map_err(|_| "Legacy metadata timestamp is invalid".to_string())?;
     let offset = FixedOffset::east_opt(19_800).ok_or("Business timezone is invalid")?;
@@ -914,7 +943,7 @@ fn checked_add(left: i64, right: i64) -> Result<i64, String> {
         .ok_or_else(|| "Legacy money total exceeds signed 64-bit paise".into())
 }
 
-fn required_money(row: &Value, key: &str) -> Result<i64, String> {
+pub(super) fn required_money(row: &Value, key: &str) -> Result<i64, String> {
     fixed(
         row.get(key)
             .ok_or_else(|| format!("Legacy {key} is missing"))?,
@@ -923,7 +952,7 @@ fn required_money(row: &Value, key: &str) -> Result<i64, String> {
     .map_err(|error| format!("Legacy {key}: {error}"))
 }
 
-fn optional_money(row: &Value, key: &str) -> Result<i64, String> {
+pub(super) fn optional_money(row: &Value, key: &str) -> Result<i64, String> {
     match row.get(key) {
         None | Some(Value::Null) => Ok(0),
         Some(value) => fixed(value, 2).map_err(|error| format!("Legacy {key}: {error}")),
@@ -933,7 +962,7 @@ fn optional_money(row: &Value, key: &str) -> Result<i64, String> {
 /// Exact decimal arithmetic, including JSON exponent notation. A deviation of
 /// at most one millionth of a scaled unit is float representation noise; a
 /// material sub-paise amount is an error, not a new rounding policy.
-fn fixed(value: &Value, precision: u32) -> Result<i64, String> {
+pub(super) fn fixed(value: &Value, precision: u32) -> Result<i64, String> {
     let owned;
     let raw = match value {
         Value::Number(number) => {
@@ -1096,6 +1125,14 @@ fn sanitize(value: &Value) -> Value {
         "items",
         "payments",
         "discounts",
+        "note",
+        "notes",
+        "due",
+        "dueDate",
+        "colour",
+        "paymentTerms",
+        "cancelledAt",
+        "isManual",
     ];
     match value {
         Value::Object(values) => Value::Object(
@@ -1264,13 +1301,13 @@ mod tests {
     }
 
     #[test]
-    fn private_backup_preserves_final_quantity_and_derives_opening_once() {
+    fn private_backup_preserves_final_quantity_and_keeps_independent_opening_separate() {
         let plan = preview(source());
         assert!(plan.errors.is_empty(), "{:?}", plan.errors);
         assert_eq!(plan.source_total_paise, "10000");
         assert_eq!(plan.source_paid_paise, "2000");
-        assert_eq!(plan.opening_total_paise, "9250");
-        assert_eq!(plan.parties[0].opening_paise, "9250");
+        assert_eq!(plan.opening_total_paise, "1250");
+        assert_eq!(plan.parties[0].opening_paise, "1250");
         assert_eq!(
             plan.history
                 .iter()
@@ -1375,7 +1412,7 @@ mod tests {
         assert!(plan.errors.is_empty(), "{:?}", plan.errors);
         assert_eq!(plan.collection_counts["purchases"], 0);
         assert_eq!(plan.collection_counts["retail"], 0);
-        assert_eq!(plan.opening_total_paise, "9250");
+        assert_eq!(plan.opening_total_paise, "1250");
         assert_eq!(
             plan.warnings
                 .iter()
@@ -1421,7 +1458,7 @@ mod tests {
             let mapped = build_plan_with_mappings(&bytes, "2026-10-10", &mappings).unwrap();
             assert!(mapped.errors.is_empty(), "{:?}", mapped.errors);
             assert_eq!(mapped.source_sha256, blocked.source_sha256);
-            assert_eq!(mapped.opening_total_paise, "9250");
+            assert_eq!(mapped.opening_total_paise, "1250");
             assert_eq!(
                 mapped
                     .history
@@ -1452,7 +1489,7 @@ mod tests {
     }
 
     #[test]
-    fn unresolved_parties_without_opening_debt_are_archived_with_warnings() {
+    fn integrated_sales_identity_is_required_even_when_paid_or_inactive() {
         for status in ["paid", "cancelled", "deleted", "purchase"] {
             let mut values = source();
             let mut row = values["invoices"][0].clone();
@@ -1482,13 +1519,21 @@ mod tests {
                 values.insert("purchases".into(), json!([row]));
             }
             let plan = preview(values);
-            assert!(plan.errors.is_empty(), "{status}: {:?}", plan.errors);
             assert_eq!(plan.opening_total_paise, "1250");
-            assert!(plan.party_resolutions.is_empty());
-            assert!(plan
-                .warnings
-                .iter()
-                .any(|w| w.contains("unresolved Party retained")));
+            if status == "purchase" {
+                assert!(plan.errors.is_empty(), "{:?}", plan.errors);
+                assert!(plan.party_resolutions.is_empty());
+                assert!(plan
+                    .warnings
+                    .iter()
+                    .any(|w| w.contains("unresolved Party retained")));
+            } else {
+                assert_eq!(plan.party_resolutions.len(), 1);
+                assert!(plan
+                    .errors
+                    .iter()
+                    .any(|e| e.contains("verified customer identity")));
+            }
         }
     }
 
@@ -1552,7 +1597,7 @@ mod tests {
         values.insert("future".into(), json!({"password":"must-not-survive"}));
         let plan = preview(values);
         assert!(plan.errors.is_empty(), "{:?}", plan.errors);
-        assert_eq!(plan.opening_total_paise, "9250");
+        assert_eq!(plan.opening_total_paise, "1250");
         assert!(!serde_json::to_string(&plan)
             .unwrap()
             .contains("must-not-survive"));

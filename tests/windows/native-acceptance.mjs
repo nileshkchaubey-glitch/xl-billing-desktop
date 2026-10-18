@@ -115,7 +115,7 @@ const report = {
     driverEndpoint: endpoint,
   },
   dataProvenance:
-    'Fresh synthetic-only SQLite profile, explicitly selected on local runs. The local wrapper initializes an empty schema through the test CLI Backend, never through direct SQL. Business entered through GUI. Party and 40 Item masters seeded through real Tauri IPC. Core invoice and draft scenarios use W3C keyboard events in the production GUI. The separate migration scenario uses independently serialized fictional JSON, the visible import wizard, and native IPC for opening receipts and one new invoice; no test HTTP adapter or owner profile.',
+    'Fresh synthetic-only SQLite profile, explicitly selected on local runs. The local wrapper initializes an empty schema through the test CLI Backend, never through direct SQL. Business entered through GUI. Party and 40 Item masters seeded through real Tauri IPC. Core invoice and draft scenarios use W3C keyboard events in the production GUI. The separate migration scenario uses independently serialized fictional JSON, the visible import wizard and Payment-In/reversal controls, and native IPC for one new invoice; no test HTTP adapter or owner profile.',
   checks: [],
   invoices: [],
   limitations: [
@@ -1142,7 +1142,7 @@ try {
       const health = await native('health');
       assert.equal(health.integrity, 'ok');
       assert.equal(health.foreignKeyViolations, 0);
-      assert.equal(health.schemaVersion, 4);
+      assert.equal(health.schemaVersion, 5);
       const state = await native('bootstrap');
       assert.equal(
         state.business,
@@ -2440,7 +2440,7 @@ try {
         await native('invoice_history', { id: invoice.id }),
         originalHistory,
       );
-      assert.equal((await native('health')).schemaVersion, 4);
+      assert.equal((await native('health')).schemaVersion, 5);
       return {
         partyId: party.id,
         unicodeCity: city,
@@ -2929,7 +2929,7 @@ try {
         },
       });
       const backup = await native('create_backup', { destinationDirectory });
-      assert.equal(backup.manifest.schemaVersion, 4);
+      assert.equal(backup.manifest.schemaVersion, 5);
       assert.ok(backup.manifest.databaseBytes > 0);
       assert.match(backup.manifest.databaseSha256, /^[a-f0-9]{64}$/);
       assert.deepEqual(
@@ -2978,57 +2978,101 @@ try {
     },
   );
   await check(
-    'Native synthetic import wizard, opening receipts, mixed reversal, archive, restart and schema-four recovery',
+    'Native synthetic import wizard, unified Sales and Payments, reversal, restart and schema-five recovery',
     async () => {
       assert.ok(
         application?.pid,
         'Migration acceptance requires an owned native application',
       );
+      const paymentFilter = {
+        partyId: null,
+        fromDate: null,
+        toDate: null,
+        offset: 0,
+        limit: 200,
+      };
       const original = await native('bootstrap');
       const originalReceipts = await native('list_payments', {
-        filter: {
-          partyId: null,
-          fromDate: null,
-          toDate: null,
-          offset: 0,
-          limit: 200,
-        },
+        filter: paymentFilter,
       });
+      const originalDirectory = process.env.XL_WINDOWS_PROFILE_DIR;
+      assert.ok(
+        originalDirectory,
+        'Focused migration requires an explicitly isolated profile',
+      );
       const sourcePath = resolve(output, 'independent-legacy-synthetic.json');
       const parent = resolve(output, 'native-synthetic-imports');
       await mkdir(parent);
-      // Start with the independently serialized fixture, then add a cancelled
-      // historical document. Its old number must never reserve a new sequence.
+      // Fictional source snapshots, independent of Desktop financial calculation.
       const envelope = JSON.parse(buildLegacySyntheticBackup());
-      const invoiceRecords = envelope.payload.records.find(
-        (record) => record.key === 'shop4_invoices',
-      );
-      invoiceRecords.value = JSON.stringify([
-        {
-          id: 'native-old-cancelled',
-          invoiceNo: 'LEGACY-CANCELLED-1',
-          date: '2026-10-09',
-          partyId: 'p1',
-          partyName: 'Synthetic Legacy Customer',
-          status: 'cancelled',
-          items: [
+      const replaceCollection = (name, records) => {
+        const entry = envelope.payload.records.find((row) => row.key === name);
+        assert.ok(entry, `Missing synthetic source collection ${name}`);
+        entry.value = JSON.stringify(records);
+      };
+      replaceCollection('shop4_parties', [
+        { id: 'p1', name: 'Synthetic Legacy Customer', openingBal: 2500 },
+      ]);
+      const sourceInvoice = (id, invoiceNo, total, extra = {}) => ({
+        id,
+        invoiceNo,
+        date: '2026-10-09',
+        partyId: 'p1',
+        partyName: 'Synthetic Legacy Customer',
+        status: 'active',
+        subtotal: total,
+        discount: 0,
+        taxAmt: 0,
+        total,
+        paid: 0,
+        balance: total,
+        payments: [],
+        items: [
+          {
+            itemId: 'i1',
+            name: 'Synthetic saved Item',
+            qty: 1,
+            rate: total,
+            amt: total,
+          },
+        ],
+        ...extra,
+      });
+      replaceCollection('shop4_invoices', [
+        sourceInvoice('native-old-1', 'LEGACY-ACTIVE-1', 10000, {
+          paid: 4000,
+          balance: 6000,
+          payments: [
             {
-              id: 'native-old-line',
-              itemId: 'i1',
-              name: 'Synthetic Item',
-              qty: 1,
-              rate: 30,
-              amt: 30,
+              id: 'native-cash-1',
+              date: '2026-10-09',
+              amt: 3000,
+              mode: 'Cash',
+              note: 'Synthetic original receipt',
+            },
+            {
+              id: 'native-discount-1',
+              date: '2026-10-09',
+              amt: 1000,
+              mode: 'Discount',
+              note: 'Synthetic settlement adjustment',
             },
           ],
-          subtotal: 30,
-          discount: 0,
-          taxAmt: 0,
-          total: 30,
-          paid: 0,
-          balance: 30,
-          payments: [],
-        },
+          items: [
+            {
+              itemId: 'missing-source-item',
+              name: 'Synthetic saved orphan Item',
+              qty: 1,
+              rate: 10000,
+              amt: 10000,
+            },
+          ],
+        }),
+        sourceInvoice('native-old-2', 'LEGACY-ACTIVE-2', 2000),
+        sourceInvoice('native-old-cancelled', 'LEGACY-CANCELLED-1', 30, {
+          status: 'cancelled',
+          cancelledAt: '2026-10-10T12:00:00.000Z',
+        }),
       ]);
       const signed = {
         format: envelope.format,
@@ -3053,13 +3097,18 @@ try {
         .toISOString()
         .slice(0, 10);
       const preview = await native('preview_legacy_import', {
-        input: { sourcePath, cutoffDate },
+        input: { sourcePath, cutoffDate, independentOpeningsApproved: true },
       });
       assert.deepEqual(preview.errors, []);
-      assert.equal(preview.openingTotalPaise, '2000000');
+      assert.equal(preview.openingTotalPaise, '250000');
+      assert.equal(preview.invoiceOutstandingPaise, '800000');
+      assert.equal(preview.sourceTotalPaise, '1200000');
+      assert.equal(preview.sourcePaidPaise, '300000');
+      assert.equal(preview.settlementDiscountPaise, '100000');
+      assert.equal(preview.invoiceCount, 3);
+      assert.equal(preview.paymentCount, 1);
       assert.equal(preview.cancelledCount, 1);
-      assert.equal(preview.sourceTotalPaise, '0');
-      await click(await button('Import legacy backup'));
+      await click(await button('Import Existing Data'));
       const cancelDialog = await selectNativeFolder(
         'Browse for legacy JSON',
         'Choose XL Billing private JSON backup',
@@ -3072,16 +3121,39 @@ try {
         await execute((node) => node.value, await field('Legacy JSON file')),
         '',
       );
-      // The existing owned-dialog helper accepts directories for selection.
-      // Cancellation is real OS UI; selection uses the product's explicit path
-      // input and is not reported as native file-picker selection coverage.
+      // Actual OS picker cancellation; selection remains the supported GUI path field.
       await fill('Legacy JSON file', sourcePath);
+      await click(await button('Validate and preview import'));
+      const independentApproval = await until(
+        () =>
+          execute(() =>
+            [...document.querySelectorAll('label')]
+              .find((node) =>
+                node.textContent.includes(
+                  'I have reconciled and approve only genuine independent opening debt',
+                ),
+              )
+              ?.querySelector('input[type="checkbox"]'),
+          ),
+        'Independent opening debt approval was absent',
+      );
+      await fill('Import destination folder', parent);
+      await fill('Import confirmation', 'IMPORT INTO NEW PROFILE');
       assert.equal(
         await execute(
-          (node) => node.value,
-          await field('Migration cutoff date'),
+          (node) => node.disabled,
+          await button('Import into new profile'),
         ),
-        cutoffDate,
+        true,
+      );
+      await click(independentApproval);
+      assert.equal(
+        await execute(
+          (node) => node.disabled,
+          await button('Import into new profile'),
+        ),
+        true,
+        'Changed approval must require revalidation',
       );
       await click(await button('Validate and preview import'));
       await until(
@@ -3091,15 +3163,7 @@ try {
               .querySelector('[aria-label="Legacy import preview"]')
               ?.textContent.includes('Source validation passed'),
           ),
-        'Native GUI import preview did not validate',
-      );
-      await fill('Import destination folder', parent);
-      assert.equal(
-        await execute(
-          (node) => node.disabled,
-          await button('Import into new profile'),
-        ),
-        true,
+        'Native GUI approved import preview did not validate',
       );
       await fill('Import confirmation', 'IMPORT INTO NEW PROFILE');
       await click(await button('Import into new profile'));
@@ -3122,25 +3186,29 @@ try {
       assert.equal(
         await realpath(dirname(importedDirectory)),
         await realpath(parent),
-        'Imported profile must be an immediate child of the selected parent',
       );
       assert.deepEqual(
         await native('bootstrap'),
         original,
-        'Import must leave current data unchanged',
+        'Import must leave original database unchanged',
       );
       assert.deepEqual(
-        await native('list_payments', {
-          filter: {
-            partyId: null,
-            fromDate: null,
-            toDate: null,
-            offset: 0,
-            limit: 200,
-          },
-        }),
+        await native('list_payments', { filter: paymentFilter }),
         originalReceipts,
       );
+      const selection = JSON.parse(
+        await readFile(
+          resolve(originalDirectory, 'xl-active-profile.json'),
+          'utf8',
+        ),
+      );
+      assert.equal(selection.formatVersion, 1);
+      assert.equal(
+        await realpath(selection.directory),
+        await realpath(importedDirectory),
+      );
+      assert.equal(selection.sourceSha256, preview.sourceSha256);
+      assert.ok(selection.batchId);
       assert.equal(await readFile(sourcePath, 'utf8'), sourceBytes);
       const replay = await native('import_legacy', {
         input: {
@@ -3150,6 +3218,7 @@ try {
           destinationParent: parent,
           confirmation: 'IMPORT INTO NEW PROFILE',
           syntheticOnly: true,
+          independentOpeningsApproved: true,
         },
       });
       assert.equal(
@@ -3159,46 +3228,83 @@ try {
       );
       await screenshot('native-import-wizard-verified');
       let importedState;
+      let importedReceipts;
       let recoveredDirectory;
       try {
         await stop();
+        // Explicit inspection protects the real installed shortcut/app-data folder.
         await start({ profileDirectory: importedDirectory, imported: true });
         const imported = await native('bootstrap');
         assert.equal(imported.parties.length, 1);
         assert.equal(imported.items.length, 1);
-        assert.equal(imported.invoices.length, 0);
+        assert.equal(imported.invoices.length, 3);
         const party = imported.parties[0];
         const item = imported.items[0];
-        assert.equal(party.outstandingPaise, '2000000');
+        const old = imported.invoices.find(
+          (row) => row.invoiceNumber === 'LEGACY-ACTIVE-1',
+        );
+        assert.ok(old?.imported);
+        assert.equal(party.outstandingPaise, '1050000');
         const openings = await native('list_opening_receivables', {
           partyId: party.id,
         });
         assert.equal(openings.length, 1);
-        const opening = openings[0];
-        const makeReceipt = (
-          requestKey,
-          amountPaise,
-          openingPaise,
-          allocations = [],
-        ) => ({
-          idempotencyKey: requestKey,
-          partyId: party.id,
-          paymentDate: cutoffDate,
-          amountPaise,
-          method: 'Bank',
-          reference: 'Native synthetic migration QA',
-          notes: '',
-          allocations,
-          openingAllocations: [
-            { openingReceivableId: opening.id, amountPaise: openingPaise },
-          ],
+        assert.equal(openings[0].amountPaise, '250000');
+        const historicalReceipts = await native('list_payments', {
+          filter: paymentFilter,
         });
-        await native('create_payment', {
-          input: makeReceipt('native-opening-5000', '500000', '500000'),
-        });
+        assert.equal(historicalReceipts.totalRows, 1);
+        assert.equal(historicalReceipts.activeTotalPaise, '300000');
+        assert.equal(historicalReceipts.rows[0].imported, true);
         assert.equal(
-          (await native('bootstrap')).parties[0].outstandingPaise,
-          '1500000',
+          historicalReceipts.rows[0].allocations[0].invoiceId,
+          old.id,
+        );
+        await click(await button('Sales'));
+        await fill('Search invoices', 'LEGACY-');
+        for (const number of [
+          'LEGACY-ACTIVE-1',
+          'LEGACY-ACTIVE-2',
+          'LEGACY-CANCELLED-1',
+        ])
+          assert.ok(await button(`Open invoice ${number}`));
+        await click(await button('Open invoice LEGACY-ACTIVE-1'));
+        for (const name of ['Amend invoice', 'Cancel invoice'])
+          assert.equal(
+            await execute((node) => node.disabled, await button(name)),
+            true,
+          );
+        assert.equal(
+          await execute(() =>
+            document
+              .querySelector('[data-testid="invoice-print"]')
+              ?.textContent.includes('Settlement discount (non-cash)'),
+          ),
+          true,
+        );
+        await screenshot('native-imported-invoice-detail');
+        await click(await button('Payment-In'));
+        await choose('Party', party.id);
+        await until(
+          () =>
+            execute(() =>
+              [...document.querySelectorAll('tbody tr')].some(
+                (row) =>
+                  row.textContent.includes('Imported') &&
+                  row.querySelector('button')?.disabled,
+              ),
+            ),
+          'Imported receipt reversal must be restricted',
+        );
+        await fill('Receipt amount (₹)', '500.00');
+        await fill('Reference', 'Native imported partial');
+        await fill('Allocate to LEGACY-ACTIVE-1', '500.00');
+        await click(await button('Save receipt'));
+        await until(
+          async () =>
+            (await native('bootstrap')).parties[0].outstandingPaise ===
+            '1000000',
+          'Native partial receipt did not reduce imported debt',
         );
         const invoice = await native('create_invoice', {
           input: {
@@ -3217,30 +3323,60 @@ try {
         });
         assert.equal(
           (await native('bootstrap')).parties[0].outstandingPaise,
-          '1800000',
+          '1300000',
         );
-        const intent = makeReceipt('native-mixed-opening', '400000', '250000', [
-          { invoiceId: invoice.id, amountPaise: '150000' },
-        ]);
-        const mixed = await native('create_payment', { input: intent });
-        assert.equal(
-          (await native('create_payment', { input: intent })).id,
-          mixed.id,
+        assert.ok(
+          !imported.invoices.some(
+            (row) => row.invoiceNumber === invoice.invoiceNumber,
+          ),
+          'New invoice number collided with source history',
         );
-        assert.equal(
-          (await native('bootstrap')).parties[0].outstandingPaise,
-          '1400000',
+        await command('POST', '/refresh', {});
+        await click(await button('Sales'));
+        await fill('Search invoices', '');
+        assert.ok(await button(`Open invoice ${invoice.invoiceNumber}`));
+        assert.ok(await button('Open invoice LEGACY-ACTIVE-1'));
+        await screenshot('native-unified-sales');
+        await click(await button('Payment-In'));
+        await choose('Party', party.id);
+        await fill('Receipt amount (₹)', '4000.00');
+        await fill('Reference', 'Native imported and current settlement');
+        await fill('Allocate to LEGACY-ACTIVE-1', '2500.00');
+        await fill(`Allocate to ${invoice.invoiceNumber}`, '1500.00');
+        await click(await button('Save receipt'));
+        await until(
+          async () =>
+            (await native('bootstrap')).parties[0].outstandingPaise ===
+            '900000',
+          'Multi-invoice GUI receipt did not reconcile',
         );
-        await native('reverse_payment', {
-          input: {
-            paymentId: mixed.id,
-            reason: 'Synthetic native mixed reversal',
-            idempotencyKey: 'native-mixed-reversal',
-          },
-        });
-        assert.equal(
-          (await native('bootstrap')).parties[0].outstandingPaise,
-          '1800000',
+        const mixed = (
+          await native('list_payments', { filter: paymentFilter })
+        ).rows.find(
+          (row) => row.reference === 'Native imported and current settlement',
+        );
+        assert.ok(mixed);
+        assert.equal(mixed.allocations.length, 2);
+        await screenshot('native-unified-payments');
+        const reverse = await until(
+          () =>
+            execute(
+              (id) =>
+                [...document.querySelectorAll('tbody tr')]
+                  .find((row) => row.textContent.includes(id))
+                  ?.querySelector('button'),
+              mixed.id,
+            ),
+          'New mixed receipt reversal control missing',
+        );
+        await click(reverse);
+        await fill('Reason for reversal', 'Synthetic native unified reversal');
+        await click(await button('Reverse receipt'));
+        await until(
+          async () =>
+            (await native('bootstrap')).parties[0].outstandingPaise ===
+            '1300000',
+          'Audited reversal did not restore invoice balances',
         );
         const reportFilter = {
           partyId: party.id,
@@ -3253,64 +3389,68 @@ try {
         const sales = await native('financial_report', {
           filter: { ...reportFilter, kind: 'SALES' },
         });
-        assert.equal(sales.debitPaise, '300000');
-        assert.equal(sales.totalRows, 1);
-        const aging = await native('financial_report', {
-          filter: { ...reportFilter, kind: 'AGING' },
-        });
-        assert.equal(aging.balancePaise, '1800000');
-        assert.equal(
-          aging.rows.find((row) => row.kind === 'OPENING').agingBucket,
-          'UNKNOWN',
-        );
-        const archive = await native('legacy_archive', {
+        assert.equal(sales.debitPaise, '1500000');
+        assert.equal(sales.totalRows, 3);
+        const historicalSales = await native('financial_report', {
           filter: {
-            search: 'LEGACY-CANCELLED-1',
-            collection: null,
-            offset: 0,
-            limit: 25,
+            ...reportFilter,
+            kind: 'SALES',
+            fromDate: '2026-10-09',
+            toDate: '2026-10-09',
           },
         });
-        assert.equal(archive.totalRows, 1);
-        assert.equal(archive.rows[0].status, 'cancelled');
-        await command('POST', '/refresh', {});
-        await click(await button('Opening receivables'));
-        await until(
-          () =>
-            execute(
-              () =>
-                document.body.textContent.includes(
-                  'Synthetic Legacy Customer',
-                ) && document.body.textContent.includes('Revision 1'),
-            ),
-          'Imported opening screen did not show native records',
-        );
-        await screenshot('native-imported-opening-receivables');
-        await click(await button('Historical archive'));
-        await fill('Search historical records', 'LEGACY-CANCELLED-1');
-        await click(await button('View LEGACY-CANCELLED-1'));
+        assert.equal(historicalSales.debitPaise, '1200000');
+        assert.equal(historicalSales.totalRows, 2);
+        const receivables = await native('financial_report', {
+          filter: { ...reportFilter, kind: 'RECEIVABLES' },
+        });
+        assert.equal(receivables.balancePaise, '1300000');
         assert.equal(
-          await execute(
-            () =>
-              !!document.querySelector(
-                '[aria-label="Historical source snapshot"]',
-              ),
-          ),
-          true,
+          receivables.rows.filter((row) => row.kind === 'OPENING').length,
+          1,
         );
-        await screenshot('native-imported-historical-snapshot');
+        assert.equal(
+          receivables.rows.find((row) => row.kind === 'OPENING').debitPaise,
+          '250000',
+        );
+        assert.ok(
+          !receivables.rows.some(
+            (row) => row.reference === 'LEGACY-CANCELLED-1',
+          ),
+        );
+        const statement = await native('financial_report', {
+          filter: { ...reportFilter, kind: 'STATEMENT' },
+        });
+        assert.equal(statement.closingBalancePaise, '1300000');
+        assert.equal(
+          statement.rows.find((row) => row.kind === 'NON_CASH_DISCOUNT')
+            .creditPaise,
+          '100000',
+        );
         importedState = await native('bootstrap');
+        importedReceipts = await native('list_payments', {
+          filter: paymentFilter,
+        });
+        assert.equal(
+          importedReceipts.activeTotalPaise,
+          '350000',
+          'Discount and reversed receipt must not count as active cash',
+        );
         await stop();
         await start({ profileDirectory: importedDirectory, imported: true });
         assert.deepEqual(
           await native('bootstrap'),
           importedState,
-          'Imported principal and payments must survive native restart',
+          'Unified records must survive native restart',
+        );
+        assert.deepEqual(
+          await native('list_payments', { filter: paymentFilter }),
+          importedReceipts,
         );
         const backup = await native('create_backup', {
           destinationDirectory: resolve(output, 'native-migrated-backup'),
         });
-        assert.equal(backup.manifest.schemaVersion, 4);
+        assert.equal(backup.manifest.schemaVersion, 5);
         recoveredDirectory = resolve(output, 'native-migrated-recovery');
         await native('restore_backup', {
           backupDirectory: backup.directory,
@@ -3322,20 +3462,11 @@ try {
         assert.deepEqual(
           await native('bootstrap'),
           importedState,
-          'Actual restored native profile must preserve migrated financial records',
+          'Isolated native restore must preserve unified financial records',
         );
-        assert.equal(
-          (
-            await native('legacy_archive', {
-              filter: {
-                search: 'LEGACY-CANCELLED-1',
-                collection: null,
-                offset: 0,
-                limit: 25,
-              },
-            })
-          ).totalRows,
-          1,
+        assert.deepEqual(
+          await native('list_payments', { filter: paymentFilter }),
+          importedReceipts,
         );
         assert.equal(await readFile(sourcePath, 'utf8'), sourceBytes);
       } finally {
@@ -3345,23 +3476,36 @@ try {
       assert.deepEqual(
         await native('bootstrap'),
         original,
-        'Original explicit synthetic profile changed after imported/recovered launches',
+        'Original explicit synthetic database changed after imported/recovered launches',
+      );
+      assert.deepEqual(
+        await native('list_payments', { filter: paymentFilter }),
+        originalReceipts,
       );
       report.limitations.push(
-        'Legacy JSON file-picker cancellation was exercised in the owned OS dialog; JSON file selection used the visible manual path field. Actual file-picker selection remains owner acceptance.',
+        'Legacy JSON file-picker cancellation used the owned OS dialog; JSON file selection used the visible path field. Installed clean-account file selection and normal-shortcut activation remain owner acceptance. The native run verified only the isolated selection pointer and inspected migrated/restored profiles with explicit harness arguments; it did not change installed owner app-data.',
       );
       return {
         importedDirectory,
         recoveredDirectory,
         sourceSha256: preview.sourceSha256,
-        cancelledHistoricalRecords: 1,
         originalProfileUnchanged: true,
         sourceBytesUnchanged: true,
-        openingOutstandingAfterReceiptAndSale: '1800000',
-        mixedReceiptAndReversal: true,
+        importedInvoices: 3,
+        historicalCashReceipts: 1,
+        initialInvoiceOutstandingPaise: '800000',
+        approvedIndependentOpeningPaise: '250000',
+        finalOutstandingPaise: '1300000',
+        activeCashPaise: '350000',
+        nonCashSettlementPaise: '100000',
+        guiPartialMultiReceiptAndReversal: true,
+        historicalDateSales: true,
+        isolatedSelectionPointer: selection,
         nativeRestartAndRecovery: true,
         filePickerCancellation: cancelDialog,
-        filePickerSelection: 'NOT_RUN: supported manual path input used',
+        filePickerSelection: 'NOT_RUN: supported GUI path input used',
+        normalInstalledShortcut:
+          'NOT_RUN: isolated pointer verified; explicit harness relaunch used',
       };
     },
   );

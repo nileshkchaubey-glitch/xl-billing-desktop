@@ -51,8 +51,8 @@ const navigation: { view: View; label: string; icon: string }[] = [
   { view: 'payments', label: 'Payment-In', icon: '₹' },
   { view: 'reports', label: 'Reports', icon: '▥' },
   { view: 'openings', label: 'Opening receivables', icon: '₹' },
-  { view: 'archive', label: 'Historical archive', icon: '▤' },
-  { view: 'import', label: 'Import legacy backup', icon: '↗' },
+  { view: 'archive', label: 'Import source evidence', icon: '▤' },
+  { view: 'import', label: 'Import Existing Data', icon: '↗' },
   { view: 'parties', label: 'Parties', icon: '♙' },
   { view: 'items', label: 'Items', icon: '▦' },
   { view: 'settings', label: 'Settings', icon: '⚙' },
@@ -79,6 +79,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [autoPrint, setAutoPrint] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [reportPartyId, setReportPartyId] = useState('');
   const [partyDialog, setPartyDialog] = useState(false);
   const [editingParty, setEditingParty] = useState<Party | null>(null);
   const [itemDialog, setItemDialog] = useState(false);
@@ -145,7 +146,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
       ),
     [],
   );
-  function navigate(next: View) {
+  function navigate(next: View, initialReportPartyId = '') {
     if (busy || backupBusy) return;
     if (next === view && next !== 'new') return;
     if (dirty) {
@@ -154,6 +155,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     }
     setSearch('');
     setBanner(null);
+    if (next === 'reports') setReportPartyId(initialReportPartyId);
     if (next === 'new' && view !== 'new') {
       setInitialDraft(null);
       setEditorVersion((current) => current + 1);
@@ -255,7 +257,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         />
         <div className="scope-callout">
           <button className="button" onClick={() => setView('import')}>
-            Import an existing Chrome backup into a new profile
+            Import Existing Data
           </button>
         </div>
       </>
@@ -388,7 +390,14 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onChanged={async () => setData(await api.bootstrap())}
             />
           )}
-          {view === 'reports' && <Reports api={api} parties={data.parties} />}
+          {view === 'reports' && (
+            <Reports
+              key={reportPartyId || 'all-parties'}
+              api={api}
+              parties={data.parties}
+              initialPartyId={reportPartyId || undefined}
+            />
+          )}
           {view === 'import' && (
             <LegacyMigration api={api} onBusy={setBackupBusy} />
           )}
@@ -408,6 +417,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onSearch={setSearch}
               onAddParty={() => setPartyDialog(true)}
               onEditCity={setEditingParty}
+              onViewHistory={(party) => navigate('reports', party.id)}
             />
           )}
           {view === 'items' && (

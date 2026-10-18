@@ -46,7 +46,9 @@ export function InvoiceDetail({
   const cancelKey = useRef(crypto.randomUUID());
   const cancelLock = useRef(false);
   const mutable =
-    invoice.status === 'ISSUED' && BigInt(invoice.receivedPaise) === 0n;
+    !invoice.imported &&
+    invoice.status === 'ISSUED' &&
+    BigInt(invoice.receivedPaise) === 0n;
   const [paper, setPaper] = useState<PaperSize>('A4');
   const selectedRevision =
     historicInvoice?.id === invoice.id ? historicInvoice : null;
@@ -109,6 +111,15 @@ export function InvoiceDetail({
           </button>
         </div>
       )}
+      {invoice.imported && (
+        <aside className="scope-callout no-print">
+          Imported from source {invoice.imported.sourceId} · batch{' '}
+          {invoice.imported.batchId} · version {invoice.imported.sourceVersion}{' '}
+          · {invoice.imported.sourceState}. Business and Party contacts reflect
+          the export-time source. Saved amounts and line descriptions are
+          preserved.
+        </aside>
+      )}
       <section className="card settings-card no-print workflow-section">
         <ErrorBanner message={error} />
         <div className="action-buttons">
@@ -153,9 +164,11 @@ export function InvoiceDetail({
         </div>
         {!mutable && (
           <p className="muted workflow-section">
-            {invoice.status === 'CANCELLED'
-              ? 'Cancelled invoices retain their number and history.'
-              : 'Paid invoices cannot be amended or cancelled. Reverse eligible receipts first.'}
+            {invoice.imported
+              ? 'Imported invoice history is preserved. Amendment and cancellation are restricted; use Payment-In for unpaid active invoices. Source corrections require reconciliation before a new import.'
+              : invoice.status === 'CANCELLED'
+                ? 'Cancelled invoices retain their number and history.'
+                : 'Paid invoices cannot be amended or cancelled. Reverse eligible receipts first.'}
           </p>
         )}
       </section>

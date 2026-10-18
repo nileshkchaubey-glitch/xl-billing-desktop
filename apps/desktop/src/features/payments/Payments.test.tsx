@@ -133,3 +133,47 @@ it('requires an audited reversal reason and keeps the dialog available after fai
     reversePayment.mock.calls[1][0],
   );
 });
+
+it('shows imported receipts with source mode and notes, and prevents rewriting their history', async () => {
+  const payment: Payment = {
+    id: 'legacy-payment',
+    partyId: party.id,
+    partyName: party.name,
+    idempotencyKey: 'legacy:receipt',
+    amountPaise: '5000',
+    paymentDate: '2024-02-10',
+    method: 'Other',
+    sourceMode: 'Cheque',
+    reference: 'CH-1',
+    notes: 'Original source note',
+    allocations: [{ invoiceId: 'legacy-invoice', amountPaise: '5000' }],
+    status: 'ACTIVE',
+    reversalReason: null,
+    reversedAt: null,
+    createdAt: '2026-10-18',
+    imported: true,
+  };
+  const reversePayment = vi.fn();
+  render(
+    <Payments
+      api={makeApi({
+        reversePayment,
+        listPayments: vi.fn().mockResolvedValue({
+          rows: [payment],
+          totalRows: 1,
+          activeTotalPaise: '5000',
+        }),
+      })}
+      parties={[party]}
+      onChanged={vi.fn().mockResolvedValue(undefined)}
+    />,
+  );
+  expect(await screen.findByText('Imported')).toBeVisible();
+  expect(screen.getByText('Cheque')).toBeInTheDocument();
+  expect(screen.getByText('Original source note')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Reverse' })).toBeDisabled();
+  expect(
+    screen.getByText('Source history preserved; reversal restricted.'),
+  ).toBeVisible();
+  expect(reversePayment).not.toHaveBeenCalled();
+});

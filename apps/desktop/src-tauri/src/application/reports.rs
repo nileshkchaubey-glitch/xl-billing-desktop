@@ -2,7 +2,7 @@
 use super::{dto::*, payments::filter_valid, support::required_business, Backend};
 use crate::{
     domain::{money, numbering},
-    infrastructure::{finance, openings, sqlite},
+    infrastructure::{finance, openings, sqlite, unified_legacy},
 };
 
 fn add(a: i64, b: i64) -> Result<i64, String> {
@@ -31,21 +31,34 @@ impl Backend {
         for (id, mut date, reference, party_id, party_name, mut total, mut due, paid) in invoices {
             // Revisions become effective on their recorded India-local day.
             // Before the first amendment use the original issued snapshot.
+            let source_state = unified_legacy::state_date(&tx, &id)?;
+            let imported = source_state.is_some();
             let snapshot = finance::revision_snapshot(&tx, &id, &filter.as_of_date)?;
             if let Some(snapshot) = snapshot {
                 let historical: Invoice = serde_json::from_str(&snapshot)
                     .map_err(|_| "Stored invoice revision unreadable")?;
-                if historical.status != "ISSUED" {
+                if !imported && historical.status != "ISSUED" {
                     continue;
                 }
                 date = historical.invoice_date;
                 due = historical.due_date;
                 total = money::paise(&historical.total_paise, "Historical total")?;
-            } else {
-                let status = finance::invoice_status(&tx, &id)?;
-                if status != "ISSUED" {
-                    continue;
-                }
+            } else if finance::invoice_status(&tx, &id)? != "ISSUED" {
+                continue;
+            }
+            if source_state
+                .as_ref()
+                .is_some_and(|(state, at)| state != "active" && at.is_none())
+                && crate::infrastructure::legacy::cutoff(&tx)?
+                    .is_some_and(|cutoff| filter.as_of_date < cutoff)
+            {
+                return Err("A source cancellation date is unknown. Reports as of before the migration cutoff cannot be verified; choose the cutoff or later, or reconcile the source timestamp before importing.".into());
+            }
+            let inactive = source_state.as_ref().is_some_and(|(state, at)| {
+                state != "active" && at.as_ref().is_none_or(|at| at <= &filter.as_of_date)
+            });
+            if inactive && filter.kind != "STATEMENT" {
+                continue;
             }
             if date > filter.as_of_date {
                 continue;
@@ -70,6 +83,26 @@ impl Backend {
             } else {
                 "90_PLUS"
             };
+            if inactive && filter.kind == "STATEMENT" {
+                let at = source_state
+                    .as_ref()
+                    .and_then(|(_, at)| at.clone())
+                    .or(crate::infrastructure::legacy::cutoff(&tx)?)
+                    .ok_or("Missing source state date")?;
+                all.push(ReportRow {
+                    id: format!("source-state:{id}"),
+                    date: at,
+                    kind: "SOURCE_CANCELLED_OR_DELETED".into(),
+                    reference: reference.clone(),
+                    party_id: party_id.clone(),
+                    party_name: party_name.clone(),
+                    debit_paise: "0".into(),
+                    credit_paise: balance.to_string(),
+                    balance_paise: format!("-{balance}"),
+                    due_date: None,
+                    aging_bucket: String::new(),
+                });
+            }
             all.push(ReportRow {
                 id,
                 date,
@@ -94,6 +127,11 @@ impl Backend {
         }
         if filter.kind == "STATEMENT" {
             all.extend(openings::statement(&tx, &business.id, &filter)?);
+            all.extend(unified_legacy::statement_adjustments(
+                &tx,
+                &business.id,
+                &filter,
+            )?);
         } else if filter.kind != "SALES" {
             all.extend(
                 openings::report(&tx, &business.id, &filter)?

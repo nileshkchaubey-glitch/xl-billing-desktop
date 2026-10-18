@@ -1,6 +1,6 @@
 # Owner guide — synthetic MVP beta evaluation
 
-This candidate uses a separate test profile for owner acceptance. Enter fictional records only. [Legacy JSON import support](LEGACY_MIGRATION.md) now preserves source history and verified opening receivables in a new profile; actual business import/cutover requires fresh owner authorization. It does not replace either older billing application automatically. GST, inventory, merging, deployment and live billing remain outside this local task. Earlier [sprint evidence](RAPID_MVP_SPRINT.md) identifies its own source, not this changed candidate.
+This candidate uses a separate test profile for owner acceptance. Enter fictional records only. [Legacy JSON import support](LEGACY_MIGRATION.md) now places verified historical invoices/receipts in regular Sales/Payments and Party statements in a new profile, with separately approved independent opening debt; actual business import/cutover requires fresh owner authorization. It does not replace either older billing application automatically. GST, inventory, merging, deployment and live billing remain outside this local task. Earlier [sprint evidence](RAPID_MVP_SPRINT.md) identifies its own source, not this changed candidate.
 
 ## Start and business setup
 
@@ -44,7 +44,7 @@ The application stores this preview database in the OS app-data directory for `i
 
 ## Payments, revisions and reports
 
-Open Payment-In, choose a Party, enter date/amount/method and allocate the full positive amount across one or more listed outstanding invoices. Partial payment of an invoice is supported; unallocated advances and overpayment are rejected. Receipt history preserves allocations. Reverse an independent receipt only to void a bookkeeping entry, with a reason and confirmation; this does not issue a cash refund. Legacy initial invoice receipts cannot be reversed independently.
+Open Payment-In, choose a Party, enter date/amount/method and allocate the full positive amount across one or more listed outstanding invoices. Partial payment of an invoice is supported; unallocated advances and overpayment are rejected. Receipt history preserves allocations. Reverse an independent receipt only to void a bookkeeping entry, with a reason and confirmation; this does not issue a cash refund. Legacy initial invoice receipts and imported receipts cannot be reversed independently. New receipts allocated to imported unpaid invoices retain normal audited reversal. Imported invoices preserve their source snapshots and cannot be casually amended/cancelled. Use Parties → View history for the normal statement. A confirmed native import selects its business for the normal shortcut on next startup; no terminal or shortcut editing is needed.
 
 Open an unpaid invoice to Amend invoice or Cancel invoice. Provide a reason. Active allocated receipts block both operations; reverse eligible independent receipts first. An initial receipt continues to block them. Revision history opens saved prior snapshots for reprint; cancelled invoices are labelled on the document and retain their number.
 

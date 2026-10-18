@@ -85,3 +85,11 @@ The installed app chooses an OS app-data path; the current profile is explicitly
 ## Receivable aggregate limit
 
 Party outstanding sums each issued invoice's total minus active allocations with checked Rust intermediates, rather than subtracting two potentially overflowing SQL gross sums. Invoice creation rejects a projected Party receivable above `i64::MAX` within the same write transaction before number reservation. Fully paid large invoices remain readable. Regression tests cover both paths.
+
+## Unified imported history - schema 5
+
+`0005_unified_legacy.sql` leaves applied migrations unchanged. `imported_invoice_snapshots` binds one regular invoice header to its source collection/identifier/version, batch, original state/date and checksummed immutable document JSON. Original source lines need no invented Item FK. Snapshot/header totals, receipt history and non-cash amounts are validated on read and verified backup. Source tax remains in the original document; the core header's gross-before-discount basis includes it without enabling new GST calculations.
+
+`imported_payment_sources` binds each ordinary allocated receipt to its embedded source entry and original mode. `invoice_adjustments` records source settlement discounts independently of cash. Allocation guards subtract these adjustments from available invoice debt. Imported snapshots, receipt provenance, receipts and financial headers cannot be rewritten; new receipts retain existing reversal/audit rules. A case-insensitive business/invoice-number uniqueness index prevents cross-series collisions.
+
+New imports create opening/version rows only for explicitly approved independent positive debt; no invoice debt or zero correction placeholder is duplicated there. Existing opening/version/allocation records are retained byte-for-byte on upgrade. Source-state cancellation/deletion releases remaining debt in statements without creating cash/refunds. Reports as of before an unknown cancellation timestamp's cutoff are blocked. See [migration invariants](LEGACY_MIGRATION.md) and the focused synthetic `unified_legacy.rs` regression.

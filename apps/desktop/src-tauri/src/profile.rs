@@ -1,7 +1,17 @@
-//! Explicit reopening of a restored, disposable synthetic profile. This never
-//! replaces the default profile or accepts an unmarked business database.
-use serde::Deserialize;
-use std::{ffi::OsString, path::PathBuf};
+//! Native workspace selection. Explicit disposable/recovery arguments take
+//! precedence; a GUI-confirmed import may select a verified profile for the
+//! normal shortcut without replacing the original database.
+use serde::{Deserialize, Serialize};
+use std::{
+    ffi::OsString,
+    fs::{self, OpenOptions},
+    io::{Read, Write},
+    path::{Path, PathBuf},
+};
+
+const DATABASE: &str = "xl-billing-test-profile.sqlite3";
+const ACTIVE_PROFILE: &str = "xl-active-profile.json";
+const MAX_SELECTION_BYTES: u64 = 16 * 1024;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -10,72 +20,222 @@ struct SyntheticMarker {
     synthetic_only: bool,
 }
 
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ProfileSelection {
+    format_version: u32,
+    directory: PathBuf,
+    source_sha256: String,
+    batch_id: String,
+}
+
+struct ExplicitProfile {
+    directory: PathBuf,
+    imported: bool,
+}
+
+fn explicit_profile(
+    arguments: impl IntoIterator<Item = OsString>,
+) -> Result<Option<ExplicitProfile>, String> {
+    let mut arguments = arguments.into_iter();
+    let mut selected = None;
+    while let Some(argument) = arguments.next() {
+        if argument == "--synthetic-profile" || argument == "--imported-profile" {
+            if selected.is_some() {
+                return Err("Specify a profile argument only once".into());
+            }
+            let directory = PathBuf::from(
+                arguments
+                    .next()
+                    .ok_or("A profile argument requires an absolute profile directory")?,
+            );
+            selected = Some(ExplicitProfile {
+                directory,
+                imported: argument == "--imported-profile",
+            });
+        }
+    }
+    Ok(selected)
+}
+
+/// Scope selection writes to the explicitly opened profile during disposable
+/// acceptance/recovery sessions, never to the installed owner's app-data folder.
+pub fn selection_directory(
+    default_data_directory: PathBuf,
+    arguments: impl IntoIterator<Item = OsString>,
+) -> Result<PathBuf, String> {
+    match explicit_profile(arguments)? {
+        Some(profile) => {
+            verify_explicit_profile(&profile)?;
+            Ok(profile.directory)
+        }
+        None => Ok(default_data_directory),
+    }
+}
+
+/// Called only after the GUI-confirmed import has completed. Publication of the
+/// small pointer is atomic; the selected and original databases remain untouched.
+pub fn activate_imported_profile(
+    selection_directory: &Path,
+    imported_directory: &Path,
+) -> Result<(), String> {
+    if !selection_directory.is_absolute()
+        || !fs::symlink_metadata(selection_directory)
+            .map_err(|_| "Workspace selection folder is unavailable")?
+            .file_type()
+            .is_dir()
+    {
+        return Err("Workspace selection folder must be an existing absolute directory".into());
+    }
+    let (_, marker) = verify_imported_profile(imported_directory)?;
+    let directory = imported_directory
+        .canonicalize()
+        .map_err(|_| "Cannot resolve imported profile directory")?;
+    let selection = ProfileSelection {
+        format_version: 1,
+        directory,
+        source_sha256: marker.source_sha256,
+        batch_id: marker.batch_id,
+    };
+    let bytes = serde_json::to_vec(&selection)
+        .map_err(|_| "Cannot encode the selected imported workspace")?;
+    if bytes.len() as u64 > MAX_SELECTION_BYTES {
+        return Err("Selected profile path is too long".into());
+    }
+    let destination = selection_directory.join(ACTIVE_PROFILE);
+    match fs::symlink_metadata(&destination) {
+        Ok(metadata) if !metadata.is_file() => {
+            return Err("Workspace selection must be a regular file".into());
+        }
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(_) => return Err("Cannot inspect workspace selection".into()),
+    }
+    let temporary =
+        selection_directory.join(format!(".xl-active-profile-{}.tmp", uuid::Uuid::new_v4()));
+    let write = || -> Result<(), String> {
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporary)
+            .map_err(|_| "Cannot save workspace selection; imported profile is preserved")?;
+        file.write_all(&bytes)
+            .and_then(|()| file.sync_all())
+            .map_err(|_| "Cannot flush workspace selection; imported profile is preserved")?;
+        drop(file);
+        fs::rename(&temporary, &destination)
+            .map_err(|_| "Cannot activate imported workspace; imported profile is preserved")?;
+        Ok(())
+    };
+    let result = write();
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary);
+    }
+    result
+}
+
 pub fn database_path(
     default_data_directory: PathBuf,
     arguments: impl IntoIterator<Item = OsString>,
 ) -> Result<PathBuf, String> {
-    let mut arguments = arguments.into_iter();
-    let mut selected = None;
-    let mut imported = false;
-    while let Some(argument) = arguments.next() {
-        if argument == "--synthetic-profile" || argument == "--imported-profile" {
-            if selected.is_some() {
-                return Err("Specify --synthetic-profile only once".into());
-            }
-            imported = argument == "--imported-profile";
-            selected = Some(PathBuf::from(arguments.next().ok_or(
-                "--synthetic-profile requires an absolute restored test-profile directory",
-            )?));
-        }
+    if let Some(profile) = explicit_profile(arguments)? {
+        return verify_explicit_profile(&profile);
     }
-    let Some(directory) = selected else {
-        return Ok(default_data_directory.join("xl-billing-test-profile.sqlite3"));
+    let path = default_data_directory.join(ACTIVE_PROFILE);
+    let metadata = match fs::symlink_metadata(&path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(default_data_directory.join(DATABASE));
+        }
+        Err(_) => {
+            return Err(
+                "Cannot inspect the selected workspace; original profile is preserved".into(),
+            )
+        }
     };
+    if !metadata.is_file() || metadata.len() > MAX_SELECTION_BYTES {
+        return Err("Selected workspace pointer is invalid; original profile is preserved".into());
+    }
+    let selection: ProfileSelection = serde_json::from_reader(
+        fs::File::open(path)
+            .map_err(|_| "Cannot read selected workspace")?
+            .take(MAX_SELECTION_BYTES + 1),
+    )
+    .map_err(|_| "Selected workspace pointer is invalid; original profile is preserved")?;
+    if selection.format_version != 1 {
+        return Err(
+            "Selected workspace version is unsupported; original profile is preserved".into(),
+        );
+    }
+    let (database, marker) = verify_imported_profile(&selection.directory).map_err(|error| {
+        format!(
+            "Selected imported workspace cannot be opened: {error}. Original profile is preserved."
+        )
+    })?;
+    if selection.source_sha256 != marker.source_sha256 || selection.batch_id != marker.batch_id {
+        return Err("Selected workspace identity changed; original profile is preserved".into());
+    }
+    Ok(database)
+}
+
+fn verify_imported_profile(
+    directory: &Path,
+) -> Result<(PathBuf, crate::application::legacy::ImportMarker), String> {
+    if !directory.is_absolute()
+        || !fs::symlink_metadata(directory)
+            .map_err(|_| "Imported profile directory is unavailable")?
+            .file_type()
+            .is_dir()
+    {
+        return Err("Imported profile directory must exist, be absolute, and not be a link".into());
+    }
+    let marker = crate::application::legacy::read_import_marker(directory)?;
+    let database = directory.join(DATABASE);
+    if !fs::symlink_metadata(&database)
+        .map_err(|_| "Imported database is missing")?
+        .is_file()
+    {
+        return Err("Imported database must be a regular file".into());
+    }
+    let c = rusqlite::Connection::open_with_flags(
+        &database,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .map_err(|_| "Cannot verify imported profile")?;
+    let valid: bool = c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM import_batches WHERE id=?1 AND source_sha256=?2 AND synthetic_only=?3)",
+        rusqlite::params![marker.batch_id, marker.source_sha256, marker.synthetic_only],
+        |r| r.get(0),
+    ).map_err(|_| "Imported profile provenance is invalid")?;
+    if !valid {
+        return Err("Imported profile provenance is invalid".into());
+    }
+    Ok((database, marker))
+}
+
+fn verify_explicit_profile(profile: &ExplicitProfile) -> Result<PathBuf, String> {
+    let directory = &profile.directory;
+    if profile.imported {
+        return verify_imported_profile(directory).map(|(database, _)| database);
+    }
     if !directory.is_absolute() || !directory.is_dir() {
         return Err("The restored test-profile directory must exist and be absolute".into());
     }
-    if imported {
-        if !std::fs::symlink_metadata(&directory)
-            .map_err(|_| "Cannot inspect imported profile directory")?
-            .file_type()
-            .is_dir()
-        {
-            return Err("Imported profile directory must not be a link".into());
-        }
-        let marker = crate::application::legacy::read_import_marker(&directory)?;
-        let database = directory.join("xl-billing-test-profile.sqlite3");
-        if !std::fs::symlink_metadata(&database)
-            .map_err(|_| "Imported database is missing")?
-            .is_file()
-        {
-            return Err("Imported database must be a regular file".into());
-        }
-        let c = rusqlite::Connection::open_with_flags(
-            &database,
-            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-        )
-        .map_err(|_| "Cannot verify imported profile")?;
-        let valid:bool=c.query_row("SELECT EXISTS(SELECT 1 FROM import_batches WHERE id=?1 AND source_sha256=?2 AND synthetic_only=?3)",rusqlite::params![marker.batch_id,marker.source_sha256,marker.synthetic_only],|r|r.get(0)).map_err(|_|"Imported profile provenance is invalid")?;
-        if !valid {
-            return Err("Imported profile provenance is invalid".into());
-        }
-        return Ok(database);
-    }
     let marker_path = directory.join("xl-synthetic-profile.json");
-    let marker_metadata = std::fs::symlink_metadata(&marker_path)
+    let marker_metadata = fs::symlink_metadata(&marker_path)
         .map_err(|_| "Only a verified restore with a synthetic-profile marker can be opened")?;
     if !marker_metadata.is_file() || marker_metadata.len() > 1024 {
         return Err("The synthetic-profile marker is invalid".into());
     }
     let marker: SyntheticMarker = serde_json::from_slice(
-        &std::fs::read(marker_path).map_err(|_| "Cannot read the synthetic-profile marker")?,
+        &fs::read(marker_path).map_err(|_| "Cannot read the synthetic-profile marker")?,
     )
     .map_err(|_| "The synthetic-profile marker is invalid")?;
     if marker.format_version != 1 || !marker.synthetic_only {
         return Err("Only a version 1 disposable synthetic profile can be opened".into());
     }
-    let database = directory.join("xl-billing-test-profile.sqlite3");
-    if !std::fs::symlink_metadata(&database)
+    let database = directory.join(DATABASE);
+    if !fs::symlink_metadata(&database)
         .map_err(|_| "The restored database is missing")?
         .is_file()
     {
@@ -86,7 +246,10 @@ pub fn database_path(
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
     )
     .map_err(|_| "Cannot verify synthetic profile provenance")?;
-    let has_imports:bool=c.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='import_batches')",[],|r|r.get(0)).map_err(|_|"Cannot verify synthetic profile provenance")?;
+    let has_imports: bool = c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='import_batches')",
+        [], |r| r.get(0),
+    ).map_err(|_| "Cannot verify synthetic profile provenance")?;
     if has_imports {
         let business_data: bool = c
             .query_row(

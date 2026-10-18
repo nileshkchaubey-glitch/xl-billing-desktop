@@ -371,11 +371,17 @@ export function Payments({
                   <td>{payment.paymentDate}</td>
                   <td>
                     {payment.partyName}
+                    {payment.imported && (
+                      <small className="record-subtitle">Imported</small>
+                    )}
                     <small className="record-subtitle">{payment.id}</small>
                   </td>
                   <td>{money(payment.amountPaise)}</td>
                   <td>
-                    {payment.method}
+                    {payment.sourceMode || payment.method}
+                    {payment.notes && (
+                      <small className="record-subtitle">{payment.notes}</small>
+                    )}
                     <small className="record-subtitle">
                       {payment.reference}
                     </small>
@@ -418,16 +424,25 @@ export function Payments({
                     </details>
                   </td>
                   <td>
+                    {payment.imported && (
+                      <small className="record-subtitle">
+                        Source history preserved; reversal restricted.
+                      </small>
+                    )}
                     {payment.status === 'ACTIVE' && (
                       <button
                         className="text-button"
                         disabled={
-                          busy || payment.idempotencyKey.startsWith('invoice:')
+                          busy ||
+                          payment.imported ||
+                          payment.idempotencyKey.startsWith('invoice:')
                         }
                         title={
-                          payment.idempotencyKey.startsWith('invoice:')
-                            ? 'Initial invoice receipts cannot be reversed in this beta.'
-                            : undefined
+                          payment.imported
+                            ? 'Imported receipts preserve source history and cannot be reversed here.'
+                            : payment.idempotencyKey.startsWith('invoice:')
+                              ? 'Initial invoice receipts cannot be reversed in this beta.'
+                              : undefined
                         }
                         onClick={() => {
                           setReversing(payment);

@@ -27,6 +27,8 @@ export function LegacyMigration({
     {},
   );
   const [mappingDirty, setMappingDirty] = useState(false);
+  const [independentOpeningsApproved, setIndependentOpeningsApproved] =
+    useState(false);
   const [result, setResult] = useState<LegacyImportResult | null>(null);
   const [progress, setProgress] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +55,10 @@ export function LegacyMigration({
     setConfirmation('');
     setProductionAcknowledged(false);
     setError(null);
-    if (resetMappings) setPartyMappings({});
+    if (resetMappings) {
+      setPartyMappings({});
+      setIndependentOpeningsApproved(false);
+    }
     setMappingDirty(false);
   }
   async function perform(label: string, action: () => Promise<void>) {
@@ -74,6 +79,7 @@ export function LegacyMigration({
     preview !== null &&
     preview.errors.length === 0 &&
     !mappingDirty &&
+    (BigInt(preview.openingTotalPaise) === 0n || independentOpeningsApproved) &&
     destinationParent.trim() !== '' &&
     confirmation === IMPORT_CONFIRMATION &&
     (syntheticOnly || productionAcknowledged) &&
@@ -82,9 +88,12 @@ export function LegacyMigration({
     <section className="card settings-card form-stack">
       <h2>Import legacy billing backup</h2>
       <p className="muted">
-        Preview an unchanged Chrome JSON export. Historical records stay in a
-        read-only archive; verified Party debt becomes opening receivables.
-        Import creates a new profile and does not switch this application.
+        Preview an unchanged Chrome JSON export. Validated invoices and receipts
+        join regular Sales, Payments, Party statements and Reports. Invoice debt
+        is counted once; only verified independent debt can become opening
+        receivables. Import creates a separate profile, preserves this
+        workspace, and selects the imported business for the next normal
+        application launch.
       </p>
       <ErrorBanner message={error} />
       {busy && <p role="status">{progress}</p>}
@@ -141,6 +150,7 @@ export function LegacyMigration({
                   sourcePath,
                   cutoffDate,
                   partyMappings,
+                  independentOpeningsApproved,
                 });
                 if (mounted.current && requestGeneration === generation.current)
                   setPreview(checked);
@@ -155,15 +165,16 @@ export function LegacyMigration({
         <div className="backup-verified" aria-label="Legacy import preview">
           <h3>
             {mappingDirty
-              ? 'Validate the changed Party mappings'
+              ? 'Validate the changed import choices'
               : preview.errors.length
                 ? 'Resolve import errors'
                 : 'Source validation passed'}
           </h3>
           {(preview.errors.length > 0 || mappingDirty) && (
             <p>
-              Opening receivables are provisional until every financial blocker
-              is resolved and the selected mappings are validated.
+              Invoice balances and independent opening debt are provisional
+              until every financial blocker is resolved and all choices are
+              revalidated.
             </p>
           )}
           <dl className="health-details">
@@ -184,19 +195,33 @@ export function LegacyMigration({
               <dd className="path-text">{preview.sourceSha256}</dd>
             </div>
             <div>
-              <dt>Source invoice total</dt>
+              <dt>Active source invoice total</dt>
               <dd>{money(preview.sourceTotalPaise)}</dd>
             </div>
             <div>
-              <dt>Historical payments</dt>
+              <dt>Cash on active source invoices</dt>
               <dd>{money(preview.sourcePaidPaise)}</dd>
             </div>
             <div>
-              <dt>Opening receivables</dt>
+              <dt>Independent opening debt</dt>
               <dd>{money(preview.openingTotalPaise)}</dd>
             </div>
             <div>
-              <dt>Parties / Items / Archived records</dt>
+              <dt>Unified invoices / receipts</dt>
+              <dd>
+                {preview.invoiceCount ?? 0} / {preview.paymentCount ?? 0}
+              </dd>
+            </div>
+            <div>
+              <dt>Active invoice outstanding</dt>
+              <dd>{money(preview.invoiceOutstandingPaise ?? '0')}</dd>
+            </div>
+            <div>
+              <dt>Settlement discounts (non-cash)</dt>
+              <dd>{money(preview.settlementDiscountPaise ?? '0')}</dd>
+            </div>
+            <div>
+              <dt>Parties / Items / Provenance records</dt>
               <dd>
                 {preview.parties.length} / {preview.itemCount} /{' '}
                 {preview.archiveCount}
@@ -217,7 +242,7 @@ export function LegacyMigration({
           </ul>
           {preview.partyResolutions.length > 0 && (
             <fieldset disabled={busy} className="workflow-fieldset form-stack">
-              <legend>Resolve Parties for unpaid historical sales</legend>
+              <legend>Resolve Parties for imported invoices</legend>
               <p>
                 Choose a Party only after verifying the customer identity. Names
                 are source evidence, never an automatic match. If no exported
@@ -256,11 +281,33 @@ export function LegacyMigration({
               ))}
               <p>
                 After selecting Parties, use “Validate and preview import” above
-                to recalculate the opening receivables.
+                to reconcile the imported invoices and independent opening debt.
               </p>
             </fieldset>
           )}
-          <h3>Party-wise opening receivables</h3>
+          <h3>Independent debt not represented by invoices</h3>
+          <p>
+            Do not approve invoice balances here. Existing opening entries in
+            other profiles are preserved; they are not converted or deleted.
+          </p>
+          <label className="backup-option">
+            <input
+              type="checkbox"
+              checked={independentOpeningsApproved}
+              disabled={busy}
+              onChange={(event) => {
+                generation.current += 1;
+                setIndependentOpeningsApproved(event.target.checked);
+                setMappingDirty(true);
+                setConfirmation('');
+                setProductionAcknowledged(false);
+                setResult(null);
+              }}
+            />
+            I have reconciled and approve only genuine independent opening debt
+            not represented by imported invoices. Revalidate after changing this
+            choice.
+          </label>
           <div className="register-scroll">
             <table>
               <thead>
@@ -390,6 +437,7 @@ export function LegacyMigration({
                   confirmation,
                   syntheticOnly,
                   partyMappings: preview.partyMappings,
+                  independentOpeningsApproved,
                 });
                 if (!mounted.current) return;
                 setResult(imported);
@@ -405,8 +453,9 @@ export function LegacyMigration({
         <aside className="scope-callout" aria-label="Open imported profile">
           <h3>Import verified in a new profile</h3>
           <p>
-            Parties: {result.partyCount}; Items: {result.itemCount}; Archived
-            records: {result.archiveCount}; Opening receivables:{' '}
+            Parties: {result.partyCount}; Items: {result.itemCount}; Invoices:{' '}
+            {result.invoiceCount ?? 0}; Receipts: {result.paymentCount ?? 0};
+            Provenance records: {result.archiveCount}; Independent opening debt:{' '}
             {money(result.openingTotalPaise)}.
           </p>
           <p>
@@ -418,26 +467,16 @@ export function LegacyMigration({
           </p>
           <ol>
             <li>Close XL Billing normally when this operation finishes.</li>
+            <li>Reopen XL Billing using the normal installed-app shortcut.</li>
             <li>
-              Copy your XL Billing shortcut and name the copy “XL Billing —
-              imported profile”.
-            </li>
-            <li>
-              Right-click the copied shortcut, choose Properties, and{' '}
-              {result.executablePath
-                ? 'replace its Target with'
-                : 'append a space and'}{' '}
-              the text below.
+              Verify the imported business, Sales, Payments and Party
+              outstanding before starting billing.
             </li>
           </ol>
-          <code className="path-text">
-            {result.executablePath ? `"${result.executablePath}" ` : ''}
-            --imported-profile "{result.directory}"
-          </code>
           <p>
-            Open the copied shortcut and verify records and outstanding totals.
-            Your original shortcut continues to open the original profile. These
-            instructions do not run any commands.
+            The normal shortcut will open the imported business. Other business
+            profiles and the original JSON remain unchanged. No command line or
+            shortcut editing is required.
           </p>
         </aside>
       )}

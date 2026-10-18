@@ -43,7 +43,9 @@ pub(super) fn load_payment(c: &Connection, id: &str) -> Result<Payment, String> 
 impl Backend {
     pub fn create_payment(&self, mut input: PaymentInput) -> Result<Payment, String> {
         text(&input.idempotency_key, "Request key", 128, true)?;
-        if input.idempotency_key.starts_with("invoice:") {
+        if input.idempotency_key.starts_with("invoice:")
+            || input.idempotency_key.starts_with("legacy:")
+        {
             return Err("Reserved receipt request key".into());
         }
         numbering::date(&input.payment_date, "Payment date")?;
@@ -216,6 +218,9 @@ impl Backend {
             return load_payment(&tx, &id);
         }
         let before = load_payment(&tx, &input.payment_id)?;
+        if before.imported {
+            return Err("Imported receipts are immutable source history; use a reviewed correction process rather than rewriting them".into());
+        }
         if before.idempotency_key.starts_with("invoice:") {
             return Err("Initial invoice receipts cannot be reversed independently".into());
         }

@@ -37,6 +37,9 @@ fn replay(c: &Connection, key: &str, hash: &str) -> Result<Option<Invoice>, Stri
     .transpose()
 }
 fn guard(invoice: &Invoice, expected: i64) -> Result<(), String> {
+    if invoice.imported.is_some() {
+        return Err("Imported invoices preserve source snapshots and cannot be amended or cancelled; reconcile any correction separately before cutover".into());
+    }
     if invoice.status != "ISSUED" {
         return Err("Cancelled invoice cannot be changed".into());
     }

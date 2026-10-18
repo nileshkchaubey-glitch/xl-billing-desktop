@@ -136,3 +136,100 @@ it('keeps the selected historical snapshot as the print target until returning t
   expect(screen.getByRole('button', { name: 'Print invoice' })).toBeVisible();
   expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹126.00');
 });
+
+it('preserves imported financial snapshots and restricts mutations even before cash is received', () => {
+  const imported = {
+    ...record,
+    subtotalPaise: '10000',
+    discountPaise: '500',
+    totalPaise: '10000',
+    receivedPaise: '0',
+    balancePaise: '9500',
+    imported: {
+      sourceId: 'legacy-1',
+      batchId: 'batch-1',
+      sourceVersion: '1',
+      sourceState: 'active',
+      taxPaise: '500',
+      settlementDiscountPaise: '500',
+      paymentTerms: '30 days',
+      dispatchStatus: 'Delivered',
+      unresolvedItemLines: [1],
+    },
+  };
+  render(
+    <InvoiceDetail
+      api={makeApi()}
+      invoice={imported}
+      items={[]}
+      onChanged={vi.fn()}
+      autoPrint={false}
+      onNew={vi.fn()}
+      onSales={vi.fn()}
+      onPrintDone={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole('button', { name: 'Amend invoice' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Cancel invoice' })).toBeDisabled();
+  expect(
+    screen.getByText(/Imported invoice history is preserved/),
+  ).toBeVisible();
+  const print = screen.getByTestId('invoice-print');
+  expect(print).toHaveTextContent('Source tax');
+  expect(print).toHaveTextContent('Settlement discount (non-cash)');
+  expect(print).toHaveTextContent('Cash received');
+  expect(print).toHaveTextContent('Unresolved Item · saved description');
+  expect(print).toHaveTextContent('Payment terms: 30 days');
+  expect(print).toHaveTextContent('Dispatch: Delivered');
+  expect(
+    within(print).getByText('Grand total').nextElementSibling,
+  ).toHaveTextContent('₹100.00');
+  expect(
+    within(print).getByText('Balance due').nextElementSibling,
+  ).toHaveTextContent('₹95.00');
+  expect(
+    within(print).getByText('Cash received').nextElementSibling,
+  ).toHaveTextContent('₹0.00');
+});
+
+it('prints inactive imported source balance separately from active debt and cash', () => {
+  render(
+    <InvoiceDocument
+      paper="A4"
+      invoice={{
+        ...record,
+        status: 'CANCELLED',
+        receivedPaise: '3000',
+        balancePaise: '0',
+        imported: {
+          sourceId: 'inactive-source',
+          batchId: 'batch',
+          sourceVersion: '1',
+          sourceState: 'cancelled',
+          taxPaise: '0',
+          settlementDiscountPaise: '1000',
+          paymentTerms: '',
+          dispatchStatus: '',
+          unresolvedItemLines: [],
+          sourcePaidPaise: '4000',
+          sourceBalancePaise: '6500',
+        },
+      }}
+    />,
+  );
+  const print = screen.getByTestId('invoice-print');
+  expect(
+    within(print).getByText('Source balance at export').nextElementSibling,
+  ).toHaveTextContent('₹65.00');
+  expect(
+    within(print).getByText('Source paid at export (cash + adjustments)')
+      .nextElementSibling,
+  ).toHaveTextContent('₹40.00');
+  expect(
+    within(print).getByText('Cash received').nextElementSibling,
+  ).toHaveTextContent('₹30.00');
+  expect(
+    within(print).getByText('Active amount due').nextElementSibling,
+  ).toHaveTextContent('₹0.00');
+  expect(within(print).queryByText('Original balance')).not.toBeInTheDocument();
+});

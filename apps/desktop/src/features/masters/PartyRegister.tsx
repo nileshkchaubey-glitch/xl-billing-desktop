@@ -8,12 +8,14 @@ export function PartyRegister({
   onSearch,
   onAddParty,
   onEditCity,
+  onViewHistory,
 }: {
   parties: Party[];
   search: string;
   onSearch: (search: string) => void;
   onAddParty: () => void;
   onEditCity: (party: Party) => void;
+  onViewHistory?: (party: Party) => void;
 }) {
   const matches = (value: string) =>
     value.toLocaleLowerCase().includes(search.toLocaleLowerCase());
@@ -69,6 +71,15 @@ export function PartyRegister({
                       {money(party.outstandingPaise)}
                     </td>
                     <td>
+                      {onViewHistory && (
+                        <button
+                          className="text-button"
+                          aria-label={`View history for ${party.name}`}
+                          onClick={() => onViewHistory(party)}
+                        >
+                          View history
+                        </button>
+                      )}
                       <button
                         className="text-button"
                         aria-label={`Edit City for ${party.name}`}

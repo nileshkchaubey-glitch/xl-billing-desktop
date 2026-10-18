@@ -19,9 +19,12 @@ const preview: LegacyImportPreview = {
   collectionCounts: { invoices: 2, payments: 1 },
   sourceTotalPaise: '2300000',
   sourcePaidPaise: '300000',
-  openingTotalPaise: '2000000',
+  openingTotalPaise: '0',
+  invoiceOutstandingPaise: '2000000',
+  invoiceCount: 2,
+  paymentCount: 1,
   parties: [
-    { sourceId: 'source-p1', name: 'Synthetic Party', openingPaise: '2000000' },
+    { sourceId: 'source-p1', name: 'Synthetic Party', openingPaise: '0' },
   ],
   itemCount: 1,
   archiveCount: 3,
@@ -45,7 +48,7 @@ function confirmation() {
   });
 }
 
-it('keeps unpaid unresolved Parties blocked until an explicit choice is revalidated; warnings remain visible', async () => {
+it('keeps unresolved Parties blocked until an explicit choice is revalidated; warnings remain visible', async () => {
   const user = userEvent.setup();
   const unresolved = {
     invoiceSourceId: 's1',
@@ -73,7 +76,7 @@ it('keeps unpaid unresolved Parties blocked until an explicit choice is revalida
     .mockResolvedValueOnce({
       ...preview,
       warnings,
-      errors: ['Invoice s1: unresolved Party affects opening receivables'],
+      errors: ['Invoice s1: unresolved Party affects imported invoices'],
       partyResolutions: [unresolved],
     })
     .mockResolvedValue(mapped);
@@ -205,7 +208,10 @@ it('blocks source errors and production mode without owner acknowledgement; retr
       partyCount: 1,
       itemCount: 1,
       archiveCount: 3,
-      openingTotalPaise: '2000000',
+      openingTotalPaise: '0',
+      invoiceOutstandingPaise: '2000000',
+      invoiceCount: 2,
+      paymentCount: 1,
       executablePath: 'C:\\XL Billing\\xl-billing-desktop.exe',
     });
   const api = makeApi({
@@ -248,9 +254,12 @@ it('blocks source errors and production mode without owner acknowledgement; retr
     name: 'Open imported profile',
   });
   expect(instructions).toHaveTextContent(
-    '"C:\\XL Billing\\xl-billing-desktop.exe" --imported-profile "C:\\Synthetic\\Imported"',
+    'Reopen XL Billing using the normal installed-app shortcut.',
   );
-  expect(instructions).toHaveTextContent('do not run any commands');
+  expect(instructions).toHaveTextContent(
+    'No command line or shortcut editing is required.',
+  );
+  expect(instructions).not.toHaveTextContent('--imported-profile');
   await waitFor(() => expect(importLegacy).toHaveBeenCalledTimes(2));
   expect(importLegacy.mock.calls[0][0]).toEqual(importLegacy.mock.calls[1][0]);
   expect(importLegacy.mock.calls[0][0].syntheticOnly).toBe(true);
@@ -260,4 +269,64 @@ it('blocks source errors and production mode without owner acknowledgement; retr
   expect(
     screen.queryByText('Source validation passed'),
   ).not.toBeInTheDocument();
+});
+
+it('requires explicit independent debt approval in both preview and import and revalidates changes', async () => {
+  const user = userEvent.setup();
+  const independent = {
+    ...preview,
+    openingTotalPaise: '2500',
+    parties: [{ ...preview.parties[0], openingPaise: '2500' }],
+  };
+  const previewLegacyImport = vi.fn().mockResolvedValue(independent);
+  const importLegacy = vi
+    .fn()
+    .mockRejectedValue(new Error('Synthetic request stop'));
+  render(
+    <LegacyMigration api={makeApi({ previewLegacyImport, importLegacy })} />,
+  );
+  source();
+  await user.click(
+    screen.getByRole('button', { name: 'Validate and preview import' }),
+  );
+  await screen.findByText('Source validation passed');
+  confirmation();
+  const importButton = screen.getByRole('button', {
+    name: 'Import into new profile',
+  });
+  expect(importButton).toBeDisabled();
+  const approval = screen.getByRole('checkbox', {
+    name: /I have reconciled and approve only genuine independent opening debt/,
+  });
+  await user.click(approval);
+  confirmation();
+  expect(importButton).toBeDisabled();
+  await user.click(
+    screen.getByRole('button', { name: 'Validate and preview import' }),
+  );
+  await screen.findByText('Source validation passed');
+  expect(previewLegacyImport.mock.calls[1][0].independentOpeningsApproved).toBe(
+    true,
+  );
+  confirmation();
+  await user.click(importButton);
+  await screen.findByText('Synthetic request stop');
+  expect(importLegacy.mock.calls[0][0].independentOpeningsApproved).toBe(true);
+  await user.click(
+    screen.getByRole('checkbox', {
+      name: /I have reconciled and approve only genuine independent opening debt/,
+    }),
+  );
+  confirmation();
+  expect(importButton).toBeDisabled();
+  fireEvent.change(screen.getByLabelText(/Legacy JSON file/), {
+    target: { value: 'C:\\Synthetic\\new.json' },
+  });
+  await user.click(
+    screen.getByRole('button', { name: 'Validate and preview import' }),
+  );
+  await screen.findByText('Source validation passed');
+  expect(previewLegacyImport.mock.calls[2][0].independentOpeningsApproved).toBe(
+    false,
+  );
 });

@@ -4,6 +4,15 @@
   align-items: center;
   padding: 16px;
 }
+.sales-filter-toolbar {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.sales-filter-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .register-toolbar .muted {
   font-size: 11px;
 }

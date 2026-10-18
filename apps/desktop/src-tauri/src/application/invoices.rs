@@ -21,6 +21,9 @@ impl Backend {
     }
 
     pub fn create_invoice(&self, input: InvoiceInput) -> Result<Invoice, String> {
+        if input.idempotency_key.starts_with("legacy:") {
+            return Err("Reserved import request key".into());
+        }
         let canonical = billing::canonical(&input)?;
         let request_hash = sqlite::checksum(json(&canonical)?.as_bytes());
         let mut connection = self.connection()?;
@@ -179,6 +182,9 @@ pub(super) fn calculate(connection: &Connection, input: &InvoiceInput) -> Result
 }
 
 pub(super) fn load_invoice(connection: &Connection, id: &str) -> Result<Invoice, String> {
+    if let Some(invoice) = crate::infrastructure::unified_legacy::snapshot(connection, id)? {
+        return Ok(invoice);
+    }
     let (mut invoice, discount) = queries::invoice_header(connection, id)?;
     let rows = queries::invoice_lines(connection, id)?;
     if rows.is_empty() {

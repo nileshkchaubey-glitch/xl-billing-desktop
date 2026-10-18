@@ -21,22 +21,22 @@ impl Backend {
         let invoices = queries::invoice_summaries(connection)?
             .into_iter()
             .map(|stored| InvoiceSummary {
+                imported: stored.imported,
                 id: stored.id,
                 invoice_number: stored.invoice_number,
                 invoice_date: stored.invoice_date,
                 party_name: stored.party_name,
                 total_paise: stored.total.to_string(),
                 received_paise: stored.received.to_string(),
-                balance_paise: if stored.status == "CANCELLED" {
-                    if stored.received == 0 {
-                        "0".into()
-                    } else {
-                        "-1".into()
-                    }
+                balance_paise: if stored.status == "CANCELLED"
+                    && (stored.imported || stored.received == 0)
+                {
+                    "0".into()
                 } else {
                     stored
                         .total
                         .checked_sub(stored.received)
+                        .and_then(|n| n.checked_sub(stored.adjusted))
                         .unwrap_or(-1)
                         .to_string()
                 },

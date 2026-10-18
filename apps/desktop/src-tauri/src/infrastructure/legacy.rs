@@ -1,4 +1,4 @@
-//! Import persistence is isolated from active invoices, payments and numbering.
+//! Import provenance and unified historical posting in one transaction.
 use super::{sqlite, writes};
 use crate::{contracts::*, domain::legacy_import::LegacyImportPlan};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
@@ -40,21 +40,24 @@ pub(crate) fn populate(
         };
         writes::insert_party(tx, &business.id, &party, &now)?;
         tx.execute("INSERT INTO legacy_source_links(batch_id,collection,source_id,target_id) VALUES(?1,'parties',?2,?3)",params![batch,p.source_id,party.id]).map_err(sqlite::error)?;
-        let amount = crate::domain::money::paise(&p.opening_paise, "Imported opening")?;
-        // Keep a zero entry too: an audited correction can resolve a later
-        // owner-discovered source omission without fabricating a Sales invoice.
-        let id = sqlite::id();
-        let refs: Vec<_> = plan
-            .history
-            .iter()
-            .filter(|h| h.party_source_id.as_deref() == Some(&p.source_id))
-            .map(|h| format!("{}:{}", h.collection, h.source_id))
-            .collect();
-        let refs = serde_json::to_string(&serde_json::json!({"party":p.source_id,"history":refs}))
-            .map_err(|_| "Cannot encode source provenance")?;
-        tx.execute("INSERT INTO opening_receivables(id,business_id,party_id,batch_id,cutoff_date,source_references) VALUES(?1,?2,?3,?4,?5,?6)",params![id,business.id,party.id,batch,plan.cutoff,refs]).map_err(sqlite::error)?;
-        tx.execute("INSERT INTO opening_versions(opening_id,revision,amount_paise,effective_date,reason,created_at) VALUES(?1,1,?2,?3,'Verified legacy cutoff import',?4)",params![id,amount,plan.cutoff,now]).map_err(sqlite::error)?;
-        writes::append_audit(tx,writes::AuditEvent{business_id:&business.id,entity:"opening_receivable",entity_id:&id,action:"IMPORTED",before:None,after:&serde_json::to_string(&serde_json::json!({"batchId":batch,"sourcePartyId":p.source_id,"amountPaise":p.opening_paise,"cutoffDate":plan.cutoff})).map_err(|_|"Cannot encode import audit")?})?;
+        let amount = crate::domain::money::paise(&p.opening_paise, "Independent opening")?;
+        if amount > 0 {
+            let id = sqlite::id();
+            let refs = serde_json::to_string(&serde_json::json!({"party":p.source_id,"basis":"Owner-approved independent source openingBal; excludes all imported invoices"})).map_err(|_| "Cannot encode provenance")?;
+            tx.execute("INSERT INTO opening_receivables(id,business_id,party_id,batch_id,cutoff_date,source_references) VALUES(?1,?2,?3,?4,?5,?6)",params![id,business.id,party.id,batch,plan.cutoff,refs]).map_err(sqlite::error)?;
+            tx.execute("INSERT INTO opening_versions(opening_id,revision,amount_paise,effective_date,reason,created_at) VALUES(?1,1,?2,?3,'Explicitly approved independent source debt; invoice debt excluded',?4)",params![id,amount,plan.cutoff,now]).map_err(sqlite::error)?;
+            writes::append_audit(
+                tx,
+                writes::AuditEvent {
+                    business_id: &business.id,
+                    entity: "opening_receivable",
+                    entity_id: &id,
+                    action: "IMPORTED",
+                    before: None,
+                    after: &refs,
+                },
+            )?;
+        }
     }
     for i in &plan.items {
         let item = Item {
@@ -78,6 +81,7 @@ pub(crate) fn populate(
     for h in &plan.history {
         tx.execute("INSERT INTO legacy_archive(id,batch_id,collection,source_id,reference,business_date,party_name,status,total_paise,paid_paise,body_json) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",params![sqlite::id(),batch,h.collection,h.source_id,h.reference,h.date,h.party_name,h.status,crate::domain::money::paise(&h.total_paise,"Historical total")?,crate::domain::money::paise(&h.paid_paise,"Historical paid")?,serde_json::to_string(&h.body).map_err(|_|"Cannot serialize historical record")?]).map_err(sqlite::error)?;
     }
+    super::unified_legacy::post(tx, plan, batch, &business)?;
     // Only explicit UI layout values can become active settings. Provider keys,
     // remote URLs, PINs, legacy tax and stock settings have no destination.
     let density = plan
@@ -208,6 +212,7 @@ mod tests {
     fn a_late_import_audit_failure_rolls_back_every_collection_and_retry_is_clean() {
         let mut c = sqlite::open(std::path::Path::new(":memory:")).unwrap();
         let plan = LegacyImportPlan {
+            independent_openings_approved: true,
             source_sha256: "a".repeat(64),
             created_at: "2026-10-10T00:00:00Z".into(),
             cutoff: "2026-10-10".into(),
@@ -254,6 +259,7 @@ mod tests {
             preferences: serde_json::json!({}),
             party_mappings: std::collections::BTreeMap::new(),
             party_resolutions: vec![],
+            unified_invoices: vec![],
         };
         c.execute_batch("CREATE TEMP TRIGGER reject_import_audit BEFORE INSERT ON audit_events WHEN NEW.entity_type='import_batch' BEGIN SELECT RAISE(ABORT,'Synthetic late import failure'); END;").unwrap();
         {
@@ -299,6 +305,6 @@ mod tests {
                 .unwrap(),
             2_000_000
         );
-        sqlite::validate_database_version(&c, 4).unwrap();
+        sqlite::validate_database_version(&c, sqlite::SCHEMA_VERSION).unwrap();
     }
 }

@@ -49,16 +49,26 @@ async fn preview_legacy_import(
 }
 #[tauri::command]
 async fn import_legacy(
+    app: tauri::AppHandle,
     db: State<'_, Arc<Backend>>,
     input: LegacyImportInput,
 ) -> Result<LegacyImportResult, String> {
+    let default_directory = app
+        .path()
+        .app_data_dir()
+        .map_err(|_| "Cannot locate workspace selection folder")?;
+    let selection =
+        crate::profile::selection_directory(default_directory, std::env::args_os().skip(1))?;
     database_task(Arc::clone(db.inner()), move |db| {
-        db.import_legacy(input).map(|mut result| {
-            result.executable_path = std::env::current_exe()
-                .ok()
-                .and_then(|p| p.into_os_string().into_string().ok());
-            result
-        })
+        let mut result = db.import_legacy(input)?;
+        crate::profile::activate_imported_profile(
+            &selection,
+            std::path::Path::new(&result.directory),
+        )?;
+        result.executable_path = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.into_os_string().into_string().ok());
+        Ok(result)
     })
     .await
 }

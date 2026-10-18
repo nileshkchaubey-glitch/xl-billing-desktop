@@ -104,8 +104,11 @@ dto!(InvoiceLine {
     amount_paise: String
 });
 dto!(Totals { lines: Vec<InvoiceLine>, subtotal_paise: String, discount_paise: String, total_paise: String, received_paise: String, balance_paise: String });
-dto!(Invoice { id: String, invoice_number: String, invoice_date: String, due_date: Option<String>, notes: String, party_id: String, party_name: String, party_address: String, party_phone: String, business: Business, revision: i64, status: String, lines: Vec<InvoiceLine>, subtotal_paise: String, discount_paise: String, total_paise: String, received_paise: String, balance_paise: String });
+dto!(ImportedInvoiceInfo { source_id: String, batch_id: String, source_version: String, source_state: String, source_balance_paise: String, source_paid_paise: String, tax_paise: String, settlement_discount_paise: String, payment_terms: String, dispatch_status: String, unresolved_item_lines: Vec<usize> });
+dto!(Invoice { #[serde(default, skip_serializing_if = "Option::is_none")] imported: Option<ImportedInvoiceInfo>, id: String, invoice_number: String, invoice_date: String, due_date: Option<String>, notes: String, party_id: String, party_name: String, party_address: String, party_phone: String, business: Business, revision: i64, status: String, lines: Vec<InvoiceLine>, subtotal_paise: String, discount_paise: String, total_paise: String, received_paise: String, balance_paise: String });
 dto!(InvoiceSummary {
+    #[serde(default)]
+    imported: bool,
     id: String,
     invoice_number: String,
     invoice_date: String,
@@ -139,7 +142,7 @@ dto!(OpeningAllocation {
     amount_paise: String
 });
 dto!(PaymentInput { idempotency_key: String, party_id: String, payment_date: String, amount_paise: String, method: String, reference: String, notes: String, allocations: Vec<PaymentAllocation>, #[serde(default, skip_serializing_if = "Vec::is_empty")] opening_allocations: Vec<OpeningAllocation> });
-dto!(Payment { id: String, party_name: String, idempotency_key: String, party_id: String, payment_date: String, amount_paise: String, method: String, reference: String, notes: String, allocations: Vec<PaymentAllocation>, #[serde(default, skip_serializing_if = "Vec::is_empty")] opening_allocations: Vec<OpeningAllocation>, status: String, reversal_reason: Option<String>, reversed_at: Option<String>, created_at: String });
+dto!(Payment { #[serde(default, skip_serializing_if = "Option::is_none")] source_mode: Option<String>, #[serde(default)] imported: bool, id: String, party_name: String, idempotency_key: String, party_id: String, payment_date: String, amount_paise: String, method: String, reference: String, notes: String, allocations: Vec<PaymentAllocation>, #[serde(default, skip_serializing_if = "Vec::is_empty")] opening_allocations: Vec<OpeningAllocation>, status: String, reversal_reason: Option<String>, reversed_at: Option<String>, created_at: String });
 dto!(ListFilter { party_id: Option<String>, from_date: Option<String>, to_date: Option<String>, offset: i64, limit: i64 });
 dto!(PaymentPage { rows: Vec<Payment>, total_rows: i64, active_total_paise: String });
 dto!(ReversePaymentInput {
@@ -203,12 +206,16 @@ dto!(OpeningCorrectionInput {
     idempotency_key: String
 });
 dto!(LegacyPreviewInput {
+    #[serde(default)]
+    independent_openings_approved: bool,
     source_path: String,
     cutoff_date: String,
     #[serde(default)]
     party_mappings: std::collections::BTreeMap<String, String>
 });
 dto!(LegacyImportInput {
+    #[serde(default)]
+    independent_openings_approved: bool,
     source_path: String,
     cutoff_date: String,
     source_sha256: String,
@@ -224,8 +231,8 @@ dto!(LegacyPreviewParty {
     opening_paise: String
 });
 dto!(LegacyPartyResolution { invoice_source_id: String, reference: String, source_party_id: Option<String>, party_name: String, outstanding_paise: String, mapped_party_source_id: Option<String> });
-dto!(LegacyImportPreview { source_sha256: String, created_at: String, cutoff_date: String, business: BusinessInput, collection_counts: std::collections::BTreeMap<String, usize>, source_total_paise: String, source_paid_paise: String, opening_total_paise: String, parties: Vec<LegacyPreviewParty>, item_count: usize, archive_count: usize, cancelled_count: usize, warnings: Vec<String>, errors: Vec<String>, party_mappings: std::collections::BTreeMap<String, String>, party_resolutions: Vec<LegacyPartyResolution> });
-dto!(LegacyImportResult { directory: String, batch_id: String, source_sha256: String, party_count: usize, item_count: usize, archive_count: usize, opening_total_paise: String, #[serde(skip_serializing_if = "Option::is_none")] executable_path: Option<String> });
+dto!(LegacyImportPreview { independent_openings_approved: bool, invoice_count: usize, payment_count: usize, invoice_outstanding_paise: String, settlement_discount_paise: String, source_sha256: String, created_at: String, cutoff_date: String, business: BusinessInput, collection_counts: std::collections::BTreeMap<String, usize>, source_total_paise: String, source_paid_paise: String, opening_total_paise: String, parties: Vec<LegacyPreviewParty>, item_count: usize, archive_count: usize, cancelled_count: usize, warnings: Vec<String>, errors: Vec<String>, party_mappings: std::collections::BTreeMap<String, String>, party_resolutions: Vec<LegacyPartyResolution> });
+dto!(LegacyImportResult { invoice_count: usize, payment_count: usize, directory: String, batch_id: String, source_sha256: String, party_count: usize, item_count: usize, archive_count: usize, opening_total_paise: String, #[serde(skip_serializing_if = "Option::is_none")] executable_path: Option<String> });
 dto!(LegacyArchiveFilter { search: String, collection: Option<String>, offset: i64, limit: i64 });
 dto!(LegacyArchiveRecord { id: String, batch_id: String, collection: String, source_id: String, reference: String, date: Option<String>, party_name: String, status: String, total_paise: String, paid_paise: String, body_json: String });
 dto!(LegacyArchivePage { rows: Vec<LegacyArchiveRecord>, total_rows: i64 });

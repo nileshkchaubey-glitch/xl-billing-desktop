@@ -10,3 +10,5 @@ pub(crate) mod finance;
 pub(crate) mod legacy;
 pub(crate) mod openings;
 mod upgrade_snapshot;
+
+pub(crate) mod unified_legacy;

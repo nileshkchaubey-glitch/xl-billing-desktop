@@ -17,8 +17,8 @@ fn backup(mut change: impl FnMut(&mut Value)) -> Vec<u8> {
         "parties":[{"id":"p1","name":"Synthetic Legacy Customer","openingBal":20000,"area":"Original area"}],
         "items":[{"id":"i1","name":"Synthetic Legacy Item","unit":"Pcs","saleRate":30}],
         "invoices":[
-            {"id":"s1","invoiceNo":"XL/2026-27/000001","date":CUTOFF,"partyId":"p1","partyName":"Synthetic Legacy Customer","total":100,"subtotal":100,"discount":0,"taxAmt":0,"paid":25,"balance":75,"payments":[{"id":"pay1","date":CUTOFF,"amt":25}],"items":[{"itemId":"i1","qty":10,"rate":10,"amt":100,"packCount":2}]},
-            {"id":"cancelled","invoiceNo":"OLD-CANCELLED","date":CUTOFF,"partyId":"p1","total":500,"paid":0,"balance":500,"status":"cancelled","items":[{"itemId":"i1","qty":10,"rate":50,"amt":500}]}
+            {"id":"s1","invoiceNo":"XL/2026-27/000001","date":CUTOFF,"partyId":"p1","partyName":"Synthetic Legacy Customer","total":100,"subtotal":100,"discount":0,"taxAmt":0,"paid":25,"balance":75,"payments":[{"id":"pay1","date":CUTOFF,"amt":25}],"items":[{"itemId":"i1","name":"Synthetic saved item","qty":10,"rate":10,"amt":100,"packCount":2}]},
+            {"id":"cancelled","invoiceNo":"OLD-CANCELLED","date":CUTOFF,"partyId":"p1","total":500,"paid":0,"balance":500,"status":"cancelled","items":[{"itemId":"i1","name":"Synthetic saved item","qty":10,"rate":50,"amt":500}]}
         ],
         "purchases":[],"retail":[],"audit":[]
     });
@@ -31,6 +31,7 @@ fn backup(mut change: impl FnMut(&mut Value)) -> Vec<u8> {
 }
 fn input(path: &Path, parent: &Path, preview: &LegacyImportPreview) -> LegacyImportInput {
     LegacyImportInput {
+        independent_openings_approved: true,
         source_path: path.to_str().unwrap().into(),
         cutoff_date: CUTOFF.into(),
         source_sha256: preview.source_sha256.clone(),
@@ -65,11 +66,13 @@ fn sparse_export_requires_explicit_mapping_and_persists_unresolved_archive_refer
         let mut name_only = r["invoices"][0].clone();
         name_only["id"] = json!("name-only");
         name_only["invoiceNo"] = json!("NAME-ONLY");
+        name_only["payments"][0]["id"] = json!("pay-name-only");
         name_only.as_object_mut().unwrap().remove("partyId");
         r["invoices"].as_array_mut().unwrap().push(name_only);
     });
     fs::write(&source, &bytes).unwrap();
     let mut selection = LegacyPreviewInput {
+        independent_openings_approved: true,
         source_path: source.to_str().unwrap().into(),
         cutoff_date: CUTOFF.into(),
         party_mappings: Default::default(),
@@ -89,7 +92,8 @@ fn sparse_export_requires_explicit_mapping_and_persists_unresolved_archive_refer
     .into();
     let checked = original.preview_legacy_import(selection).unwrap();
     assert!(checked.errors.is_empty(), "{:?}", checked.errors);
-    assert_eq!(checked.opening_total_paise, "2015000");
+    assert_eq!(checked.opening_total_paise, "2000000");
+    assert_eq!(checked.invoice_outstanding_paise, "15000");
     let request = input(&source, root.path(), &checked);
     let result = original.import_legacy(request.clone()).unwrap();
     let imported = Backend::open(select(&result.directory, "--imported-profile").unwrap()).unwrap();
@@ -102,7 +106,8 @@ fn sparse_export_requires_explicit_mapping_and_persists_unresolved_archive_refer
             .outstanding_paise,
         "2015000"
     );
-    assert!(boot.invoices.is_empty());
+    assert_eq!(boot.invoices.len(), 3);
+    assert!(boot.invoices.iter().all(|i| i.imported));
     assert_eq!(boot.items.len(), 1);
     let archive = imported
         .legacy_archive(LegacyArchiveFilter {
@@ -141,7 +146,8 @@ fn sparse_export_requires_explicit_mapping_and_persists_unresolved_archive_refer
         .unwrap();
     let summary: Value = serde_json::from_str(&summary).unwrap();
     assert_eq!(summary["partyMappings"]["name-only"], "p1");
-    assert_eq!(summary["openingTotalPaise"], "2015000");
+    assert_eq!(summary["openingTotalPaise"], "2000000");
+    assert_eq!(summary["invoiceOutstandingPaise"], "15000");
 }
 #[test]
 fn import_is_isolated_reconciled_archived_and_restart_idempotent() {
@@ -153,6 +159,7 @@ fn import_is_isolated_reconciled_archived_and_restart_idempotent() {
     let before = original.bootstrap().unwrap();
     let preview = original
         .preview_legacy_import(LegacyPreviewInput {
+            independent_openings_approved: true,
             source_path: source.to_str().unwrap().into(),
             cutoff_date: CUTOFF.into(),
             party_mappings: Default::default(),
@@ -160,7 +167,8 @@ fn import_is_isolated_reconciled_archived_and_restart_idempotent() {
         .unwrap();
     assert!(preview.errors.is_empty(), "{:?}", preview.errors);
     assert_eq!(preview.cancelled_count, 1);
-    assert_eq!(preview.opening_total_paise, "2007500");
+    assert_eq!(preview.opening_total_paise, "2000000");
+    assert_eq!(preview.invoice_outstanding_paise, "7500");
     assert_eq!(preview.source_total_paise, "10000");
     assert_eq!(preview.source_paid_paise, "2500");
     let request = input(&source, root.path(), &preview);
@@ -171,7 +179,8 @@ fn import_is_isolated_reconciled_archived_and_restart_idempotent() {
     let imported = Backend::open(&profile_path).unwrap();
     let bootstrap = imported.bootstrap().unwrap();
     assert_eq!(bootstrap.parties[0].outstanding_paise, "2007500");
-    assert!(bootstrap.invoices.is_empty());
+    assert_eq!(bootstrap.invoices.len(), 2);
+    assert!(bootstrap.invoices.iter().all(|i| i.imported));
     assert!(bootstrap.imported_profile.unwrap().synthetic_only);
     assert_eq!(imported.get_preferences().unwrap().entry_columns, "DETAILS");
     let archive = imported
@@ -208,7 +217,7 @@ fn import_is_isolated_reconciled_archived_and_restart_idempotent() {
             })
             .unwrap()
             .total_rows,
-        0
+        1
     );
     let invoice = imported
         .create_invoice(InvoiceInput {
@@ -232,7 +241,7 @@ fn import_is_isolated_reconciled_archived_and_restart_idempotent() {
             editor_state: None,
         })
         .unwrap();
-    assert_eq!(invoice.invoice_number, "XL/2026-27/000001");
+    assert_eq!(invoice.invoice_number, "XL/2026-27/000002");
     drop(imported);
     drop(original);
     let reopened = Backend::open(root.path().join("original.sqlite3")).unwrap();
@@ -241,7 +250,7 @@ fn import_is_isolated_reconciled_archived_and_restart_idempotent() {
     assert_eq!(retry.directory, result.directory);
     let imported = Backend::open(profile_path).unwrap();
     assert_eq!(imported.list_opening_receivables(None).unwrap().len(), 1);
-    assert_eq!(imported.bootstrap().unwrap().invoices.len(), 1);
+    assert_eq!(imported.bootstrap().unwrap().invoices.len(), 3);
 }
 #[test]
 fn changed_source_invalid_confirmation_and_financial_errors_create_nothing() {
@@ -251,6 +260,7 @@ fn changed_source_invalid_confirmation_and_financial_errors_create_nothing() {
     fs::write(&source, backup(|_| {})).unwrap();
     let preview = original
         .preview_legacy_import(LegacyPreviewInput {
+            independent_openings_approved: true,
             source_path: source.to_str().unwrap().into(),
             cutoff_date: CUTOFF.into(),
             party_mappings: Default::default(),
@@ -276,6 +286,7 @@ fn changed_source_invalid_confirmation_and_financial_errors_create_nothing() {
     .unwrap();
     let bad = original
         .preview_legacy_import(LegacyPreviewInput {
+            independent_openings_approved: true,
             source_path: source.to_str().unwrap().into(),
             cutoff_date: CUTOFF.into(),
             party_mappings: Default::default(),
@@ -296,13 +307,14 @@ fn existing_directory_is_never_overwritten_and_interrupted_staging_does_not_bloc
     fs::write(&source, backup(|_| {})).unwrap();
     let preview = original
         .preview_legacy_import(LegacyPreviewInput {
+            independent_openings_approved: true,
             source_path: source.to_str().unwrap().into(),
             cutoff_date: CUTOFF.into(),
             party_mappings: Default::default(),
         })
         .unwrap();
     let final_name = format!(
-        "XL-Billing-Imported-Test-{CUTOFF}-{}",
+        "XL-Billing-Imported-Test-v2-{CUTOFF}-{}",
         &preview.source_sha256[..16]
     );
     let reserved = root.path().join(&final_name);
@@ -338,6 +350,7 @@ fn business_mode_provenance_survives_verified_restore_without_becoming_synthetic
     fs::write(&source, backup(|_| {})).unwrap();
     let preview = original
         .preview_legacy_import(LegacyPreviewInput {
+            independent_openings_approved: true,
             source_path: source.to_str().unwrap().into(),
             cutoff_date: CUTOFF.into(),
             party_mappings: Default::default(),

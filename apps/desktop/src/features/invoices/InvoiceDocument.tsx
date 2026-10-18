@@ -32,6 +32,7 @@ export function InvoiceDocument({
           {invoice.status === 'CANCELLED' && (
             <p className="cancelled-document">CANCELLED — no amount is due</p>
           )}
+          {invoice.imported && <p>Imported · {invoice.imported.sourceState}</p>}
           {invoice.revision > 1 && <p>Revision {invoice.revision}</p>}
           <strong>{invoice.invoiceNumber}</strong>
           <p>Date: {displayDate(invoice.invoiceDate)}</p>
@@ -65,6 +66,9 @@ export function InvoiceDocument({
               <td>{index + 1}</td>
               <td>
                 <strong>{line.itemName}</strong>
+                {invoice.imported?.unresolvedItemLines.includes(index + 1) && (
+                  <small>Unresolved Item · saved description</small>
+                )}
                 {(line.brand || line.packing) && (
                   <small>
                     {[line.brand, line.packing].filter(Boolean).join(' · ')}
@@ -89,9 +93,16 @@ export function InvoiceDocument({
               <p className="preserve-lines">{invoice.notes}</p>
             </>
           )}
+          {invoice.imported?.paymentTerms && (
+            <p>Payment terms: {invoice.imported.paymentTerms}</p>
+          )}
+          {invoice.imported?.dispatchStatus && (
+            <p>Dispatch: {invoice.imported.dispatchStatus}</p>
+          )}
           <p className="print-scope">
-            No GST calculated. This document is not represented as a GST tax
-            invoice.
+            {invoice.imported
+              ? 'Historical amounts are preserved from the source. This document is not represented as a GST tax invoice.'
+              : 'No GST calculated. This document is not represented as a GST tax invoice.'}
           </p>
         </div>
         <dl className="print-totals">
@@ -103,18 +114,45 @@ export function InvoiceDocument({
             <dt>Discount</dt>
             <dd>{money(invoice.discountPaise)}</dd>
           </div>
+          {invoice.imported && BigInt(invoice.imported.taxPaise) !== 0n && (
+            <div>
+              <dt>Source tax</dt>
+              <dd>{money(invoice.imported.taxPaise)}</dd>
+            </div>
+          )}
           <div className="print-total">
             <dt>Grand total</dt>
             <dd>{money(invoice.totalPaise)}</dd>
           </div>
+          {invoice.imported?.sourcePaidPaise !== undefined && (
+            <div>
+              <dt>Source paid at export (cash + adjustments)</dt>
+              <dd>{money(invoice.imported.sourcePaidPaise)}</dd>
+            </div>
+          )}
+          {invoice.imported?.sourceBalancePaise !== undefined && (
+            <div>
+              <dt>Source balance at export</dt>
+              <dd>{money(invoice.imported.sourceBalancePaise)}</dd>
+            </div>
+          )}
           <div>
-            <dt>Received</dt>
+            <dt>{invoice.imported ? 'Cash received' : 'Received'}</dt>
             <dd>{money(invoice.receivedPaise)}</dd>
           </div>
+          {invoice.imported &&
+            BigInt(invoice.imported.settlementDiscountPaise) !== 0n && (
+              <div>
+                <dt>Settlement discount (non-cash)</dt>
+                <dd>{money(invoice.imported.settlementDiscountPaise)}</dd>
+              </div>
+            )}
           <div>
             <dt>
               {invoice.status === 'CANCELLED'
-                ? 'Original balance'
+                ? invoice.imported
+                  ? 'Active amount due'
+                  : 'Original balance'
                 : 'Balance due'}
             </dt>
             <dd>{money(invoice.balancePaise)}</dd>

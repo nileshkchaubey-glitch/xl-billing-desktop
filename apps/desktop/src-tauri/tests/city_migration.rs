@@ -40,7 +40,7 @@ fn schema_two_upgrade_has_verified_safety_snapshot_and_preserves_every_old_row()
         .unwrap()
         .to_str()
         .unwrap()
-        .starts_with("pre-upgrade-v2-to-v4-"));
+        .starts_with(&format!("pre-upgrade-v2-to-v{}-", sqlite::SCHEMA_VERSION)));
     drop(backend);
     Backend::open(&path).unwrap();
     assert_eq!(

@@ -4,7 +4,17 @@ use crate::contracts::*;
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 
 pub(crate) fn payment(c: &Connection, id: &str) -> Result<Payment, String> {
-    let mut payment = c.query_row("SELECT p.id,p.party_id,t.name,p.payment_date,p.amount_paise,p.method,p.idempotency_key,p.reference,p.notes,p.status,p.reversal_reason,p.reversed_at,p.created_at FROM payments p JOIN parties t ON t.id=p.party_id WHERE p.id=?1",[id],|r|Ok(Payment{id:r.get(0)?,party_id:r.get(1)?,party_name:r.get(2)?,payment_date:r.get(3)?,amount_paise:r.get::<_,i64>(4)?.to_string(),method:r.get(5)?,idempotency_key:r.get(6)?,reference:r.get(7)?,notes:r.get(8)?,status:r.get(9)?,reversal_reason:r.get(10)?,reversed_at:r.get(11)?,created_at:r.get(12)?,allocations:vec![],opening_allocations:vec![]})).optional().map_err(sqlite::error)?.ok_or("Receipt was not found")?;
+    let mut payment = c.query_row("SELECT p.id,p.party_id,t.name,p.payment_date,p.amount_paise,p.method,p.idempotency_key,p.reference,p.notes,p.status,p.reversal_reason,p.reversed_at,p.created_at FROM payments p JOIN parties t ON t.id=p.party_id WHERE p.id=?1",[id],|r|Ok(Payment{source_mode:None,imported:false,id:r.get(0)?,party_id:r.get(1)?,party_name:r.get(2)?,payment_date:r.get(3)?,amount_paise:r.get::<_,i64>(4)?.to_string(),method:r.get(5)?,idempotency_key:r.get(6)?,reference:r.get(7)?,notes:r.get(8)?,status:r.get(9)?,reversal_reason:r.get(10)?,reversed_at:r.get(11)?,created_at:r.get(12)?,allocations:vec![],opening_allocations:vec![]})).optional().map_err(sqlite::error)?.ok_or("Receipt was not found")?;
+    let source: Option<String> = c
+        .query_row(
+            "SELECT source_mode FROM imported_payment_sources WHERE payment_id=?1",
+            [id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(sqlite::error)?;
+    payment.imported = source.is_some();
+    payment.source_mode = source;
     let mut statement=c.prepare("SELECT invoice_id,amount_paise FROM payment_allocations WHERE payment_id=?1 ORDER BY invoice_id").map_err(sqlite::error)?;
     payment.allocations = statement
         .query_map([id], |r| {
@@ -55,7 +65,7 @@ pub(crate) fn report_invoices(
     business_id: &str,
     filter: &ReportFilter,
 ) -> Result<Vec<ReportInvoice>, String> {
-    let mut s=c.prepare("SELECT i.id,i.invoice_date,i.invoice_number,i.party_id,i.party_name_snapshot,i.total_paise,i.due_date,COALESCE((SELECT SUM(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id=a.payment_id WHERE a.invoice_id=i.id AND p.payment_date<=?3 AND (p.status='ACTIVE' OR date(p.reversed_at,'+5 hours','+30 minutes')>?3)),0) FROM invoices i WHERE i.business_id=?1 AND (?2 IS NULL OR i.party_id=?2) ORDER BY i.invoice_date,i.created_at,i.id").map_err(sqlite::error)?;
+    let mut s=c.prepare("SELECT i.id,i.invoice_date,i.invoice_number,i.party_id,i.party_name_snapshot,i.total_paise,i.due_date,COALESCE((SELECT SUM(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id=a.payment_id WHERE a.invoice_id=i.id AND p.payment_date<=?3 AND (p.status='ACTIVE' OR date(p.reversed_at,'+5 hours','+30 minutes')>?3)),0) + COALESCE((SELECT sum(a.amount_paise) FROM invoice_adjustments a WHERE a.invoice_id=i.id AND a.business_date<=?3),0) FROM invoices i WHERE i.business_id=?1 AND (?2 IS NULL OR i.party_id=?2) ORDER BY i.invoice_date,i.created_at,i.id").map_err(sqlite::error)?;
     let invoices = s
         .query_map(
             params![business_id, filter.party_id, filter.as_of_date],

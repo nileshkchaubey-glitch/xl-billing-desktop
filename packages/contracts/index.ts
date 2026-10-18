@@ -92,7 +92,21 @@ export interface Totals {
   receivedPaise: Paise;
   balancePaise: Paise;
 }
+export interface ImportedInvoiceInfo {
+  sourceId: string;
+  batchId: string;
+  sourceVersion: string;
+  sourceState: string;
+  sourceBalancePaise?: Paise;
+  sourcePaidPaise?: Paise;
+  taxPaise: Paise;
+  settlementDiscountPaise: Paise;
+  paymentTerms: string;
+  dispatchStatus: string;
+  unresolvedItemLines: number[];
+}
 export interface Invoice extends Totals {
+  imported?: ImportedInvoiceInfo;
   id: string;
   invoiceNumber: string;
   invoiceDate: string;
@@ -107,6 +121,7 @@ export interface Invoice extends Totals {
   status: 'ISSUED' | 'CANCELLED';
 }
 export interface InvoiceSummary {
+  imported?: boolean;
   id: string;
   invoiceNumber: string;
   invoiceDate: string;
@@ -148,6 +163,8 @@ export interface PaymentInput {
   openingAllocations?: OpeningAllocation[];
 }
 export interface Payment extends PaymentInput {
+  sourceMode?: string;
+  imported?: boolean;
   id: string;
   partyName: string;
   status: 'ACTIVE' | 'REVERSED';
@@ -317,6 +334,7 @@ export interface OpeningCorrectionInput {
   idempotencyKey: string;
 }
 export interface LegacyPreviewInput {
+  independentOpeningsApproved?: boolean;
   sourcePath: string;
   cutoffDate: string;
   partyMappings?: Record<string, string>;
@@ -336,6 +354,11 @@ export interface LegacyImportInput extends LegacyPreviewInput {
   syntheticOnly: boolean;
 }
 export interface LegacyImportPreview {
+  independentOpeningsApproved?: boolean;
+  invoiceCount?: number;
+  paymentCount?: number;
+  invoiceOutstandingPaise?: Paise;
+  settlementDiscountPaise?: Paise;
   sourceSha256: string;
   createdAt: string;
   cutoffDate: string;
@@ -354,6 +377,8 @@ export interface LegacyImportPreview {
   partyResolutions: LegacyPartyResolution[];
 }
 export interface LegacyImportResult {
+  invoiceCount?: number;
+  paymentCount?: number;
   directory: string;
   batchId: string;
   sourceSha256: string;

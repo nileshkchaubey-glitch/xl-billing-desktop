@@ -433,7 +433,10 @@ fn schema_four_restart_and_verified_isolated_restore_keep_opening_history_and_ar
         .unwrap();
     drop(backend);
     let reopened = Backend::open(&path).unwrap();
-    assert_eq!(reopened.health().unwrap().schema_version, 4);
+    assert_eq!(
+        reopened.health().unwrap().schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     assert_eq!(outstanding(&reopened, &input.party_id), "1300000");
     assert_eq!(
         reopened.list_opening_receivables(None).unwrap()[0].revision,
@@ -443,7 +446,10 @@ fn schema_four_restart_and_verified_isolated_restore_keep_opening_history_and_ar
     let backup = reopened
         .create_backup(backup_path.to_str().unwrap().into())
         .unwrap();
-    assert_eq!(backup.manifest.schema_version, 4);
+    assert_eq!(
+        backup.manifest.schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     let source_bytes = std::fs::read(backup_path.join(DATABASE)).unwrap();
     let restore_path = root.path().join("isolated-recovery");
     reopened

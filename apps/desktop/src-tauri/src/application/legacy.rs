@@ -47,10 +47,34 @@ fn source(input: &LegacyPreviewInput) -> Result<LegacyImportPlan, String> {
     if bytes.len() as u64 > MAX_SOURCE_BYTES {
         return Err("JSON backup exceeds 20 MB".into());
     }
-    build_plan_with_mappings(&bytes, &input.cutoff_date, &input.party_mappings)
+    let mut plan = build_plan_with_mappings(&bytes, &input.cutoff_date, &input.party_mappings)?;
+    crate::domain::legacy_unified::prepare(&mut plan, input.independent_openings_approved)?;
+    Ok(plan)
 }
-fn preview(plan: &LegacyImportPlan) -> LegacyImportPreview {
-    LegacyImportPreview {
+fn preview(plan: &LegacyImportPlan) -> Result<LegacyImportPreview, String> {
+    let outstanding = plan.unified_invoices.iter().try_fold(0_i128, |sum, i| {
+        crate::domain::money::paise(&i.invoice.balance_paise, "Imported balance")
+            .map(|n| sum + i128::from(n))
+    })?;
+    let adjustments = plan
+        .unified_invoices
+        .iter()
+        .filter(|i| i.invoice.status == "ISSUED")
+        .filter_map(|i| i.invoice.imported.as_ref())
+        .try_fold(0_i128, |sum, i| {
+            crate::domain::money::paise(&i.settlement_discount_paise, "Imported adjustment")
+                .map(|n| sum + i128::from(n))
+        })?;
+    Ok(LegacyImportPreview {
+        independent_openings_approved: plan.independent_openings_approved,
+        invoice_count: plan.unified_invoices.len(),
+        payment_count: plan
+            .unified_invoices
+            .iter()
+            .map(|i| i.settlements.iter().filter(|p| !p.non_cash).count())
+            .sum(),
+        invoice_outstanding_paise: outstanding.to_string(),
+        settlement_discount_paise: adjustments.to_string(),
         source_sha256: plan.source_sha256.clone(),
         created_at: plan.created_at.clone(),
         cutoff_date: plan.cutoff.clone(),
@@ -94,7 +118,7 @@ fn preview(plan: &LegacyImportPlan) -> LegacyImportPreview {
                 mapped_party_source_id: r.mapped_party_source_id.clone(),
             })
             .collect(),
-    }
+    })
 }
 fn validate_masters(plan: &LegacyImportPlan) -> Result<(), String> {
     text(&plan.business.name, "Business name", 160, true)?;
@@ -126,13 +150,14 @@ impl Backend {
         if let Err(error) = validate_masters(&plan) {
             plan.errors.push(error);
         }
-        Ok(preview(&plan))
+        preview(&plan)
     }
     pub fn import_legacy(&self, input: LegacyImportInput) -> Result<LegacyImportResult, String> {
         if input.confirmation != "IMPORT INTO NEW PROFILE" {
             return Err("Type IMPORT INTO NEW PROFILE to confirm isolated import".into());
         }
         let plan = source(&LegacyPreviewInput {
+            independent_openings_approved: input.independent_openings_approved,
             source_path: input.source_path.clone(),
             cutoff_date: input.cutoff_date.clone(),
             party_mappings: input.party_mappings.clone(),
@@ -157,7 +182,7 @@ impl Backend {
         }
         let parent = fs::canonicalize(parent).map_err(|_| "Cannot inspect destination folder")?;
         let name = format!(
-            "XL-Billing-Imported-{}-{}-{}",
+            "XL-Billing-Imported-{}-v2-{}-{}",
             if input.synthetic_only {
                 "Test"
             } else {
@@ -190,7 +215,7 @@ impl Backend {
                 &plan,
                 &batch,
                 input.synthetic_only,
-                &json(&preview(&plan))?,
+                &json(&preview(&plan)?)?,
             )?;
             sqlite::validate_database_version(&tx, sqlite::SCHEMA_VERSION)?;
             tx.commit().map_err(sqlite::error)?;
@@ -220,6 +245,7 @@ impl Backend {
             drop(file);
             // Recheck source bytes before publication, not just before parsing.
             if source(&LegacyPreviewInput {
+                independent_openings_approved: input.independent_openings_approved,
                 source_path: input.source_path,
                 cutoff_date: input.cutoff_date,
                 party_mappings: input.party_mappings,
@@ -300,6 +326,12 @@ fn completed(
         return Err("Destination already exists with different Party mappings; review the completed profile or choose another parent".into());
     }
     Ok(LegacyImportResult {
+        invoice_count: plan.unified_invoices.len(),
+        payment_count: plan
+            .unified_invoices
+            .iter()
+            .map(|i| i.settlements.iter().filter(|p| !p.non_cash).count())
+            .sum(),
         directory: directory
             .to_str()
             .ok_or("Destination path cannot be represented")?

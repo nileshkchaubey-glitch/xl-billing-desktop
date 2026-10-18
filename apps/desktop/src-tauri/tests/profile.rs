@@ -61,3 +61,194 @@ fn restore_selection_requires_absolute_path_marker_and_existing_regular_database
     )
     .is_err());
 }
+
+const DATABASE: &str = "xl-billing-test-profile.sqlite3";
+const POINTER: &str = "xl-active-profile.json";
+
+fn imported_fixture(parent: &std::path::Path, name: &str, batch: &str) -> PathBuf {
+    let directory = parent.join(name);
+    std::fs::create_dir(&directory).unwrap();
+    let hash = "a".repeat(64);
+    let connection = rusqlite::Connection::open(directory.join(DATABASE)).unwrap();
+    connection
+        .execute_batch(
+            "CREATE TABLE import_batches (id TEXT, source_sha256 TEXT, synthetic_only INTEGER)",
+        )
+        .unwrap();
+    connection
+        .execute(
+            "INSERT INTO import_batches VALUES (?1,?2,1)",
+            rusqlite::params![batch, hash],
+        )
+        .unwrap();
+    std::fs::write(
+        directory.join("xl-imported-profile.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "formatVersion":1, "syntheticOnly":true, "sourceSha256":hash, "batchId":batch
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    directory
+}
+
+#[test]
+fn confirmed_selection_is_persisted_without_changing_original_database() {
+    use xl_billing_core::profile::activate_imported_profile;
+    let root = tempfile::tempdir().unwrap();
+    let original = root.path().join("original");
+    std::fs::create_dir(&original).unwrap();
+    std::fs::write(original.join(DATABASE), b"untouched synthetic original").unwrap();
+    let first = imported_fixture(root.path(), "first", "batch-one");
+    let second = imported_fixture(root.path(), "second", "batch-two");
+    activate_imported_profile(&original, &first).unwrap();
+    assert_eq!(
+        database_path(original.clone(), []).unwrap(),
+        first.canonicalize().unwrap().join(DATABASE)
+    );
+    activate_imported_profile(&original, &second).unwrap();
+    assert_eq!(
+        database_path(original.clone(), []).unwrap(),
+        second.canonicalize().unwrap().join(DATABASE)
+    );
+    assert_eq!(
+        std::fs::read(original.join(DATABASE)).unwrap(),
+        b"untouched synthetic original"
+    );
+    assert_eq!(
+        std::fs::read_dir(&original).unwrap().count(),
+        2,
+        "No temporary selection file remains"
+    );
+}
+
+#[test]
+fn invalid_activation_preserves_existing_selection_and_imported_files() {
+    use xl_billing_core::profile::activate_imported_profile;
+    let root = tempfile::tempdir().unwrap();
+    let imported = imported_fixture(root.path(), "imported", "batch");
+    activate_imported_profile(root.path(), &imported).unwrap();
+    let pointer = std::fs::read(root.path().join(POINTER)).unwrap();
+    assert!(activate_imported_profile(root.path(), &root.path().join("missing")).is_err());
+    assert!(activate_imported_profile(root.path(), std::path::Path::new("relative")).is_err());
+    assert!(activate_imported_profile(std::path::Path::new("relative"), &imported).is_err());
+    let c = rusqlite::Connection::open(imported.join(DATABASE)).unwrap();
+    c.execute(
+        "UPDATE import_batches SET source_sha256=?1",
+        ["b".repeat(64)],
+    )
+    .unwrap();
+    drop(c);
+    assert!(activate_imported_profile(root.path(), &imported).is_err());
+    assert_eq!(std::fs::read(root.path().join(POINTER)).unwrap(), pointer);
+    assert!(imported.join(DATABASE).is_file());
+}
+
+#[test]
+fn invalid_or_unavailable_selection_fails_instead_of_opening_original() {
+    let root = tempfile::tempdir().unwrap();
+    let original = root.path().to_path_buf();
+    let select = || database_path(original.clone(), Vec::<OsString>::new());
+    assert_eq!(select().unwrap(), original.join(DATABASE));
+    for bytes in [
+        b"{".as_slice(),
+        br#"{"formatVersion":2,"directory":"missing","sourceSha256":"a","batchId":"b"}"#,
+        &vec![b' '; 17 * 1024],
+    ] {
+        std::fs::write(original.join(POINTER), bytes).unwrap();
+        assert!(select().is_err());
+    }
+    let imported = imported_fixture(root.path(), "imported", "batch");
+    xl_billing_core::profile::activate_imported_profile(root.path(), &imported).unwrap();
+    let mut marker: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(imported.join("xl-imported-profile.json")).unwrap())
+            .unwrap();
+    marker["batchId"] = serde_json::json!("replaced-batch");
+    let c = rusqlite::Connection::open(imported.join(DATABASE)).unwrap();
+    c.execute("UPDATE import_batches SET id='replaced-batch'", [])
+        .unwrap();
+    drop(c);
+    std::fs::write(
+        imported.join("xl-imported-profile.json"),
+        serde_json::to_vec(&marker).unwrap(),
+    )
+    .unwrap();
+    assert!(select().unwrap_err().contains("identity changed"));
+    std::fs::remove_file(imported.join(DATABASE)).unwrap();
+    assert!(select().is_err());
+    assert!(
+        !original.join(DATABASE).exists(),
+        "No default database is created on selection failure"
+    );
+}
+
+#[test]
+fn explicit_profiles_override_invalid_default_pointer_and_scope_activation() {
+    use xl_billing_core::profile::{activate_imported_profile, selection_directory};
+    let root = tempfile::tempdir().unwrap();
+    let default = root.path().join("default");
+    std::fs::create_dir(&default).unwrap();
+    std::fs::write(default.join(POINTER), b"invalid").unwrap();
+    let imported = imported_fixture(root.path(), "imported", "batch");
+    let args = [
+        OsString::from("--imported-profile"),
+        imported.as_os_str().to_owned(),
+    ];
+    assert_eq!(
+        database_path(default.clone(), args.clone()).unwrap(),
+        imported.join(DATABASE)
+    );
+    assert_eq!(
+        selection_directory(default.clone(), args).unwrap(),
+        imported
+    );
+    let synthetic = root.path().join("synthetic");
+    std::fs::create_dir(&synthetic).unwrap();
+    std::fs::write(
+        synthetic.join("xl-synthetic-profile.json"),
+        br#"{"formatVersion":1,"syntheticOnly":true}"#,
+    )
+    .unwrap();
+    xl_billing_core::Backend::open(synthetic.join(DATABASE)).unwrap();
+    let args = [
+        OsString::from("--synthetic-profile"),
+        synthetic.as_os_str().to_owned(),
+    ];
+    assert_eq!(
+        selection_directory(default.clone(), args.clone()).unwrap(),
+        synthetic
+    );
+    activate_imported_profile(&synthetic, &imported).unwrap();
+    assert_eq!(
+        database_path(default.clone(), args).unwrap(),
+        synthetic.join(DATABASE),
+        "Explicit restored profile still takes precedence over its selection pointer"
+    );
+    assert_eq!(std::fs::read(default.join(POINTER)).unwrap(), b"invalid");
+    assert_eq!(selection_directory(default.clone(), []).unwrap(), default);
+}
+
+#[test]
+fn non_regular_selection_destination_is_never_replaced() {
+    let root = tempfile::tempdir().unwrap();
+    let imported = imported_fixture(root.path(), "imported", "batch");
+    let pointer = root.path().join(POINTER);
+    std::fs::create_dir(&pointer).unwrap();
+    std::fs::write(pointer.join("preserved"), b"synthetic sentinel").unwrap();
+    assert!(xl_billing_core::profile::activate_imported_profile(root.path(), &imported).is_err());
+    assert!(database_path(root.path().into(), []).is_err());
+    assert_eq!(
+        std::fs::read(pointer.join("preserved")).unwrap(),
+        b"synthetic sentinel"
+    );
+    assert!(database_path(
+        root.path().into(),
+        [
+            OsString::from("--synthetic-profile"),
+            OsString::from("one"),
+            OsString::from("--imported-profile"),
+            OsString::from("two"),
+        ]
+    )
+    .is_err());
+}
