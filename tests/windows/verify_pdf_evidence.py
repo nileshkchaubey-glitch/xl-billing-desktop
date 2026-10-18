@@ -1,6 +1,6 @@
-"""Inspect downloaded Windows native PDFs independently using Poppler.
+"""Inspect existing Windows native PDFs with independent readers.
 
-Run on a QA machine with pdfinfo/pdftotext (it need not be Windows):
+Run with Poppler pdfinfo and either pdftotext or Python pdfplumber:
   python3 tests/windows/verify_pdf_evidence.py artifacts/windows-acceptance
 This script never launches the application, touches a database, or generates PDFs.
 """
@@ -14,6 +14,8 @@ import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pdf_tools import output as pdf_output, reader_name
 
 
 def require(condition, explanation):
@@ -35,7 +37,7 @@ def currency(paise):
 
 
 def command(*arguments):
-    return subprocess.check_output(arguments, text=True, encoding="utf-8")
+    return pdf_output(*arguments)
 
 
 def inspect(directory, count, paper):
@@ -122,7 +124,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
-    for tool in ["pdfinfo", "pdftotext"]:
+    for tool in ["pdfinfo"]:
         require(shutil.which(tool), f"Install verified Poppler tools: {tool} is missing")
     native_report = json.loads((args.directory / "results.json").read_text(encoding="utf-8"))
     require(native_report["environment"]["platform"] == "win32", "Source evidence is not Windows")
@@ -130,7 +132,8 @@ def main():
     report = {
         "sourceRevision": native_report["sourceRevision"],
         "requestedReviewBase": "b44fd75",
-        "source": "Actual Windows native application PDF artifacts; independent Poppler inspection",
+        "source": "Actual Windows native application PDF artifacts; independent inspection",
+        "reader": reader_name(),
         "limitations": "Does not verify Microsoft Print to PDF dialogs, physical printer output, or installation.",
         "results": [],
     }

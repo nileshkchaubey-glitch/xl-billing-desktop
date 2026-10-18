@@ -3,8 +3,9 @@ from pathlib import Path
 import hashlib
 import json
 import re
-import subprocess
 import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pdf_tools import output as pdf_output, reader_name
 
 root = Path(sys.argv[1])
 native_report = json.loads((root / 'results.json').read_text(encoding='utf-8-sig'))
@@ -14,8 +15,8 @@ results = []
 for label, total, balance in [('revision-1', '105.00', '105.00'), ('cancelled', '126.00', '126.00')]:
     path = root / f'windows-native-{label}-A4.pdf'
     metadata = json.loads(path.with_suffix('.json').read_text(encoding='utf-8-sig'))
-    text = subprocess.check_output(['pdftotext', '-layout', str(path), '-'], text=True)
-    info = subprocess.check_output(['pdfinfo', str(path)], text=True)
+    text = pdf_output('pdftotext', '-layout', str(path), '-')
+    info = pdf_output('pdfinfo', str(path))
     assert metadata['invoiceNumber'] in text
     assert all(name in text for name in metadata['expected']['itemNames'])
     assert re.search(r'Grand total\s+₹' + re.escape(total) + r'\b', text), (path, 'total')
@@ -36,8 +37,8 @@ for label, total, balance in [('revision-1', '105.00', '105.00'), ('cancelled', 
 for paper in ['A4', 'A5']:
     path = root / f'windows-native-quick-create-{paper}.pdf'
     metadata = json.loads(path.with_suffix('.json').read_text(encoding='utf-8-sig'))
-    text = subprocess.check_output(['pdftotext', '-layout', str(path), '-'], text=True)
-    info = subprocess.check_output(['pdfinfo', str(path)], text=True)
+    text = pdf_output('pdftotext', '-layout', str(path), '-')
+    info = pdf_output('pdfinfo', str(path))
     assert metadata['invoiceNumber'] in text
     assert metadata['lineCount'] == 3
     assert metadata['expected']['totalPaise'] == '75099'
@@ -52,7 +53,7 @@ for paper in ['A4', 'A5']:
     results.append({'file': path.name, 'sourceRevision': source, 'route': metadata['route'], 'status': 'PASS', 'totalPaise': '75099', 'receivedPaise': '1000', 'balancePaise': '74099', 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
 output = {
     'sourceRevision': source,
-    'method': 'Poppler inspection of downloaded native Windows bytes; no PDF regenerated',
+    'method': reader_name() + '; existing native Windows bytes, no PDF regenerated',
     'results': results,
     'nativeSummary': native_report['summary'],
     'environment': native_report['environment'],

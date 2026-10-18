@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory = $true)][switch]$SyntheticOnly,
     [Parameter(Mandatory = $true)][string]$ApplicationPath,
     [Parameter(Mandatory = $true)][string]$BridgePath,
+    [switch]$MigrationOnly,
     [string]$EdgeDriverPath = $env:XL_EDGE_DRIVER,
     [string]$NodePath = 'C:\dev\tools\node-v24.22.0-win-x64\node.exe'
 )
@@ -73,6 +74,7 @@ try {
 }
 $environmentValues = @{
     XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
+    XL_NATIVE_MIGRATION_ONLY = $(if ($MigrationOnly) { '1' } else { '0' })
     XL_WINDOWS_PROFILE_DIR = $profile
     XL_WINDOWS_EVIDENCE = $evidence
     XL_ACCEPTANCE_NATIVE_PDF = '1'
@@ -93,7 +95,11 @@ try {
     $environmentValues['GITHUB_SHA'] = $revision.Trim()
     foreach ($entry in $environmentValues.GetEnumerator()) {
         $oldEnvironment[$entry.Key] = [Environment]::GetEnvironmentVariable($entry.Key, 'Process')
-        [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, 'Process')
+        if ($null -eq $entry.Value) {
+            Remove-Item -LiteralPath "Env:$($entry.Key)" -ErrorAction SilentlyContinue
+        } else {
+            [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, 'Process')
+        }
     }
     $driverInfo = [Diagnostics.ProcessStartInfo]::new()
     $driverInfo.FileName = $EdgeDriverPath
@@ -117,6 +123,8 @@ try {
     @{
         sourceRevision = $revision.Trim(); syntheticProfile = $profile; database = $database
         application = $ApplicationPath; applicationSha256 = (Get-FileHash -LiteralPath $ApplicationPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        harnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\native-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
+        runnerSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant()
         edgeDriver = $EdgeDriverPath; edgeDriverSha256 = (Get-FileHash -LiteralPath $EdgeDriverPath -Algorithm SHA256).Hash.ToLowerInvariant()
         edgeDriverSigner = $signature.SignerCertificate.Subject; node = $nodeVersion; availableDiskBytes = $drive.AvailableFreeSpace
     } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $evidence 'local-run-identity.json') -Encoding utf8
@@ -131,7 +139,11 @@ try {
         $driver.Dispose()
     }
     foreach ($entry in $oldEnvironment.GetEnumerator()) {
-        [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, 'Process')
+        if ($null -eq $entry.Value) {
+            Remove-Item -LiteralPath "Env:$($entry.Key)" -ErrorAction SilentlyContinue
+        } else {
+            [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, 'Process')
+        }
     }
     Set-Location -LiteralPath $previousLocation.Path
 }

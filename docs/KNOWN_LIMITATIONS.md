@@ -4,6 +4,8 @@ Local finalization adds migration support as described in [the migration guide](
 
 This is a synthetic-only Phase 1B + 1C beta candidate. [The sprint record](RAPID_MVP_SPRINT.md) identifies executed checks and open gates. Historical evidence does not certify a changed binary.
 
+The [18 October local acceptance record](LOCAL_FINALIZATION_ACCEPTANCE.md) preserves current native migration/recovery, release launch and PDF evidence. The isolated 10k-Item/5k-invoice browser scale retry failed with a loopback `ECONNRESET` during synthetic invoice seeding, before UI timing measurements; that scale remains unverified on this PC. The earlier full browser run passed 35 functional scenarios and timed out on scale. Neither result establishes a production-native scale limit or a passing scale benchmark.
+
 - One business and one invoice draft per profile. No real-data import, GST, stock, ledger, sync, remote access, AI provider or live billing is approved.
 - Receipts must be fully allocated to the same Party/business; no advances, overpayment, partial reversal or refund processing. Initial invoice receipts cannot be reversed independently. Active receipts block amendments and cancellation.
 - Receipt dates cannot precede the latest recorded amendment/reversal business day affecting an allocated invoice. This prevents backdated replacements from invalidating historical balances. Ordinary first receipts may be backdated to their invoice date.

@@ -1,16 +1,18 @@
-"""Independently inspect synthetic Chromium PDFs with Poppler (QA only)."""
+"""Independently inspect existing synthetic Chromium PDFs (QA only)."""
 from pathlib import Path
 import hashlib
 import json
 import re
-import subprocess
 import os
 import sys
+import platform
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pdf_tools import output as pdf_output, reader_name
 
 
 def inspect(path: Path, line_count: int, paper: str, total: str, names: list[str]):
-    text = subprocess.check_output(["pdftotext", "-layout", str(path), "-"], text=True)
-    info = subprocess.check_output(["pdfinfo", str(path)], text=True)
+    text = pdf_output("pdftotext", "-layout", str(path), "-")
+    info = pdf_output("pdfinfo", str(path))
     assert re.search(r"Grand total\s+" + re.escape(total), text), (path, "grand total")
     assert all(name in text for name in names), (path, "item names")
     if len(names) == 1:
@@ -38,7 +40,7 @@ if __name__ == "__main__":
         for paper in ["A4", "A5"]:
             results.append(inspect(root / f"invoice-{count}-lines-{paper}.pdf", count, paper, expected, ["Demo Loose Biscuits"]))
     results.append(inspect(root / "keyboard-invoice-5-lines-A4.pdf", 5, "A4", "₹1,000.00", ["Demo Loose Biscuits", "Demo Parcel Biscuits", "Demo Rice", "Demo Oil", "Demo Soap"]))
-    report = {"command": "python3 tests/e2e/verify_pdf_evidence.py", "platform": "Linux Chromium / Poppler; Windows printing is unverified", "results": results}
-    (root / "pdf-verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+    report = {"command": "python3 tests/e2e/verify_pdf_evidence.py", "platform": platform.platform(), "method": reader_name(), "limits": "Browser PDF route only; native/physical printing is separate", "results": results}
+    (root / "pdf-verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for item in results:
         print(f"PASS {item['path']}: {item['lines']} lines, {item['expectedTotal']}, {item['pages']} page(s), {item['pageSize']}, no application chrome")

@@ -1,7 +1,14 @@
 /** Actual Windows Tauri/WebView2 acceptance. No browser bridge or direct SQL. */
 import assert from 'node:assert/strict';
-import { lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { isAbsolute, resolve } from 'node:path';
+import {
+  lstat,
+  mkdir,
+  readFile,
+  readdir,
+  realpath,
+  writeFile,
+} from 'node:fs/promises';
+import { dirname, isAbsolute, resolve } from 'node:path';
 import { platform, release } from 'node:os';
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
@@ -94,6 +101,8 @@ const report = {
   sourceRevision:
     process.env.GITHUB_SHA ?? process.env.XL_SOURCE_REVISION ?? 'unrecorded',
   requestedReviewBase: 'feature/rapid-mvp-beta',
+  selection:
+    process.env.XL_NATIVE_MIGRATION_ONLY === '1' ? 'MIGRATION_ONLY' : 'FULL',
   environment: {
     platform: platform(),
     release: release(),
@@ -411,6 +420,23 @@ async function start({
     pageLoad: 30_000,
     script: 45_000,
   });
+  // Each owned restart begins with the native default size, whose CSS viewport
+  // depends on this machine's display scaling. Restore the explicit acceptance
+  // viewport before interacting, just as the layout scenarios do.
+  const initialViewport = await execute(() => ({
+    width: innerWidth,
+    height: innerHeight,
+    devicePixelRatio,
+  }));
+  await command('POST', '/window/rect', { width: 1366, height: 768 });
+  await until(
+    () =>
+      execute(
+        () =>
+          Math.abs(innerWidth - 1366) <= 1 && Math.abs(innerHeight - 768) <= 1,
+      ),
+    'Owned WebView2 did not reach the explicit acceptance viewport',
+  );
   await until(
     () => execute(() => !!window.__TAURI_INTERNALS__?.invoke),
     'Actual Tauri IPC was not exposed',
@@ -451,6 +477,7 @@ async function start({
       database: health.databasePath,
       imported,
       syntheticOnly: true,
+      initialViewport,
     });
   }
 }
@@ -524,18 +551,14 @@ async function stop() {
       5000,
     );
     await until(
-      async () => {
-        try {
-          await fetch('http://127.0.0.1:9222/json/version', {
-            signal: AbortSignal.timeout(1000),
-          });
-          return false;
-        } catch {
-          return true;
-        }
-      },
-      'Owned WebView2 debug endpoint did not close',
-      10_000,
+      () =>
+        new Promise((done) => {
+          const probe = createServer();
+          probe.once('error', () => done(false));
+          probe.listen(9222, '127.0.0.1', () => probe.close(() => done(true)));
+        }),
+      'Owned WebView2 debug port did not become available after native exit',
+      15_000,
     );
     application = undefined;
   }
@@ -712,7 +735,25 @@ async function replace(text) {
   if (!text) await press('\uE003');
 }
 async function fill(label, value) {
-  await click(await field(label));
+  const element = await field(label);
+  // WebDriver's implicit nearest-edge scroll can place lower summary fields
+  // behind the fixed action bar. Scroll as an owner would before the real
+  // pointer click; values still use W3C keyboard events, never DOM assignment.
+  await execute((node) => {
+    const grid = node.closest('.line-table-wrap');
+    if (grid) {
+      // Center within the usable grid, below its sticky heading. Native
+      // scrollIntoView ignores that heading when choosing a click target.
+      const bounds = grid.getBoundingClientRect();
+      const heading = grid.querySelector('thead').getBoundingClientRect();
+      const input = node.getBoundingClientRect();
+      grid.scrollTop +=
+        (input.top + input.bottom) / 2 - (heading.bottom + bounds.bottom) / 2;
+    } else {
+      node.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+  }, element);
+  await click(element);
   await replace(value);
 }
 async function choose(label, value) {
@@ -731,6 +772,21 @@ async function screenshot(name) {
   await writeFile(resolve(output, `${name}.png`), Buffer.from(data, 'base64'));
 }
 async function check(name, action) {
+  if (
+    process.env.XL_NATIVE_MIGRATION_ONLY === '1' &&
+    name !==
+      'Windows desktop GUI and native IPC boot with a fresh synthetic-only profile' &&
+    !name.startsWith('Native synthetic import wizard,')
+  ) {
+    report.checks.push({
+      name,
+      status: 'SKIP',
+      reason: 'Focused migration rerun',
+    });
+    // Keep dependent control flow moving without claiming that a skipped check
+    // passed. Visited checks are recorded as SKIP in the evidence report.
+    return true;
+  }
   const started = Date.now();
   try {
     const details = await action();
@@ -1238,11 +1294,19 @@ try {
       const party = before.parties.find((row) => row.name === partyInput.name);
       const results = [];
       try {
+        await click(await button('Sales'));
         for (const entryColumns of ['STANDARD', 'DETAILS']) {
           await native('save_preferences', {
             input: { ...preferences, entryColumns },
           });
           for (const count of [3, 7, 41]) {
+            await until(
+              () =>
+                execute(
+                  () => !document.querySelector('input[aria-label="Party"]'),
+                ),
+              'Fixture seeding requires the previous invoice editor to be unmounted',
+            );
             await native('save_draft', {
               input: {
                 idempotencyKey: `native-scroll-${entryColumns}-${count}`,
@@ -1261,9 +1325,39 @@ try {
                 paymentMethod: 'Cash',
               },
             });
-            await command('POST', '/refresh', {});
+            const seeded = (await native('bootstrap')).draft;
+            assert.equal(
+              seeded.idempotencyKey,
+              `native-scroll-${entryColumns}-${count}`,
+            );
+            assert.equal(seeded.lines.length, count - 1);
+            // Reopen from SQLite rather than racing a WebDriver refresh with
+            // the previous renderer's dialog and draft lifecycle.
+            await stop();
+            await start();
             await click(await button('Resume draft'));
-            await click(await field(`Rate ${count - 1}`));
+            await until(
+              () =>
+                execute(
+                  (expected) =>
+                    document.querySelectorAll('.line-table tbody tr').length ===
+                    expected,
+                  count - 1,
+                ),
+              'Seeded draft rows did not render after the explicit restart',
+            );
+            // Use the production focus/scroll handler through normal Tab
+            // navigation before testing Enter-to-add and popup placement.
+            await press('F2');
+            for (let tab = 0; tab < count * 6 + 10; tab++) {
+              if (
+                (await active())[elementKey] ===
+                (await field(`Rate ${count - 1}`))[elementKey]
+              )
+                break;
+              await press('Tab');
+            }
+            await expectActive(`Rate ${count - 1}`);
             await press('Enter');
             await expectActive(`Item ${count}`);
             await type('Synthetic Item');
@@ -1414,10 +1508,20 @@ try {
         await fill(entry.label, entry.restore);
       }
       await screenshot('validation-native');
-      await until(
-        async () => (await native('bootstrap')).draft?.receivedPaise === '5000',
-        'Corrected working draft was not persisted',
-      );
+      await until(async () => {
+        const draft = (await native('bootstrap')).draft;
+        return (
+          draft?.receivedPaise === '5000' &&
+          draft.editorState?.invoiceDate === billDate &&
+          draft.lines[0]?.packs === '' &&
+          draft.lines[0]?.qty === '25' &&
+          draft.lines[0]?.ratePaise === '420' &&
+          draft.editorState?.lines[0]?.packs === '' &&
+          draft.editorState.lines[0]?.qty === '25' &&
+          draft.editorState.lines[0]?.rate === '4.20' &&
+          draft.editorState?.received === '50.00'
+        );
+      }, 'Corrected working draft was not persisted');
       return {
         rejectedInputs: cases.map(({ label, invalid }) => ({ label, invalid })),
       };
@@ -2979,7 +3083,11 @@ try {
         'Native GUI import did not return a verified new profile',
         45_000,
       );
-      assert.ok(importedDirectory.startsWith(parent));
+      assert.equal(
+        await realpath(dirname(importedDirectory)),
+        await realpath(parent),
+        'Imported profile must be an immediate child of the selected parent',
+      );
       assert.deepEqual(
         await native('bootstrap'),
         original,
@@ -3174,7 +3282,7 @@ try {
           confirmation: 'RESTORE TO NEW TEST PROFILE',
         });
         await stop();
-        await start({ profileDirectory: recoveredDirectory });
+        await start({ profileDirectory: recoveredDirectory, imported: true });
         assert.deepEqual(
           await native('bootstrap'),
           importedState,
@@ -3240,7 +3348,7 @@ try {
   }
   report.finishedAt = new Date().toISOString();
   report.summary = Object.fromEntries(
-    ['PASS', 'FAIL', 'BLOCKED'].map((status) => [
+    ['PASS', 'FAIL', 'BLOCKED', 'SKIP'].map((status) => [
       status,
       report.checks.filter((entry) => entry.status === status).length,
     ]),
