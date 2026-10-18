@@ -1,24 +1,6 @@
-import {
-  expect,
-  test,
-  type APIRequestContext,
-  type Page,
-} from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { Bootstrap, Invoice, Item, Party } from '../../packages/contracts';
-
-async function command<T>(
-  request: APIRequestContext,
-  name: string,
-  args: Record<string, unknown> = {},
-): Promise<T> {
-  const response = await request.post('/__test/command', {
-    data: { command: name, args },
-  });
-  const payload = (await response.json()) as { result: T; error?: string };
-  expect(response.ok(), payload.error).toBe(true);
-  await response.dispose();
-  return payload.result;
-}
+import { scaleCommand as command } from './scaleTransport';
 
 async function painted(page: Page) {
   await page.evaluate(
