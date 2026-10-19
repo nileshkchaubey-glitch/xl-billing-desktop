@@ -285,7 +285,10 @@ export function Reports({
                       <td>{row.date}</td>
                       <td className="report-reference">{row.reference}</td>
                       <td className="report-party">{row.partyName}</td>
-                      <td>{row.kind}</td>
+                      <td>
+                        {row.kind.charAt(0) +
+                          row.kind.slice(1).toLowerCase().replaceAll('_', ' ')}
+                      </td>
                       <td className="financial-number">
                         {money(row.debitPaise)}
                       </td>
@@ -298,7 +301,7 @@ export function Reports({
                       <td>
                         {row.dueDate ?? '—'}
                         <small className="record-subtitle">
-                          {row.agingBucket}
+                          {agingLabels[row.agingBucket] ?? row.agingBucket}
                         </small>
                       </td>
                     </tr>
@@ -356,3 +359,12 @@ export function Reports({
     </>
   );
 }
+
+const agingLabels: Record<string, string> = {
+  NOT_DUE: 'Not due',
+  '1_30': '1–30 days',
+  '31_60': '31–60 days',
+  '61_90': '61–90 days',
+  '90_PLUS': 'Over 90 days',
+  UNKNOWN: 'No due date',
+};

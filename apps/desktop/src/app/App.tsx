@@ -274,7 +274,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     );
   return (
     <div
-      className={`app-shell ${['sales', 'payments', 'parties', 'items', 'reports', 'settings'].includes(view) ? 'premium-workspace' : ''}`}
+      className="app-shell premium-workspace"
       data-screen={view}
       data-density={preferences.density}
     >

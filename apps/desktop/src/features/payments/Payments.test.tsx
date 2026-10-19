@@ -14,19 +14,17 @@ import { Payments } from './Payments';
 it('shows exact manual-entry totals without allocating or saving on its own', async () => {
   const user = userEvent.setup();
   const api = makeApi({
-    financialReport: vi
-      .fn()
-      .mockResolvedValue({
-        rows: [
-          {
-            id: 'i',
-            kind: 'INVOICE',
-            reference: 'SYN-EXACT',
-            balancePaise: '9007199254740993',
-          },
-        ],
-        totalRows: 1,
-      }),
+    financialReport: vi.fn().mockResolvedValue({
+      rows: [
+        {
+          id: 'i',
+          kind: 'INVOICE',
+          reference: 'SYN-EXACT',
+          balancePaise: '9007199254740993',
+        },
+      ],
+      totalRows: 1,
+    }),
   });
   render(<Payments api={api} parties={[party]} onChanged={vi.fn()} />);
   await user.selectOptions(screen.getByLabelText('Party'), party.id);

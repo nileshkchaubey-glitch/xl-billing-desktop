@@ -1,28 +1,28 @@
 /* Screen-only foundation. Issued invoice/PDF typography remains independent. */
 @media screen {
   :root {
-    --foreground: #1e293b;
+    --foreground: #1c2434;
     --background: #f4f6fa;
-    --primary: #2459bd;
-    --muted-foreground: #526176;
-    --border: #dce2eb;
-    --ring: #2459bd;
+    --primary: #1f4fb8;
+    --muted-foreground: #5a6679;
+    --border: #dde3ec;
+    --ring: #1f4fb8;
     --surface: #fff;
     --surface-subtle: #f7f9fc;
-    --text-primary: #1e293b;
-    --text-secondary: #526176;
+    --text-primary: #1c2434;
+    --text-secondary: #5a6679;
     --accent-soft: #edf3ff;
-    --success-text: #216344;
-    --success-surface: #edf8f1;
-    --warning-text: #805314;
-    --warning-surface: #fff7e7;
+    --success-text: #17744a;
+    --success-surface: #e3f4ea;
+    --warning-text: #7a4f00;
+    --warning-surface: #fdf1d6;
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;
     --space-4: 16px;
     --space-6: 24px;
     --radius-control: 6px;
-    --radius-panel: 10px;
+    --radius-panel: 8px;
     --shadow-panel: 0 1px 3px #192d4808;
     --shadow-popup: 0 8px 28px #192d4824;
     color-scheme: light;
@@ -1100,12 +1100,13 @@
     border-radius: 8px;
     box-shadow: none;
   }
-  .premium-workspace .button {
+  .premium-workspace:not([data-screen='new']) .button {
     min-height: 36px;
     border-radius: 6px;
     font-size: 14px;
   }
-  .premium-workspace :is(input:not([type='checkbox']), select) {
+  .premium-workspace:not([data-screen='new'])
+    :is(input:not([type='checkbox']), select) {
     min-height: 36px;
     font-size: 14px;
   }
@@ -1119,12 +1120,12 @@
   .premium-workspace table {
     font-variant-numeric: tabular-nums;
   }
-  .premium-workspace :is(th, td) {
+  .premium-workspace :is(.register, .payment-allocations) :is(th, td) {
     padding: 8px 12px;
     height: 40px;
     font-size: 14px;
   }
-  .premium-workspace th {
+  .premium-workspace :is(.register, .payment-allocations) th {
     background: #f6f8fb;
     font-size: 13px;
     color: #5a6679;
@@ -1317,6 +1318,16 @@
   }
   .party-list-table td {
     padding-block: 6px;
+  }
+  .party-list-table :is(th, td) {
+    padding-inline: 12px;
+  }
+  .party-list-table th {
+    height: 40px;
+    padding-block: 8px;
+    background: #f6f8fb;
+    color: #5a6679;
+    font-size: 13px;
   }
   .party-select-button {
     display: block;
@@ -1820,6 +1831,31 @@
     .settings-preferences .form-stack {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+}
+
+/* Final consistency details retain compact rows and native editor semantics. */
+@media screen {
+  .app-shell {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .report-table .record-subtitle {
+    display: inline;
+    margin-left: 8px;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .report-table :is(td, th):last-child {
+    white-space: nowrap;
+  }
+  .settings-section-nav a:hover {
+    background: #e8effc;
+  }
+  .premium-workspace .register-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
   }
 }
 
