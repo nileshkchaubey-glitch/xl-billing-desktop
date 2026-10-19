@@ -6,7 +6,12 @@ import type {
   Party,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
-import { errorMessage, parseRupees, todayInIndia } from '../../lib/money';
+import {
+  errorMessage,
+  parseRupees,
+  rupees,
+  todayInIndia,
+} from '../../lib/money';
 
 const nameSchema = z
   .string()
@@ -21,6 +26,7 @@ const citySchema = z
   });
 interface PartyDialogProps {
   open: boolean;
+  editing?: Party;
   initialName?: string;
   onClose: () => void;
   onCloseAutoFocus?: (event: Event) => void;
@@ -29,10 +35,13 @@ interface PartyDialogProps {
   onCreated: (party: Party) => void;
 }
 export function PartyDialog(props: PartyDialogProps) {
-  return props.open ? <PartyCreateForm {...props} /> : null;
+  return props.open ? (
+    <PartyCreateForm key={props.editing?.id ?? 'new'} {...props} />
+  ) : null;
 }
 function PartyCreateForm({
   open,
+  editing,
   initialName = '',
   onClose,
   onCloseAutoFocus,
@@ -40,10 +49,10 @@ function PartyCreateForm({
   existing,
   onCreated,
 }: PartyDialogProps) {
-  const [name, setName] = useState(() => initialName.trim());
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
-  const [city, setCity] = useState('');
+  const [name, setName] = useState(() => editing?.name ?? initialName.trim());
+  const [phone, setPhone] = useState(editing?.phone ?? '');
+  const [address, setAddress] = useState(editing?.address ?? '');
+  const [city, setCity] = useState(editing?.city ?? '');
   const [opening, setOpening] = useState('0.00');
   const [openingDate, setOpeningDate] = useState(todayInIndia);
   const requestKey = useRef(crypto.randomUUID());
@@ -59,6 +68,8 @@ function PartyCreateForm({
   }, []);
   const duplicate = existing.some(
     (party) =>
+      party.id !== editing?.id &&
+      name.trim() !== editing?.name &&
       party.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase(),
   );
   return (
@@ -68,8 +79,12 @@ function PartyCreateForm({
         if (!value && !busy) onClose();
       }}
       onCloseAutoFocus={onCloseAutoFocus}
-      title="Add Party"
-      description="Create a customer without leaving your invoice."
+      title={editing ? 'Edit Party' : 'Add Party'}
+      description={
+        editing
+          ? 'Update contact details. Existing invoices, payments and opening balances stay unchanged.'
+          : 'Create a customer without leaving your invoice.'
+      }
     >
       <form
         onSubmit={async (event) => {
@@ -81,22 +96,29 @@ function PartyCreateForm({
             const cleanCity = citySchema.parse(city);
             if (duplicate)
               throw new Error(
-                'A Party with this name already exists. Choose the existing Party.',
+                editing
+                  ? 'A Party with this name already exists. Choose a different name; records cannot be merged here.'
+                  : 'A Party with this name already exists. Choose the existing Party.',
               );
-            const openingPaise = parseRupees(opening);
+            const openingPaise = editing ? '0' : parseRupees(opening);
             submitLock.current = true;
             setBusy(true);
-            const party = await api.createParty({
+            const contact = {
               name: cleanName,
               phone: phone.trim(),
               address: address.trim(),
               city: cleanCity,
-              creation: {
-                idempotencyKey: requestKey.current,
-                openingBalancePaise: openingPaise,
-                openingDate,
-              },
-            });
+            };
+            const party = editing
+              ? await api.updateParty({ ...contact, partyId: editing.id })
+              : await api.createParty({
+                  ...contact,
+                  creation: {
+                    idempotencyKey: requestKey.current,
+                    openingBalancePaise: openingPaise,
+                    openingDate,
+                  },
+                });
             if (!mounted.current) return;
             onCreated(party);
             onClose();
@@ -108,7 +130,11 @@ function PartyCreateForm({
           }
         }}
       >
-        <div className="form-stack">
+        <fieldset
+          className="form-stack"
+          disabled={busy}
+          style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+        >
           <ErrorBanner message={error} />
           <Field label="Party name">
             <input
@@ -141,34 +167,38 @@ function PartyCreateForm({
               onChange={(event) => setAddress(event.target.value)}
             />
           </Field>
-          <Field
-            label="Opening Balance (INR)"
-            hint="Amount this customer already owes you. Exclude debt already recorded in invoices. Later changes require an audited correction."
-          >
-            <input
-              aria-label="Opening Balance (INR)"
-              inputMode="decimal"
-              value={opening}
-              onChange={(event) => setOpening(event.target.value)}
-              disabled={busy}
-            />
-          </Field>
-          <Field label="Opening date">
-            <input
-              type="date"
-              required
-              value={openingDate}
-              max={todayInIndia()}
-              onChange={(event) => setOpeningDate(event.target.value)}
-              disabled={busy}
-            />
-          </Field>
+          {!editing && (
+            <>
+              <Field
+                label="Opening Balance (INR)"
+                hint="Amount this customer already owes you. Exclude debt already recorded in invoices. Later changes require an audited correction."
+              >
+                <input
+                  aria-label="Opening Balance (INR)"
+                  inputMode="decimal"
+                  value={opening}
+                  onChange={(event) => setOpening(event.target.value)}
+                  disabled={busy}
+                />
+              </Field>
+              <Field label="Opening date">
+                <input
+                  type="date"
+                  required
+                  value={openingDate}
+                  max={todayInIndia()}
+                  onChange={(event) => setOpeningDate(event.target.value)}
+                  disabled={busy}
+                />
+              </Field>
+            </>
+          )}
           {duplicate && (
             <p className="warning-text">
               A Party with this name already exists.
             </p>
           )}
-        </div>
+        </fieldset>
         <div className="dialog-actions">
           <button
             type="button"
@@ -179,7 +209,13 @@ function PartyCreateForm({
             Cancel
           </button>
           <button className="button primary" disabled={busy}>
-            {busy ? 'Creating…' : 'Create Party'}
+            {busy
+              ? editing
+                ? 'Saving…'
+                : 'Creating…'
+              : editing
+                ? 'Save Party'
+                : 'Create Party'}
           </button>
         </div>
       </form>
@@ -277,6 +313,7 @@ export function PartyCityDialog({
 }
 interface ItemDialogProps {
   open: boolean;
+  editing?: Item;
   initialName?: string;
   onClose: () => void;
   onCloseAutoFocus?: (event: Event) => void;
@@ -285,10 +322,13 @@ interface ItemDialogProps {
   onCreated: (item: Item) => void;
 }
 export function ItemDialog(props: ItemDialogProps) {
-  return props.open ? <ItemCreateForm {...props} /> : null;
+  return props.open ? (
+    <ItemCreateForm key={props.editing?.id ?? 'new'} {...props} />
+  ) : null;
 }
 function ItemCreateForm({
   open,
+  editing,
   initialName = '',
   onClose,
   onCloseAutoFocus,
@@ -296,12 +336,17 @@ function ItemCreateForm({
   existing,
   onCreated,
 }: ItemDialogProps) {
-  const [name, setName] = useState(() => initialName.trim());
-  const [unit, setUnit] = useState('pcs');
-  const [rate, setRate] = useState('0.00');
-  const [precision, setPrecision] = useState('0');
-  const [brand, setBrand] = useState('');
-  const [packing, setPacking] = useState('');
+  const [name, setName] = useState(() => editing?.name ?? initialName.trim());
+  const [unit, setUnit] = useState(editing?.unit ?? 'pcs');
+  const [rate, setRate] = useState(() =>
+    editing ? rupees(editing.saleRatePaise) : '0.00',
+  );
+  const [precision, setPrecision] = useState(
+    String(editing?.qtyPrecision ?? 0),
+  );
+  const [brand, setBrand] = useState(editing?.brand ?? '');
+  const [packing, setPacking] = useState(editing?.packing ?? '');
+  const submitLock = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const mounted = useRef(true);
@@ -313,6 +358,8 @@ function ItemCreateForm({
   }, []);
   const duplicate = existing.some(
     (item) =>
+      item.id !== editing?.id &&
+      name.trim() !== editing?.name &&
       item.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase(),
   );
   return (
@@ -322,19 +369,25 @@ function ItemCreateForm({
         if (!value && !busy) onClose();
       }}
       onCloseAutoFocus={onCloseAutoFocus}
-      title="Add Item"
-      description="The sale rate is per final unit. No inventory is deducted."
+      title={editing ? 'Edit Item' : 'Add Item'}
+      description={
+        editing
+          ? 'Update current details and default rate. Saved invoices and historical selling rates stay unchanged. Unit and Qty precision are fixed.'
+          : 'The sale rate is per final unit. No inventory is deducted.'
+      }
     >
       <form
         onSubmit={async (event) => {
           event.preventDefault();
-          if (busy) return;
+          if (submitLock.current) return;
           setError(null);
           try {
             const cleanName = nameSchema.parse(name);
             if (duplicate)
               throw new Error(
-                'An Item with this name already exists. Choose the existing Item.',
+                editing
+                  ? 'An Item with this name already exists. Choose a different name; records cannot be merged here.'
+                  : 'An Item with this name already exists. Choose the existing Item.',
               );
             const saleRatePaise = parseRupees(rate);
             const qtyPrecision = z.coerce
@@ -349,26 +402,40 @@ function ItemCreateForm({
               .min(1, 'Unit is required')
               .max(30)
               .parse(unit);
+            submitLock.current = true;
             setBusy(true);
-            const item = await api.createItem({
+            const details = {
               name: cleanName,
-              unit: cleanUnit,
               saleRatePaise,
-              qtyPrecision,
               brand: brand.trim(),
               packing: packing.trim(),
-            });
+            };
+            const item = editing
+              ? await api.updateItem({ ...details, itemId: editing.id })
+              : await api.createItem({
+                  name: cleanName,
+                  unit: cleanUnit,
+                  saleRatePaise,
+                  qtyPrecision,
+                  brand: brand.trim(),
+                  packing: packing.trim(),
+                });
             if (!mounted.current) return;
             onCreated(item);
             onClose();
           } catch (cause) {
             if (mounted.current) setError(errorMessage(cause));
           } finally {
+            submitLock.current = false;
             if (mounted.current) setBusy(false);
           }
         }}
       >
-        <div className="form-stack">
+        <fieldset
+          className="form-stack"
+          disabled={busy}
+          style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+        >
           <ErrorBanner message={error} />
           <Field label="Item name">
             <input
@@ -382,6 +449,7 @@ function ItemCreateForm({
           <div className="form-grid">
             <Field label="Unit">
               <input
+                readOnly={Boolean(editing)}
                 required
                 value={unit}
                 maxLength={30}
@@ -401,6 +469,7 @@ function ItemCreateForm({
             hint="Use 0 for pieces; up to 3 for weight or volume."
           >
             <select
+              disabled={Boolean(editing)}
               value={precision}
               onChange={(event) => setPrecision(event.target.value)}
             >
@@ -432,7 +501,7 @@ function ItemCreateForm({
               An Item with this name already exists.
             </p>
           )}
-        </div>
+        </fieldset>
         <div className="dialog-actions">
           <button
             type="button"
@@ -443,7 +512,13 @@ function ItemCreateForm({
             Cancel
           </button>
           <button className="button primary" disabled={busy}>
-            {busy ? 'Creating…' : 'Create Item'}
+            {busy
+              ? editing
+                ? 'Saving…'
+                : 'Creating…'
+              : editing
+                ? 'Save Item'
+                : 'Create Item'}
           </button>
         </div>
       </form>

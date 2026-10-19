@@ -8,11 +8,12 @@ param(
     [switch]$WorkspaceToolsOnly,
     [switch]$InvoiceLayoutOnly,
     [switch]$EntryHistoryOnly,
+    [switch]$MasterEditingOnly,
     [string]$EdgeDriverPath = $env:XL_EDGE_DRIVER,
     [string]$NodePath = 'C:\dev\tools\node-v24.22.0-win-x64\node.exe'
 )
 $ErrorActionPreference = 'Stop'
-if (@($MigrationOnly,$InvoiceLayoutOnly,$WorkspaceToolsOnly,$EntryHistoryOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
+if (@($MigrationOnly,$InvoiceLayoutOnly,$WorkspaceToolsOnly,$EntryHistoryOnly,$MasterEditingOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
 if (-not $IsWindows) { throw 'Run with PowerShell 7 on actual Windows' }
 if (-not $SyntheticOnly) { throw 'Explicit -SyntheticOnly opt-in is mandatory' }
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -79,6 +80,7 @@ try {
 $environmentValues = @{
     XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
     XL_NATIVE_ENTRY_HISTORY_ONLY = $(if ($EntryHistoryOnly) { '1' } else { '0' })
+    XL_NATIVE_MASTER_EDITING_ONLY = $(if ($MasterEditingOnly) { '1' } else { '0' })
     XL_NATIVE_WORKSPACE_TOOLS_ONLY = $(if ($WorkspaceToolsOnly) { '1' } else { '0' })
     XL_NATIVE_MIGRATION_ONLY = $(if ($MigrationOnly) { '1' } else { '0' })
     XL_NATIVE_INVOICE_LAYOUT_ONLY = $(if ($InvoiceLayoutOnly) { '1' } else { '0' })
@@ -133,6 +135,7 @@ try {
         harnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\native-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         workspaceToolsHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\workspace-tools-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         entryHistoryHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\entry-history-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
+        masterEditingHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\master-editing-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         runnerSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant()
         edgeDriver = $EdgeDriverPath; edgeDriverSha256 = (Get-FileHash -LiteralPath $EdgeDriverPath -Algorithm SHA256).Hash.ToLowerInvariant()
         edgeDriverSigner = $signature.SignerCertificate.Subject; node = $nodeVersion; availableDiskBytes = $drive.AvailableFreeSpace

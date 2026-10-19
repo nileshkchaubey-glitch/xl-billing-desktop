@@ -8,6 +8,7 @@ export function PartyRegister({
   onSearch,
   onAddParty,
   onEditCity,
+  onEdit,
   onViewHistory,
   onReceivePayment,
 }: {
@@ -16,6 +17,7 @@ export function PartyRegister({
   onSearch: (search: string) => void;
   onAddParty: () => void;
   onEditCity: (party: Party) => void;
+  onEdit?: (party: Party) => void;
   onViewHistory?: (party: Party) => void;
   onReceivePayment?: (party: Party) => void;
 }) {
@@ -73,32 +75,43 @@ export function PartyRegister({
                       {money(party.outstandingPaise)}
                     </td>
                     <td>
-                      {onReceivePayment &&
-                        BigInt(party.outstandingPaise) > 0n && (
+                      <div className="action-buttons">
+                        {onEdit && (
                           <button
                             className="text-button"
-                            aria-label={`Receive Payment for ${party.name}`}
-                            onClick={() => onReceivePayment(party)}
+                            aria-label={`Edit Party ${party.name}`}
+                            onClick={() => onEdit(party)}
                           >
-                            Receive Payment
+                            Edit
                           </button>
                         )}
-                      {onViewHistory && (
+                        {onReceivePayment &&
+                          BigInt(party.outstandingPaise) > 0n && (
+                            <button
+                              className="text-button"
+                              aria-label={`Receive Payment for ${party.name}`}
+                              onClick={() => onReceivePayment(party)}
+                            >
+                              Receive Payment
+                            </button>
+                          )}
+                        {onViewHistory && (
+                          <button
+                            className="text-button"
+                            aria-label={`View history for ${party.name}`}
+                            onClick={() => onViewHistory(party)}
+                          >
+                            View history
+                          </button>
+                        )}
                         <button
                           className="text-button"
-                          aria-label={`View history for ${party.name}`}
-                          onClick={() => onViewHistory(party)}
+                          aria-label={`Edit City for ${party.name}`}
+                          onClick={() => onEditCity(party)}
                         >
-                          View history
+                          Edit City
                         </button>
-                      )}
-                      <button
-                        className="text-button"
-                        aria-label={`Edit City for ${party.name}`}
-                        onClick={() => onEditCity(party)}
-                      >
-                        Edit City
-                      </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

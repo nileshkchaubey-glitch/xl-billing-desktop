@@ -171,6 +171,91 @@ impl Backend {
         Ok(party)
     }
 
+    /// Update current contact data only; balances and issued snapshots retain their authority.
+    pub fn update_party(&self, input: PartyUpdateInput) -> Result<Party, String> {
+        let name = text(&input.name, "Party name", 160, true)?;
+        let phone = text(&input.phone, "Party phone", 60, false)?;
+        let address = text(&input.address, "Party address", 2000, false)?;
+        let city = text(&input.city, "City", 160, false)?;
+        let mut connection = self.connection()?;
+        let tx = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(sqlite::error)?;
+        let business = required_business(&tx)?;
+        let mut previous = queries::party(&tx, &input.party_id, &business.id)?;
+        previous.outstanding_paise = party_outstanding(&tx, &previous.id)?.to_string();
+        // Imported profiles can contain distinct identities with the same name.
+        // Retaining such a name is safe; renaming to another identity's name is not.
+        if name != previous.name
+            && writes::other_party_name_exists(&tx, &business.id, &previous.id, &name)?
+        {
+            return Err("A Party with this name already exists. Choose a different name; records cannot be merged here.".into());
+        }
+        let party = Party {
+            name,
+            phone,
+            address,
+            city,
+            ..previous.clone()
+        };
+        if party == previous {
+            return Ok(previous);
+        }
+        writes::update_party(&tx, &business.id, &party, &sqlite::timestamp())?;
+        audit(
+            &tx,
+            &business.id,
+            "party",
+            &party.id,
+            "UPDATED",
+            Some(json(&previous)?),
+            &party,
+        )?;
+        tx.commit().map_err(sqlite::error)?;
+        Ok(party)
+    }
+
+    /// Unit and precision are deliberately absent from the edit contract.
+    pub fn update_item(&self, input: ItemUpdateInput) -> Result<Item, String> {
+        let name = text(&input.name, "Item name", 160, true)?;
+        let brand = text(&input.brand, "Brand", 160, false)?;
+        let packing = text(&input.packing, "Packing", 160, false)?;
+        let rate = money::paise(&input.sale_rate_paise, "Sale rate")?;
+        let mut connection = self.connection()?;
+        let tx = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(sqlite::error)?;
+        let business = required_business(&tx)?;
+        let previous = queries::item(&tx, &input.item_id, &business.id)?;
+        if name != previous.name
+            && writes::other_item_name_exists(&tx, &business.id, &previous.id, &name)?
+        {
+            return Err("An Item with this name already exists. Choose a different name; records cannot be merged here.".into());
+        }
+        let item = Item {
+            name,
+            brand,
+            packing,
+            sale_rate_paise: rate.to_string(),
+            ..previous.clone()
+        };
+        if item == previous {
+            return Ok(previous);
+        }
+        writes::update_item(&tx, &business.id, &item, rate, &sqlite::timestamp())?;
+        audit(
+            &tx,
+            &business.id,
+            "item",
+            &item.id,
+            "UPDATED",
+            Some(json(&previous)?),
+            &item,
+        )?;
+        tx.commit().map_err(sqlite::error)?;
+        Ok(item)
+    }
+
     pub fn create_item(&self, input: ItemInput) -> Result<Item, String> {
         if input.qty_precision > 3 {
             return Err("Item Qty precision must be between 0 and 3".into());

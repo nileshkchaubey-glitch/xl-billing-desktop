@@ -87,6 +87,10 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [paymentPartyId, setPaymentPartyId] = useState('');
   const [partyDialog, setPartyDialog] = useState(false);
   const [editingParty, setEditingParty] = useState<Party | null>(null);
+  const [editingMasterParty, setEditingMasterParty] = useState<Party | null>(
+    null,
+  );
+  const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [itemDialog, setItemDialog] = useState(false);
   const editor = useRef<EditorHandle>(null);
   const flushDraft = useCallback(() => editor.current?.flushDraft(), []);
@@ -435,6 +439,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onSearch={setSearch}
               onAddParty={() => setPartyDialog(true)}
               onEditCity={setEditingParty}
+              onEdit={setEditingMasterParty}
               onViewHistory={(party) => navigate('reports', party.id)}
               onReceivePayment={(party) => navigate('payments', party.id)}
             />
@@ -445,6 +450,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               search={search}
               onSearch={setSearch}
               onAddItem={() => setItemDialog(true)}
+              onEdit={setEditingItem}
             />
           )}
           {view === 'settings' && (
@@ -491,6 +497,48 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
                     ...current,
                     parties: current.parties.map((party) =>
                       party.id === updated.id ? updated : party,
+                    ),
+                  }
+                : current,
+            )
+          }
+        />
+      )}
+      {editingMasterParty && (
+        <PartyDialog
+          open
+          editing={editingMasterParty}
+          api={api}
+          existing={data.parties}
+          onClose={() => setEditingMasterParty(null)}
+          onCreated={(updated) =>
+            setData((current) =>
+              current
+                ? {
+                    ...current,
+                    parties: current.parties.map((party) =>
+                      party.id === updated.id ? updated : party,
+                    ),
+                  }
+                : current,
+            )
+          }
+        />
+      )}
+      {editingItem && (
+        <ItemDialog
+          open
+          editing={editingItem}
+          api={api}
+          existing={data.items}
+          onClose={() => setEditingItem(null)}
+          onCreated={(updated) =>
+            setData((current) =>
+              current
+                ? {
+                    ...current,
+                    items: current.items.map((item) =>
+                      item.id === updated.id ? updated : item,
                     ),
                   }
                 : current,

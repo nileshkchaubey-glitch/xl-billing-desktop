@@ -41,6 +41,51 @@ pub(crate) fn update_party_city(
     Ok(())
 }
 
+pub(crate) fn other_party_name_exists(
+    c: &Connection,
+    business: &str,
+    id: &str,
+    name: &str,
+) -> Result<bool, String> {
+    c.query_row("SELECT EXISTS(SELECT 1 FROM parties WHERE business_id=?1 AND id<>?2 AND trim(name)=?3 COLLATE NOCASE)", params![business,id,name], |r| r.get(0)).map_err(sqlite::error)
+}
+
+pub(crate) fn other_item_name_exists(
+    c: &Connection,
+    business: &str,
+    id: &str,
+    name: &str,
+) -> Result<bool, String> {
+    c.query_row("SELECT EXISTS(SELECT 1 FROM items WHERE business_id=?1 AND id<>?2 AND trim(name)=?3 COLLATE NOCASE)", params![business,id,name], |r| r.get(0)).map_err(sqlite::error)
+}
+
+pub(crate) fn update_party(
+    tx: &Transaction<'_>,
+    business: &str,
+    party: &Party,
+    now: &str,
+) -> Result<(), String> {
+    let changed = tx.execute("UPDATE parties SET name=?1,phone=?2,address=?3,city=?4,updated_at=?5 WHERE id=?6 AND business_id=?7 AND is_active=1", params![party.name,party.phone,party.address,party.city,now,party.id,business]).map_err(sqlite::error)?;
+    if changed != 1 {
+        return Err("Party is missing or inactive; select an active Party".into());
+    }
+    Ok(())
+}
+
+pub(crate) fn update_item(
+    tx: &Transaction<'_>,
+    business: &str,
+    item: &Item,
+    rate: i64,
+    now: &str,
+) -> Result<(), String> {
+    let changed = tx.execute("UPDATE items SET name=?1,brand=?2,packing_description=?3,sale_rate_paise=?4,updated_at=?5 WHERE id=?6 AND business_id=?7 AND is_active=1", params![item.name,item.brand,item.packing,rate,now,item.id,business]).map_err(sqlite::error)?;
+    if changed != 1 {
+        return Err("Item is missing or inactive; select an active Item".into());
+    }
+    Ok(())
+}
+
 pub(crate) fn insert_item(
     transaction: &Transaction<'_>,
     business_id: &str,

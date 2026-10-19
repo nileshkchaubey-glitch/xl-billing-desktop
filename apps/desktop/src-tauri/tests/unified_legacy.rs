@@ -13,6 +13,56 @@ use xl_billing_core::*;
 const CUTOFF: &str = "2026-10-10";
 const DATABASE: &str = "xl-billing-test-profile.sqlite3";
 
+#[test]
+fn master_corrections_preserve_imported_documents_receipts_and_verified_rate_links() {
+    let root = tempfile::tempdir().unwrap();
+    let mut source = records();
+    source["invoices"][0]["items"][0]["itemId"] = json!("master1");
+    let (db, _, _) = imported_records(root.path(), &source);
+    let boot = db.bootstrap().unwrap();
+    let party = &boot.parties[0];
+    let item = &boot.items[0];
+    let documents: Vec<_> = boot
+        .invoices
+        .iter()
+        .map(|i| db.get_invoice(&i.id).unwrap())
+        .collect();
+    let mut receipts = db.list_payments(list_filter()).unwrap();
+    let rates = db.item_rate_history(&party.id, &item.id).unwrap();
+    assert_eq!(rates.len(), 1);
+    assert!(rates[0].imported);
+    let changed = db
+        .update_party(PartyUpdateInput {
+            party_id: party.id.clone(),
+            name: "Corrected Synthetic Party".into(),
+            phone: "123".into(),
+            address: "Corrected address".into(),
+            city: "Corrected City".into(),
+        })
+        .unwrap();
+    db.update_item(ItemUpdateInput {
+        item_id: item.id.clone(),
+        name: "Corrected Synthetic Item".into(),
+        brand: "New brand".into(),
+        packing: "New pack".into(),
+        sale_rate_paise: "12345".into(),
+    })
+    .unwrap();
+    assert_eq!(changed.outstanding_paise, party.outstanding_paise);
+    for receipt in &mut receipts.rows {
+        receipt.party_name = changed.name.clone();
+    }
+    for document in documents {
+        assert_eq!(db.get_invoice(&document.id).unwrap(), document);
+    }
+    assert_eq!(db.list_payments(list_filter()).unwrap(), receipts);
+    assert_eq!(db.item_rate_history(&party.id, &item.id).unwrap(), rates);
+    assert!(db
+        .list_opening_receivables(Some(party.id.clone()))
+        .unwrap()
+        .is_empty());
+}
+
 fn records() -> Value {
     json!({
         "settings":{"shopName":"Unified Synthetic Wholesale","address":"Fictional Road","phone":"","prefix":"INV-","invNo":1001,"cloudApiKey":"EXCLUDE-SYNTHETIC-SECRET","deletePin":"EXCLUDE-SYNTHETIC-PIN"},
@@ -63,8 +113,12 @@ fn import_input(path: &Path, parent: &Path, p: &LegacyImportPreview) -> LegacyIm
 }
 
 fn imported(root: &Path) -> (Backend, LegacyImportResult, PathBuf) {
+    imported_records(root, &records())
+}
+
+fn imported_records(root: &Path, records: &Value) -> (Backend, LegacyImportResult, PathBuf) {
     let source = root.join("synthetic-source.json");
-    fs::write(&source, encode(&records())).unwrap();
+    fs::write(&source, encode(records)).unwrap();
     let original = Backend::open(":memory:").unwrap();
     let p = original
         .preview_legacy_import(preview_input(&source))

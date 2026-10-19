@@ -8,11 +8,13 @@ export function ItemRegister({
   search,
   onSearch,
   onAddItem,
+  onEdit,
 }: {
   items: Item[];
   search: string;
   onSearch: (search: string) => void;
   onAddItem: () => void;
+  onEdit?: (item: Item) => void;
 }) {
   const [pagination, setPagination] = useState({ search, page: 0 });
   const normalizedSearch = search.toLocaleLowerCase();
@@ -65,6 +67,7 @@ export function ItemRegister({
                 <th>Unit</th>
                 <th>Qty decimals</th>
                 <th className="text-right">Sale rate</th>
+                {onEdit && <th>Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -80,6 +83,17 @@ export function ItemRegister({
                   <td>{item.unit}</td>
                   <td>{item.qtyPrecision}</td>
                   <td className="text-right">{money(item.saleRatePaise)}</td>
+                  {onEdit && (
+                    <td>
+                      <button
+                        className="text-button"
+                        aria-label={`Edit Item ${item.name}`}
+                        onClick={() => onEdit(item)}
+                      >
+                        Edit
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

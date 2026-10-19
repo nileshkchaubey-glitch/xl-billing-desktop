@@ -48,6 +48,20 @@ dto!(PartyCityInput {
     party_id: String,
     city: String
 });
+dto!(PartyUpdateInput {
+    party_id: String,
+    name: String,
+    phone: String,
+    address: String,
+    city: String
+});
+dto!(ItemUpdateInput {
+    item_id: String,
+    name: String,
+    brand: String,
+    packing: String,
+    sale_rate_paise: String
+});
 dto!(Item {
     id: String,
     name: String,

@@ -34,6 +34,20 @@ export interface PartyCityInput {
   partyId: string;
   city: string;
 }
+export interface PartyUpdateInput {
+  partyId: string;
+  name: string;
+  phone: string;
+  address: string;
+  city: string;
+}
+export interface ItemUpdateInput {
+  itemId: string;
+  name: string;
+  brand: string;
+  packing: string;
+  saleRatePaise: Paise;
+}
 export interface Item {
   id: string;
   name: string;
@@ -310,6 +324,8 @@ export interface BillingApi {
   saveBusiness(input: BusinessInput): Promise<Business>;
   createParty(input: PartyInput): Promise<Party>;
   updatePartyCity(input: PartyCityInput): Promise<Party>;
+  updateParty(input: PartyUpdateInput): Promise<Party>;
+  updateItem(input: ItemUpdateInput): Promise<Item>;
   createItem(input: ItemInput): Promise<Item>;
   lastRate(partyId: string, itemId: string): Promise<Paise | null>;
   partyInvoiceHistory(partyId: string): Promise<PartyInvoiceHistory>;

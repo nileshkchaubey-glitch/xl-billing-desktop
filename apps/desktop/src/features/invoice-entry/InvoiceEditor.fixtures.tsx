@@ -99,6 +99,8 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     saveBusiness: vi.fn().mockResolvedValue(business),
     createParty: vi.fn().mockResolvedValue(party),
     updatePartyCity: vi.fn().mockResolvedValue(party),
+    updateParty: vi.fn().mockResolvedValue(party),
+    updateItem: vi.fn().mockResolvedValue(item),
     createItem: vi.fn().mockResolvedValue(item),
     partyInvoiceHistory: vi
       .fn()

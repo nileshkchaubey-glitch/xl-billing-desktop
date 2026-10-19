@@ -216,6 +216,20 @@ async fn update_party_city(
     .await
 }
 #[tauri::command]
+async fn update_party(
+    db: State<'_, Arc<Workspace>>,
+    input: PartyUpdateInput,
+) -> Result<Party, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.update_party(input)).await
+}
+#[tauri::command]
+async fn update_item(
+    db: State<'_, Arc<Workspace>>,
+    input: ItemUpdateInput,
+) -> Result<Item, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.update_item(input)).await
+}
+#[tauri::command]
 async fn create_item(db: State<'_, Arc<Workspace>>, input: ItemInput) -> Result<Item, String> {
     database_task(Arc::clone(db.inner()), move |db| db.create_item(input)).await
 }
@@ -494,6 +508,8 @@ pub fn run() {
         save_business,
         create_party,
         update_party_city,
+        update_party,
+        update_item,
         create_item,
         last_rate,
         party_invoice_history,
@@ -537,6 +553,8 @@ pub fn run() {
         save_business,
         create_party,
         update_party_city,
+        update_party,
+        update_item,
         create_item,
         last_rate,
         party_invoice_history,

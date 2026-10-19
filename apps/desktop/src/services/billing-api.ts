@@ -36,6 +36,8 @@ export const nativeBillingApi: BillingApi = {
   saveBusiness: (input) => command('save_business', { input }),
   createParty: (input) => command('create_party', { input }),
   updatePartyCity: (input) => command('update_party_city', { input }),
+  updateParty: (input) => command('update_party', { input }),
+  updateItem: (input) => command('update_item', { input }),
   createItem: (input) => command('create_item', { input }),
   partyInvoiceHistory: (partyId) =>
     command('party_invoice_history', { partyId }),
