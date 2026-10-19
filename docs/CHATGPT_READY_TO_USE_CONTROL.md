@@ -22,13 +22,13 @@
 ## Last observed local implementation status (19 October 2026)
 
 - Workspace: `C:\dev\xl-billing-desktop`; branch: `feature/local-mvp-finalization`.
-- Latest observed local HEAD (recheck on every new turn): `1710b7191f625072cf9f5fabb9300adfba8c018f` (`docs: record Party and Item history acceptance [skip ci]`), following implementation `ae1c72a` and fix `70d5a06`. At last inspection, tracked code was clean; the preserved legacy reference directory and this local tracker remain untracked.
+- Latest checked HEAD before this review: `b699833eebdfa5cd5ca26394a99cc09d8c59cb39` (project-control docs), after history implementation `ae1c72a`, fix `70d5a06`, and evidence `1710b71`. Current branch remains `feature/local-mvp-finalization`; only the existing legacy reference folder is untracked. Always recheck HEAD before new work.
 - Preserved UI implementation/evidence commits: `43cc1ff7a0bd18ad982265191652c4f34eaca332` and `04a6477ca0c959a93f88515654d4bdb30da1f7f6`.
 - Local Windows installer-safety commits: `77f7245965876bf442c1c2c309efa367ce851eca`, `61cb616c198174a7db2b03c7b44cb0360fe02b73`.
 - GitHub last verified remote checkpoint: `c8523d1cf1346d826aad696b2e6ed9fef8a84684`; do not synchronize until approved.
 - COMPLETED core: unified historical Sales/Payments JSON migration, manual Party opening balances, verified Backup/Restore, Rust financial invariants; previous synthetic automated/native evidence exists. Owner reported successful synthetic JSON import and historical invoices visible in regular Sales.
 - Windows prep: 22 installer preflight guard checks recorded PASS; actual clean NSIS install, ordinary shortcut, upgrade/reinstall, actual Windows DPI, physical printer/storage checks remain BLOCKED or NOT RUN. Existing unsigned `0.1.0` candidate predates current UI. Do not call customer release approved.
-- **LATEST CODEX TASK / INDEPENDENT QA NOT YET APPROVED**: Party recent five invoices, read-only saved-line preview, and Party/Item five selling-rate occurrences were implemented in `ae1c72a`, fixed in `70d5a06`, and acceptance documented in `1710b71` (`docs/INVOICE_ENTRY_HISTORY_ACCEPTANCE.md`). Recorded evidence: 26 unique frontend cases, 7 focused Rust tests (3+2+1+1), 5 browser history/focus checks, 1 print regression, and native Windows focused PASS 2 / FAIL 0 / BLOCKED 0 / SKIP 16. These are CODEx-reported/retained records, NOT independently rerun. Owner hardware UX approval remains pending. Do not reimplement.
+- **PARTY/ITEM HISTORY — IMPLEMENTATION ACCEPTED FOR CONTINUATION**: `ae1c72a`, `70d5a06`, acceptance `1710b71`. Codex evidence recorded 26 unique frontend, 7 focused Rust, 5 browser, 1 print and 2 native Windows feature PASS (16 unrelated native SKIP). On 19 October, ChatGPT independently inspected actual relevant React/Rust/IPC code, verified commit/evidence identity and separately reran `vitest` history suite: **7 PASS, 0 FAIL**. Do not repeat this feature. Final installed Windows and owner hardware UX acceptance remain pending.
 - An existing untracked `XL_Billing_Legacy_JSON_Codex_Reference/` directory must remain untouched.
 
 ## Visual/UX authority
@@ -41,7 +41,7 @@
 
 ## Priority queue (one task at a time)
 
-1. REVIEW newly completed Codex Party invoice/rate history implementation (`ae1c72a` + `70d5a06`, evidence `1710b71`) without rerunning all passed suites; verify intended behavior, owner UX, race handling and financial boundaries. Do not duplicate this completed implementation.
+1. NEXT SINGLE CODEX TASK WHILE WAITING FOR CLAUDE: perform a **short read-only current-web-app-to-desktop MVP workflow parity audit**, emphasizing operator migration and missing pre-pilot UI behaviors. Output a prioritized actionable gap matrix, not new financial code. Do not touch the active old web app or customer data. Once owner approves final Claude designs, switch directly to screen-by-screen premium React UI integration.
 2. CONFIRM FINAL UX: collect remaining Claude Items/Reports references, freeze owner-approved look. Prioritize visually beautiful, low-click fast invoice entry and consistency across screens.
 3. IMPLEMENT APPROVED UX: New Sale -> Sales -> Payments -> Parties -> Items -> Reports -> Settings/migration. Reuse current application logic; review and test each module before next.
 4. SMALL LEGACY PARITY AUDIT: compare source-only existing web app UX with desktop; classify existing/missing/prepilot/deferred; avoid implementing GST, stock, purchase.
