@@ -8,7 +8,7 @@ import {
   syntheticInvoice,
 } from './helpers';
 
-const stage = process.env.XL_SALES_CAPTURE_STAGE ?? 'after';
+const stage = process.env.XL_SALES_CAPTURE_STAGE ?? 'v2';
 const directory = `artifacts/sales-ui/${stage}`;
 
 test.beforeEach(async ({ request }) => {
@@ -108,6 +108,9 @@ for (const viewport of [
     await page
       .getByRole('button', { name: 'Reset search and filters', exact: true })
       .click();
+    await page
+      .getByRole('button', { name: 'Filters & view', exact: true })
+      .click();
     await page.getByLabel('Invoice source').selectOption('IMPORTED');
     await expect(
       page.getByText('No invoices match these filters.', { exact: true }),
@@ -186,7 +189,7 @@ for (const viewport of [
   });
 }
 
-test('Sales view preferences and direct View preserve keyboard access', async ({
+test('Sales view preferences and invoice actions preserve keyboard access', async ({
   page,
   request,
 }) => {
@@ -194,6 +197,10 @@ test('Sales view preferences and direct View preserve keyboard access', async ({
   await page.goto('/');
   await page.getByRole('button', { name: 'Sales', exact: true }).click();
   await expect(page.getByLabel('Search invoices')).toBeFocused();
+  await expect(page.getByLabel('Invoice source')).toBeHidden();
+  await page
+    .getByRole('button', { name: 'Filters & view', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Columns', exact: true }).click();
   await page.keyboard.press('End');
   await expect(
@@ -215,9 +222,23 @@ test('Sales view preferences and direct View preserve keyboard access', async ({
   await expect(page.getByRole('button', { name: /Export CSV/ })).toHaveCount(0);
   await page
     .getByRole('button', {
-      name: `View invoice ${invoices[0].invoiceNumber}`,
+      name: `Invoice actions for ${invoices[0].invoiceNumber}`,
       exact: true,
     })
+    .press('Enter');
+  await expect(
+    page.getByRole('menuitem', { name: 'Open invoice', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('button', {
+      name: `Invoice actions for ${invoices[0].invoiceNumber}`,
+      exact: true,
+    }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page
+    .getByRole('menuitem', { name: 'Open invoice', exact: true })
     .press('Enter');
   await expect(page.getByTestId('invoice-print')).toContainText(
     invoices[0].invoiceNumber,

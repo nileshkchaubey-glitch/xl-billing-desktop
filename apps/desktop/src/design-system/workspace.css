@@ -938,6 +938,151 @@
   }
 }
 
+/* Sales V2: reference spacing, progressively disclosed filters and invoice-only totals. */
+@media screen {
+  .app-shell[data-screen='sales'] {
+    font-size: 14px;
+  }
+  .app-shell[data-screen='sales'] .page-heading {
+    min-height: 56px;
+    padding-block: 10px;
+  }
+  .app-shell[data-screen='sales'] .sales-search-toolbar {
+    padding: 0;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .app-shell[data-screen='sales'] .sales-search-toolbar .search-control {
+    flex: 1 1 260px;
+    max-width: 320px;
+  }
+  .app-shell[data-screen='sales'] .sales-search-toolbar .search-input {
+    min-height: 38px;
+  }
+  .segmented-control {
+    display: inline-flex;
+    border: 1px solid #c6cfdc;
+    border-radius: 6px;
+    background: #fff;
+    flex: none;
+  }
+  .segmented-control button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #1c2434;
+    font: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .segmented-control button:first-child {
+    border-radius: 5px 0 0 5px;
+  }
+  .segmented-control button:last-child {
+    border-radius: 0 5px 5px 0;
+  }
+  .segmented-control button[aria-pressed='true'] {
+    background: #1f4fb8;
+    color: #fff;
+    font-weight: 600;
+  }
+  .segmented-control button:focus-visible {
+    outline: 2px solid #1f4fb8;
+    outline-offset: 2px;
+    position: relative;
+    z-index: 1;
+  }
+  .sales-range-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 8px 0 12px;
+    font-size: 13px;
+    color: #5a6679;
+  }
+  .sales-range-line .sales-match-count {
+    margin-right: auto;
+  }
+  #sales-detailed-filters {
+    margin-bottom: 12px;
+    background: #fff;
+    border: 1px solid #dde3ec;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  #sales-detailed-filters .sales-view-controls {
+    justify-content: flex-end;
+    margin-bottom: 8px;
+  }
+  #sales-detailed-filters .sales-filters {
+    padding: 0;
+  }
+  .invoice-totals-section {
+    margin-bottom: 12px;
+  }
+  .invoice-totals-section > p {
+    font-size: 13px;
+    margin: 0 0 6px;
+  }
+  .invoice-total-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .invoice-total-cards > .card {
+    padding: 10px 16px;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  .invoice-total-cards span {
+    display: block;
+    font-size: 13px;
+    color: #5a6679;
+  }
+  .invoice-total-cards strong {
+    font-size: 22px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .invoice-total-cards > :nth-child(2) strong {
+    color: #17744a;
+  }
+  .invoice-total-cards > :nth-child(3) strong {
+    color: #7a4f00;
+  }
+  .app-shell[data-screen='sales'] .register-scroll {
+    max-height: max(240px, calc(100dvh - 350px));
+    border-top: 0;
+  }
+  .app-shell[data-screen='sales'] .sales-table td {
+    font-size: 14px;
+  }
+  .app-shell[data-screen='sales'] .invoice-link {
+    font-weight: 600;
+  }
+  .app-shell[data-screen='sales'] .sales-party-cell span {
+    display: block;
+    max-width: 260px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .app-shell[data-screen='sales'] .sales-table .sales-actions-cell {
+    width: 44px;
+    padding-inline: 6px;
+  }
+  .app-shell[data-screen='sales'] .sales-table .menu-trigger {
+    min-width: 30px;
+    width: 30px;
+    min-height: 30px;
+    border-color: transparent;
+  }
+}
+
 /* Reviewed Claude New Sale reference. Scope shell changes to this screen only. */
 @media screen {
   .app-shell[data-screen='new'] {

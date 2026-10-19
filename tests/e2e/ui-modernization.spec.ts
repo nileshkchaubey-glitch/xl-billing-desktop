@@ -57,10 +57,19 @@ for (const viewport of [
     await expect(
       page.getByRole('columnheader', { name: /Total/ }),
     ).toHaveAttribute('aria-sort', 'ascending');
-    const view = page.getByRole('button', { name: /^View invoice / }).first();
-    await view.focus();
-    await expect(view).toBeFocused();
+    const actions = page
+      .getByRole('button', { name: /^Invoice actions for / })
+      .first();
+    await actions.click();
+    await expect(
+      page.getByRole('menuitem', { name: 'Open invoice', exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(actions).toBeFocused();
     await assertNoSeriousAccessibilityIssues(page);
+    await page
+      .getByRole('button', { name: 'Filters & view', exact: true })
+      .click();
     await page.getByRole('button', { name: 'Columns', exact: true }).click();
     await page.keyboard.press('End');
     await expect(
@@ -195,13 +204,16 @@ test('narrow Sales retains long names, large amounts and keyboard horizontal acc
     1024,
   );
   await assertNoSeriousAccessibilityIssues(page);
-  const directory = resolve('artifacts/sales-ui/after');
+  const directory = resolve('artifacts/sales-ui/v2');
   await mkdir(directory, { recursive: true });
   await page.screenshot({ path: `${directory}/sales-long-content.png` });
   await page
     .getByRole('button', {
-      name: `View invoice ${invoice.invoiceNumber}`,
+      name: `Invoice actions for ${invoice.invoiceNumber}`,
     })
+    .click();
+  await page
+    .getByRole('menuitem', { name: 'Open invoice', exact: true })
     .click();
   await expect(
     page.getByRole('button', { name: 'Print invoice', exact: true }),
