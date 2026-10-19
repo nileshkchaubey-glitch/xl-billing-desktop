@@ -30,6 +30,7 @@ export function PartyHistory({
     api
       .partyInvoiceHistory(partyId)
       .then(async (history) => {
+        if (!active) return;
         const latest = history.latestEligibleInvoiceId
           ? await api.getInvoice(history.latestEligibleInvoiceId)
           : null;
@@ -161,7 +162,7 @@ export function PartyHistory({
                         <small>
                           {line.finalQty} {line.unit}
                           {data.latest?.imported?.unresolvedItemLines.includes(
-                            index,
+                            index + 1,
                           )
                             ? ' · Unresolved Item (saved description only)'
                             : ''}

@@ -48,6 +48,17 @@ describe('Party invoice and rate history assistance', () => {
       getInvoice: vi.fn().mockResolvedValue({
         ...record,
         invoiceNumber: 'OLD-1',
+        imported: {
+          sourceId: 'synthetic-source',
+          batchId: 'synthetic-batch',
+          sourceVersion: '1',
+          sourceState: 'ACTIVE',
+          taxPaise: '0',
+          settlementDiscountPaise: '0',
+          paymentTerms: 'Credit',
+          dispatchStatus: '',
+          unresolvedItemLines: [1],
+        },
         lines: [
           {
             ...record.lines[0],
@@ -64,6 +75,9 @@ describe('Party invoice and rate history assistance', () => {
     expect(await within(region).findByText('Partially paid')).toBeVisible();
     expect(
       within(region).getByText('Saved historical description'),
+    ).toBeVisible();
+    expect(
+      within(region).getByText(/Unresolved Item \(saved description only\)/),
     ).toBeVisible();
     expect(within(region).getByText('₹12,34,56,78,90,123.45')).toBeVisible();
     await user.click(within(region).getByRole('button', { name: 'OLD-1' }));
@@ -92,6 +106,7 @@ describe('Party invoice and rate history assistance', () => {
     view.rerender(<PartyHistory key="p2" api={api} partyId="p2" />);
     expect(await screen.findByText(/No invoice history/)).toBeVisible();
     await act(async () => resolve(history));
+    expect(api.getInvoice).not.toHaveBeenCalled();
     expect(
       screen.queryByRole('button', { name: 'OLD-1' }),
     ).not.toBeInTheDocument();
