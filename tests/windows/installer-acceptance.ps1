@@ -1,17 +1,41 @@
-# Run only on the disposable Windows CI runner, after native GUI acceptance.
+# Run only in an explicitly disposable Windows account/VM, after native GUI acceptance.
 param(
   [Parameter(Mandatory = $true)][string]$Installer,
-  [Parameter(Mandatory = $true)][string]$EvidenceDirectory
+  [Parameter(Mandatory = $true)][string]$EvidenceDirectory,
+  [string]$SourceRevision = $env:GITHUB_SHA,
+  [switch]$DisposableAccount,
+  [switch]$PreflightOnly
 )
 $ErrorActionPreference = 'Stop'
+if (-not $IsWindows) { throw 'Use PowerShell 7 on actual Windows' }
 if ($env:XL_WINDOWS_ACCEPTANCE_SYNTHETIC -ne '1') { throw 'Synthetic-only opt-in is required' }
-$installerPath = (Resolve-Path $Installer).Path
-New-Item -ItemType Directory -Force $EvidenceDirectory | Out-Null
-$evidencePath = (Resolve-Path $EvidenceDirectory).Path
-$installDirectory = Join-Path $env:RUNNER_TEMP ("xl-beta-install-" + [guid]::NewGuid().ToString('N'))
+. (Join-Path $PSScriptRoot 'installer-preflight.ps1')
+$isolation = Assert-InstallerAccount -IdentityName ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -DisposableAccount ([bool]$DisposableAccount) -GithubActions $env:GITHUB_ACTIONS -RunnerEnvironment $env:RUNNER_ENVIRONMENT
+$registrations = @(Get-InstallerRegistrations)
+$localAppData = [Environment]::GetFolderPath('LocalApplicationData')
+Assert-InstallerCleanAccount -ExistingRegistrations $registrations -DefaultProfileExists (Test-Path -LiteralPath (Join-Path $localAppData 'in.xlbilling.desktop.preview'))
+$installerPath = Resolve-InstallerRegularPath ([IO.Path]::GetFullPath($Installer)) $false
+$evidencePath = Resolve-InstallerRegularPath ([IO.Path]::GetFullPath($EvidenceDirectory)) $true
+$nativeResults = Read-InstallerNativeEvidence $evidencePath $SourceRevision
+$restoredProfile = [IO.Path]::GetFullPath($nativeResults.restoreProfileDirectory)
+# Keep the original restored-profile precondition explicit at the entry point,
+# before extraction or installer execution; the helper also validates its contents.
+if (-not $restoredProfile -or -not (Test-Path -LiteralPath (Join-Path $restoredProfile 'xl-synthetic-profile.json') -PathType Leaf)) {
+  throw 'Native backup/restore must provide a verified disposable restore profile for installed-app testing'
+}
+$temporaryRoot = Resolve-InstallerRegularPath $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }) $true
+$sevenZip = Join-Path $env:ProgramFiles '7-Zip/7z.exe'
+if (-not (Test-Path -LiteralPath $sevenZip)) { $sevenZip = (Get-Command 7z -ErrorAction Stop).Source }
+$sevenZip = Resolve-InstallerRegularPath $sevenZip $false
+if ($PreflightOnly) {
+  [ordered]@{ status = 'PREFLIGHT_ONLY'; isolation = $isolation; sourceRevision = $SourceRevision; installerExecuted = $false; limitations = @('No installation, shortcut, upgrade, uninstall or application launch was tested.') } | ConvertTo-Json
+  return
+}
+$installDirectory = Join-Path $temporaryRoot ("xl-beta-install-" + [guid]::NewGuid().ToString('N'))
 if (Test-Path $installDirectory) { throw 'Installer test destination already exists' }
 $result = [ordered]@{
-  sourceRevision = $env:GITHUB_SHA
+  sourceRevision = $SourceRevision
+  isolation = $isolation
   platform = [System.Environment]::OSVersion.VersionString
   installer = $installerPath
   installerSha256 = (Get-FileHash $installerPath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -19,15 +43,13 @@ $result = [ordered]@{
   syntheticOnly = $true
   launches = @()
   checks = @()
-  limitations = @('Unsigned beta; endpoint protection and owner-device approval remain open.', 'System print dialog and physical printer are owner checks.')
+  limitations = @('Unsigned beta; endpoint protection and owner-device approval remain open.', 'System print dialog and physical printer are owner checks.', 'Explicit-profile launches do not certify ordinary installed-shortcut profile selection or GUI-only import.', 'Upgrade and default-profile/backup preservation require separate disposable-VM checks.')
 }
 try {
   # Tauri patches the executable's bundle-type marker for NSIS, then restores
   # the standalone file. Verify the installed bytes against the exact archive
   # payload rather than incorrectly requiring equality with the standalone.
-  $payloadDirectory = Join-Path $env:RUNNER_TEMP ("xl-beta-payload-" + [guid]::NewGuid().ToString('N'))
-  $sevenZip = Join-Path $env:ProgramFiles '7-Zip/7z.exe'
-  if (-not (Test-Path $sevenZip)) { $sevenZip = (Get-Command 7z -ErrorAction Stop).Source }
+  $payloadDirectory = Join-Path $temporaryRoot ("xl-beta-payload-" + [guid]::NewGuid().ToString('N'))
   & $sevenZip x -y "-o$payloadDirectory" $installerPath | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'Cannot independently extract the NSIS payload' }
   $payloads = @(Get-ChildItem $payloadDirectory -Recurse -File -Filter 'xl-billing-desktop.exe')
@@ -36,7 +58,7 @@ try {
   $result.standaloneExecutableSha256 = (Get-FileHash 'apps/desktop/src-tauri/target/release/xl-billing-desktop.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
   # /D must be the last NSIS option. Build-time WebView installation mode is
   # skip: the application requires the installed Microsoft WebView2 runtime.
-  $setup = Start-Process -FilePath $installerPath -ArgumentList "/S /D=$installDirectory" -Wait -PassThru
+  $setup = Start-Process -FilePath $installerPath -ArgumentList "/S /D=$installDirectory" -WindowStyle Hidden -Wait -PassThru
   if ($setup.ExitCode -ne 0) { throw "Installer failed with exit $($setup.ExitCode)" }
   $exe = Join-Path $installDirectory 'xl-billing-desktop.exe'
   if (-not (Test-Path $exe)) { throw 'Installed executable is missing' }
@@ -47,11 +69,6 @@ try {
   $installedText = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($exe))
   foreach ($forbidden in @('acceptance_print_to_pdf', '--remote-debugging-port=9222', '/__test/command')) {
     if ($installedText.Contains($forbidden)) { throw "Installed owner executable includes forbidden acceptance feature: $forbidden" }
-  }
-  $nativeResults = Get-Content (Join-Path $evidencePath 'results.json') -Raw | ConvertFrom-Json
-  $restoredProfile = $nativeResults.restoreProfileDirectory
-  if (-not $restoredProfile -or -not (Test-Path (Join-Path $restoredProfile 'xl-synthetic-profile.json'))) {
-    throw 'Native backup/restore must provide a verified disposable restore profile for installed-app testing'
   }
   $result.restoredProfileDirectory = $restoredProfile
   Add-Type -AssemblyName UIAutomationClient
@@ -120,7 +137,7 @@ try {
   $result.databaseSha256BeforeUninstall = (Get-FileHash $restoredDatabase -Algorithm SHA256).Hash.ToLowerInvariant()
   $uninstaller = Join-Path $installDirectory 'uninstall.exe'
   if (-not (Test-Path $uninstaller)) { throw 'Uninstaller is missing' }
-  $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru
+  $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
   if ($uninstall.ExitCode -ne 0) { throw "Uninstaller failed with $($uninstall.ExitCode)" }
   $deadline = [DateTime]::UtcNow.AddSeconds(15)
   while ((Test-Path $exe) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 200 }
