@@ -48,6 +48,10 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             db.create_item(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
         )
         .map_err(|e| e.to_string()),
+        "party_invoice_history" => ser(db.party_invoice_history(&parse(&args, "partyId")?)?),
+        "item_rate_history" => {
+            ser(db.item_rate_history(&parse(&args, "partyId")?, &parse(&args, "itemId")?)?)
+        }
         "last_rate" => {
             serde_json::to_value(db.last_rate(&parse(&args, "partyId")?, &parse(&args, "itemId")?)?)
                 .map_err(|e| e.to_string())

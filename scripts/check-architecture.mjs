@@ -16,6 +16,10 @@ const nativeAdapters = new Set([
 const featureOf = (file) =>
   file.match(/^apps\/desktop\/src\/features\/([^/]+)\//)?.[1];
 const featureEdges = new Set(['invoice-entry:masters', 'settings:business']);
+// Read-only saved-document rendering only; do not expose financial detail actions.
+const featureFileEdges = new Set([
+  `${sourceRoot}features/invoice-entry/PartyHistory.tsx:${sourceRoot}features/invoices/InvoiceDocument`,
+]);
 
 export function importViolation(file, specifier) {
   file = normalize(file);
@@ -38,7 +42,8 @@ export function importViolation(file, specifier) {
     feature &&
     targetFeature &&
     feature !== targetFeature &&
-    !featureEdges.has(`${feature}:${targetFeature}`)
+    !featureEdges.has(`${feature}:${targetFeature}`) &&
+    !featureFileEdges.has(`${file}:${target}`)
   )
     return 'Cross-feature dependency requires an explicit, reviewed boundary';
   if (

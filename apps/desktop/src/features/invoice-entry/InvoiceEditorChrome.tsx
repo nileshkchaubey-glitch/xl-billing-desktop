@@ -113,6 +113,12 @@ export function InvoiceKeyboardHelp({
           </dd>
         </div>
         <div>
+          <dt>Party Item rate history from Rate</dt>
+          <dd>
+            <kbd>Alt+↓</kbd>
+          </dd>
+        </div>
+        <div>
           <dt>Save invoice</dt>
           <dd>
             <kbd>F8</kbd>

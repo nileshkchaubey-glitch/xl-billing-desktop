@@ -125,6 +125,17 @@ dto!(InvoiceSummary {
     received_paise: String,
     balance_paise: String
 });
+dto!(PartyInvoiceHistory { invoices: Vec<InvoiceSummary>, latest_eligible_invoice_id: Option<String> });
+dto!(ItemRateHistory {
+    invoice_id: String,
+    invoice_number: String,
+    invoice_date: String,
+    imported: bool,
+    position: i64,
+    quantity: String,
+    unit: String,
+    rate_paise: String
+});
 dto!(ImportedProfile {
     batch_id: String,
     source_sha256: String,

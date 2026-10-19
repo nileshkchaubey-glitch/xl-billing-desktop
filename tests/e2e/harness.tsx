@@ -49,6 +49,10 @@ const api: BillingApi = {
   createParty: (input) => command('create_party', { input }),
   updatePartyCity: (input) => command('update_party_city', { input }),
   createItem: (input) => command('create_item', { input }),
+  partyInvoiceHistory: (partyId) =>
+    command('party_invoice_history', { partyId }),
+  itemRateHistory: (partyId, itemId) =>
+    command('item_rate_history', { partyId, itemId }),
   lastRate: (partyId, itemId) => command('last_rate', { partyId, itemId }),
   previewInvoice: (input) => command('preview_invoice', { input }),
   createInvoice: (input) => command('create_invoice', { input }),

@@ -65,6 +65,18 @@ test('native access stays in the two declared adapters', () => {
   );
   assert.match(importViolation(editor, 'node:fs'), /infrastructure/);
 });
+test('Party history may reuse only the saved-document renderer across features', () => {
+  const history = 'apps/desktop/src/features/invoice-entry/PartyHistory.tsx';
+  assert.equal(importViolation(history, '../invoices/InvoiceDocument'), null);
+  assert.match(
+    importViolation(history, '../invoices/InvoiceDetail'),
+    /Cross-feature/,
+  );
+  assert.match(
+    importViolation(editor, '../invoices/InvoiceDocument'),
+    /Cross-feature/,
+  );
+});
 test('checks browser persistence identifiers while ignoring comments and text', () => {
   assert.equal(
     analyzeSource(editor, 'localStorage.setItem("invoice", data)').length,

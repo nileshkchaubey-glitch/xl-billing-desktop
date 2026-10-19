@@ -1,7 +1,8 @@
+import { RateHistory } from './RateHistory';
 import { useEffect, useRef, type RefObject } from 'react';
-import type { Item } from '../../../../../packages/contracts';
+import type { Item, ItemRateHistory } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
-import { money, type EditorLine } from '../../lib/money';
+import { money, rupees, type EditorLine } from '../../lib/money';
 import type { InvoicePreview } from './invoiceSnapshot';
 
 interface Props {
@@ -11,6 +12,12 @@ interface Props {
   saving: boolean;
   entryColumns?: 'STANDARD' | 'DETAILS';
   lastRateStatus: Record<number, string>;
+  rateHistory: Record<
+    number,
+    { itemId: string; rates: ItemRateHistory[]; error?: string }
+  >;
+  historyKey: string;
+  onLoadRateHistory: (index: number, itemId: string) => Promise<void>;
   itemInputs: RefObject<(HTMLInputElement | null)[]>;
   packsInputs: RefObject<(HTMLInputElement | null)[]>;
   onChooseItem: (index: number, id: string) => Promise<void>;
@@ -55,6 +62,9 @@ export function InvoiceLines({
   saving,
   entryColumns = 'STANDARD',
   lastRateStatus,
+  rateHistory,
+  historyKey,
+  onLoadRateHistory,
   itemInputs,
   packsInputs,
   onChooseItem,
@@ -75,6 +85,10 @@ export function InvoiceLines({
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
     observer?.observe(grid);
+    // Async Party history can move this grid without changing its own height.
+    // Keep an already-focused entry row visible when the workspace grows.
+    const workspace = grid.closest('.invoice-workspace');
+    if (workspace) observer?.observe(workspace);
     window.addEventListener('resize', reveal);
     return () => {
       observer?.disconnect();
@@ -212,12 +226,23 @@ export function InvoiceLines({
                   <td>
                     <input
                       aria-label={`Rate ${index + 1}`}
+                      aria-keyshortcuts="Alt+ArrowDown"
+                      aria-describedby={`rate-hint-${index}`}
+                      onFocus={() => void onLoadRateHistory(index, line.itemId)}
                       inputMode="decimal"
                       value={line.rate}
                       onChange={(event) => {
                         onRateChange(index, event.target.value);
                       }}
                       onKeyDown={(event) => {
+                        if (event.altKey && event.key === 'ArrowDown') {
+                          event.preventDefault();
+                          event.currentTarget
+                            .closest('td')
+                            ?.querySelector('button')
+                            ?.click();
+                          return;
+                        }
                         if (event.key === 'Enter') {
                           event.preventDefault();
                           onNextItem(index);
@@ -225,8 +250,30 @@ export function InvoiceLines({
                       }}
                       disabled={saving}
                     />
-                    <small className="cell-hint rate-hint">
+                    <small
+                      id={`rate-hint-${index}`}
+                      className="cell-hint rate-hint"
+                    >
                       {lastRateStatus[index] || 'Per final unit'}
+                      <RateHistory
+                        key={`${historyKey}-${line.itemId}`}
+                        row={index}
+                        rates={
+                          rateHistory[index]?.itemId === line.itemId
+                            ? rateHistory[index].rates
+                            : undefined
+                        }
+                        error={
+                          rateHistory[index]?.itemId === line.itemId
+                            ? rateHistory[index].error
+                            : undefined
+                        }
+                        disabled={saving || !historyKey || !line.itemId}
+                        onLoad={() =>
+                          void onLoadRateHistory(index, line.itemId)
+                        }
+                        onUse={(rate) => onRateChange(index, rupees(rate))}
+                      />
                     </small>
                   </td>
                   <td className="amount-column">

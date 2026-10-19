@@ -861,6 +861,178 @@ fn verified_item_identity_contributes_historical_last_rate_without_inventing_mas
 }
 
 #[test]
+fn entry_history_uses_verified_import_links_preserves_snapshots_and_current_balances() {
+    let root = tempfile::tempdir().unwrap();
+    let source = root.path().join("synthetic-entry-history.json");
+    let mut rows = records();
+    // A verified ID with a deliberately different saved name still matches.
+    rows["invoices"][0]["items"][0]["itemId"] = json!("master1");
+    // Same name without a verified source ID must never become a recommendation.
+    rows["invoices"][0]["items"][0]["name"] = json!("Saved historical name");
+    fs::write(&source, encode(&rows)).unwrap();
+    let original = Backend::open(":memory:").unwrap();
+    let preview = original
+        .preview_legacy_import(preview_input(&source))
+        .unwrap();
+    let result = original
+        .import_legacy(import_input(&source, root.path(), &preview))
+        .unwrap();
+    let db = Backend::open(Path::new(&result.directory).join(DATABASE)).unwrap();
+    let boot = db.bootstrap().unwrap();
+    let party = &boot.parties[0].id;
+    let item = &boot.items[0].id;
+    let history = db.party_invoice_history(party).unwrap();
+    assert_eq!(history.invoices.len(), 4);
+    assert!(history.invoices.iter().all(|row| row.imported));
+    let sale = history
+        .invoices
+        .iter()
+        .find(|row| row.invoice_number == "XL/2026-27/000001")
+        .unwrap();
+    assert_eq!(sale.balance_paise, "60000");
+    let rates = db.item_rate_history(party, item).unwrap();
+    assert_eq!(rates.len(), 1);
+    assert!(rates[0].imported);
+    assert_eq!(rates[0].quantity, "10");
+    assert_eq!(rates[0].rate_paise, "10000");
+    assert!(db
+        .item_rate_history(party, "removed-item")
+        .unwrap()
+        .is_empty());
+    let saved = db.get_invoice(&sale.id).unwrap();
+    assert_eq!(saved.lines[0].item_name, "Saved historical name");
+    // New active history joins imports; cancelled invoices never recommend rates.
+    let native = db
+        .create_invoice(InvoiceInput {
+            idempotency_key: "history-native".into(),
+            party_id: party.clone(),
+            invoice_date: "2026-10-15".into(),
+            due_date: None,
+            notes: String::new(),
+            lines: vec![LineInput {
+                item_id: item.clone(),
+                packs: String::new(),
+                qty: "1".into(),
+                rate_paise: "12345".into(),
+            }],
+            discount: DiscountInput {
+                kind: "AMOUNT".into(),
+                value: "0".into(),
+            },
+            received_paise: "0".into(),
+            payment_method: "Cash".into(),
+            editor_state: None,
+        })
+        .unwrap();
+    assert_eq!(
+        db.item_rate_history(party, item).unwrap()[0].invoice_id,
+        native.id
+    );
+    assert_eq!(
+        db.party_invoice_history(party)
+            .unwrap()
+            .latest_eligible_invoice_id,
+        Some(native.id)
+    );
+    // The original fixture has unresolved lines despite a present Item master.
+    let separate = root.path().join("unresolved");
+    fs::create_dir(&separate).unwrap();
+    let unresolved_source = separate.join("synthetic-name-collision.json");
+    let mut unresolved_rows = records();
+    unresolved_rows["invoices"][0]["items"][0]["name"] = json!("Current synthetic master");
+    fs::write(&unresolved_source, encode(&unresolved_rows)).unwrap();
+    let preview = original
+        .preview_legacy_import(preview_input(&unresolved_source))
+        .unwrap();
+    let result = original
+        .import_legacy(import_input(&unresolved_source, &separate, &preview))
+        .unwrap();
+    let unresolved = Backend::open(Path::new(&result.directory).join(DATABASE)).unwrap();
+    let boot = unresolved.bootstrap().unwrap();
+    assert!(unresolved
+        .item_rate_history(&boot.parties[0].id, &boot.items[0].id)
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
+fn entry_history_import_timestamp_ties_have_stable_five_record_boundaries() {
+    let root = tempfile::tempdir().unwrap();
+    let source = root.path().join("synthetic-history-ties.json");
+    let mut rows = records();
+    let mut invoices = Vec::new();
+    for index in 0..8 {
+        let mut row = rows["invoices"][0].clone();
+        row["id"] = json!(format!("history-tie-{index}"));
+        row["invoiceNo"] = json!(format!("SYNTHETIC-TIE-{index}"));
+        row["paid"] = json!(0);
+        row["balance"] = json!(1000);
+        row["payments"] = json!([]);
+        row["items"][0]["itemId"] = json!("master1");
+        invoices.push(row);
+    }
+    rows["invoices"] = json!(invoices);
+    rows["invoice_recycle"] = json!([]);
+    fs::write(&source, encode(&rows)).unwrap();
+    let original = Backend::open(":memory:").unwrap();
+    let preview = original
+        .preview_legacy_import(preview_input(&source))
+        .unwrap();
+    assert!(preview.errors.is_empty(), "{:?}", preview.errors);
+    let result = original
+        .import_legacy(import_input(&source, root.path(), &preview))
+        .unwrap();
+    let path = Path::new(&result.directory).join(DATABASE);
+    let db = Backend::open(&path).unwrap();
+    let boot = db.bootstrap().unwrap();
+    // A batch uses one insertion timestamp; these business dates are also equal.
+    assert_eq!(
+        Connection::open(&path)
+            .unwrap()
+            .query_row(
+                "SELECT count(DISTINCT created_at) FROM invoices",
+                [],
+                |row| row.get::<_, i64>(0)
+            )
+            .unwrap(),
+        1
+    );
+    let mut ids: Vec<_> = boot.invoices.iter().map(|row| row.id.clone()).collect();
+    ids.sort_by(|a, b| b.cmp(a));
+    let history = db.party_invoice_history(&boot.parties[0].id).unwrap();
+    let rates = db
+        .item_rate_history(&boot.parties[0].id, &boot.items[0].id)
+        .unwrap();
+    assert_eq!(
+        history
+            .invoices
+            .iter()
+            .map(|row| row.id.clone())
+            .collect::<Vec<_>>(),
+        ids[..5]
+    );
+    assert_eq!(
+        rates
+            .iter()
+            .map(|row| row.invoice_id.clone())
+            .collect::<Vec<_>>(),
+        ids[..5]
+    );
+    drop(db);
+    let reopened = Backend::open(&path).unwrap();
+    assert_eq!(
+        reopened.party_invoice_history(&boot.parties[0].id).unwrap(),
+        history
+    );
+    assert_eq!(
+        reopened
+            .item_rate_history(&boot.parties[0].id, &boot.items[0].id)
+            .unwrap(),
+        rates
+    );
+}
+
+#[test]
 fn missing_cancellation_timestamp_never_fabricates_earlier_active_history() {
     let root = tempfile::tempdir().unwrap();
     let source = root.path().join("synthetic-unknown-cancellation.json");

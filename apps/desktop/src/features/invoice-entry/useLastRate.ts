@@ -1,5 +1,9 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import type { BillingApi, Item } from '../../../../../packages/contracts';
+import type {
+  BillingApi,
+  Item,
+  ItemRateHistory,
+} from '../../../../../packages/contracts';
 import { rupees, type EditorLine } from '../../lib/money';
 
 interface Options {
@@ -22,8 +26,37 @@ export function useLastRate({
   );
   const lastRateRequests = useRef<Record<number, number>>({});
   const lastRateSequence = useRef(0);
+  const historyRequests = useRef<Record<number, number>>({});
+  const [rateHistory, setRateHistory] = useState<
+    Record<number, { itemId: string; rates: ItemRateHistory[]; error?: string }>
+  >({});
+
+  async function loadRateHistory(index: number, itemId: string) {
+    const request = ++lastRateSequence.current;
+    historyRequests.current[index] = request;
+    if (!partyId || !itemId) return;
+    try {
+      const rates = await api.itemRateHistory(partyId, itemId);
+      if (historyRequests.current[index] === request)
+        setRateHistory((current) => ({
+          ...current,
+          [index]: { itemId, rates },
+        }));
+    } catch {
+      if (historyRequests.current[index] === request)
+        setRateHistory((current) => ({
+          ...current,
+          [index]: {
+            itemId,
+            rates: [],
+            error: 'Rate history unavailable. Focus Rate again to retry.',
+          },
+        }));
+    }
+  }
   async function chooseItem(index: number, itemId: string) {
     const item = items.find((candidate) => candidate.id === itemId);
+    void loadRateHistory(index, itemId);
     updateLine(index, {
       itemId,
       ...(item ? { rate: rupees(item.saleRatePaise) } : {}),
@@ -66,8 +99,7 @@ export function useLastRate({
   }
 
   function changeRate(index: number, value: string) {
-    lastRateRequests.current[index] =
-      (lastRateRequests.current[index] ?? 0) + 1;
+    lastRateRequests.current[index] = ++lastRateSequence.current;
     updateLine(index, { rate: value });
     setLastRateStatus((current) => ({ ...current, [index]: 'Custom rate' }));
   }
@@ -76,8 +108,17 @@ export function useLastRate({
     // Clearing request ownership also invalidates selections from the prior Party
     // or row layout. The sequence survives so reused indexes never reuse tokens.
     lastRateRequests.current = {};
+    historyRequests.current = {};
+    setRateHistory({});
     setLastRateStatus({});
   }
 
-  return { lastRateStatus, chooseItem, changeRate, clearLastRates };
+  return {
+    lastRateStatus,
+    rateHistory,
+    loadRateHistory,
+    chooseItem,
+    changeRate,
+    clearLastRates,
+  };
 }

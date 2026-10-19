@@ -1,3 +1,4 @@
+import { entryHistoryAcceptance } from './entry-history-acceptance.mjs';
 /** Actual Windows Tauri/WebView2 acceptance. No browser bridge or direct SQL. */
 import assert from 'node:assert/strict';
 import { workspaceToolsAcceptance } from './workspace-tools-acceptance.mjs';
@@ -103,13 +104,15 @@ const report = {
     process.env.GITHUB_SHA ?? process.env.XL_SOURCE_REVISION ?? 'unrecorded',
   requestedReviewBase: 'feature/rapid-mvp-beta',
   selection:
-    process.env.XL_NATIVE_WORKSPACE_TOOLS_ONLY === '1'
-      ? 'WORKSPACE_TOOLS_ONLY'
-      : process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1'
-        ? 'INVOICE_LAYOUT_ONLY'
-        : process.env.XL_NATIVE_MIGRATION_ONLY === '1'
-          ? 'MIGRATION_ONLY'
-          : 'FULL',
+    process.env.XL_NATIVE_ENTRY_HISTORY_ONLY === '1'
+      ? 'ENTRY_HISTORY_ONLY'
+      : process.env.XL_NATIVE_WORKSPACE_TOOLS_ONLY === '1'
+        ? 'WORKSPACE_TOOLS_ONLY'
+        : process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1'
+          ? 'INVOICE_LAYOUT_ONLY'
+          : process.env.XL_NATIVE_MIGRATION_ONLY === '1'
+            ? 'MIGRATION_ONLY'
+            : 'FULL',
   environment: {
     platform: platform(),
     release: release(),
@@ -769,6 +772,18 @@ async function screenshot(name) {
 }
 async function check(name, action) {
   if (
+    process.env.XL_NATIVE_ENTRY_HISTORY_ONLY === '1' &&
+    !name.startsWith('Windows desktop GUI and native IPC boot') &&
+    !name.startsWith('Native Party invoice and Item rate history')
+  ) {
+    report.checks.push({
+      name,
+      status: 'SKIP',
+      reason: 'Focused entry history acceptance',
+    });
+    return true;
+  }
+  if (
     process.env.XL_NATIVE_WORKSPACE_TOOLS_ONLY === '1' &&
     !name.startsWith('Windows desktop GUI and native IPC boot') &&
     !name.startsWith('Customer backup and manual opening:')
@@ -1208,6 +1223,25 @@ try {
   if (!ready)
     throw new Error(
       'Native first-run precondition failed; existing profiles are never reset',
+    );
+  if (process.env.XL_NATIVE_ENTRY_HISTORY_ONLY === '1')
+    await check(
+      'Native Party invoice and Item rate history, keyboard selection and restart',
+      () =>
+        entryHistoryAcceptance({
+          native,
+          execute,
+          until,
+          click,
+          button,
+          fill,
+          field,
+          press,
+          type,
+          screenshot,
+          start,
+          stop,
+        }),
     );
   for (const count of [1, 5, 40]) {
     let saved;

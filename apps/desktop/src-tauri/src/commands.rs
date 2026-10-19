@@ -233,6 +233,28 @@ async fn last_rate(
 }
 
 #[tauri::command]
+async fn party_invoice_history(
+    db: State<'_, Arc<Workspace>>,
+    party_id: String,
+) -> Result<PartyInvoiceHistory, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.party_invoice_history(&party_id)
+    })
+    .await
+}
+#[tauri::command]
+async fn item_rate_history(
+    db: State<'_, Arc<Workspace>>,
+    party_id: String,
+    item_id: String,
+) -> Result<Vec<ItemRateHistory>, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.item_rate_history(&party_id, &item_id)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn preview_invoice(
     db: State<'_, Arc<Workspace>>,
     input: InvoiceInput,
@@ -474,6 +496,8 @@ pub fn run() {
         update_party_city,
         create_item,
         last_rate,
+        party_invoice_history,
+        item_rate_history,
         preview_invoice,
         create_invoice,
         get_invoice,
@@ -515,6 +539,8 @@ pub fn run() {
         update_party_city,
         create_item,
         last_rate,
+        party_invoice_history,
+        item_rate_history,
         preview_invoice,
         create_invoice,
         get_invoice,

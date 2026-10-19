@@ -79,30 +79,92 @@ pub(crate) struct StoredInvoiceSummary {
     pub(crate) received: i64,
 }
 
+const SUMMARY_SELECT: &str = "SELECT i.id, i.invoice_number, i.invoice_date, i.party_name_snapshot, i.total_paise, COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id = a.payment_id WHERE a.invoice_id = i.id AND p.status = 'ACTIVE'), 0), i.status, EXISTS(SELECT 1 FROM imported_invoice_snapshots s WHERE s.invoice_id=i.id), COALESCE((SELECT sum(a.amount_paise) FROM invoice_adjustments a WHERE a.invoice_id=i.id),0) FROM invoices i";
+
+fn map_summary(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredInvoiceSummary> {
+    Ok(StoredInvoiceSummary {
+        imported: row.get(7)?,
+        adjusted: row.get(8)?,
+        id: row.get(0)?,
+        invoice_number: row.get(1)?,
+        invoice_date: row.get(2)?,
+        party_name: row.get(3)?,
+        status: row.get(6)?,
+        total: row.get(4)?,
+        received: row.get(5)?,
+    })
+}
+
 pub(crate) fn invoice_summaries(
     connection: &Connection,
 ) -> Result<Vec<StoredInvoiceSummary>, String> {
-    let mut statement = connection.prepare("SELECT i.id, i.invoice_number, i.invoice_date, i.party_name_snapshot, i.total_paise, COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id = a.payment_id WHERE a.invoice_id = i.id AND p.status = 'ACTIVE'), 0), i.status, EXISTS(SELECT 1 FROM imported_invoice_snapshots s WHERE s.invoice_id=i.id), COALESCE((SELECT sum(a.amount_paise) FROM invoice_adjustments a WHERE a.invoice_id=i.id),0) FROM invoices i ORDER BY i.invoice_date DESC, i.created_at DESC, i.id DESC").map_err(sqlite::error)?;
+    let mut statement = connection
+        .prepare(&format!(
+            "{SUMMARY_SELECT} ORDER BY i.invoice_date DESC, i.created_at DESC, i.id DESC"
+        ))
+        .map_err(sqlite::error)?;
     let rows = statement
-        .query_map([], |row| {
-            Ok(StoredInvoiceSummary {
-                imported: row.get(7)?,
-                adjusted: row.get(8)?,
-                id: row.get(0)?,
-                invoice_number: row.get(1)?,
-                invoice_date: row.get(2)?,
-                party_name: row.get(3)?,
-                status: row.get(6)?,
-                total: row.get(4)?,
-                received: row.get(5)?,
-            })
-        })
+        .query_map([], map_summary)
         .map_err(sqlite::error)?;
     rows.collect::<Result<Vec<_>, _>>().map_err(sqlite::error)
 }
 
+pub(crate) fn party_invoice_summaries(
+    connection: &Connection,
+    party_id: &str,
+) -> Result<Vec<StoredInvoiceSummary>, String> {
+    // Each status branch uses invoices_party_status; only five headers reach allocation reads.
+    let mut statement = connection.prepare("SELECT id FROM (SELECT * FROM (SELECT id,invoice_date,created_at FROM invoices WHERE party_id=?1 AND status='ISSUED' ORDER BY invoice_date DESC,created_at DESC,id DESC LIMIT 5) UNION ALL SELECT * FROM (SELECT id,invoice_date,created_at FROM invoices WHERE party_id=?1 AND status='CANCELLED' ORDER BY invoice_date DESC,created_at DESC,id DESC LIMIT 5)) ORDER BY invoice_date DESC,created_at DESC,id DESC LIMIT 5").map_err(sqlite::error)?;
+    let ids = statement
+        .query_map([party_id], |row| row.get::<_, String>(0))
+        .map_err(sqlite::error)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(sqlite::error)?;
+    let mut header = connection
+        .prepare(&format!("{SUMMARY_SELECT} WHERE i.id=?1"))
+        .map_err(sqlite::error)?;
+    ids.iter()
+        .map(|id| header.query_row([id], map_summary).map_err(sqlite::error))
+        .collect()
+}
+
+pub(crate) fn latest_eligible_invoice(
+    connection: &Connection,
+    party_id: &str,
+) -> Result<Option<String>, String> {
+    connection.query_row("SELECT id FROM invoices WHERE party_id=?1 AND status='ISSUED' ORDER BY invoice_date DESC,created_at DESC,id DESC LIMIT 1", [party_id], |row| row.get(0)).optional().map_err(sqlite::error)
+}
+
 pub(crate) fn working_draft(connection: &Connection) -> Result<Option<String>, String> {
     connection.query_row("SELECT draft_json FROM invoice_drafts WHERE id = 'working' AND NOT EXISTS (SELECT 1 FROM invoices WHERE invoices.idempotency_key = invoice_drafts.idempotency_key)", [], |row| row.get(0)).optional().map_err(sqlite::error)
+}
+
+// Preserve every occurrence (including repeated rates), with a stable line-position boundary.
+// Native Items use invoice_lines_last_rate; imports use Party/status and immutable source links.
+const RATE_HISTORY: &str = "SELECT * FROM (SELECT i.id,i.invoice_number,i.invoice_date,i.created_at,0 AS imported,l.position,l.final_qty_decimal AS quantity,l.unit_snapshot AS unit,l.rate_paise FROM invoice_lines l JOIN invoices i ON i.id=l.invoice_id WHERE i.party_id=?1 AND l.item_id=?2 AND i.status='ISSUED' UNION ALL SELECT i.id,i.invoice_number,i.invoice_date,i.created_at,1,CAST(l.key AS INTEGER),json_extract(l.value,'$.finalQty'),json_extract(l.value,'$.unit'),CAST(json_extract(l.value,'$.ratePaise') AS INTEGER) FROM invoices i JOIN imported_invoice_snapshots s ON s.invoice_id=i.id JOIN json_each(s.snapshot_json,'$.lines') l JOIN legacy_source_links m ON m.batch_id=s.batch_id AND m.collection='items' AND m.source_id=json_extract(l.value,'$.itemId') WHERE i.party_id=?1 AND i.status='ISSUED' AND m.target_id=?2) ORDER BY invoice_date DESC,created_at DESC,id DESC,position DESC LIMIT ?3";
+
+pub(crate) fn item_rate_history(
+    connection: &Connection,
+    party_id: &str,
+    item_id: &str,
+    limit: i64,
+) -> Result<Vec<ItemRateHistory>, String> {
+    let mut statement = connection.prepare(RATE_HISTORY).map_err(sqlite::error)?;
+    let rows = statement
+        .query_map(params![party_id, item_id, limit], |row| {
+            Ok(ItemRateHistory {
+                invoice_id: row.get(0)?,
+                invoice_number: row.get(1)?,
+                invoice_date: row.get(2)?,
+                imported: row.get(4)?,
+                position: row.get(5)?,
+                quantity: row.get(6)?,
+                unit: row.get(7)?,
+                rate_paise: row.get::<_, i64>(8)?.to_string(),
+            })
+        })
+        .map_err(sqlite::error)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(sqlite::error)
 }
 
 pub(crate) fn last_rate(
@@ -110,7 +172,42 @@ pub(crate) fn last_rate(
     party_id: &str,
     item_id: &str,
 ) -> Result<Option<i64>, String> {
-    connection.query_row("SELECT rate_paise FROM (SELECT l.rate_paise,i.invoice_date,i.created_at,i.id,l.position FROM invoice_lines l JOIN invoices i ON i.id=l.invoice_id WHERE i.party_id=?1 AND l.item_id=?2 AND i.status='ISSUED' UNION ALL SELECT CAST(json_extract(l.value,'$.ratePaise') AS INTEGER),i.invoice_date,i.created_at,i.id,CAST(l.key AS INTEGER) FROM imported_invoice_snapshots s JOIN invoices i ON i.id=s.invoice_id JOIN json_each(s.snapshot_json,'$.lines') l JOIN legacy_source_links m ON m.batch_id=s.batch_id AND m.collection='items' AND m.source_id=json_extract(l.value,'$.itemId') WHERE i.party_id=?1 AND m.target_id=?2 AND i.status='ISSUED') ORDER BY invoice_date DESC,created_at DESC,id DESC,position DESC LIMIT 1", params![party_id, item_id], |row| row.get(0)).optional().map_err(sqlite::error)
+    connection
+        .query_row(RATE_HISTORY, params![party_id, item_id, 1], |row| {
+            row.get(8)
+        })
+        .optional()
+        .map_err(sqlite::error)
+}
+
+#[cfg(test)]
+mod history_query_tests {
+    use super::*;
+    #[test]
+    fn rate_history_plan_uses_identity_indexes_without_full_invoice_scan() {
+        let connection = sqlite::open(std::path::Path::new(":memory:")).unwrap();
+        let mut statement = connection
+            .prepare(&format!("EXPLAIN QUERY PLAN {RATE_HISTORY}"))
+            .unwrap();
+        let plan = statement
+            .query_map(params!["synthetic-party", "synthetic-item", 5], |row| {
+                row.get::<_, String>(3)
+            })
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        assert!(
+            plan.iter()
+                .any(|line| line.contains("invoice_lines_last_rate")),
+            "{plan:?}"
+        );
+        assert!(
+            plan.iter()
+                .any(|line| line.contains("invoices_party_status")),
+            "{plan:?}"
+        );
+        assert!(!plan.iter().any(|line| line == "SCAN i"), "{plan:?}");
+    }
 }
 
 pub(crate) fn invoice_request(

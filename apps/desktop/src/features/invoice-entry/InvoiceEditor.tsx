@@ -13,6 +13,7 @@ import type {
   Item,
   Party,
 } from '../../../../../packages/contracts';
+import { PartyHistory } from './PartyHistory';
 import { ErrorBanner } from '../../components/ui';
 import { PartyDialog, ItemDialog } from '../masters/MasterDialogs';
 import {
@@ -187,8 +188,14 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
         ),
       );
     };
-    const { lastRateStatus, chooseItem, changeRate, clearLastRates } =
-      useLastRate({ api, items, partyId, updateLine, setLines });
+    const {
+      lastRateStatus,
+      rateHistory,
+      loadRateHistory,
+      chooseItem,
+      changeRate,
+      clearLastRates,
+    } = useLastRate({ api, items, partyId, updateLine, setLines });
     function selectParty(id: string) {
       clearLastRates();
       setPartyId(id);
@@ -260,6 +267,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
             setDueDate(value);
           }}
         />
+        {partyId && <PartyHistory key={partyId} api={api} partyId={partyId} />}
         <InvoiceLines
           entryColumns={entryColumns}
           lines={lines}
@@ -267,6 +275,9 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           preview={preview}
           saving={saving}
           lastRateStatus={lastRateStatus}
+          rateHistory={rateHistory}
+          historyKey={partyId}
+          onLoadRateHistory={loadRateHistory}
           itemInputs={itemInputs}
           packsInputs={packsInputs}
           onChooseItem={chooseItem}

@@ -144,6 +144,20 @@ export interface Bootstrap {
   invoices: InvoiceSummary[];
   draft: InvoiceInput | null;
 }
+export interface PartyInvoiceHistory {
+  invoices: InvoiceSummary[];
+  latestEligibleInvoiceId: string | null;
+}
+export interface ItemRateHistory {
+  invoiceId: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  imported: boolean;
+  position: number;
+  quantity: string;
+  unit: string;
+  ratePaise: Paise;
+}
 export interface Health {
   integrity: string;
   foreignKeyViolations: number;
@@ -298,6 +312,8 @@ export interface BillingApi {
   updatePartyCity(input: PartyCityInput): Promise<Party>;
   createItem(input: ItemInput): Promise<Item>;
   lastRate(partyId: string, itemId: string): Promise<Paise | null>;
+  partyInvoiceHistory(partyId: string): Promise<PartyInvoiceHistory>;
+  itemRateHistory(partyId: string, itemId: string): Promise<ItemRateHistory[]>;
   previewInvoice(input: InvoiceInput): Promise<Totals>;
   createInvoice(input: InvoiceInput): Promise<Invoice>;
   getInvoice(id: string): Promise<Invoice>;

@@ -20,37 +20,8 @@ impl Backend {
         let items = queries::active_items(connection)?;
         let invoices = queries::invoice_summaries(connection)?
             .into_iter()
-            .map(|stored| InvoiceSummary {
-                imported: stored.imported,
-                id: stored.id,
-                invoice_number: stored.invoice_number,
-                invoice_date: stored.invoice_date,
-                party_name: stored.party_name,
-                total_paise: stored.total.to_string(),
-                received_paise: stored.received.to_string(),
-                balance_paise: if stored.status == "CANCELLED"
-                    && (stored.imported || stored.received == 0)
-                {
-                    "0".into()
-                } else {
-                    stored
-                        .total
-                        .checked_sub(stored.received)
-                        .and_then(|n| n.checked_sub(stored.adjusted))
-                        .unwrap_or(-1)
-                        .to_string()
-                },
-                status: stored.status,
-            })
-            .collect::<Vec<_>>();
-        if invoices
-            .iter()
-            .any(|invoice| invoice.balance_paise.starts_with('-'))
-        {
-            return Err(
-                "Stored invoice payment invariant failed. Stop and use the recovery guide.".into(),
-            );
-        }
+            .map(invoice_summary)
+            .collect::<Result<Vec<_>, _>>()?;
         let draft_json = queries::working_draft(connection)?;
         let draft = draft_json
             .map(|json| {
@@ -75,6 +46,32 @@ impl Backend {
         let connection = self.connection()?;
         let rate = queries::last_rate(&connection, party_id, item_id)?;
         Ok(rate.map(|rate| rate.to_string()))
+    }
+
+    pub fn party_invoice_history(&self, party_id: &str) -> Result<PartyInvoiceHistory, String> {
+        let mut connection = self.connection()?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Deferred)
+            .map_err(sqlite::error)?;
+        let invoices = queries::party_invoice_summaries(&transaction, party_id)?
+            .into_iter()
+            .map(invoice_summary)
+            .collect::<Result<Vec<_>, _>>()?;
+        let latest_eligible_invoice_id = queries::latest_eligible_invoice(&transaction, party_id)?;
+        transaction.commit().map_err(sqlite::error)?;
+        Ok(PartyInvoiceHistory {
+            invoices,
+            latest_eligible_invoice_id,
+        })
+    }
+
+    pub fn item_rate_history(
+        &self,
+        party_id: &str,
+        item_id: &str,
+    ) -> Result<Vec<ItemRateHistory>, String> {
+        let connection = self.connection()?;
+        queries::item_rate_history(&connection, party_id, item_id, 5)
     }
 
     pub fn health(&self) -> Result<Health, String> {
@@ -102,4 +99,29 @@ impl Backend {
                 .clone(),
         })
     }
+}
+
+// Shared by bootstrap and entry history: the same checked allocation/adjustment balance.
+fn invoice_summary(stored: queries::StoredInvoiceSummary) -> Result<InvoiceSummary, String> {
+    let balance = if stored.status == "CANCELLED" && (stored.imported || stored.received == 0) {
+        0
+    } else {
+        stored
+            .total
+            .checked_sub(stored.received)
+            .and_then(|n| n.checked_sub(stored.adjusted))
+            .filter(|n| *n >= 0)
+            .ok_or("Stored invoice payment invariant failed. Stop and use the recovery guide.")?
+    };
+    Ok(InvoiceSummary {
+        imported: stored.imported,
+        id: stored.id,
+        invoice_number: stored.invoice_number,
+        invoice_date: stored.invoice_date,
+        party_name: stored.party_name,
+        status: stored.status,
+        total_paise: stored.total.to_string(),
+        received_paise: stored.received.to_string(),
+        balance_paise: balance.to_string(),
+    })
 }

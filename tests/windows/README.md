@@ -23,6 +23,8 @@ After the existing billing scenarios pass, `-MigrationOnly` runs fresh GUI setup
 
 `scripts/verify-local-owner-launch.ps1` checks the release executable against an existing marked synthetic recovery profile, including two normal launch/close cycles and its exact database path. It requires explicit `SourceRevision` and `ExpectedExecutableSha256` build identity. It neither installs nor uninstalls anything and cannot establish installer lifecycle acceptance.
 
+For the Party/Item history feature, `-EntryHistoryOnly` selects native IPC boot plus the focused `entry-history-acceptance.mjs` scenario. It seeds eight synthetic invoices in the runner's fresh marked business profile, checks five-record boundaries and cancellations, automatic/manual/explicit rate selection, keyboard focus, unchanged invoices and close/restart draft persistence. Other visited checks are recorded as `SKIP`. It neither runs an installer nor certifies the separate disposable-account/VM customer-release gates above. The local identity report includes the history harness hash.
+
 `native-acceptance.mjs` drives the embedded **Windows Tauri GUI and its actual
 WebView2** through a matching Microsoft Edge WebDriver. CI uses EdgeDriver directly
 with verbose diagnostics; the official `tauri-driver` proxy is also supported.
