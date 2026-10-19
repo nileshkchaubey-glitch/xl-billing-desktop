@@ -1,0 +1,16 @@
+[
+  {
+    "file": "XL-Billing-Workspace-Tools.exe",
+    "signature": "NotSigned",
+    "fileVersion": "0.1.0",
+    "productVersion": "0.1.0",
+    "executed": false
+  },
+  {
+    "file": "XL-Billing-Workspace-Tools-Setup.exe",
+    "signature": "NotSigned",
+    "fileVersion": "0.1.0",
+    "productVersion": "0.1.0",
+    "executed": false
+  }
+]

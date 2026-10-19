@@ -1,8 +1,23 @@
 # Windows MVP beta native acceptance
 
-The current suite adds native payments/reversal, unpaid revisions/cancellation, report reconciliation and backup/isolated restore to the retained keyboard/draft/PDF regressions. `installer-acceptance.ps1` installs the separate release NSIS bundle into a new disposable destination, reopens the verified restored profile twice with normal close, then uninstalls while preserving data. Results carry the source SHA. Physical printers, system dialogs and real OS DPI scaling remain owner gates.
+The native suite retains payments/reversal, revisions/cancellation, report reconciliation and backup/restore. `installer-acceptance.ps1` is a **subset** installer test: clean per-user installation, two explicit synthetic-profile launch/close cycles and preservation of that restored database on uninstall. It does not certify ordinary-shortcut selection, GUI import, upgrade or preservation of all default profiles/backups. Those cases are in [OWNER_TEST.md](OWNER_TEST.md). Physical printers, system dialogs and real OS DPI remain owner gates.
 
-For this owner's existing Windows account, use `scripts/run-local-windows-acceptance.ps1 -SyntheticOnly` with explicit application, bridge and signed EdgeDriver paths. It creates a new marked profile and records binary and harness hashes. Every native restart restores the explicit 1366 by 768 renderer viewport; the initial viewport and pixel ratio are recorded separately. These checks do not establish operating-system scaling acceptance. Never run the CI installer lifecycle script on an account with an existing XL Billing installation.
+For local installer acceptance a human provisions a fresh dedicated `xl-billing-qa` account (or `xl-billing-qa-<suffix>`) in a disposable environment. The script requires `-DisposableAccount`, synthetic opt-in, no existing XL Billing registration/default profile, source-matched completed native evidence, an explicitly synthetic restored profile and 7-Zip **before installation**. Directory isolation or an environment flag alone is insufficient. A recognized ephemeral hosted runner can satisfy the account gate; all other prerequisites still apply. Its classification is unit-tested only, with no CI/lifecycle compatibility claim or Actions execution in this task.
+
+```powershell
+# Only inside the newly provisioned disposable QA account/VM:
+$env:XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
+./tests/windows/installer-acceptance.ps1 -DisposableAccount -PreflightOnly -Installer <absolute-setup.exe> -EvidenceDirectory <absolute-completed-native-evidence> -SourceRevision <exact-build-sha>
+# Remove -PreflightOnly only after reviewing prerequisites in that environment.
+```
+
+Preflight success is labeled `PREFLIGHT_ONLY`, never a lifecycle PASS. A focused `-WorkspaceToolsOnly` report lacks full installed-launch prerequisites and is rejected before installation. The real install/UI/uninstall route still needs an isolated run, including revalidation of its Settings diagnostics navigation. Dependency-free guard/path/evidence regressions launch no installer/application:
+
+```powershell
+./tests/windows/installer-preflight.test.ps1 -EvidenceDirectory C:\dev\xl-billing-desktop\artifacts\release-readiness\new-guard-run
+```
+
+The retained `scripts/run-local-windows-acceptance.ps1 -SyntheticOnly` runner creates marked profiles with explicit application, bridge and signed EdgeDriver identities. Its historical runs used isolated profiles; the 19 October release task requires a disposable account/VM for new native GUI/lifecycle acceptance and does not authorize the owner account. Native renderer viewport/DPR checks do not establish OS display-scaling acceptance. Never run installer upgrade/uninstall against an existing owner installation.
 
 After the existing billing scenarios pass, `-MigrationOnly` runs fresh GUI setup and the unified Sales/Payments import, independent-debt approval, partial/multi-invoice receipt, audited reversal and restart/recovery scenario. Its report identifies the focused selection and marks other visited checks `SKIP`; it is not a full-suite result. The test verifies the active-profile pointer only inside its explicit synthetic profile. Imported/recovered profiles are inspected through isolated harness relaunches, preserving import provenance. This does not certify a clean installed application or normal-shortcut activation; those remain owner acceptance.
 
@@ -26,8 +41,8 @@ be interpreted as a human entry-speed benchmark.
 
 ## Run on Windows
 
-Use the repository's Windows acceptance workflow for the pinned, repeatable
-build. For a local disposable test account:
+The retained Windows workflow is a historical automation reference; do not
+dispatch it for local-only work. For a local disposable test account:
 
 1. Install the official [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/).
 2. Optionally install `tauri-driver` with `cargo install tauri-driver --version 2.1.0 --locked` and download
@@ -65,8 +80,9 @@ the separate owner build uses the default config and has no debugging endpoint.
 
 The `desktop,test-support` executable is solely for acceptance and contains a
 restricted Windows PDF-export command. Build the owner test executable separately
-with **only** the `desktop` feature. The application identifier and local SQLite
-profile are still explicitly a Phase 1A preview; no real data import is supported.
+with **only** the `desktop` feature. The identifier remains the preview namespace. Verified legacy import is
+implemented, but these synthetic tests do not authorize customer-data access,
+import or cutover.
 
 ## Assertions and evidence
 
@@ -121,7 +137,7 @@ Coverage includes:
   and back to ₹80. The scenario then changes City while a draft exists, closes
   normally, restarts, verifies exact draft identity/quantity/money and current
   City, and saves without changing the previously issued invoice or history.
-- Current-schema backups explicitly require schema 5. Genuine schema-2 upgrade,
+- Current-schema backups explicitly require schema 6. Genuine schema-2 upgrade,
   isolated restore, source-byte preservation and failure/rollback regressions
   run in the Windows Rust support-regressions step; the GUI harness does not
   fabricate an old schema or write directly to SQLite.

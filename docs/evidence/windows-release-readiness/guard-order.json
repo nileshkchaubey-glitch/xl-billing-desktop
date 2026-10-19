@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "accountGuardLine": 13,
+  "sourceMatchedNativeEvidenceGuardLine": 19,
+  "explicitRestoredProfileGuardBeforeLaunch": true,
+  "firstProcessLaunchLine": 61,
+  "installerExecuted": false
+}
