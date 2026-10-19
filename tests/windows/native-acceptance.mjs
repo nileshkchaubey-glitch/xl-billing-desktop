@@ -35,6 +35,7 @@ const key = {
   Escape: '\uE00C',
   F2: '\uE032',
   F8: '\uE038',
+  F9: '\uE039',
   ArrowDown: '\uE015',
 };
 const business = {
