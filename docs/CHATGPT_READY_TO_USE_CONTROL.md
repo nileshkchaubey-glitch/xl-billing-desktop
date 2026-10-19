@@ -37,8 +37,8 @@
 ## Visual/UX authority
 
 - Owner rejected the current Codex UI aesthetic as insufficient. Claude design is the preferred visual direction.
-- Six HTML ZIP visual references supplied: Design System, Backup/Settings, Parties, Payment-In, Sales Register, New Sale. They are STATIC visual references, not financial/React production code.
-- Items and Reports Claude visual designs were not yet supplied at this checkpoint; seek final owner design approval before broad integration.
+- On 19 October, Claude delivered FINAL **eight-screen** static visual references in `xl-billing-ui-reference.zip`: New Sale, Sales, Payment received, Parties, Items, Reports, Backup/Settings and Design system, with all 8 PNGs (1366×768), matching CSS/HTML, UI spec and Codex prompt. ChatGPT inspected the uploaded ZIP; the eight images are visual direction, NOT React/financial code. Original ZIP/HTML are in the ChatGPT conversation until the owner extracts them to the Windows PC. A safer New-Sale-only reviewed ZIP was prepared; it preserves the eight boards and adds `PROJECT_SAFETY_DEVIATIONS.md` plus the corrected `CODEX_PROMPT.md`.
+- Items and Reports Claude boards **are now supplied**. Owner still needs to approve the visual New Sale checkpoint before the remaining screens. Do not pretend the new ZIP is present under `C:\\dev` until extracted. IMPORTANT review deviations: retain automatic Party last-five invoice/recent Items panel, Party/Item five-rates `Use`, auto last-Party rate/manual override, Paid by, independent opening receivables, real draft/save/print lifecycle, true backup status and actual allocation-ledger rules. Static mocked backup retention (14) and oldest-first report ageing are NOT evidence of existing backend capability.
 - Keep real React/Rust/SQLite workflows, keyboard focus, 1366x768 and 1024x768 layouts, sticky Save/Print, compact financial rows, clear rate/history affordances.
 - Adopt Claude styling in incremental, tested components; do not paste HTML or silently alter existing billing, payment or backup logic.
 
