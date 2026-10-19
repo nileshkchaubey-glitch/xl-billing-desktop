@@ -81,7 +81,7 @@ export function SalesRegister({
     return invoices
       .filter(
         (record) =>
-          `${record.invoiceNumber} ${record.partyName} ${record.status} ${paymentStatus(record)}`
+          `${record.invoiceNumber} ${record.partyName} ${record.status} ${paymentStatus(record)} ${paymentStatus(record) === 'Partially paid' ? 'Part paid' : ''}`
             .toLocaleLowerCase()
             .includes(query) &&
           (status === 'ALL' || paymentStatus(record) === status) &&
@@ -154,6 +154,7 @@ export function SalesRegister({
               className="search-input"
               aria-label="Search invoices"
               placeholder="Search invoice number or Party…"
+              autoFocus
               autoComplete="off"
               value={search}
               onChange={(event) => {
@@ -220,7 +221,9 @@ export function SalesRegister({
               <option value="ALL">All statuses</option>
               {['Paid', 'Partially paid', 'Unpaid', 'Cancelled'].map(
                 (value) => (
-                  <option key={value}>{value}</option>
+                  <option key={value} value={value}>
+                    {value === 'Partially paid' ? 'Part paid' : value}
+                  </option>
                 ),
               )}
             </select>
@@ -325,7 +328,9 @@ export function SalesRegister({
           aria-label="Sales invoices, scroll horizontally for all columns"
           tabIndex={0}
         >
-          <table className="sales-table">
+          <table
+            className={`sales-table ${!showDate && !showReceived ? 'sales-table--simple' : ''}`}
+          >
             <caption className="sr-only">
               Sales invoices. Activate a column heading to sort.
             </caption>
@@ -334,10 +339,10 @@ export function SalesRegister({
                 {header('Invoice', 'NUMBER')}
                 {showDate && header('Date', 'DATE')}
                 {header('Party', 'PARTY')}
-                <th scope="col">Status</th>
                 {header('Total', 'TOTAL', true)}
                 {showReceived && header('Received', 'RECEIVED', true)}
-                {header('Balance', 'BALANCE', true)}
+                {header('Due', 'BALANCE', true)}
+                <th scope="col">Status</th>
                 <th scope="col" className="sales-actions-cell">
                   <span className="sr-only">Actions</span>
                 </th>
@@ -349,7 +354,7 @@ export function SalesRegister({
                 .map((record) => {
                   const state = paymentStatus(record);
                   return (
-                    <tr key={record.id}>
+                    <tr key={record.id} data-invoice-state={record.status}>
                       <td className="sales-invoice-cell">
                         <button
                           className="invoice-link"
@@ -368,6 +373,17 @@ export function SalesRegister({
                         </td>
                       )}
                       <td className="sales-party-cell">{record.partyName}</td>
+                      <td className="text-right sales-money sales-total">
+                        {money(record.totalPaise)}
+                      </td>
+                      {showReceived && (
+                        <td className="text-right sales-money">
+                          {money(record.receivedPaise)}
+                        </td>
+                      )}
+                      <td className="text-right sales-money sales-balance">
+                        {money(record.balancePaise)}
+                      </td>
                       <td>
                         <StatusBadge
                           tone={
@@ -380,7 +396,7 @@ export function SalesRegister({
                                   : 'neutral'
                           }
                         >
-                          {state}
+                          {state === 'Partially paid' ? 'Part paid' : state}
                         </StatusBadge>
                         {record.status === 'CANCELLED' && (
                           <small className="record-subtitle">
@@ -388,27 +404,14 @@ export function SalesRegister({
                           </small>
                         )}
                       </td>
-                      <td className="text-right sales-money">
-                        {money(record.totalPaise)}
-                      </td>
-                      {showReceived && (
-                        <td className="text-right sales-money">
-                          {money(record.receivedPaise)}
-                        </td>
-                      )}
-                      <td className="text-right sales-money sales-balance">
-                        {money(record.balancePaise)}
-                      </td>
                       <td className="sales-actions-cell">
-                        <ActionMenu
-                          label={`Invoice actions for ${record.invoiceNumber}`}
-                          items={[
-                            {
-                              label: 'Open invoice',
-                              onSelect: () => onOpenInvoice(record.id),
-                            },
-                          ]}
-                        />
+                        <button
+                          className="button sales-view-invoice"
+                          aria-label={`View invoice ${record.invoiceNumber}`}
+                          onClick={() => onOpenInvoice(record.id)}
+                        >
+                          View
+                        </button>
                       </td>
                     </tr>
                   );
@@ -481,12 +484,12 @@ const sortOptions: {
       {
         field,
         direction: 'ASC' as const,
-        label: `${field === 'NUMBER' ? 'Invoice' : field[0] + field.slice(1).toLowerCase()} ↑`,
+        label: `${field === 'NUMBER' ? 'Invoice' : field === 'BALANCE' ? 'Due' : field[0] + field.slice(1).toLowerCase()} ↑`,
       },
       {
         field,
         direction: 'DESC' as const,
-        label: `${field === 'NUMBER' ? 'Invoice' : field[0] + field.slice(1).toLowerCase()} ↓`,
+        label: `${field === 'NUMBER' ? 'Invoice' : field === 'BALANCE' ? 'Due' : field[0] + field.slice(1).toLowerCase()} ↓`,
       },
     ],
   ),

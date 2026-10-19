@@ -70,9 +70,7 @@ it('searches, filters, sorts and paginates historical and Desktop invoices toget
   expect(screen.getByRole('alert')).toHaveTextContent(
     'Choose a From date on or before the To date.',
   );
-  await user.click(
-    screen.getByRole('button', { name: 'Clear filters' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Clear filters' }));
   expect(
     screen.getByText('28 matching / 28 saved invoices'),
   ).toBeInTheDocument();
@@ -142,10 +140,15 @@ it('sorts paise exactly, toggles headers and preserves input records', async () 
     within(screen.getByRole('table')).getAllByRole('row')[1],
   ).toHaveTextContent('SYN-2');
   expect(invoices[0].id).toBe('large');
-  await user.click(
-    screen.getByRole('button', { name: 'Invoice actions for SYN-2' }),
+  await user.click(screen.getByRole('button', { name: 'Sort by Due' }));
+  expect(screen.getByRole('columnheader', { name: /Due/ })).toHaveAttribute(
+    'aria-sort',
+    'ascending',
   );
-  await user.click(screen.getByRole('menuitem', { name: 'Open invoice' }));
+  expect(
+    within(screen.getByRole('table')).getAllByRole('row')[1],
+  ).toHaveTextContent('SYN-1');
+  await user.click(screen.getByRole('button', { name: 'View invoice SYN-2' }));
   expect(open).toHaveBeenCalledWith('large');
 });
 
@@ -184,4 +187,103 @@ it('uses the saved column preset until explicitly overridden and exposes local d
     'data-table-density',
     'COMPACT',
   );
+});
+
+it('keeps authoritative imported cash and due amounts distinct from non-cash settlement', async () => {
+  const user = userEvent.setup();
+  const open = vi.fn();
+  render(
+    <SalesRegister
+      invoices={[
+        {
+          ...record,
+          imported: true,
+          totalPaise: '10000',
+          receivedPaise: '2500',
+          balancePaise: '6500',
+        },
+      ]}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={vi.fn()}
+      onOpenInvoice={open}
+    />,
+  );
+  expect(screen.getByLabelText('Search invoices')).toHaveFocus();
+  const row = within(screen.getByRole('table')).getAllByRole('row')[1];
+  expect(within(row).getByText('Imported')).toBeVisible();
+  expect(within(row).getByText('Part paid')).toBeVisible();
+  expect(within(row).getByText('₹25.00')).toBeVisible();
+  expect(within(row).getByText('₹65.00')).toBeVisible();
+  expect(screen.queryByText('₹35.00')).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: /Export CSV/ }),
+  ).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole('button', {
+      name: `View invoice ${record.invoiceNumber}`,
+    }),
+  );
+  expect(open).toHaveBeenCalledWith(record.id);
+});
+
+it('filters all payment states and finds the displayed short partial-payment label', async () => {
+  const user = userEvent.setup();
+  const invoices: InvoiceSummary[] = [
+    {
+      ...record,
+      id: 'paid',
+      imported: false,
+      invoiceNumber: 'PAID-1',
+      receivedPaise: '10500',
+      balancePaise: '0',
+    },
+    {
+      ...record,
+      id: 'part',
+      imported: false,
+      invoiceNumber: 'PART-1',
+      receivedPaise: '5000',
+      balancePaise: '5500',
+    },
+    { ...record, imported: false, id: 'due', invoiceNumber: 'DUE-1' },
+    {
+      ...record,
+      id: 'cancelled',
+      imported: false,
+      invoiceNumber: 'CANCELLED-1',
+      status: 'CANCELLED',
+      balancePaise: '0',
+    },
+  ];
+  function Register() {
+    const [search, setSearch] = useState('');
+    return (
+      <SalesRegister
+        invoices={invoices}
+        search={search}
+        onSearch={setSearch}
+        onNewSale={vi.fn()}
+        onOpenInvoice={vi.fn()}
+      />
+    );
+  }
+  render(<Register />);
+  for (const [status, number] of [
+    ['Paid', 'PAID-1'],
+    ['Partially paid', 'PART-1'],
+    ['Unpaid', 'DUE-1'],
+    ['Cancelled', 'CANCELLED-1'],
+  ]) {
+    await user.selectOptions(screen.getByLabelText('Invoice status'), status);
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toHaveTextContent(number);
+  }
+  await user.selectOptions(screen.getByLabelText('Invoice status'), 'ALL');
+  await user.type(screen.getByLabelText('Search invoices'), 'Part paid');
+  expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
+  expect(
+    screen.getByRole('button', { name: 'Open invoice PART-1' }),
+  ).toBeInTheDocument();
 });

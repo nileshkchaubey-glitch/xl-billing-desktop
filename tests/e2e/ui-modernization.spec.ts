@@ -57,17 +57,10 @@ for (const viewport of [
     await expect(
       page.getByRole('columnheader', { name: /Total/ }),
     ).toHaveAttribute('aria-sort', 'ascending');
-    const menu = page
-      .getByRole('button', { name: /Invoice actions for/ })
-      .first();
-    await menu.focus();
-    await page.keyboard.press('Enter');
-    await expect(
-      page.getByRole('menuitem', { name: 'Open invoice', exact: true }),
-    ).toBeFocused();
+    const view = page.getByRole('button', { name: /^View invoice / }).first();
+    await view.focus();
+    await expect(view).toBeFocused();
     await assertNoSeriousAccessibilityIssues(page);
-    await page.keyboard.press('Escape');
-    await expect(menu).toBeFocused();
     await page.getByRole('button', { name: 'Columns', exact: true }).click();
     await page.keyboard.press('End');
     await expect(
@@ -185,32 +178,31 @@ test('narrow Sales retains long names, large amounts and keyboard horizontal acc
   await expect(balance).toContainText('₹41,99,95,75,80,004.20');
   const bounds = await balance.evaluate((node) => {
     const rect = node.getBoundingClientRect();
-    const action = node.nextElementSibling!.getBoundingClientRect();
+    const following = node.nextElementSibling!.getBoundingClientRect();
     const region = node.closest('.register-scroll')!.getBoundingClientRect();
     return {
       left: rect.left,
       right: rect.right,
-      actionLeft: action.left,
+      followingLeft: following.left,
       regionLeft: region.left,
       regionRight: region.right,
     };
   });
   expect(bounds.left).toBeGreaterThanOrEqual(bounds.regionLeft);
-  expect(bounds.right).toBeLessThanOrEqual(bounds.actionLeft + 1);
+  expect(bounds.right).toBeLessThanOrEqual(bounds.followingLeft + 1);
   expect(bounds.right).toBeLessThanOrEqual(bounds.regionRight);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     1024,
   );
   await assertNoSeriousAccessibilityIssues(page);
-  const directory = resolve('artifacts/ui-modernization/after');
+  const directory = resolve('artifacts/sales-ui/after');
+  await mkdir(directory, { recursive: true });
   await page.screenshot({ path: `${directory}/sales-long-content.png` });
   await page
     .getByRole('button', {
-      name: `Invoice actions for ${invoice.invoiceNumber}`,
+      name: `View invoice ${invoice.invoiceNumber}`,
     })
     .click();
-  await page.screenshot({ path: `${directory}/sales-menu.png` });
-  await page.keyboard.press('Enter');
   await expect(
     page.getByRole('button', { name: 'Print invoice', exact: true }),
   ).toBeVisible();
