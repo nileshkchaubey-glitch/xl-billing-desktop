@@ -189,7 +189,6 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       );
     };
     const {
-      lastRateStatus,
       rateHistory,
       loadRateHistory,
       chooseItem,
@@ -282,7 +281,6 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
               items={items}
               preview={preview}
               saving={saving}
-              lastRateStatus={lastRateStatus}
               rateHistory={rateHistory}
               historyKey={partyId}
               onLoadRateHistory={loadRateHistory}

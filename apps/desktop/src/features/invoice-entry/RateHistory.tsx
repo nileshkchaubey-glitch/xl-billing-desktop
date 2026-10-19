@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ItemRateHistory } from '../../../../../packages/contracts';
-import { Modal } from '../../components/ui';
+import { useAutocompletePopup } from '../../components/useAutocompletePopup';
 import { displayDate, money } from '../../lib/money';
 
 export function RateHistory({
@@ -8,6 +9,10 @@ export function RateHistory({
   rates,
   error,
   disabled,
+  historyEnabled,
+  value,
+  onChange,
+  onNextItem,
   onLoad,
   onUse,
 }: {
@@ -15,91 +20,200 @@ export function RateHistory({
   rates: ItemRateHistory[] | undefined;
   error?: string;
   disabled: boolean;
+  historyEnabled: boolean;
+  value: string;
+  onChange: (value: string) => void;
+  onNextItem: () => void;
   onLoad: () => void;
   onUse: (rate: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const anchor = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const restoringFocus = useRef(false);
+  const enterPopup = useRef(false);
+  const id = useId();
+  const visible =
+    open && !disabled && historyEnabled && (!!error || !!rates?.length);
+  const { popup, style } = useAutocompletePopup(
+    anchor,
+    visible,
+    `${rates?.length}-${error}`,
+    440,
+  );
+
+  function close(restoreFocus = false) {
+    enterPopup.current = false;
+    setOpen(false);
+    if (restoreFocus) {
+      restoringFocus.current = true;
+      input.current?.focus({ preventScroll: true });
+      restoringFocus.current = false;
+    }
+  }
+
+  useLayoutEffect(() => {
+    if (visible && enterPopup.current) {
+      enterPopup.current = false;
+      popup.current?.focus({ preventScroll: true });
+    }
+  }, [visible, popup]);
+
   return (
-    <>
-      <button
-        ref={trigger}
-        className="text-button rate-history-trigger"
-        tabIndex={-1}
-        title="Rate history (Alt+Down from Rate)"
-        aria-label={`Rate history row ${row + 1}`}
-        disabled={disabled}
-        onClick={() => {
-          onLoad();
-          setOpen(true);
-        }}
-      >
-        History{rates ? ` (${rates.length})` : ''}
-        <span className="sr-only"> · Alt+Down from Rate opens history</span>
-      </button>
-      <Modal
-        open={open}
-        onOpenChange={setOpen}
-        title={`Party Item rate history · row ${row + 1}`}
-        description="Latest five active selling-rate occurrences for this Party and Item only. Repeated rates are retained. Use changes this row only; other Parties are never mixed."
-        onCloseAutoFocus={(event) => {
+    <div
+      ref={anchor}
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        if (
+          !(next instanceof Node) ||
+          (!anchor.current?.contains(next) && !popup.current?.contains(next))
+        )
+          close();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
           event.preventDefault();
-          trigger.current?.closest('td')?.querySelector('input')?.focus();
+          event.stopPropagation();
+          close(popup.current?.contains(event.target as Node));
+        }
+      }}
+    >
+      <input
+        ref={input}
+        aria-label={`Rate ${row + 1}`}
+        aria-haspopup={historyEnabled ? 'dialog' : undefined}
+        aria-controls={visible ? `${id}-prices` : undefined}
+        aria-keyshortcuts={historyEnabled ? 'Alt+ArrowDown' : undefined}
+        aria-describedby={historyEnabled ? `${id}-hint` : undefined}
+        inputMode="decimal"
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        onFocus={() => {
+          if (restoringFocus.current || !historyEnabled) return;
+          setOpen(true);
+          onLoad();
         }}
-      >
-        {error ? (
-          <p role="alert">{error}</p>
-        ) : rates === undefined ? (
-          <p role="status">Loading rates…</p>
-        ) : rates.length ? (
-          <div className="history-table-wrap">
-            <table className="history-table">
-              <thead>
-                <tr>
-                  <th>Date / Invoice</th>
-                  <th>Qty</th>
-                  <th>Rate</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rates.map((rate) => (
-                  <tr key={`${rate.invoiceId}-${rate.position}`}>
-                    <td>
-                      {displayDate(rate.invoiceDate)}
-                      <small>
-                        {rate.invoiceNumber}
-                        {rate.imported ? ' · Imported' : ''}
-                      </small>
-                    </td>
-                    <td>
-                      {rate.quantity} {rate.unit}
-                    </td>
-                    <td className="history-money">{money(rate.ratePaise)}</td>
-                    <td>
-                      <button
-                        className="button"
-                        aria-label={`Use ${money(rate.ratePaise)} from ${rate.invoiceNumber}, line ${rate.position + 1}`}
-                        onClick={() => {
-                          onUse(rate.ratePaise);
-                          setOpen(false);
-                        }}
-                      >
-                        Use
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p>
-            No history for this Party and Item. The Item master rate is the
-            fallback; your current rate is unchanged.
-          </p>
+        onKeyDown={(event) => {
+          if (event.altKey && event.key === 'ArrowDown' && historyEnabled) {
+            event.preventDefault();
+            enterPopup.current = true;
+            setOpen(true);
+            if (visible) {
+              enterPopup.current = false;
+              popup.current?.focus({ preventScroll: true });
+            } else onLoad();
+          } else if (event.key === 'Enter') {
+            event.preventDefault();
+            close();
+            onNextItem();
+          }
+        }}
+      />
+      {historyEnabled && (
+        <span id={`${id}-hint`} className="sr-only">
+          Recent Party and Item prices appear on focus. Alt+Down enters prices;
+          Escape closes. Tab continues invoice entry.
+        </span>
+      )}
+      {visible &&
+        createPortal(
+          <div
+            ref={popup}
+            id={`${id}-prices`}
+            style={style}
+            className="rate-history-popup"
+            role="dialog"
+            aria-modal="false"
+            aria-labelledby={`${id}-title`}
+            aria-describedby={`${id}-description`}
+            tabIndex={-1}
+            onPointerDown={(event) => {
+              // Reading/clicking a saved date or price must not blur Rate and
+              // dismiss the choices before the operator reaches Use.
+              if (
+                event.target instanceof Element &&
+                event.target !== event.currentTarget &&
+                !event.target.closest('button')
+              )
+                event.preventDefault();
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== 'Tab') return;
+              const buttons = event.currentTarget.querySelectorAll('button');
+              // Exit the portalled choices back into the row's normal Tab order.
+              if (
+                event.shiftKey &&
+                (event.target === event.currentTarget ||
+                  event.target === buttons[0])
+              ) {
+                event.preventDefault();
+                close(true);
+              } else if (
+                !event.shiftKey &&
+                (buttons.length === 0 ||
+                  event.target === buttons[buttons.length - 1])
+              ) {
+                close(true);
+              }
+            }}
+          >
+            <h3 id={`${id}-title`}>Recent prices · row {row + 1}</h3>
+            <p id={`${id}-description`} className="sr-only">
+              Latest five saved prices for this Party and Item only. Use changes
+              this row only.
+            </p>
+            {error ? (
+              <p role="alert">{error}</p>
+            ) : (
+              <div className="history-table-wrap">
+                <table className="history-table">
+                  <thead>
+                    <tr>
+                      <th>Date / Invoice</th>
+                      <th>Qty</th>
+                      <th>Rate</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rates?.slice(0, 5).map((rate) => (
+                      <tr key={`${rate.invoiceId}-${rate.position}`}>
+                        <td>
+                          {displayDate(rate.invoiceDate)}
+                          <small>
+                            {rate.invoiceNumber}
+                            {rate.imported ? ' · Imported' : ''}
+                          </small>
+                        </td>
+                        <td>
+                          {rate.quantity} {rate.unit}
+                        </td>
+                        <td className="history-money">
+                          {money(rate.ratePaise)}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="button"
+                            aria-label={`Use ${money(rate.ratePaise)} from ${rate.invoiceNumber}, line ${rate.position + 1}`}
+                            onClick={() => {
+                              onUse(rate.ratePaise);
+                              close(true);
+                            }}
+                          >
+                            Use
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>,
+          document.body,
         )}
-      </Modal>
-    </>
+    </div>
   );
 }

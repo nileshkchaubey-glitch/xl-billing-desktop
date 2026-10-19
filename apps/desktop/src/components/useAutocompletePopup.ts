@@ -11,6 +11,7 @@ export function useAutocompletePopup(
   anchor: RefObject<HTMLDivElement | null>,
   open: boolean,
   content: string,
+  minimumWidth = 230,
 ) {
   const popup = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<CSSProperties>({ visibility: 'hidden' });
@@ -37,7 +38,7 @@ export function useAutocompletePopup(
       const down = below >= desired || below >= above;
       const height = Math.min(250, down ? below : above);
       const width = Math.min(
-        Math.max(box.width, 230),
+        Math.max(box.width, minimumWidth),
         460,
         window.innerWidth - 16,
       );
@@ -72,6 +73,6 @@ export function useAutocompletePopup(
       window.removeEventListener('scroll', position, true);
       observer?.disconnect();
     };
-  }, [anchor, open, content]);
+  }, [anchor, open, content, minimumWidth]);
   return { popup, style };
 }

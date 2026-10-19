@@ -11,7 +11,6 @@ interface Props {
   preview: InvoicePreview | null;
   saving: boolean;
   entryColumns?: 'STANDARD' | 'DETAILS';
-  lastRateStatus: Record<number, string>;
   rateHistory: Record<
     number,
     { itemId: string; rates: ItemRateHistory[]; error?: string }
@@ -61,7 +60,6 @@ export function InvoiceLines({
   preview,
   saving,
   entryColumns = 'STANDARD',
-  lastRateStatus,
   rateHistory,
   historyKey,
   onLoadRateHistory,
@@ -187,6 +185,7 @@ export function InvoiceLines({
                         packsInputs.current[index] = element;
                       }}
                       aria-label={`Packs ${index + 1}`}
+                      aria-description="Blank Packs means Open Box; positive Packs multiply Qty."
                       inputMode="numeric"
                       placeholder="—"
                       value={line.packs}
@@ -195,9 +194,6 @@ export function InvoiceLines({
                       }
                       disabled={saving}
                     />
-                    <small className="cell-hint">
-                      {line.packs ? 'Parcels' : 'Open Box'}
-                    </small>
                   </td>
                   <td>
                     <input
@@ -212,9 +208,6 @@ export function InvoiceLines({
                       }
                       disabled={saving}
                     />
-                    <small className="cell-hint">
-                      {line.packs ? 'per pack' : 'loose qty'}
-                    </small>
                   </td>
                   <td
                     className="final-qty"
@@ -224,62 +217,27 @@ export function InvoiceLines({
                   </td>
                   <td className="unit-cell">{item?.unit || '—'}</td>
                   <td>
-                    <input
-                      aria-label={`Rate ${index + 1}`}
-                      aria-keyshortcuts="Alt+ArrowDown"
-                      aria-describedby={`rate-hint-${index}`}
-                      onFocus={() => void onLoadRateHistory(index, line.itemId)}
-                      inputMode="decimal"
-                      value={line.rate}
-                      onChange={(event) => {
-                        onRateChange(index, event.target.value);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.altKey && event.key === 'ArrowDown') {
-                          event.preventDefault();
-                          event.currentTarget
-                            .closest('td')
-                            ?.querySelector('button')
-                            ?.click();
-                          return;
-                        }
-                        if (event.key === 'Enter') {
-                          event.preventDefault();
-                          onNextItem(index);
-                        }
-                      }}
+                    <RateHistory
+                      key={`${historyKey}-${line.itemId}`}
+                      row={index}
+                      rates={
+                        rateHistory[index]?.itemId === line.itemId
+                          ? rateHistory[index].rates
+                          : undefined
+                      }
+                      error={
+                        rateHistory[index]?.itemId === line.itemId
+                          ? rateHistory[index].error
+                          : undefined
+                      }
                       disabled={saving}
+                      historyEnabled={!!historyKey && !!line.itemId}
+                      value={line.rate}
+                      onChange={(value) => onRateChange(index, value)}
+                      onNextItem={() => onNextItem(index)}
+                      onLoad={() => void onLoadRateHistory(index, line.itemId)}
+                      onUse={(rate) => onRateChange(index, rupees(rate))}
                     />
-                    <small
-                      id={`rate-hint-${index}`}
-                      className="cell-hint rate-hint"
-                    >
-                      <span
-                        className="rate-source"
-                        title={lastRateStatus[index]}
-                      >
-                        {lastRateStatus[index] || 'Per final unit'}
-                      </span>
-                      <RateHistory
-                        key={`${historyKey}-${line.itemId}`}
-                        row={index}
-                        rates={
-                          rateHistory[index]?.itemId === line.itemId
-                            ? rateHistory[index].rates
-                            : undefined
-                        }
-                        error={
-                          rateHistory[index]?.itemId === line.itemId
-                            ? rateHistory[index].error
-                            : undefined
-                        }
-                        disabled={saving || !historyKey || !line.itemId}
-                        onLoad={() =>
-                          void onLoadRateHistory(index, line.itemId)
-                        }
-                        onUse={(rate) => onRateChange(index, rupees(rate))}
-                      />
-                    </small>
                   </td>
                   <td className="amount-column">
                     {preview ? money(preview.lines[index]?.amount ?? 0n) : '—'}

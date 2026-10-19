@@ -23,7 +23,7 @@ export function useInvoiceShortcuts({
         partyDialog ||
         itemDialog ||
         help ||
-        document.querySelector('[role=dialog]')
+        document.querySelector('[role=dialog]:not([aria-modal="false"])')
       )
         return;
       if (event.key === 'F2') {

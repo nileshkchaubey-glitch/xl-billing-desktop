@@ -111,7 +111,7 @@ describe('Party invoice and rate history assistance', () => {
       screen.queryByRole('button', { name: 'OLD-1' }),
     ).not.toBeInTheDocument();
   });
-  it('loads on Rate focus, retains manual text, and uses a historical rate with keyboard', async () => {
+  it('opens on Tab to Rate without stealing focus, retains manual text, and uses a price with keyboard', async () => {
     const user = userEvent.setup();
     const api = makeApi({
       itemRateHistory: vi
@@ -120,6 +120,11 @@ describe('Party invoice and rate history assistance', () => {
     });
     renderEditor(api);
     const input = screen.getByRole('textbox', { name: 'Rate 1' });
+    await user.click(screen.getByRole('textbox', { name: 'Qty 1' }));
+    await user.tab();
+    const dialog = await screen.findByRole('dialog');
+    expect(input).toHaveFocus();
+    expect(dialog).toHaveAttribute('aria-modal', 'false');
     await user.clear(input);
     await user.type(input, '8.88');
     await waitFor(() =>
@@ -127,9 +132,6 @@ describe('Party invoice and rate history assistance', () => {
     );
     expect(input).toHaveValue('8.88');
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.keyDown(window, { key: 'F8' });
-    fireEvent.keyDown(window, { key: 'F9' });
     expect(api.createInvoice).not.toHaveBeenCalled();
     expect(
       within(dialog).getAllByRole('button', { name: /^Use / }),
@@ -144,7 +146,7 @@ describe('Party invoice and rate history assistance', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Qty 1' })).toHaveValue('25');
   });
-  it('shows an explicit master fallback and retries failed lookups', async () => {
+  it('retries failed lookups on refocus and shows no empty history UI', async () => {
     const user = userEvent.setup();
     const api = makeApi({
       itemRateHistory: vi
@@ -154,13 +156,19 @@ describe('Party invoice and rate history assistance', () => {
     });
     renderEditor(api);
     await user.click(screen.getByRole('textbox', { name: 'Rate 1' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Rate history row 1' }),
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Focus Rate again to retry',
     );
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}{Tab}');
+    expect(screen.getByRole('button', { name: 'Remove row 1' })).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('textbox', { name: 'Qty 1' }));
+    await user.tab();
+    await waitFor(() => expect(api.itemRateHistory).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(
-      await screen.findByText(/No history for this Party and Item/),
-    ).toBeVisible();
-    await user.keyboard('{Escape}');
+      screen.queryByText(/No history for this Party and Item/),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Rate 1' })).toHaveValue('4.20');
   });
   it('invalidates old history when the Party changes while retaining the manual rate', async () => {
@@ -219,7 +227,7 @@ describe('Party invoice and rate history assistance', () => {
     expect(screen.getByRole('textbox', { name: 'Rate 1' })).toHaveValue(
       '123.45',
     );
-    expect(screen.getByText('Custom rate')).toBeVisible();
+    expect(screen.queryByText('Custom rate')).not.toBeInTheDocument();
   });
   it('ignores historical rates from a removed row when its index is reused', async () => {
     const user = userEvent.setup();
@@ -245,4 +253,141 @@ describe('Party invoice and rate history assistance', () => {
     expect(screen.queryByText(/OLD-1/)).not.toBeInTheDocument();
     expect(screen.getByText(/REUSED-ROW/)).toBeVisible();
   });
+
+  it('keeps normal Tab, Shift+Tab and Enter row entry, with no inline helpers', async () => {
+    const user = userEvent.setup();
+    renderEditor(
+      makeApi({ itemRateHistory: vi.fn().mockResolvedValue([rate]) }),
+      {
+        ...draft,
+        lines: [{ ...draft.lines[0], packs: '2' }],
+      },
+    );
+    const input = screen.getByRole('textbox', { name: 'Rate 1' });
+    await user.click(input);
+    await screen.findByRole('dialog');
+    expect(
+      screen.queryByRole('button', { name: /History/i }),
+    ).not.toBeInTheDocument();
+    for (const label of ['Parcels', 'per pack', 'Last Party rate'])
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Remove row 1' })).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.tab({ shift: true });
+    expect(input).toHaveFocus();
+    await screen.findByRole('dialog');
+    await user.tab({ shift: true });
+    expect(screen.getByRole('textbox', { name: 'Qty 1' })).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.tab();
+    await screen.findByRole('dialog');
+    await user.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Item 2' })).toHaveFocus(),
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(input).toHaveValue('4.20');
+  });
+
+  it('keeps mouse Use inside the popup and changes only its row', async () => {
+    const user = userEvent.setup();
+    renderEditor(
+      makeApi({
+        itemRateHistory: vi
+          .fn()
+          .mockResolvedValue(
+            Array.from({ length: 6 }, (_, position) => ({ ...rate, position })),
+          ),
+      }),
+      { ...draft, lines: [draft.lines[0], draft.lines[0]] },
+    );
+    const input = screen.getByRole('textbox', { name: 'Rate 2' });
+    await user.click(input);
+    const dialog = await screen.findByRole('dialog');
+    const choices = within(dialog).getAllByRole('button', { name: /^Use / });
+    expect(choices).toHaveLength(5);
+    await user.click(
+      within(dialog).getByRole('columnheader', { name: 'Rate' }),
+    );
+    expect(dialog).toBeInTheDocument();
+    expect(input).toHaveFocus();
+    await user.click(choices[1]);
+    expect(input).toHaveValue('123.45');
+    expect(input).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Rate 1' })).toHaveValue('4.20');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Qty 2' })).toHaveValue('25');
+  });
+
+  it('closes with Escape from Rate or popup without reopening, and exits choices in row Tab order', async () => {
+    const user = userEvent.setup();
+    renderEditor(
+      makeApi({ itemRateHistory: vi.fn().mockResolvedValue([rate]) }),
+    );
+    const input = screen.getByRole('textbox', { name: 'Rate 1' });
+    await user.click(input);
+    await screen.findByRole('dialog');
+    await user.keyboard('{Escape}');
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}{Tab}');
+    expect(screen.getByRole('button', { name: /^Use / })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}{Tab}');
+    await user.tab({ shift: true });
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}{Tab}{Tab}');
+    expect(screen.getByRole('button', { name: 'Remove row 1' })).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it.each(['blur', 'Escape'])(
+    'does not reopen for late rates after %s',
+    async (dismiss) => {
+      const user = userEvent.setup();
+      let resolve: (value: ItemRateHistory[]) => void = () => undefined;
+      renderEditor(
+        makeApi({
+          itemRateHistory: vi.fn().mockImplementation(
+            () =>
+              new Promise((done) => {
+                resolve = done;
+              }),
+          ),
+        }),
+      );
+      await user.click(screen.getByRole('textbox', { name: 'Rate 1' }));
+      if (dismiss === 'blur')
+        await user.click(screen.getByRole('textbox', { name: 'Qty 1' }));
+      else await user.keyboard('{Escape}');
+      await act(async () => resolve([rate]));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['F8', false],
+    ['F9', true],
+  ] as const)(
+    'preserves %s save from Rate with prices open',
+    async (key, print) => {
+      const user = userEvent.setup();
+      const api = makeApi({
+        itemRateHistory: vi.fn().mockResolvedValue([rate]),
+      });
+      const { saved } = renderEditor(api);
+      await user.click(screen.getByRole('textbox', { name: 'Rate 1' }));
+      await screen.findByRole('dialog');
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Rate 1' }), {
+        key,
+      });
+      await waitFor(() => expect(saved).toHaveBeenCalledWith(record, print));
+      expect(api.createInvoice).toHaveBeenCalledTimes(1);
+      expect(api.createInvoice).toHaveBeenCalledWith(draft);
+    },
+  );
 });
