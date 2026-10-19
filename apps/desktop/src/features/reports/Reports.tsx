@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import type {
   BillingApi,
   FinancialReport,
+  InvoiceSummary,
   Party,
+  Payment,
   ReportFilter,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field } from '../../components/ui';
@@ -13,14 +15,18 @@ import { reportCsv } from './reportExport';
 export function Reports({
   api,
   parties,
+  invoiceSummaries = [],
   initialPartyId,
   onShowPayments,
+  onShowParties,
   embedded = false,
 }: {
   api: BillingApi;
   parties: Party[];
+  invoiceSummaries?: InvoiceSummary[];
   initialPartyId?: string;
   onShowPayments?: () => void;
+  onShowParties?: () => void;
   embedded?: boolean;
 }) {
   const [kind, setKind] = useState<ReportFilter['kind']>(
@@ -47,6 +53,7 @@ export function Reports({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [receipts, setReceipts] = useState<Payment[]>([]);
   useEffect(() => {
     let active = true;
     if (!filter) return;
@@ -68,6 +75,36 @@ export function Reports({
       active = false;
     };
   }, [api, filter]);
+  useEffect(() => {
+    let active = true;
+    setReceipts([]);
+    if (!report || filter?.kind !== 'STATEMENT') return;
+    const dates = report.rows
+      .filter((row) => row.kind === 'RECEIPT')
+      .map((row) => row.date)
+      .sort();
+    if (!dates.length) return;
+    // Labels only: query the visible receipts' date window, not all Party history.
+    // A reversal may refer to an older receipt outside this window; fall back to
+    // its exact identity disclosure rather than guessing a payment date.
+    void api
+      .listPayments({
+        partyId: filter.partyId,
+        fromDate: dates[0],
+        toDate: dates[dates.length - 1],
+        offset: 0,
+        limit: 200,
+      })
+      .then((result) => {
+        if (active) setReceipts(result.rows);
+      })
+      .catch(() => {
+        // Optional presentation enrichment must not hide a valid statement.
+      });
+    return () => {
+      active = false;
+    };
+  }, [api, filter, report]);
   return (
     <>
       {!embedded && (
@@ -123,6 +160,19 @@ export function Reports({
           </div>
         )}
         <ErrorBanner message={error} />
+        {!embedded && (kind === 'RECEIVABLES' || kind === 'AGING') && (
+          <div className="report-scope-note">
+            <p>
+              Outstanding invoices & openings, one row per receivable, as of the
+              selected date. For current balances by Party, use Parties.
+            </p>
+            {onShowParties && (
+              <button className="button" type="button" onClick={onShowParties}>
+                View current Party balances
+              </button>
+            )}
+          </div>
+        )}
         <form
           className="card report-filters"
           onSubmit={(event) => {
@@ -283,7 +333,23 @@ export function Reports({
                   {report.rows.map((row) => (
                     <tr key={`${row.kind}-${row.id}`}>
                       <td>{row.date}</td>
-                      <td className="report-reference">{row.reference}</td>
+                      <td className="report-reference">
+                        {row.kind === 'RECEIPT' || row.kind === 'REVERSAL' ? (
+                          <details className="statement-reference">
+                            <summary>
+                              {receiptLabel(row, receipts, invoiceSummaries)}
+                            </summary>
+                            <dl>
+                              <dt>Record ID</dt>
+                              <dd>{row.id}</dd>
+                              <dt>Source reference</dt>
+                              <dd>{row.reference}</dd>
+                            </dl>
+                          </details>
+                        ) : (
+                          row.reference
+                        )}
+                      </td>
                       <td className="report-party">{row.partyName}</td>
                       <td>
                         {row.kind.charAt(0) +
@@ -358,6 +424,28 @@ export function Reports({
       </div>
     </>
   );
+}
+
+function receiptLabel(
+  row: FinancialReport['rows'][number],
+  receipts: Payment[],
+  invoices: InvoiceSummary[],
+) {
+  const id =
+    row.kind === 'REVERSAL' ? row.id.replace(/^reversal:/, '') : row.id;
+  const receipt = receipts.find(
+    (payment) => payment.id === id && payment.partyId === row.partyId,
+  );
+  if (receipt?.reference.trim()) return receipt.reference;
+  const invoiceId = row.reference.startsWith('invoice:')
+    ? row.reference.slice('invoice:'.length)
+    : null;
+  const invoice = invoices.find((entry) => entry.id === invoiceId);
+  return invoice
+    ? `Receipt · ${invoice.invoiceNumber}`
+    : row.kind === 'REVERSAL'
+      ? 'Receipt reversal'
+      : 'Receipt';
 }
 
 const agingLabels: Record<string, string> = {
