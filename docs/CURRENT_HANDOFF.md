@@ -2,6 +2,10 @@
 
 Repository: `C:\dev\xl-billing-desktop` · Branch: `feature/local-mvp-finalization`
 
+Current UI stage (19 October): application `43cc1ff7a0bd18ad982265191652c4f34eaca332` extends the desktop design foundation and modernizes Sales plus compatible Invoice Entry presentation. Shared menus/sorting/status/header/icon controls, exact amount ordering, view-local columns/density and accessible dialog focus restoration are implemented. Focused frontend 38, browser UI 4, selected invoice-scroll 10, print-layout 1 and architecture 7 tests passed; TypeScript, lint, owned formatting and frontend build passed. Full formatting still flags two untouched untracked reference files. [UI acceptance and screenshots](UI_MODERNIZATION_ACCEPTANCE.md), [blueprint/component inventory](UI_UX_BLUEPRINT.md) and [skill provenance](UI_SKILL_REVIEW.md) record this stage. Actual Windows DPI/native WebView2 acceptance remains unverified; existing EXE/installer artifacts below predate these UI changes. No Rust/schema/IPC or financial implementation changed.
+
+The following records the preserved workspace-tools milestone and its owner artifacts.
+
 Application source: `4fca75f58d5d621aa580015ae0802b9f25722f3c`.
 
 Settings now has one customer Backup & Restore workflow with remembered verified backup location, automatic restore verification, explicit confirmation, isolated copy creation and an in-app workspace switch. Add Party and invoice quick-create both support an optional exact manual opening/date, atomically created with audited provenance and idempotency. Existing Payment-In, reversal, correction, statement and outstanding services remain authoritative. Schema 6 preserves existing legacy openings/allocations and old serialized correction replay records.
