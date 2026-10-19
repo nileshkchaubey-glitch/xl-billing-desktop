@@ -1520,6 +1520,133 @@
   }
 }
 
+/* Reports retain authoritative snapshots and all-page CSV behind compact controls. */
+@media screen {
+  .report-families {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .report-family {
+    text-align: left;
+    font: inherit;
+    color: #1c2434;
+    padding: 12px 16px;
+    cursor: pointer;
+    border: 1px solid #dde3ec;
+    min-height: 64px;
+  }
+  .report-family strong,
+  .report-family span {
+    display: block;
+  }
+  .report-family span {
+    font-size: 13px;
+    margin-top: 3px;
+  }
+  .report-family[aria-pressed='true'] {
+    background: #e8effc;
+    border: 2px solid #1f4fb8;
+    padding: 11px 15px;
+  }
+  .report-family:focus-visible {
+    outline: 2px solid #1f4fb8;
+    outline-offset: 2px;
+  }
+  .report-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: end;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .report-filter-fields {
+    flex: 1 1 700px;
+    display: grid;
+    grid-template-columns: 1.2fr 1.4fr repeat(3, minmax(120px, 1fr));
+    gap: 12px;
+  }
+  .report-help {
+    width: 100%;
+    margin: 0;
+    font-size: 13px;
+    color: #5a6679;
+  }
+  .report-results {
+    margin-top: 0;
+    overflow: hidden;
+  }
+  .report-results-heading {
+    border-bottom: 1px solid #dde3ec;
+  }
+  .report-results-heading h2 {
+    margin: 0;
+  }
+  .report-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    background: #f6f8fb;
+    border-bottom: 1px solid #dde3ec;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .report-totals strong {
+    margin-left: auto;
+  }
+  .report-scroll {
+    max-height: max(260px, calc(100dvh - 360px));
+  }
+  .report-table {
+    min-width: 950px;
+    table-layout: auto;
+  }
+  .report-table :is(td, th):first-child,
+  .report-table :is(td, th):nth-child(4) {
+    white-space: nowrap;
+  }
+  .report-table .report-reference {
+    min-width: 160px;
+    max-width: 260px;
+    overflow-wrap: anywhere;
+  }
+  .report-table .report-party {
+    min-width: 140px;
+    max-width: 240px;
+    overflow-wrap: anywhere;
+  }
+  .report-table .report-balance {
+    font-weight: 600;
+  }
+  .report-pagination {
+    background: #f6f8fb;
+    border-top: 1px solid #dde3ec;
+  }
+  .report-start {
+    padding: 24px 16px;
+    color: #5a6679;
+  }
+  .reports-embedded .report-totals strong {
+    margin-left: 0;
+  }
+  @media (max-width: 1150px) {
+    .report-filter-fields {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .report-families {
+      gap: 8px;
+    }
+    .report-family {
+      padding: 10px;
+    }
+    .report-family[aria-pressed='true'] {
+      padding: 9px;
+    }
+  }
+}
+
 /* Reviewed Claude New Sale reference. Scope shell changes to this screen only. */
 @media screen {
   .app-shell[data-screen='new'] {

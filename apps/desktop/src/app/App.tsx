@@ -422,6 +422,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               api={api}
               parties={data.parties}
               initialPartyId={reportPartyId || undefined}
+              onShowPayments={() => navigate('payments')}
             />
           )}
           {view === 'import' && (
