@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
+const evidenceDirectory =
+  process.env.XL_UI_EVIDENCE_DIR ?? 'artifacts/entry-history';
 import type {
   Invoice,
   ItemRateHistory,
@@ -111,9 +113,9 @@ for (const viewport of [
     await page.keyboard.press('Alt+ArrowDown');
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('button', { name: /^Use / })).toHaveCount(5);
-    await mkdir('artifacts/entry-history', { recursive: true });
+    await mkdir(evidenceDirectory, { recursive: true });
     await page.screenshot({
-      path: `artifacts/entry-history/rates-${viewport.width}.png`,
+      path: `${evidenceDirectory}/rates-${viewport.width}.png`,
     });
     await assertNoSeriousAccessibilityIssues(page);
     await page.keyboard.press('Tab');
@@ -140,9 +142,9 @@ for (const viewport of [
     ).toBeLessThanOrEqual(1);
     // Include the Party panel in the visual record; row entry still scrolls on the main page.
     await region.scrollIntoViewIfNeeded();
-    await mkdir('artifacts/entry-history', { recursive: true });
+    await mkdir(evidenceDirectory, { recursive: true });
     await page.screenshot({
-      path: `artifacts/entry-history/history-${viewport.width}.png`,
+      path: `${evidenceDirectory}/history-${viewport.width}.png`,
       fullPage: true,
     });
     await assertNoSeriousAccessibilityIssues(page);

@@ -147,6 +147,7 @@ for (const display of [
                 rows,
                 grid: {
                   top: box.top,
+                  right: box.right,
                   bottom: box.bottom,
                   height: grid.clientHeight,
                   scrollHeight: grid.scrollHeight,
@@ -155,6 +156,9 @@ for (const display of [
                 summaryTop: document
                   .querySelector('.summary')!
                   .getBoundingClientRect().top,
+                summaryLeft: document
+                  .querySelector('.summary')!
+                  .getBoundingClientRect().left,
                 documentWidth: document.documentElement.scrollWidth,
                 documentHeight: document.documentElement.scrollHeight,
                 visibleRows: rows.filter(
@@ -167,9 +171,15 @@ for (const display of [
               metrics.grid.height + 1,
             );
             expect(metrics.grid.scrollTop).toBe(0);
-            expect(metrics.summaryTop).toBeGreaterThanOrEqual(
-              metrics.grid.bottom,
-            );
+            if (viewport.width > 1150) {
+              expect(metrics.summaryLeft).toBeGreaterThanOrEqual(
+                metrics.grid.right,
+              );
+              expect(metrics.summaryTop).toBeLessThan(metrics.grid.bottom);
+            } else
+              expect(metrics.summaryTop).toBeGreaterThanOrEqual(
+                metrics.grid.bottom,
+              );
             expect(metrics.documentWidth).toBeLessThanOrEqual(viewport.width);
             for (const [index, row] of metrics.rows.entries()) {
               expect(row.height).toBeLessThanOrEqual(64);

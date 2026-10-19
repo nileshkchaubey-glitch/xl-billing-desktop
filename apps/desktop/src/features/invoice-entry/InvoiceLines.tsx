@@ -254,7 +254,12 @@ export function InvoiceLines({
                       id={`rate-hint-${index}`}
                       className="cell-hint rate-hint"
                     >
-                      {lastRateStatus[index] || 'Per final unit'}
+                      <span
+                        className="rate-source"
+                        title={lastRateStatus[index]}
+                      >
+                        {lastRateStatus[index] || 'Per final unit'}
+                      </span>
                       <RateHistory
                         key={`${historyKey}-${line.itemId}`}
                         row={index}

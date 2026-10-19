@@ -699,3 +699,524 @@
     }
   }
 }
+
+/* Reviewed Claude New Sale reference. Scope shell changes to this screen only. */
+@media screen {
+  .app-shell[data-screen='new'] {
+    --primary: #1f4fb8;
+    --ring: #1f4fb8;
+    --text-primary: #1c2434;
+    --text-secondary: #5a6679;
+    --border: #dde3ec;
+    --radius-panel: 8px;
+    --background: #f4f6fa;
+    color: var(--text-primary);
+  }
+  .app-shell[data-screen='new'] .sidebar {
+    width: 176px;
+    padding: 16px 8px 0;
+    background: #16213a;
+    border: 0;
+    color: #c9d2e4;
+  }
+  .app-shell[data-screen='new'] .brand {
+    padding: 0 10px 6px;
+    margin: 0;
+  }
+  .app-shell[data-screen='new'] .brand strong {
+    color: #fff;
+    font-size: 16px;
+  }
+  .app-shell[data-screen='new'] .brand-mark,
+  .app-shell[data-screen='new'] .brand small,
+  .app-shell[data-screen='new'] .business-avatar,
+  .app-shell[data-screen='new'] .business-switch small {
+    display: none;
+  }
+  .app-shell[data-screen='new'] .business-switch {
+    padding: 0 10px 16px;
+    margin: 0;
+    border: 0;
+    background: transparent;
+  }
+  .app-shell[data-screen='new'] .business-switch strong {
+    color: #c9d2e4;
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .app-shell[data-screen='new'] .nav-button {
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: 13px;
+    color: #c9d2e4;
+    gap: 10px;
+  }
+  .app-shell[data-screen='new'] .nav-button:hover {
+    background: #223354;
+  }
+  .app-shell[data-screen='new'] .nav-button.active {
+    background: #2a3d66;
+    color: #fff;
+    border-color: transparent;
+  }
+  .app-shell[data-screen='new'] .nav-button kbd {
+    color: #fff;
+    background: #2a3d66;
+    border-color: #65779b;
+  }
+  .app-shell[data-screen='new'] .roadmap-note {
+    margin: auto 4px 10px;
+    padding: 12px 8px 0;
+  }
+  .app-shell[data-screen='new'] .roadmap-note :is(.eyebrow, p, small) {
+    color: #c9d2e4;
+  }
+  .app-shell[data-screen='new'] .sidebar-status {
+    margin: 0 0 12px;
+    padding: 12px;
+    border: 0;
+    border-radius: 8px;
+    background: #0f192e;
+  }
+  .app-shell[data-screen='new'] .sidebar-status :is(strong, small) {
+    color: #c9d2e4;
+  }
+  .app-shell[data-screen='new'] .app-main {
+    margin-left: 176px;
+  }
+  .app-shell[data-screen='new'] .topbar {
+    display: none;
+  }
+  .app-shell[data-screen='new'] .main-content.editor-content {
+    padding: 0 20px 110px;
+  }
+  .invoice-workspace .new-sale-heading {
+    min-height: 56px;
+    margin: 0 -20px 16px;
+    padding: 10px 20px;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .invoice-workspace .new-sale-heading h1 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .new-sale-title,
+  .new-sale-heading-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .new-sale-heading-actions .muted {
+    font-size: 12px;
+  }
+  .draft-chip {
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    color: #163a8a;
+    background: #e8effc;
+  }
+  .draft-chip--error {
+    color: #a8281f;
+    background: #fde8e6;
+  }
+  .invoice-entry-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 276px;
+    align-items: start;
+    gap: 16px;
+  }
+  .invoice-entry-main {
+    min-width: 0;
+  }
+  .app-shell[data-screen='new'] .invoice-meta {
+    grid-template-columns: minmax(180px, 1fr) 138px 138px;
+    padding: 14px 16px;
+    gap: 16px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    box-shadow: none;
+  }
+  .app-shell[data-screen='new'] .invoice-meta .field-label,
+  .app-shell[data-screen='new'] .invoice-meta .field > span {
+    font-size: 13px;
+    color: #5a6679;
+  }
+  .app-shell[data-screen='new'] .invoice-meta input {
+    height: 42px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .app-shell[data-screen='new'] .party-outstanding {
+    flex-wrap: wrap;
+    font-size: 12px;
+    min-height: 20px;
+    margin-top: 7px;
+    gap: 8px;
+  }
+  .app-shell[data-screen='new'] .party-due-chip {
+    padding: 2px 8px;
+    background: #fdf1d6;
+    color: #7a4f00;
+    border-radius: 99px;
+    font-size: 11px;
+  }
+  .app-shell[data-screen='new'] .party-due-chip strong {
+    color: inherit;
+    font-size: inherit;
+  }
+  .app-shell[data-screen='new'] .party-city {
+    font-size: 12px;
+    color: #5a6679;
+  }
+  .app-shell[data-screen='new'] .party-history {
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    box-shadow: none;
+  }
+  .app-shell[data-screen='new'] .party-history .section-heading {
+    padding: 0;
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+  .app-shell[data-screen='new'] .party-history h2 {
+    font-size: 13px;
+  }
+  .app-shell[data-screen='new'] .party-history .section-heading > .muted {
+    font-size: 11px;
+  }
+  .app-shell[data-screen='new'] .party-history-columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 12px;
+  }
+  .app-shell[data-screen='new'] :is(.history-table-wrap, .history-snapshots) {
+    max-height: 158px;
+    overflow: auto;
+  }
+  .app-shell[data-screen='new'] .history-snapshots {
+    border: 0;
+    padding: 0;
+  }
+  .app-shell[data-screen='new'] .history-table :is(th, td) {
+    padding: 4px;
+    font-size: 11px;
+  }
+  .app-shell[data-screen='new'] .history-table .text-button {
+    font-size: 11px;
+    min-height: 24px;
+  }
+  .app-shell[data-screen='new'] .line-card {
+    min-width: 0;
+    margin-bottom: 12px;
+    box-shadow: none;
+    border: 1px solid var(--border);
+  }
+  .app-shell[data-screen='new'] .line-card .section-heading {
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .app-shell[data-screen='new'] .line-card .section-heading h2 {
+    font-size: 13px;
+  }
+  .app-shell[data-screen='new'] .line-card .section-heading .muted {
+    font-size: 11px;
+  }
+  .app-shell[data-screen='new'] .line-table {
+    min-width: 720px;
+    font-size: 13px;
+  }
+  .app-shell[data-screen='new'] .line-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .app-shell[data-screen='new'] .line-table--details {
+    min-width: 950px;
+  }
+  .app-shell[data-screen='new'] .line-table :is(th, td) {
+    padding: 4px 6px;
+  }
+  .app-shell[data-screen='new'] .line-table th {
+    height: 36px;
+    background: #f6f8fb;
+    color: #5a6679;
+    font-size: 12px;
+  }
+  .app-shell[data-screen='new'] .line-table th.item-column {
+    width: 26%;
+  }
+  .app-shell[data-screen='new'] .line-table th:nth-child(7) {
+    width: 18%;
+  }
+  .app-shell[data-screen='new'] .line-table tr:focus-within td {
+    background: #f3f7ff;
+  }
+  .app-shell[data-screen='new'] .line-table input {
+    height: 32px;
+    min-height: 32px;
+    padding: 4px 6px;
+    font-size: 13px;
+    border: 1px solid transparent;
+    background: transparent;
+  }
+  .app-shell[data-screen='new'] .line-table input:focus {
+    border-color: #1f4fb8;
+    background: #fff;
+    outline: 2px solid #1f4fb8;
+    outline-offset: 1px;
+  }
+  .app-shell[data-screen='new'] .line-table .line-meta {
+    display: none;
+  }
+  .app-shell[data-screen='new']
+    .line-table
+    :is(.final-qty, .unit-cell, .amount-column) {
+    padding-top: 12px;
+    font-size: 12px;
+  }
+  .app-shell[data-screen='new'] .line-table .row-number {
+    padding-top: 12px;
+  }
+  .app-shell[data-screen='new'] .line-table .cell-hint {
+    margin-top: 0;
+    font-size: 10px;
+    line-height: 16px;
+  }
+  .app-shell[data-screen='new'] .line-table .rate-hint {
+    gap: 4px;
+    min-height: 16px;
+  }
+  .app-shell[data-screen='new'] .rate-source {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app-shell[data-screen='new'] .line-table td:has(.rate-hint) {
+    position: relative;
+    padding-right: 62px;
+  }
+  .app-shell[data-screen='new'] .line-table .rate-history-trigger {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 54px;
+    flex-shrink: 0;
+    min-height: 32px;
+    font-size: 11px;
+    padding: 0 2px;
+  }
+  .app-shell[data-screen='new'] .table-footer {
+    padding: 8px 12px;
+    background: #f6f8fb;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .app-shell[data-screen='new'] .table-footer .text-button {
+    min-height: 32px;
+  }
+  .app-shell[data-screen='new'] .invoice-bottom {
+    display: block;
+    position: sticky;
+    top: 16px;
+    margin: 0;
+    min-width: 0;
+    max-height: calc(100dvh - 250px);
+    overflow-y: auto;
+  }
+  .app-shell[data-screen='new'] .summary {
+    width: auto;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    box-shadow: none;
+  }
+  .app-shell[data-screen='new'] .summary-row {
+    font-size: 13px;
+    min-height: 36px;
+    color: #1c2434;
+    gap: 12px;
+  }
+  .app-shell[data-screen='new'] .summary-row strong {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .app-shell[data-screen='new'] .summary-row:has(.inline-money),
+  .app-shell[data-screen='new'] .summary-row:has(#received-value),
+  .app-shell[data-screen='new'] .summary-row:has(#payment-method) {
+    display: block;
+    padding-block: 6px;
+  }
+  .app-shell[data-screen='new'] .summary label {
+    display: block;
+    margin-bottom: 5px;
+    color: #5a6679;
+  }
+  .app-shell[data-screen='new'] .summary .inline-money {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .app-shell[data-screen='new'] .summary :is(input, select) {
+    width: 100%;
+    height: 38px;
+    min-width: 0;
+    font-size: 14px;
+  }
+  .app-shell[data-screen='new'] .summary #received-value {
+    height: 44px;
+    font-size: 18px;
+    font-weight: 600;
+    text-align: right;
+  }
+  .app-shell[data-screen='new'] .grand-total {
+    margin: 8px 0 4px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    min-height: 48px;
+  }
+  .app-shell[data-screen='new'] .grand-total strong {
+    font-size: 28px;
+    color: #1c2434;
+  }
+  .app-shell[data-screen='new'] .balance {
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 0;
+    color: #1c2434;
+  }
+  .app-shell[data-screen='new'] .balance strong {
+    color: #1c2434;
+  }
+  .app-shell[data-screen='new'] .invoice-notes {
+    width: auto;
+    max-width: none;
+    padding: 12px 16px;
+  }
+  .app-shell[data-screen='new'] .invoice-notes textarea {
+    min-height: 64px;
+  }
+  .app-shell[data-screen='new'] .invoice-actions {
+    left: auto;
+    right: 20px;
+    width: 276px;
+    bottom: 16px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    display: block;
+    background: #f4f6fa;
+  }
+  .app-shell[data-screen='new'] .invoice-actions .draft-status {
+    display: none;
+  }
+  .app-shell[data-screen='new'] .invoice-actions .action-buttons {
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .app-shell[data-screen='new'] .invoice-actions .button {
+    min-height: 38px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .app-shell[data-screen='new'] .invoice-actions .button.primary {
+    order: -2;
+    min-height: 44px;
+    background: #1f4fb8;
+    border-color: #1f4fb8;
+  }
+  .app-shell[data-screen='new'] .invoice-actions .button:nth-child(2) {
+    order: -1;
+    color: #1f4fb8;
+    border-color: #1f4fb8;
+  }
+  .app-shell[data-screen='new']
+    :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid #1f4fb8;
+    outline-offset: 2px;
+  }
+  .app-shell[data-screen='new'] .sidebar button:focus-visible {
+    outline-color: #c9d2e4;
+  }
+  body:has(.app-shell[data-screen='new']) .autocomplete-options {
+    border-color: #c6cfdc;
+    border-radius: 6px;
+    color: #1c2434;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+  body:has(.app-shell[data-screen='new']) .autocomplete-options button {
+    min-height: 36px;
+  }
+  @media (max-width: 1150px) {
+    .invoice-entry-layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    .app-shell[data-screen='new'] .invoice-bottom {
+      position: static;
+      max-height: none;
+      overflow: visible;
+      width: min(100%, 340px);
+      justify-self: end;
+    }
+    .app-shell[data-screen='new'] .invoice-meta {
+      grid-template-columns: minmax(0, 1fr) 132px;
+      gap: 12px;
+    }
+    .app-shell[data-screen='new'] .invoice-meta .party-field {
+      grid-column: 1 / -1;
+    }
+    .app-shell[data-screen='new'] .invoice-actions {
+      width: 260px;
+    }
+    .new-sale-heading-actions > .muted {
+      display: none;
+    }
+  }
+  @media (max-height: 700px), (max-width: 1150px) {
+    .app-shell[data-screen='new'] .invoice-actions {
+      left: 176px;
+      right: 0;
+      bottom: 0;
+      width: auto;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+    }
+    .app-shell[data-screen='new'] .invoice-actions .action-buttons {
+      flex-direction: row;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    .app-shell[data-screen='new'] .invoice-actions .button {
+      order: 0;
+      min-height: 38px;
+      font-size: 13px;
+    }
+    .app-shell[data-screen='new'] .invoice-bottom {
+      max-height: calc(100dvh - 160px);
+    }
+  }
+  @media (max-width: 950px) {
+    .invoice-entry-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .app-shell[data-screen='new'] .invoice-bottom {
+      position: static;
+      max-height: none;
+      overflow: visible;
+    }
+    .app-shell[data-screen='new'] .party-history-columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .app-shell[data-screen='new'] .line-table {
+      min-width: 720px;
+    }
+    .new-sale-heading-actions .button {
+      font-size: 11px;
+    }
+  }
+}

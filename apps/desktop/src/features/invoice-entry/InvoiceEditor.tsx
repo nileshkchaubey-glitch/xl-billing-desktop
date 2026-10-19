@@ -33,7 +33,7 @@ import {
 } from './InvoiceEditorChrome';
 import { InvoiceMetadata } from './InvoiceMetadata';
 import { InvoiceLines } from './InvoiceLines';
-import { InvoiceSummary } from './InvoiceSummary';
+import { InvoiceNotes, InvoiceSummary } from './InvoiceSummary';
 import { invoiceSnapshot } from './invoiceSnapshot';
 import { useInvoicePersistence } from './useInvoicePersistence';
 import { useInvoiceShortcuts } from './useInvoiceShortcuts';
@@ -241,88 +241,101 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     });
     return (
       <div className="invoice-workspace">
-        <InvoiceHeading onHelp={() => setHelp(true)} />
+        <InvoiceHeading
+          onHelp={() => setHelp(true)}
+          draftStatus={draftStatus}
+          saving={saving}
+        />
         <ErrorBanner message={error} />
-        <InvoiceMetadata
-          parties={parties}
-          partyId={partyId}
-          invoiceDate={invoiceDate}
-          dueDate={dueDate}
-          saving={saving}
-          partyInput={partyInput}
-          onPartyChange={selectParty}
-          onPartyChosen={() =>
-            itemInputs.current[0]?.focus({ preventScroll: true })
-          }
-          onAddParty={(initialName) => {
-            createFocus.current = partyInput.current;
-            setCreateIntent({ kind: 'party', initialName });
-          }}
-          onInvoiceDateChange={(value) => {
-            markDirty();
-            setInvoiceDate(value);
-          }}
-          onDueDateChange={(value) => {
-            markDirty();
-            setDueDate(value);
-          }}
-        />
-        {partyId && <PartyHistory key={partyId} api={api} partyId={partyId} />}
-        <InvoiceLines
-          entryColumns={entryColumns}
-          lines={lines}
-          items={items}
-          preview={preview}
-          saving={saving}
-          lastRateStatus={lastRateStatus}
-          rateHistory={rateHistory}
-          historyKey={partyId}
-          onLoadRateHistory={loadRateHistory}
-          itemInputs={itemInputs}
-          packsInputs={packsInputs}
-          onChooseItem={chooseItem}
-          onAddItem={(row, initialName) => {
-            createFocus.current = itemInputs.current[row];
-            setCreateIntent({ kind: 'item', initialName, row });
-          }}
-          onUpdateLine={updateLine}
-          onRateChange={changeRate}
-          onNextItem={focusNextItem}
-          onRemoveRow={removeRow}
-          onAddRow={addRow}
-        />
-        <InvoiceSummary
-          notes={notes}
-          discountKind={discountKind}
-          discount={discount}
-          received={received}
-          paymentMethod={paymentMethod}
-          preview={preview}
-          previewError={previewError}
-          dirty={dirty}
-          saving={saving}
-          onNotesChange={(value) => {
-            markDirty();
-            setNotes(value);
-          }}
-          onDiscountKindChange={(value) => {
-            markDirty();
-            setDiscountKind(value);
-            setDiscount('0.00');
-          }}
-          onDiscountChange={(value) => {
-            markDirty();
-            setDiscount(value);
-          }}
-          onReceivedChange={(value) => {
-            markDirty();
-            setReceived(value);
-          }}
-          onPaymentMethodChange={(value) => {
-            markDirty();
-            setPaymentMethod(value);
-          }}
-        />
+        <div className="invoice-entry-layout">
+          <div className="invoice-entry-main">
+            <InvoiceMetadata
+              parties={parties}
+              partyId={partyId}
+              invoiceDate={invoiceDate}
+              dueDate={dueDate}
+              saving={saving}
+              partyInput={partyInput}
+              onPartyChange={selectParty}
+              onPartyChosen={() =>
+                itemInputs.current[0]?.focus({ preventScroll: true })
+              }
+              onAddParty={(initialName) => {
+                createFocus.current = partyInput.current;
+                setCreateIntent({ kind: 'party', initialName });
+              }}
+              onInvoiceDateChange={(value) => {
+                markDirty();
+                setInvoiceDate(value);
+              }}
+              onDueDateChange={(value) => {
+                markDirty();
+                setDueDate(value);
+              }}
+            />
+            {partyId && (
+              <PartyHistory key={partyId} api={api} partyId={partyId} />
+            )}
+            <InvoiceLines
+              entryColumns={entryColumns}
+              lines={lines}
+              items={items}
+              preview={preview}
+              saving={saving}
+              lastRateStatus={lastRateStatus}
+              rateHistory={rateHistory}
+              historyKey={partyId}
+              onLoadRateHistory={loadRateHistory}
+              itemInputs={itemInputs}
+              packsInputs={packsInputs}
+              onChooseItem={chooseItem}
+              onAddItem={(row, initialName) => {
+                createFocus.current = itemInputs.current[row];
+                setCreateIntent({ kind: 'item', initialName, row });
+              }}
+              onUpdateLine={updateLine}
+              onRateChange={changeRate}
+              onNextItem={focusNextItem}
+              onRemoveRow={removeRow}
+              onAddRow={addRow}
+            />
+            <InvoiceNotes
+              notes={notes}
+              saving={saving}
+              onNotesChange={(value) => {
+                markDirty();
+                setNotes(value);
+              }}
+            />
+          </div>
+          <InvoiceSummary
+            discountKind={discountKind}
+            discount={discount}
+            received={received}
+            paymentMethod={paymentMethod}
+            preview={preview}
+            previewError={previewError}
+            dirty={dirty}
+            saving={saving}
+            onDiscountKindChange={(value) => {
+              markDirty();
+              setDiscountKind(value);
+              setDiscount('0.00');
+            }}
+            onDiscountChange={(value) => {
+              markDirty();
+              setDiscount(value);
+            }}
+            onReceivedChange={(value) => {
+              markDirty();
+              setReceived(value);
+            }}
+            onPaymentMethodChange={(value) => {
+              markDirty();
+              setPaymentMethod(value);
+            }}
+          />
+        </div>
         <InvoiceActions
           draftStatus={draftStatus}
           dirty={dirty}

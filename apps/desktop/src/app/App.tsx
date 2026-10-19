@@ -273,7 +273,11 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
       </>
     );
   return (
-    <div className="app-shell" data-density={preferences.density}>
+    <div
+      className="app-shell"
+      data-screen={view}
+      data-density={preferences.density}
+    >
       <a className="skip-link no-print" href="#main-content">
         Skip to main content
       </a>

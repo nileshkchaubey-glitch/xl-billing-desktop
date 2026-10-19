@@ -1,18 +1,32 @@
 import { Modal } from '../../components/ui';
-import { PageHeader } from '../../components/PageHeader';
 
-export function InvoiceHeading({ onHelp }: { onHelp: () => void }) {
+export function InvoiceHeading({
+  onHelp,
+  draftStatus,
+  saving,
+}: {
+  onHelp: () => void;
+  draftStatus: string;
+  saving: boolean;
+}) {
   return (
-    <PageHeader
-      eyebrow="SALES / NEW INVOICE"
-      title="New Sale"
-      description="Fast entry. Saved safely on this device."
-      actions={
+    <header className="page-heading new-sale-heading">
+      <div className="new-sale-title">
+        <h1>New Sale</h1>
+        <span
+          className={`draft-chip ${draftStatus.startsWith('Draft not') ? 'draft-chip--error' : ''}`}
+          role="status"
+        >
+          {saving ? 'Saving invoice…' : draftStatus}
+        </span>
+      </div>
+      <div className="new-sale-heading-actions">
+        <span className="muted">The invoice number is given when you save</span>
         <button className="button subtle" onClick={onHelp}>
           Keyboard help <kbd>?</kbd>
         </button>
-      }
-    />
+      </div>
+    </header>
   );
 }
 
@@ -37,7 +51,9 @@ export function InvoiceActions({
         <span
           className={`status-dot ${draftStatus.startsWith('Draft not') ? 'danger' : ''}`}
         />
-        <span role="status">{saving ? 'Saving invoice…' : draftStatus}</span>
+        <span>
+          {dirty ? 'Your entries are kept until saved' : 'Ready for entry'}
+        </span>
         {dirty && <span className="unsaved-label">Unsaved invoice</span>}
       </div>
       <div className="action-buttons">

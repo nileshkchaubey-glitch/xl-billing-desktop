@@ -73,18 +73,16 @@ export function InvoiceMetadata({
         <div className="party-outstanding">
           {party ? (
             <>
-              Previous outstanding{' '}
-              <strong>{money(party.outstandingPaise)}</strong>
+              <span className="party-due-chip">
+                Previous outstanding{' '}
+                <strong>{money(party.outstandingPaise)}</strong>
+              </span>
+              {party.city && <span className="party-city">{party.city}</span>}
             </>
           ) : (
             'Select a Party to begin'
           )}
         </div>
-      </div>
-      <div className="number-field">
-        <span className="field-label">Invoice number</span>
-        <strong>Assigned on save</strong>
-        <small className="muted">Unique financial-year series</small>
       </div>
       <Field label="Bill date">
         <input

@@ -4,7 +4,6 @@ import { money } from '../../lib/money';
 import type { InvoicePreview } from './invoiceSnapshot';
 
 interface Props {
-  notes: string;
   discountKind: 'AMOUNT' | 'PERCENT';
   discount: string;
   received: string;
@@ -13,7 +12,6 @@ interface Props {
   previewError: string | null;
   dirty: boolean;
   saving: boolean;
-  onNotesChange: (value: string) => void;
   onDiscountKindChange: (value: 'AMOUNT' | 'PERCENT') => void;
   onDiscountChange: (value: string) => void;
   onReceivedChange: (value: string) => void;
@@ -21,7 +19,6 @@ interface Props {
 }
 
 export function InvoiceSummary({
-  notes,
   discountKind,
   discount,
   received,
@@ -30,7 +27,6 @@ export function InvoiceSummary({
   previewError,
   dirty,
   saving,
-  onNotesChange,
   onDiscountKindChange,
   onDiscountChange,
   onReceivedChange,
@@ -38,23 +34,6 @@ export function InvoiceSummary({
 }: Props) {
   return (
     <div className="invoice-bottom">
-      <div className="invoice-notes">
-        <Field label="Notes (optional)">
-          <textarea
-            placeholder="Reference, delivery instructions, or terms…"
-            value={notes}
-            onChange={(event) => {
-              onNotesChange(event.target.value);
-            }}
-            disabled={saving}
-            maxLength={2000}
-          />
-        </Field>
-        <div className="scope-note">
-          <span className="status-dot" /> Offline billing · No GST calculation ·
-          No stock deduction
-        </div>
-      </div>
       <div className="summary card" aria-label="Invoice summary">
         <div className="summary-row">
           <span>Subtotal</span>
@@ -88,7 +67,7 @@ export function InvoiceSummary({
           </div>
         </div>
         <div className="summary-row grand-total">
-          <span>Grand total</span>
+          <span>Total</span>
           <strong data-testid="grand-total">
             {preview ? money(preview.total) : '—'}
           </strong>
@@ -126,7 +105,7 @@ export function InvoiceSummary({
           </div>
         )}
         <div className="summary-row balance">
-          <span>Balance due</span>
+          <span>Due on this bill</span>
           <strong data-testid="balance-due">
             {preview ? money(preview.balance) : '—'}
           </strong>
@@ -137,6 +116,30 @@ export function InvoiceSummary({
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+export function InvoiceNotes({
+  notes,
+  saving,
+  onNotesChange,
+}: {
+  notes: string;
+  saving: boolean;
+  onNotesChange: (value: string) => void;
+}) {
+  return (
+    <div className="invoice-notes card">
+      <Field label="Notes (optional)">
+        <textarea
+          placeholder="Reference, delivery instructions, or terms…"
+          value={notes}
+          onChange={(event) => onNotesChange(event.target.value)}
+          disabled={saving}
+          maxLength={2000}
+        />
+      </Field>
     </div>
   );
 }
