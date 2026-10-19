@@ -27,7 +27,7 @@ export async function workspaceToolsAcceptance({
   let copy;
   try {
     await click(await button('Parties'));
-    await click(await button('+ Add Party'));
+    await click(await button('Add Party'));
     await fill('Party name', 'Synthetic Manual Opening Customer');
     await fill('Opening Balance (INR)', '1234.57');
     await screenshot('manual-opening-add-party');
