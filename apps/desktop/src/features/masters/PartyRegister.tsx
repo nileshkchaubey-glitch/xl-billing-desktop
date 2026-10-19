@@ -9,6 +9,7 @@ export function PartyRegister({
   onAddParty,
   onEditCity,
   onViewHistory,
+  onReceivePayment,
 }: {
   parties: Party[];
   search: string;
@@ -16,6 +17,7 @@ export function PartyRegister({
   onAddParty: () => void;
   onEditCity: (party: Party) => void;
   onViewHistory?: (party: Party) => void;
+  onReceivePayment?: (party: Party) => void;
 }) {
   const matches = (value: string) =>
     value.toLocaleLowerCase().includes(search.toLocaleLowerCase());
@@ -71,6 +73,16 @@ export function PartyRegister({
                       {money(party.outstandingPaise)}
                     </td>
                     <td>
+                      {onReceivePayment &&
+                        BigInt(party.outstandingPaise) > 0n && (
+                          <button
+                            className="text-button"
+                            aria-label={`Receive Payment for ${party.name}`}
+                            onClick={() => onReceivePayment(party)}
+                          >
+                            Receive Payment
+                          </button>
+                        )}
                       {onViewHistory && (
                         <button
                           className="text-button"

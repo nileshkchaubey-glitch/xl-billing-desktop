@@ -74,13 +74,17 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [editorVersion, setEditorVersion] = useState(0);
   const [initialDraft, setInitialDraft] = useState<InvoiceInput | null>(null);
   const [restore, setRestore] = useState(false);
-  const [pendingView, setPendingView] = useState<View | null>(null);
+  const [pendingNavigation, setPendingNavigation] = useState<{
+    view: View;
+    partyId: string;
+  } | null>(null);
   const [discarding, setDiscarding] = useState(false);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [autoPrint, setAutoPrint] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [reportPartyId, setReportPartyId] = useState('');
+  const [paymentPartyId, setPaymentPartyId] = useState('');
   const [partyDialog, setPartyDialog] = useState(false);
   const [editingParty, setEditingParty] = useState<Party | null>(null);
   const [itemDialog, setItemDialog] = useState(false);
@@ -147,16 +151,17 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
       ),
     [],
   );
-  function navigate(next: View, initialReportPartyId = '') {
+  function navigate(next: View, initialPartyId = '') {
     if (busy || backupBusy) return;
     if (next === view && next !== 'new') return;
     if (dirty) {
-      setPendingView(next);
+      setPendingNavigation({ view: next, partyId: initialPartyId });
       return;
     }
     setSearch('');
     setBanner(null);
-    if (next === 'reports') setReportPartyId(initialReportPartyId);
+    if (next === 'reports') setReportPartyId(initialPartyId);
+    if (next === 'payments') setPaymentPartyId(initialPartyId);
     if (next === 'new' && view !== 'new') {
       setInitialDraft(null);
       setEditorVersion((current) => current + 1);
@@ -394,8 +399,10 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           )}
           {view === 'payments' && (
             <Payments
+              key={paymentPartyId || 'all-parties'}
               api={api}
               parties={data.parties}
+              initialPartyId={paymentPartyId || undefined}
               invoiceSummaries={data.invoices}
               onBusy={setBusy}
               onChanged={async () => setData(await api.bootstrap())}
@@ -429,6 +436,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onAddParty={() => setPartyDialog(true)}
               onEditCity={setEditingParty}
               onViewHistory={(party) => navigate('reports', party.id)}
+              onReceivePayment={(party) => navigate('payments', party.id)}
             />
           )}
           {view === 'items' && (
@@ -528,9 +536,9 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         </div>
       </Modal>
       <Modal
-        open={pendingView !== null}
+        open={pendingNavigation !== null}
         onOpenChange={(open) => {
-          if (!open && !discarding) setPendingView(null);
+          if (!open && !discarding) setPendingNavigation(null);
         }}
         title="Discard unsaved invoice?"
         description="This invoice has not been saved. Discarding removes its working draft."
@@ -538,7 +546,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         <div className="dialog-actions">
           <button
             className="button"
-            onClick={() => setPendingView(null)}
+            onClick={() => setPendingNavigation(null)}
             disabled={discarding}
           >
             Continue editing
@@ -553,12 +561,16 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
                 setDirty(false);
                 setInitialDraft(null);
                 setEditorVersion((current) => current + 1);
-                setView(pendingView ?? 'sales');
+                if (pendingNavigation?.view === 'reports')
+                  setReportPartyId(pendingNavigation.partyId);
+                if (pendingNavigation?.view === 'payments')
+                  setPaymentPartyId(pendingNavigation.partyId);
+                setView(pendingNavigation?.view ?? 'sales');
                 setSearch('');
-                setPendingView(null);
+                setPendingNavigation(null);
               } catch (cause) {
                 setBanner(errorMessage(cause));
-                setPendingView(null);
+                setPendingNavigation(null);
               } finally {
                 setDiscarding(false);
               }

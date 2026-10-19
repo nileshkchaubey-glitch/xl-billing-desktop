@@ -20,16 +20,18 @@ export function Payments({
   api,
   parties,
   invoiceSummaries = [],
+  initialPartyId,
   onChanged,
   onBusy,
 }: {
   api: BillingApi;
   parties: Party[];
   invoiceSummaries?: InvoiceSummary[];
+  initialPartyId?: string;
   onChanged: () => Promise<void>;
   onBusy?: (busy: boolean) => void;
 }) {
-  const [partyId, setPartyId] = useState('');
+  const [partyId, setPartyId] = useState(initialPartyId ?? '');
   const [date, setDate] = useState(todayInIndia());
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<InvoiceInput['paymentMethod']>('Cash');
