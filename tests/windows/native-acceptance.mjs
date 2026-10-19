@@ -496,6 +496,7 @@ async function start({
 }
 async function stop() {
   let closeError;
+  let keepDraftRequested = false;
   if (
     session &&
     sessionOwned &&
@@ -517,12 +518,18 @@ async function stop() {
         async () => {
           if (application.exitCode !== null || application.signalCode !== null)
             return true;
+          // One confirmation starts an asynchronous native close. Re-querying
+          // the button can race the destroyed WebView before the process exits.
+          if (keepDraftRequested) return false;
           const keep = await execute(() =>
             [...document.querySelectorAll('button')].some(
               (node) => node.textContent.trim() === 'Keep draft & close',
             ),
           );
-          if (keep) await click(await button('Keep draft & close'));
+          if (keep) {
+            keepDraftRequested = true;
+            await click(await button('Keep draft & close'));
+          }
           return (
             application.exitCode !== null || application.signalCode !== null
           );

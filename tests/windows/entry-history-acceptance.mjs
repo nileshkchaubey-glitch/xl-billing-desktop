@@ -122,9 +122,13 @@ export async function entryHistoryAcceptance({
     '4.20',
   );
   await press('Enter');
-  assert.equal(
-    await execute(() => document.activeElement?.getAttribute('aria-label')),
-    'Item 3',
+  // The editor deliberately reveals/focuses the next row in requestAnimationFrame.
+  await until(
+    () =>
+      execute(
+        () => document.activeElement?.getAttribute('aria-label') === 'Item 3',
+      ),
+    'Rate Enter did not focus the next Item',
   );
   await until(
     async () =>
