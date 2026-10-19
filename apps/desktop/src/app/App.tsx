@@ -446,6 +446,15 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onEdit={setEditingMasterParty}
               onViewHistory={(party) => navigate('reports', party.id)}
               onReceivePayment={(party) => navigate('payments', party.id)}
+              renderHistory={(partyId) => (
+                <Reports
+                  key={partyId}
+                  api={api}
+                  parties={data.parties}
+                  initialPartyId={partyId}
+                  embedded
+                />
+              )}
             />
           )}
           {view === 'items' && (

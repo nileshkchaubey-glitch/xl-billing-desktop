@@ -18,7 +18,11 @@ export function Modal({
   wide?: boolean;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
-  const returnFocus = useRef<HTMLElement | null>(null);
+  const returnFocus = useRef<HTMLElement | null>(
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null,
+  );
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -26,10 +30,14 @@ export function Modal({
         <Dialog.Content
           className={`dialog-content ${wide ? 'dialog-wide' : ''}`}
           onOpenAutoFocus={() => {
-            returnFocus.current =
-              document.activeElement instanceof HTMLElement
-                ? document.activeElement
-                : null;
+            const active = document.activeElement;
+            // A child's native autoFocus can run before Radix's open callback.
+            // Keep the captured opener instead of restoring to the closing dialog.
+            if (
+              active instanceof HTMLElement &&
+              !active.closest('[role="dialog"]')
+            )
+              returnFocus.current = active;
           }}
           onCloseAutoFocus={(event) => {
             if (onCloseAutoFocus) onCloseAutoFocus(event);

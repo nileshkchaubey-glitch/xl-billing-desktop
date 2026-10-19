@@ -4,6 +4,33 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { Modal } from './ui';
 
+it('restores the trigger when a conditionally mounted dialog auto-focuses its field', async () => {
+  const user = userEvent.setup();
+  function Example() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>Edit master</button>
+        {open && (
+          <Modal open onOpenChange={setOpen} title="Edit master record">
+            <label>
+              Name
+              <input autoFocus />
+            </label>
+            <button onClick={() => setOpen(false)}>Cancel</button>
+          </Modal>
+        )}
+      </>
+    );
+  }
+  render(<Example />);
+  const trigger = screen.getByRole('button', { name: 'Edit master' });
+  await user.click(trigger);
+  expect(screen.getByLabelText('Name')).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(trigger).toHaveFocus());
+});
+
 it('returns focus to the opening control after Escape without a Radix Trigger', async () => {
   const user = userEvent.setup();
   function Example() {

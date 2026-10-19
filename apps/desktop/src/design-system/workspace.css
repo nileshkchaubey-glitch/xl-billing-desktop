@@ -1291,6 +1291,235 @@
   }
 }
 
+/* Party selection and Item master reference layouts. */
+@media screen {
+  .parties-workspace {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .party-list-panel {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .party-list-toolbar {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    flex-wrap: wrap;
+  }
+  .party-list-toolbar .search-control {
+    flex: 1 1 190px;
+  }
+  .party-list-panel .register-scroll {
+    max-height: calc(100dvh - 245px);
+  }
+  .party-list-table td {
+    padding-block: 6px;
+  }
+  .party-select-button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #1c2434;
+    font: inherit;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .party-select-button:focus-visible {
+    outline: 2px solid #1f4fb8;
+    outline-offset: 2px;
+  }
+  .party-select-button .record-subtitle {
+    margin: 2px 0 0;
+  }
+  .party-list-table tr[data-selected='true'] {
+    background: #f3f7ff;
+  }
+  .party-list-table tr[data-has-due='true'] .party-due-amount {
+    font-weight: 600;
+    color: #7a4f00;
+  }
+  .party-list-footer {
+    margin: 0;
+    padding: 10px 12px;
+    background: #f6f8fb;
+    border-top: 1px solid #dde3ec;
+    font-size: 13px;
+  }
+  .party-no-results {
+    padding: 12px;
+  }
+  .party-detail-panel {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .party-detail-heading {
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #dde3ec;
+  }
+  .party-detail-heading h2 {
+    font-size: 20px;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .party-detail-heading p {
+    margin: 4px 0 0;
+    font-size: 13px;
+  }
+  .party-detail-heading .action-buttons {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .party-detail-heading .button {
+    min-height: 34px;
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+  .party-detail-summary {
+    display: grid;
+    grid-template-columns: minmax(170px, 1fr) minmax(0, 1.5fr);
+    padding: 14px 16px;
+    gap: 16px;
+  }
+  .party-due-card {
+    border: 1px solid #dde3ec;
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .party-due-card > :is(span, small) {
+    display: block;
+    font-size: 13px;
+  }
+  .party-due-card strong {
+    display: block;
+    font-size: 22px;
+    color: #7a4f00;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .party-due-card small {
+    margin-top: 6px;
+  }
+  .party-contact-details {
+    margin: 0;
+    font-size: 13px;
+  }
+  .party-contact-details div {
+    margin-bottom: 8px;
+  }
+  .party-contact-details dt {
+    color: #5a6679;
+  }
+  .party-contact-details dd {
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+  }
+  .party-statement {
+    border-top: 1px solid #dde3ec;
+  }
+  .party-statement .report-filters {
+    display: none;
+  }
+  .party-statement .report-results {
+    border: 0;
+    margin: 0;
+  }
+  .party-statement .report-scroll {
+    max-height: 380px;
+  }
+  .party-statement .report-table {
+    min-width: 720px;
+  }
+  .party-statement .report-table :is(th, td):nth-child(3),
+  .party-statement .report-table :is(th, td):nth-child(8) {
+    display: none;
+  }
+  .party-statement .report-table :is(td, th):first-child,
+  .party-statement .report-table :is(td, th):nth-child(4) {
+    white-space: nowrap;
+  }
+  .party-statement .report-reference {
+    min-width: 180px;
+    max-width: 230px;
+    overflow-wrap: anywhere;
+  }
+  .party-statement .report-results .report-table {
+    table-layout: auto;
+  }
+  .party-statement .report-totals {
+    font-size: 13px;
+    gap: 8px;
+  }
+  .item-search-toolbar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin: 0 0 12px;
+  }
+  .item-search-toolbar .search-control {
+    flex: 0 1 360px;
+    width: 360px;
+    max-width: 100%;
+  }
+  .item-register .register-scroll {
+    max-height: max(300px, calc(100dvh - 210px));
+  }
+  .item-table {
+    min-width: 760px;
+  }
+  .item-table td:first-child {
+    max-width: 360px;
+    overflow-wrap: anywhere;
+  }
+  .item-table td:nth-child(4) {
+    max-width: 220px;
+    overflow-wrap: anywhere;
+  }
+  .item-edit-button {
+    min-height: 30px !important;
+    padding: 3px 12px;
+  }
+  .item-register-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+    background: #f6f8fb;
+  }
+  .item-register-footer p {
+    margin: 0;
+    font-size: 13px;
+  }
+  .item-snapshot-note {
+    padding: 8px 12px;
+    margin: 0;
+    font-size: 13px;
+    background: #f6f8fb;
+  }
+  @media (max-width: 1150px) {
+    .parties-workspace {
+      grid-template-columns: minmax(230px, 290px) minmax(0, 1fr);
+    }
+    .party-detail-summary {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .party-list-table :is(th, td) {
+      padding-inline: 8px;
+    }
+    .party-due-amount {
+      font-size: 13px !important;
+    }
+  }
+}
+
 /* Reviewed Claude New Sale reference. Scope shell changes to this screen only. */
 @media screen {
   .app-shell[data-screen='new'] {

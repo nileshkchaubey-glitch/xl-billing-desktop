@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
+import type { FinancialReport } from '../../../../packages/contracts';
 import {
   business,
   draft,
@@ -16,19 +17,39 @@ const owedParty = {
   name: 'Synthetic Owed Party',
   outstandingPaise: '15000',
 };
-const receivables = {
+const receivables: FinancialReport = {
+  datasetToken: 'synthetic-payment-shortcut',
+  debitPaise: '15000',
+  creditPaise: '0',
+  balancePaise: '15000',
+  openingBalancePaise: '0',
+  closingBalancePaise: '15000',
   rows: [
     {
       id: 'invoice-debt',
       kind: 'INVOICE',
       reference: 'SYN/001',
       balancePaise: '10000',
+      date: '2026-10-18',
+      partyId: owedParty.id,
+      partyName: owedParty.name,
+      debitPaise: '10000',
+      creditPaise: '0',
+      dueDate: null,
+      agingBucket: 'CURRENT',
     },
     {
       id: 'opening-debt',
       kind: 'OPENING',
       reference: 'Opening synthetic',
       balancePaise: '5000',
+      date: '2026-10-18',
+      partyId: owedParty.id,
+      partyName: owedParty.name,
+      debitPaise: '5000',
+      creditPaise: '0',
+      dueDate: null,
+      agingBucket: 'CURRENT',
     },
   ],
   totalRows: 2,
@@ -51,6 +72,9 @@ it('opens the chosen Party with unpaid invoices/openings and empty entry, then k
   expect(
     screen.queryByRole('button', { name: `Receive Payment for ${party.name}` }),
   ).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole('button', { name: `Select Party ${owedParty.name}` }),
+  );
   await user.click(
     screen.getByRole('button', {
       name: `Receive Payment for ${owedParty.name}`,
