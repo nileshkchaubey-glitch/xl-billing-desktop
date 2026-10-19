@@ -6,6 +6,7 @@ import type {
   WorkspacePreferences,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field } from '../../components/ui';
+import { PageHeader } from '../../components/PageHeader';
 import { errorMessage } from '../../lib/money';
 import { LocalBackup } from './LocalBackup';
 import { BusinessForm } from '../business/BusinessForm';
@@ -40,151 +41,183 @@ export function Settings({
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [businessOpen, setBusinessOpen] = useState(false);
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">WORKSPACE SETTINGS</p>
-          <h1>Settings</h1>
-          <p className="muted">Business details apply to future invoices.</p>
-        </div>
-      </div>
-      <div className="settings-grid">
-        <section className="card settings-card">
-          <h2>Business profile</h2>
-          <BusinessForm api={api} business={business} onSaved={onBusiness} />
-        </section>
-        <details className="card settings-card">
-          <summary>Database diagnostics</summary>
-          <p className="muted">
-            Check database integrity without changing your records.
-          </p>
-          <ErrorBanner message={error} />
-          <button
-            className="button"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              setError(null);
-              try {
-                setHealth(await api.health());
-              } catch (cause) {
-                setError(errorMessage(cause));
-              } finally {
-                setBusy(false);
-              }
-            }}
+      <PageHeader
+        eyebrow="WORKSPACE SETTINGS"
+        title="Settings"
+        description="Business details, verified backups and workspace preferences."
+      />
+      <div className="settings-layout">
+        <nav className="settings-section-nav" aria-label="Settings sections">
+          <a href="#settings-backup">Backup & Restore</a>
+          <a href="#settings-business" onClick={() => setBusinessOpen(true)}>
+            Business details
+          </a>
+          <a href="#settings-layout">Workspace layout</a>
+          <a href="#settings-diagnostics">Diagnostics</a>
+        </nav>
+        <div className="settings-content">
+          <LocalBackup
+            api={api}
+            onBusy={onBackupBusy}
+            onWorkspaceOpened={onWorkspaceOpened}
+          />
+          <details
+            id="settings-business"
+            className="card settings-card settings-business"
+            open={businessOpen}
+            onToggle={(event) => setBusinessOpen(event.currentTarget.open)}
           >
-            {busy ? 'Checking…' : 'Check database health'}
-          </button>
-          {health && (
-            <dl className="health-details">
-              <div>
-                <dt>Integrity</dt>
-                <dd>{health.integrity}</dd>
-              </div>
-              <div>
-                <dt>Foreign key violations</dt>
-                <dd>{health.foreignKeyViolations}</dd>
-              </div>
-              <div>
-                <dt>Startup backup</dt>
-                <dd>{health.startupBackupStatus ?? 'Status unavailable'}</dd>
-              </div>
-              <div>
-                <dt>Schema version</dt>
-                <dd>{health.schemaVersion}</dd>
-              </div>
-              <div>
-                <dt>Database path</dt>
-                <dd className="path-text">{health.databasePath}</dd>
-              </div>
-            </dl>
-          )}
-        </details>
-        <LocalBackup
-          api={api}
-          onBusy={onBackupBusy}
-          onWorkspaceOpened={onWorkspaceOpened}
-        />
-        <section className="card settings-card">
-          <h2>Workspace layout</h2>
-          <ErrorBanner message={preferenceError} />
-          <form
-            className="form-stack"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              if (preferenceBusy) return;
-              setPreferenceBusy(true);
-              setPreferenceError(null);
-              setPreferenceMessage(null);
-              try {
-                const saved = await api.savePreferences({
-                  density,
-                  salesColumns: columns,
-                  entryColumns,
-                });
-                onPreferences?.(saved);
-                setPreferenceMessage('Workspace layout saved on this device.');
-              } catch (cause) {
-                setPreferenceError(errorMessage(cause));
-              } finally {
-                setPreferenceBusy(false);
-              }
-            }}
+            <summary>Business details</summary>
+            <p className="muted">
+              Changes apply to future invoices. Saved invoice snapshots stay
+              unchanged.
+            </p>
+            <BusinessForm api={api} business={business} onSaved={onBusiness} />
+          </details>
+          <details
+            id="settings-diagnostics"
+            className="card settings-card settings-diagnostics"
           >
-            <Field label="Table density">
-              <select
-                disabled={preferenceBusy}
-                value={density}
-                onChange={(event) =>
-                  setDensity(
-                    event.target.value as WorkspacePreferences['density'],
-                  )
+            <summary>Database diagnostics</summary>
+            <p className="muted">
+              Check database integrity without changing your records.
+            </p>
+            <ErrorBanner message={error} />
+            <button
+              className="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError(null);
+                try {
+                  setHealth(await api.health());
+                } catch (cause) {
+                  setError(errorMessage(cause));
+                } finally {
+                  setBusy(false);
                 }
-              >
-                <option value="COMFORTABLE">Comfortable</option>
-                <option value="COMPACT">Compact</option>
-              </select>
-            </Field>
-            <Field label="Sales column preset">
-              <select
-                disabled={preferenceBusy}
-                value={columns}
-                onChange={(event) =>
-                  setColumns(
-                    event.target.value as WorkspacePreferences['salesColumns'],
-                  )
-                }
-              >
-                <option value="STANDARD">
-                  Standard: invoice, Party, total, balance
-                </option>
-                <option value="DETAILED">
-                  Detailed: include date and received
-                </option>
-              </select>
-            </Field>
-            <Field label="Entry column preset">
-              <select
-                disabled={preferenceBusy}
-                value={entryColumns}
-                onChange={(event) =>
-                  setEntryColumns(event.target.value as 'STANDARD' | 'DETAILS')
-                }
-              >
-                <option value="STANDARD">Standard: billing fields</option>
-                <option value="DETAILS">
-                  Details: include Brand / packing
-                </option>
-              </select>
-            </Field>
-            <button className="button primary" disabled={preferenceBusy}>
-              {preferenceBusy ? 'Saving layout…' : 'Save workspace layout'}
+              }}
+            >
+              {busy ? 'Checking…' : 'Check database health'}
             </button>
-            {preferenceMessage && <p role="status">{preferenceMessage}</p>}
-          </form>
-        </section>
+            {health && (
+              <dl className="health-details">
+                <div>
+                  <dt>Integrity</dt>
+                  <dd>{health.integrity}</dd>
+                </div>
+                <div>
+                  <dt>Foreign key violations</dt>
+                  <dd>{health.foreignKeyViolations}</dd>
+                </div>
+                <div>
+                  <dt>Startup backup</dt>
+                  <dd>{health.startupBackupStatus ?? 'Status unavailable'}</dd>
+                </div>
+                <div>
+                  <dt>Schema version</dt>
+                  <dd>{health.schemaVersion}</dd>
+                </div>
+                <div>
+                  <dt>Database path</dt>
+                  <dd className="path-text">{health.databasePath}</dd>
+                </div>
+              </dl>
+            )}
+          </details>
+          <section
+            id="settings-layout"
+            className="card settings-card settings-preferences"
+          >
+            <h2>Workspace layout</h2>
+            <p className="muted">
+              Save the table density and column defaults used on this device.
+            </p>
+            <ErrorBanner message={preferenceError} />
+            <form
+              className="form-stack"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                if (preferenceBusy) return;
+                setPreferenceBusy(true);
+                setPreferenceError(null);
+                setPreferenceMessage(null);
+                try {
+                  const saved = await api.savePreferences({
+                    density,
+                    salesColumns: columns,
+                    entryColumns,
+                  });
+                  onPreferences?.(saved);
+                  setPreferenceMessage(
+                    'Workspace layout saved on this device.',
+                  );
+                } catch (cause) {
+                  setPreferenceError(errorMessage(cause));
+                } finally {
+                  setPreferenceBusy(false);
+                }
+              }}
+            >
+              <Field label="Table density">
+                <select
+                  disabled={preferenceBusy}
+                  value={density}
+                  onChange={(event) =>
+                    setDensity(
+                      event.target.value as WorkspacePreferences['density'],
+                    )
+                  }
+                >
+                  <option value="COMFORTABLE">Comfortable</option>
+                  <option value="COMPACT">Compact</option>
+                </select>
+              </Field>
+              <Field label="Sales column preset">
+                <select
+                  disabled={preferenceBusy}
+                  value={columns}
+                  onChange={(event) =>
+                    setColumns(
+                      event.target
+                        .value as WorkspacePreferences['salesColumns'],
+                    )
+                  }
+                >
+                  <option value="STANDARD">
+                    Standard: invoice, Party, total, balance
+                  </option>
+                  <option value="DETAILED">
+                    Detailed: include date and received
+                  </option>
+                </select>
+              </Field>
+              <Field label="Entry column preset">
+                <select
+                  disabled={preferenceBusy}
+                  value={entryColumns}
+                  onChange={(event) =>
+                    setEntryColumns(
+                      event.target.value as 'STANDARD' | 'DETAILS',
+                    )
+                  }
+                >
+                  <option value="STANDARD">Standard: billing fields</option>
+                  <option value="DETAILS">
+                    Details: include Brand / packing
+                  </option>
+                </select>
+              </Field>
+              <button className="button primary" disabled={preferenceBusy}>
+                {preferenceBusy ? 'Saving layout…' : 'Save workspace layout'}
+              </button>
+              {preferenceMessage && <p role="status">{preferenceMessage}</p>}
+            </form>
+          </section>
+        </div>
       </div>
     </>
   );

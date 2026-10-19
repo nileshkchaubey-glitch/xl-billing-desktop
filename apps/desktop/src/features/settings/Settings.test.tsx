@@ -1,8 +1,8 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import type { Health } from '../../../../../packages/contracts';
-import { nativeBillingApi } from '../../services/billing-api';
+import type { BackupResult, Health } from '../../../../../packages/contracts';
+import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 import { Settings } from './Settings';
 
 it('allows a database-health retry after failure and displays the returned result', async () => {
@@ -19,7 +19,7 @@ it('allows a database-health retry after failure and displays the returned resul
     );
   render(
     <Settings
-      api={{ ...nativeBillingApi, health }}
+      api={makeApi({ health })}
       business={{
         id: 'synthetic-business',
         name: 'Demo Workspace',
@@ -29,6 +29,7 @@ it('allows a database-health retry after failure and displays the returned resul
       onBusiness={vi.fn()}
     />,
   );
+  await user.click(screen.getByText('Database diagnostics'));
   await user.click(
     screen.getByRole('button', { name: 'Check database health' }),
   );
@@ -53,4 +54,103 @@ it('allows a database-health retry after failure and displays the returned resul
   expect(
     screen.getByRole('button', { name: 'Check database health' }),
   ).toBeEnabled();
+});
+
+it('keeps Backup & Restore mounted while section navigation opens Business details', async () => {
+  const user = userEvent.setup();
+  let finishBackup!: (value: BackupResult) => void;
+  const backupStatus = vi.fn().mockResolvedValue({
+    destination: 'C:\\Synthetic Backups',
+    lastBackup: null,
+    automaticStatus: 'Synthetic startup backup verified',
+  });
+  const createManualBackup = vi.fn().mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finishBackup = resolve;
+      }),
+  );
+  const onBackupBusy = vi.fn();
+  render(
+    <Settings
+      api={makeApi({ backupStatus, createManualBackup })}
+      business={{
+        id: 'synthetic-business',
+        name: 'Synthetic Shop',
+        address: '',
+        phone: '',
+      }}
+      onBusiness={vi.fn()}
+      onBackupBusy={onBackupBusy}
+    />,
+  );
+  const backup = screen.getByRole('region', { name: 'Backup & Restore' });
+  await within(backup).findByText('C:\\Synthetic Backups');
+  const create = within(backup).getByRole('button', { name: 'Create Backup' });
+  await user.click(create);
+  expect(create).toBeDisabled();
+  await user.click(screen.getByRole('link', { name: 'Business details' }));
+  expect(
+    screen
+      .getByText('Business details', { selector: 'summary' })
+      .closest('details'),
+  ).toHaveAttribute('open');
+  expect(screen.getByRole('region', { name: 'Backup & Restore' })).toBe(backup);
+  expect(create).toBeDisabled();
+  expect(backupStatus).toHaveBeenCalledOnce();
+  expect(createManualBackup).toHaveBeenCalledOnce();
+  expect(onBackupBusy).toHaveBeenLastCalledWith(true);
+  await act(async () =>
+    finishBackup({
+      directory: 'C:\\Synthetic Backups\\verified',
+      manifest: {
+        formatVersion: 1,
+        schemaVersion: 6,
+        createdAt: '2026-10-19T10:00:00Z',
+        databaseSha256: 'a'.repeat(64),
+        databaseBytes: 12345,
+      },
+    }),
+  );
+  expect(onBackupBusy).toHaveBeenLastCalledWith(false);
+  expect(create).toBeEnabled();
+});
+
+it('preserves exact workspace preference saving through the compact Settings layout', async () => {
+  const user = userEvent.setup();
+  const saved = {
+    density: 'COMPACT' as const,
+    salesColumns: 'STANDARD' as const,
+    entryColumns: 'DETAILS' as const,
+  };
+  const savePreferences = vi.fn().mockResolvedValue(saved);
+  const onPreferences = vi.fn();
+  render(
+    <Settings
+      api={makeApi({ savePreferences })}
+      business={{
+        id: 'synthetic-business',
+        name: 'Synthetic Shop',
+        address: '',
+        phone: '',
+      }}
+      onBusiness={vi.fn()}
+      onPreferences={onPreferences}
+    />,
+  );
+  await user.selectOptions(screen.getByLabelText('Table density'), 'COMPACT');
+  await user.selectOptions(
+    screen.getByLabelText('Sales column preset'),
+    'STANDARD',
+  );
+  await user.selectOptions(
+    screen.getByLabelText('Entry column preset'),
+    'DETAILS',
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Save workspace layout' }),
+  );
+  await waitFor(() => expect(onPreferences).toHaveBeenCalledWith(saved));
+  expect(savePreferences).toHaveBeenCalledWith(saved);
+  expect(screen.queryByRole('button', { name: 'Off' })).not.toBeInTheDocument();
 });

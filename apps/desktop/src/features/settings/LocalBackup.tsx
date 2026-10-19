@@ -71,74 +71,97 @@ export function LocalBackup({
   }
   const location = destination || status?.destination || '';
   return (
-    <section className="card settings-card backup-card" aria-busy={busy}>
-      <h2>Backup & Restore</h2>
-      <p className="muted">
-        Keep a verified copy of your saved billing records on another drive.
-        Each backup is kept separately.
-      </p>
+    <section
+      id="settings-backup"
+      className="card settings-card backup-card"
+      aria-busy={busy}
+      aria-labelledby="backup-heading"
+    >
+      <div className="backup-heading">
+        <h2 id="backup-heading">Backup & Restore</h2>
+        <p className="muted">
+          Keep a verified copy of your saved billing records on another drive.
+          Each backup is kept separately.
+        </p>
+      </div>
       <ErrorBanner message={error} />
       <p className="backup-feedback" role="status" aria-live="polite">
         {progress || message}
       </p>
-      <fieldset className="workflow-fieldset form-stack" disabled={busy}>
+      <fieldset
+        className="workflow-fieldset form-stack backup-create"
+        disabled={busy}
+      >
         <legend>Create Backup</legend>
-        <p>
-          Backup location:{' '}
-          <span className="path-text">
-            {location || 'Choose a location when creating your first backup.'}
-          </span>
-        </p>
-        {status?.lastBackup && (
-          <div className="backup-verified">
-            <strong>Last successful backup — Verified at creation</strong>
+        <div className="backup-create-layout">
+          <div className="backup-location">
             <p>
-              {new Date(status.lastBackup.manifest.createdAt).toLocaleString()}
+              Backup location:{' '}
+              <span className="path-text">
+                {location ||
+                  'Choose a location when creating your first backup.'}
+              </span>
             </p>
-            <p className="path-text">{status.lastBackup.directory}</p>
+            {status?.lastBackup && (
+              <div className="backup-verified backup-last-success">
+                <strong>Last successful backup — Verified at creation</strong>
+                <p>
+                  {new Date(
+                    status.lastBackup.manifest.createdAt,
+                  ).toLocaleString()}
+                </p>
+                <p className="path-text">{status.lastBackup.directory}</p>
+              </div>
+            )}
           </div>
-        )}
-        <div className="dialog-actions">
-          <button
-            className="button primary"
-            onClick={() => {
-              void perform('Creating and verifying your backup…', async () => {
-                const selected =
-                  location ||
-                  (await api.selectBackupFolder('BACKUP_DESTINATION'));
-                if (!selected) return;
-                const result = await api.createManualBackup(selected);
-                setDestination('');
-                setStatus({
-                  destination: selected,
-                  lastBackup: result,
-                  automaticStatus:
-                    status?.automaticStatus ??
-                    'Check automatic backup status below.',
-                });
-                setMessage(
-                  'Backup created and verified. Your backup location is saved for next time.',
+          <div className="dialog-actions backup-primary-actions">
+            <button
+              className="button primary"
+              onClick={() => {
+                void perform(
+                  'Creating and verifying your backup…',
+                  async () => {
+                    const selected =
+                      location ||
+                      (await api.selectBackupFolder('BACKUP_DESTINATION'));
+                    if (!selected) return;
+                    const result = await api.createManualBackup(selected);
+                    setDestination('');
+                    setStatus({
+                      destination: selected,
+                      lastBackup: result,
+                      automaticStatus:
+                        status?.automaticStatus ??
+                        'Check automatic backup status below.',
+                    });
+                    setMessage(
+                      'Backup created and verified. Your backup location is saved for next time.',
+                    );
+                  },
                 );
-              });
-            }}
-          >
-            Create Backup
-          </button>
-          <button
-            className="button"
-            onClick={() => {
-              void perform('Choosing backup location…', async () => {
-                const selected =
-                  await api.selectBackupFolder('BACKUP_DESTINATION');
-                if (selected) setDestination(selected);
-              });
-            }}
-          >
-            Change backup location
-          </button>
+              }}
+            >
+              Create Backup
+            </button>
+            <button
+              className="button"
+              onClick={() => {
+                void perform('Choosing backup location…', async () => {
+                  const selected =
+                    await api.selectBackupFolder('BACKUP_DESTINATION');
+                  if (selected) setDestination(selected);
+                });
+              }}
+            >
+              Change backup location
+            </button>
+          </div>
         </div>
       </fieldset>
-      <fieldset className="workflow-fieldset form-stack" disabled={busy}>
+      <fieldset
+        className="workflow-fieldset form-stack backup-restore"
+        disabled={busy}
+      >
         <legend>Restore Backup</legend>
         <p className="muted">
           Create a separate restored workspace. Your current workspace stays
@@ -219,7 +242,10 @@ export function LocalBackup({
           </div>
         )}
         {restored && (
-          <aside className="scope-callout" aria-label="Restored workspace">
+          <aside
+            className="scope-callout backup-restored"
+            aria-label="Restored workspace"
+          >
             <h3>Your restored copy is ready</h3>
             <p className="path-text">{restored.directory}</p>
             <p>
@@ -241,7 +267,7 @@ export function LocalBackup({
           </aside>
         )}
       </fieldset>
-      <details>
+      <details className="backup-diagnostics">
         <summary>Advanced diagnostics</summary>
         <fieldset className="workflow-fieldset form-stack" disabled={busy}>
           <p className="muted">

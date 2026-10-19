@@ -1647,6 +1647,182 @@
   }
 }
 
+/* Settings uses persistent sections; backup verification remains service-owned. */
+@media screen {
+  .settings-layout {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .settings-section-nav {
+    position: sticky;
+    top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .settings-section-nav a {
+    display: block;
+    padding: 10px 12px;
+    text-decoration: none;
+    color: #1c2434;
+    border-radius: 6px;
+  }
+  .settings-section-nav a:first-child {
+    color: #1f4fb8;
+    background: #e8effc;
+    font-weight: 600;
+  }
+  .settings-section-nav a:focus-visible,
+  .settings-content summary:focus-visible {
+    outline: 2px solid #1f4fb8;
+    outline-offset: 2px;
+  }
+  .settings-content {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+  .settings-content > :is(section, details) {
+    margin: 0;
+    scroll-margin-top: 12px;
+  }
+  .premium-workspace .backup-card {
+    padding: 0;
+  }
+  .backup-heading {
+    padding: 14px 16px;
+    border-bottom: 1px solid #dde3ec;
+  }
+  .backup-heading h2 {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+  .backup-heading p {
+    margin: 0;
+    font-size: 13px;
+  }
+  .backup-feedback:empty {
+    display: none;
+  }
+  .backup-feedback:not(:empty) {
+    margin: 12px 16px;
+    font-size: 13px;
+  }
+  .backup-create {
+    padding: 16px;
+  }
+  .backup-create > legend {
+    padding: 12px 0 0;
+    font-weight: 600;
+  }
+  .backup-create-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: start;
+  }
+  .backup-location {
+    min-width: 0;
+    font-size: 13px;
+  }
+  .backup-location p {
+    margin: 0 0 6px;
+  }
+  .backup-location .path-text {
+    display: block;
+    margin-top: 4px;
+  }
+  .backup-primary-actions {
+    margin: 0;
+    gap: 8px;
+    flex-wrap: wrap;
+    max-width: 400px;
+  }
+  .backup-last-success {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 6px;
+    color: #17744a;
+    background: #e3f4ea;
+  }
+  .backup-last-success strong {
+    font-size: 14px;
+  }
+  .backup-last-success p {
+    margin: 4px 0 0;
+  }
+  .backup-restore {
+    margin: 4px 16px 16px;
+    padding: 14px 16px;
+    border: 1px solid #dde3ec;
+    border-radius: 8px;
+    background: #f6f8fb;
+  }
+  .backup-restore > legend {
+    padding-inline: 4px;
+    font-weight: 600;
+  }
+  .backup-restore > p {
+    margin: 0;
+    font-size: 13px;
+  }
+  .backup-restore .button {
+    align-self: flex-start;
+  }
+  .backup-restored {
+    margin: 0;
+    background: #e3f4ea;
+    border-color: #bddcca;
+  }
+  .backup-diagnostics {
+    border-top: 1px solid #dde3ec;
+    padding: 12px 16px;
+    font-size: 13px;
+  }
+  .backup-diagnostics summary,
+  .settings-content > details > summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .settings-business > .business-form {
+    margin-top: 12px;
+  }
+  .settings-preferences h2 {
+    margin-top: 0;
+  }
+  .settings-preferences .form-stack {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+  .settings-preferences .form-stack > button {
+    justify-self: start;
+    grid-column: 1 / -1;
+  }
+  .settings-preferences .form-stack > [role='status'] {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  @media (max-width: 1150px) {
+    .settings-layout {
+      grid-template-columns: 160px minmax(0, 1fr);
+      gap: 12px;
+    }
+    .backup-create-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .backup-primary-actions {
+      justify-content: flex-start;
+    }
+    .settings-preferences .form-stack {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
 /* Reviewed Claude New Sale reference. Scope shell changes to this screen only. */
 @media screen {
   .app-shell[data-screen='new'] {
