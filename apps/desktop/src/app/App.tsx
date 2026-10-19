@@ -9,6 +9,7 @@ import type {
   WorkspacePreferences,
 } from '../../../../packages/contracts';
 import { ErrorBanner, Modal } from '../components/ui';
+import { Icon, type IconName } from '../components/Icon';
 import {
   InvoiceEditor,
   type EditorHandle,
@@ -45,17 +46,17 @@ type View =
   | 'items'
   | 'settings'
   | 'detail';
-const navigation: { view: View; label: string; icon: string }[] = [
-  { view: 'new', label: 'New Sale', icon: '+' },
-  { view: 'sales', label: 'Sales', icon: '▤' },
-  { view: 'payments', label: 'Payment-In', icon: '₹' },
-  { view: 'reports', label: 'Reports', icon: '▥' },
-  { view: 'openings', label: 'Opening receivables', icon: '₹' },
-  { view: 'archive', label: 'Import source evidence', icon: '▤' },
-  { view: 'import', label: 'Import Existing Data', icon: '↗' },
-  { view: 'parties', label: 'Parties', icon: '♙' },
-  { view: 'items', label: 'Items', icon: '▦' },
-  { view: 'settings', label: 'Settings', icon: '⚙' },
+const navigation: { view: View; label: string; icon: IconName }[] = [
+  { view: 'new', label: 'New Sale', icon: 'plus' },
+  { view: 'sales', label: 'Sales', icon: 'sales' },
+  { view: 'payments', label: 'Payment-In', icon: 'payments' },
+  { view: 'reports', label: 'Reports', icon: 'reports' },
+  { view: 'openings', label: 'Opening receivables', icon: 'payments' },
+  { view: 'archive', label: 'Import source evidence', icon: 'archive' },
+  { view: 'import', label: 'Import Existing Data', icon: 'import' },
+  { view: 'parties', label: 'Parties', icon: 'parties' },
+  { view: 'items', label: 'Items', icon: 'items' },
+  { view: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
 export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
@@ -264,6 +265,9 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     );
   return (
     <div className="app-shell" data-density={preferences.density}>
+      <a className="skip-link no-print" href="#main-content">
+        Skip to main content
+      </a>
       <aside className="sidebar no-print">
         <div className="brand">
           <div className="brand-mark">XL</div>
@@ -286,12 +290,17 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
             <button
               key={entry.view}
               className={`nav-button ${view === entry.view || (entry.view === 'sales' && view === 'detail') ? 'active' : ''}`}
-              aria-current={view === entry.view ? 'page' : undefined}
+              aria-current={
+                view === entry.view ||
+                (entry.view === 'sales' && view === 'detail')
+                  ? 'page'
+                  : undefined
+              }
               onClick={() => navigate(entry.view)}
               disabled={busy || backupBusy}
             >
               <span className="nav-icon" aria-hidden="true">
-                {entry.icon}
+                <Icon name={entry.icon} />
               </span>
               {entry.label}
               {entry.view === 'new' && <kbd>F2</kbd>}
@@ -332,6 +341,8 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           </div>
         </header>
         <main
+          id="main-content"
+          tabIndex={-1}
           className={`main-content ${view === 'new' ? 'editor-content' : ''}`}
         >
           <ErrorBanner message={banner} />

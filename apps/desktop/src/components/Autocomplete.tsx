@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAutocompletePopup } from './useAutocompletePopup';
+import { Icon } from './Icon';
 export interface Choice {
   id: string;
   name: string;
@@ -163,6 +164,7 @@ export function Autocomplete({
           }
         }}
       />
+      <Icon name="search" className="autocomplete-icon" />
       {onAdd && (
         <span id={`${id}-create-hint`} className="sr-only">
           Alt+N creates a new {recordType} using the current search name.

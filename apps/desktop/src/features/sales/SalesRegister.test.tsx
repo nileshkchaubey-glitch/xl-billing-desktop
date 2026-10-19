@@ -55,7 +55,7 @@ it('searches, filters, sorts and paginates historical and Desktop invoices toget
   expect(
     screen.getByText('2 matching / 28 saved invoices'),
   ).toBeInTheDocument();
-  await user.selectOptions(screen.getByLabelText('Invoice sort'), 'NUMBER');
+  await user.selectOptions(screen.getByLabelText('Invoice sort'), 'NUMBER_ASC');
   const rows = within(screen.getByRole('table')).getAllByRole('row');
   expect(rows[1]).toHaveTextContent('SYN-1');
   await user.type(screen.getByLabelText('Search invoices'), 'SYN-2');
@@ -67,4 +67,121 @@ it('searches, filters, sorts and paginates historical and Desktop invoices toget
   expect(
     screen.getByText('No invoices match these filters.'),
   ).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Choose a From date on or before the To date.',
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Clear filters' }),
+  );
+  expect(
+    screen.getByText('28 matching / 28 saved invoices'),
+  ).toBeInTheDocument();
+});
+
+it('offers the existing creation flow when no invoices are saved', async () => {
+  const user = userEvent.setup();
+  const create = vi.fn();
+  render(
+    <SalesRegister
+      invoices={[]}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={create}
+      onOpenInvoice={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('Your first sale starts here')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Create New Sale' }));
+  expect(create).toHaveBeenCalledOnce();
+  expect(
+    screen.queryByText('No invoices match these filters.'),
+  ).not.toBeInTheDocument();
+});
+
+it('sorts paise exactly, toggles headers and preserves input records', async () => {
+  const user = userEvent.setup();
+  const invoices: InvoiceSummary[] = [
+    {
+      ...record,
+      imported: false,
+      id: 'large',
+      invoiceNumber: 'SYN-2',
+      totalPaise: '9007199254740993',
+      balancePaise: '9007199254740993',
+    },
+    {
+      ...record,
+      imported: false,
+      id: 'smaller',
+      invoiceNumber: 'SYN-1',
+      totalPaise: '9007199254740992',
+      balancePaise: '9007199254740992',
+    },
+  ];
+  Object.freeze(invoices);
+  const open = vi.fn();
+  render(
+    <SalesRegister
+      invoices={invoices}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={vi.fn()}
+      onOpenInvoice={open}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: 'Sort by Total' }));
+  expect(screen.getByRole('columnheader', { name: /Total/ })).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  );
+  expect(
+    within(screen.getByRole('table')).getAllByRole('row')[1],
+  ).toHaveTextContent('SYN-1');
+  await user.click(screen.getByRole('button', { name: 'Sort by Total' }));
+  expect(
+    within(screen.getByRole('table')).getAllByRole('row')[1],
+  ).toHaveTextContent('SYN-2');
+  expect(invoices[0].id).toBe('large');
+  await user.click(
+    screen.getByRole('button', { name: 'Invoice actions for SYN-2' }),
+  );
+  await user.click(screen.getByRole('menuitem', { name: 'Open invoice' }));
+  expect(open).toHaveBeenCalledWith('large');
+});
+
+it('uses the saved column preset until explicitly overridden and exposes local density', async () => {
+  const user = userEvent.setup();
+  render(
+    <SalesRegister
+      invoices={[
+        { ...record, status: 'CANCELLED', balancePaise: '0', imported: true },
+      ]}
+      columns="STANDARD"
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={vi.fn()}
+      onOpenInvoice={vi.fn()}
+    />,
+  );
+  expect(
+    screen.queryByRole('columnheader', { name: /Received/ }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByText('Cancelled', { selector: '.status-badge' }),
+  ).toBeInTheDocument();
+  expect(screen.getByText('No amount due')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Columns' }));
+  await user.click(screen.getByRole('menuitemcheckbox', { name: 'Received' }));
+  expect(
+    screen.getByRole('columnheader', { name: /Received/ }),
+  ).toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  await user.selectOptions(
+    screen.getByLabelText('Sales row density'),
+    'COMPACT',
+  );
+  expect(screen.getByRole('table').closest('.sales-register')).toHaveAttribute(
+    'data-table-density',
+    'COMPACT',
+  );
 });

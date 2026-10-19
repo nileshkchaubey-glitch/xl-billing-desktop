@@ -1,17 +1,18 @@
 import { Modal } from '../../components/ui';
+import { PageHeader } from '../../components/PageHeader';
 
 export function InvoiceHeading({ onHelp }: { onHelp: () => void }) {
   return (
-    <div className="page-heading">
-      <div>
-        <p className="eyebrow">SALES / NEW INVOICE</p>
-        <h1>New Sale</h1>
-        <p className="muted">Fast entry. Saved safely on this device.</p>
-      </div>
-      <button className="button subtle" onClick={onHelp}>
-        Keyboard help <kbd>?</kbd>
-      </button>
-    </div>
+    <PageHeader
+      eyebrow="SALES / NEW INVOICE"
+      title="New Sale"
+      description="Fast entry. Saved safely on this device."
+      actions={
+        <button className="button subtle" onClick={onHelp}>
+          Keyboard help <kbd>?</kbd>
+        </button>
+      }
+    />
   );
 }
 
@@ -36,7 +37,7 @@ export function InvoiceActions({
         <span
           className={`status-dot ${draftStatus.startsWith('Draft not') ? 'danger' : ''}`}
         />
-        <span>{saving ? 'Saving invoice…' : draftStatus}</span>
+        <span role="status">{saving ? 'Saving invoice…' : draftStatus}</span>
         {dirty && <span className="unsaved-label">Unsaved invoice</span>}
       </div>
       <div className="action-buttons">
