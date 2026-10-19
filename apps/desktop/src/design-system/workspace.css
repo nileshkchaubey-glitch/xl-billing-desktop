@@ -723,92 +723,92 @@
   }
 }
 
-/* Reviewed Claude Sales reference. Keep New Sale and other screens unchanged. */
+/* Shared Claude shell for approved UI batch. New Sale keeps its existing scope. */
 @media screen {
-  .app-shell[data-screen='sales'] {
+  .premium-workspace {
     --primary: #1f4fb8;
     --ring: #1f4fb8;
     --text-primary: #1c2434;
     --text-secondary: #5a6679;
     --border: #dde3ec;
   }
-  .app-shell[data-screen='sales'] .sidebar {
+  .premium-workspace .sidebar {
     width: 176px;
     padding: 16px 8px 0;
     background: #16213a;
     border: 0;
     color: #c9d2e4;
   }
-  .app-shell[data-screen='sales'] .brand {
+  .premium-workspace .brand {
     padding: 0 10px 6px;
     margin: 0;
   }
-  .app-shell[data-screen='sales'] .brand strong {
+  .premium-workspace .brand strong {
     color: #fff;
     font-size: 16px;
   }
-  .app-shell[data-screen='sales']
+  .premium-workspace
     :is(.brand-mark, .brand small, .business-avatar, .business-switch small) {
     display: none;
   }
-  .app-shell[data-screen='sales'] .business-switch {
+  .premium-workspace .business-switch {
     padding: 0 10px 16px;
     margin: 0;
     border: 0;
     background: transparent;
   }
-  .app-shell[data-screen='sales'] .business-switch strong {
+  .premium-workspace .business-switch strong {
     color: #c9d2e4;
     font-size: 12px;
     font-weight: 400;
   }
-  .app-shell[data-screen='sales'] .nav-button {
+  .premium-workspace .nav-button {
     min-height: 38px;
     padding: 8px 10px;
     font-size: 13px;
     color: #c9d2e4;
     gap: 10px;
   }
-  .app-shell[data-screen='sales'] .nav-button:hover {
+  .premium-workspace .nav-button:hover {
     background: #223354;
   }
-  .app-shell[data-screen='sales'] .nav-button.active {
+  .premium-workspace .nav-button.active {
     background: #2a3d66;
     color: #fff;
     border-color: transparent;
   }
-  .app-shell[data-screen='sales'] .nav-button kbd {
+  .premium-workspace .nav-button kbd {
     color: #fff;
     background: #2a3d66;
     border-color: #65779b;
   }
-  .app-shell[data-screen='sales'] .roadmap-note {
+  .premium-workspace .roadmap-note {
     margin: auto 4px 10px;
     padding: 12px 8px 0;
   }
-  .app-shell[data-screen='sales'] .roadmap-note :is(.eyebrow, p, small) {
+  .premium-workspace .roadmap-note :is(.eyebrow, p, small) {
     color: #c9d2e4;
   }
-  .app-shell[data-screen='sales'] .sidebar-status {
+  .premium-workspace .sidebar-status {
     margin: 0 0 12px;
     padding: 12px;
     border: 0;
     border-radius: 8px;
     background: #0f192e;
   }
-  .app-shell[data-screen='sales'] .sidebar-status :is(strong, small) {
+  .premium-workspace .sidebar-status :is(strong, small) {
     color: #c9d2e4;
   }
-  .app-shell[data-screen='sales'] .app-main {
+  .premium-workspace .app-main {
     margin-left: 176px;
   }
-  .app-shell[data-screen='sales'] .topbar {
+  .premium-workspace .topbar {
     display: none;
   }
-  .app-shell[data-screen='sales'] .main-content {
+  .premium-workspace .main-content {
     padding: 0 20px 24px;
   }
-  .app-shell[data-screen='sales'] .page-heading {
+  .premium-workspace .page-heading {
     min-height: 64px;
     margin: 0 -20px 16px;
     padding: 12px 20px;
@@ -816,14 +816,14 @@
     border-bottom: 1px solid var(--border);
     gap: 12px;
   }
-  .app-shell[data-screen='sales'] .page-heading h1 {
+  .premium-workspace .page-heading h1 {
     font-size: 20px;
     letter-spacing: 0;
   }
-  .app-shell[data-screen='sales'] .page-heading :is(.eyebrow, p.muted) {
+  .premium-workspace .page-heading :is(.eyebrow, p.muted) {
     display: none;
   }
-  .app-shell[data-screen='sales'] .page-header-actions .button {
+  .premium-workspace .page-header-actions .button {
     min-height: 36px;
     font-size: 13px;
   }
@@ -1080,6 +1080,214 @@
     width: 30px;
     min-height: 30px;
     border-color: transparent;
+  }
+}
+
+/* Shared compact controls and the Payment-In reference workspace. */
+@media screen {
+  .premium-workspace {
+    font-size: 14px;
+    --success-text: #17744a;
+    --success-surface: #e3f4ea;
+    --warning-text: #7a4f00;
+    --warning-surface: #fdf1d6;
+  }
+  .premium-workspace .page-heading {
+    min-height: 56px;
+    padding-block: 10px;
+  }
+  .premium-workspace .card {
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  .premium-workspace .button {
+    min-height: 36px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .premium-workspace :is(input:not([type='checkbox']), select) {
+    min-height: 36px;
+    font-size: 14px;
+  }
+  .premium-workspace .field > span {
+    font-size: 13px;
+    color: #5a6679;
+  }
+  .premium-workspace .settings-card {
+    padding: 16px;
+  }
+  .premium-workspace table {
+    font-variant-numeric: tabular-nums;
+  }
+  .premium-workspace :is(th, td) {
+    padding: 8px 12px;
+    height: 40px;
+    font-size: 14px;
+  }
+  .premium-workspace th {
+    background: #f6f8fb;
+    font-size: 13px;
+    color: #5a6679;
+  }
+  .premium-workspace .register-toolbar {
+    padding: 10px 12px;
+  }
+  .premium-workspace h2 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .premium-workspace
+    :is(.financial-number, .payment-money, .item-rate, .party-due-amount) {
+    white-space: nowrap;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .premium-workspace .card-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #dde3ec;
+    padding: 10px 12px;
+  }
+  .premium-workspace .card-heading h2 {
+    margin: 0;
+  }
+  .payments-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 276px;
+    gap: 16px;
+    align-items: start;
+  }
+  .payment-entry-card {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .payment-entry-form {
+    gap: 0;
+  }
+  .payment-fields {
+    grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(100px, 1fr));
+    gap: 12px;
+    padding: 16px;
+  }
+  .payment-fields > :nth-child(n + 5) {
+    grid-column: span 2;
+  }
+  .payment-fields input[inputmode='decimal'] {
+    text-align: right;
+    font-weight: 600;
+  }
+  .payment-allocations {
+    border-top: 1px solid #dde3ec;
+  }
+  .payment-allocations .register-scroll {
+    max-height: 340px;
+  }
+  .payment-allocations input {
+    width: 130px;
+    text-align: right;
+  }
+  .payment-allocation-note {
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 13px;
+    background: #f6f8fb;
+    border-top: 1px solid #dde3ec;
+  }
+  .payment-summary {
+    position: sticky;
+    top: 12px;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .payment-summary > .card {
+    padding: 16px;
+  }
+  .payment-summary h2 {
+    margin: 0 0 16px;
+  }
+  .payment-summary dl {
+    margin: 0;
+  }
+  .payment-summary dl > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin: 12px 0;
+  }
+  .payment-summary dt {
+    color: #5a6679;
+    font-size: 13px;
+  }
+  .payment-summary dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .payment-summary .payment-due {
+    border-top: 1px solid #dde3ec;
+    padding-top: 12px;
+    margin-bottom: 0;
+  }
+  .payment-summary .payment-due dd {
+    font-size: 22px;
+    color: #7a4f00;
+  }
+  .payment-summary > p {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .payment-save {
+    width: 100%;
+    min-height: 44px !important;
+  }
+  .receipt-history {
+    grid-column: 1;
+    margin-top: 0;
+    min-width: 0;
+  }
+  .receipt-history .register-scroll {
+    max-height: 360px;
+  }
+  .receipt-history table {
+    min-width: 730px;
+  }
+  .receipt-history td:nth-child(2) {
+    max-width: 200px;
+    overflow-wrap: anywhere;
+  }
+  .receipt-history .record-subtitle {
+    max-width: 220px;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 1150px) {
+    .payments-workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .payment-summary {
+      position: static;
+      grid-column: 1;
+      grid-row: auto;
+    }
+    .payment-summary > .card dl {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 20px;
+    }
+    .payment-summary .payment-due {
+      padding: 0;
+      border: 0;
+    }
+    .payment-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .payment-fields > :nth-child(n + 5) {
+      grid-column: auto;
+    }
   }
 }
 

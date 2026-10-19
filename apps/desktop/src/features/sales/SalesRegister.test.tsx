@@ -296,7 +296,7 @@ it('filters all payment states and finds the displayed short partial-payment lab
     expect(rows[1]).toHaveTextContent(number);
   }
   await user.selectOptions(screen.getByLabelText('Invoice status'), 'ALL');
-  await user.click(screen.getByRole('button', { name: 'Due', exact: true }));
+  await user.click(screen.getByRole('button', { name: 'Due' }));
   expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3);
   expect(
     screen.queryByRole('button', { name: 'Open invoice CANCELLED-1' }),
@@ -304,7 +304,7 @@ it('filters all payment states and finds the displayed short partial-payment lab
   expect(
     screen.queryByRole('button', { name: 'Open invoice PAID-1' }),
   ).toBeNull();
-  await user.click(screen.getByRole('button', { name: 'All', exact: true }));
+  await user.click(screen.getByRole('button', { name: 'All' }));
   await user.type(screen.getByLabelText('Search invoices'), 'Part paid');
   expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
   expect(
@@ -367,9 +367,7 @@ it.each([
       ['Yesterday', dates.yesterday, dates.yesterday],
       ['This month', dates.monthStart, dates.today],
     ]) {
-      await user.click(
-        screen.getByRole('button', { name: label, exact: true }),
-      );
+      await user.click(screen.getByRole('button', { name: label }));
       expect(screen.getByRole('button', { name: label })).toHaveAttribute(
         'aria-pressed',
         'true',

@@ -9,6 +9,7 @@ import type {
   ReportRow,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
+import { PageHeader } from '../../components/PageHeader';
 import {
   errorMessage,
   money,
@@ -57,6 +58,8 @@ export function Payments({
   const reversalKey = useRef(crypto.randomUUID());
   const reversalIdentity = useRef('');
   const lock = useRef(false);
+  const preview = allocationPreview(amount, allocations);
+  const selectedParty = parties.find((party) => party.id === partyId);
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -202,289 +205,354 @@ export function Payments({
   }
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">PAYMENTS & RECEIPTS</p>
-          <h1>Payment-In</h1>
-          <p className="muted">
-            Allocate a receipt to opening receivables and unpaid invoices.
-            Reversals preserve the audit trail.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="PAYMENTS & RECEIPTS"
+        title="Payment-In"
+        description="Record a receipt against invoices and opening balances."
+      />
       <ErrorBanner message={error} />
       {message && (
         <p className="scope-callout" role="status">
           {message}
         </p>
       )}
-      <section className="card settings-card">
-        <h2>Record a receipt</h2>
-        <form
-          onSubmit={(event) => {
-            void savePayment(event);
-          }}
-          className="form-stack"
-        >
-          <fieldset disabled={busy} className="workflow-fieldset">
-            <div className="workflow-fields">
-              <Field label="Party">
-                <select
-                  value={partyId}
-                  required
-                  onChange={(event) => {
-                    setPartyId(event.target.value);
-                    setOffset(0);
-                    setError(null);
-                  }}
-                >
-                  <option value="">Select Party</option>
-                  {parties.map((party) => (
-                    <option key={party.id} value={party.id}>
-                      {party.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Payment date">
-                <input
-                  type="date"
-                  required
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                />
-              </Field>
-              <Field label="Receipt amount (₹)">
-                <input
-                  inputMode="decimal"
-                  required
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                />
-              </Field>
-              <Field label="Payment method">
-                <select
-                  value={method}
-                  onChange={(event) =>
-                    setMethod(
-                      event.target.value as InvoiceInput['paymentMethod'],
-                    )
-                  }
-                >
-                  {['Cash', 'Bank', 'UPI', 'Other'].map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Reference">
-                <input
-                  value={reference}
-                  maxLength={200}
-                  onChange={(event) => setReference(event.target.value)}
-                />
-              </Field>
-              <Field label="Notes">
-                <input
-                  value={notes}
-                  maxLength={1000}
-                  onChange={(event) => setNotes(event.target.value)}
-                />
-              </Field>
-            </div>
-            {partyId && (
-              <div className="register-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Receivable</th>
-                      <th>Outstanding</th>
-                      <th>Allocate (₹)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invoices.map((row) => (
-                      <tr key={receivableKey(row)}>
-                        <td>
-                          {row.reference}
-                          {row.kind === 'OPENING' && (
-                            <small className="record-subtitle">
-                              Opening receivable
-                            </small>
-                          )}
-                        </td>
-                        <td>{money(row.balancePaise)}</td>
-                        <td>
-                          <input
-                            aria-label={`Allocate to ${row.reference}`}
-                            inputMode="decimal"
-                            value={allocations[receivableKey(row)] ?? ''}
-                            onChange={(event) =>
-                              setAllocations((current) => ({
-                                ...current,
-                                [receivableKey(row)]: event.target.value,
-                              }))
-                            }
-                          />
-                        </td>
-                      </tr>
+      <div className="payments-workspace">
+        <section className="card payment-entry-card">
+          <h2 className="sr-only">Record a receipt</h2>
+          <form
+            id="payment-entry-form"
+            onSubmit={(event) => {
+              void savePayment(event);
+            }}
+            className="form-stack payment-entry-form"
+          >
+            <fieldset disabled={busy} className="workflow-fieldset">
+              <div className="workflow-fields payment-fields">
+                <Field label="Party">
+                  <select
+                    autoFocus
+                    value={partyId}
+                    required
+                    onChange={(event) => {
+                      setPartyId(event.target.value);
+                      setOffset(0);
+                      setError(null);
+                    }}
+                  >
+                    <option value="">Select Party</option>
+                    {parties.map((party) => (
+                      <option key={party.id} value={party.id}>
+                        {party.name}
+                      </option>
                     ))}
-                  </tbody>
-                </table>
-                {!invoices.length && (
-                  <p className="muted">No unpaid receivables available.</p>
-                )}
+                  </select>
+                </Field>
+                <Field label="Receipt amount (₹)">
+                  <input
+                    inputMode="decimal"
+                    required
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
+                  />
+                </Field>
+                <Field label="Payment method">
+                  <select
+                    value={method}
+                    onChange={(event) =>
+                      setMethod(
+                        event.target.value as InvoiceInput['paymentMethod'],
+                      )
+                    }
+                  >
+                    {['Cash', 'Bank', 'UPI', 'Other'].map((value) => (
+                      <option key={value}>{value}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Payment date">
+                  <input
+                    type="date"
+                    required
+                    value={date}
+                    onChange={(event) => setDate(event.target.value)}
+                  />
+                </Field>
+                <Field label="Reference">
+                  <input
+                    value={reference}
+                    maxLength={200}
+                    onChange={(event) => setReference(event.target.value)}
+                  />
+                </Field>
+                <Field label="Notes">
+                  <input
+                    value={notes}
+                    maxLength={1000}
+                    onChange={(event) => setNotes(event.target.value)}
+                  />
+                </Field>
               </div>
-            )}
-            <button
-              className="button primary"
-              type="submit"
-              disabled={!partyId || !invoices.length}
-            >
-              {busy ? 'Saving receipt…' : 'Save receipt'}
-            </button>
-          </fieldset>
-        </form>
-      </section>
-      <section className="card register workflow-section">
-        <div className="register-toolbar">
-          <h2>Receipt history</h2>
-          <span>
-            {page?.totalRows ?? 0} receipts · Active total{' '}
-            {money(page?.activeTotalPaise ?? '0')}
-          </span>
-        </div>
-        {loading && <p role="status">Loading receipts…</p>}
-        <div className="register-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Party / receipt</th>
-                <th>Amount</th>
-                <th>Method / reference</th>
-                <th>Status</th>
-                <th>Allocations</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page?.rows.map((payment) => (
-                <tr key={payment.id}>
-                  <td>{payment.paymentDate}</td>
-                  <td>
-                    {payment.partyName}
-                    {payment.imported && (
-                      <small className="record-subtitle">Imported</small>
+              {partyId && (
+                <section
+                  className="payment-allocations"
+                  aria-label="Receipt allocations"
+                >
+                  <div className="card-heading">
+                    <h2>Apply to invoices & openings</h2>
+                    <span className="muted">Enter each allocation</span>
+                  </div>
+                  <div
+                    className="register-scroll"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Outstanding receivables"
+                  >
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Receivable</th>
+                          <th className="text-right">Due now</th>
+                          <th className="text-right">This payment (₹)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {invoices.map((row) => (
+                          <tr key={receivableKey(row)}>
+                            <td>
+                              {row.reference}
+                              {row.kind === 'OPENING' && (
+                                <small className="record-subtitle">
+                                  Opening receivable
+                                </small>
+                              )}
+                            </td>
+                            <td className="text-right payment-money">
+                              {money(row.balancePaise)}
+                            </td>
+                            <td className="text-right">
+                              <input
+                                aria-label={`Allocate to ${row.reference}`}
+                                inputMode="decimal"
+                                value={allocations[receivableKey(row)] ?? ''}
+                                onChange={(event) =>
+                                  setAllocations((current) => ({
+                                    ...current,
+                                    [receivableKey(row)]: event.target.value,
+                                  }))
+                                }
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {!invoices.length && (
+                      <p className="muted">No unpaid receivables available.</p>
                     )}
-                    <small className="record-subtitle">{payment.id}</small>
-                  </td>
-                  <td>{money(payment.amountPaise)}</td>
-                  <td>
-                    {payment.sourceMode || payment.method}
-                    {payment.notes && (
-                      <small className="record-subtitle">{payment.notes}</small>
-                    )}
-                    <small className="record-subtitle">
-                      {payment.reference}
-                    </small>
-                  </td>
-                  <td>
-                    {payment.status}
-                    {payment.reversalReason && (
-                      <small className="record-subtitle">
-                        {payment.reversalReason}
-                      </small>
-                    )}
-                  </td>
-                  <td>
-                    <details>
-                      <summary>
-                        {payment.allocations.length +
-                          (payment.openingAllocations?.length ?? 0)}{' '}
-                        receivables
-                      </summary>
-                      {payment.allocations.map((row) => (
-                        <p key={row.invoiceId}>
-                          {invoices.find(
-                            (invoice) =>
-                              invoice.kind !== 'OPENING' &&
-                              invoice.id === row.invoiceId,
-                          )?.reference ??
-                            invoiceSummaries.find(
-                              (invoice) => invoice.id === row.invoiceId,
-                            )?.invoiceNumber ??
-                            row.invoiceId}
-                          : {money(row.amountPaise)}
-                        </p>
-                      ))}
-                      {payment.openingAllocations?.map((row) => (
-                        <p key={row.openingReceivableId}>
-                          Opening receivable {row.openingReceivableId}:{' '}
-                          {money(row.amountPaise)}
-                        </p>
-                      ))}
-                    </details>
-                  </td>
-                  <td>
-                    {payment.imported && (
-                      <small className="record-subtitle">
-                        Source history preserved; reversal restricted.
-                      </small>
-                    )}
-                    {payment.status === 'ACTIVE' && (
-                      <button
-                        className="text-button"
-                        disabled={
-                          busy ||
-                          payment.imported ||
-                          payment.idempotencyKey.startsWith('invoice:')
-                        }
-                        title={
-                          payment.imported
-                            ? 'Imported receipts preserve source history and cannot be reversed here.'
-                            : payment.idempotencyKey.startsWith('invoice:')
-                              ? 'Initial invoice receipts cannot be reversed in this beta.'
-                              : undefined
-                        }
-                        onClick={() => {
-                          setReversing(payment);
-                          setReason('');
-                          reversalKey.current = crypto.randomUUID();
-                          reversalIdentity.current = '';
-                        }}
-                      >
-                        Reverse
-                      </button>
-                    )}
-                  </td>
+                  </div>
+                  <p className="payment-allocation-note muted">
+                    Allocations must match the receipt. Cancelled invoices
+                    cannot receive a payment.
+                  </p>
+                </section>
+              )}
+            </fieldset>
+          </form>
+        </section>
+        <aside className="payment-summary" aria-label="Receipt summary">
+          <div className="card">
+            <h2>Payment summary</h2>
+            <dl>
+              <div>
+                <dt>Amount received</dt>
+                <dd>{preview ? money(preview.amount) : '—'}</dd>
+              </div>
+              <div>
+                <dt>Total applied</dt>
+                <dd>{preview ? money(preview.applied) : '—'}</dd>
+              </div>
+              <div>
+                <dt>
+                  {preview && preview.unapplied < 0n
+                    ? 'Over-applied'
+                    : 'Not applied'}
+                </dt>
+                <dd>
+                  {preview
+                    ? money(
+                        preview.unapplied < 0n
+                          ? -preview.unapplied
+                          : preview.unapplied,
+                      )
+                    : '—'}
+                </dd>
+              </div>
+              <div className="payment-due">
+                <dt>Party due now</dt>
+                <dd>
+                  {selectedParty ? money(selectedParty.outstandingPaise) : '—'}
+                </dd>
+              </div>
+            </dl>
+          </div>
+          <p className="muted">
+            Saving records the receipt and its allocations together. No payment
+            is recorded until you save.
+          </p>
+          <button
+            className="button primary payment-save"
+            type="submit"
+            form="payment-entry-form"
+            disabled={busy || !partyId || !invoices.length}
+          >
+            {busy ? 'Saving receipt…' : 'Save receipt'}
+          </button>
+        </aside>
+        <section className="card register workflow-section receipt-history">
+          <div className="register-toolbar">
+            <h2>Receipt history</h2>
+            <span>
+              {page?.totalRows ?? 0} receipts · Active total{' '}
+              {money(page?.activeTotalPaise ?? '0')}
+            </span>
+          </div>
+          {loading && <p role="status">Loading receipts…</p>}
+          <div className="register-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Party / receipt</th>
+                  <th className="text-right">Amount</th>
+                  <th>Method / reference</th>
+                  <th>Status</th>
+                  <th>Allocations</th>
+                  <th>Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {page && !page.rows.length && (
-          <p className="settings-card muted">No receipts found.</p>
-        )}
-        <div className="register-toolbar">
-          <button
-            className="button"
-            disabled={loading || offset === 0}
-            onClick={() => setOffset((value) => Math.max(0, value - 25))}
-          >
-            Previous
-          </button>
-          <span>Page {Math.floor(offset / 25) + 1}</span>
-          <button
-            className="button"
-            disabled={
-              loading || !page || offset + page.rows.length >= page.totalRows
-            }
-            onClick={() => setOffset((value) => value + 25)}
-          >
-            Next
-          </button>
-        </div>
-      </section>
+              </thead>
+              <tbody>
+                {page?.rows.map((payment) => (
+                  <tr key={payment.id}>
+                    <td>{payment.paymentDate}</td>
+                    <td>
+                      {payment.partyName}
+                      {payment.imported && (
+                        <small className="record-subtitle">Imported</small>
+                      )}
+                      <small className="record-subtitle">{payment.id}</small>
+                    </td>
+                    <td className="text-right payment-money">
+                      {money(payment.amountPaise)}
+                    </td>
+                    <td>
+                      {payment.sourceMode || payment.method}
+                      {payment.notes && (
+                        <small className="record-subtitle">
+                          {payment.notes}
+                        </small>
+                      )}
+                      <small className="record-subtitle">
+                        {payment.reference}
+                      </small>
+                    </td>
+                    <td>
+                      {payment.status}
+                      {payment.reversalReason && (
+                        <small className="record-subtitle">
+                          {payment.reversalReason}
+                        </small>
+                      )}
+                    </td>
+                    <td>
+                      <details>
+                        <summary>
+                          {payment.allocations.length +
+                            (payment.openingAllocations?.length ?? 0)}{' '}
+                          receivables
+                        </summary>
+                        {payment.allocations.map((row) => (
+                          <p key={row.invoiceId}>
+                            {invoices.find(
+                              (invoice) =>
+                                invoice.kind !== 'OPENING' &&
+                                invoice.id === row.invoiceId,
+                            )?.reference ??
+                              invoiceSummaries.find(
+                                (invoice) => invoice.id === row.invoiceId,
+                              )?.invoiceNumber ??
+                              row.invoiceId}
+                            : {money(row.amountPaise)}
+                          </p>
+                        ))}
+                        {payment.openingAllocations?.map((row) => (
+                          <p key={row.openingReceivableId}>
+                            Opening receivable {row.openingReceivableId}:{' '}
+                            {money(row.amountPaise)}
+                          </p>
+                        ))}
+                      </details>
+                    </td>
+                    <td>
+                      {payment.imported && (
+                        <small className="record-subtitle">
+                          Source history preserved; reversal restricted.
+                        </small>
+                      )}
+                      {payment.status === 'ACTIVE' && (
+                        <button
+                          className="text-button"
+                          disabled={
+                            busy ||
+                            payment.imported ||
+                            payment.idempotencyKey.startsWith('invoice:')
+                          }
+                          title={
+                            payment.imported
+                              ? 'Imported receipts preserve source history and cannot be reversed here.'
+                              : payment.idempotencyKey.startsWith('invoice:')
+                                ? 'Initial invoice receipts cannot be reversed in this beta.'
+                                : undefined
+                          }
+                          onClick={() => {
+                            setReversing(payment);
+                            setReason('');
+                            reversalKey.current = crypto.randomUUID();
+                            reversalIdentity.current = '';
+                          }}
+                        >
+                          Reverse
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {page && !page.rows.length && (
+            <p className="settings-card muted">No receipts found.</p>
+          )}
+          <div className="register-toolbar">
+            <button
+              className="button"
+              disabled={loading || offset === 0}
+              onClick={() => setOffset((value) => Math.max(0, value - 25))}
+            >
+              Previous
+            </button>
+            <span>Page {Math.floor(offset / 25) + 1}</span>
+            <button
+              className="button"
+              disabled={
+                loading || !page || offset + page.rows.length >= page.totalRows
+              }
+              onClick={() => setOffset((value) => value + 25)}
+            >
+              Next
+            </button>
+          </div>
+        </section>
+      </div>
       <Modal
         open={reversing !== null}
         onOpenChange={(open) => {
@@ -557,4 +625,20 @@ export function Payments({
 
 function receivableKey(row: ReportRow) {
   return `${row.kind === 'OPENING' ? 'OPENING' : 'INVOICE'}:${row.id}`;
+}
+
+function allocationPreview(
+  amount: string,
+  allocations: Record<string, string>,
+) {
+  try {
+    const received = amount.trim() ? BigInt(parseRupees(amount)) : 0n;
+    const applied = Object.values(allocations).reduce(
+      (sum, value) => sum + (value.trim() ? BigInt(parseRupees(value)) : 0n),
+      0n,
+    );
+    return { amount: received, applied, unapplied: received - applied };
+  } catch {
+    return null;
+  }
 }

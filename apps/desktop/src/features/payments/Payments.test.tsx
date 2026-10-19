@@ -11,6 +11,44 @@ import type { Payment } from '../../../../../packages/contracts';
 import { makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
 import { Payments } from './Payments';
 
+it('shows exact manual-entry totals without allocating or saving on its own', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    financialReport: vi
+      .fn()
+      .mockResolvedValue({
+        rows: [
+          {
+            id: 'i',
+            kind: 'INVOICE',
+            reference: 'SYN-EXACT',
+            balancePaise: '9007199254740993',
+          },
+        ],
+        totalRows: 1,
+      }),
+  });
+  render(<Payments api={api} parties={[party]} onChanged={vi.fn()} />);
+  await user.selectOptions(screen.getByLabelText('Party'), party.id);
+  const allocation = await screen.findByLabelText('Allocate to SYN-EXACT');
+  expect(allocation).toHaveValue('');
+  const summary = within(
+    screen.getByRole('complementary', { name: 'Receipt summary' }),
+  );
+  fireEvent.change(screen.getByLabelText('Receipt amount (₹)'), {
+    target: { value: '90071992547409.93' },
+  });
+  fireEvent.change(allocation, { target: { value: '90071992547409.92' } });
+  expect(summary.getByText('₹9,00,71,99,25,47,409.93')).toBeVisible();
+  expect(summary.getByText('₹9,00,71,99,25,47,409.92')).toBeVisible();
+  expect(summary.getByText('₹0.01')).toBeVisible();
+  fireEvent.change(allocation, { target: { value: '90071992547409.94' } });
+  expect(summary.getByText('Over-applied')).toBeVisible();
+  fireEvent.change(allocation, { target: { value: 'invalid' } });
+  expect(summary.getAllByText('—')).toHaveLength(3);
+  expect(api.createPayment).not.toHaveBeenCalled();
+});
+
 it('retains allocations and the request key after failure, and refreshes after retry', async () => {
   const user = userEvent.setup();
   const createPayment = vi
