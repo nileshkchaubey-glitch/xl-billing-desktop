@@ -37,10 +37,14 @@ export function useAutocompletePopup(
       const desired = Math.min(250, popup.current.scrollHeight);
       const down = below >= desired || below >= above;
       const height = Math.min(250, down ? below : above);
+      // Classic Windows scrollbars occupy layout width. innerWidth includes
+      // that strip, which can clip portalled choices beneath the page scrollbar.
+      const viewportWidth =
+        document.documentElement.clientWidth || window.innerWidth;
       const width = Math.min(
         Math.max(box.width, minimumWidth),
         460,
-        window.innerWidth - 16,
+        viewportWidth - 16,
       );
       setStyle({
         position: 'fixed',
@@ -53,7 +57,7 @@ export function useAutocompletePopup(
             bottom - Math.min(height, popup.current.scrollHeight),
           ),
         ),
-        left: Math.max(8, Math.min(box.left, window.innerWidth - width - 8)),
+        left: Math.max(8, Math.min(box.left, viewportWidth - width - 8)),
         width,
         maxHeight: height,
         visibility: 'visible',

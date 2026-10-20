@@ -399,14 +399,19 @@ export function Payments({
             Saving records the receipt and its allocations together. No payment
             is recorded until you save.
           </p>
-          <button
-            className="button primary payment-save"
-            type="submit"
-            form="payment-entry-form"
-            disabled={busy || !partyId || !invoices.length}
-          >
-            {busy ? 'Saving receipt…' : 'Save receipt'}
-          </button>
+          <div className="payment-save-bar">
+            <span className="payment-save-hint">
+              Review allocations, then save.
+            </span>
+            <button
+              className="button primary payment-save"
+              type="submit"
+              form="payment-entry-form"
+              disabled={busy || !partyId || !invoices.length}
+            >
+              {busy ? 'Saving receipt…' : 'Save receipt'}
+            </button>
+          </div>
         </aside>
         <section className="card register workflow-section receipt-history">
           <div className="register-toolbar">

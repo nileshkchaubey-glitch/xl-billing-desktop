@@ -423,6 +423,8 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               parties={data.parties}
               initialPartyId={reportPartyId || undefined}
               onShowPayments={() => navigate('payments')}
+              onShowParties={() => navigate('parties')}
+              invoiceSummaries={data.invoices}
             />
           )}
           {view === 'import' && (
@@ -453,6 +455,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
                   api={api}
                   parties={data.parties}
                   initialPartyId={partyId}
+                  invoiceSummaries={data.invoices}
                   embedded
                 />
               )}

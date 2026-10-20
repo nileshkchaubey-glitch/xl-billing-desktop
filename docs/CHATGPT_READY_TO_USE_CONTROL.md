@@ -1,6 +1,6 @@
 # XL Billing Desktop — ChatGPT Ready-to-Use Project Control
 
-> Local working checkpoint, 19 October 2026. NOT an automatic live status feed. Reverify Git and tests on each new session.
+> Local working checkpoint, 20 October 2026. NOT an automatic live status feed. Reverify Git and tests on each new session.
 
 ## Product goal and decisions
 
@@ -19,7 +19,9 @@
 4. Historical GitHub `nileshkchaubey-glitch/xl-billing-desktop` is NOT the current implementation authority while local work is ahead and push is deferred.
 5. Treat `nileshkchaubey-glitch/Xl-billing` as READ-ONLY behavioral reference; never access its live browser storage or real customer data.
 
-## Last observed local implementation status (19 October 2026)
+## Last observed local implementation status (20 October 2026)
+
+- **OPERATOR POLISH / AVAILABLE WINDOWS DISPLAY REVIEW VERIFIED:** existing `feature/ui-redesign`, source base `e9bc70ac943c425c5e2bb646884c244e47e6e559`, pending polish preserved. Improved working typography, exact-identity receipt labels, accessible Payment Save bar and honest Who owes me scope; corrected reproduced native popup clipping at the classic page scrollbar. **39 frontend / 4 browser / 14 native distinct cases PASS across retained focused runs**, typecheck/scoped lint/format/architecture/frontend-native build PASS. Actual OS **100% / 96 DPI**, accessibility text **129%**, native DPR ~1.29; 1024×768 exact and 1367×768 measured nearest native width to the 1366 request. Exact browser viewports are supplementary. **Actual OS125 BLOCKED** until owner participation; settings remain untouched. [Acceptance/screenshots/failures/commands](WINDOWS_UI_POLISH_ACCEPTANCE.md); [exact final local HEAD and source/build hashes](../artifacts/windows-dpi-review/delivery-identity.json) are populated after the single delivery commit. Owner explicitly authorized the 20 October feature-branch push with `[skip ci]`, superseding the earlier push restriction for this branch only. No merge/deployment/printing/installer/customer-data access. **NEXT ONE TASK:** owner reviews the UI and provides/approves actual Windows 125% acceptance. No new financial/UI feature is queued automatically.
 
 - **SIX PREMIUM UI MILESTONES COMPLETE — FINAL OWNER REVIEW PENDING:** app `734a93113f18b01608262d98e537139dd7d788e5`, verified harness HEAD `1b1fea7d7cb0c51202069ddca071dbaa014e8e48`, existing `feature/ui-redesign`. Sales V2 → Payment-In → Parties/Items → Reports → Backup/Settings → shared cross-screen consistency completed under continuous owner authorization. New Sale workflows/scoped design preserved. **64 frontend / 16 browser distinct PASS**, TypeScript, scoped lint/format, 8 architecture guards/build PASS; native Windows **2 PASS / 0 FAIL / 0 BLOCKED / 15 unrelated SKIP**, plus separate ready-profile smoke/normal close PASS. Source-matched test EXE SHA-256 `40c490dfb9846bea6217efef54d417f57e2a7a60c9bbca54d100669f5787c9c1` and populated marked synthetic review profile are ready. [Combined screenshots, commits, commands, candidate and limits](UI_FINAL_REVIEW.md). No domain/schema/IPC changes, customer data, owner installation, installer or remote action. OS DPI matrix, hardware printing and installed/customer release remain separate gates. **NEXT ONE ACTION:** owner reviews all screens together; STOP before new features or release activity. Earlier per-screen gates below retain historical context.
 
@@ -57,7 +59,7 @@
 
 ## Priority queue (one task at a time)
 
-1. **ONE NEXT TASK — SALES REGISTER UI:** Owner manually passed five New Sale checks on current native synthetic candidate and approved progression (not full release). Integrate Claude Sales board into the existing React Sales Register, preserving search, status/source/date filters, exact BigInt sorting, pagination, imported historical invoices, invoice action navigation and truthfully grounded totals. Run targeted UI tests and capture real screenshots. STOP for owner Sales visual review before other screens.
+1. **ONE NEXT TASK — OWNER VISUAL / OS125 ACCEPTANCE:** all six UI milestones and operator polish are implemented and verified within the recorded scope. Owner reviews the current seven screens and provides/approves a Windows 125% environment; do not change display settings autonomously. Exact 1366 native CSS width is also limited by the retained fractional text setting. Preserve the completed features and recorded evidence; no automatic new screen redesign or financial work.
 2. FUTURE UX: all eight Claude boards are supplied. After checkpoint approval, freeze the accepted look and authorize later-screen integration separately. Preserve the [parity checklist](LEGACY_OPERATOR_PARITY.md#ux-acceptance-checklist-for-owner-approved-claude-integration) and working financial/history/recovery behavior.
 3. IMPLEMENT APPROVED UX: New Sale -> Sales -> Payments -> Parties -> Items -> Reports -> Settings/migration. Reuse current application logic; review and test each module before next.
 4. PARITY FOLLOW-UP, SEPARATE AUTHORIZATION: historical audit gaps 2 (master editing) and 4 (Party Payment-In shortcut) are complete. Remaining bounded owner decisions concern installed-Windows proof and new non-cash settlement discounts. Do not reopen completed master/history work or silently add settlement adjustments/installer work to visual integration.
