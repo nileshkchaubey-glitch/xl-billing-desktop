@@ -1028,7 +1028,8 @@ async function layout(count, width, height, columns = '') {
 async function pdf(invoice, paper, evidenceLabel) {
   const select = await field('Paper size');
   await click(select);
-  await press(paper === 'A4' ? '\uE011' : '\uE010'); // Home / End in the native select.
+  // W3C Home (E011) selects the first option, A5; End (E010) selects A4.
+  await press(paper === 'A5' ? '\uE011' : '\uE010');
   await press('Enter');
   await until(
     () =>
@@ -3268,7 +3269,7 @@ try {
         await screenshot('native-imported-invoice-detail');
         await pdf(
           await native('get_invoice', { id: old.id }),
-          'A4',
+          'A5',
           'imported-history',
         );
         await click(await button('Payment-In'));

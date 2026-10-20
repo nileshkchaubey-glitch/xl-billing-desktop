@@ -1,8 +1,23 @@
 import { expect, test } from '@playwright/test';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import {
+  cp,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import type { Invoice, PaymentPage } from '../../packages/contracts';
+import { createHash } from 'node:crypto';
+import type {
+  BackupManifest,
+  BackupPreview,
+  Bootstrap,
+  Health,
+  Invoice,
+  PaymentPage,
+} from '../../packages/contracts';
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
@@ -365,59 +380,132 @@ test('Settings verifies backup, refuses an occupied restore target and restores 
     const invoice = await backendCommand<Invoice>(request, 'create_invoice', {
       input: syntheticInvoice(party, items[0], 'qa-backup-gui'),
     });
+    let selectedFolder = directory;
+    // Simulate only the OS picker; verification and recovery use real Rust.
+    await page.route('**/__test/command', async (route) => {
+      const data: { command: string } = route.request().postDataJSON();
+      if (data.command === 'select_backup_folder')
+        await route.fulfill({ json: { result: selectedFolder } });
+      else await route.continue();
+    });
     await page.goto('/');
     await expect(
       page.getByRole('heading', { name: 'New Sale', exact: true }),
     ).toBeVisible();
     await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByLabel('Use exact backup path (advanced)').check();
-    await page
-      .getByLabel(/^New backup directory/)
-      .fill(join(directory, 'backup'));
-    await page
-      .getByRole('button', { name: 'Create verified backup', exact: true })
+    const backup = page.getByRole('region', { name: 'Backup & Restore' });
+    await backup
+      .getByRole('button', { name: 'Create Backup', exact: true })
       .click();
-    await expect(page.getByRole('status')).toContainText(
+    await expect(backup.getByRole('status')).toContainText(
       'Backup created and verified',
     );
-    const manifest = JSON.parse(
-      await readFile(join(directory, 'backup', 'manifest.json'), 'utf8'),
-    ) as { schemaVersion: number; databaseSha256: string };
-    expect(manifest.schemaVersion).toBe(5);
+    const backupDirectory = await backup
+      .locator('.backup-last-success .path-text')
+      .innerText();
+    expect(await realpath(dirname(backupDirectory))).toBe(
+      await realpath(directory),
+    );
+    const originalManifest = await readFile(
+      join(backupDirectory, 'manifest.json'),
+      'utf8',
+    );
+    const manifest = JSON.parse(originalManifest) as BackupManifest;
+    const backupBytes = await readFile(
+      join(backupDirectory, 'xl-billing-test-profile.sqlite3'),
+    );
+    expect(manifest.schemaVersion).toBe(6);
     expect(manifest.databaseSha256).toMatch(/^[a-f0-9]{64}$/);
-    await page
-      .getByRole('button', { name: 'Validate backup', exact: true })
-      .click();
-    await expect(page.getByRole('status')).toContainText(
-      'foreign keys verified',
+    expect(createHash('sha256').update(backupBytes).digest('hex')).toBe(
+      manifest.databaseSha256,
     );
-    await page.getByLabel('Use exact restore path (advanced)').check();
-    await page.getByLabel(/^New restore profile directory/).fill(directory);
-    await page
-      .getByLabel(/^Restore confirmation/)
-      .fill('RESTORE TO NEW TEST PROFILE');
-    await page
-      .getByRole('button', { name: 'Restore to new test profile', exact: true })
-      .click();
-    await expect(page.getByRole('alert')).toContainText(/exist|new|empty/i);
-    await page
-      .getByLabel(/^New restore profile directory/)
-      .fill(join(directory, 'restore'));
-    await page
-      .getByLabel(/^Restore confirmation/)
-      .fill('RESTORE TO NEW TEST PROFILE');
-    await page
-      .getByRole('button', { name: 'Restore to new test profile', exact: true })
-      .click();
-    await expect(page.getByRole('status')).toContainText(
-      'Restore verified in a new test profile',
+    const health = await backendCommand<Health>(request, 'health');
+    const sourceBytes = await readFile(health.databasePath);
+    const original = await backendCommand<Bootstrap>(request, 'bootstrap');
+    // The simplified GUI generates fresh destinations. Retained exact-path
+    // diagnostic APIs must still refuse occupied paths without overwriting them.
+    const sentinel = join(directory, 'keep.txt');
+    await writeFile(sentinel, 'Synthetic occupied-target sentinel');
+    const refusedRestore = await request.post('/__test/command', {
+      data: {
+        command: 'restore_backup',
+        args: {
+          backupDirectory,
+          destinationDirectory: directory,
+          confirmation: 'RESTORE TO NEW TEST PROFILE',
+        },
+      },
+    });
+    expect(refusedRestore.status()).toBe(400);
+    expect(((await refusedRestore.json()) as { error: string }).error).toMatch(
+      /exist|new|empty/i,
     );
-    await expect(page.getByLabel(/^Restore confirmation/)).toHaveValue('');
+    const refusedOverwrite = await request.post('/__test/command', {
+      data: {
+        command: 'create_backup',
+        args: { destinationDirectory: backupDirectory },
+      },
+    });
+    expect(refusedOverwrite.status()).toBe(400);
+    expect(
+      ((await refusedOverwrite.json()) as { error: string }).error,
+    ).toMatch(/exist|new|empty/i);
+    expect(await readFile(sentinel, 'utf8')).toBe(
+      'Synthetic occupied-target sentinel',
+    );
+
+    selectedFolder = backupDirectory;
+    await backup
+      .getByRole('button', { name: 'Choose Backup to Restore', exact: true })
+      .click();
+    await expect(
+      backup.getByText('Verification passed', { exact: true }),
+    ).toBeVisible();
+    const restore = backup.getByRole('button', {
+      name: 'Create Restored Copy',
+      exact: true,
+    });
+    await expect(restore).toBeDisabled();
+    await backup
+      .getByRole('checkbox', { name: /Create a separate restored copy/ })
+      .check();
+    await restore.click();
+    await expect(backup.getByRole('status')).toContainText(
+      'Restored copy verified. Your current workspace is still open.',
+    );
+    const restored = backup.getByRole('complementary', {
+      name: 'Restored workspace',
+    });
+    await expect(
+      restored.getByRole('button', { name: 'Open Restored Copy', exact: true }),
+    ).toBeVisible();
+    const restoredDirectory = await restored.locator('.path-text').innerText();
+    expect(await realpath(dirname(restoredDirectory))).toBe(
+      await realpath(join(dirname(health.databasePath), 'restored-workspaces')),
+    );
+    expect(await realpath(restoredDirectory)).not.toBe(
+      await realpath(backupDirectory),
+    );
     const restoredManifest = JSON.parse(
-      await readFile(join(directory, 'restore', 'manifest.json'), 'utf8'),
-    ) as unknown;
+      await readFile(join(restoredDirectory, 'manifest.json'), 'utf8'),
+    ) as BackupManifest;
     expect(restoredManifest).toEqual(manifest);
+    expect(
+      await readFile(
+        join(restoredDirectory, 'xl-billing-test-profile.sqlite3'),
+      ),
+    ).toEqual(backupBytes);
+    expect(await readFile(health.databasePath)).toEqual(sourceBytes);
+    expect(await readFile(join(backupDirectory, 'manifest.json'), 'utf8')).toBe(
+      originalManifest,
+    );
+    expect(
+      await readFile(join(backupDirectory, 'xl-billing-test-profile.sqlite3')),
+    ).toEqual(backupBytes);
+    expect(await backendCommand<Bootstrap>(request, 'bootstrap')).toEqual(
+      original,
+    );
     expect(
       await backendCommand<Invoice>(request, 'get_invoice', { id: invoice.id }),
     ).toEqual(invoice);
@@ -442,101 +530,151 @@ test('Owner backup workflow uses selected folders, preserves cancellation and cr
       input: syntheticInvoice(party, items[0], 'owner-backup-workflow'),
     });
     let selectedFolder: string | null = directory;
+    let pickerCalls = 0;
     // Only the OS picker is simulated in a browser. All backup and restore
     // operations below go through the actual Rust service and SQLite.
     await page.route('**/__test/command', async (route) => {
       const data: { command: string } = route.request().postDataJSON();
-      if (data.command === 'select_backup_folder')
+      if (data.command === 'select_backup_folder') {
+        pickerCalls += 1;
         await route.fulfill({ json: { result: selectedFolder } });
-      else await route.continue();
+      } else await route.continue();
     });
     await page.goto('/');
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page
-      .getByRole('button', {
-        name: 'Browse for backup destination',
-        exact: true,
-      })
-      .click();
-    await expect(page.getByLabel(/^Backup destination folder/)).toHaveValue(
-      directory,
-    );
-    await page
-      .getByRole('button', { name: 'Create verified backup', exact: true })
-      .click();
-    await expect(page.getByRole('status')).toContainText(
+    const backup = page.getByRole('region', { name: 'Backup & Restore' });
+    const create = backup.getByRole('button', {
+      name: 'Create Backup',
+      exact: true,
+    });
+    await create.click();
+    await expect(backup.getByRole('status')).toContainText(
       'Backup created and verified',
     );
-    const first = await page
-      .getByLabel('Existing backup directory', { exact: true })
-      .inputValue();
+    const lastBackup = backup.locator('.backup-last-success .path-text');
+    const first = await lastBackup.innerText();
     expect(first).toContain('XL-Billing-Backup-');
+    expect(pickerCalls).toBe(1);
     const originalManifest = await readFile(
       join(first, 'manifest.json'),
       'utf8',
     );
-    await page
-      .getByRole('button', { name: 'Create verified backup', exact: true })
-      .click();
-    await expect(page.getByRole('status')).toContainText(
+    const originalBackupBytes = await readFile(
+      join(first, 'xl-billing-test-profile.sqlite3'),
+    );
+    expect((JSON.parse(originalManifest) as BackupManifest).schemaVersion).toBe(
+      6,
+    );
+    await create.click();
+    await expect(backup.getByRole('status')).toContainText(
       'Backup created and verified',
     );
-    const second = await page
-      .getByLabel('Existing backup directory', { exact: true })
-      .inputValue();
+    await expect(lastBackup).not.toHaveText(first);
+    const second = await lastBackup.innerText();
     expect(second).not.toEqual(first);
+    expect(pickerCalls).toBe(1);
+    const health = await backendCommand<Health>(request, 'health');
+    const sourceBytes = await readFile(health.databasePath);
+    const original = await backendCommand<Bootstrap>(request, 'bootstrap');
     selectedFolder = first;
-    await page
-      .getByRole('button', { name: 'Browse for existing backup', exact: true })
-      .click();
-    await expect(
-      page.getByText('Verification passed', { exact: true }),
-    ).not.toBeVisible();
-    await page
-      .getByRole('button', { name: 'Validate backup', exact: true })
-      .click();
-    await expect(
-      page.getByText('Verification passed', { exact: true }),
-    ).toBeVisible();
-    selectedFolder = null;
-    const browse = page.getByRole('button', {
-      name: 'Browse for existing backup',
+    const browse = backup.getByRole('button', {
+      name: 'Choose Backup to Restore',
       exact: true,
     });
+    await browse.click();
+    const preview = backup.getByLabel('Verified backup details', {
+      exact: true,
+    });
+    await expect(
+      preview.getByText('Verification passed', { exact: true }),
+    ).toBeVisible();
+    await expect(preview.locator('.path-text')).toHaveText(first);
+    const confirmation = backup.getByRole('checkbox', {
+      name: /Create a separate restored copy/,
+    });
+    await confirmation.check();
+    selectedFolder = null;
     await browse.focus();
     await page.keyboard.press('Enter');
+    await expect.poll(() => pickerCalls).toBe(3);
+    await expect(backup).toHaveAttribute('aria-busy', 'false');
+    await expect(preview.locator('.path-text')).toHaveText(first);
+    await expect(confirmation).toBeChecked();
     await expect(
-      page.getByLabel('Existing backup directory', { exact: true }),
-    ).toHaveValue(first);
-    await expect(
-      page.getByText('Verification passed', { exact: true }),
+      preview.getByText('Verification passed', { exact: true }),
     ).toBeVisible();
-    selectedFolder = directory;
-    await page
-      .getByRole('button', {
-        name: 'Browse for restore destination',
-        exact: true,
-      })
-      .click();
-    const restore = page.getByRole('button', {
-      name: 'Restore to new test profile',
+    const corrupt = join(directory, 'corrupt-copy');
+    await cp(first, corrupt, {
+      recursive: true,
+      errorOnExist: true,
+      force: false,
+    });
+    await writeFile(
+      join(corrupt, 'xl-billing-test-profile.sqlite3'),
+      'Synthetic corrupted backup',
+    );
+    selectedFolder = corrupt;
+    await browse.click();
+    await expect(backup.getByRole('alert')).toContainText(
+      /checksum|size mismatch/i,
+    );
+    await expect(preview).toHaveCount(0);
+    await expect(
+      backup.getByRole('button', { name: 'Create Restored Copy', exact: true }),
+    ).toHaveCount(0);
+    selectedFolder = first;
+    await browse.click();
+    await expect(
+      preview.getByText('Verification passed', { exact: true }),
+    ).toBeVisible();
+    const restore = backup.getByRole('button', {
+      name: 'Create Restored Copy',
       exact: true,
     });
     await expect(restore).toBeDisabled();
-    await page
-      .getByLabel(/^Restore confirmation/)
-      .fill('RESTORE TO NEW TEST PROFILE');
+    await expect(confirmation).not.toBeChecked();
+    await confirmation.check();
     await restore.click();
-    await expect(page.getByRole('status')).toContainText(
-      'Restore verified in a new test profile',
+    await expect(backup.getByRole('status')).toContainText(
+      'Restored copy verified. Your current workspace is still open.',
     );
-    const instructions = page.getByRole('complementary', {
-      name: 'Open restored test profile',
+    const instructions = backup.getByRole('complementary', {
+      name: 'Restored workspace',
     });
     await expect(instructions).toContainText('XL-Billing-Restored-Test-');
-    await expect(instructions).toContainText('--synthetic-profile');
+    await expect(
+      instructions.getByRole('button', {
+        name: 'Open Restored Copy',
+        exact: true,
+      }),
+    ).toBeVisible();
+    const restoredDirectory = await instructions
+      .locator('.path-text')
+      .innerText();
+    expect(await realpath(dirname(restoredDirectory))).toBe(
+      await realpath(join(dirname(health.databasePath), 'restored-workspaces')),
+    );
+    const restoredPreview = await backendCommand<BackupPreview>(
+      request,
+      'preview_backup',
+      { backupDirectory: restoredDirectory },
+    );
+    expect(restoredPreview.invoiceCount).toBe(1);
+    expect(restoredPreview.manifest).toEqual(JSON.parse(originalManifest));
+    expect(
+      await readFile(
+        join(restoredDirectory, 'xl-billing-test-profile.sqlite3'),
+      ),
+    ).toEqual(originalBackupBytes);
     expect(await readFile(join(first, 'manifest.json'), 'utf8')).toEqual(
       originalManifest,
+    );
+    expect(
+      await readFile(join(first, 'xl-billing-test-profile.sqlite3')),
+    ).toEqual(originalBackupBytes);
+    expect(await readFile(health.databasePath)).toEqual(sourceBytes);
+    expect(await backendCommand<Bootstrap>(request, 'bootstrap')).toEqual(
+      original,
     );
     expect(
       await backendCommand<Invoice>(request, 'get_invoice', { id: invoice.id }),
