@@ -20,6 +20,19 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
 import { buildLegacySyntheticBackup } from '../fixtures/legacy-synthetic.ts';
 
+if (process.env.XL_NATIVE_PRINT_CASE_MATCH) {
+  assert.equal(
+    process.env.XL_NATIVE_PRINT_FINAL_ONLY,
+    '1',
+    'A focused print case requires the final printing selection',
+  );
+  assert.equal(
+    process.env.XL_NATIVE_PRINT_CASE_MATCH,
+    'imported active and cancelled',
+    'Only the independent imported-document printing case can be isolated',
+  );
+}
+
 const output = resolve(
   process.env.XL_WINDOWS_EVIDENCE ?? 'artifacts/windows-acceptance',
 );
@@ -106,6 +119,7 @@ const report = {
   sourceRevision:
     process.env.GITHUB_SHA ?? process.env.XL_SOURCE_REVISION ?? 'unrecorded',
   requestedReviewBase: 'feature/rapid-mvp-beta',
+  printCaseMatch: process.env.XL_NATIVE_PRINT_CASE_MATCH ?? null,
   selection:
     process.env.XL_NATIVE_PRINT_FINAL_ONLY === '1'
       ? 'PRINT_FINAL_ONLY'
@@ -785,6 +799,19 @@ async function screenshot(name) {
   await writeFile(resolve(output, `${name}.png`), Buffer.from(data, 'base64'));
 }
 async function check(name, action) {
+  if (
+    process.env.XL_NATIVE_PRINT_FINAL_ONLY === '1' &&
+    process.env.XL_NATIVE_PRINT_CASE_MATCH &&
+    name.startsWith('Final print:') &&
+    !name.includes(process.env.XL_NATIVE_PRINT_CASE_MATCH)
+  ) {
+    report.checks.push({
+      name,
+      status: 'SKIP',
+      reason: 'Focused final print case; other cases retain previous evidence',
+    });
+    return true;
+  }
   if (
     process.env.XL_NATIVE_PRINT_FINAL_ONLY === '1' &&
     !name.startsWith('Windows desktop GUI and native IPC boot') &&
@@ -3506,6 +3533,20 @@ try {
   });
   console.error(error.stack ?? error);
 } finally {
+  if (
+    process.env.XL_NATIVE_PRINT_CASE_MATCH &&
+    !report.checks.some(
+      (entry) =>
+        entry.name.startsWith('Final print: imported active and cancelled') &&
+        entry.status !== 'SKIP',
+    )
+  ) {
+    report.checks.push({
+      name: 'Selected independent print case was attempted',
+      status: 'FAIL',
+      error: 'The requested imported-document print check did not execute',
+    });
+  }
   try {
     await stop();
   } catch (error) {

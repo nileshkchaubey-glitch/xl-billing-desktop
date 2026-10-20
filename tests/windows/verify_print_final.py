@@ -1,13 +1,14 @@
 """Independently inspect and render existing native PDFs; never generates PDFs.
 
 Uses the existing PDF readers plus the bundled pypdfium2/Pillow for page PNGs.
-Run after PRINT_FINAL_ONLY with the evidence directory as the sole argument.
+Run after PRINT_FINAL_ONLY with the evidence directory. Add --a5-only for the
+opt-in A5-only native selection; the default retains the A4+A5 reader contract.
 """
+import argparse
 import hashlib
 import json
 from pathlib import Path
 import re
-import sys
 import xml.etree.ElementTree as ET
 
 import pypdfium2
@@ -17,18 +18,22 @@ from PIL import Image, ImageDraw
 from verify_pdf_evidence import command, currency, inspect, require
 
 
-def review(directory):
+def review(directory, a5_only=False):
     native = json.loads((directory / "results.json").read_text(encoding="utf-8"))
     require(native["environment"]["platform"] == "win32", "Expected Windows evidence")
     require(native["selection"] == "PRINT_FINAL_ONLY", "Expected focused native run")
-    standard = [inspect(directory, count, paper) for count in [1, 5, 40] for paper in ["A4", "A5"]]
+    papers = ["A5"] if a5_only else ["A4", "A5"]
+    standard = [inspect(directory, count, paper) for count in [1, 5, 40] for paper in papers]
     rendered = directory / "rendered"
     rendered.mkdir(exist_ok=True)
     results, thumbnails = [], []
     paths = sorted(directory.glob("windows-native-*.pdf"))
-    require(len(paths) == 16, f"Expected six standard and ten supplemental PDFs, got {len(paths)}")
+    labels = ["1-lines", "5-lines", "40-lines", "unicode-compatibility", "revision-1", "cancelled", "imported-issued", "imported-cancelled"]
+    expected_paths = {f"windows-native-{label}-{paper}.pdf" for label in labels for paper in papers}
+    require({path.name for path in paths} == expected_paths, f"Expected exactly {len(expected_paths)} {','.join(papers)} PDFs; found {[path.name for path in paths]}")
     for path in paths:
         metadata = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+        require(metadata["paper"] in papers, "PDF paper is outside the selected acceptance scope")
         require("Windows" in metadata["route"], "Non-native PDF route")
         text = command("pdftotext", "-layout", str(path), "-")
         normalized = re.sub(r"\s+", " ", text)
@@ -100,10 +105,14 @@ def review(directory):
         for index, tile in enumerate(thumbnails[start:start + 6]):
             sheet.paste(tile, ((index % 3) * 500, (index // 3) * 720))
         sheet.save(rendered / f"contact-sheet-{start // 6 + 1}.png")
-    result = {"status": "PASS", "sourceRevision": native["sourceRevision"], "reader": "Existing pdfplumber word geometry and bundled PDFium page rasterization", "standard": standard, "results": results, "pdfs": len(paths), "pages": sum(r["pages"] for r in results), "visualInspection": "Requires separate review of every rendered page; automated geometry is not visual acceptance.", "limitations": "No physical printer or system print dialog operation."}
+    result = {"status": "PASS", "sourceRevision": native["sourceRevision"], "papers": papers, "reader": "Existing pdfplumber word geometry and bundled PDFium page rasterization", "standard": standard, "results": results, "pdfs": len(paths), "pages": sum(r["pages"] for r in results), "visualInspection": "Requires separate review of every rendered page; automated geometry is not visual acceptance.", "limitations": "No physical printer or system print dialog operation."}
     (directory / "print-final-verification.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": "PASS", "pdfs": result["pdfs"], "pages": result["pages"]}))
 
 
 if __name__ == "__main__":
-    review(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--a5-only", action="store_true")
+    options = parser.parse_args()
+    review(options.directory, options.a5_only)

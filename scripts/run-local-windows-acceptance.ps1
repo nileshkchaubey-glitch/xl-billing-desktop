@@ -10,11 +10,13 @@ param(
     [switch]$EntryHistoryOnly,
     [switch]$MasterEditingOnly,
     [switch]$PrintFinalOnly,
+    [switch]$A5Only,
     [string]$EdgeDriverPath = $env:XL_EDGE_DRIVER,
     [string]$NodePath = 'C:\dev\tools\node-v24.22.0-win-x64\node.exe'
 )
 $ErrorActionPreference = 'Stop'
 if (@($MigrationOnly,$InvoiceLayoutOnly,$WorkspaceToolsOnly,$EntryHistoryOnly,$MasterEditingOnly,$PrintFinalOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
+if ($A5Only -and -not $PrintFinalOnly) { throw '-A5Only requires -PrintFinalOnly' }
 if (-not $IsWindows) { throw 'Run with PowerShell 7 on actual Windows' }
 if (-not $SyntheticOnly) { throw 'Explicit -SyntheticOnly opt-in is mandatory' }
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -82,6 +84,7 @@ try {
 $environmentValues = @{
     XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
     XL_NATIVE_PRINT_FINAL_ONLY = $(if ($PrintFinalOnly) { '1' } else { '0' })
+    XL_NATIVE_PRINT_A5_ONLY = $(if ($A5Only) { '1' } else { '0' })
     XL_NATIVE_ENTRY_HISTORY_ONLY = $(if ($EntryHistoryOnly) { '1' } else { '0' })
     XL_NATIVE_MASTER_EDITING_ONLY = $(if ($MasterEditingOnly) { '1' } else { '0' })
     XL_NATIVE_WORKSPACE_TOOLS_ONLY = $(if ($WorkspaceToolsOnly) { '1' } else { '0' })
@@ -134,11 +137,13 @@ try {
     if (-not $ready) { throw 'Owned EdgeDriver did not become ready' }
     @{
         sourceRevision = $revision.Trim(); syntheticProfile = $profile; database = $database
+        printFinalPapers = @(if ($A5Only) { 'A5' } elseif ($PrintFinalOnly) { 'A4'; 'A5' })
         application = $ApplicationPath; applicationSha256 = (Get-FileHash -LiteralPath $ApplicationPath -Algorithm SHA256).Hash.ToLowerInvariant()
         harnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\native-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         workspaceToolsHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\workspace-tools-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         entryHistoryHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\entry-history-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         masterEditingHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\master-editing-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
+        printFinalHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\print-final-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         runnerSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash.ToLowerInvariant()
         edgeDriver = $EdgeDriverPath; edgeDriverSha256 = (Get-FileHash -LiteralPath $EdgeDriverPath -Algorithm SHA256).Hash.ToLowerInvariant()
         edgeDriverSigner = $signature.SignerCertificate.Subject; node = $nodeVersion; availableDiskBytes = $drive.AvailableFreeSpace

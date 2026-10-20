@@ -55,6 +55,10 @@ renders every page using existing bundled Python readers; inspect those PNGs
 before declaring visual acceptance. See [final print acceptance](../../docs/PRINT_FINAL_ACCEPTANCE.md)
 for exact commands, current evidence and blocked physical/system-dialog gates.
 
+For the owner's A5-first scope, add `-A5Only` and inspect the resulting eight
+A5 PDFs with `python tests/windows/verify_print_final.py <evidence> --a5-only`.
+The default dual-paper mode remains available for older evidence reproduction.
+
 The retained Windows workflow is a historical automation reference; do not
 dispatch it for local-only work. For a local disposable test account:
 
