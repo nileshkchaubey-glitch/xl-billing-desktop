@@ -1,4 +1,8 @@
-# Windows owner-acceptance candidate — 20 October 2026
+# Windows owner-acceptance candidate - 20-21 October 2026
+
+**21 October addendum — current installed QA:** owner-authorized same-account testing now verifies the actual 0.1.0→0.1.1 native and expanded imported-invoice/payment/opening/draft/profile/backup upgrade, installed backup/restore/import and ordinary-shortcut selection, populated uninstall/reinstall with 119 files preserved, and post-restart financial/draft checks across three synthetic profiles. Actual virtual-printer A5 and print cancel/retry were exercised; initial printer Letter/header-footer behavior is recorded. [Current detailed acceptance](WINDOWS_011_INSTALLER_ACCEPTANCE.md) supersedes the earlier blanket installer BLOCKED status for these executed cases. Physical HP paper, clean-OS/unsigned-warning acceptance and owner pilot approval remain; this is not fresh-VM certification. No runtime changes, rebuild, push or deployment. See `artifacts/owner-account-installer-qa-20261021/delivery-identity.json` for the local documentation checkpoint.
+
+## Historical phased acceptance and original authorization
 
 Branch `feature/ui-redesign`; starting HEAD `09318504600d6cf3f72bba7aedb800c242beb43a`. Existing A5-first UI, authoritative Rust/SQLite, profiles and both reference directories are preserved. All new execution uses synthetic records. No push, installation on the owner account, merge, deployment or updater activation is authorized. Local phase commits and final artifact identities are recorded in `artifacts/owner-acceptance-20261020/delivery-identity.json` after each commit.
 
