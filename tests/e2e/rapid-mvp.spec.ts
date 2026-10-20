@@ -287,11 +287,15 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
     .getByRole('button', { name: 'Confirm cancellation', exact: true })
     .click();
   await expect(cancellation).not.toBeVisible();
+  const cancelledPreview = page.getByTestId('invoice-print');
   await expect(
-    page.getByText(
-      'CANCELLED · Revision 3 · Historical details and totals are preserved.',
-      { exact: true },
-    ),
+    cancelledPreview.getByRole('heading', {
+      name: 'CANCELLED INVOICE',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    cancelledPreview.getByText('Revision 3', { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Amend invoice', exact: true }),
@@ -303,8 +307,17 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
   ).toBeVisible();
   await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
   await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  const cancelledRow = page.getByRole('row').filter({
+    has: page.getByRole('button', {
+      name: `Open invoice ${invoice.invoiceNumber}`,
+      exact: true,
+    }),
+  });
   await expect(
-    page.getByText('CANCELLED · no amount due', { exact: true }),
+    cancelledRow.getByText('Cancelled', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    cancelledRow.getByText('No amount due', { exact: true }),
   ).toBeVisible();
   await page
     .getByRole('button', {
