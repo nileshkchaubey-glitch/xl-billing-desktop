@@ -2,6 +2,8 @@
 
 > Local working checkpoint, 20 October 2026. NOT an automatic live status feed. Reverify Git and tests on each new session.
 
+**LATEST — Windows 125% owner acceptance prepared; screen matrix BLOCKED.** Existing `feature/ui-redesign` application HEAD `900f094478f46f163496a154583c6e5198af7862` remains unchanged. Current read-only monitor probe: **100% / 96 DPI**, accessibility text **129%**. Candidate EXE identity, five source hashes and existing synthetic marker/path PASS; **0 new screen PASS / 0 FAIL / 7 BLOCKED**, 0 new screenshots. No app/database/draft operations or repeated application suites. [Exact results and seven-screen checklist](WINDOWS_125_OWNER_ACCEPTANCE.md); local `artifacts/windows-125-owner-review/delivery-identity.json` records the preparation commit after committing. **ONE NEXT TASK:** owner selects Windows Display Scale 125% and confirms, then run the native matrix on the existing synthetic profile with measured supported sizes. No OS settings changed; no new push/merge/deploy, printing, installer or customer-data access. Completed polish and prior evidence below remain intact.
+
 ## Product goal and decisions
 
 - Primary goal: ship a **beautiful, modern, keyboard-first, reliable Ready-to-Use Windows wholesale billing application** quickly.
