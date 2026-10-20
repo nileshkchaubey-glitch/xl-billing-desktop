@@ -11,6 +11,58 @@ import { item, makeApi, record } from '../invoice-entry/InvoiceEditor.fixtures';
 import { InvoiceDetail } from './InvoiceDetail';
 import { InvoiceDocument } from './InvoiceDocument';
 
+it.each([false, true])(
+  'defaults saved preview and print to A5 portrait (F9 auto-print: %s)',
+  async (autoPrint) => {
+    const user = userEvent.setup();
+    const printDone = vi.fn();
+    const assertSavedA5 = () => {
+      expect(screen.getByRole('combobox', { name: 'Paper size' })).toHaveValue(
+        'A5',
+      );
+      expect(document.querySelector('.invoice-detail style')).toHaveTextContent(
+        '@media print { @page { size: A5 portrait; margin: 10mm; } }',
+      );
+      const preview = screen.getByTestId('invoice-print');
+      expect(preview).toHaveClass('paper-a5');
+      expect(preview).toHaveTextContent(record.invoiceNumber);
+      expect(preview).toHaveTextContent(record.partyName);
+      expect(preview).toHaveTextContent(record.lines[0].itemName);
+      expect(preview).not.toHaveTextContent('Edited master Item');
+      expect(
+        within(preview).getByText('Grand total').nextElementSibling,
+      ).toHaveTextContent('₹105.00');
+    };
+    const print = vi.spyOn(window, 'print').mockImplementation(assertSavedA5);
+    try {
+      render(
+        <InvoiceDetail
+          api={makeApi()}
+          invoice={record}
+          items={[
+            { ...item, name: 'Edited master Item', saleRatePaise: '999' },
+          ]}
+          onChanged={vi.fn()}
+          autoPrint={autoPrint}
+          onNew={vi.fn()}
+          onSales={vi.fn()}
+          onPrintDone={printDone}
+        />,
+      );
+      assertSavedA5();
+      expect(screen.getByRole('option', { name: 'A4' })).toBeInTheDocument();
+      if (autoPrint) {
+        await waitFor(() => expect(printDone).toHaveBeenCalledOnce());
+      } else {
+        await user.click(screen.getByRole('button', { name: 'Print invoice' }));
+      }
+      expect(print).toHaveBeenCalledOnce();
+    } finally {
+      print.mockRestore();
+    }
+  },
+);
+
 it('blocks paid changes and marks cancelled snapshots in the printable document', () => {
   const { unmount } = render(
     <InvoiceDetail
@@ -121,6 +173,12 @@ it('keeps the selected historical snapshot as the print target until returning t
   await user.click(
     await screen.findByRole('button', { name: 'View revision 1' }),
   );
+  const historyPreview = within(screen.getByRole('dialog')).getByTestId(
+    'invoice-print',
+  );
+  expect(historyPreview).toHaveClass('paper-a5');
+  expect(historyPreview).toHaveTextContent('₹105.00');
+  expect(historyPreview).not.toHaveTextContent('₹126.00');
   await user.keyboard('{Escape}');
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
@@ -130,6 +188,13 @@ it('keeps the selected historical snapshot as the print target until returning t
   ).toBeVisible();
   expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹105.00');
   expect(screen.getByTestId('invoice-print')).not.toHaveTextContent('₹126.00');
+  expect(screen.getByTestId('invoice-print')).toHaveClass('paper-a5');
+  expect(screen.getByRole('combobox', { name: 'Paper size' })).toHaveValue(
+    'A5',
+  );
+  expect(document.querySelector('.invoice-detail style')).toHaveTextContent(
+    '@page { size: A5 portrait; margin: 10mm; }',
+  );
   await user.click(
     screen.getByRole('button', { name: 'Return to latest revision' }),
   );

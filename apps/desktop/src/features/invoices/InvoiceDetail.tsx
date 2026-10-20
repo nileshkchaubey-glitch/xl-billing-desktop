@@ -49,7 +49,7 @@ export function InvoiceDetail({
     !invoice.imported &&
     invoice.status === 'ISSUED' &&
     BigInt(invoice.receivedPaise) === 0n;
-  const [paper, setPaper] = useState<PaperSize>('A4');
+  const [paper, setPaper] = useState<PaperSize>('A5');
   const selectedRevision =
     historicInvoice?.id === invoice.id ? historicInvoice : null;
   useEffect(() => {
@@ -90,8 +90,8 @@ export function InvoiceDetail({
               value={paper}
               onChange={(event) => setPaper(event.target.value as PaperSize)}
             >
-              <option>A4</option>
               <option>A5</option>
+              <option>A4</option>
             </select>
           </label>
           <button className="button" onClick={() => window.print()}>
@@ -291,7 +291,7 @@ export function InvoiceDetail({
           </table>
         </div>
         {historicInvoice && (
-          <InvoiceDocument invoice={historicInvoice} paper="A4" />
+          <InvoiceDocument invoice={historicInvoice} paper={paper} />
         )}
       </Modal>
       <style>{`@media print { @page { size: ${paper} portrait; margin: 10mm; } }`}</style>

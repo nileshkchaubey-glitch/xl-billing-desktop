@@ -214,7 +214,7 @@ export function PartyHistory({
       >
         {detail ? (
           <div className="history-document">
-            <InvoiceDocument invoice={detail} paper="A4" />
+            <InvoiceDocument invoice={detail} paper="A5" />
           </div>
         ) : (
           <p role="status">{error || 'Loading saved invoice…'}</p>

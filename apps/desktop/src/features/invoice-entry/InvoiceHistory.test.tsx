@@ -84,6 +84,12 @@ describe('Party invoice and rate history assistance', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent(
       'Read-only saved invoice',
     );
+    const preview = within(screen.getByRole('dialog')).getByTestId(
+      'invoice-print',
+    );
+    expect(preview).toHaveClass('paper-a5');
+    expect(preview).toHaveTextContent('Saved historical description');
+    expect(preview).toHaveTextContent('₹12,34,56,78,90,123.45');
     await user.keyboard('{Escape}');
     expect(within(region).getByRole('button', { name: 'OLD-1' })).toHaveFocus();
     expect(screen.getByRole('textbox', { name: 'Rate 1' })).toHaveValue('4.20');
