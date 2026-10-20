@@ -1,5 +1,7 @@
 # Windows 125% owner acceptance
 
+**OWNER DECISION — 20 October 2026: DEFERRED.** Do not change the existing 100% Windows scale. The first owner/customer pilot is limited to Windows at 100% scale; 125% native compatibility is best-effort and **unverified**, scheduled for follow-up after first-release priorities. The retained 125% matrix remains 0 PASS / 0 FAIL / 7 BLOCKED and must not be converted to PASS by inference, CSS inspection or emulation. Keep this document as a future acceptance checklist, not a request to change the owner's settings today. The next active release task is A4/A5 print acceptance at the existing Windows 100% scale with synthetic data.
+
 20 October 2026. **Preparation verified; actual 125% screen acceptance BLOCKED.**
 
 Application revision `900f094478f46f163496a154583c6e5198af7862`, branch `feature/ui-redesign`. The completed polish remains unchanged. No application changes, rebuild, installation, printing or business-data operations were performed for this preparation.
