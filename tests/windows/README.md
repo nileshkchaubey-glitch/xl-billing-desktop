@@ -43,6 +43,18 @@ be interpreted as a human entry-speed benchmark.
 
 ## Run on Windows
 
+For the owner-authorized final print-only review, use
+`scripts/run-local-windows-acceptance.ps1 -SyntheticOnly -PrintFinalOnly` with
+explicit source-matched application, bridge and Microsoft-signed driver paths.
+It creates a new marked synthetic profile under ignored `artifacts/printing-final`,
+never resets an existing profile, and prefers the existing test-support WebView2
+PDF API. It covers keyboard-entered 1/5/40-line A4/A5 invoices, F9 print requests,
+restart snapshots, Unicode, historical revisions and imported/cancelled wording.
+`verify_print_final.py <evidence-directory>` independently checks all 16 PDFs and
+renders every page using existing bundled Python readers; inspect those PNGs
+before declaring visual acceptance. See [final print acceptance](../../docs/PRINT_FINAL_ACCEPTANCE.md)
+for exact commands, current evidence and blocked physical/system-dialog gates.
+
 The retained Windows workflow is a historical automation reference; do not
 dispatch it for local-only work. For a local disposable test account:
 

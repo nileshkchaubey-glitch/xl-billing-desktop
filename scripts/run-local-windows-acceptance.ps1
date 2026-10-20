@@ -9,11 +9,12 @@ param(
     [switch]$InvoiceLayoutOnly,
     [switch]$EntryHistoryOnly,
     [switch]$MasterEditingOnly,
+    [switch]$PrintFinalOnly,
     [string]$EdgeDriverPath = $env:XL_EDGE_DRIVER,
     [string]$NodePath = 'C:\dev\tools\node-v24.22.0-win-x64\node.exe'
 )
 $ErrorActionPreference = 'Stop'
-if (@($MigrationOnly,$InvoiceLayoutOnly,$WorkspaceToolsOnly,$EntryHistoryOnly,$MasterEditingOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
+if (@($MigrationOnly,$InvoiceLayoutOnly,$WorkspaceToolsOnly,$EntryHistoryOnly,$MasterEditingOnly,$PrintFinalOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
 if (-not $IsWindows) { throw 'Run with PowerShell 7 on actual Windows' }
 if (-not $SyntheticOnly) { throw 'Explicit -SyntheticOnly opt-in is mandatory' }
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -38,6 +39,7 @@ foreach ($port in @(4444, 9222)) {
 }
 $runId = '{0}-{1}' -f ([DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')), ([Guid]::NewGuid().ToString('N'))
 $evidence = Join-Path $repoRoot "artifacts\windows-local-$runId"
+if ($PrintFinalOnly) { $evidence = Join-Path $repoRoot "artifacts\printing-final\native-$runId" }
 $profile = Join-Path $evidence 'synthetic-profile'
 New-Item -ItemType Directory -Path $profile | Out-Null
 $database = Join-Path $profile 'xl-billing-test-profile.sqlite3'
@@ -79,6 +81,7 @@ try {
 }
 $environmentValues = @{
     XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
+    XL_NATIVE_PRINT_FINAL_ONLY = $(if ($PrintFinalOnly) { '1' } else { '0' })
     XL_NATIVE_ENTRY_HISTORY_ONLY = $(if ($EntryHistoryOnly) { '1' } else { '0' })
     XL_NATIVE_MASTER_EDITING_ONLY = $(if ($MasterEditingOnly) { '1' } else { '0' })
     XL_NATIVE_WORKSPACE_TOOLS_ONLY = $(if ($WorkspaceToolsOnly) { '1' } else { '0' })

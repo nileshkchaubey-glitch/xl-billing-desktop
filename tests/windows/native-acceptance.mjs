@@ -1,5 +1,6 @@
 import { entryHistoryAcceptance } from './entry-history-acceptance.mjs';
 import { masterEditingAcceptance } from './master-editing-acceptance.mjs';
+import { printFinalAcceptance } from './print-final-acceptance.mjs';
 /** Actual Windows Tauri/WebView2 acceptance. No browser bridge or direct SQL. */
 import assert from 'node:assert/strict';
 import { workspaceToolsAcceptance } from './workspace-tools-acceptance.mjs';
@@ -106,17 +107,19 @@ const report = {
     process.env.GITHUB_SHA ?? process.env.XL_SOURCE_REVISION ?? 'unrecorded',
   requestedReviewBase: 'feature/rapid-mvp-beta',
   selection:
-    process.env.XL_NATIVE_MASTER_EDITING_ONLY === '1'
-      ? 'MASTER_EDITING_ONLY'
-      : process.env.XL_NATIVE_ENTRY_HISTORY_ONLY === '1'
-        ? 'ENTRY_HISTORY_ONLY'
-        : process.env.XL_NATIVE_WORKSPACE_TOOLS_ONLY === '1'
-          ? 'WORKSPACE_TOOLS_ONLY'
-          : process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1'
-            ? 'INVOICE_LAYOUT_ONLY'
-            : process.env.XL_NATIVE_MIGRATION_ONLY === '1'
-              ? 'MIGRATION_ONLY'
-              : 'FULL',
+    process.env.XL_NATIVE_PRINT_FINAL_ONLY === '1'
+      ? 'PRINT_FINAL_ONLY'
+      : process.env.XL_NATIVE_MASTER_EDITING_ONLY === '1'
+        ? 'MASTER_EDITING_ONLY'
+        : process.env.XL_NATIVE_ENTRY_HISTORY_ONLY === '1'
+          ? 'ENTRY_HISTORY_ONLY'
+          : process.env.XL_NATIVE_WORKSPACE_TOOLS_ONLY === '1'
+            ? 'WORKSPACE_TOOLS_ONLY'
+            : process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1'
+              ? 'INVOICE_LAYOUT_ONLY'
+              : process.env.XL_NATIVE_MIGRATION_ONLY === '1'
+                ? 'MIGRATION_ONLY'
+                : 'FULL',
   environment: {
     platform: platform(),
     release: release(),
@@ -783,6 +786,18 @@ async function screenshot(name) {
 }
 async function check(name, action) {
   if (
+    process.env.XL_NATIVE_PRINT_FINAL_ONLY === '1' &&
+    !name.startsWith('Windows desktop GUI and native IPC boot') &&
+    !name.startsWith('Final print:')
+  ) {
+    report.checks.push({
+      name,
+      status: 'SKIP',
+      reason: 'Focused final printing acceptance',
+    });
+    return true;
+  }
+  if (
     process.env.XL_NATIVE_MASTER_EDITING_ONLY === '1' &&
     !name.startsWith('Windows desktop GUI and native IPC boot') &&
     !name.startsWith('Native master editing:')
@@ -903,19 +918,21 @@ async function newSale() {
   await press('F2');
   await expectActive('Party');
 }
-async function enterLines(count) {
+async function enterLines(count, printOnly = false) {
   const started = Date.now();
   await press('F2');
   await expectActive('Party');
   await type(partyInput.name);
   await press('Enter');
-  // Reverse navigation must not accept the first suggestion for a partial query.
-  await expectActive('Item 1');
-  await type('Synthetic Item 0');
-  await press('Tab', 'Shift');
-  await expectActive('Due date (optional)');
-  await press('Tab');
-  await expectActive('Item 1');
+  if (!printOnly) {
+    // Reverse navigation must not accept the first suggestion for a partial query.
+    await expectActive('Item 1');
+    await type('Synthetic Item 0');
+    await press('Tab', 'Shift');
+    await expectActive('Due date (optional)');
+    await press('Tab');
+    await expectActive('Item 1');
+  }
   for (let index = 0; index < count; index += 1) {
     const row = fixtures[index];
     await expectActive(`Item ${index + 1}`);
@@ -1052,22 +1069,44 @@ async function pdf(invoice, paper, evidenceLabel) {
   const attempts = [];
   let bytes;
   let route;
-  try {
-    const data = await command('POST', '/print', {
-      orientation: 'portrait',
-      background: true,
-      page:
-        paper === 'A4'
-          ? { width: 21, height: 29.7 }
-          : { width: 14.8, height: 21 },
-      margin: { top: 1, bottom: 1, left: 1, right: 1 },
-      shrinkToFit: true,
-    });
-    bytes = Buffer.from(data, 'base64');
-    route = 'W3C Print Page on Windows WebView2';
-  } catch (error) {
-    attempts.push({ route: 'W3C /print', error: error.message });
+  // Final printing acceptance explicitly exercises the existing test-support
+  // WebView2 API first. Other acceptance modes retain their original probes.
+  if (
+    process.env.XL_NATIVE_PRINT_FINAL_ONLY === '1' &&
+    process.env.XL_ACCEPTANCE_NATIVE_PDF === '1'
+  ) {
+    try {
+      const nativePath = await native('acceptance_print_to_pdf', {
+        fileName: `invoice-${evidenceLabel ?? `${invoice.lines.length}-lines`}-${paper.toLowerCase()}-${process.pid}-${Date.now()}.pdf`,
+        paper,
+      });
+      bytes = await readFile(nativePath);
+      route =
+        'Native Windows ICoreWebView2 PrintToPdf from the same Tauri WebView';
+    } catch (error) {
+      attempts.push({
+        route: 'Native acceptance_print_to_pdf first',
+        error: error.message,
+      });
+    }
   }
+  if (!bytes)
+    try {
+      const data = await command('POST', '/print', {
+        orientation: 'portrait',
+        background: true,
+        page:
+          paper === 'A4'
+            ? { width: 21, height: 29.7 }
+            : { width: 14.8, height: 21 },
+        margin: { top: 1, bottom: 1, left: 1, right: 1 },
+        shrinkToFit: true,
+      });
+      bytes = Buffer.from(data, 'base64');
+      route = 'W3C Print Page on Windows WebView2';
+    } catch (error) {
+      attempts.push({ route: 'W3C /print', error: error.message });
+    }
   if (!bytes) {
     try {
       const result = await command('POST', '/ms/cdp/execute', {
@@ -1092,7 +1131,7 @@ async function pdf(invoice, paper, evidenceLabel) {
   if (!bytes && process.env.XL_ACCEPTANCE_NATIVE_PDF === '1') {
     try {
       const nativePath = await native('acceptance_print_to_pdf', {
-        fileName: `invoice-${evidenceLabel ?? `${invoice.lines.length}-lines`}-${paper.toLowerCase()}.pdf`,
+        fileName: `invoice-${evidenceLabel ?? `${invoice.lines.length}-lines`}-${paper.toLowerCase()}${process.env.XL_NATIVE_PRINT_FINAL_ONLY === '1' ? `-${process.pid}-${Date.now()}` : ''}.pdf`,
         paper,
       });
       bytes = await until(
@@ -1282,6 +1321,27 @@ try {
           stop,
         }),
     );
+  if (process.env.XL_NATIVE_PRINT_FINAL_ONLY === '1')
+    await printFinalAcceptance({
+      check,
+      native,
+      execute,
+      until,
+      click,
+      button,
+      fill,
+      press,
+      type,
+      screenshot,
+      start,
+      stop,
+      newSale,
+      enterLines: (count) => enterLines(count, true),
+      expectActive,
+      replace,
+      pdf,
+      output,
+    });
   for (const count of [1, 5, 40]) {
     let saved;
     await check(
