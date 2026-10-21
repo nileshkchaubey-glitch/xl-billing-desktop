@@ -86,19 +86,17 @@ export function LegacyMigration({
     result === null;
   return (
     <section className="card settings-card form-stack">
-      <h2>Import legacy billing backup</h2>
+      <h2>Import Old Data</h2>
       <p className="muted">
-        Preview an unchanged Chrome JSON export. Validated invoices and receipts
-        join regular Sales, Payments, Party statements and Reports. Invoice debt
-        is counted once; only verified independent debt can become opening
-        receivables. Import creates a separate profile, preserves this
-        workspace, and selects the imported business for the next normal
-        application launch.
+        Import records from a supported old Chrome JSON backup. We check
+        invoices, payments and Party balances before importing. Invoice debt is
+        counted only once. Only separate unpaid balances may be added with your
+        approval. Your current data stays safe in its own business folder.
       </p>
       <ErrorBanner message={error} />
       {busy && <p role="status">{progress}</p>}
       <fieldset disabled={busy} className="workflow-fieldset form-stack">
-        <legend>Step 1 — Select and validate</legend>
+        <legend>Step 1 — Choose and Check Backup</legend>
         <button
           className="button"
           onClick={() => {
@@ -110,11 +108,11 @@ export function LegacyMigration({
             });
           }}
         >
-          Browse for legacy JSON
+          Choose Old Backup File
         </button>
         <Field
-          label="Legacy JSON file"
-          hint="You can also enter the full local file path."
+          label="Old Backup File (JSON)"
+          hint="Only supported Chrome JSON exports can be used. Vyapar .vyb backups are not supported."
         >
           <input
             value={sourcePath}
@@ -125,8 +123,8 @@ export function LegacyMigration({
           />
         </Field>
         <Field
-          label="Migration cutoff date"
-          hint="Resolve all legacy entries and payments through this date before final cutover."
+          label="Last Date to Import"
+          hint="Check that all sales and payments up to this date are saved in the old app."
         >
           <input
             type="date"
@@ -158,7 +156,7 @@ export function LegacyMigration({
             );
           }}
         >
-          Validate and preview import
+          Check Backup & Preview
         </button>
       </fieldset>
       {preview && (
@@ -168,7 +166,7 @@ export function LegacyMigration({
               ? 'Validate the changed import choices'
               : preview.errors.length
                 ? 'Resolve import errors'
-                : 'Source validation passed'}
+                : 'Backup checked successfully'}
           </h3>
           {(preview.errors.length > 0 || mappingDirty) && (
             <p>
@@ -280,8 +278,8 @@ export function LegacyMigration({
                 </Field>
               ))}
               <p>
-                After selecting Parties, use “Validate and preview import” above
-                to reconcile the imported invoices and independent opening debt.
+                After selecting Parties, use “Check Backup & Preview” above to
+                reconcile the imported invoices and independent opening debt.
               </p>
             </fieldset>
           )}
@@ -351,7 +349,7 @@ export function LegacyMigration({
         </div>
       )}
       <fieldset disabled={busy} className="workflow-fieldset form-stack">
-        <legend>Step 2 — Create a separate profile</legend>
+        <legend>Step 2 — Choose Where to Save</legend>
         <button
           className="button"
           onClick={() => {
@@ -366,11 +364,11 @@ export function LegacyMigration({
             });
           }}
         >
-          Browse for import destination
+          Choose Save Folder
         </button>
         <Field
-          label="Import destination folder"
-          hint="A uniquely named new profile will be created inside this existing folder."
+          label="Save Imported Data In"
+          hint="A separate business folder will be created here. Your current data stays safe."
         >
           <input
             value={destinationParent}
@@ -381,7 +379,7 @@ export function LegacyMigration({
             }}
           />
         </Field>
-        <Field label="Import mode">
+        <Field label="Import Type">
           <select
             value={syntheticOnly ? 'SYNTHETIC' : 'PRODUCTION'}
             onChange={(event) => {
@@ -391,9 +389,9 @@ export function LegacyMigration({
               setResult(null);
             }}
           >
-            <option value="SYNTHETIC">Synthetic acceptance profile</option>
+            <option value="SYNTHETIC">Test Import (sample data only)</option>
             <option value="PRODUCTION">
-              Owner-approved final business cutover
+              Real Business Import (owner approval required)
             </option>
           </select>
         </Field>
@@ -411,7 +409,7 @@ export function LegacyMigration({
           </label>
         )}
         <Field
-          label="Import confirmation"
+          label="Confirm Import"
           hint={`Review every total and warning, then type ${IMPORT_CONFIRMATION}`}
         >
           <input
@@ -446,12 +444,12 @@ export function LegacyMigration({
             );
           }}
         >
-          Import into new profile
+          Import Old Data
         </button>
       </fieldset>
       {result && (
         <aside className="scope-callout" aria-label="Open imported profile">
-          <h3>Import verified in a new profile</h3>
+          <h3>Old Data Imported Successfully</h3>
           <p>
             Parties: {result.partyCount}; Items: {result.itemCount}; Invoices:{' '}
             {result.invoiceCount ?? 0}; Receipts: {result.paymentCount ?? 0};

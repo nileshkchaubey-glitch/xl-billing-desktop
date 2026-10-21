@@ -39,13 +39,13 @@ test('sparse private-v1 export preserves orphan Items and requires verified Part
       })
       .click();
     const original = await backendCommand<Bootstrap>(request, 'bootstrap');
-    await page.getByLabel(/^Legacy JSON file/).fill(sourcePath);
+    await page.getByLabel(/^Old Backup File \(JSON\)/).fill(sourcePath);
     const validate = page.getByRole('button', {
-      name: 'Validate and preview import',
+      name: 'Check Backup & Preview',
       exact: true,
     });
     const importButton = page.getByRole('button', {
-      name: 'Import into new profile',
+      name: 'Import Old Data',
       exact: true,
     });
     await validate.click();
@@ -68,10 +68,8 @@ test('sparse private-v1 export preserves orphan Items and requires verified Part
     const nameOnly = page.getByLabel('Party for OLD-name-only (name-only)');
     await expect(orphan).toHaveValue('');
     await expect(nameOnly).toHaveValue('');
-    await page.getByLabel(/^Import destination folder/).fill(folder);
-    await page
-      .getByLabel(/^Import confirmation/)
-      .fill('IMPORT INTO NEW PROFILE');
+    await page.getByLabel(/^Save Imported Data In/).fill(folder);
+    await page.getByLabel(/^Confirm Import/).fill('IMPORT INTO NEW PROFILE');
     await expect(importButton).toBeDisabled();
     await orphan.selectOption('p1');
     await validate.click();
@@ -83,7 +81,7 @@ test('sparse private-v1 export preserves orphan Items and requires verified Part
     await expect(importButton).toBeDisabled();
     await validate.click();
     await expect(
-      page.getByText('Source validation passed', { exact: true }),
+      page.getByText('Backup checked successfully', { exact: true }),
     ).toBeVisible();
     const preview = page.getByLabel('Legacy import preview', { exact: true });
     await expect(
@@ -97,9 +95,7 @@ test('sparse private-v1 export preserves orphan Items and requires verified Part
       path: testInfo.outputPath('synthetic-mapping-preview.png'),
       fullPage: true,
     });
-    await page
-      .getByLabel(/^Import confirmation/)
-      .fill('IMPORT INTO NEW PROFILE');
+    await page.getByLabel(/^Confirm Import/).fill('IMPORT INTO NEW PROFILE');
     await importButton.click();
     await expect(
       page.getByRole('complementary', { name: 'Open imported profile' }),
@@ -137,14 +133,14 @@ test('first-run import previews independent synthetic JSON, cancels selection sa
       .click();
     const original = await backendCommand<Bootstrap>(request, 'bootstrap');
     expect(original.business).toBeNull();
-    const source = page.getByLabel(/^Legacy JSON file/);
-    const cutoff = page.getByLabel(/^Migration cutoff date/);
+    const source = page.getByLabel(/^Old Backup File \(JSON\)/);
+    const cutoff = page.getByLabel(/^Last Date to Import/);
     const previewButton = page.getByRole('button', {
-      name: 'Validate and preview import',
+      name: 'Check Backup & Preview',
       exact: true,
     });
     const importButton = page.getByRole('button', {
-      name: 'Import into new profile',
+      name: 'Import Old Data',
       exact: true,
     });
     await expect(importButton).toBeDisabled();
@@ -161,7 +157,7 @@ test('first-run import previews independent synthetic JSON, cancels selection sa
       .check();
     await previewButton.click();
     await expect(
-      page.getByText('Source validation passed', { exact: true }),
+      page.getByText('Backup checked successfully', { exact: true }),
     ).toBeVisible();
     const preview = page.locator('[aria-label="Legacy import preview"]');
     await expect(preview).toContainText('Synthetic Migration Shop');
@@ -169,23 +165,21 @@ test('first-run import previews independent synthetic JSON, cancels selection sa
     await expect(
       preview.getByRole('row').filter({ hasText: 'Synthetic Legacy Customer' }),
     ).toContainText('₹20,000.00');
-    await page.getByLabel(/^Import destination folder/).fill(destination);
-    await page
-      .getByLabel(/^Import confirmation/)
-      .fill('IMPORT INTO NEW PROFILE');
+    await page.getByLabel(/^Save Imported Data In/).fill(destination);
+    await page.getByLabel(/^Confirm Import/).fill('IMPORT INTO NEW PROFILE');
     await expect(importButton).toBeEnabled();
     // The bridge returns cancellation; this does not establish native dialog behavior.
     await page
-      .getByRole('button', { name: 'Browse for legacy JSON', exact: true })
+      .getByRole('button', { name: 'Choose Old Backup File', exact: true })
       .click();
     await expect(source).toHaveValue(sourcePath);
     await expect(importButton).toBeEnabled();
     await cutoff.fill('2026-10-16');
     await expect(
-      page.getByText('Source validation passed', { exact: true }),
+      page.getByText('Backup checked successfully', { exact: true }),
     ).toHaveCount(0);
     await expect(importButton).toBeDisabled();
-    await expect(page.getByLabel(/^Import confirmation/)).toHaveValue('');
+    await expect(page.getByLabel(/^Confirm Import/)).toHaveValue('');
     await previewButton.click();
     await expect(
       page.getByText('Resolve import errors', { exact: true }),
@@ -197,17 +191,15 @@ test('first-run import previews independent synthetic JSON, cancels selection sa
       .check();
     await previewButton.click();
     await expect(
-      page.getByText('Source validation passed', { exact: true }),
+      page.getByText('Backup checked successfully', { exact: true }),
     ).toBeVisible();
-    await page
-      .getByLabel(/^Import confirmation/)
-      .fill('IMPORT INTO NEW PROFILE');
+    await page.getByLabel(/^Confirm Import/).fill('IMPORT INTO NEW PROFILE');
     await assertNoSeriousAccessibilityIssues(page);
     await importButton.click();
     const completed = page.getByRole('complementary', {
       name: 'Open imported profile',
     });
-    await expect(completed).toContainText('Import verified in a new profile');
+    await expect(completed).toContainText('Old Data Imported Successfully');
     await expect(completed).toContainText(
       'Parties: 1; Items: 1; Invoices: 0; Receipts: 0; Provenance records: 3; Independent opening debt: ₹20,000.00.',
     );
@@ -268,18 +260,16 @@ test('checksum failure blocks import and leaves an existing synthetic workspace 
       .getByRole('button', { name: 'Import Existing Data', exact: true })
       .click();
     const original = await backendCommand<Bootstrap>(request, 'bootstrap');
-    await page.getByLabel(/^Legacy JSON file/).fill(sourcePath);
-    await page.getByLabel(/^Import destination folder/).fill(folder);
+    await page.getByLabel(/^Old Backup File \(JSON\)/).fill(sourcePath);
+    await page.getByLabel(/^Save Imported Data In/).fill(folder);
+    await page.getByLabel(/^Confirm Import/).fill('IMPORT INTO NEW PROFILE');
     await page
-      .getByLabel(/^Import confirmation/)
-      .fill('IMPORT INTO NEW PROFILE');
-    await page
-      .getByRole('button', { name: 'Validate and preview import', exact: true })
+      .getByRole('button', { name: 'Check Backup & Preview', exact: true })
       .click();
     await expect(page.getByRole('alert')).toContainText(/checksum/i);
     await expect(
       page.getByRole('button', {
-        name: 'Import into new profile',
+        name: 'Import Old Data',
         exact: true,
       }),
     ).toBeDisabled();

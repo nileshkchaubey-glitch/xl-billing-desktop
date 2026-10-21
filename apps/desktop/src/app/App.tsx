@@ -60,7 +60,7 @@ const navigation: { view: View; label: string; icon: IconName }[] = [
   { view: 'payments', label: 'Payment-In', icon: 'payments' },
   { view: 'reports', label: 'Reports', icon: 'reports' },
   { view: 'openings', label: 'Opening receivables', icon: 'payments' },
-  { view: 'archive', label: 'Import source evidence', icon: 'archive' },
+  { view: 'archive', label: 'Old Import Records', icon: 'archive' },
   { view: 'import', label: 'Import Existing Data', icon: 'import' },
   { view: 'parties', label: 'Parties', icon: 'parties' },
   { view: 'items', label: 'Items', icon: 'items' },

@@ -68,8 +68,8 @@ export function InvoiceDetail({
           <p className="eyebrow">SALES / INVOICE</p>
           <h1>{invoice.invoiceNumber}</h1>
           <p className="muted">
-            {invoice.status} · Revision {invoice.revision} · Historical details
-            and totals are preserved.
+            {invoice.status === 'ISSUED' ? 'Issued' : 'Cancelled'} · Version{' '}
+            {invoice.revision} · Earlier versions are saved.
           </p>
         </div>
         <div className="action-buttons">
@@ -96,28 +96,34 @@ export function InvoiceDetail({
           </label>
           <button className="button" onClick={() => window.print()}>
             {selectedRevision
-              ? `Print revision ${selectedRevision.revision}`
+              ? `Print old version ${selectedRevision.revision}`
               : 'Print invoice'}
           </button>
         </div>
       </div>
       {selectedRevision && (
         <div className="scope-callout no-print" role="status">
-          Viewing saved revision {selectedRevision.revision}. The current
-          invoice is revision {invoice.revision}. Printing uses this saved
-          revision.
+          Viewing old version {selectedRevision.revision}. The latest invoice is
+          version {invoice.revision}. Printing uses the version shown.
           <button className="button" onClick={() => setHistoricInvoice(null)}>
-            Return to latest revision
+            Back to Latest Invoice
           </button>
         </div>
       )}
       {invoice.imported && (
         <aside className="scope-callout no-print">
-          Imported from source {invoice.imported.sourceId} · batch{' '}
-          {invoice.imported.batchId} · version {invoice.imported.sourceVersion}{' '}
-          · {invoice.imported.sourceState}. Business and Party contacts reflect
-          the export-time source. Saved amounts and line descriptions are
-          preserved.
+          This invoice was imported from your old billing data. Its saved
+          amounts and Item details are protected.
+          <details>
+            <summary>Original Import Details</summary>
+            <p>
+              Source ID: {invoice.imported.sourceId} · Import batch:{' '}
+              {invoice.imported.batchId} · Source version:{' '}
+              {invoice.imported.sourceVersion} · Source status:{' '}
+              {invoice.imported.sourceState}.
+            </p>
+            <p>Business and Party contacts reflect the original backup.</p>
+          </details>
         </aside>
       )}
       <section className="card settings-card no-print workflow-section">
@@ -128,7 +134,7 @@ export function InvoiceDetail({
             disabled={!mutable || busy}
             onClick={() => setAmending(true)}
           >
-            Amend invoice
+            Edit Invoice
           </button>
           <button
             className="button danger-button"
@@ -159,16 +165,16 @@ export function InvoiceDetail({
               }
             }}
           >
-            Revision history
+            Invoice History
           </button>
         </div>
         {!mutable && (
           <p className="muted workflow-section">
             {invoice.imported
-              ? 'Imported invoice history is preserved. Amendment and cancellation are restricted; use Payment-In for unpaid active invoices. Source corrections require reconciliation before a new import.'
+              ? 'Imported invoices cannot be edited or cancelled here. Use Payment-In for any remaining payment. To correct imported data, check the old records and import again safely.'
               : invoice.status === 'CANCELLED'
-                ? 'Cancelled invoices retain their number and history.'
-                : 'Paid invoices cannot be amended or cancelled. Reverse eligible receipts first.'}
+                ? 'This invoice is cancelled. Its number and earlier versions are saved.'
+                : 'This invoice has a payment, so editing and cancellation are locked. Reverse an eligible receipt in Payment-In first.'}
           </p>
         )}
       </section>
@@ -177,8 +183,8 @@ export function InvoiceDetail({
         onOpenChange={(open) => {
           if (!busy) setAmending(open);
         }}
-        title="Amend invoice"
-        description="Save an audited revision of an unpaid invoice."
+        title="Edit Invoice"
+        description="Update an unpaid invoice. The earlier version stays saved."
         wide
       >
         <InvoiceAmendment
@@ -200,7 +206,7 @@ export function InvoiceDetail({
           if (!busy) setCancelling(open);
         }}
         title="Cancel this invoice?"
-        description="Cancellation is audited. The invoice number remains reserved and the invoice is excluded from receivables."
+        description="The invoice will be marked Cancelled, not deleted. Its number and history stay saved, and the cancelled amount will no longer be due."
       >
         <ErrorBanner message={error} />
         <Field label="Reason for cancellation">
@@ -252,17 +258,17 @@ export function InvoiceDetail({
       <Modal
         open={historyOpen}
         onOpenChange={setHistoryOpen}
-        title="Invoice revision history"
-        description="Each revision retains its saved business, Party, line, and financial snapshots."
+        title="Invoice History"
+        description="See what changed and view earlier saved versions. Amounts and details are kept exactly as they were saved."
         wide
       >
         <div className="register-scroll">
           <table>
             <thead>
               <tr>
-                <th>Revision</th>
+                <th>Version</th>
                 <th>Action</th>
-                <th>Reason / timestamp</th>
+                <th>Reason / Date</th>
                 <th>Total</th>
                 <th />
               </tr>
@@ -282,7 +288,7 @@ export function InvoiceDetail({
                       className="text-button"
                       onClick={() => setHistoricInvoice(entry.invoice)}
                     >
-                      View revision {entry.revision}
+                      View Version {entry.revision}
                     </button>
                   </td>
                 </tr>

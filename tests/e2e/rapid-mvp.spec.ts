@@ -234,32 +234,30 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
       exact: true,
     })
     .click();
-  await page
-    .getByRole('button', { name: 'Amend invoice', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Edit Invoice', exact: true }).click();
   const amendment = page.getByRole('dialog', {
-    name: 'Amend invoice',
+    name: 'Edit Invoice',
     exact: true,
   });
-  await amendment.getByLabel('Amend Qty 1', { exact: true }).fill('30');
+  await amendment.getByLabel('Edit Qty 1', { exact: true }).fill('30');
   await assertNoSeriousAccessibilityIssues(page);
   await amendment
-    .getByLabel('Reason for amendment', { exact: true })
+    .getByLabel('Reason for Change', { exact: true })
     .fill('Synthetic QA quantity correction');
   await amendment
-    .getByRole('button', { name: 'Save revision', exact: true })
+    .getByRole('button', { name: 'Save Changes', exact: true })
     .click();
   await expect(amendment).not.toBeVisible();
   await expect(page.getByTestId('invoice-print')).toContainText('₹126.00');
   await page
-    .getByRole('button', { name: 'Revision history', exact: true })
+    .getByRole('button', { name: 'Invoice History', exact: true })
     .click();
   const history = page.getByRole('dialog', {
-    name: 'Invoice revision history',
+    name: 'Invoice History',
     exact: true,
   });
   await history
-    .getByRole('button', { name: 'View revision 1', exact: true })
+    .getByRole('button', { name: 'View Version 1', exact: true })
     .click();
   await expect(history.getByTestId('invoice-print')).toContainText('₹105.00');
   await assertNoSeriousAccessibilityIssues(page);
@@ -269,7 +267,7 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
   });
   await page.keyboard.press('Escape');
   await expect(
-    page.getByRole('button', { name: 'Print revision 1', exact: true }),
+    page.getByRole('button', { name: 'Print old version 1', exact: true }),
   ).toBeVisible();
   await page.emulateMedia({ media: 'print' });
   const printTarget = page
@@ -285,7 +283,7 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
   });
   await page.emulateMedia({ media: 'screen' });
   await page
-    .getByRole('button', { name: 'Return to latest revision', exact: true })
+    .getByRole('button', { name: 'Back to Latest Invoice', exact: true })
     .click();
   await expect(page.getByTestId('invoice-print')).toContainText('₹126.00');
   await page
@@ -313,7 +311,7 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
     cancelledPreview.getByText('Revision 3', { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Amend invoice', exact: true }),
+    page.getByRole('button', { name: 'Edit Invoice', exact: true }),
   ).toBeDisabled();
   await request.post('/__test/restart');
   await page.reload();

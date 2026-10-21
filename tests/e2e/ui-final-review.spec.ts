@@ -529,7 +529,7 @@ test('shared shell preserves supporting recovery and migration navigation', asyn
   await mkdir(evidence, { recursive: true });
   for (const [label, screen] of [
     ['Opening receivables', 'openings'],
-    ['Import source evidence', 'archive'],
+    ['Old Import Records', 'archive'],
     ['Import Existing Data', 'import'],
   ]) {
     await page.getByRole('button', { name: label, exact: true }).click();

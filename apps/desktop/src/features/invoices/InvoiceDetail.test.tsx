@@ -76,7 +76,7 @@ it('blocks paid changes and marks cancelled snapshots in the printable document'
       onPrintDone={vi.fn()}
     />,
   );
-  expect(screen.getByRole('button', { name: 'Amend invoice' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Edit Invoice' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Cancel invoice' })).toBeDisabled();
   unmount();
   render(
@@ -114,24 +114,24 @@ it('preserves amendment input after failure and retries the same revision and re
       onPrintDone={vi.fn()}
     />,
   );
-  await user.click(screen.getByRole('button', { name: 'Amend invoice' }));
+  await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
   const dialog = screen.getByRole('dialog');
-  fireEvent.change(within(dialog).getByLabelText('Amend Qty 1'), {
+  fireEvent.change(within(dialog).getByLabelText('Edit Qty 1'), {
     target: { value: '30' },
   });
   await user.type(
-    within(dialog).getByLabelText('Reason for amendment'),
+    within(dialog).getByLabelText('Reason for Change'),
     'Synthetic correction',
   );
   await user.click(
-    within(dialog).getByRole('button', { name: 'Save revision' }),
+    within(dialog).getByRole('button', { name: 'Save Changes' }),
   );
   expect(await within(dialog).findByRole('alert')).toHaveTextContent(
     'Synthetic amendment failure',
   );
-  expect(within(dialog).getByLabelText('Amend Qty 1')).toHaveValue('30');
+  expect(within(dialog).getByLabelText('Edit Qty 1')).toHaveValue('30');
   await user.click(
-    within(dialog).getByRole('button', { name: 'Save revision' }),
+    within(dialog).getByRole('button', { name: 'Save Changes' }),
   );
   await waitFor(() => expect(changed).toHaveBeenCalledOnce());
   expect(amendInvoice.mock.calls[0][0]).toEqual(amendInvoice.mock.calls[1][0]);
@@ -169,9 +169,9 @@ it('keeps the selected historical snapshot as the print target until returning t
       onPrintDone={vi.fn()}
     />,
   );
-  await user.click(screen.getByRole('button', { name: 'Revision history' }));
+  await user.click(screen.getByRole('button', { name: 'Invoice History' }));
   await user.click(
-    await screen.findByRole('button', { name: 'View revision 1' }),
+    await screen.findByRole('button', { name: 'View Version 1' }),
   );
   const historyPreview = within(screen.getByRole('dialog')).getByTestId(
     'invoice-print',
@@ -184,7 +184,7 @@ it('keeps the selected historical snapshot as the print target until returning t
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
   expect(
-    screen.getByRole('button', { name: 'Print revision 1' }),
+    screen.getByRole('button', { name: 'Print old version 1' }),
   ).toBeVisible();
   expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹105.00');
   expect(screen.getByTestId('invoice-print')).not.toHaveTextContent('₹126.00');
@@ -196,7 +196,7 @@ it('keeps the selected historical snapshot as the print target until returning t
     '@page { size: A5 portrait; margin: 10mm; }',
   );
   await user.click(
-    screen.getByRole('button', { name: 'Return to latest revision' }),
+    screen.getByRole('button', { name: 'Back to Latest Invoice' }),
   );
   expect(screen.getByRole('button', { name: 'Print invoice' })).toBeVisible();
   expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹126.00');
@@ -234,10 +234,10 @@ it('preserves imported financial snapshots and restricts mutations even before c
       onPrintDone={vi.fn()}
     />,
   );
-  expect(screen.getByRole('button', { name: 'Amend invoice' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Edit Invoice' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Cancel invoice' })).toBeDisabled();
   expect(
-    screen.getByText(/Imported invoice history is preserved/),
+    screen.getByText(/This invoice was imported from your old billing data/),
   ).toBeVisible();
   const print = screen.getByTestId('invoice-print');
   expect(print).toHaveTextContent('Source tax');

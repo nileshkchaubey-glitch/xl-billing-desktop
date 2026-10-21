@@ -60,8 +60,7 @@ export function InvoiceAmendment({
         if (lock.current) return;
         setError(null);
         try {
-          if (!reason.trim())
-            throw new Error('Enter a reason for this amendment');
+          if (!reason.trim()) throw new Error('Enter a reason for this change');
           if (!lines.length) throw new Error('Add at least one Item');
           const input: InvoiceInput = {
             idempotencyKey: key.current,
@@ -98,8 +97,9 @@ export function InvoiceAmendment({
     >
       <ErrorBanner message={error} />
       <p className="muted">
-        Invoice number and Party remain fixed. The previous revision is
-        retained. Current master details are captured in the new revision.
+        Invoice number and Party cannot change. We keep the previous version so
+        you can view or print it later. Current Item details are saved with this
+        updated version.
       </p>
       <fieldset disabled={busy} className="workflow-fieldset">
         <div className="workflow-fields">
@@ -136,7 +136,7 @@ export function InvoiceAmendment({
                 <tr key={index}>
                   <td>
                     <select
-                      aria-label={`Amend Item ${index + 1}`}
+                      aria-label={`Edit Item ${index + 1}`}
                       required
                       value={line.itemId}
                       onChange={(event) =>
@@ -153,7 +153,7 @@ export function InvoiceAmendment({
                   </td>
                   <td>
                     <input
-                      aria-label={`Amend Packs ${index + 1}`}
+                      aria-label={`Edit Packs ${index + 1}`}
                       value={line.packs}
                       onChange={(event) =>
                         updateLine(index, { packs: event.target.value })
@@ -162,7 +162,7 @@ export function InvoiceAmendment({
                   </td>
                   <td>
                     <input
-                      aria-label={`Amend Qty ${index + 1}`}
+                      aria-label={`Edit Qty ${index + 1}`}
                       required
                       value={line.qty}
                       onChange={(event) =>
@@ -172,7 +172,7 @@ export function InvoiceAmendment({
                   </td>
                   <td>
                     <input
-                      aria-label={`Amend Rate ${index + 1}`}
+                      aria-label={`Edit Rate ${index + 1}`}
                       required
                       value={line.rate}
                       onChange={(event) =>
@@ -184,7 +184,7 @@ export function InvoiceAmendment({
                     <button
                       className="text-button"
                       type="button"
-                      aria-label={`Remove amendment line ${index + 1}`}
+                      aria-label={`Remove Item Line ${index + 1}`}
                       onClick={() =>
                         setLines((current) =>
                           current.filter((_, row) => row !== index),
@@ -209,7 +209,7 @@ export function InvoiceAmendment({
             ])
           }
         >
-          Add amendment line
+          Add Item Line
         </button>
         <div className="workflow-fields">
           <Field label="Discount amount (₹)">
@@ -226,7 +226,7 @@ export function InvoiceAmendment({
             />
           </Field>
         </div>
-        <Field label="Reason for amendment">
+        <Field label="Reason for Change">
           <textarea
             required
             value={reason}
@@ -236,10 +236,10 @@ export function InvoiceAmendment({
         </Field>
         <div className="dialog-actions">
           <button className="button" type="button" onClick={onCancel}>
-            Discard amendment
+            Cancel Editing
           </button>
           <button className="button primary" type="submit">
-            {busy ? 'Saving revision…' : 'Save revision'}
+            {busy ? 'Saving Changes…' : 'Save Changes'}
           </button>
         </div>
       </fieldset>

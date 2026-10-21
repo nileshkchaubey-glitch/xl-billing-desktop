@@ -35,15 +35,15 @@ const preview: LegacyImportPreview = {
   partyResolutions: [],
 };
 function source() {
-  fireEvent.change(screen.getByLabelText(/Legacy JSON file/), {
+  fireEvent.change(screen.getByLabelText(/Old Backup File \(JSON\)/), {
     target: { value: 'C:\\Synthetic\\backup.json' },
   });
 }
 function confirmation() {
-  fireEvent.change(screen.getByLabelText(/Import destination folder/), {
+  fireEvent.change(screen.getByLabelText(/Save Imported Data In/), {
     target: { value: 'C:\\Synthetic' },
   });
-  fireEvent.change(screen.getByLabelText(/Import confirmation/), {
+  fireEvent.change(screen.getByLabelText(/Confirm Import/), {
     target: { value: 'IMPORT INTO NEW PROFILE' },
   });
 }
@@ -85,7 +85,7 @@ it('keeps unresolved Parties blocked until an explicit choice is revalidated; wa
   );
   source();
   await user.click(
-    screen.getByRole('button', { name: 'Validate and preview import' }),
+    screen.getByRole('button', { name: 'Check Backup & Preview' }),
   );
   const choice = await screen.findByLabelText(/^Party for OLD-1 \(s1\)/);
   expect(choice).toHaveValue('');
@@ -93,16 +93,16 @@ it('keeps unresolved Parties blocked until an explicit choice is revalidated; wa
   expect(screen.getByText(warnings[1])).toBeVisible();
   confirmation();
   const importButton = screen.getByRole('button', {
-    name: 'Import into new profile',
+    name: 'Import Old Data',
   });
   expect(importButton).toBeDisabled();
   await user.selectOptions(choice, 'source-p1');
   confirmation();
   expect(importButton).toBeDisabled();
   await user.click(
-    screen.getByRole('button', { name: 'Validate and preview import' }),
+    screen.getByRole('button', { name: 'Check Backup & Preview' }),
   );
-  await screen.findByText('Source validation passed');
+  await screen.findByText('Backup checked successfully');
   expect(previewLegacyImport.mock.calls[1][0].partyMappings).toEqual({
     s1: 'source-p1',
   });
@@ -118,13 +118,13 @@ it('keeps unresolved Parties blocked until an explicit choice is revalidated; wa
   );
   confirmation();
   expect(importButton).toBeDisabled();
-  fireEvent.change(screen.getByLabelText(/Legacy JSON file/), {
+  fireEvent.change(screen.getByLabelText(/Old Backup File \(JSON\)/), {
     target: { value: 'C:\\Synthetic\\other.json' },
   });
   await user.click(
-    screen.getByRole('button', { name: 'Validate and preview import' }),
+    screen.getByRole('button', { name: 'Check Backup & Preview' }),
   );
-  await screen.findByText('Source validation passed');
+  await screen.findByText('Backup checked successfully');
   expect(previewLegacyImport.mock.calls[2][0].partyMappings).toEqual({});
 });
 
@@ -140,30 +140,30 @@ it('invalidates verification after source/cutoff changes and a failed recheck, b
   render(<LegacyMigration api={api} />);
   source();
   await user.click(
-    screen.getByRole('button', { name: 'Validate and preview import' }),
+    screen.getByRole('button', { name: 'Check Backup & Preview' }),
   );
-  await screen.findByText('Source validation passed');
+  await screen.findByText('Backup checked successfully');
   confirmation();
   const importButton = screen.getByRole('button', {
-    name: 'Import into new profile',
+    name: 'Import Old Data',
   });
   expect(importButton).toBeEnabled();
   await user.click(
-    screen.getByRole('button', { name: 'Browse for legacy JSON' }),
+    screen.getByRole('button', { name: 'Choose Old Backup File' }),
   );
   expect(importButton).toBeEnabled();
-  expect(screen.getByLabelText(/Import confirmation/)).toHaveValue(
+  expect(screen.getByLabelText(/Confirm Import/)).toHaveValue(
     'IMPORT INTO NEW PROFILE',
   );
   await user.click(
-    screen.getByRole('button', { name: 'Validate and preview import' }),
+    screen.getByRole('button', { name: 'Check Backup & Preview' }),
   );
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Checksum mismatch',
   );
   expect(importButton).toBeDisabled();
   expect(
-    screen.queryByText('Source validation passed'),
+    screen.queryByText('Backup checked successfully'),
   ).not.toBeInTheDocument();
 });
 
@@ -182,16 +182,16 @@ it('discards a delayed preview when source identity changes', async () => {
   render(<LegacyMigration api={api} onBusy={onBusy} />);
   source();
   await user.click(
-    screen.getByRole('button', { name: 'Validate and preview import' }),
+    screen.getByRole('button', { name: 'Check Backup & Preview' }),
   );
   expect(onBusy).toHaveBeenLastCalledWith(true);
   // A queued input event must revoke an in-flight result as well.
-  fireEvent.change(screen.getByLabelText(/Migration cutoff date/), {
+  fireEvent.change(screen.getByLabelText(/Last Date to Import/), {
     target: { value: '2026-10-16' },
   });
   await act(async () => resolve(preview));
   expect(
-    screen.queryByText('Source validation passed'),
+    screen.queryByText('Backup checked successfully'),
   ).not.toBeInTheDocument();
   expect(onBusy).toHaveBeenLastCalledWith(false);
 });
@@ -224,29 +224,29 @@ it('blocks source errors and production mode without owner acknowledgement; retr
   render(<LegacyMigration api={api} />);
   source();
   await user.click(
-    screen.getByRole('button', { name: 'Validate and preview import' }),
+    screen.getByRole('button', { name: 'Check Backup & Preview' }),
   );
   await screen.findByText('Ambiguous source Party');
   confirmation();
   const importButton = screen.getByRole('button', {
-    name: 'Import into new profile',
+    name: 'Import Old Data',
   });
   expect(importButton).toBeDisabled();
   await user.click(
-    screen.getByRole('button', { name: 'Validate and preview import' }),
+    screen.getByRole('button', { name: 'Check Backup & Preview' }),
   );
-  await screen.findByText('Source validation passed');
+  await screen.findByText('Backup checked successfully');
   confirmation();
-  await user.selectOptions(screen.getByLabelText('Import mode'), 'PRODUCTION');
+  await user.selectOptions(screen.getByLabelText('Import Type'), 'PRODUCTION');
   confirmation();
   expect(importButton).toBeDisabled();
-  await user.selectOptions(screen.getByLabelText('Import mode'), 'SYNTHETIC');
+  await user.selectOptions(screen.getByLabelText('Import Type'), 'SYNTHETIC');
   confirmation();
   await user.click(importButton);
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Synthetic disk failure',
   );
-  expect(screen.getByLabelText(/Import confirmation/)).toHaveValue(
+  expect(screen.getByLabelText(/Confirm Import/)).toHaveValue(
     'IMPORT INTO NEW PROFILE',
   );
   await user.click(importButton);
@@ -263,11 +263,11 @@ it('blocks source errors and production mode without owner acknowledgement; retr
   await waitFor(() => expect(importLegacy).toHaveBeenCalledTimes(2));
   expect(importLegacy.mock.calls[0][0]).toEqual(importLegacy.mock.calls[1][0]);
   expect(importLegacy.mock.calls[0][0].syntheticOnly).toBe(true);
-  fireEvent.change(screen.getByLabelText(/Migration cutoff date/), {
+  fireEvent.change(screen.getByLabelText(/Last Date to Import/), {
     target: { value: '2026-10-15' },
   });
   expect(
-    screen.queryByText('Source validation passed'),
+    screen.queryByText('Backup checked successfully'),
   ).not.toBeInTheDocument();
 });
 
@@ -287,12 +287,12 @@ it('requires explicit independent debt approval in both preview and import and r
   );
   source();
   await user.click(
-    screen.getByRole('button', { name: 'Validate and preview import' }),
+    screen.getByRole('button', { name: 'Check Backup & Preview' }),
   );
-  await screen.findByText('Source validation passed');
+  await screen.findByText('Backup checked successfully');
   confirmation();
   const importButton = screen.getByRole('button', {
-    name: 'Import into new profile',
+    name: 'Import Old Data',
   });
   expect(importButton).toBeDisabled();
   const approval = screen.getByRole('checkbox', {
@@ -302,9 +302,9 @@ it('requires explicit independent debt approval in both preview and import and r
   confirmation();
   expect(importButton).toBeDisabled();
   await user.click(
-    screen.getByRole('button', { name: 'Validate and preview import' }),
+    screen.getByRole('button', { name: 'Check Backup & Preview' }),
   );
-  await screen.findByText('Source validation passed');
+  await screen.findByText('Backup checked successfully');
   expect(previewLegacyImport.mock.calls[1][0].independentOpeningsApproved).toBe(
     true,
   );
@@ -319,13 +319,13 @@ it('requires explicit independent debt approval in both preview and import and r
   );
   confirmation();
   expect(importButton).toBeDisabled();
-  fireEvent.change(screen.getByLabelText(/Legacy JSON file/), {
+  fireEvent.change(screen.getByLabelText(/Old Backup File \(JSON\)/), {
     target: { value: 'C:\\Synthetic\\new.json' },
   });
   await user.click(
-    screen.getByRole('button', { name: 'Validate and preview import' }),
+    screen.getByRole('button', { name: 'Check Backup & Preview' }),
   );
-  await screen.findByText('Source validation passed');
+  await screen.findByText('Backup checked successfully');
   expect(previewLegacyImport.mock.calls[2][0].independentOpeningsApproved).toBe(
     false,
   );

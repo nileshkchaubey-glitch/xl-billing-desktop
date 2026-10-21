@@ -116,10 +116,10 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
       <div className="page-heading no-print">
         <div>
           <p className="eyebrow">LEGACY HISTORY</p>
-          <h1>Historical archive</h1>
+          <h1>Old Import Records</h1>
           <p className="muted">
-            Read-only source records. Archived sales do not use new invoice
-            numbers or count as new Sales.
+            Saved records from your old billing app. These cannot be edited or
+            counted as new Sales.
           </p>
         </div>
       </div>
