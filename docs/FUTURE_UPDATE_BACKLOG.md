@@ -1,6 +1,6 @@
 # Future Update Backlog — Owner Direction, 21 October 2026
 
-**Status: RECORDED FOR FUTURE RELEASES ONLY. Nothing below is implemented, enabled, approved for live data, or part of the current customer pilot unless the owner separately authorizes its scope.** This file is the durable owner-requested backlog for Google Drive, Google Sheets/Apps Script, invoice-management UX, and app access security.
+**Status: FUTURE FEATURES ONLY.** The requested Google Drive backup, Google Sheets/Apps Script master exchange, invoice-management UX refinements, and app-access security are not yet implemented, enabled or approved for live data. This file records the owner's future roadmap; each feature requires separate authorization and verification.
 
 ## Current release boundary
 
@@ -9,13 +9,13 @@ The existing product is a Windows 11/10 offline-first Tauri 2 + React + TypeScri
 At the time of this note:
 - Working branch: `feature/ui-redesign`, pre-note HEAD `376006725076904c96af954ac77a468bb7d6a573`. Protected untracked `XL_Billing_Legacy_JSON_Codex_Reference/` and `xl-billing-ui-reference/` remain untouched.
 - Dashboard is committed and QA-verified; its owner visual direction is accepted for now, with cosmetic refinements deferred. The currently installed **0.1.1** candidate predates that Dashboard code.
-- **Offline Smart Item Search** is an unfinished, uncommitted Codex milestone in `Autocomplete.tsx`, `InvoiceLines.tsx`, `itemSearch.ts`, `localItemSearch.ts`, its tests, the benchmark script and browser scenario. Codex usage-limit blocked completion; preserve these files. Existing focused ranking checks and architecture/build checks succeeded, but a full frontend assertion and browser rerun still need closure. Do not call the milestone verified or auto-start a competing agent.
+- **Offline Smart Item Search is now verified and locally committed** as `691ac58ef18b443c35939579479444d4a98a6ba8` after independent ChatGPT QA: 217/217 React, 1/1 Chrome E2E, typecheck/lint/architecture/build PASS; see [acceptance](SMART_ITEM_SEARCH_ACCEPTANCE.md). It has not been incorporated into an installed Windows candidate. No competing Codex work is needed for this completed slice.
 - Existing verified *local* features: one-click folder-based manual backup, startup/pre-upgrade verified backups, checksummed snapshots, corruption rejection, isolated restored copy; audited unpaid-invoice amendments and cancellations; payments/reversals and accurate outstanding. **Google Drive, Google Sheets/Apps Script and application password-lock are NOT implemented.**
 
 ### Before an owner-approved customer pilot
 
-1. Finish and independently review the current Smart Item Search changes; settle React/browser failures, regression/keyboard/draft checks, commit cleanly. Do not duplicate completed work.
-2. Decide the exact set of features included in the first pilot. Build a **new versioned Windows candidate** from its final committed source: the installed 0.1.1 binary does not include the latest Dashboard or unfinished Smart Item Search. Run full relevant financial, migration, backup, print and actual installed Windows acceptance against the **new** candidate, not old evidence.
+1. Preserve the verified Smart Item Search implementation and its test evidence; perform actual Windows native UI/focus checks on the next source-matched release candidate. Do not duplicate completed React/browser work.
+2. Decide the exact set of features included in the first pilot. Build a **new versioned Windows candidate** from its final committed source: the installed 0.1.1 binary does not include the latest Dashboard or the now-committed Smart Item Search. Run full relevant financial, migration, backup, print and actual installed Windows acceptance against the **new** candidate, not old evidence.
 3. Check a clean Windows 10/11 x64 environment, WebView2 and VC++ prerequisites, real install/upgrade/rollback/data retention and expected unsigned-installer/SmartScreen behavior **without disabling security**.
 4. Owner-observed printing: A5 sizing is accepted; physical HP LaserJet 1020 Plus paper, actual job A5 selection and headers/footers-free output remain **deferred/unverified**, and need an explicit conditional sign-off if hard-copy printing is needed for the pilot. Windows 125% is owner-deferred.
 5. Owner-controlled synthetic-to-real legacy cutover: separately approve actual files, take/verify offline backups on independent storage, preview/import into an isolated workspace, reconcile invoices, receipts, allocations and independent openings, and confirm original data remains intact. Never use customer files in routine QA.
