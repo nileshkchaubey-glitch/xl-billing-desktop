@@ -10,7 +10,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, toNamespacedPath } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { expect } from '@playwright/test';
 
@@ -92,7 +92,9 @@ export async function candidateRecoveryAcceptance({
         `${normalized(await realpath(output))}\\`,
       ),
     );
-    const db = new DatabaseSync(canonical, { readOnly: true });
+    const db = new DatabaseSync(toNamespacedPath(canonical), {
+      readOnly: true,
+    });
     try {
       assert.equal(
         db.prepare('PRAGMA integrity_check').get().integrity_check,

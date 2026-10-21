@@ -42,7 +42,20 @@ if (recoveryOnly && process.env.XL_RECOVERY_CANDIDATE_MANIFEST) {
       recoveryCandidate.executableFile,
     ),
   );
-  assert.equal(recoveryCandidate.sourceRevision, identity.sourceRevision);
+  const sourceDelta = execFileSync(
+    'git',
+    ['diff', '--name-only', `${recoveryCandidate.sourceRevision}..HEAD`],
+    { encoding: 'utf8' },
+  )
+    .trim()
+    .split(/\r?\n/)
+    .filter(Boolean);
+  assert.ok(
+    sourceDelta.every(
+      (path) => path.startsWith('docs/') || path.startsWith('tests/windows/'),
+    ),
+    'Candidate source differs beyond QA/docs',
+  );
   assert.equal(
     recoveryCandidate.applicationSourceSha256,
     identity.applicationSourceSha256,
@@ -60,8 +73,8 @@ if (recoveryOnly && process.env.XL_RECOVERY_CANDIDATE_MANIFEST) {
     'a1529d70680563e200945d4426d82734f292e0b1a87d14f3ed02c2eb0ae6ba65',
   );
 }
-// Keep nested imported/restored SQLite paths below the Windows legacy path limit.
-// Long-path failure evidence is retained separately; this is not long-path certification.
+// Use a short root by default; explicit deep mode reproduces the original
+// generated long paths. This does not certify every possible Windows path.
 const output = recoveryOnly
   ? process.env.XL_NATIVE_RECOVERY_DEEP === '1'
     ? resolve(
