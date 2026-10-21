@@ -189,10 +189,6 @@ export function LegacyMigration({
               <dd>{preview.cutoffDate}</dd>
             </div>
             <div>
-              <dt>Source SHA-256</dt>
-              <dd className="path-text">{preview.sourceSha256}</dd>
-            </div>
-            <div>
               <dt>Active source invoice total</dt>
               <dd>{money(preview.sourceTotalPaise)}</dd>
             </div>
@@ -230,14 +226,23 @@ export function LegacyMigration({
               <dd>{preview.cancelledCount}</dd>
             </div>
           </dl>
-          <h3>Source collections</h3>
-          <ul>
-            {Object.entries(preview.collectionCounts).map(([name, count]) => (
-              <li key={name}>
-                {name}: {count}
-              </li>
-            ))}
-          </ul>
+          <details className="workflow-technical-details">
+            <summary>Technical Details</summary>
+            <dl className="health-details">
+              <div>
+                <dt>Source SHA-256</dt>
+                <dd className="path-text">{preview.sourceSha256}</dd>
+              </div>
+            </dl>
+            <h4>Source collections</h4>
+            <ul>
+              {Object.entries(preview.collectionCounts).map(([name, count]) => (
+                <li key={name}>
+                  {name}: {count}
+                </li>
+              ))}
+            </ul>
+          </details>
           {preview.partyResolutions.length > 0 && (
             <fieldset disabled={busy} className="workflow-fieldset form-stack">
               <legend>Resolve Parties for imported invoices</legend>

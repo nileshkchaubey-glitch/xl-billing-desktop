@@ -48,6 +48,29 @@ function confirmation() {
   });
 }
 
+it('keeps financial figures visible while technical import metadata is collapsed', async () => {
+  const user = userEvent.setup();
+  render(
+    <LegacyMigration
+      api={makeApi({ previewLegacyImport: vi.fn().mockResolvedValue(preview) })}
+    />,
+  );
+  source();
+  await user.click(
+    screen.getByRole('button', { name: 'Check Backup & Preview' }),
+  );
+  await screen.findByText('Backup checked successfully');
+  expect(screen.getByText('Active invoice outstanding')).toBeVisible();
+  expect(screen.getByText('Independent opening debt')).toBeVisible();
+  const details = screen.getByText('Technical Details').closest('details');
+  expect(details).not.toBeNull();
+  expect(details).not.toHaveAttribute('open');
+  expect(details).toHaveTextContent('Source SHA-256');
+  expect(details).toHaveTextContent('invoices: 2');
+  await user.click(screen.getByText('Technical Details'));
+  expect(details).toHaveAttribute('open');
+});
+
 it('keeps unresolved Parties blocked until an explicit choice is revalidated; warnings remain visible', async () => {
   const user = userEvent.setup();
   const unresolved = {
