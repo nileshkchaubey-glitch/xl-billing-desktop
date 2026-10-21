@@ -82,7 +82,16 @@ export function LocalBackup({
           backups will not be replaced.
         </p>
       </div>
-      <ErrorBanner message={error} />
+      <ErrorBanner
+        message={
+          error ??
+          (status?.automaticStatus.startsWith(
+            'Automatic startup backup failed:',
+          )
+            ? status.automaticStatus
+            : null)
+        }
+      />
       <p className="backup-feedback" role="status" aria-live="polite">
         {progress || message}
       </p>

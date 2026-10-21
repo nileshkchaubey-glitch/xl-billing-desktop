@@ -1,7 +1,10 @@
 use chrono::Utc;
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension, TransactionBehavior};
 use sha2::{Digest, Sha256};
-use std::{path::Path, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 pub const SCHEMA_VERSION: i64 = 6;
 const MIGRATIONS: &[(i64, &str)] = &[
@@ -44,9 +47,10 @@ pub fn error(error: rusqlite::Error) -> String {
             rusqlite::ErrorCode::DiskFull => {
                 "The disk is full. Your invoice was not saved. Free disk space and retry.".into()
             }
-            rusqlite::ErrorCode::PermissionDenied
-            | rusqlite::ErrorCode::ReadOnly
-            | rusqlite::ErrorCode::CannotOpen => {
+            rusqlite::ErrorCode::CannotOpen => {
+                format!("Cannot open the database file (SQLite extended code {}). Check that its local folder is available and writable, or choose a shorter folder path, then retry. Details: {error}", info.extended_code)
+            }
+            rusqlite::ErrorCode::PermissionDenied | rusqlite::ErrorCode::ReadOnly => {
                 "Cannot write the billing database. Check the app data folder permissions.".into()
             }
             rusqlite::ErrorCode::DatabaseCorrupt | rusqlite::ErrorCode::NotADatabase => {
@@ -57,6 +61,38 @@ pub fn error(error: rusqlite::Error) -> String {
         },
         _ => format!("Database operation failed: {error}"),
     }
+}
+
+/// Rust filesystem calls support extended Windows paths; SQLite's default path
+/// conversion does not add that prefix. Resolve existing files/parents before
+/// passing a filename to SQLite, including parameterized VACUUM INTO targets.
+pub fn filesystem_path(path: &Path) -> Result<PathBuf, String> {
+    #[cfg(windows)]
+    {
+        if path == Path::new(":memory:") {
+            return Ok(path.into());
+        }
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let resolved = parent.canonicalize().map_err(|error|
+            format!("Cannot access the database folder: {error}. Check the local location and permissions, or choose a shorter folder path, then retry."))?;
+        Ok(resolved.join(path.file_name().ok_or("Database filename is missing")?))
+    }
+    #[cfg(not(windows))]
+    {
+        Ok(path.into())
+    }
+}
+
+pub fn open_file(path: &Path, flags: OpenFlags) -> Result<Connection, String> {
+    let path = filesystem_path(path)?;
+    #[cfg(windows)]
+    let result = Connection::open_with_flags_and_vfs(path, flags, "win32-longpath");
+    #[cfg(not(windows))]
+    let result = Connection::open_with_flags(path, flags);
+    result.map_err(error)
 }
 
 pub fn open(path: &Path) -> Result<Connection, String> {
@@ -78,7 +114,7 @@ fn open_with_upgrade_snapshot(path: &Path, safety_snapshot: bool) -> Result<Conn
             })?;
         }
     }
-    let mut connection = Connection::open(path).map_err(error)?;
+    let mut connection = open_file(path, OpenFlags::default())?;
     connection
         .busy_timeout(Duration::from_secs(5))
         .map_err(error)?;

@@ -29,6 +29,34 @@ const preview = {
   partyCount: 2,
   invoiceCount: 6,
 };
+it('shows failed startup protection without opening technical details and clears it after verified status retry', async () => {
+  const user = userEvent.setup();
+  const failure =
+    'Automatic startup backup failed: Cannot open the database file (SQLite extended code 14). Check the local folder and retry.';
+  const api = makeApi({
+    backupStatus: vi
+      .fn()
+      .mockResolvedValueOnce({
+        destination: 'C:\\Synthetic',
+        lastBackup: result,
+        automaticStatus: failure,
+      })
+      .mockResolvedValueOnce({
+        destination: 'C:\\Synthetic',
+        lastBackup: result,
+        automaticStatus:
+          'Automatic startup backup verified: C:\\Synthetic\\startup',
+      }),
+  });
+  render(<LocalBackup api={api} />);
+  expect(await screen.findByRole('alert')).toHaveTextContent(failure);
+  expect(screen.getByText('Last backup saved safely')).toBeVisible();
+  await user.click(screen.getByText('Technical Details', { exact: true }));
+  await user.click(screen.getByRole('button', { name: 'Check Backup Status' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
+  );
+});
 it('selects a location on first backup, remembers successful evidence and uses one click next time', async () => {
   const user = userEvent.setup();
   const api = makeApi({

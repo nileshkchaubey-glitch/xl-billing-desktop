@@ -49,8 +49,12 @@ pub(super) fn create(connection: &Connection, path: &Path, version: i64) -> Resu
     let result = (|| {
         sync_directory(&backups)?;
         create_file(&database)?;
+        let sqlite_database = sqlite::filesystem_path(&database)?;
         connection
-            .execute("VACUUM INTO ?1", [database.to_string_lossy().as_ref()])
+            .execute(
+                "VACUUM INTO ?1",
+                [sqlite_database.to_string_lossy().as_ref()],
+            )
             .map_err(sqlite::error)?;
         OpenOptions::new()
             .read(true)
@@ -77,8 +81,7 @@ pub(super) fn create(connection: &Connection, path: &Path, version: i64) -> Resu
         if fs::read(&manifest_path).map_err(|_| "Cannot verify pre-upgrade manifest")? != manifest {
             return Err("Pre-upgrade snapshot manifest verification failed".into());
         }
-        let snapshot = Connection::open_with_flags(&database, OpenFlags::SQLITE_OPEN_READ_ONLY)
-            .map_err(sqlite::error)?;
+        let snapshot = sqlite::open_file(&database, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
         sqlite::validate_database_version(&snapshot, version)?;
         drop(snapshot);
         if hash_file(&database)? != (hash, bytes) {

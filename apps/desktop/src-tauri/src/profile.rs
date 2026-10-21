@@ -1,6 +1,7 @@
 //! Native workspace selection. Explicit disposable/recovery arguments take
 //! precedence; a GUI-confirmed import may select a verified profile for the
 //! normal shortcut without replacing the original database.
+use crate::infrastructure::sqlite;
 use serde::{Deserialize, Serialize};
 use std::{
     ffi::OsString,
@@ -226,11 +227,7 @@ fn verify_imported_profile(
     {
         return Err("Imported database must be a regular file".into());
     }
-    let c = rusqlite::Connection::open_with_flags(
-        &database,
-        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-    )
-    .map_err(|_| "Cannot verify imported profile")?;
+    let c = sqlite::open_file(&database, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let valid: bool = c.query_row(
         "SELECT EXISTS(SELECT 1 FROM import_batches WHERE id=?1 AND source_sha256=?2 AND synthetic_only=?3)",
         rusqlite::params![marker.batch_id, marker.source_sha256, marker.synthetic_only],
@@ -270,11 +267,7 @@ fn verify_explicit_profile(profile: &ExplicitProfile) -> Result<PathBuf, String>
     {
         return Err("The restored database must be a regular file".into());
     }
-    let c = rusqlite::Connection::open_with_flags(
-        &database,
-        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-    )
-    .map_err(|_| "Cannot verify synthetic profile provenance")?;
+    let c = sqlite::open_file(&database, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let has_imports: bool = c.query_row(
         "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='import_batches')",
         [], |r| r.get(0),
@@ -308,11 +301,10 @@ pub(crate) fn mark_restored_profile(
     directory: &Path,
     manifest: &crate::application::backups::BackupManifest,
 ) -> Result<(), String> {
-    let c = rusqlite::Connection::open_with_flags(
-        directory.join(DATABASE),
+    let c = sqlite::open_file(
+        &directory.join(DATABASE),
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-    )
-    .map_err(crate::infrastructure::sqlite::error)?;
+    )?;
     let marker = RestoredMarker {
         format_version: 1,
         workspace_id: uuid::Uuid::new_v4().to_string(),
@@ -359,11 +351,7 @@ fn verify_restored_profile(directory: &Path) -> Result<(PathBuf, RestoredMarker)
     {
         return Err("Restored database must be a regular file".into());
     }
-    let c = rusqlite::Connection::open_with_flags(
-        &database,
-        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-    )
-    .map_err(|_| "Cannot verify restored workspace")?;
+    let c = sqlite::open_file(&database, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let version = c
         .query_row("SELECT max(version) FROM schema_migrations", [], |r| {
             r.get(0)
@@ -402,4 +390,45 @@ pub fn activate_restored_profile(
         },
     )?;
     Ok(database)
+}
+
+pub(crate) fn verified_restored_database(directory: &Path) -> Result<PathBuf, String> {
+    verify_restored_profile(directory).map(|(database, _)| database)
+}
+
+/// Repeated GUI restores share a verified container instead of nesting a new
+/// restored-workspaces directory inside every previously restored business.
+pub(crate) fn restored_container(directory: &Path) -> Result<Option<PathBuf>, String> {
+    if !directory
+        .join(RESTORED_MARKER)
+        .try_exists()
+        .map_err(|error| format!("Cannot inspect restored workspace identity: {error}"))?
+    {
+        return Ok(None);
+    }
+    verify_restored_profile(directory)?;
+    let container = directory
+        .parent()
+        .ok_or("Restored workspace container is missing")?;
+    let expected_name = container
+        .file_name()
+        .and_then(std::ffi::OsStr::to_str)
+        .is_some_and(|name| {
+            if cfg!(windows) {
+                name.eq_ignore_ascii_case("restored-workspaces")
+            } else {
+                name == "restored-workspaces"
+            }
+        });
+    if !expected_name {
+        return Ok(None);
+    }
+    if !fs::symlink_metadata(container)
+        .map_err(|error| format!("Cannot inspect restored workspace container: {error}"))?
+        .file_type()
+        .is_dir()
+    {
+        return Err("Restored workspace container must be a real directory, not a link".into());
+    }
+    Ok(Some(container.to_path_buf()))
 }

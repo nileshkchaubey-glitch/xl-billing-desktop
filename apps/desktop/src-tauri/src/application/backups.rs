@@ -108,11 +108,10 @@ impl Backend {
     pub fn preview_backup(&self, backup_directory: String) -> Result<BackupPreview, String> {
         let directory = absolute_path(&backup_directory)?;
         let manifest = validate_directory(&directory)?;
-        let c = Connection::open_with_flags(
-            directory.join(DATABASE_FILE),
+        let c = sqlite::open_file(
+            &directory.join(DATABASE_FILE),
             OpenFlags::SQLITE_OPEN_READ_ONLY,
-        )
-        .map_err(sqlite::error)?;
+        )?;
         let business = crate::infrastructure::queries::business(&c)?;
         let party_count = c
             .query_row("SELECT count(*) FROM parties", [], |r| r.get(0))
@@ -148,7 +147,8 @@ impl Backend {
         }
         let active = absolute_path(&self.database_path)?;
         let parent = active.parent().ok_or("Workspace location unavailable")?;
-        let copies = parent.join("restored-workspaces");
+        let copies = crate::profile::restored_container(parent)?
+            .unwrap_or_else(|| parent.join("restored-workspaces"));
         match fs::create_dir(&copies) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
@@ -229,73 +229,46 @@ impl Backend {
         let parent = database
             .parent()
             .ok_or("Database profile folder is invalid")?;
-        let backups = parent.join("verified-backups");
-        match fs::create_dir(&backups) {
-            Ok(()) => sync_directory(parent)?,
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                if !fs::symlink_metadata(&backups)
-                    .map_err(|_| "Cannot inspect automatic backup folder".to_string())?
-                    .file_type()
-                    .is_dir()
-                {
-                    return Err(
-                        "Automatic backup folder must be a local directory, not a link".into(),
-                    );
-                }
-            }
-            Err(_) => return Err("Cannot create the automatic backup folder".into()),
-        }
-        let name = format!(
-            "startup-{}-{}",
-            chrono::Utc::now().format("%Y%m%dT%H%M%SZ"),
-            sqlite::id()
-        );
-        self.create_backup(backups.join(name).to_string_lossy().into_owned())
-            .map(Some)
+        self.create_backup(startup_destination(parent)?).map(Some)
     }
 
     pub fn create_backup(&self, destination_directory: String) -> Result<BackupResult, String> {
-        let directory = new_directory(&destination_directory)?;
-        let result = (|| {
-            let connection = self.connection()?;
-            validate_database(&connection)?;
-            let database = directory.join(DATABASE_FILE);
-            // Reserve a fresh empty target. SQLite VACUUM INTO produces a single
-            // consistent snapshot, including committed WAL data, without copying
-            // an actively changing SQLite file or its sidecars.
-            create_file(&database)?;
-            connection
-                .execute("VACUUM INTO ?1", [database.to_string_lossy().as_ref()])
-                .map_err(sqlite::error)?;
-            OpenOptions::new()
-                .read(true)
-                .write(true)
-                .open(&database)
-                .and_then(|file| file.sync_all())
-                .map_err(|_| "Cannot flush the backup database to disk".to_string())?;
-            let (database_sha256, database_bytes) = hash_file(&database)?;
-            let manifest = BackupManifest {
-                format_version: FORMAT_VERSION,
-                schema_version: sqlite::SCHEMA_VERSION,
-                created_at: sqlite::timestamp(),
-                database_sha256,
-                database_bytes,
-            };
-            write_manifest(&directory, &manifest)?;
-            sync_directory(&directory)?;
-            validate_directory(&directory)?;
-            Ok(BackupResult {
-                directory: directory.to_string_lossy().into_owned(),
-                manifest,
-                source_manifest: None,
-                executable_path: None,
-                profile_argument: None,
-            })
-        })();
-        if result.is_err() {
-            cleanup_created_directory(&directory);
+        let connection = self.connection()?;
+        snapshot(&connection, destination_directory)
+    }
+
+    /// Recovery must protect the verified clone before opening it read/write or
+    /// publishing selection. A failed safety snapshot leaves the same copy retryable.
+    pub(crate) fn prepare_recovery_backup(
+        directory: &Path,
+    ) -> Result<Option<BackupResult>, String> {
+        let manifest = validate_directory(directory)?;
+        let connection = sqlite::open_file(
+            &directory.join(DATABASE_FILE),
+            OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )?;
+        let result = if crate::infrastructure::queries::business(&connection)?.is_some() {
+            Some(snapshot(&connection, startup_destination(directory)?)?)
+        } else {
+            None
+        };
+        drop(connection);
+        if validate_directory(directory)? != manifest {
+            return Err(
+                "Restored data changed during safety verification; it was not opened".into(),
+            );
         }
-        result
+        Ok(result)
+    }
+
+    pub(crate) fn record_recovery_backup(
+        &self,
+        backup: Option<&BackupResult>,
+    ) -> Result<(), String> {
+        self.set_startup_backup_status(match backup {
+            Some(backup) => format!("Automatic startup backup verified: {}", backup.directory),
+            None => "Automatic startup backup skipped: no saved synthetic business yet".into(),
+        })
     }
 
     pub fn validate_backup(&self, backup_directory: String) -> Result<BackupManifest, String> {
@@ -389,11 +362,10 @@ impl Backend {
             } else {
                 manifest
             };
-            let c = Connection::open_with_flags(
-                directory.join(DATABASE_FILE),
+            let c = sqlite::open_file(
+                &directory.join(DATABASE_FILE),
                 OpenFlags::SQLITE_OPEN_READ_ONLY,
-            )
-            .map_err(sqlite::error)?;
+            )?;
             let identity = crate::infrastructure::legacy::identity(&c)?;
             drop(c);
             let (marker_name, marker_bytes, profile_argument) = if let Some(identity) = identity {
@@ -435,6 +407,75 @@ impl Backend {
         }
         result
     }
+}
+
+fn startup_destination(parent: &Path) -> Result<String, String> {
+    let backups = parent.join("verified-backups");
+    match fs::create_dir(&backups) {
+        Ok(()) => sync_directory(parent)?,
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            if !fs::symlink_metadata(&backups).map_err(|error| format!("Cannot inspect automatic backup folder: {error}"))?.file_type().is_dir() {
+                return Err("Automatic backup folder must be a local directory, not a link or file. Choose a writable local workspace folder and retry.".into());
+            }
+        }
+        Err(error) => return Err(format!("Cannot create the automatic backup folder: {error}. Check the local location and permissions, or choose a shorter folder path, then retry.")),
+    }
+    Ok(backups
+        .join(format!(
+            "startup-{}-{}",
+            chrono::Utc::now().format("%Y%m%dT%H%M%SZ"),
+            sqlite::id()
+        ))
+        .to_string_lossy()
+        .into_owned())
+}
+
+fn snapshot(
+    connection: &Connection,
+    destination_directory: String,
+) -> Result<BackupResult, String> {
+    let directory = new_directory(&destination_directory)?;
+    let result = (|| {
+        validate_database(connection)?;
+        let database = directory.join(DATABASE_FILE);
+        // VACUUM INTO also supports a read-only source; originals remain unchanged.
+        create_file(&database)?;
+        let sqlite_database = sqlite::filesystem_path(&database)?;
+        connection
+            .execute(
+                "VACUUM INTO ?1",
+                [sqlite_database.to_string_lossy().as_ref()],
+            )
+            .map_err(sqlite::error)?;
+        OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&database)
+            .and_then(|file| file.sync_all())
+            .map_err(|_| "Cannot flush the backup database to disk".to_string())?;
+        let (database_sha256, database_bytes) = hash_file(&database)?;
+        let manifest = BackupManifest {
+            format_version: FORMAT_VERSION,
+            schema_version: sqlite::SCHEMA_VERSION,
+            created_at: sqlite::timestamp(),
+            database_sha256,
+            database_bytes,
+        };
+        write_manifest(&directory, &manifest)?;
+        sync_directory(&directory)?;
+        validate_directory(&directory)?;
+        Ok(BackupResult {
+            directory: directory.to_string_lossy().into_owned(),
+            manifest,
+            source_manifest: None,
+            executable_path: None,
+            profile_argument: None,
+        })
+    })();
+    if result.is_err() {
+        cleanup_created_directory(&directory);
+    }
+    result
 }
 
 fn unique_destination(parent_directory: &str, kind: &str) -> Result<String, String> {
@@ -574,8 +615,7 @@ fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
     if checksum != manifest.database_sha256 || length != manifest.database_bytes {
         return Err("Backup checksum or size mismatch; recovery was refused".into());
     }
-    let connection = Connection::open_with_flags(&database, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(sqlite::error)?;
+    let connection = sqlite::open_file(&database, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     sqlite::validate_database_version(&connection, manifest.schema_version)?;
     if hash_file(&database)? != (checksum, length) {
         return Err("Backup changed during verification; recovery was refused".into());

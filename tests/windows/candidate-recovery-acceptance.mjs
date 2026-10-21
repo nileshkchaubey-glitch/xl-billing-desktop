@@ -6,10 +6,11 @@ import {
   readFile,
   readdir,
   realpath,
+  unlink,
   writeFile,
 } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { expect } from '@playwright/test';
 
@@ -634,6 +635,39 @@ export async function candidateRecoveryAcceptance({
         secondBackup.manifest.databaseSha256,
       );
       await capture('restore-ready-before-switch');
+      if (report.recoveryFixExpected) {
+        const blocker = join(restoredDirectory, 'verified-backups');
+        await writeFile(
+          blocker,
+          'Synthetic controlled startup backup blocker',
+          { flag: 'wx' },
+        );
+        await button('Open Restored Data').click();
+        await expect(
+          page().locator('.backup-card').getByRole('alert'),
+        ).toContainText('safety backup failed');
+        assert.equal(
+          normalized((await native('health')).databasePath),
+          normalized(importedDatabase),
+        );
+        assert.equal(
+          sha(await readFile(join(restoredDirectory, fileName))),
+          secondBackup.manifest.databaseSha256,
+        );
+        assert.deepEqual(
+          await readOwnedDatabase(importedDatabase),
+          tablesBeforeRestore,
+        );
+        await checkBackupBytes();
+        await capture('startup-refused-before-activation');
+        await unlink(blocker);
+        report.startupFailureRetry = {
+          refusedBeforeActivation: true,
+          pristineCopyPreserved: true,
+          originalAndBackupsUnchanged: true,
+          sameConfirmedCopyRetried: true,
+        };
+      }
       await button('Open Restored Data').click();
       // The supported action reloads the renderer; in-flight reads are correctly rejected.
       await expect(
@@ -648,6 +682,21 @@ export async function candidateRecoveryAcceptance({
         finalPayments,
       );
       await reconcile('1051000', '1212345', '311345', 4);
+      if (report.recoveryFixExpected) {
+        const switched = await native('health');
+        assert.ok(
+          switched.startupBackupStatus.startsWith(
+            'Automatic startup backup verified:',
+          ),
+        );
+        const directory = switched.startupBackupStatus.slice(
+          'Automatic startup backup verified: '.length,
+        );
+        const manifest = await native('validate_backup', {
+          backupDirectory: directory,
+        });
+        report.preActivationSafetyBackup = { directory, manifest };
+      }
       const pointer = JSON.parse(
         await readFile(
           join(importedDirectory, 'xl-active-profile.json'),
@@ -693,6 +742,47 @@ export async function candidateRecoveryAcceptance({
       assert.equal((await native('bootstrap')).draft, null);
       assert.equal((await native('backup_status')).destination, output);
       await reconcile('1051000', '1212345', '311345', 4);
+      if (report.recoveryFixExpected) {
+        await expect
+          .poll(async () => (await native('health')).startupBackupStatus)
+          .toMatch(/^Automatic startup backup verified:/);
+        report.health = await native('health');
+        const directory = report.health.startupBackupStatus.slice(
+          'Automatic startup backup verified: '.length,
+        );
+        report.restartSafetyBackup = {
+          directory,
+          manifest: await native('validate_backup', {
+            backupDirectory: directory,
+          }),
+        };
+        const sibling = await native('restore_backup_copy', {
+          backupDirectory: secondBackup.directory,
+          expectedSha256: secondBackup.manifest.databaseSha256,
+          confirmed: true,
+        });
+        assert.equal(
+          dirname(normalized(sibling.directory)),
+          dirname(normalized(restoredDirectory)),
+        );
+        assert.notEqual(
+          normalized(sibling.directory),
+          normalized(restoredDirectory),
+        );
+        assert.equal(
+          sha(await readFile(join(sibling.directory, fileName))),
+          secondBackup.manifest.databaseSha256,
+        );
+        assert.equal(
+          normalized((await native('health')).databasePath),
+          normalized(join(restoredDirectory, fileName)),
+        );
+        report.siblingRestore = {
+          directory: sibling.directory,
+          stableContainer: dirname(normalized(sibling.directory)),
+          activeWorkspaceUnchanged: true,
+        };
+      }
       await checkBackupBytes();
       await button('Settings').click();
       await capture('restored-restart-settings');

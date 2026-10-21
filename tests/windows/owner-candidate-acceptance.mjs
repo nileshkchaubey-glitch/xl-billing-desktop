@@ -22,7 +22,33 @@ assert.equal(sha(await readFile(executable)), expectedHash);
 const identity = applicationIdentity();
 assert.equal(identity.sourceRevision, process.env.XL_CANDIDATE_SOURCE_REVISION);
 const recoveryOnly = process.env.XL_NATIVE_RECOVERY_ONLY === '1';
-if (recoveryOnly) {
+let recoveryCandidate = null;
+if (recoveryOnly && process.env.XL_RECOVERY_CANDIDATE_MANIFEST) {
+  const manifestPath = resolve(process.env.XL_RECOVERY_CANDIDATE_MANIFEST);
+  assert.equal(
+    manifestPath,
+    resolve('artifacts/windows-014/candidate-20261021/identity.json'),
+  );
+  recoveryCandidate = JSON.parse(await readFile(manifestPath, 'utf8'));
+  assert.equal(recoveryCandidate.version, '0.1.4');
+  assert.equal(
+    recoveryCandidate.executableFile,
+    'XL-Billing-Recovery-0.1.4.exe',
+  );
+  assert.equal(
+    executable,
+    resolve(
+      'artifacts/windows-014/candidate-20261021',
+      recoveryCandidate.executableFile,
+    ),
+  );
+  assert.equal(recoveryCandidate.sourceRevision, identity.sourceRevision);
+  assert.equal(
+    recoveryCandidate.applicationSourceSha256,
+    identity.applicationSourceSha256,
+  );
+  assert.equal(recoveryCandidate.sha256, expectedHash);
+} else if (recoveryOnly) {
   assert.equal(
     executable,
     resolve(
@@ -37,7 +63,15 @@ if (recoveryOnly) {
 // Keep nested imported/restored SQLite paths below the Windows legacy path limit.
 // Long-path failure evidence is retained separately; this is not long-path certification.
 const output = recoveryOnly
-  ? resolve('artifacts', `q13-${Date.now().toString(36)}`)
+  ? process.env.XL_NATIVE_RECOVERY_DEEP === '1'
+    ? resolve(
+        recoveryCandidate ? 'artifacts/windows-014' : 'artifacts/windows-013',
+        `native-${Date.now()}`,
+      )
+    : resolve(
+        'artifacts',
+        `${recoveryCandidate ? 'q14' : 'q13'}-${Date.now().toString(36)}`,
+      )
   : resolve('artifacts/windows-012', `native-${Date.now()}`);
 await mkdir(output); // Every run owns a fresh directory; never reset a profile.
 const profile = join(output, 'synthetic-profile');
@@ -75,8 +109,10 @@ const report = {
   profile,
   database,
   mode: recoveryOnly
-    ? '0.1.3 bounded native recovery, no installation'
+    ? `${recoveryCandidate?.version ?? '0.1.3'} bounded native recovery, no installation`
     : '0.1.2 search acceptance',
+  recoveryFixExpected: recoveryCandidate !== null,
+  candidateManifest: recoveryCandidate,
   isolatedEnvironment,
   endpoint,
   launches: [],

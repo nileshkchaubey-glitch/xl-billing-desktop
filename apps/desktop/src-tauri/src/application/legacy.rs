@@ -11,7 +11,7 @@ use crate::{
     },
     infrastructure::{legacy, sqlite},
 };
-use rusqlite::{Connection, OpenFlags, TransactionBehavior};
+use rusqlite::{OpenFlags, TransactionBehavior};
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
@@ -297,8 +297,7 @@ fn completed(
     {
         return Err("Completed import database must be a regular file".into());
     }
-    let c = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(sqlite::error)?;
+    let c = sqlite::open_file(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     sqlite::validate_database_version(&c, sqlite::SCHEMA_VERSION)?;
     let matches:bool=c.query_row("SELECT EXISTS(SELECT 1 FROM import_batches WHERE id=?1 AND source_sha256=?2 AND cutoff_date=?3 AND synthetic_only=?4)",rusqlite::params![marker.batch_id,plan.source_sha256,plan.cutoff,synthetic_only],|r|r.get(0)).map_err(sqlite::error)?;
     if !matches {

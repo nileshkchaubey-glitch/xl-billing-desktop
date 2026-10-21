@@ -50,16 +50,19 @@ impl Workspace {
             .write()
             .map_err(|_| "Workspace service interrupted. Restart the app.")?;
         // First activation accepts only a still byte-verified recovery result.
+        // Check the restored marker before creating any files: an original backup
+        // is evidence, never a candidate workspace to open or write beside.
+        let database = profile::verified_restored_database(directory)?;
         current.validate_backup(directory.to_string_lossy().into_owned())?;
-        let database = directory.join("xl-billing-test-profile.sqlite3");
+        let safety_backup = Backend::prepare_recovery_backup(directory).map_err(|error|
+            format!("Restored data was not opened because its safety backup failed: {error}. Your current workspace is unchanged. Resolve the backup folder problem and retry Open Restored Data."))?;
         let replacement = Backend::open(&database)?;
         replacement.bootstrap()?;
+        replacement.record_recovery_backup(safety_backup.as_ref())?;
         // Failed selection publication leaves the existing backend active.
         profile::activate_restored_profile(&self.selection_directory, directory)?;
         *current = replacement;
         self.generation.fetch_add(1, Ordering::SeqCst);
-        // Failure is reported through status, as with ordinary startup; no deletion.
-        let _ = current.create_startup_backup();
         Ok(())
     }
 }
