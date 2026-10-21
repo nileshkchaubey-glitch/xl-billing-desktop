@@ -2,11 +2,15 @@
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { chromium, expect } from '@playwright/test';
 import { applicationIdentity } from '../fixtures/sourceIdentity.ts';
+import {
+  candidateRecoveryAcceptance,
+  recoveryStartupVerdict,
+} from './candidate-recovery-acceptance.mjs';
 
 assert.equal(process.platform, 'win32');
 assert.equal(process.env.XL_WINDOWS_ACCEPTANCE_SYNTHETIC, '1');
@@ -17,7 +21,24 @@ const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 assert.equal(sha(await readFile(executable)), expectedHash);
 const identity = applicationIdentity();
 assert.equal(identity.sourceRevision, process.env.XL_CANDIDATE_SOURCE_REVISION);
-const output = resolve('artifacts/windows-012', `native-${Date.now()}`);
+const recoveryOnly = process.env.XL_NATIVE_RECOVERY_ONLY === '1';
+if (recoveryOnly) {
+  assert.equal(
+    executable,
+    resolve(
+      'artifacts/windows-013/candidate-20261021/XL-Billing-Preview-0.1.3.exe',
+    ),
+  );
+  assert.equal(
+    expectedHash,
+    'a1529d70680563e200945d4426d82734f292e0b1a87d14f3ed02c2eb0ae6ba65',
+  );
+}
+// Keep nested imported/restored SQLite paths below the Windows legacy path limit.
+// Long-path failure evidence is retained separately; this is not long-path certification.
+const output = recoveryOnly
+  ? resolve('artifacts', `q13-${Date.now().toString(36)}`)
+  : resolve('artifacts/windows-012', `native-${Date.now()}`);
 await mkdir(output); // Every run owns a fresh directory; never reset a profile.
 const profile = join(output, 'synthetic-profile');
 await mkdir(profile);
@@ -30,6 +51,13 @@ const database = join(profile, 'xl-billing-test-profile.sqlite3');
 // SQLite accepts a new zero-byte database. Production startup performs all
 // schema initialization; no bridge, SQL mutation or alternate backend is used.
 await writeFile(database, '', { flag: 'wx' });
+const isolatedEnvironment = {};
+if (recoveryOnly) {
+  for (const name of ['APPDATA', 'LOCALAPPDATA', 'TEMP', 'TMP']) {
+    isolatedEnvironment[name] = join(output, `process-${name.toLowerCase()}`);
+    await mkdir(isolatedEnvironment[name]);
+  }
+}
 const port = await new Promise((yes, no) => {
   const server = createServer();
   server.on('error', no);
@@ -46,6 +74,12 @@ const report = {
   output,
   profile,
   database,
+  mode: recoveryOnly
+    ? '0.1.3 bounded native recovery, no installation'
+    : '0.1.2 search acceptance',
+  isolatedEnvironment,
+  endpoint,
+  launches: [],
   startedAt: new Date().toISOString(),
   instrumentation:
     'Exact desktop-only release EXE; process-local WebView2 loopback CDP arguments and new user-data folder. No acceptance config/test-support/browser test bridge.',
@@ -72,6 +106,7 @@ async function capture(name) {
   await page.screenshot({ path: join(output, `${name}.png`) });
 }
 async function check(name, run) {
+  if (recoveryOnly && !name.startsWith('Recovery:')) return;
   currentCheck = name;
   await run();
   report.checks.push({ name, status: 'PASS' });
@@ -80,19 +115,50 @@ async function check(name, run) {
     JSON.stringify(report, null, 2),
   );
 }
-async function launch() {
+async function launch(profileDirectory = profile, imported = false) {
   assert.equal(sha(await readFile(executable)), expectedHash);
-  app = spawn(executable, ['--synthetic-profile', profile], {
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env: {
-      ...process.env,
-      WEBVIEW2_USER_DATA_FOLDER: join(output, 'isolated-webview'),
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --remote-debugging-address=127.0.0.1`,
+  const ownedDirectory = await realpath(profileDirectory);
+  assert.ok(
+    ownedDirectory
+      .toLowerCase()
+      .startsWith(`${(await realpath(output)).toLowerCase()}\\`),
+  );
+  if (imported) {
+    const marker = JSON.parse(
+      await readFile(join(ownedDirectory, 'xl-imported-profile.json'), 'utf8'),
+    );
+    assert.equal(marker.syntheticOnly, true);
+  } else {
+    const marker = JSON.parse(
+      await readFile(join(ownedDirectory, 'xl-synthetic-profile.json'), 'utf8'),
+    );
+    assert.equal(marker.syntheticOnly, true);
+  }
+  app = spawn(
+    executable,
+    [imported ? '--imported-profile' : '--synthetic-profile', ownedDirectory],
+    {
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: {
+        ...process.env,
+        ...isolatedEnvironment,
+        WEBVIEW2_USER_DATA_FOLDER: join(output, 'isolated-webview'),
+        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --remote-debugging-address=127.0.0.1`,
+      },
     },
+  );
+  report.launches.push({
+    pid: app.pid,
+    profile: ownedDirectory,
+    imported,
+    at: new Date().toISOString(),
   });
   app.stdout.on('data', (data) => process.stdout.write(data));
-  app.stderr.on('data', (data) => process.stderr.write(data));
+  app.stderr.on('data', (data) => {
+    report.nativeStderr = `${report.nativeStderr ?? ''}${data}`.slice(-20000);
+    process.stderr.write(data);
+  });
   await until(
     async () => {
       if (app.exitCode !== null)
@@ -115,7 +181,7 @@ async function launch() {
   const health = await native('health');
   assert.equal(
     resolve(health.databasePath).toLowerCase(),
-    database.toLowerCase(),
+    join(ownedDirectory, 'xl-billing-test-profile.sqlite3').toLowerCase(),
   );
   assert.equal(health.integrity, 'ok');
   assert.equal(health.foreignKeyViolations, 0);
@@ -159,6 +225,24 @@ function daysAgo(days) {
 }
 let party, otherParty, items, before, saved, firstBackup;
 try {
+  if (recoveryOnly)
+    await candidateRecoveryAcceptance({
+      output,
+      profile,
+      database,
+      report,
+      native,
+      capture,
+      check,
+      launch,
+      closeNormally,
+      getPage: () => page,
+    });
+  if (recoveryOnly) {
+    const startup = recoveryStartupVerdict(report);
+    report.checks.push(startup);
+    if (startup.status !== 'PASS') process.exitCode = 1;
+  }
   await check(
     'Exact production EXE first run and isolated native database',
     async () => {
@@ -537,8 +621,25 @@ try {
   report.checks.push({
     name: currentCheck ?? 'setup',
     status: 'FAIL',
-    error: String(error),
+    error: error.stack ?? String(error),
   });
+  if (page)
+    report.failureUi = await page
+      .evaluate(() => ({
+        headings: [...document.querySelectorAll('h1,h2,h3')].map(
+          (n) => n.textContent,
+        ),
+        buttons: [...document.querySelectorAll('button')].map((n) =>
+          n.textContent.trim(),
+        ),
+        labels: [...document.querySelectorAll('label')].map((n) =>
+          n.textContent.trim(),
+        ),
+        alerts: [...document.querySelectorAll('[role="alert"]')].map(
+          (n) => n.textContent,
+        ),
+      }))
+      .catch(() => null);
   if (page) await capture('failure').catch(() => {});
   process.exitCode = 1;
 } finally {
