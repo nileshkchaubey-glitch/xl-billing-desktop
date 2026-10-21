@@ -1,9 +1,10 @@
 import { RateHistory } from './RateHistory';
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import type { Item, ItemRateHistory } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { money, rupees, type EditorLine } from '../../lib/money';
 import type { InvoicePreview } from './invoiceSnapshot';
+import { createLocalItemSearch } from './localItemSearch';
 
 interface Props {
   lines: EditorLine[];
@@ -74,6 +75,16 @@ export function InvoiceLines({
   onAddRow,
 }: Props) {
   const gridRef = useRef<HTMLDivElement>(null);
+  const itemSearch = useMemo(() => createLocalItemSearch(items), [items]);
+  const itemOptions = useMemo(
+    () =>
+      items.map((candidate) => ({
+        id: candidate.id,
+        name: candidate.name,
+        detail: `${candidate.unit} · ${money(candidate.saleRatePaise)}`,
+      })),
+    [items],
+  );
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
@@ -146,10 +157,8 @@ export function InvoiceLines({
                     <Autocomplete
                       label={`Item ${index + 1}`}
                       value={line.itemId}
-                      options={items.map((candidate) => ({
-                        ...candidate,
-                        detail: `${candidate.unit} · ${money(candidate.saleRatePaise)}`,
-                      }))}
+                      options={itemOptions}
+                      searchIds={itemSearch.search}
                       onChange={(id) => {
                         void onChooseItem(index, id);
                       }}

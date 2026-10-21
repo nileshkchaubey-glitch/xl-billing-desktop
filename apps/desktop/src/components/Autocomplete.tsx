@@ -1,4 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useAutocompletePopup } from './useAutocompletePopup';
 import { Icon } from './Icon';
@@ -18,6 +25,7 @@ export function Autocomplete({
   inputRef,
   placeholder,
   disabled,
+  searchIds,
 }: {
   label: string;
   value: string;
@@ -28,6 +36,7 @@ export function Autocomplete({
   inputRef?: (element: HTMLInputElement | null) => void;
   placeholder?: string;
   disabled?: boolean;
+  searchIds?: (query: string) => readonly string[];
 }) {
   const id = useId();
   const selected = options.find((option) => option.id === value);
@@ -40,13 +49,24 @@ export function Autocomplete({
   const focused = useRef(false);
   const createQuery = useRef<string | null>(null);
   const recordType = label.startsWith('Party') ? 'Party' : 'Item';
-  const visible = options
-    .filter((option) =>
-      (option.searchText ?? option.name)
-        .toLocaleLowerCase()
-        .includes(query.toLocaleLowerCase()),
-    )
-    .slice(0, 30);
+  const optionsById = useMemo(
+    () => new Map(options.map((option) => [option.id, option])),
+    [options],
+  );
+  const visible = searchIds
+    ? searchIds(query)
+        .flatMap((id) => {
+          const option = optionsById.get(id);
+          return option ? [option] : [];
+        })
+        .slice(0, 30)
+    : options
+        .filter((option) =>
+          (option.searchText ?? option.name)
+            .toLocaleLowerCase()
+            .includes(query.toLocaleLowerCase()),
+        )
+        .slice(0, 30);
   const { popup, style } = useAutocompletePopup(container, open, query);
   useLayoutEffect(() => {
     if (!open) return;
