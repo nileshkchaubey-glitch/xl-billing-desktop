@@ -13,6 +13,8 @@ mod payments;
 mod queries;
 mod reports;
 mod revisions;
+#[cfg(test)]
+mod storage_failure_tests;
 mod support;
 
 use crate::infrastructure::sqlite;

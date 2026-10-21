@@ -7,7 +7,10 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { BillingApi } from '../../../../../packages/contracts';
+import type {
+  BillingApi,
+  InvoiceInput,
+} from '../../../../../packages/contracts';
 import App from '../../app/App';
 import {
   business,
@@ -41,40 +44,77 @@ describe('invoice editor safety', () => {
       ),
     );
   });
-  it('keeps invoice contents and the same request key after failure, and ignores repeated Save while pending', async () => {
-    const user = userEvent.setup();
-    let rejectSave: (reason: Error) => void = () => undefined;
-    const create = vi
-      .fn<BillingApi['createInvoice']>()
-      .mockImplementationOnce(
-        () =>
-          new Promise((_resolve, reject) => {
-            rejectSave = reject;
-          }),
-      )
-      .mockResolvedValue(record);
-    const api = makeApi({ createInvoice: create });
-    const { saved } = renderEditor(api);
-    await user.click(screen.getByRole('button', { name: /Save invoice/ }));
-    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
-    fireEvent.keyDown(window, { key: 'F8' });
-    fireEvent.keyDown(window, { key: 'F8' });
-    expect(create).toHaveBeenCalledTimes(1);
-    await act(async () => rejectSave(new Error('Database is locked. Retry.')));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Database is locked',
-    );
-    expect(screen.getByRole('textbox', { name: 'Qty 1' })).toHaveValue('25');
-    expect(screen.getByRole('textbox', { name: 'Rate 1' })).toHaveValue('4.20');
-    await user.click(screen.getByRole('button', { name: /Save invoice/ }));
-    await waitFor(() => expect(saved).toHaveBeenCalledWith(record, false));
-    expect(create).toHaveBeenCalledTimes(2);
-    expect(create.mock.calls[0][0].idempotencyKey).toBe('same-key-after-retry');
-    expect(create.mock.calls[1][0].idempotencyKey).toBe(
-      create.mock.calls[0][0].idempotencyKey,
-    );
-    expect(api.clearDraft).not.toHaveBeenCalled();
-  });
+  it.each([
+    { failure: 'locked', message: 'Database is locked. Retry.' },
+    {
+      failure: 'disk-full',
+      message:
+        'The disk is full. Your invoice was not saved. Free disk space and retry.',
+    },
+  ])(
+    'keeps invoice contents and the same request key after $failure, and ignores repeated Save while pending',
+    async ({ message }) => {
+      const user = userEvent.setup();
+      let rejectSave: (reason: Error) => void = () => undefined;
+      // Mock persistence verifies the UI boundary; SQLite rollback is tested in Rust.
+      let persistedDraft: InvoiceInput | null = structuredClone(draft);
+      const create = vi
+        .fn<BillingApi['createInvoice']>()
+        .mockImplementationOnce(
+          () =>
+            new Promise((_resolve, reject) => {
+              rejectSave = reject;
+            }),
+        )
+        .mockImplementationOnce(async () => {
+          persistedDraft = null;
+          return record;
+        });
+      const api = makeApi({
+        createInvoice: create,
+        saveDraft: vi.fn().mockImplementation(async (input: InvoiceInput) => {
+          persistedDraft = structuredClone(input);
+        }),
+      });
+      const { saved, editor, onBusy } = renderEditor(api);
+      await act(async () => editor.current!.flushDraft());
+      const beforeFailure = structuredClone(persistedDraft);
+      await user.click(screen.getByRole('button', { name: /Save invoice/ }));
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+      fireEvent.keyDown(window, { key: 'F8' });
+      fireEvent.keyDown(window, { key: 'F8' });
+      expect(create).toHaveBeenCalledTimes(1);
+      await act(async () => rejectSave(new Error(message)));
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(saved).not.toHaveBeenCalled();
+      expect(persistedDraft).toEqual(beforeFailure);
+      expect(api.clearDraft).not.toHaveBeenCalled();
+      expect(onBusy).toHaveBeenLastCalledWith(false);
+      expect(screen.getByRole('combobox', { name: 'Party' })).toHaveValue(
+        party.name,
+      );
+      expect(screen.getByRole('textbox', { name: 'Bill date' })).toHaveValue(
+        '15/10/2026',
+      );
+      expect(screen.getByRole('textbox', { name: 'Packs 1' })).toHaveValue('');
+      expect(screen.getByRole('textbox', { name: 'Qty 1' })).toHaveValue('25');
+      expect(screen.getByRole('textbox', { name: 'Rate 1' })).toHaveValue(
+        '4.20',
+      );
+      fireEvent.keyDown(window, { key: 'F8' });
+      await waitFor(() => expect(saved).toHaveBeenCalledWith(record, false));
+      expect(create).toHaveBeenCalledTimes(2);
+      expect(create.mock.calls[0][0].idempotencyKey).toBe(
+        'same-key-after-retry',
+      );
+      expect(create.mock.calls[1][0].idempotencyKey).toBe(
+        create.mock.calls[0][0].idempotencyKey,
+      );
+      expect(create.mock.calls[1][0]).toEqual(create.mock.calls[0][0]);
+      expect(persistedDraft).toBeNull();
+      expect(api.clearDraft).not.toHaveBeenCalled();
+    },
+  );
   it('does not let a late Party rate response overwrite a manually entered rate', async () => {
     const user = userEvent.setup();
     let resolveRate: (value: string) => void = () => undefined;

@@ -46,33 +46,79 @@ it('selects a location on first backup, remembers successful evidence and uses o
   expect(api.selectBackupFolder).toHaveBeenCalledTimes(1);
   expect(api.createManualBackup).toHaveBeenCalledTimes(2);
 });
-it('loads the previous success, preserves it after failure and preserves location after picker cancellation', async () => {
-  const user = userEvent.setup();
-  const api = makeApi({
-    backupStatus: vi.fn().mockResolvedValue({
-      destination: 'C:\\Synthetic',
-      lastBackup: result,
-      automaticStatus: 'Automatic backup verified',
-    }),
-    selectBackupFolder: vi.fn().mockResolvedValue(null),
-    createManualBackup: vi
-      .fn()
-      .mockRejectedValue(new Error('Synthetic full disk')),
-  });
-  render(<LocalBackup api={api} />);
-  await screen.findByText('Last successful backup — Verified at creation');
-  await user.click(
-    screen.getByRole('button', { name: 'Change backup location' }),
-  );
-  await user.click(screen.getByRole('button', { name: 'Create Backup' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Synthetic full disk',
-  );
-  expect(
-    screen.getByText('Last successful backup — Verified at creation'),
-  ).toBeVisible();
-  expect(api.createManualBackup).toHaveBeenCalledWith('C:\\Synthetic');
-});
+it.each([
+  {
+    failure: 'disk-full',
+    message: 'Synthetic full disk. Free space and retry.',
+  },
+  {
+    failure: 'denied',
+    message:
+      'Choose a new directory in an existing writable folder; existing profiles and backups are never overwritten',
+  },
+  {
+    failure: 'unavailable',
+    message: 'Choose an existing destination folder that you can write to',
+  },
+])(
+  'loads the previous success, preserves it after $failure and retries without losing the location',
+  async ({ message }) => {
+    const user = userEvent.setup();
+    let rejectBackup: (reason: Error) => void = () => undefined;
+    const retried = {
+      directory: 'C:\\Synthetic\\backup-2',
+      manifest: {
+        ...manifest,
+        createdAt: '2026-10-18T11:00:00Z',
+        databaseSha256: 'b'.repeat(64),
+      },
+    };
+    const api = makeApi({
+      backupStatus: vi.fn().mockResolvedValue({
+        destination: 'C:\\Synthetic',
+        lastBackup: result,
+        automaticStatus: 'Automatic backup verified',
+      }),
+      selectBackupFolder: vi.fn().mockResolvedValue(null),
+      createManualBackup: vi
+        .fn()
+        .mockImplementationOnce(
+          () => new Promise((_resolve, reject) => (rejectBackup = reject)),
+        )
+        .mockResolvedValueOnce(retried),
+    });
+    render(<LocalBackup api={api} />);
+    await screen.findByText('Last successful backup — Verified at creation');
+    await user.click(
+      screen.getByRole('button', { name: 'Change backup location' }),
+    );
+    const create = screen.getByRole('button', { name: 'Create Backup' });
+    fireEvent.click(create);
+    fireEvent.click(create);
+    expect(api.createManualBackup).toHaveBeenCalledTimes(1);
+    expect(create).toBeDisabled();
+    await act(async () => rejectBackup(new Error(message)));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(
+      screen.getByText('Last successful backup — Verified at creation'),
+    ).toBeVisible();
+    expect(screen.getByText(result.directory)).toBeVisible();
+    expect(screen.queryByText(retried.directory)).not.toBeInTheDocument();
+    expect(create).toBeEnabled();
+    expect(api.createManualBackup).toHaveBeenCalledWith('C:\\Synthetic');
+    await user.click(create);
+    expect(await screen.findByText(retried.directory)).toBeVisible();
+    expect(screen.queryByText(result.directory)).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(vi.mocked(api.createManualBackup).mock.calls).toEqual([
+      ['C:\\Synthetic'],
+      ['C:\\Synthetic'],
+    ]);
+    expect(api.selectBackupFolder).toHaveBeenCalledExactlyOnceWith(
+      'BACKUP_DESTINATION',
+    );
+  },
+);
 it('automatically verifies the chosen backup, requires clear confirmation and switches only after Open Restored Copy', async () => {
   const user = userEvent.setup();
   const opened = vi.fn();
