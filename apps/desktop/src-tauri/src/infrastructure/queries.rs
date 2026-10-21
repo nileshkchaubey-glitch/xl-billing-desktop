@@ -180,36 +180,6 @@ pub(crate) fn last_rate(
         .map_err(sqlite::error)
 }
 
-#[cfg(test)]
-mod history_query_tests {
-    use super::*;
-    #[test]
-    fn rate_history_plan_uses_identity_indexes_without_full_invoice_scan() {
-        let connection = sqlite::open(std::path::Path::new(":memory:")).unwrap();
-        let mut statement = connection
-            .prepare(&format!("EXPLAIN QUERY PLAN {RATE_HISTORY}"))
-            .unwrap();
-        let plan = statement
-            .query_map(params!["synthetic-party", "synthetic-item", 5], |row| {
-                row.get::<_, String>(3)
-            })
-            .unwrap()
-            .collect::<Result<Vec<_>, _>>()
-            .unwrap();
-        assert!(
-            plan.iter()
-                .any(|line| line.contains("invoice_lines_last_rate")),
-            "{plan:?}"
-        );
-        assert!(
-            plan.iter()
-                .any(|line| line.contains("invoices_party_status")),
-            "{plan:?}"
-        );
-        assert!(!plan.iter().any(|line| line == "SCAN i"), "{plan:?}");
-    }
-}
-
 pub(crate) fn invoice_request(
     connection: &Connection,
     idempotency_key: &str,
@@ -329,4 +299,34 @@ pub(crate) fn health(connection: &Connection) -> Result<DatabaseHealth, String> 
         schema_version,
         invalid_payments,
     })
+}
+
+#[cfg(test)]
+mod history_query_tests {
+    use super::*;
+    #[test]
+    fn rate_history_plan_uses_identity_indexes_without_full_invoice_scan() {
+        let connection = sqlite::open(std::path::Path::new(":memory:")).unwrap();
+        let mut statement = connection
+            .prepare(&format!("EXPLAIN QUERY PLAN {RATE_HISTORY}"))
+            .unwrap();
+        let plan = statement
+            .query_map(params!["synthetic-party", "synthetic-item", 5], |row| {
+                row.get::<_, String>(3)
+            })
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        assert!(
+            plan.iter()
+                .any(|line| line.contains("invoice_lines_last_rate")),
+            "{plan:?}"
+        );
+        assert!(
+            plan.iter()
+                .any(|line| line.contains("invoices_party_status")),
+            "{plan:?}"
+        );
+        assert!(!plan.iter().any(|line| line == "SCAN i"), "{plan:?}");
+    }
 }

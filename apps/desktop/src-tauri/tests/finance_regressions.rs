@@ -259,3 +259,281 @@ fn future_receipt_reversal_never_enters_statement_before_receipt_effective_day()
     assert!(statement.rows.iter().all(|row| row.date == "2099-01-05"));
     assert_eq!(statement.rows.len(), 2);
 }
+
+#[test]
+fn dashboard_reconciles_whole_history_and_future_events_without_pagination_loss() {
+    let directory = tempfile::tempdir().unwrap();
+    let (db, party, item) = fixture(&directory.path().join("dashboard.sqlite3"));
+    let old = db
+        .create_invoice(invoice(&party, &item, "old-debt", "10000"))
+        .unwrap();
+    let receipt = db.create_payment(payment(&party, &old.id, "3000")).unwrap();
+    db.reverse_payment(ReversePaymentInput {
+        payment_id: receipt.id,
+        idempotency_key: "dash-reverse".into(),
+        reason: "Synthetic correction".into(),
+    })
+    .unwrap();
+    db.amend_invoice(AmendInvoiceInput {
+        invoice_id: old.id.clone(),
+        expected_revision: 1,
+        input: invoice(&party, &item, "dash-amend", "20000"),
+        reason: "Synthetic amendment".into(),
+    })
+    .unwrap();
+    db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: old.id,
+        expected_revision: 2,
+        idempotency_key: "dash-cancel".into(),
+        reason: "Synthetic cancellation".into(),
+    })
+    .unwrap();
+    db.create_party(PartyInput {
+        creation: Some(PartyCreation {
+            idempotency_key: "dash-opening".into(),
+            opening_balance_paise: "5000".into(),
+            opening_date: "1999-12-01".into(),
+        }),
+        name: "Synthetic opening".into(),
+        phone: "".into(),
+        address: "".into(),
+        city: "".into(),
+    })
+    .unwrap();
+    for index in 0..205 {
+        let mut input = invoice(&party, &item, &format!("dash-{index}"), "100");
+        input.invoice_date = "2000-01-10".into();
+        db.create_invoice(input).unwrap();
+    }
+    let period = DashboardPeriod {
+        from_date: "2000-01-05".into(),
+        to_date: "2000-01-31".into(),
+    };
+    let dashboard = db.dashboard(period.clone(), None).unwrap().current;
+    assert_eq!(dashboard.sales_paise, "20500");
+    assert_eq!(dashboard.invoice_count, 205);
+    assert_eq!(dashboard.receipts_paise, "3000");
+    assert_eq!(dashboard.reversals_paise, "0"); // Future reversal must not alter January.
+    assert_eq!(dashboard.payments_received_paise, "3000");
+    assert_eq!(dashboard.outstanding_paise, "32500"); // 20500 + pre-range debt 7000 + independent opening 5000.
+    assert_eq!(dashboard.recent_invoices.len(), 5);
+    assert_eq!(
+        dashboard
+            .series
+            .iter()
+            .map(|p| p.sales_paise.parse::<i64>().unwrap())
+            .sum::<i64>(),
+        20500
+    );
+    let mut sales = report("SALES", &period.to_date);
+    sales.from_date = Some(period.from_date);
+    sales.to_date = Some(period.to_date);
+    assert_eq!(
+        dashboard.sales_paise,
+        db.financial_report(sales).unwrap().debit_paise
+    );
+    assert_eq!(
+        dashboard.outstanding_paise,
+        db.financial_report(report("RECEIVABLES", "2000-01-31"))
+            .unwrap()
+            .balance_paise
+    );
+    assert!(dashboard
+        .recent_invoices
+        .iter()
+        .all(|r| r.date == "2000-01-10"));
+}
+
+#[test]
+fn dashboard_rejects_invalid_ranges_and_keeps_leap_year_series_bounded() {
+    let directory = tempfile::tempdir().unwrap();
+    let (db, _, _) = fixture(&directory.path().join("dashboard-dates.sqlite3"));
+    for (from, to) in [
+        ("2026-02-29", "2026-03-01"),
+        ("2026-10-22", "2026-10-21"),
+        ("2024-01-01", "2025-01-01"),
+        ("1899-01-01", "1899-01-02"),
+    ] {
+        assert!(db
+            .dashboard(
+                DashboardPeriod {
+                    from_date: from.into(),
+                    to_date: to.into()
+                },
+                None
+            )
+            .is_err());
+    }
+    let leap = db
+        .dashboard(
+            DashboardPeriod {
+                from_date: "2024-01-01".into(),
+                to_date: "2024-12-31".into(),
+            },
+            None,
+        )
+        .unwrap()
+        .current;
+    assert_eq!(leap.series.len(), 12);
+    assert_eq!(leap.sales_paise, "0");
+    assert_eq!(leap.outstanding_paise, "0");
+}
+fn dash_period(from: &str, to: &str) -> DashboardPeriod {
+    DashboardPeriod {
+        from_date: from.into(),
+        to_date: to.into(),
+    }
+}
+
+#[test]
+fn dashboard_partial_week_compares_full_prior_week_without_future_current_sales() {
+    let directory = tempfile::tempdir().unwrap();
+    let (db, party, item) = fixture(&directory.path().join("dash-compare.sqlite3"));
+    let mut previous = invoice(&party, &item, "previous-week", "100000");
+    previous.invoice_date = "2000-01-10".into();
+    let old = db.create_invoice(previous).unwrap();
+    let mut receipt_input = payment(&party, &old.id, "10000");
+    receipt_input.payment_date = "2000-01-12".into();
+    let receipt = db.create_payment(receipt_input).unwrap();
+    for n in 17..=19 {
+        let mut input = invoice(&party, &item, &format!("current-{n}"), "8000");
+        input.invoice_date = format!("2000-01-{n}");
+        db.create_invoice(input).unwrap();
+    }
+    let mut future = invoice(&party, &item, "unelapsed-current", "77777");
+    future.invoice_date = "2000-01-23".into();
+    db.create_invoice(future).unwrap();
+    // Later reversal, amendment and cancellation must not rewrite either old scope.
+    db.reverse_payment(ReversePaymentInput {
+        payment_id: receipt.id,
+        idempotency_key: "later-reverse".into(),
+        reason: "Synthetic correction".into(),
+    })
+    .unwrap();
+    let mut amend = invoice(&party, &item, "later-amend", "200000");
+    amend.invoice_date = "2000-01-10".into();
+    db.amend_invoice(AmendInvoiceInput {
+        invoice_id: old.id.clone(),
+        expected_revision: 1,
+        input: amend,
+        reason: "Synthetic amendment".into(),
+    })
+    .unwrap();
+    db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: old.id,
+        expected_revision: 2,
+        idempotency_key: "later-cancel".into(),
+        reason: "Synthetic cancellation".into(),
+    })
+    .unwrap();
+    let result = db
+        .dashboard(
+            dash_period("2000-01-17", "2000-01-19"),
+            Some(dash_period("2000-01-10", "2000-01-16")),
+        )
+        .unwrap();
+    let prior = result.comparison.unwrap();
+    assert_eq!(result.current.sales_paise, "24000");
+    assert_eq!(prior.baseline.sales_paise, "100000");
+    assert_eq!(result.current.series.len(), 3);
+    assert_eq!(prior.baseline.series.len(), 7);
+    assert_eq!(result.current.series.last().unwrap().date, "2000-01-19");
+    assert_eq!(result.current.outstanding_paise, "114000");
+    assert_eq!(prior.baseline.outstanding_paise, "90000");
+    assert_eq!(prior.outstanding_delta_paise, "24000");
+    assert_eq!(prior.payments_delta_paise, "-10000");
+    let benchmark = prior.benchmark.unwrap();
+    assert_eq!(benchmark.achieved_percent, "24");
+    assert_eq!(benchmark.remaining_percent, "76");
+    assert_eq!(benchmark.remaining_paise, "76000");
+    assert_eq!(benchmark.exceeded_percent, "0");
+    for scope in [
+        dash_period("2000-01-17", "2000-01-19"),
+        dash_period("2000-01-10", "2000-01-16"),
+    ] {
+        let projection = db.dashboard(scope.clone(), None).unwrap().current;
+        let mut sales = report("SALES", &scope.to_date);
+        sales.from_date = Some(scope.from_date);
+        sales.to_date = Some(scope.to_date.clone());
+        assert_eq!(
+            projection.sales_paise,
+            db.financial_report(sales).unwrap().debit_paise
+        );
+        assert_eq!(
+            projection.outstanding_paise,
+            db.financial_report(report("RECEIVABLES", &scope.to_date))
+                .unwrap()
+                .balance_paise
+        );
+    }
+    let today = chrono::Utc::now()
+        .with_timezone(&chrono::FixedOffset::east_opt(19_800).unwrap())
+        .format("%Y-%m-%d")
+        .to_string();
+    let later = db
+        .dashboard(
+            dash_period(&today, &today),
+            Some(dash_period("2000-01-10", "2000-01-16")),
+        )
+        .unwrap();
+    assert_eq!(later.current.payments_received_paise, "-10000");
+    assert_eq!(later.current.outstanding_paise, "101777");
+    assert_eq!(
+        later.comparison.unwrap().baseline.outstanding_paise,
+        "90000"
+    );
+}
+
+#[test]
+fn dashboard_benchmark_matched_exceeded_zero_and_rounding_are_exact() {
+    for (current, prior, achievement, remaining, exceeded, state) in [
+        ("100000", "100000", "100", "0", "0", "MATCHED"),
+        ("112000", "100000", "112", "0", "12", "EXCEEDED"),
+        ("1", "3", "33.33", "2", "0", "PROGRESS"),
+        ("2", "3", "66.67", "1", "0", "PROGRESS"),
+        ("0", "100000", "0", "100000", "0", "PROGRESS"),
+    ] {
+        let directory = tempfile::tempdir().unwrap();
+        let (db, party, item) = fixture(&directory.path().join("bench.sqlite3"));
+        let mut old = invoice(&party, &item, "old", prior);
+        old.invoice_date = "2000-01-10".into();
+        db.create_invoice(old).unwrap();
+        let mut now = invoice(&party, &item, "now", current);
+        now.invoice_date = "2000-01-17".into();
+        db.create_invoice(now).unwrap();
+        let result = db
+            .dashboard(
+                dash_period("2000-01-17", "2000-01-19"),
+                Some(dash_period("2000-01-10", "2000-01-16")),
+            )
+            .unwrap();
+        let benchmark = result.comparison.unwrap().benchmark.unwrap();
+        assert_eq!(benchmark.achieved_percent, achievement);
+        assert_eq!(benchmark.remaining_paise, remaining);
+        assert_eq!(benchmark.exceeded_percent, exceeded);
+        assert_eq!(benchmark.state, state);
+    }
+    let directory = tempfile::tempdir().unwrap();
+    let (db, _, _) = fixture(&directory.path().join("empty-bench.sqlite3"));
+    assert!(db
+        .dashboard(
+            dash_period("2000-01-17", "2000-01-19"),
+            Some(dash_period("2000-01-10", "2000-01-16"))
+        )
+        .unwrap()
+        .comparison
+        .unwrap()
+        .benchmark
+        .is_none());
+    assert!(db
+        .dashboard(dash_period("2000-01-17", "2000-01-19"), None)
+        .unwrap()
+        .comparison
+        .is_none());
+    assert!(db
+        .dashboard(
+            dash_period("2000-01-17", "2000-01-19"),
+            Some(dash_period("2000-02-30", "2000-03-01"))
+        )
+        .is_err());
+}

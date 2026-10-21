@@ -6,6 +6,7 @@ import type {
   InvoiceInput,
   Item,
   Party,
+  ReportFilter,
   WorkspacePreferences,
 } from '../../../../packages/contracts';
 import { ErrorBanner, Modal } from '../components/ui';
@@ -33,8 +34,14 @@ import { LegacyMigration } from '../features/migration/LegacyMigration';
 import { LegacyArchive } from '../features/migration/LegacyArchive';
 import { OpeningReceivables } from '../features/migration/OpeningReceivables';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
+import { Dashboard } from '../features/dashboard/Dashboard';
+import {
+  defaultComparison,
+  presetPeriod,
+} from '../features/dashboard/dashboardPeriod';
 
 type View =
+  | 'dashboard'
   | 'new'
   | 'sales'
   | 'payments'
@@ -47,6 +54,7 @@ type View =
   | 'settings'
   | 'detail';
 const navigation: { view: View; label: string; icon: IconName }[] = [
+  { view: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
   { view: 'new', label: 'New Sale', icon: 'plus' },
   { view: 'sales', label: 'Sales', icon: 'sales' },
   { view: 'payments', label: 'Payment-In', icon: 'payments' },
@@ -84,6 +92,12 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [banner, setBanner] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [reportPartyId, setReportPartyId] = useState('');
+  const [dashboardPeriod, setDashboardPeriod] = useState(() =>
+    presetPeriod('This week'),
+  );
+  const [dashboardComparison, setDashboardComparison] =
+    useState(defaultComparison);
+  const [reportFilter, setReportFilter] = useState<ReportFilter | null>(null);
   const [paymentPartyId, setPaymentPartyId] = useState('');
   const [partyDialog, setPartyDialog] = useState(false);
   const [editingParty, setEditingParty] = useState<Party | null>(null);
@@ -164,7 +178,10 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     }
     setSearch('');
     setBanner(null);
-    if (next === 'reports') setReportPartyId(initialPartyId);
+    if (next === 'reports') {
+      setReportPartyId(initialPartyId);
+      setReportFilter(null);
+    }
     if (next === 'payments') setPaymentPartyId(initialPartyId);
     if (next === 'new' && view !== 'new') {
       setInitialDraft(null);
@@ -359,6 +376,29 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           className={`main-content ${view === 'new' ? 'editor-content' : ''}`}
         >
           <ErrorBanner message={banner} />
+          {view === 'dashboard' && (
+            <Dashboard
+              api={api}
+              selection={dashboardPeriod}
+              comparisonSelection={dashboardComparison}
+              onComparison={setDashboardComparison}
+              onSelection={setDashboardPeriod}
+              onNewSale={() => navigate('new')}
+              onReceivePayment={() => navigate('payments')}
+              onOpenInvoice={openInvoice}
+              onViewInvoices={(period) => {
+                navigate('reports');
+                setReportFilter({
+                  kind: 'SALES',
+                  partyId: null,
+                  ...period,
+                  asOfDate: period.toDate,
+                  offset: 0,
+                  limit: 50,
+                });
+              }}
+            />
+          )}
           {view === 'new' && !restore && (
             <InvoiceEditor
               key={editorVersion}
@@ -418,8 +458,13 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           )}
           {view === 'reports' && (
             <Reports
-              key={reportPartyId || 'all-parties'}
+              key={
+                reportFilter
+                  ? JSON.stringify(reportFilter)
+                  : reportPartyId || 'all-parties'
+              }
               api={api}
+              initialFilter={reportFilter ?? undefined}
               parties={data.parties}
               initialPartyId={reportPartyId || undefined}
               onShowPayments={() => navigate('payments')}

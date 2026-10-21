@@ -11,3 +11,7 @@ test-results
 docs/evidence
 
 docs/reference/
+
+# Owner-supplied read-only reference folders; preserve their original bytes.
+XL_Billing_Legacy_JSON_Codex_Reference/
+xl-billing-ui-reference/

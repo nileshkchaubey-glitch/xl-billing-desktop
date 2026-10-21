@@ -1,0 +1,596 @@
+import { useEffect, useState } from 'react';
+import type {
+  BillingApi,
+  DashboardPeriod,
+  DashboardProjection,
+} from '../../../../../packages/contracts';
+import { ErrorBanner, Field, Modal } from '../../components/ui';
+import { Icon } from '../../components/Icon';
+import { errorMessage, money, todayInIndia } from '../../lib/money';
+import {
+  benchmarkTitle,
+  comparisonCaption,
+  comparisonModes,
+  comparisonPeriod,
+  type ComparisonMode,
+  type ComparisonSelection,
+  periodDays,
+  periodError,
+  periodLabel,
+  periodPresets,
+  presetPeriod,
+  type PeriodSelection,
+} from './dashboardPeriod';
+import { SalesTrend } from './SalesTrend';
+import { achievementText } from './SalesBenchmark';
+
+export function Dashboard({
+  api,
+  selection,
+  onSelection,
+  comparisonSelection,
+  onComparison,
+  onNewSale,
+  onReceivePayment,
+  onViewInvoices,
+  onOpenInvoice,
+}: {
+  api: BillingApi;
+  selection: PeriodSelection;
+  onSelection: (period: PeriodSelection) => void;
+  comparisonSelection: ComparisonSelection;
+  onComparison: (selection: ComparisonSelection) => void;
+  onNewSale: () => void;
+  onReceivePayment: () => void;
+  onViewInvoices: (period: DashboardPeriod) => void;
+  onOpenInvoice: (id: string) => void;
+}) {
+  const [loaded, setLoaded] = useState<{
+    data: DashboardProjection;
+    selection: PeriodSelection;
+    mode: ComparisonMode;
+    api: BillingApi;
+  } | null>(null);
+  const data = loaded?.api === api ? loaded.data : null;
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [custom, setCustom] = useState(false);
+  const [comparisonCustom, setComparisonCustom] = useState(false);
+  const [comparisonFrom, setComparisonFrom] = useState('');
+  const [comparisonTo, setComparisonTo] = useState('');
+  const [comparisonError, setComparisonError] = useState<string | null>(null);
+  const [fromDate, setFromDate] = useState(selection.fromDate);
+  const [toDate, setToDate] = useState(selection.toDate);
+  const [customError, setCustomError] = useState<string | null>(null);
+  const [explain, setExplain] = useState(false);
+  const { fromDate: from, toDate: to, preset } = selection;
+  const mode = comparisonSelection.mode;
+  const baseline = comparisonPeriod(selection, comparisonSelection);
+  const baselineFrom = baseline?.fromDate ?? null,
+    baselineTo = baseline?.toDate ?? null;
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.key !== 'F2' || document.querySelector('[role="dialog"]'))
+        return;
+      event.preventDefault();
+      onNewSale();
+    };
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [onNewSale]);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setExplain(false);
+    const currentPeriod = { fromDate: from, toDate: to };
+    const baselinePeriod =
+      baselineFrom && baselineTo
+        ? { fromDate: baselineFrom, toDate: baselineTo }
+        : null;
+    const validation =
+      periodError(currentPeriod) ??
+      (baselinePeriod ? periodError(baselinePeriod) : null);
+    if (validation) {
+      setError(`${validation} Choose another range or turn comparison Off.`);
+      setLoading(false);
+      return;
+    }
+    void api
+      .dashboard(currentPeriod, baselinePeriod)
+      .then((result) => {
+        if (!active) return;
+        if (
+          result.period.fromDate !== from ||
+          result.period.toDate !== to ||
+          (result.comparison?.baseline.period.fromDate ?? null) !==
+            baselineFrom ||
+          (result.comparison?.baseline.period.toDate ?? null) !== baselineTo
+        )
+          throw new Error(
+            'Dashboard returned a different period. Retry to refresh.',
+          );
+        setLoaded({
+          data: result,
+          selection: { preset, ...currentPeriod },
+          mode,
+          api,
+        });
+      })
+      .catch((cause) => {
+        if (active) setError(errorMessage(cause));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [api, from, to, preset, mode, baselineFrom, baselineTo, retry]);
+  const applied = data?.period;
+  const appliedBaseline = data?.comparison?.baseline;
+  const appliedTitle = loaded
+    ? benchmarkTitle(loaded.selection.preset, loaded.mode)
+    : '';
+  const appliedCaption =
+    loaded && appliedBaseline
+      ? comparisonCaption(loaded.selection, loaded.mode, appliedBaseline.period)
+      : '';
+  return (
+    <div className="dashboard-workspace">
+      <header className="dashboard-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p>
+            {new Intl.DateTimeFormat('en-IN', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+              timeZone: 'Asia/Kolkata',
+            }).format(new Date())}{' '}
+            · India
+          </p>
+        </div>
+        <div className="dashboard-header-actions">
+          <button className="button" onClick={onReceivePayment}>
+            <Icon name="payments" />
+            Receive Payment
+          </button>
+          <button className="button primary" onClick={onNewSale}>
+            <Icon name="plus" />
+            New Sale <kbd>F2</kbd>
+          </button>
+        </div>
+      </header>
+      <div className="dashboard-period-toolbar">
+        <Field label="Period">
+          <select
+            aria-label="Period"
+            value={custom ? 'Custom range' : selection.preset}
+            onChange={(event) => {
+              const preset = periodPresets.find(
+                (value) => value === event.target.value,
+              );
+              if (!preset) return;
+              if (preset === 'Custom range') {
+                setFromDate(selection.fromDate);
+                setToDate(selection.toDate);
+                setCustomError(null);
+                setCustom(true);
+                setComparisonCustom(false);
+              } else {
+                setCustom(false);
+                onSelection(presetPeriod(preset));
+              }
+            }}
+          >
+            {periodPresets.map((preset) => (
+              <option key={preset}>{preset}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Compare with">
+          <select
+            aria-label="Compare with"
+            value={comparisonCustom ? 'Custom range' : mode}
+            onChange={(event) => {
+              const next = comparisonModes.find(
+                (value) => value === event.target.value,
+              );
+              if (!next) return;
+              if (next === 'Custom range') {
+                setComparisonFrom(
+                  comparisonSelection.custom?.fromDate ??
+                    baseline?.fromDate ??
+                    from,
+                );
+                setComparisonTo(
+                  comparisonSelection.custom?.toDate ?? baseline?.toDate ?? to,
+                );
+                setComparisonError(null);
+                setComparisonCustom(true);
+                setCustom(false);
+              } else {
+                setComparisonCustom(false);
+                onComparison({ ...comparisonSelection, mode: next });
+              }
+            }}
+          >
+            {comparisonModes.map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+          </select>
+        </Field>
+        <div className="dashboard-period-scope">
+          <span>Applied period</span>
+          <strong data-testid="dashboard-period">
+            {applied ? periodLabel(applied) : periodLabel(selection)}
+          </strong>
+          {appliedBaseline && (
+            <span data-testid="dashboard-baseline-period">
+              Baseline: {periodLabel(appliedBaseline.period)}
+            </span>
+          )}
+        </div>
+        <span className="dashboard-local-label">Local · Live records</span>
+      </div>
+      {custom && (
+        <form
+          className="dashboard-custom-range"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            const next = { fromDate, toDate };
+            const validation = periodError(next);
+            setCustomError(validation);
+            if (!validation) {
+              setCustom(false);
+              onSelection({ ...next, preset: 'Custom range' });
+            }
+          }}
+        >
+          <Field label="From">
+            <input
+              type="date"
+              value={fromDate}
+              min="1900-01-01"
+              max="9998-12-31"
+              onChange={(event) => {
+                setFromDate(event.target.value);
+                setCustomError(null);
+              }}
+            />
+          </Field>
+          <Field label="To">
+            <input
+              type="date"
+              value={toDate}
+              min="1900-01-01"
+              max="9998-12-31"
+              onChange={(event) => {
+                setToDate(event.target.value);
+                setCustomError(null);
+              }}
+            />
+          </Field>
+          <button className="button primary" type="submit">
+            Apply
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setCustom(false)}
+          >
+            Cancel
+          </button>
+          <p>Up to 366 days · 1900–9998</p>
+          <ErrorBanner message={customError} />
+        </form>
+      )}
+      {comparisonCustom && (
+        <form
+          className="dashboard-custom-range"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            const next = { fromDate: comparisonFrom, toDate: comparisonTo };
+            const validation = periodError(next);
+            setComparisonError(validation);
+            if (!validation) {
+              setComparisonCustom(false);
+              onComparison({ mode: 'Custom range', custom: next });
+            }
+          }}
+        >
+          <Field label="Comparison From">
+            <input
+              type="date"
+              min="1900-01-01"
+              max="9998-12-31"
+              value={comparisonFrom}
+              onChange={(event) => {
+                setComparisonFrom(event.target.value);
+                setComparisonError(null);
+              }}
+            />
+          </Field>
+          <Field label="Comparison To">
+            <input
+              type="date"
+              min="1900-01-01"
+              max="9998-12-31"
+              value={comparisonTo}
+              onChange={(event) => {
+                setComparisonTo(event.target.value);
+                setComparisonError(null);
+              }}
+            />
+          </Field>
+          <button className="button primary" type="submit">
+            Apply comparison
+          </button>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setComparisonCustom(false)}
+          >
+            Cancel comparison
+          </button>
+          <p>Up to 366 days. Both exact scopes and durations are shown.</p>
+          <ErrorBanner message={comparisonError} />
+        </form>
+      )}
+      <ErrorBanner message={error} />
+      {error && (
+        <button
+          className="button"
+          onClick={() => setRetry((value) => value + 1)}
+        >
+          Retry Dashboard
+        </button>
+      )}
+      {loading && (
+        <p className="dashboard-loading" role="status">
+          Loading {periodLabel(selection)}…
+        </p>
+      )}
+      {data && (
+        <div aria-busy={loading}>
+          {(loading || error) && (
+            <p className="dashboard-previous-data">
+              Showing last loaded period: {periodLabel(data.period)}.
+              {appliedBaseline
+                ? ` Baseline: ${periodLabel(appliedBaseline.period)}.`
+                : ' Comparison Off.'}
+            </p>
+          )}
+          <section className="dashboard-summary" aria-label="Period summary">
+            <div>
+              <span>
+                <Icon name="sales" /> Sales
+              </span>
+              <strong data-testid="dashboard-sales">
+                {money(data.salesPaise)}
+              </strong>
+              <small>{data.invoiceCount} invoices · selected period</small>
+              {data.comparison && (
+                <small className="dashboard-achievement">
+                  {achievementText(data.comparison, appliedTitle)}
+                </small>
+              )}
+            </div>
+            <div>
+              <span>
+                <Icon name="payments" /> Payments received
+              </span>
+              <strong data-testid="dashboard-payments">
+                {money(data.paymentsReceivedPaise)}
+              </strong>
+              <small>Period cash receipts less reversals</small>
+              {data.comparison && (
+                <small>
+                  Baseline{' '}
+                  {money(data.comparison.baseline.paymentsReceivedPaise)} ·
+                  change {money(data.comparison.paymentsDeltaPaise)}
+                </small>
+              )}
+            </div>
+            <div>
+              <span>
+                <Icon name="reports" /> Total due from parties
+              </span>
+              <strong data-testid="dashboard-outstanding">
+                {money(data.outstandingPaise)}
+              </strong>
+              <small>All historical debt as of {data.period.toDate}</small>
+              {data.comparison && (
+                <small>
+                  As of {data.comparison.baseline.period.toDate}:{' '}
+                  {money(data.comparison.baseline.outstandingPaise)} · change{' '}
+                  {money(data.comparison.outstandingDeltaPaise)}
+                </small>
+              )}
+            </div>
+          </section>
+          <div className="dashboard-support">
+            <SalesTrend
+              data={data}
+              benchmarkTitle={appliedTitle}
+              caption={appliedCaption}
+              onViewBaseline={() =>
+                appliedBaseline && onViewInvoices(appliedBaseline.period)
+              }
+            />
+            <aside
+              className="dashboard-insights"
+              aria-labelledby="dashboard-insights-title"
+            >
+              <div className="dashboard-section-heading">
+                <h2 id="dashboard-insights-title">Business insights</h2>
+                <span className="dashboard-local-label">Local</span>
+              </div>
+              <p className="dashboard-insight-lead">Your period at a glance</p>
+              <p>
+                {data.invoiceCount
+                  ? `${data.invoiceCount} invoices contribute ${money(data.salesPaise)} in sales.`
+                  : 'No invoices in this period.'}
+              </p>
+              <p>
+                {data.receivableCount} unpaid invoices and openings as of{' '}
+                {data.period.toDate}.
+              </p>
+              {data.comparison && (
+                <p className="dashboard-achievement">
+                  {achievementText(data.comparison, appliedTitle)}
+                </p>
+              )}
+              <button
+                className="button"
+                disabled={loading}
+                onClick={() => setExplain(true)}
+              >
+                Explain period
+              </button>
+              <small>Calculated on this device. AI is not connected.</small>
+            </aside>
+          </div>
+          <section
+            className="dashboard-recent"
+            aria-labelledby="dashboard-recent-title"
+          >
+            <div className="dashboard-section-heading">
+              <h2 id="dashboard-recent-title">Recent invoices</h2>
+              <button
+                className="dashboard-text-button"
+                disabled={loading}
+                onClick={() => onViewInvoices(data.period)}
+              >
+                View invoices →
+              </button>
+            </div>
+            <div
+              className="dashboard-invoice-scroll"
+              role="region"
+              aria-label="Recent invoices in selected period"
+              tabIndex={0}
+            >
+              <table>
+                <caption className="sr-only">
+                  Latest five invoices · {periodLabel(data.period)} · amounts as
+                  of period end
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Invoice</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Party</th>
+                    <th scope="col" className="dashboard-money">
+                      Amount
+                    </th>
+                    <th scope="col" className="dashboard-money">
+                      Balance
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.recentInvoices.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        <button
+                          className="dashboard-text-button"
+                          title="Open saved invoice · latest revision"
+                          onClick={() => onOpenInvoice(row.id)}
+                        >
+                          {row.reference}
+                        </button>
+                      </td>
+                      <td>{row.date}</td>
+                      <td>{row.partyName}</td>
+                      <td className="dashboard-money">
+                        {money(row.debitPaise)}
+                      </td>
+                      <td className="dashboard-money">
+                        {money(row.balancePaise)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {data.recentInvoices.length === 0 && (
+                <p className="dashboard-empty">
+                  No invoices in the selected period. Choose another period or
+                  start a New Sale.
+                </p>
+              )}
+            </div>
+          </section>
+          <Modal
+            open={explain}
+            onOpenChange={setExplain}
+            title="Local period summary"
+            description={periodLabel(data.period)}
+          >
+            <p>
+              {data.invoiceCount} invoices: {money(data.salesPaise)} in sales.
+            </p>
+            <p>
+              Cash receipts: {money(data.receiptsPaise)}. Reversals in this
+              period: {money(data.reversalsPaise)}. Net payments received:{' '}
+              {money(data.paymentsReceivedPaise)}.
+            </p>
+            <p>
+              Non-cash settlement discounts: {money(data.nonCashDiscountsPaise)}
+              . These reduce debt and are excluded from cash received.
+            </p>
+            <p>
+              All unpaid invoices and independent openings as of{' '}
+              {data.period.toDate}: {money(data.outstandingPaise)}. Includes
+              debt from before this period.
+            </p>
+            <p>
+              Revisions, cancellations and reversals use their effective report
+              dates. Opening an invoice shows its latest saved revision.
+            </p>
+            {data.comparison && (
+              <>
+                <p>
+                  {appliedCaption}. Current: {periodLabel(data.period)} (
+                  {periodDays(data.period)} days). Baseline:{' '}
+                  {periodLabel(data.comparison.baseline.period)} (
+                  {periodDays(data.comparison.baseline.period)} days).
+                </p>
+                <p>
+                  {achievementText(data.comparison, appliedTitle)}. Sales
+                  difference: {money(data.comparison.salesDeltaPaise)}. Payments
+                  difference: {money(data.comparison.paymentsDeltaPaise)}.
+                  Outstanding difference:{' '}
+                  {money(data.comparison.outstandingDeltaPaise)}; each balance
+                  includes all historical debt as of its own end date.
+                </p>
+                <button
+                  className="button"
+                  onClick={() =>
+                    onViewInvoices(
+                      appliedBaseline ? appliedBaseline.period : data.period,
+                    )
+                  }
+                >
+                  View baseline invoices
+                </button>
+              </>
+            )}
+            <p className="muted">
+              Deterministic local report summary. No AI provider is connected.
+            </p>
+            <button className="button" onClick={() => setExplain(false)}>
+              Close summary
+            </button>
+          </Modal>
+        </div>
+      )}
+      <span className="sr-only">India today: {todayInIndia()}</span>
+    </div>
+  );
+}

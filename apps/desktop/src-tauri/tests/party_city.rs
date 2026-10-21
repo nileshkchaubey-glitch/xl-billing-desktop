@@ -88,9 +88,9 @@ fn legacy_create_city_validation_and_duplicates_keep_existing_semantics() {
             .contains("City"));
     }
     assert_eq!(db.bootstrap().unwrap().parties[0].city, max);
-    // Existing masters permit two separate records sharing a name. City does
-    // not change their identity, collapse them, or impose a new uniqueness rule.
-    let duplicate = db
+    // New duplicates are rejected. Existing legacy duplicates remain distinct
+    // identities, and updating City must not merge or rewrite either row.
+    assert!(db
         .create_party(PartyInput {
             creation: None,
             name: party.name.clone(),
@@ -98,9 +98,18 @@ fn legacy_create_city_validation_and_duplicates_keep_existing_semantics() {
             address: party.address.clone(),
             city: "Second Synthetic City".into(),
         })
-        .unwrap();
-    assert_ne!(duplicate.id, party.id);
+        .unwrap_err()
+        .contains("already exists"));
+    let c = Connection::open(&path).unwrap();
+    c.execute("INSERT INTO parties(id,business_id,name,city,phone,address,created_at,updated_at) SELECT 'legacy-duplicate',business_id,name,'Second Synthetic City',phone,address,created_at,updated_at FROM parties WHERE id=?1", [&party.id]).unwrap();
+    assert_eq!(
+        update(&db, "legacy-duplicate", "Distinct City")
+            .unwrap()
+            .city,
+        "Distinct City"
+    );
     assert_eq!(db.bootstrap().unwrap().parties.len(), 2);
+    assert_eq!(update(&db, &party.id, &max).unwrap().city, max);
     assert!(serde_json::from_value::<PartyCityInput>(serde_json::json!({
         "partyId": party.id, "city": "Synthetic", "name": "Forbidden overwrite"
     }))

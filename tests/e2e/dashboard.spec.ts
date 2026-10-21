@@ -1,0 +1,278 @@
+import { expect, test } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { applicationIdentity } from '../fixtures/sourceIdentity';
+import type { Invoice, Party } from '../../packages/contracts';
+import {
+  assertNoSeriousAccessibilityIssues,
+  backendCommand,
+  seedMasters,
+  syntheticInvoice,
+} from './helpers';
+
+test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and desktop layout', async ({
+  page,
+  request,
+}) => {
+  const rendererErrors: string[] = [];
+  page.on('pageerror', (error) => rendererErrors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') rendererErrors.push(message.text());
+  });
+  expect((await request.post('/__test/reset')).ok()).toBe(true);
+  await page.clock.setFixedTime(new Date('2026-10-21T03:00:00Z'));
+  const { items } = await seedMasters(request);
+  const party = await backendCommand<Party>(request, 'create_party', {
+    input: {
+      name: 'Aster Retail — Synthetic',
+      city: 'Sample City',
+      phone: '',
+      address: '',
+      creation: {
+        idempotencyKey: 'dashboard-opening',
+        openingDate: '2000-01-01',
+        openingBalancePaise: '7000',
+      },
+    },
+  });
+  const invoices: Invoice[] = [];
+  for (const [index, amount] of [
+    '5000',
+    '10000',
+    '20000',
+    '5000',
+    '10000',
+    '25000',
+    '25000',
+    '5000',
+    '9000',
+    '10000',
+  ].entries()) {
+    const date = index < 7 ? `2026-10-${index + 12}` : `2026-10-${index + 12}`;
+    invoices.push(
+      await backendCommand<Invoice>(request, 'create_invoice', {
+        input: {
+          ...syntheticInvoice(party, items[0], `dashboard-${index}`),
+          invoiceDate: date,
+          lines: [
+            { itemId: items[0].id, packs: '', qty: '1', ratePaise: amount },
+          ],
+        },
+      }),
+    );
+  }
+  await backendCommand(request, 'create_invoice', {
+    input: {
+      ...syntheticInvoice(party, items[0], 'future-current'),
+      invoiceDate: '2026-10-25',
+      lines: [
+        { itemId: items[0].id, packs: '', qty: '1', ratePaise: '999999' },
+      ],
+    },
+  });
+  await backendCommand(request, 'create_payment', {
+    input: {
+      idempotencyKey: 'dashboard-receipt',
+      partyId: party.id,
+      paymentDate: '2026-10-19',
+      amountPaise: '3000',
+      method: 'Bank',
+      reference: '',
+      notes: '',
+      allocations: [{ invoiceId: invoices[7].id, amountPaise: '3000' }],
+      openingAllocations: [],
+    },
+  });
+  const output = resolve(
+    'artifacts/dashboard',
+    `benchmark-browser-${Date.now()}`,
+  );
+  await mkdir(output, { recursive: true });
+  const identity = applicationIdentity();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+  await expect(
+    page.getByRole('combobox', { name: 'Period', exact: true }),
+  ).toHaveValue('This week');
+  await expect(
+    page.getByRole('combobox', { name: 'Compare with', exact: true }),
+  ).toHaveValue('Previous period');
+  await expect(page.getByTestId('dashboard-sales')).toHaveText('₹240.00');
+  await expect(page.getByTestId('dashboard-payments')).toHaveText('₹30.00');
+  await expect(page.getByTestId('dashboard-outstanding')).toHaveText(
+    '₹1,280.00',
+  );
+  await expect(page.locator('.dashboard-recent tbody tr')).toHaveCount(3);
+  await expect(page.getByRole('progressbar')).toHaveAttribute(
+    'aria-valuetext',
+    /24%.*76%.*₹760.00 remaining/,
+  );
+  await expect(
+    page.getByText(/This week so far vs full last week/),
+  ).toContainText('3 days vs 7 days');
+  const currentPoints = (await page
+    .locator('.dashboard-current-line')
+    .getAttribute('points'))!
+    .trim()
+    .split(' ');
+  expect(currentPoints).toHaveLength(3);
+  expect(
+    (await page.locator('.dashboard-baseline-line').getAttribute('points'))!
+      .trim()
+      .split(' '),
+  ).toHaveLength(7);
+  const geometry = [];
+  for (const width of [1366, 1024]) {
+    await page.setViewportSize({ width, height: 768 });
+    await expect
+      .poll(() =>
+        page.locator('.dashboard-chart').evaluate((svg) => {
+          const matrix = (svg as SVGSVGElement).getScreenCTM();
+          const label = svg.querySelector('text')!;
+          return (
+            parseFloat(getComputedStyle(label).fontSize) * (matrix?.d ?? 0)
+          );
+        }),
+      )
+      .toBeGreaterThanOrEqual(12);
+    await page.screenshot({
+      path: resolve(output, `dashboard-weekly-${width}x768.png`),
+    });
+    await page.locator('.dashboard-trend').screenshot({
+      path: resolve(output, `chart-weekly-${width}x768.png`),
+    });
+    await page.locator('.dashboard-period-toolbar').screenshot({
+      path: resolve(output, `period-weekly-${width}x768.png`),
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    for (const control of await page
+      .locator('.dashboard-header button, .dashboard-period-toolbar select')
+      .all())
+      await expect(control).toBeInViewport({ ratio: 1 });
+    geometry.push({
+      width,
+      rows: await page
+        .locator('.dashboard-recent tbody tr')
+        .evaluateAll((rows) =>
+          rows.map((row) => ({
+            top: row.getBoundingClientRect().top,
+            bottom: row.getBoundingClientRect().bottom,
+          })),
+        ),
+    });
+    if (width === 1366)
+      await expect(
+        page.locator('.dashboard-recent tbody tr').last(),
+      ).toBeInViewport({ ratio: 1 });
+    await page
+      .getByRole('combobox', { name: 'Compare with', exact: true })
+      .selectOption('Custom range');
+    await page
+      .getByLabel('Comparison From', { exact: true })
+      .fill('2026-10-20');
+    await page.getByLabel('Comparison To', { exact: true }).fill('2026-10-12');
+    await page
+      .getByRole('button', { name: 'Apply comparison', exact: true })
+      .click();
+    await expect(page.getByRole('alert')).toContainText('From date must be');
+    await expect(page.getByTestId('dashboard-sales')).toHaveText('₹240.00');
+    for (const control of await page
+      .locator('.dashboard-custom-range input, .dashboard-custom-range button')
+      .all())
+      await expect(control).toBeInViewport({ ratio: 1 });
+    await page.screenshot({
+      path: resolve(output, `custom-controls-${width}x768.png`),
+    });
+    await page
+      .getByRole('button', { name: 'Cancel comparison', exact: true })
+      .click();
+  }
+  await page.getByRole('button', { name: 'Show exact chart values' }).click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Exact sales chart values' })
+      .getByText('Outside current scope / unelapsed'),
+  ).toHaveCount(4);
+  await page.getByRole('button', { name: 'Hide exact chart values' }).click();
+  await page.getByRole('button', { name: 'Baseline invoices →' }).click();
+  await expect(page.getByLabel('From date', { exact: true })).toHaveValue(
+    '2026-10-12',
+  );
+  await expect(page.getByLabel('To date', { exact: true })).toHaveValue(
+    '2026-10-18',
+  );
+  await expect(page.getByLabel('As of date', { exact: true })).toHaveValue(
+    '2026-10-18',
+  );
+  await expect(
+    page.getByRole('cell', { name: invoices[0].invoiceNumber, exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+  await page.getByRole('button', { name: 'View invoices →' }).click();
+  await expect(page.getByLabel('From date', { exact: true })).toHaveValue(
+    '2026-10-19',
+  );
+  await expect(page.getByLabel('To date', { exact: true })).toHaveValue(
+    '2026-10-21',
+  );
+  await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+  await page
+    .getByRole('combobox', { name: 'Compare with', exact: true })
+    .selectOption('Custom range');
+  await page.getByLabel('Comparison From', { exact: true }).fill('2026-10-12');
+  await page.getByLabel('Comparison To', { exact: true }).fill('2026-10-13');
+  await page
+    .getByRole('button', { name: 'Apply comparison', exact: true })
+    .click();
+  await expect(
+    page.getByText(/Selected period vs comparison period/),
+  ).toContainText('3 days vs 2 days');
+  await expect(page.getByRole('progressbar')).toHaveAttribute(
+    'aria-valuetext',
+    /160%.*exceeded by 60%/,
+  );
+  await page.screenshot({
+    path: resolve(output, 'custom-comparison-1024x768.png'),
+  });
+  await page
+    .getByRole('combobox', { name: 'Compare with', exact: true })
+    .selectOption('Off');
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  await expect(page.locator('.dashboard-baseline-line')).toHaveCount(0);
+  await page.screenshot({
+    path: resolve(output, 'comparison-off-1024x768.png'),
+  });
+  await page
+    .getByRole('combobox', { name: 'Period', exact: true })
+    .selectOption('Custom range');
+  await page.getByLabel('From', { exact: true }).fill('1999-01-01');
+  await page.getByLabel('To', { exact: true }).fill('1999-01-31');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(
+    page.getByText(/No invoices in the selected period/),
+  ).toBeVisible();
+  await expect(page.getByTestId('dashboard-outstanding')).toHaveText('₹0.00');
+  await page.screenshot({ path: resolve(output, 'empty-1024x768.png') });
+  await assertNoSeriousAccessibilityIssues(page);
+  expect(rendererErrors).toEqual([]);
+  expect(applicationIdentity().applicationSourceSha256).toBe(
+    identity.applicationSourceSha256,
+  );
+  await writeFile(
+    resolve(output, 'identity.json'),
+    JSON.stringify(
+      {
+        ...identity,
+        platform: 'Browser Chrome + Rust/SQLite test bridge; not native Tauri',
+        geometry,
+        rendererErrors,
+      },
+      null,
+      2,
+    ),
+  );
+});

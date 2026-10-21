@@ -72,12 +72,19 @@ test('New Sale visual checkpoint retains Party history, opening due and real pay
     });
   }
   await page.setViewportSize({ width: 1366, height: 768 });
+  const emptyHistoryResponse = page.waitForResponse((response) => {
+    if (!response.url().endsWith('/__test/command')) return false;
+    const body = response.request().postDataJSON();
+    return (
+      body.command === 'item_rate_history' && body.args.itemId === items[1].id
+    );
+  });
   await page.getByLabel('Rate 2', { exact: true }).focus();
   await page.keyboard.press('Alt+ArrowDown');
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(
-    page.getByRole('dialog').getByRole('button', { name: /^Use / }),
-  ).toHaveCount(0); // This Item has no saved sale yet.
+  expect((await (await emptyHistoryResponse).json()).result).toEqual([]);
+  // Empty price history leaves the operator in Rate without an empty popup.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByLabel('Rate 2', { exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByLabel('Rate 1', { exact: true }).focus();

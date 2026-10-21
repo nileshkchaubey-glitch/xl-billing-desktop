@@ -17,6 +17,7 @@ export function Reports({
   parties,
   invoiceSummaries = [],
   initialPartyId,
+  initialFilter,
   onShowPayments,
   onShowParties,
   embedded = false,
@@ -25,29 +26,34 @@ export function Reports({
   parties: Party[];
   invoiceSummaries?: InvoiceSummary[];
   initialPartyId?: string;
+  initialFilter?: ReportFilter;
   onShowPayments?: () => void;
   onShowParties?: () => void;
   embedded?: boolean;
 }) {
   const [kind, setKind] = useState<ReportFilter['kind']>(
-    initialPartyId ? 'STATEMENT' : 'RECEIVABLES',
+    initialFilter?.kind ?? (initialPartyId ? 'STATEMENT' : 'RECEIVABLES'),
   );
   const [partyId, setPartyId] = useState(initialPartyId ?? '');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
-  const [asOfDate, setAsOfDate] = useState(todayInIndia());
-  const [filter, setFilter] = useState<ReportFilter | null>(() =>
-    initialPartyId
-      ? {
-          kind: 'STATEMENT',
-          partyId: initialPartyId,
-          fromDate: null,
-          toDate: null,
-          asOfDate,
-          offset: 0,
-          limit: 50,
-        }
-      : null,
+  const [fromDate, setFromDate] = useState(initialFilter?.fromDate ?? '');
+  const [toDate, setToDate] = useState(initialFilter?.toDate ?? '');
+  const [asOfDate, setAsOfDate] = useState(
+    initialFilter?.asOfDate ?? todayInIndia(),
+  );
+  const [filter, setFilter] = useState<ReportFilter | null>(
+    () =>
+      initialFilter ??
+      (initialPartyId
+        ? {
+            kind: 'STATEMENT',
+            partyId: initialPartyId,
+            fromDate: null,
+            toDate: null,
+            asOfDate,
+            offset: 0,
+            limit: 50,
+          }
+        : null),
   );
   const [report, setReport] = useState<FinancialReport | null>(null);
   const [error, setError] = useState<string | null>(null);

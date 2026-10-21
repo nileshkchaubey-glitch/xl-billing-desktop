@@ -4,6 +4,7 @@
 pub mod dto;
 
 pub mod backups;
+mod dashboard;
 mod drafts;
 mod invoices;
 pub(crate) mod legacy;

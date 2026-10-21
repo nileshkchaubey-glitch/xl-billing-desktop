@@ -4,6 +4,8 @@ import { vi } from 'vitest';
 import type {
   BillingApi,
   Bootstrap,
+  DashboardPeriod,
+  DashboardSnapshot,
   Invoice,
   InvoiceInput,
   Totals,
@@ -155,6 +157,40 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
       openingBalancePaise: '0',
       closingBalancePaise: '0',
     }),
+    dashboard: vi
+      .fn()
+      .mockImplementation(
+        async (
+          period: DashboardPeriod,
+          comparison: DashboardPeriod | null = null,
+        ) => {
+          const empty = (scope: DashboardPeriod): DashboardSnapshot => ({
+            period: scope,
+            salesPaise: '0',
+            invoiceCount: 0,
+            receiptsPaise: '0',
+            reversalsPaise: '0',
+            paymentsReceivedPaise: '0',
+            nonCashDiscountsPaise: '0',
+            outstandingPaise: '0',
+            receivableCount: 0,
+            series: [],
+            recentInvoices: [],
+          });
+          return {
+            ...empty(period),
+            comparison: comparison
+              ? {
+                  baseline: empty(comparison),
+                  salesDeltaPaise: '0',
+                  paymentsDeltaPaise: '0',
+                  outstandingDeltaPaise: '0',
+                  benchmark: null,
+                }
+              : null,
+          };
+        },
+      ),
     ...overrides,
   };
 }

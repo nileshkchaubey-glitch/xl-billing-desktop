@@ -269,6 +269,45 @@ export interface FinancialReport {
   closingBalancePaise: Paise;
 }
 
+export interface DashboardPeriod {
+  fromDate: string;
+  toDate: string;
+}
+export interface DashboardPoint {
+  date: string;
+  salesPaise: Paise;
+}
+export interface DashboardSnapshot {
+  period: DashboardPeriod;
+  salesPaise: Paise;
+  invoiceCount: number;
+  receiptsPaise: Paise;
+  reversalsPaise: Paise;
+  paymentsReceivedPaise: Paise;
+  nonCashDiscountsPaise: Paise;
+  outstandingPaise: Paise;
+  receivableCount: number;
+  series: DashboardPoint[];
+  recentInvoices: ReportRow[];
+}
+export interface SalesBenchmark {
+  achievedPercent: string;
+  remainingPercent: string;
+  exceededPercent: string;
+  remainingPaise: Paise;
+  state: 'PROGRESS' | 'MATCHED' | 'EXCEEDED';
+}
+export interface DashboardComparison {
+  baseline: DashboardSnapshot;
+  salesDeltaPaise: Paise;
+  paymentsDeltaPaise: Paise;
+  outstandingDeltaPaise: Paise;
+  benchmark: SalesBenchmark | null;
+}
+export interface DashboardProjection extends DashboardSnapshot {
+  comparison: DashboardComparison | null;
+}
+
 export interface WorkspacePreferences {
   density: 'COMFORTABLE' | 'COMPACT';
   salesColumns: 'STANDARD' | 'DETAILED';
@@ -359,6 +398,10 @@ export interface BillingApi {
   cancelInvoice(input: CancelInvoiceInput): Promise<Invoice>;
   invoiceHistory(id: string): Promise<InvoiceRevision[]>;
   financialReport(filter: ReportFilter): Promise<FinancialReport>;
+  dashboard(
+    period: DashboardPeriod,
+    comparison?: DashboardPeriod | null,
+  ): Promise<DashboardProjection>;
 }
 
 export interface OpeningAllocation {

@@ -1,4 +1,5 @@
 export type IconName =
+  | 'dashboard'
   | 'plus'
   | 'sales'
   | 'payments'
@@ -17,6 +18,7 @@ export type IconName =
   | 'check';
 
 const paths: Record<IconName, string> = {
+  dashboard: 'M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z',
   plus: 'M12 5v14M5 12h14',
   sales: 'M5 3h14v18l-3-2-4 2-4-2-3 2V3Zm4 5h6M9 12h6',
   payments: 'M3 6h18v13H3V6Zm0 4h18M7 15h3',

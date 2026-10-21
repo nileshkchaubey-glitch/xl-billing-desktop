@@ -29,7 +29,7 @@ test('structured Unicode City creation, maintenance and keyboard lookup preserve
   await expect(legacyOption).toContainText(`Address: ${legacy.address}`);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Parties', exact: true }).click();
-  await page.getByRole('button', { name: '+ Add Party', exact: true }).click();
+  await page.getByRole('button', { name: 'Add Party', exact: true }).click();
   const create = page.getByRole('dialog', { name: 'Add Party', exact: true });
   const name = 'Synthetic City QA — શ્રી ट्रेडिंग';
   const city = 'અમદાવાદ — जयपुर';
@@ -61,6 +61,9 @@ test('structured Unicode City creation, maintenance and keyboard lookup preserve
   });
   const updatedCity = 'વડોદરા — उदयपुर';
   await page
+    .getByRole('button', { name: `Select Party ${name}`, exact: true })
+    .click();
+  await page
     .getByRole('button', { name: `Edit City for ${name}`, exact: true })
     .click();
   const edit = page.getByRole('dialog', {
@@ -89,9 +92,13 @@ test('structured Unicode City creation, maintenance and keyboard lookup preserve
     await backendCommand(request, 'invoice_history', { id: saved.id }),
   ).toEqual(history);
   await page.getByLabel('Search Parties', { exact: true }).fill('ઉદય');
-  await expect(page.getByRole('cell', { name, exact: true })).toHaveCount(0);
+  const directoryParty = page.getByRole('button', {
+    name: `Select Party ${name}`,
+    exact: true,
+  });
+  await expect(directoryParty).toHaveCount(0);
   await page.getByLabel('Search Parties', { exact: true }).fill('उदयपुर');
-  await expect(page.getByRole('cell', { name, exact: true })).toBeVisible();
+  await expect(directoryParty).toBeVisible();
   await page.getByRole('button', { name: 'New Sale F2', exact: true }).click();
   await expect(picker).toBeFocused();
   await picker.fill('उदयपुर');

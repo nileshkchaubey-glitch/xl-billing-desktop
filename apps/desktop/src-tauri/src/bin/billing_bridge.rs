@@ -105,6 +105,18 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
         .map_err(|e| e.to_string()),
         "invoice_history" => serde_json::to_value(db.invoice_history(&parse(&args, "id")?)?)
             .map_err(|e| e.to_string()),
+        "dashboard" => serde_json::to_value(
+            db.dashboard(
+                serde_json::from_value(args["period"].clone()).map_err(|e| e.to_string())?,
+                serde_json::from_value(
+                    args.get("comparison")
+                        .cloned()
+                        .unwrap_or(serde_json::Value::Null),
+                )
+                .map_err(|e| e.to_string())?,
+            )?,
+        )
+        .map_err(|e| e.to_string()),
         "financial_report" => serde_json::to_value(db.financial_report(
             serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
         )?)

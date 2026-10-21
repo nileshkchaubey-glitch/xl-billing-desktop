@@ -364,6 +364,18 @@ async fn financial_report(
 }
 
 #[tauri::command]
+async fn dashboard(
+    db: State<'_, Arc<Workspace>>,
+    period: DashboardPeriod,
+    comparison: Option<DashboardPeriod>,
+) -> Result<DashboardProjection, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.dashboard(period, comparison)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn get_preferences(db: State<'_, Arc<Workspace>>) -> Result<WorkspacePreferences, String> {
     database_task(Arc::clone(db.inner()), move |db| db.get_preferences()).await
 }
@@ -527,6 +539,7 @@ pub fn run() {
         cancel_invoice,
         invoice_history,
         financial_report,
+        dashboard,
         get_preferences,
         save_preferences,
         select_backup_folder,
@@ -572,6 +585,7 @@ pub fn run() {
         cancel_invoice,
         invoice_history,
         financial_report,
+        dashboard,
         get_preferences,
         save_preferences,
         select_backup_folder,

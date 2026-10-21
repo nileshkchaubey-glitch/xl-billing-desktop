@@ -57,6 +57,8 @@ export const nativeBillingApi: BillingApi = {
   cancelInvoice: (input) => command('cancel_invoice', { input }),
   invoiceHistory: (id) => command('invoice_history', { id }),
   financialReport: (filter) => command('financial_report', { filter }),
+  dashboard: (period, comparison = null) =>
+    command('dashboard', { period, comparison }),
   getPreferences: () => command('get_preferences'),
   savePreferences: (input) => command('save_preferences', { input }),
   selectBackupFolder: (purpose) => command('select_backup_folder', { purpose }),

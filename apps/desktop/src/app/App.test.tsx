@@ -49,13 +49,15 @@ describe('workspace coordination', () => {
     expect(screen.getByRole('textbox', { name: 'Search Parties' })).toHaveValue(
       '',
     );
-    expect(screen.getByRole('cell', { name: party.name })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `Select Party ${party.name}` }),
+    ).toBeInTheDocument();
     await user.type(
       screen.getByRole('textbox', { name: 'Search Parties' }),
       'no matching party',
     );
     expect(
-      screen.queryByRole('cell', { name: party.name }),
+      screen.queryByRole('button', { name: `Select Party ${party.name}` }),
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Items' }));
@@ -279,7 +281,9 @@ it('refreshes the invoice Party picker from the City update result without chang
       screen.getByRole('button', { name: `Edit City for ${party.name}` }),
     ).toHaveFocus(),
   );
-  expect(screen.getByRole('cell', { name: 'New Example City' })).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: `Select Party ${party.name}` }),
+  ).toHaveTextContent('New Example City');
   expect(screen.getByRole('cell', { name: '₹97.01' })).toBeVisible();
   expect(api.updatePartyCity).toHaveBeenCalledWith({
     partyId: party.id,

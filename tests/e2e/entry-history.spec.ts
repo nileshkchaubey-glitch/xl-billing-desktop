@@ -117,8 +117,13 @@ for (const viewport of [
     await page.screenshot({
       path: `${evidenceDirectory}/rates-${viewport.width}.png`,
     });
+    await expect(dialog).toBeFocused();
     await assertNoSeriousAccessibilityIssues(page);
+    await expect(dialog).toBeFocused();
     await page.keyboard.press('Tab');
+    await expect(
+      dialog.getByRole('button', { name: /^Use / }).first(),
+    ).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByLabel('Rate 2', { exact: true })).toHaveValue(
       '123.45',

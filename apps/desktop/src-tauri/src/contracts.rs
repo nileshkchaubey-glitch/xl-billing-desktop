@@ -11,6 +11,47 @@ macro_rules! dto {
     };
 }
 
+dto!(DashboardPeriod {
+    from_date: String,
+    to_date: String
+});
+dto!(DashboardPoint {
+    date: String,
+    sales_paise: String
+});
+dto!(DashboardSnapshot {
+    period: DashboardPeriod,
+    sales_paise: String,
+    invoice_count: i64,
+    receipts_paise: String,
+    reversals_paise: String,
+    payments_received_paise: String,
+    non_cash_discounts_paise: String,
+    outstanding_paise: String,
+    receivable_count: i64,
+    series: Vec<DashboardPoint>,
+    recent_invoices: Vec<ReportRow>
+});
+dto!(SalesBenchmark {
+    achieved_percent: String,
+    remaining_percent: String,
+    exceeded_percent: String,
+    remaining_paise: String,
+    state: String
+});
+dto!(DashboardComparison {
+    baseline: DashboardSnapshot,
+    sales_delta_paise: String,
+    payments_delta_paise: String,
+    outstanding_delta_paise: String,
+    benchmark: Option<SalesBenchmark>
+});
+dto!(DashboardProjection {
+    #[serde(flatten)]
+    current: DashboardSnapshot,
+    comparison: Option<DashboardComparison>
+});
+
 dto!(Business {
     id: String,
     name: String,

@@ -1149,3 +1149,74 @@ fn combined_independent_and_invoice_debt_overflow_blocks_before_publication() {
     assert!(original.import_legacy(request).is_err());
     assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
 }
+
+#[test]
+fn dashboard_imported_cash_discount_and_dated_cancellations_match_reports() {
+    let root = tempfile::tempdir().unwrap();
+    let (db, _, _) = imported_records(root.path(), &records());
+    let before = db
+        .dashboard(
+            DashboardPeriod {
+                from_date: "2026-09-01".into(),
+                to_date: "2026-09-10".into(),
+            },
+            None,
+        )
+        .unwrap()
+        .current;
+    assert_eq!(before.sales_paise, "190000");
+    assert_eq!(before.receipts_paise, "35000");
+    assert_eq!(before.non_cash_discounts_paise, "0");
+    assert_eq!(before.outstanding_paise, "155000");
+    let after = db
+        .dashboard(
+            DashboardPeriod {
+                from_date: "2026-09-01".into(),
+                to_date: "2026-09-30".into(),
+            },
+            None,
+        )
+        .unwrap()
+        .current;
+    assert_eq!(after.sales_paise, "140000");
+    assert_eq!(after.payments_received_paise, "35000");
+    assert_eq!(after.non_cash_discounts_paise, "10000");
+    assert_eq!(after.outstanding_paise, "100000");
+    assert_eq!(after.invoice_count, 2);
+    assert_eq!(
+        after
+            .series
+            .iter()
+            .map(|p| p.sales_paise.parse::<i64>().unwrap())
+            .sum::<i64>(),
+        140000
+    );
+}
+
+#[test]
+fn dashboard_comparison_includes_imported_cash_and_non_cash_at_each_own_end_date() {
+    let root = tempfile::tempdir().unwrap();
+    let (db, _, _) = imported_records(root.path(), &records());
+    let result = db
+        .dashboard(
+            DashboardPeriod {
+                from_date: "2026-09-11".into(),
+                to_date: "2026-09-30".into(),
+            },
+            Some(DashboardPeriod {
+                from_date: "2026-09-01".into(),
+                to_date: "2026-09-10".into(),
+            }),
+        )
+        .unwrap();
+    let baseline = result.comparison.unwrap();
+    assert_eq!(result.current.sales_paise, "0");
+    assert_eq!(baseline.baseline.sales_paise, "190000");
+    assert_eq!(result.current.payments_received_paise, "0");
+    assert_eq!(baseline.baseline.payments_received_paise, "35000");
+    assert_eq!(result.current.non_cash_discounts_paise, "10000");
+    assert_eq!(baseline.baseline.non_cash_discounts_paise, "0");
+    assert_eq!(result.current.outstanding_paise, "100000");
+    assert_eq!(baseline.baseline.outstanding_paise, "155000");
+    assert_eq!(baseline.outstanding_delta_paise, "-55000");
+}

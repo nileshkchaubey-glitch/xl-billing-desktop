@@ -95,6 +95,18 @@ fn report(kind: &str, party_id: Option<String>) -> ReportFilter {
     }
 }
 
+// These assertions describe the state after mutations recorded on the current
+// India-local day. Keep the fixed historical report helper for cutoff tests.
+fn current_report(kind: &str, party_id: Option<String>) -> ReportFilter {
+    let mut filter = report(kind, party_id);
+    let today = chrono::Utc::now()
+        .with_timezone(&chrono::FixedOffset::east_opt(19_800).unwrap())
+        .date_naive()
+        .to_string();
+    filter.as_of_date = today.max(filter.as_of_date);
+    filter
+}
+
 #[test]
 fn multi_invoice_receipt_reconciles_restart_replay_reversal_and_reports() {
     let dir = tempfile::tempdir().unwrap();
@@ -160,7 +172,7 @@ fn multi_invoice_receipt_reconciles_restart_replay_reversal_and_reports() {
         "21000"
     );
     let statement = backend
-        .financial_report(report("STATEMENT", Some(input.party_id.clone())))
+        .financial_report(current_report("STATEMENT", Some(input.party_id.clone())))
         .unwrap();
     assert_eq!(statement.debit_paise, "42500");
     assert_eq!(statement.credit_paise, "13500");
@@ -170,7 +182,7 @@ fn multi_invoice_receipt_reconciles_restart_replay_reversal_and_reports() {
         .any(|row| row.kind == "REVERSAL" && row.debit_paise == "11000"));
     assert_eq!(statement.closing_balance_paise, "29000");
     let receivables = backend
-        .financial_report(report("RECEIVABLES", None))
+        .financial_report(current_report("RECEIVABLES", None))
         .unwrap();
     assert_eq!(receivables.balance_paise, "29000");
     assert_eq!(backend.health().unwrap().foreign_key_violations, 0);
@@ -323,14 +335,14 @@ fn paid_amend_and_cancel_guards_revision_history_and_number_preservation() {
     assert!(next.invoice_number.ends_with("000002"));
     assert_eq!(
         backend
-            .financial_report(report("SALES", None))
+            .financial_report(current_report("SALES", None))
             .unwrap()
             .debit_paise,
         "12600"
     );
     assert_eq!(
         backend
-            .financial_report(report("RECEIVABLES", None))
+            .financial_report(current_report("RECEIVABLES", None))
             .unwrap()
             .balance_paise,
         "12600"
