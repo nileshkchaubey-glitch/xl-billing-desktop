@@ -396,10 +396,10 @@ test('Settings verifies backup, refuses an occupied restore target and restores 
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const backup = page.getByRole('region', { name: 'Backup & Restore' });
     await backup
-      .getByRole('button', { name: 'Create Backup', exact: true })
+      .getByRole('button', { name: 'Backup Now', exact: true })
       .click();
     await expect(backup.getByRole('status')).toContainText(
-      'Backup created and verified',
+      'Backup saved and checked',
     );
     const backupDirectory = await backup
       .locator('.backup-last-success .path-text')
@@ -457,28 +457,30 @@ test('Settings verifies backup, refuses an occupied restore target and restores 
 
     selectedFolder = backupDirectory;
     await backup
-      .getByRole('button', { name: 'Choose Backup to Restore', exact: true })
+      .getByRole('button', { name: 'Choose Backup', exact: true })
       .click();
     await expect(
-      backup.getByText('Verification passed', { exact: true }),
+      backup.getByText('Backup is ready to restore', { exact: true }),
     ).toBeVisible();
     const restore = backup.getByRole('button', {
-      name: 'Create Restored Copy',
+      name: 'Restore Backup',
       exact: true,
     });
     await expect(restore).toBeDisabled();
     await backup
-      .getByRole('checkbox', { name: /Create a separate restored copy/ })
+      .getByRole('checkbox', {
+        name: /I understand this opens a separate saved copy/,
+      })
       .check();
     await restore.click();
     await expect(backup.getByRole('status')).toContainText(
-      'Restored copy verified. Your current workspace is still open.',
+      'Backup restored safely. Your current data is unchanged.',
     );
     const restored = backup.getByRole('complementary', {
       name: 'Restored workspace',
     });
     await expect(
-      restored.getByRole('button', { name: 'Open Restored Copy', exact: true }),
+      restored.getByRole('button', { name: 'Open Restored Data', exact: true }),
     ).toBeVisible();
     const restoredDirectory = await restored.locator('.path-text').innerText();
     expect(await realpath(dirname(restoredDirectory))).toBe(
@@ -544,12 +546,12 @@ test('Owner backup workflow uses selected folders, preserves cancellation and cr
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const backup = page.getByRole('region', { name: 'Backup & Restore' });
     const create = backup.getByRole('button', {
-      name: 'Create Backup',
+      name: 'Backup Now',
       exact: true,
     });
     await create.click();
     await expect(backup.getByRole('status')).toContainText(
-      'Backup created and verified',
+      'Backup saved and checked',
     );
     const lastBackup = backup.locator('.backup-last-success .path-text');
     const first = await lastBackup.innerText();
@@ -567,7 +569,7 @@ test('Owner backup workflow uses selected folders, preserves cancellation and cr
     );
     await create.click();
     await expect(backup.getByRole('status')).toContainText(
-      'Backup created and verified',
+      'Backup saved and checked',
     );
     await expect(lastBackup).not.toHaveText(first);
     const second = await lastBackup.innerText();
@@ -578,7 +580,7 @@ test('Owner backup workflow uses selected folders, preserves cancellation and cr
     const original = await backendCommand<Bootstrap>(request, 'bootstrap');
     selectedFolder = first;
     const browse = backup.getByRole('button', {
-      name: 'Choose Backup to Restore',
+      name: 'Choose Backup',
       exact: true,
     });
     await browse.click();
@@ -586,11 +588,11 @@ test('Owner backup workflow uses selected folders, preserves cancellation and cr
       exact: true,
     });
     await expect(
-      preview.getByText('Verification passed', { exact: true }),
+      preview.getByText('Backup is ready to restore', { exact: true }),
     ).toBeVisible();
     await expect(preview.locator('.path-text')).toHaveText(first);
     const confirmation = backup.getByRole('checkbox', {
-      name: /Create a separate restored copy/,
+      name: /I understand this opens a separate saved copy/,
     });
     await confirmation.check();
     selectedFolder = null;
@@ -601,7 +603,7 @@ test('Owner backup workflow uses selected folders, preserves cancellation and cr
     await expect(preview.locator('.path-text')).toHaveText(first);
     await expect(confirmation).toBeChecked();
     await expect(
-      preview.getByText('Verification passed', { exact: true }),
+      preview.getByText('Backup is ready to restore', { exact: true }),
     ).toBeVisible();
     const corrupt = join(directory, 'corrupt-copy');
     await cp(first, corrupt, {
@@ -620,15 +622,15 @@ test('Owner backup workflow uses selected folders, preserves cancellation and cr
     );
     await expect(preview).toHaveCount(0);
     await expect(
-      backup.getByRole('button', { name: 'Create Restored Copy', exact: true }),
+      backup.getByRole('button', { name: 'Restore Backup', exact: true }),
     ).toHaveCount(0);
     selectedFolder = first;
     await browse.click();
     await expect(
-      preview.getByText('Verification passed', { exact: true }),
+      preview.getByText('Backup is ready to restore', { exact: true }),
     ).toBeVisible();
     const restore = backup.getByRole('button', {
-      name: 'Create Restored Copy',
+      name: 'Restore Backup',
       exact: true,
     });
     await expect(restore).toBeDisabled();
@@ -636,7 +638,7 @@ test('Owner backup workflow uses selected folders, preserves cancellation and cr
     await confirmation.check();
     await restore.click();
     await expect(backup.getByRole('status')).toContainText(
-      'Restored copy verified. Your current workspace is still open.',
+      'Backup restored safely. Your current data is unchanged.',
     );
     const instructions = backup.getByRole('complementary', {
       name: 'Restored workspace',
@@ -644,7 +646,7 @@ test('Owner backup workflow uses selected folders, preserves cancellation and cr
     await expect(instructions).toContainText('XL-Billing-Restored-Test-');
     await expect(
       instructions.getByRole('button', {
-        name: 'Open Restored Copy',
+        name: 'Open Restored Data',
         exact: true,
       }),
     ).toBeVisible();

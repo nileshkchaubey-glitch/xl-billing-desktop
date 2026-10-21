@@ -36,13 +36,11 @@ it('selects a location on first backup, remembers successful evidence and uses o
     createManualBackup: vi.fn().mockResolvedValue(result),
   });
   render(<LocalBackup api={api} />);
-  await user.click(screen.getByRole('button', { name: 'Create Backup' }));
+  await user.click(screen.getByRole('button', { name: 'Backup Now' }));
   expect(api.selectBackupFolder).toHaveBeenCalledWith('BACKUP_DESTINATION');
   expect(api.createManualBackup).toHaveBeenCalledWith('C:\\Synthetic');
-  expect(
-    await screen.findByText('Last successful backup — Verified at creation'),
-  ).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Create Backup' }));
+  expect(await screen.findByText('Last backup saved safely')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Backup Now' }));
   expect(api.selectBackupFolder).toHaveBeenCalledTimes(1);
   expect(api.createManualBackup).toHaveBeenCalledTimes(2);
 });
@@ -88,20 +86,16 @@ it.each([
         .mockResolvedValueOnce(retried),
     });
     render(<LocalBackup api={api} />);
-    await screen.findByText('Last successful backup — Verified at creation');
-    await user.click(
-      screen.getByRole('button', { name: 'Change backup location' }),
-    );
-    const create = screen.getByRole('button', { name: 'Create Backup' });
+    await screen.findByText('Last backup saved safely');
+    await user.click(screen.getByRole('button', { name: 'Change Folder' }));
+    const create = screen.getByRole('button', { name: 'Backup Now' });
     fireEvent.click(create);
     fireEvent.click(create);
     expect(api.createManualBackup).toHaveBeenCalledTimes(1);
     expect(create).toBeDisabled();
     await act(async () => rejectBackup(new Error(message)));
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
-    expect(
-      screen.getByText('Last successful backup — Verified at creation'),
-    ).toBeVisible();
+    expect(screen.getByText('Last backup saved safely')).toBeVisible();
     expect(screen.getByText(result.directory)).toBeVisible();
     expect(screen.queryByText(retried.directory)).not.toBeInTheDocument();
     expect(create).toBeEnabled();
@@ -119,7 +113,7 @@ it.each([
     );
   },
 );
-it('automatically verifies the chosen backup, requires clear confirmation and switches only after Open Restored Copy', async () => {
+it('automatically verifies the chosen backup, requires clear confirmation and switches only after Open Restored Data', async () => {
   const user = userEvent.setup();
   const opened = vi.fn();
   const api = makeApi({
@@ -132,12 +126,10 @@ it('automatically verifies the chosen backup, requires clear confirmation and sw
     openRestoredCopy: vi.fn().mockResolvedValue(undefined),
   });
   render(<LocalBackup api={api} onWorkspaceOpened={opened} />);
-  await user.click(
-    screen.getByRole('button', { name: 'Choose Backup to Restore' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Choose Backup' }));
   expect(await screen.findByText('Synthetic Recovery Shop')).toBeVisible();
   expect(screen.getByText('6 invoices · 2 Parties')).toBeVisible();
-  const restore = screen.getByRole('button', { name: 'Create Restored Copy' });
+  const restore = screen.getByRole('button', { name: 'Restore Backup' });
   expect(restore).toBeDisabled();
   await user.click(screen.getByRole('checkbox'));
   await user.click(restore);
@@ -152,7 +144,7 @@ it('automatically verifies the chosen backup, requires clear confirmation and sw
     true,
   );
   const open = await screen.findByRole('button', {
-    name: 'Open Restored Copy',
+    name: 'Open Restored Data',
   });
   expect(api.openRestoredCopy).not.toHaveBeenCalled();
   expect(opened).not.toHaveBeenCalled();
@@ -173,18 +165,14 @@ it('rejects corrupt selection and invalidates a previous confirmation before ano
       .mockRejectedValueOnce(new Error('Checksum mismatch')),
   });
   render(<LocalBackup api={api} />);
-  await user.click(
-    screen.getByRole('button', { name: 'Choose Backup to Restore' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Choose Backup' }));
   await user.click(screen.getByRole('checkbox'));
-  await user.click(
-    screen.getByRole('button', { name: 'Choose Backup to Restore' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Choose Backup' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Checksum mismatch',
   );
   expect(
-    screen.queryByRole('button', { name: 'Create Restored Copy' }),
+    screen.queryByRole('button', { name: 'Restore Backup' }),
   ).not.toBeInTheDocument();
   expect(api.restoreBackupCopy).not.toHaveBeenCalled();
 });
@@ -206,7 +194,7 @@ it('serializes backup operations and signals the shell busy guard until verifica
   });
   render(<LocalBackup api={api} onBusy={onBusy} />);
   await waitFor(() => expect(screen.getByText('C:\\Synthetic')).toBeVisible());
-  const create = screen.getByRole('button', { name: 'Create Backup' });
+  const create = screen.getByRole('button', { name: 'Backup Now' });
   fireEvent.click(create);
   fireEvent.click(create);
   expect(api.createManualBackup).toHaveBeenCalledTimes(1);
@@ -228,21 +216,17 @@ it('keeps the current workspace visible when activation fails', async () => {
       .mockRejectedValue(new Error('Workspace selection cannot be saved')),
   });
   render(<LocalBackup api={api} onWorkspaceOpened={opened} />);
-  await user.click(
-    screen.getByRole('button', { name: 'Choose Backup to Restore' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Choose Backup' }));
   await user.click(screen.getByRole('checkbox'));
+  await user.click(screen.getByRole('button', { name: 'Restore Backup' }));
   await user.click(
-    screen.getByRole('button', { name: 'Create Restored Copy' }),
-  );
-  await user.click(
-    await screen.findByRole('button', { name: 'Open Restored Copy' }),
+    await screen.findByRole('button', { name: 'Open Restored Data' }),
   );
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Workspace selection cannot be saved',
   );
   expect(opened).not.toHaveBeenCalled();
   expect(
-    screen.getByRole('button', { name: 'Open Restored Copy' }),
+    screen.getByRole('button', { name: 'Open Restored Data' }),
   ).toBeEnabled();
 });

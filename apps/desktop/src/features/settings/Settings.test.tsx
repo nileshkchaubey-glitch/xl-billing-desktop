@@ -86,7 +86,7 @@ it('keeps Backup & Restore mounted while section navigation opens Business detai
   );
   const backup = screen.getByRole('region', { name: 'Backup & Restore' });
   await within(backup).findByText('C:\\Synthetic Backups');
-  const create = within(backup).getByRole('button', { name: 'Create Backup' });
+  const create = within(backup).getByRole('button', { name: 'Backup Now' });
   await user.click(create);
   expect(create).toBeDisabled();
   await user.click(screen.getByRole('link', { name: 'Business details' }));

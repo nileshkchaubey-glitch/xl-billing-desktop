@@ -487,11 +487,11 @@ test('final review Settings keeps verified backup entry and section navigation i
     exact: true,
   });
   await expect(
-    backup.getByRole('button', { name: 'Create Backup', exact: true }),
+    backup.getByRole('button', { name: 'Backup Now', exact: true }),
   ).toBeVisible();
   await expect(
     backup.getByRole('button', {
-      name: 'Choose Backup to Restore',
+      name: 'Choose Backup',
       exact: true,
     }),
   ).toBeVisible();
@@ -507,11 +507,11 @@ test('final review Settings keeps verified backup entry and section navigation i
     .getByRole('link', { name: 'Backup & Restore', exact: true })
     .click();
   await expect(
-    backup.getByRole('button', { name: 'Create Backup', exact: true }),
+    backup.getByRole('button', { name: 'Backup Now', exact: true }),
   ).toBeVisible();
   await expect(
     backup.getByRole('button', {
-      name: 'Choose Backup to Restore',
+      name: 'Choose Backup',
       exact: true,
     }),
   ).toHaveCount(1);

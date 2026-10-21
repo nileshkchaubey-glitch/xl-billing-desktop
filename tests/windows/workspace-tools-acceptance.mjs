@@ -132,7 +132,7 @@ export async function workspaceToolsAcceptance({
     await screenshot('manual-opening-payment-reversed');
     await click(await button('Settings'));
     const firstPicker = await selectNativeFolder(
-      'Create Backup',
+      'Backup Now',
       'Choose backup destination folder',
       parent,
       'customer-backup-native-picker',
@@ -146,7 +146,7 @@ export async function workspaceToolsAcceptance({
       resolve(first.directory, 'xl-billing-test-profile.sqlite3'),
     );
     const backupHash = createHash('sha256').update(backupBytes).digest('hex');
-    await click(await button('Create Backup'));
+    await click(await button('Backup Now'));
     const second = await until(async () => {
       const value = (await native('backup_status')).lastBackup;
       return value.directory !== first.directory ? value : null;
@@ -158,7 +158,7 @@ export async function workspaceToolsAcceptance({
       backupHash,
     );
     const cancellation = await selectNativeFolder(
-      'Choose Backup to Restore',
+      'Choose Backup',
       'Choose existing XL Billing backup',
       null,
       'customer-restore-picker-cancel',
@@ -175,7 +175,7 @@ export async function workspaceToolsAcceptance({
       'synthetic corruption',
     );
     await selectNativeFolder(
-      'Choose Backup to Restore',
+      'Choose Backup',
       'Choose existing XL Billing backup',
       corrupt,
       'customer-corrupt-backup-picker',
@@ -189,7 +189,7 @@ export async function workspaceToolsAcceptance({
     assert.equal(
       await execute(() =>
         [...document.querySelectorAll('button')].some(
-          (node) => node.textContent.trim() === 'Create Restored Copy',
+          (node) => node.textContent.trim() === 'Restore Backup',
         ),
       ),
       false,
@@ -197,12 +197,12 @@ export async function workspaceToolsAcceptance({
     // The latest snapshot contains the settings saved after the first verified
     // backup. A first-ever snapshot predates its own success record.
     await selectNativeFolder(
-      'Choose Backup to Restore',
+      'Choose Backup',
       'Choose existing XL Billing backup',
       second.directory,
       'customer-valid-restore-picker',
     );
-    const restore = await button('Create Restored Copy');
+    const restore = await button('Restore Backup');
     assert.equal(await execute((node) => node.disabled, restore), true);
     assert.ok(
       await execute(() =>
@@ -223,7 +223,7 @@ export async function workspaceToolsAcceptance({
         execute(
           () =>
             !![...document.querySelectorAll('button')].find(
-              (node) => node.textContent.trim() === 'Open Restored Copy',
+              (node) => node.textContent.trim() === 'Open Restored Data',
             ),
         ),
       'Restored copy not ready',
@@ -247,7 +247,7 @@ export async function workspaceToolsAcceptance({
         address: '',
       },
     });
-    await click(await button('Open Restored Copy'));
+    await click(await button('Open Restored Data'));
     await until(
       async () =>
         (await native('health')).databasePath

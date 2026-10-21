@@ -65,9 +65,7 @@ export function LocalBackup({
     setRestored(null);
     const checked = await api.previewBackup(path);
     setPreview(checked);
-    setMessage(
-      'Backup verified. Review the details before creating a restored copy.',
-    );
+    setMessage('Backup checked. Review the details before restoring.');
   }
   const location = destination || status?.destination || '';
   return (
@@ -80,8 +78,8 @@ export function LocalBackup({
       <div className="backup-heading">
         <h2 id="backup-heading">Backup & Restore</h2>
         <p className="muted">
-          Keep a verified copy of your saved billing records on another drive.
-          Each backup is kept separately.
+          Keep your billing data safe on this computer or a USB drive. Your old
+          backups will not be replaced.
         </p>
       </div>
       <ErrorBanner message={error} />
@@ -92,19 +90,18 @@ export function LocalBackup({
         className="workflow-fieldset form-stack backup-create"
         disabled={busy}
       >
-        <legend>Create Backup</legend>
+        <legend>Backup to Computer</legend>
         <div className="backup-create-layout">
           <div className="backup-location">
             <p>
-              Backup location:{' '}
+              Save backups in:{' '}
               <span className="path-text">
-                {location ||
-                  'Choose a location when creating your first backup.'}
+                {location || 'Choose a folder when you make your first backup.'}
               </span>
             </p>
             {status?.lastBackup && (
               <div className="backup-verified backup-last-success">
-                <strong>Last successful backup — Verified at creation</strong>
+                <strong>Last backup saved safely</strong>
                 <p>
                   {new Date(
                     status.lastBackup.manifest.createdAt,
@@ -118,42 +115,39 @@ export function LocalBackup({
             <button
               className="button primary"
               onClick={() => {
-                void perform(
-                  'Creating and verifying your backup…',
-                  async () => {
-                    const selected =
-                      location ||
-                      (await api.selectBackupFolder('BACKUP_DESTINATION'));
-                    if (!selected) return;
-                    const result = await api.createManualBackup(selected);
-                    setDestination('');
-                    setStatus({
-                      destination: selected,
-                      lastBackup: result,
-                      automaticStatus:
-                        status?.automaticStatus ??
-                        'Check automatic backup status below.',
-                    });
-                    setMessage(
-                      'Backup created and verified. Your backup location is saved for next time.',
-                    );
-                  },
-                );
+                void perform('Saving your backup safely…', async () => {
+                  const selected =
+                    location ||
+                    (await api.selectBackupFolder('BACKUP_DESTINATION'));
+                  if (!selected) return;
+                  const result = await api.createManualBackup(selected);
+                  setDestination('');
+                  setStatus({
+                    destination: selected,
+                    lastBackup: result,
+                    automaticStatus:
+                      status?.automaticStatus ??
+                      'Check automatic backup status below.',
+                  });
+                  setMessage(
+                    'Backup saved and checked. Next time, just click Backup Now.',
+                  );
+                });
               }}
             >
-              Create Backup
+              Backup Now
             </button>
             <button
               className="button"
               onClick={() => {
-                void perform('Choosing backup location…', async () => {
+                void perform('Choosing your backup folder…', async () => {
                   const selected =
                     await api.selectBackupFolder('BACKUP_DESTINATION');
                   if (selected) setDestination(selected);
                 });
               }}
             >
-              Change backup location
+              Change Folder
             </button>
           </div>
         </div>
@@ -164,13 +158,13 @@ export function LocalBackup({
       >
         <legend>Restore Backup</legend>
         <p className="muted">
-          Create a separate restored workspace. Your current workspace stays
-          open until you choose Open Restored Copy.
+          Choose an earlier backup. We will check it before restoring. Your
+          current data will not be deleted or replaced.
         </p>
         <button
           className="button"
           onClick={() => {
-            void perform('Selecting and verifying backup…', async () => {
+            void perform('Checking the selected backup…', async () => {
               const selected = await api.selectBackupFolder('EXISTING_BACKUP');
               if (!selected) return;
               setBackupPath(selected);
@@ -178,28 +172,28 @@ export function LocalBackup({
             });
           }}
         >
-          Choose Backup to Restore
+          Choose Backup
         </button>
         {preview && (
           <div className="backup-verified" aria-label="Verified backup details">
-            <strong>Verification passed</strong>
+            <strong>Backup is ready to restore</strong>
             <dl className="health-details">
               <div>
                 <dt>Business</dt>
                 <dd>{preview.business?.name ?? 'No business saved'}</dd>
               </div>
               <div>
-                <dt>Created</dt>
+                <dt>Backup date</dt>
                 <dd>{new Date(preview.manifest.createdAt).toLocaleString()}</dd>
               </div>
               <div>
-                <dt>Saved records</dt>
+                <dt>Contains</dt>
                 <dd>
                   {preview.invoiceCount} invoices · {preview.partyCount} Parties
                 </dd>
               </div>
               <div>
-                <dt>Backup location</dt>
+                <dt>Folder</dt>
                 <dd className="path-text">{preview.directory}</dd>
               </div>
             </dl>
@@ -211,31 +205,28 @@ export function LocalBackup({
                     checked={confirmed}
                     onChange={(event) => setConfirmed(event.target.checked)}
                   />
-                  Create a separate restored copy of this business. Keep my
-                  current workspace unchanged.
+                  I understand this opens a separate saved copy. Keep my current
+                  data safe and unchanged.
                 </label>
                 <button
                   className="button primary"
                   disabled={!confirmed}
                   onClick={() => {
-                    void perform(
-                      'Creating and verifying a restored workspace…',
-                      async () => {
-                        const result = await api.restoreBackupCopy(
-                          preview.directory,
-                          preview.manifest.databaseSha256,
-                          confirmed,
-                        );
-                        setRestored(result);
-                        setConfirmed(false);
-                        setMessage(
-                          'Restored copy verified. Your current workspace is still open.',
-                        );
-                      },
-                    );
+                    void perform('Restoring a safe copy…', async () => {
+                      const result = await api.restoreBackupCopy(
+                        preview.directory,
+                        preview.manifest.databaseSha256,
+                        confirmed,
+                      );
+                      setRestored(result);
+                      setConfirmed(false);
+                      setMessage(
+                        'Backup restored safely. Your current data is unchanged.',
+                      );
+                    });
                   }}
                 >
-                  Create Restored Copy
+                  Restore Backup
                 </button>
               </>
             )}
@@ -246,33 +237,33 @@ export function LocalBackup({
             className="scope-callout backup-restored"
             aria-label="Restored workspace"
           >
-            <h3>Your restored copy is ready</h3>
+            <h3>Your backup is restored</h3>
             <p className="path-text">{restored.directory}</p>
             <p>
-              Open this copy to review its records and continue there. Your
-              original workspace and backup are preserved. The normal app
-              shortcut will use your selected copy next time.
+              Open the restored data to review and continue. Your current data
+              and original backup are safe. The normal app shortcut will open
+              the selected copy next time.
             </p>
             <button
               className="button primary"
               onClick={() => {
-                void perform('Opening restored workspace…', async () => {
+                void perform('Opening your restored data…', async () => {
                   await api.openRestoredCopy(restored.directory);
                   onWorkspaceOpened?.();
                 });
               }}
             >
-              Open Restored Copy
+              Open Restored Data
             </button>
           </aside>
         )}
       </fieldset>
       <details className="backup-diagnostics">
-        <summary>Advanced diagnostics</summary>
+        <summary>Technical Details</summary>
         <fieldset className="workflow-fieldset form-stack" disabled={busy}>
           <p className="muted">
-            Automatic startup backups remain enabled and are never pruned
-            automatically.
+            The app also makes a safety backup when it starts. These copies stay
+            saved until you remove them.
           </p>
           <p className="path-text">
             {status?.automaticStatus ?? 'Automatic status unavailable'}
@@ -285,7 +276,7 @@ export function LocalBackup({
               );
             }}
           >
-            Refresh backup status
+            Check Backup Status
           </button>
           <Field label="Backup location (advanced)">
             <input

@@ -461,7 +461,7 @@ try {
     await check(`Settings ${width}x768 OS100`, async () => {
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
       await expect(
-        page.getByRole('button', { name: /Create Backup/ }),
+        page.getByRole('button', { name: /Backup Now/ }),
       ).toBeVisible();
       await capture('settings', width);
       await page.getByRole('link', { name: /Workspace/ }).click();
