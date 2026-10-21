@@ -1,6 +1,45 @@
-# Optional AI integration design contract
+# AI assistance and extension boundaries
 
-Status: **documentation only; not implemented or enabled**. Phase 0 / Phase 1A has no AI provider, SDK, runtime AI types, configuration, credentials, network calls, prompt storage, or AI user interface. This document defines boundaries for a separately approved future implementation. It does not authorize a provider, remote reporting, Phase 1B, or production data access.
+## Owner direction - 21 October 2026
+
+The owner requests smart Item search, business insights and modern AI assistance, with replaceable model/tool adapters and modular business features. This expands the previous deferred AI product direction. **This checkpoint records requirements and one implementation task; it adds no runtime AI feature or provider.** Verified baseline: `feature/ui-redesign`, `a044627f0eda3227bf4fb9b18159b55b08fe43ef`; existing typed `BillingApi`, Rust application services and local reports are the integration foundation.
+
+Offline invoice entry, exact Rust financial authority, immutable snapshots, SQLite transactions, drafts and existing release gates remain mandatory. No cloud destination, API credentials, paid service, customer-data transmission, local model installation, broad refactor or new financial workflow is selected or activated by this direction.
+
+### Delivery order and truthful capability labels
+
+| Order                   | Capability                                           | Concrete behavior and boundary                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 - next implementation | Offline smart Item search                            | Exact/prefix/token matching first, bounded typo tolerance second, with existing Item IDs and explicit user selection. Protect numeric size/quantity tokens and units. Support explicit approved aliases as a separate bounded input when available; do not invent aliases or silently merge records. This is deterministic local search, not an LLM integration. |
+| 2                       | Source-backed business insights                      | Show sales/receipts/receivables trends from approved Rust report projections, with period, scope, source links and as-of/revision information. A later model may explain supplied measures; it does not calculate balances. Profit, margin, inventory and forecasts require their missing source data and separately scoped services.                            |
+| 3                       | Text-to-draft and business questions                 | Parse deliberately selected order text into proposed existing Item references and unresolved fields; map supported questions to allowlisted report filters. User review precedes existing form/preview/save. Never execute generated SQL.                                                                                                                        |
+| 4                       | Advisory checks and communication drafts             | Suggest review of unusual rates or repeated order patterns and draft payment reminders from explicitly selected records. Explain the comparison; never block or alter a transaction or send a message automatically.                                                                                                                                             |
+| Later                   | Voice, document/image extraction and semantic models | Add only after a concrete workflow, model/runtime, cost, consent, hardware and quality evaluation is chosen. Extracted quantities, prices and identities remain proposals.                                                                                                                                                                                       |
+
+### Practical modular design
+
+Keep a single application with cohesive feature modules; retain existing architecture rather than introducing microservices or a generic plugin marketplace.
+
+- **Feature/UI:** smart search, insights and draft assistance own their screens/state and call narrow typed ports.
+- **Use-case coordinator:** validates capability, scope, contract version, deadline and response; filters unknown/stale Item references and enforces fallback.
+- **Local adapter first:** uses an allowlisted catalog projection and local deterministic search. A future model adapter translates provider-specific transport only; provider SDKs, keys and model names stay out of components and the billing domain.
+- **Read projections:** application services provide bounded, validated catalog/report DTOs through the existing typed native boundary. Only these services own SQLite access; AI adapters never receive a connection, arbitrary command dispatcher or financial write API.
+- **Reviewed proposal:** an accepted suggestion enters the existing editor. Current Item identity, Party rates, Packs/Qty, preview and transactional save continue through existing authoritative services.
+- **Business extensions:** each new feature owns its use cases and contracts and calls existing services through reviewed boundaries. A new provider should need adapter/configuration and compatibility tests, not a billing-engine rewrite. New financial rules or persisted fields can still require reviewed core changes and versioned migrations; adapters do not remove that obligation.
+
+Implement only interfaces required by a working capability. Do not add empty cloud adapters, a tool framework, provider SDKs or speculative schema tables.
+
+### First Codex implementation task - offline smart Item search
+
+1. Reverify local branch/HEAD/status, active work, AGENTS.md, both handoffs and relevant acceptance. Keep the frozen 0.1.1 candidate and reference folders intact.
+2. Read `components/Autocomplete.tsx`, its callers/tests, `useLastRate.ts` and the existing typed catalog contracts. Preserve default Party search and all current focus/Enter/Tab/Shift+Tab/Escape/quick-create behavior.
+3. Add one small typed Item-search port and a concrete local adapter. Apply it to New Sale Item lookup. Rank exact and prefix matches above token/typo matches; return existing IDs, stable tie order and a bounded result set. Keep numeric sizes and units significant so an approximate match cannot masquerade as an exact one.
+4. Keep existing catalog/rate authority and user selection. Search cannot create masters, pick a different Party/Item automatically, overwrite a manual rate, issue an invoice or clear a draft. Invalidate any asynchronous results when query, row, business/workspace or catalog context changes.
+5. Use synthetic catalog cases for typo, word order, similar numeric sizes, Unicode, empty/no-match/ambiguous input and keyboard selection. Reuse last-rate/history regressions. Measure representative catalog performance without treating a timing target as achieved before measurement.
+6. Run affected tests, typecheck, architecture and focused formatting/lint. Run relevant native evidence if claiming Windows focus/layout acceptance. No provider/network/model install, new dependency or database migration is expected for this first slice; justify any necessary deviation against the actual code.
+7. Update both handoffs and record exact commit, PASS/FAIL/SKIP/BLOCKED, limitations and one next task. Local commit only; no push/merge/deploy, customer data or installer action.
+
+The remaining sections are the retained provider safety contract. They constrain future integrations; illustrative contracts below are not runtime exports.
 
 ## Purpose and placement
 
