@@ -5,7 +5,7 @@ Updated 22 October 2026 | Owner-directed: complete selected remaining backlog in
 - Repository: XL Billing Desktop, NOT older Xl-billing or billing-2.
 - WORK IN: C:\dev\xl-billing-integration
 - Expected branch: feature/f02-f04-integration
-- Expected clean baseline HEAD: 657bd0d74db5a237fade4560ea01c75ea2d54d65
+- Expected clean baseline HEAD after F05: ec972a13d92dd75fa1f67c7453ac768f8c78350e
 - Read once per bounded task: AGENTS.md, docs/PROJECT_CHARTER.md, docs/CHATGPT_READY_TO_USE_CONTROL.md, docs/CURRENT_HANDOFF.md, docs/ARCHITECTURE.md, docs/REPOSITORY_MAP.md, docs/OWNER_FEATURE_SELECTION_20261022.md, docs/F02_F04_INTEGRATION_ACCEPTANCE_20261022.md; inspect relevant source/tests.
 - Current local F01 + F02 + F04 fully coded and independently verified. F02/04 only on THIS integration branch, not on original feature/ui-redesign. Do not duplicate them or attempt their integration again.
 - If Git branch, HEAD, status or Codex ownership has changed since this brief, inspect and reconcile before editing; NEVER discard others' edits.
@@ -13,7 +13,7 @@ Updated 22 October 2026 | Owner-directed: complete selected remaining backlog in
 
 ## Remaining selected order (do ONE task at a time; short local commits)
 1. F03 Sales List Quick Payment. Reuse existing Payment-In Rust allocation and idempotent save path; shortcut from selected due invoice. No direct SQL money mutation or new financial calculation.
-2. F05 Remove verbose 'No GST calculated...' note from non-GST print template while keeping 'Sale Invoice' identity clear; no GST tax-invoice representation.
+2. F05 **DONE** in source commit ec972a1: ordinary-print verbose non-GST note removed; imported historical provenance notice remains. Do not repeat.
 3. F06 Settings-controlled A5 Portrait invoice print fields and Packing Summary on/off, defaults backward-compatible; avoid reopening physical printer/125% scaling E2E.
 4. F07 Verify and correct Sales Date, Paid and Due status in UI and invoice details; derive status only from authoritative Rust cash/balance and cancellation.
 5. F08 Party Statement and Receipt Export; exact transaction history, safe CSV/PDF source consistent with existing immutable snapshots; no unpaid recalculation in React.
