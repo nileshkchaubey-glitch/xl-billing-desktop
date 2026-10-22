@@ -297,6 +297,29 @@ describe('invoice editor safety', () => {
       'editorState',
     );
   });
+  it('advances Packs and Qty with Enter while keeping invoice values unchanged', async () => {
+    const user = userEvent.setup();
+    renderEditor(makeApi());
+    const packs = screen.getByRole('textbox', { name: 'Packs 1' });
+    const qty = screen.getByRole('textbox', { name: 'Qty 1' });
+    const rate = screen.getByRole('textbox', { name: 'Rate 1' });
+
+    await user.click(packs);
+    await user.keyboard('{Enter}');
+    expect(qty).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(rate).toHaveFocus();
+    expect(packs).toHaveValue('');
+    expect(qty).toHaveValue('25');
+    expect(rate).toHaveValue('4.20');
+    expect(screen.getByTestId('grand-total')).toHaveTextContent('₹105.00');
+
+    await user.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Item 2' })).toHaveFocus(),
+    );
+  });
+
   it('preserves text numeric fields on wheel and adds the next item using Enter', async () => {
     const user = userEvent.setup();
     renderEditor(makeApi());

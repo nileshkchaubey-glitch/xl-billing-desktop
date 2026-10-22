@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import { useMemo, type RefObject } from 'react';
 import type { Party } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { Field } from '../../components/ui';
@@ -31,6 +31,23 @@ export function InvoiceMetadata({
   onInvoiceDateChange,
   onDueDateChange,
 }: Props) {
+  const partyOptions = useMemo(
+    () =>
+      parties.map((candidate) => ({
+        ...candidate,
+        searchText: `${candidate.name} ${candidate.city}`,
+        detail: [
+          candidate.city ? `City: ${candidate.city}` : 'City not provided',
+          `Current outstanding: ${money(candidate.outstandingPaise)}`,
+          candidate.address.trim()
+            ? `Address: ${candidate.address.replace(/\s+/g, ' ').trim().slice(0, 70)}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      })),
+    [parties],
+  );
   const party = parties.find((candidate) => candidate.id === partyId);
   return (
     <div className="invoice-meta card">
@@ -48,19 +65,7 @@ export function InvoiceMetadata({
         <Autocomplete
           label="Party"
           value={partyId}
-          options={parties.map((candidate) => ({
-            ...candidate,
-            searchText: `${candidate.name} ${candidate.city}`,
-            detail: [
-              candidate.city ? `City: ${candidate.city}` : 'City not provided',
-              `Current outstanding: ${money(candidate.outstandingPaise)}`,
-              candidate.address.trim()
-                ? `Address: ${candidate.address.replace(/\s+/g, ' ').trim().slice(0, 70)}`
-                : null,
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          }))}
+          options={partyOptions}
           onChange={onPartyChange}
           onChosen={onPartyChosen}
           onAdd={onAddParty}

@@ -123,6 +123,12 @@ export function InvoiceKeyboardHelp({
           </dd>
         </div>
         <div>
+          <dt>Next field from Packs or Qty</dt>
+          <dd>
+            <kbd>Enter</kbd>
+          </dd>
+        </div>
+        <div>
           <dt>Next item from Rate</dt>
           <dd>
             <kbd>Enter</kbd>
@@ -154,7 +160,8 @@ export function InvoiceKeyboardHelp({
         </div>
       </dl>
       <p className="muted">
-        Shortcut behavior still requires verification on Windows.
+        Use Enter for fast row entry; Tab and Shift+Tab retain the usual field
+        order.
       </p>
     </Modal>
   );

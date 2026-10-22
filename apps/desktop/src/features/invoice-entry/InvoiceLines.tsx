@@ -1,5 +1,11 @@
 import { RateHistory } from './RateHistory';
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
 import type { Item, ItemRateHistory } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { money, rupees, type EditorLine } from '../../lib/money';
@@ -55,6 +61,29 @@ function revealRow(grid: HTMLDivElement, target: Element) {
     window.scrollBy(0, Math.min(rowBox.top - top, rowBox.bottom - bottom));
 }
 
+function advanceEntryField(
+  event: KeyboardEvent<HTMLInputElement>,
+  nextLabel: string,
+) {
+  if (
+    event.key !== 'Enter' ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.nativeEvent.isComposing
+  )
+    return;
+
+  const next = event.currentTarget
+    .closest('tr')
+    ?.querySelector<HTMLInputElement>(`input[aria-label="${nextLabel}"]`);
+  if (next && !next.disabled) {
+    event.preventDefault();
+    next.focus({ preventScroll: true });
+  }
+}
+
 export function InvoiceLines({
   lines,
   items,
@@ -76,6 +105,10 @@ export function InvoiceLines({
 }: Props) {
   const gridRef = useRef<HTMLDivElement>(null);
   const itemSearch = useMemo(() => createLocalItemSearch(items), [items]);
+  const itemById = useMemo(
+    () => new Map(items.map((candidate) => [candidate.id, candidate])),
+    [items],
+  );
   const itemOptions = useMemo(
     () =>
       items.map((candidate) => ({
@@ -147,9 +180,7 @@ export function InvoiceLines({
           </thead>
           <tbody>
             {lines.map((line, index) => {
-              const item = items.find(
-                (candidate) => candidate.id === line.itemId,
-              );
+              const item = itemById.get(line.itemId);
               return (
                 <tr key={index}>
                   <td className="row-number">{index + 1}</td>
@@ -201,6 +232,9 @@ export function InvoiceLines({
                       onChange={(event) =>
                         onUpdateLine(index, { packs: event.target.value })
                       }
+                      onKeyDown={(event) =>
+                        advanceEntryField(event, `Qty ${index + 1}`)
+                      }
                       disabled={saving}
                     />
                   </td>
@@ -214,6 +248,9 @@ export function InvoiceLines({
                       value={line.qty}
                       onChange={(event) =>
                         onUpdateLine(index, { qty: event.target.value })
+                      }
+                      onKeyDown={(event) =>
+                        advanceEntryField(event, `Rate ${index + 1}`)
                       }
                       disabled={saving}
                     />
