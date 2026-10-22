@@ -1,0 +1,32 @@
+# XL Billing Desktop — Codex App Low-Quota Delivery Brief
+Updated 22 October 2026 | Owner-directed: complete selected remaining backlog in bounded milestones, avoid quota waste.
+
+## Start context (verify before edits)
+- Repository: XL Billing Desktop, NOT older Xl-billing or billing-2.
+- WORK IN: C:\dev\xl-billing-integration
+- Expected branch: feature/f02-f04-integration
+- Expected clean baseline HEAD: 657bd0d74db5a237fade4560ea01c75ea2d54d65
+- Read once per bounded task: AGENTS.md, docs/PROJECT_CHARTER.md, docs/CHATGPT_READY_TO_USE_CONTROL.md, docs/CURRENT_HANDOFF.md, docs/ARCHITECTURE.md, docs/REPOSITORY_MAP.md, docs/OWNER_FEATURE_SELECTION_20261022.md, docs/F02_F04_INTEGRATION_ACCEPTANCE_20261022.md; inspect relevant source/tests.
+- Current local F01 + F02 + F04 fully coded and independently verified. F02/04 only on THIS integration branch, not on original feature/ui-redesign. Do not duplicate them or attempt their integration again.
+- If Git branch, HEAD, status or Codex ownership has changed since this brief, inspect and reconcile before editing; NEVER discard others' edits.
+- Protected: customer data, backups, installed app, original checkout and other worktrees. All QA on synthetic data in disposable directories.
+
+## Remaining selected order (do ONE task at a time; short local commits)
+1. F03 Sales List Quick Payment. Reuse existing Payment-In Rust allocation and idempotent save path; shortcut from selected due invoice. No direct SQL money mutation or new financial calculation.
+2. F05 Remove verbose 'No GST calculated...' note from non-GST print template while keeping 'Sale Invoice' identity clear; no GST tax-invoice representation.
+3. F06 Settings-controlled A5 Portrait invoice print fields and Packing Summary on/off, defaults backward-compatible; avoid reopening physical printer/125% scaling E2E.
+4. F07 Verify and correct Sales Date, Paid and Due status in UI and invoice details; derive status only from authoritative Rust cash/balance and cancellation.
+5. F08 Party Statement and Receipt Export; exact transaction history, safe CSV/PDF source consistent with existing immutable snapshots; no unpaid recalculation in React.
+6. F09 Daily Collection Summary; correct payment reversals, date windows and paise values, reuse existing Rust report queries if possible.
+F10/F11 remain unselected; F12 deferred. Do not implement GST, inventory, purchases, remote/cloud sync, AI or updates.
+
+## Quota-aware execution contract
+- Use ONE Codex App local agent, not concurrent agents. VS Code may be used only for manual inspection and small edits. Never start separate CLI agent while the app task runs.
+- Current screenshot says weekly allowance 13% remaining (reset shown Oct 27); do not start multi-feature runs on this balance. Execute at most a small, bounded already-approved change after checking available usage; otherwise save this plan for next reset.
+- For each selected item, define max ~5 owned code files where feasible, inspect relevant tests, implement smallest viable user-facing change, create 1 local commit and report. Do not revisit unrelated UI/financial modules.
+- No web research, long screenshot/E2E/browser loops, repeated full builds, huge logs, or broad refactors. Run focused tests for changes; TypeScript/ESLint/build once per cohesive batch. For Rust-backed money/SQLite changes, run focused synthetic cargo tests on normal host. Escalate schema migration, backup or audit issues to owner/ChatGPT before committing.
+- Minimal report after EVERY feature: ID, branch, SHA, changed files, PASS/FAIL, blocked/risk, next item (<= 10 short lines). Update docs/CHATGPT_READY_TO_USE_CONTROL.md and docs/CURRENT_HANDOFF.md after verified milestone.
+- Do not GitHub push/merge, trigger Actions, access customer profiles/backups, buy credits, install/uninstall, deploy or publish updates. No installer build during feature coding. Any final local promotion, installer or installation remains a separate explicit owner-controlled gate.
+
+## Final handoff to ChatGPT for release candidate
+When all selected features are implemented and independently verifiable, STOP coding and report exact branch/HEAD, tests, pending issues and final artifact prerequisites. ChatGPT will independently review, run financial + migration + backup checks and—only after owner confirmation for final build—build a Windows installer locally, WITHOUT customer installation or production approval.
