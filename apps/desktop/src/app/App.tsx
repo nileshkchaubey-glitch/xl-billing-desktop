@@ -442,6 +442,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           )}
           {view === 'sales' && (
             <SalesRegister
+              api={api}
               columns={preferences.salesColumns}
               invoices={data.invoices}
               search={search}

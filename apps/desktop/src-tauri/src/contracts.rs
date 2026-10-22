@@ -270,6 +270,32 @@ pub struct WorkspacePreferences {
     pub sales_columns: String,
     #[serde(default = "standard_entry_columns")]
     pub entry_columns: String,
+    /// None preserves existing widths on save; an empty object resets them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sales_column_widths: Option<SalesColumnWidths>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SalesColumnWidths {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sr_no: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invoice: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub party: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub received: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub due: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actions: Option<i64>,
 }
 fn standard_entry_columns() -> String {
     "STANDARD".into()

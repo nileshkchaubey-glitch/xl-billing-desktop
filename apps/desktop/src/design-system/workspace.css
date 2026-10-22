@@ -1105,6 +1105,85 @@
   }
 }
 
+/* Sales column widths are screen-only workspace preferences. */
+@media screen {
+  .sales-register .sales-table.sales-table--resizable {
+    table-layout: fixed;
+    min-width: 0;
+    max-width: none;
+  }
+  .sales-register .sales-table--resizable th {
+    position: relative;
+    box-sizing: border-box;
+  }
+  .sales-register .sales-table--resizable .sort-header {
+    padding-right: 24px;
+  }
+  .sales-register .sales-table--resizable th:not(:has(.sort-header)) {
+    padding-right: 24px;
+  }
+  .sales-column-resizer {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 16px;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    z-index: 1;
+  }
+  .sales-column-resizer::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    right: 3px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--text-secondary);
+    opacity: 0.6;
+  }
+  .sales-column-resizer:hover,
+  .sales-column-resizer:focus-visible {
+    background: #dbeafe;
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
+  }
+  .sales-column-resizer[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.4;
+  }
+  .sales-register .sales-table.sales-table--resizable .sales-ordinal-cell,
+  .sales-register .sales-table.sales-table--resizable .sales-actions-cell {
+    width: auto;
+  }
+  .sales-register .sales-table--resizable .sales-party-cell {
+    min-width: 0;
+    max-width: none;
+  }
+  .sales-register .sales-table--resizable .sales-party-cell span {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .sales-register .sales-table--resizable .invoice-link {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .sales-resize-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 12px;
+    font-size: 12px;
+  }
+  .sales-register .sales-view-controls {
+    flex-wrap: wrap;
+  }
+}
+
 /* Shared compact controls and the Payment-In reference workspace. */
 @media screen {
   .premium-workspace {

@@ -308,10 +308,24 @@ export interface DashboardProjection extends DashboardSnapshot {
   comparison: DashboardComparison | null;
 }
 
+export type SalesColumnKey =
+  | 'srNo'
+  | 'invoice'
+  | 'date'
+  | 'party'
+  | 'total'
+  | 'received'
+  | 'due'
+  | 'status'
+  | 'actions';
+export type SalesColumnWidths = Partial<Record<SalesColumnKey, number>>;
+
 export interface WorkspacePreferences {
   density: 'COMFORTABLE' | 'COMPACT';
   salesColumns: 'STANDARD' | 'DETAILED';
   entryColumns?: 'STANDARD' | 'DETAILS';
+  /** Omitted on save preserves stored widths; {} restores column defaults. */
+  salesColumnWidths?: SalesColumnWidths;
 }
 export interface BackupManifest {
   formatVersion: number;

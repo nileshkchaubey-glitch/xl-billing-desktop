@@ -1,10 +1,76 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
-import type { InvoiceSummary } from '../../../../../packages/contracts';
+import type {
+  InvoiceSummary,
+  WorkspacePreferences,
+} from '../../../../../packages/contracts';
 import { record } from '../invoice-entry/InvoiceEditor.fixtures';
 import { SalesRegister } from './SalesRegister';
+import { type SalesPreferencesApi } from './salesColumnWidths';
+
+vi.mock('../../services/billing-api', () => ({
+  nativeBillingApi: {
+    getPreferences: async () => ({
+      density: 'COMFORTABLE',
+      salesColumns: 'STANDARD',
+    }),
+    savePreferences: async (input: WorkspacePreferences) => input,
+  },
+}));
+
+function widthPreferences(
+  initial: WorkspacePreferences = {
+    density: 'COMFORTABLE',
+    salesColumns: 'STANDARD',
+  },
+) {
+  let saved = initial;
+  const api: SalesPreferencesApi = {
+    getPreferences: vi.fn(async () => saved),
+    savePreferences: vi.fn(async (input) => {
+      saved = input;
+      return input;
+    }),
+  };
+  return api;
+}
+
+const summaryRecord: InvoiceSummary = {
+  ...record,
+  imported: Boolean(record.imported),
+};
+
+function renderWidths(
+  api: SalesPreferencesApi,
+  invoices: InvoiceSummary[] = [summaryRecord],
+) {
+  return render(
+    <SalesRegister
+      api={api}
+      invoices={invoices}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={vi.fn()}
+      onOpenInvoice={vi.fn()}
+    />,
+  );
+}
+
+async function readyHandle(label = 'Party') {
+  const handle = screen.getByRole('separator', {
+    name: `Resize ${label} column`,
+  });
+  await waitFor(() => expect(handle).toHaveAttribute('aria-disabled', 'false'));
+  return handle;
+}
 
 it('searches, filters, sorts and paginates historical and Desktop invoices together', async () => {
   const user = userEvent.setup();
@@ -567,4 +633,203 @@ it('totals all matching active invoices before pagination with exact cash and ne
   );
   expect(totals.getByText('0 Active')).toBeVisible();
   expect(totals.getAllByText('₹0.00')).toHaveLength(3);
+});
+
+it('resizes by keyboard and buttons, clamps widths, and persists reset defaults', async () => {
+  const user = userEvent.setup();
+  const api = widthPreferences();
+  renderWidths(api);
+  const party = await readyHandle();
+  expect(party).toHaveAttribute('aria-valuenow', '240');
+  party.focus();
+  await user.keyboard('{ArrowRight}');
+  expect(party).toHaveAttribute('aria-valuenow', '256');
+  await user.keyboard('{End}');
+  expect(party).toHaveAttribute('aria-valuenow', '640');
+  await user.keyboard('{ArrowRight}');
+  expect(party).toHaveAttribute('aria-valuenow', '640');
+  await user.keyboard('{Home}{ArrowLeft}');
+  expect(party).toHaveAttribute('aria-valuenow', '140');
+  expect(screen.getByRole('columnheader', { name: 'Date' })).toHaveAttribute(
+    'aria-sort',
+    'descending',
+  );
+  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  expect(
+    screen.getByRole('button', { name: 'Decrease Party column width' }),
+  ).toBeDisabled();
+  await user.click(
+    screen.getByRole('button', { name: 'Increase Party column width' }),
+  );
+  expect(party).toHaveAttribute('aria-valuenow', '156');
+  await waitFor(() =>
+    expect(screen.getByText('Column widths saved.')).toBeInTheDocument(),
+  );
+  expect((await api.getPreferences()).salesColumnWidths?.party).toBe(156);
+  await user.click(screen.getByRole('button', { name: 'Reset column widths' }));
+  expect(party).toHaveAttribute('aria-valuenow', '240');
+  await waitFor(() =>
+    expect(screen.getByText('Column widths saved.')).toBeInTheDocument(),
+  );
+  expect((await api.getPreferences()).salesColumnWidths).toEqual({});
+});
+
+it('drags captured pointers without sorting and rolls back cancelled gestures', async () => {
+  class SyntheticPointerEvent extends MouseEvent {
+    readonly pointerId: number;
+    constructor(type: string, init: PointerEventInit = {}) {
+      super(type, init);
+      this.pointerId = init.pointerId ?? 1;
+    }
+  }
+  vi.stubGlobal('PointerEvent', SyntheticPointerEvent);
+  try {
+    const api = widthPreferences();
+    renderWidths(api);
+    const party = await readyHandle();
+    Object.assign(party, {
+      setPointerCapture: vi.fn(),
+      hasPointerCapture: () => true,
+      releasePointerCapture: vi.fn(),
+    });
+    fireEvent.pointerDown(party, { pointerId: 1, button: 0, clientX: 300 });
+    fireEvent.pointerMove(party, { pointerId: 2, clientX: 1000 });
+    expect(party).toHaveAttribute('aria-valuenow', '240');
+    fireEvent.pointerMove(party, { pointerId: 1, clientX: 380 });
+    expect(party).toHaveAttribute('aria-valuenow', '320');
+    expect(api.savePreferences).not.toHaveBeenCalled();
+    fireEvent.pointerUp(party, { pointerId: 1, clientX: 380 });
+    await waitFor(() => expect(api.savePreferences).toHaveBeenCalledOnce());
+    expect((await api.getPreferences()).salesColumnWidths?.party).toBe(320);
+    expect(screen.getByRole('columnheader', { name: 'Party' })).toHaveAttribute(
+      'aria-sort',
+      'none',
+    );
+    fireEvent.pointerDown(party, { pointerId: 3, button: 0, clientX: 380 });
+    fireEvent.pointerMove(party, { pointerId: 3, clientX: -1000 });
+    expect(party).toHaveAttribute('aria-valuenow', '140');
+    fireEvent.pointerCancel(party, { pointerId: 3 });
+    expect(party).toHaveAttribute('aria-valuenow', '320');
+    expect(api.savePreferences).toHaveBeenCalledOnce();
+    fireEvent.pointerDown(party, { pointerId: 4, button: 0, clientX: 380 });
+    fireEvent.pointerMove(party, { pointerId: 4, clientX: 10000 });
+    expect(party).toHaveAttribute('aria-valuenow', '640');
+    fireEvent.keyDown(party, { key: 'Escape' });
+    expect(party).toHaveAttribute('aria-valuenow', '320');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('loads native widths on remount and leaves hidden Received widths intact', async () => {
+  const user = userEvent.setup();
+  const api = widthPreferences({
+    density: 'COMPACT',
+    salesColumns: 'STANDARD',
+    entryColumns: 'DETAILS',
+    salesColumnWidths: { party: 350, received: 280 },
+  });
+  const view = renderWidths(api);
+  const party = await readyHandle();
+  expect(party).toHaveAttribute('aria-valuenow', '350');
+  fireEvent.keyDown(party, { key: 'ArrowRight' });
+  // Navigate immediately, before the queued native save resolves.
+  view.unmount();
+  renderWidths(api);
+  expect(await readyHandle()).toHaveAttribute('aria-valuenow', '366');
+  expect((await api.getPreferences()).salesColumnWidths?.received).toBe(280);
+  expect(await api.getPreferences()).toMatchObject({
+    density: 'COMPACT',
+    entryColumns: 'DETAILS',
+  });
+  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  await user.click(screen.getByRole('button', { name: 'Columns' }));
+  await user.click(screen.getByRole('menuitemcheckbox', { name: 'Received' }));
+  expect(
+    screen.queryByRole('separator', { name: 'Resize Received column' }),
+  ).toBeNull();
+  await user.click(screen.getByRole('menuitemcheckbox', { name: 'Received' }));
+  expect(
+    screen.getByRole('separator', { name: 'Resize Received column' }),
+  ).toHaveAttribute('aria-valuenow', '280');
+});
+
+it('retains unsaved widths on failure and retries the current choice', async () => {
+  const user = userEvent.setup();
+  const api = widthPreferences();
+  const save = vi.spyOn(api, 'savePreferences');
+  save.mockRejectedValueOnce(new Error('Synthetic disk busy'));
+  renderWidths(api);
+  const party = await readyHandle();
+  fireEvent.keyDown(party, { key: 'ArrowRight' });
+  await waitFor(() =>
+    expect(screen.getByText(/Column widths are not saved/)).toHaveTextContent(
+      'Synthetic disk busy',
+    ),
+  );
+  expect(party).toHaveAttribute('aria-valuenow', '256');
+  await user.click(screen.getByRole('button', { name: 'Retry column widths' }));
+  await waitFor(() =>
+    expect(screen.getByText('Column widths saved.')).toBeInTheDocument(),
+  );
+  expect((await api.getPreferences()).salesColumnWidths?.party).toBe(256);
+});
+
+it('retries a failed preference load before enabling resize controls', async () => {
+  const user = userEvent.setup();
+  const api = widthPreferences({
+    density: 'COMFORTABLE',
+    salesColumns: 'STANDARD',
+    salesColumnWidths: { party: 400 },
+  });
+  vi.spyOn(api, 'getPreferences').mockRejectedValueOnce(
+    new Error('Synthetic unavailable'),
+  );
+  renderWidths(api);
+  await waitFor(() =>
+    expect(
+      screen.getByText(/Column widths could not be loaded/),
+    ).toBeInTheDocument(),
+  );
+  expect(
+    screen.getByRole('button', { name: 'Reset column widths' }),
+  ).toBeDisabled();
+  expect(api.savePreferences).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Retry column widths' }));
+  expect(await readyHandle()).toHaveAttribute('aria-valuenow', '400');
+});
+
+it('keeps full large money values, Date, row ordinal and actions when narrowed', async () => {
+  const api = widthPreferences({
+    density: 'COMFORTABLE',
+    salesColumns: 'STANDARD',
+    salesColumnWidths: { total: 160, due: 160, actions: 1 },
+  });
+  renderWidths(api, [
+    {
+      ...summaryRecord,
+      totalPaise: '9223372036854775807',
+      balancePaise: '9223372036854775807',
+    },
+  ]);
+  const total = await readyHandle('Total');
+  fireEvent.keyDown(total, { key: 'Home' });
+  expect(Number(total.getAttribute('aria-valuenow'))).toBeGreaterThan(250);
+  expect(
+    screen.getByRole('columnheader', { name: 'Date' }),
+  ).toBeInTheDocument();
+  const row = within(screen.getByRole('table')).getAllByRole('row')[1];
+  expect(within(row).getAllByText('₹92,23,37,20,36,85,47,758.07')).toHaveLength(
+    2,
+  );
+  expect(within(row).getAllByRole('cell')[0]).toHaveTextContent(/^1$/);
+  expect(
+    within(row).getByRole('button', { name: /Invoice actions/ }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('separator', { name: 'Resize Actions column' }),
+  ).toHaveAttribute('aria-valuenow', '64');
+  expect(
+    screen.getByRole('region', { name: /scroll horizontally/ }),
+  ).toHaveAttribute('tabindex', '0');
 });

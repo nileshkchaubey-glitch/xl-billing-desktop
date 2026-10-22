@@ -354,6 +354,7 @@ fn schema_two_restore_upgrades_only_new_clone_and_reports_both_verified_identiti
     assert_eq!(
         restored.get_preferences().unwrap(),
         WorkspacePreferences {
+            sales_column_widths: None,
             density: "COMPACT".into(),
             sales_columns: "DETAILED".into(),
             entry_columns: "DETAILS".into()

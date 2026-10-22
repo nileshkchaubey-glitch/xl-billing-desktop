@@ -261,11 +261,12 @@ impl Backend {
             density: "COMFORTABLE".into(),
             sales_columns: "STANDARD".into(),
             entry_columns: "STANDARD".into(),
+            sales_column_widths: None,
         }))
     }
     pub fn save_preferences(
         &self,
-        input: WorkspacePreferences,
+        mut input: WorkspacePreferences,
     ) -> Result<WorkspacePreferences, String> {
         if !["COMFORTABLE", "COMPACT"].contains(&input.density.as_str())
             || !["STANDARD", "DETAILED"].contains(&input.sales_columns.as_str())
@@ -273,8 +274,31 @@ impl Backend {
         {
             return Err("Invalid workspace preference".into());
         }
-        let c = self.connection()?;
-        finance::save_preferences(&c, &input)?;
-        Ok(input)
+        if let Some(widths) = &mut input.sales_column_widths {
+            // Display pixels only. Money and persisted invoice snapshots are untouched.
+            for (width, min, max) in [
+                (&mut widths.sr_no, 72, 140),
+                (&mut widths.invoice, 140, 420),
+                (&mut widths.date, 120, 240),
+                (&mut widths.party, 140, 640),
+                (&mut widths.total, 160, 480),
+                (&mut widths.received, 160, 480),
+                (&mut widths.due, 160, 480),
+                (&mut widths.status, 140, 280),
+                (&mut widths.actions, 64, 120),
+            ] {
+                if let Some(value) = width {
+                    *value = (*value).clamp(min, max);
+                }
+            }
+        }
+        let mut c = self.connection()?;
+        let tx = c
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(sqlite::error)?;
+        finance::save_preferences(&tx, &input)?;
+        let saved = finance::preferences(&tx)?.ok_or("Workspace preferences were not saved")?;
+        tx.commit().map_err(sqlite::error)?;
+        Ok(saved)
     }
 }

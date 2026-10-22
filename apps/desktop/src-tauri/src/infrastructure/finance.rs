@@ -212,22 +212,61 @@ pub(crate) fn invoice_status(c: &Connection, id: &str) -> Result<String, String>
     .map_err(sqlite::error)
 }
 pub(crate) fn preferences(c: &Connection) -> Result<Option<WorkspacePreferences>, String> {
+    let mut preferences = c
+        .query_row(
+            "SELECT density,sales_columns,entry_columns FROM workspace_preferences WHERE singleton=1",
+            [],
+            |r| {
+                Ok(WorkspacePreferences {
+                    density: r.get(0)?,
+                    sales_columns: r.get(1)?,
+                    entry_columns: r.get(2)?,
+                    sales_column_widths: None,
+                })
+            },
+        )
+        .optional()
+        .map_err(sqlite::error)?;
+    if let Some(preferences) = &mut preferences {
+        if has_sales_column_widths(c)? {
+            let json: String = c
+                .query_row(
+                    "SELECT sales_column_widths_json FROM workspace_preferences WHERE singleton=1",
+                    [],
+                    |r| r.get(0),
+                )
+                .map_err(sqlite::error)?;
+            let widths: SalesColumnWidths = serde_json::from_str(&json)
+                .map_err(|_| "Stored Sales column widths are invalid")?;
+            preferences.sales_column_widths =
+                (widths != SalesColumnWidths::default()).then_some(widths);
+        }
+    }
+    Ok(preferences)
+}
+fn has_sales_column_widths(c: &Connection) -> Result<bool, String> {
+    // Registration of migration 0008 is deliberately deferred until F02 integration.
     c.query_row(
-        "SELECT density,sales_columns,entry_columns FROM workspace_preferences WHERE singleton=1",
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('workspace_preferences') WHERE name='sales_column_widths_json')",
         [],
-        |r| {
-            Ok(WorkspacePreferences {
-                density: r.get(0)?,
-                sales_columns: r.get(1)?,
-                entry_columns: r.get(2)?,
-            })
-        },
+        |r| r.get(0),
     )
-    .optional()
     .map_err(sqlite::error)
 }
 pub(crate) fn save_preferences(c: &Connection, input: &WorkspacePreferences) -> Result<(), String> {
+    if input.sales_column_widths.is_some() && !has_sales_column_widths(c)? {
+        return Err("Sales column width saving requires the integrated workspace update.".into());
+    }
     c.execute("INSERT INTO workspace_preferences(singleton,density,sales_columns,entry_columns) VALUES(1,?1,?2,?3) ON CONFLICT(singleton) DO UPDATE SET density=excluded.density,sales_columns=excluded.sales_columns,entry_columns=excluded.entry_columns",params![input.density,input.sales_columns,input.entry_columns]).map_err(sqlite::error)?;
+    if let Some(widths) = &input.sales_column_widths {
+        let json =
+            serde_json::to_string(widths).map_err(|_| "Unable to encode Sales column widths")?;
+        c.execute(
+            "UPDATE workspace_preferences SET sales_column_widths_json=?1 WHERE singleton=1",
+            [json],
+        )
+        .map_err(sqlite::error)?;
+    }
     Ok(())
 }
 pub(crate) fn remember_revision(

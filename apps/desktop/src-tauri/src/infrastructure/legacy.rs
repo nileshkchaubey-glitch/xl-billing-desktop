@@ -110,6 +110,7 @@ pub(crate) fn populate(
         super::finance::save_preferences(
             tx,
             &WorkspacePreferences {
+                sales_column_widths: None,
                 density: match density {
                     Some("COMPACT") => "COMPACT",
                     _ => "COMFORTABLE",

@@ -1,12 +1,22 @@
-import { useMemo, useState } from 'react';
-import type { InvoiceSummary } from '../../../../../packages/contracts';
+import { useMemo, useRef, useState, type PointerEvent } from 'react';
+import type {
+  InvoiceSummary,
+  SalesColumnKey,
+} from '../../../../../packages/contracts';
 import { ActionMenu } from '../../components/ActionMenu';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
-import { SortHeader } from '../../components/SortHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { displayDate, money, todayInIndia } from '../../lib/money';
+import { nativeBillingApi } from '../../services/billing-api';
+import {
+  clampSalesColumnWidth,
+  salesColumnKeys,
+  salesColumnSpecs,
+  type SalesPreferencesApi,
+} from './salesColumnWidths';
+import { useSalesColumnWidths } from './useSalesColumnWidths';
 
 type SortField = 'DATE' | 'NUMBER' | 'PARTY' | 'TOTAL' | 'RECEIVED' | 'BALANCE';
 function paymentStatus(record: InvoiceSummary) {
@@ -43,6 +53,7 @@ function compareInvoices(
 }
 
 export function SalesRegister({
+  api = nativeBillingApi,
   invoices,
   columns = 'DETAILED',
   search,
@@ -50,6 +61,7 @@ export function SalesRegister({
   onNewSale,
   onOpenInvoice,
 }: {
+  api?: SalesPreferencesApi;
   invoices: InvoiceSummary[];
   columns?: 'STANDARD' | 'DETAILED';
   search: string;
@@ -72,6 +84,138 @@ export function SalesRegister({
   const [density, setDensity] = useState('DEFAULT');
   const [advanced, setAdvanced] = useState(false);
   const showReceived = columnOverrides.received ?? columns === 'DETAILED';
+  const columnWidths = useSalesColumnWidths(api);
+  const [widthColumn, setWidthColumn] = useState<SalesColumnKey>('party');
+  const drag = useRef<{
+    key: SalesColumnKey;
+    pointerId: number;
+    startX: number;
+    startWidth: number;
+  } | null>(null);
+  const moneyMinimums = useMemo(
+    () =>
+      invoices.reduce(
+        (minimums, invoice) => {
+          for (const [key, value] of [
+            ['total', invoice.totalPaise],
+            ['received', invoice.receivedPaise],
+            ['due', invoice.balancePaise],
+          ] as const) {
+            // Reserve room for the full formatted value, including the Due pill.
+            minimums[key] = Math.max(
+              minimums[key],
+              money(value).length * 9 + 48,
+            );
+          }
+          return minimums;
+        },
+        { total: 160, received: 160, due: 160 },
+      ),
+    [invoices],
+  );
+  function minimumWidth(key: SalesColumnKey) {
+    return key === 'total' || key === 'received' || key === 'due'
+      ? moneyMinimums[key]
+      : salesColumnSpecs[key].min;
+  }
+  function actualWidth(key: SalesColumnKey) {
+    return Math.max(minimumWidth(key), columnWidths.widths[key]);
+  }
+  const visibleColumns = salesColumnKeys.filter(
+    (key) => showReceived || key !== 'received',
+  );
+  function resizeColumn(key: SalesColumnKey, value: number, save = true) {
+    columnWidths.resize(key, Math.max(minimumWidth(key), value), save);
+  }
+  function cancelDrag() {
+    const active = drag.current;
+    drag.current = null;
+    if (active) columnWidths.resize(active.key, active.startWidth, false);
+  }
+  function endDrag(event: PointerEvent<HTMLSpanElement>) {
+    const active = drag.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    drag.current = null;
+    const width = Math.max(
+      minimumWidth(active.key),
+      clampSalesColumnWidth(
+        active.key,
+        active.startWidth + event.clientX - active.startX,
+      ),
+    );
+    resizeColumn(active.key, width, width !== active.startWidth);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+  function resizeHandle(key: SalesColumnKey) {
+    const spec = salesColumnSpecs[key];
+    return (
+      <span
+        className="sales-column-resizer"
+        role="separator"
+        aria-label={`Resize ${spec.label} column`}
+        aria-orientation="vertical"
+        aria-valuemin={minimumWidth(key)}
+        aria-valuemax={spec.max}
+        aria-valuenow={actualWidth(key)}
+        aria-valuetext={`${actualWidth(key)} pixels`}
+        aria-controls="sales-invoice-table"
+        aria-describedby="sales-resize-help"
+        aria-disabled={!columnWidths.ready}
+        tabIndex={columnWidths.ready ? 0 : -1}
+        title={`Resize ${spec.label}: drag or use Left/Right arrows`}
+        onClick={(event) => event.stopPropagation()}
+        onPointerDown={(event) => {
+          if (!columnWidths.ready || event.button !== 0 || drag.current) return;
+          event.preventDefault();
+          event.stopPropagation();
+          event.currentTarget.focus();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drag.current = {
+            key,
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startWidth: actualWidth(key),
+          };
+        }}
+        onPointerMove={(event) => {
+          const active = drag.current;
+          if (!active || active.pointerId !== event.pointerId) return;
+          resizeColumn(
+            active.key,
+            active.startWidth + event.clientX - active.startX,
+            false,
+          );
+        }}
+        onPointerUp={endDrag}
+        onPointerCancel={cancelDrag}
+        onLostPointerCapture={cancelDrag}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            cancelDrag();
+            return;
+          }
+          if (!columnWidths.ready || drag.current) return;
+          const step = event.shiftKey ? 40 : 16;
+          const width =
+            event.key === 'ArrowLeft'
+              ? actualWidth(key) - step
+              : event.key === 'ArrowRight'
+                ? actualWidth(key) + step
+                : event.key === 'Home'
+                  ? minimumWidth(key)
+                  : event.key === 'End'
+                    ? spec.max
+                    : undefined;
+          if (width === undefined) return;
+          event.preventDefault();
+          event.stopPropagation();
+          resizeColumn(key, width);
+        }}
+      />
+    );
+  }
   const hasFilters = Boolean(
     search || status !== 'ALL' || source !== 'ALL' || fromDate || toDate,
   );
@@ -132,20 +276,44 @@ export function SalesRegister({
     });
     setPage(0);
   }
-  function header(label: string, field: SortField, numeric = false) {
+  function header(
+    label: string,
+    field: SortField,
+    key: SalesColumnKey,
+    numeric = false,
+  ) {
+    const direction =
+      sort.field === field
+        ? sort.descending
+          ? 'descending'
+          : 'ascending'
+        : 'none';
     return (
-      <SortHeader
-        label={label}
-        numeric={numeric}
-        direction={
-          sort.field === field
-            ? sort.descending
-              ? 'descending'
-              : 'ascending'
-            : undefined
-        }
-        onSort={() => changeSort(field)}
-      />
+      <th
+        scope="col"
+        aria-label={label}
+        aria-sort={direction}
+        className={numeric ? 'text-right' : undefined}
+      >
+        <button
+          type="button"
+          className="sort-header"
+          aria-label={`Sort by ${label}`}
+          onClick={() => changeSort(field)}
+        >
+          {label}
+          <Icon
+            name={
+              direction === 'ascending'
+                ? 'arrow-up'
+                : direction === 'descending'
+                  ? 'arrow-down'
+                  : 'sort'
+            }
+          />
+        </button>
+        {resizeHandle(key)}
+      </th>
     );
   }
   function clearFilters() {
@@ -291,6 +459,54 @@ export function SalesRegister({
                 },
               ]}
             />
+            <label htmlFor="sales-width-column">Column width</label>
+            <select
+              id="sales-width-column"
+              value={widthColumn}
+              onChange={(event) => {
+                const key = salesColumnKeys.find(
+                  (key) => key === event.target.value,
+                );
+                if (key) setWidthColumn(key);
+              }}
+            >
+              {salesColumnKeys.map((key) => (
+                <option key={key} value={key}>
+                  {salesColumnSpecs[key].label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="button"
+              aria-label={`Decrease ${salesColumnSpecs[widthColumn].label} column width`}
+              disabled={
+                !columnWidths.ready ||
+                actualWidth(widthColumn) <= minimumWidth(widthColumn)
+              }
+              onClick={() =>
+                resizeColumn(widthColumn, actualWidth(widthColumn) - 16)
+              }
+            >
+              −
+            </button>
+            <output aria-label="Selected column width">
+              {actualWidth(widthColumn)} px
+            </output>
+            <button
+              type="button"
+              className="button"
+              aria-label={`Increase ${salesColumnSpecs[widthColumn].label} column width`}
+              disabled={
+                !columnWidths.ready ||
+                actualWidth(widthColumn) >= salesColumnSpecs[widthColumn].max
+              }
+              onClick={() =>
+                resizeColumn(widthColumn, actualWidth(widthColumn) + 16)
+              }
+            >
+              +
+            </button>
           </div>
           <div
             className="sales-filters"
@@ -422,30 +638,93 @@ export function SalesRegister({
           </div>
         </section>
         <div className="card register sales-table-card">
+          <div className="sales-resize-toolbar">
+            <span id="sales-resize-help">
+              Drag header dividers or focus one and use ← / →. Width buttons are
+              in Filters &amp; view.
+            </span>
+            <button
+              type="button"
+              className="button"
+              disabled={!columnWidths.ready}
+              onClick={() => {
+                cancelDrag();
+                columnWidths.reset();
+              }}
+            >
+              Reset column widths
+            </button>
+            <span
+              role="status"
+              className={columnWidths.failed ? 'field-error' : 'muted'}
+            >
+              {columnWidths.message}
+            </span>
+            {columnWidths.failed && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={columnWidths.retry}
+              >
+                Retry column widths
+              </button>
+            )}
+          </div>
           <div
             className="register-scroll"
             role="region"
             aria-label="Sales invoices, scroll horizontally for all columns"
             tabIndex={0}
           >
-            <table className="sales-table">
+            <table
+              id="sales-invoice-table"
+              className="sales-table sales-table--resizable"
+              style={{
+                width: visibleColumns.reduce(
+                  (sum, key) => sum + actualWidth(key),
+                  0,
+                ),
+              }}
+            >
               <caption className="sr-only">
                 Sales invoices. Activate a sortable column heading to sort.
               </caption>
+              <colgroup>
+                {visibleColumns.map((key) => (
+                  <col
+                    key={key}
+                    data-sales-column={key}
+                    style={{ width: actualWidth(key) }}
+                  />
+                ))}
+              </colgroup>
               <thead>
                 <tr>
-                  <th scope="col" className="sales-ordinal-cell">
+                  <th
+                    scope="col"
+                    className="sales-ordinal-cell"
+                    aria-label="Sr. No."
+                  >
                     Sr. No.
+                    {resizeHandle('srNo')}
                   </th>
-                  {header('Invoice', 'NUMBER')}
-                  {header('Date', 'DATE')}
-                  {header('Party', 'PARTY')}
-                  {header('Total', 'TOTAL', true)}
-                  {showReceived && header('Received', 'RECEIVED', true)}
-                  {header('Due', 'BALANCE', true)}
-                  <th scope="col">Status</th>
-                  <th scope="col" className="sales-actions-cell">
+                  {header('Invoice', 'NUMBER', 'invoice')}
+                  {header('Date', 'DATE', 'date')}
+                  {header('Party', 'PARTY', 'party')}
+                  {header('Total', 'TOTAL', 'total', true)}
+                  {showReceived &&
+                    header('Received', 'RECEIVED', 'received', true)}
+                  {header('Due', 'BALANCE', 'due', true)}
+                  <th scope="col" aria-label="Status">
+                    Status{resizeHandle('status')}
+                  </th>
+                  <th
+                    scope="col"
+                    className="sales-actions-cell"
+                    aria-label="Actions"
+                  >
                     <span className="sr-only">Actions</span>
+                    {resizeHandle('actions')}
                   </th>
                 </tr>
               </thead>
