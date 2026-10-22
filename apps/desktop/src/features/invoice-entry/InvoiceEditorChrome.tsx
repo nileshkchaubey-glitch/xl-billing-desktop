@@ -61,7 +61,7 @@ export function InvoiceActions({
           Cancel / Back
         </button>
         <button
-          className="button"
+          className="button invoice-save-print"
           onClick={() => {
             void onSave(true);
           }}
@@ -70,7 +70,7 @@ export function InvoiceActions({
           Save & Print <kbd>F9</kbd>
         </button>
         <button
-          className="button primary"
+          className="button primary invoice-save-primary"
           onClick={() => {
             void onSave(false);
           }}

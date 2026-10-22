@@ -249,6 +249,7 @@ export function Payments({
                 </Field>
                 <Field label="Receipt amount (₹)">
                   <input
+                    className="payment-receipt-amount"
                     inputMode="decimal"
                     required
                     value={amount}
@@ -363,11 +364,11 @@ export function Payments({
           <div className="card">
             <h2>Payment summary</h2>
             <dl>
-              <div>
+              <div className="payment-summary-received">
                 <dt>Amount received</dt>
                 <dd>{preview ? money(preview.amount) : '—'}</dd>
               </div>
-              <div>
+              <div className="payment-summary-applied">
                 <dt>Total applied</dt>
                 <dd>{preview ? money(preview.applied) : '—'}</dd>
               </div>
@@ -444,13 +445,23 @@ export function Payments({
                       {payment.imported && (
                         <small className="record-subtitle">Imported</small>
                       )}
-                      <small className="record-subtitle">{payment.id}</small>
+                      <small
+                        className="receipt-id-tag"
+                        title={`Receipt ID: ${payment.id}`}
+                        aria-label={`Receipt ID ${payment.id}`}
+                      >
+                        Receipt #{payment.id.slice(0, 6)}
+                      </small>
                     </td>
                     <td className="text-right payment-money">
                       {money(payment.amountPaise)}
                     </td>
                     <td>
-                      {payment.sourceMode || payment.method}
+                      <span
+                        className={`payment-method-pill payment-method-pill--${payment.method.toLowerCase()}`}
+                      >
+                        {payment.sourceMode || payment.method}
+                      </span>
                       {payment.notes && (
                         <small className="record-subtitle">
                           {payment.notes}
@@ -461,7 +472,15 @@ export function Payments({
                       </small>
                     </td>
                     <td>
-                      {payment.status}
+                      <span
+                        className={`receipt-status-pill ${payment.status === 'ACTIVE' ? 'receipt-status-pill--active' : 'receipt-status-pill--reversed'}`}
+                      >
+                        {payment.status === 'ACTIVE'
+                          ? 'Active'
+                          : payment.status === 'REVERSED'
+                            ? 'Reversed'
+                            : payment.status}
+                      </span>
                       {payment.reversalReason && (
                         <small className="record-subtitle">
                           {payment.reversalReason}

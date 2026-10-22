@@ -104,7 +104,9 @@ export function InvoiceSummary({
             </select>
           </div>
         )}
-        <div className="summary-row balance">
+        <div
+          className={`summary-row balance ${preview && preview.balance > 0n ? 'balance--due' : 'balance--clear'}`}
+        >
           <span>Due on this bill</span>
           <strong data-testid="balance-due">
             {preview ? money(preview.balance) : '—'}

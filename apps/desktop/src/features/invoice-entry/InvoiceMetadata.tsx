@@ -78,7 +78,9 @@ export function InvoiceMetadata({
         <div className="party-outstanding">
           {party ? (
             <>
-              <span className="party-due-chip">
+              <span
+                className={`party-due-chip ${BigInt(party.outstandingPaise) === 0n ? 'party-due-chip--clear' : 'party-due-chip--pending'}`}
+              >
                 Previous outstanding{' '}
                 <strong>{money(party.outstandingPaise)}</strong>
               </span>

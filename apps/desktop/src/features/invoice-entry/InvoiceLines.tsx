@@ -261,7 +261,9 @@ export function InvoiceLines({
                   >
                     {preview?.lines[index]?.finalQty || '—'}
                   </td>
-                  <td className="unit-cell">{item?.unit || '—'}</td>
+                  <td className="unit-cell">
+                    <span className="unit-badge">{item?.unit || '—'}</span>
+                  </td>
                   <td>
                     <RateHistory
                       key={`${historyKey}-${line.itemId}`}
