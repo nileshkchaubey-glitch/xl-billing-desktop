@@ -5,9 +5,9 @@ Updated 22 October 2026 | Owner-directed: complete selected remaining backlog in
 - Repository: XL Billing Desktop, NOT older Xl-billing or billing-2.
 - WORK IN: C:\dev\xl-billing-integration
 - Expected branch: feature/f02-f04-integration
-- Expected clean source baseline after F03: 7de88e2b4647d1d6796bf6eea9ff254082c705d8 (check Git status/branch first; later documentation commits advance HEAD).
+- Verified source baseline after F07: caa29e3bf2141e78527d3b42e7ed40597b53162f (check Git status/branch first; later documentation commits advance HEAD).
 - Read once per bounded task: AGENTS.md, docs/PROJECT_CHARTER.md, docs/CHATGPT_READY_TO_USE_CONTROL.md, docs/CURRENT_HANDOFF.md, docs/ARCHITECTURE.md, docs/REPOSITORY_MAP.md, docs/OWNER_FEATURE_SELECTION_20261022.md, docs/F02_F04_INTEGRATION_ACCEPTANCE_20261022.md; inspect relevant source/tests.
-- F01/F02/F04 verified, F03/F05/F06 locally completed and independently tested. Next owner-approved feature only: F07, then F08–F09. F02/04 only on THIS integration branch, not on original feature/ui-redesign. Do not duplicate them or attempt their integration again.
+- F01/F02/F04 verified, F03/F05/F06/F07 locally completed and independently tested. Next selected item F08 requires owner approval; F09 pending. F02/04 only on THIS integration branch, not on original feature/ui-redesign. Do not duplicate them or attempt their integration again.
 - If Git branch, HEAD, status or Codex ownership has changed since this brief, inspect and reconcile before editing; NEVER discard others' edits.
 - Protected: customer data, backups, installed app, original checkout and other worktrees. All QA on synthetic data in disposable directories.
 
@@ -15,7 +15,7 @@ Updated 22 October 2026 | Owner-directed: complete selected remaining backlog in
 1. F03 **DONE** in local source commit 7de88e2: Sales Actions → Receive payment, re-fetches invoice for Party/status, preselects fresh unpaid receivable; existing audited Payment-In save reused. Do not repeat.
 2. F05 **DONE** in source commit ec972a1: ordinary-print verbose non-GST note removed; imported historical provenance notice remains. Do not repeat.
 3. F06 **DONE** in local commit 51076e8: Settings A5 field controls, saved-invoice live preview, packing summary ON/OFF, schema-9 native persisted preferences; synthetic QA PASS. No physical printing QA; do not repeat.
-4. F07 Verify and correct Sales Date, Paid and Due status in UI and invoice details; derive status only from authoritative Rust cash/balance and cancellation.
+4. F07 **DONE** in local source commit caa29e3: Invoice and receipt dates distinct, shared saved-balance Paid/Part paid/Unpaid/Cancelled labels in Sales, Details and A5; 36/36 focused tests PASS. Do not repeat.
 5. F08 Party Statement and Receipt Export; exact transaction history, safe CSV/PDF source consistent with existing immutable snapshots; no unpaid recalculation in React.
 6. F09 Daily Collection Summary; correct payment reversals, date windows and paise values, reuse existing Rust report queries if possible.
 F10/F11 remain unselected; F12 deferred. Do not implement GST, inventory, purchases, remote/cloud sync, AI or updates.
