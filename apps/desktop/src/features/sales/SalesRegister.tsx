@@ -67,11 +67,10 @@ export function SalesRegister({
   });
   const [page, setPage] = useState(0);
   const [columnOverrides, setColumnOverrides] = useState<
-    Partial<Record<'date' | 'received', boolean>>
+    Partial<Record<'received', boolean>>
   >({});
   const [density, setDensity] = useState('DEFAULT');
   const [advanced, setAdvanced] = useState(false);
-  const showDate = columnOverrides.date ?? columns === 'DETAILED';
   const showReceived = columnOverrides.received ?? columns === 'DETAILED';
   const hasFilters = Boolean(
     search || status !== 'ALL' || source !== 'ALL' || fromDate || toDate,
@@ -282,12 +281,6 @@ export function SalesRegister({
               icon="columns"
               items={[
                 {
-                  label: 'Date',
-                  checked: showDate,
-                  onSelect: () =>
-                    setColumnOverrides({ ...columnOverrides, date: !showDate }),
-                },
-                {
                   label: 'Received',
                   checked: showReceived,
                   onSelect: () =>
@@ -435,16 +428,17 @@ export function SalesRegister({
             aria-label="Sales invoices, scroll horizontally for all columns"
             tabIndex={0}
           >
-            <table
-              className={`sales-table ${!showDate && !showReceived ? 'sales-table--simple' : ''}`}
-            >
+            <table className="sales-table">
               <caption className="sr-only">
-                Sales invoices. Activate a column heading to sort.
+                Sales invoices. Activate a sortable column heading to sort.
               </caption>
               <thead>
                 <tr>
+                  <th scope="col" className="sales-ordinal-cell">
+                    Sr. No.
+                  </th>
                   {header('Invoice', 'NUMBER')}
-                  {showDate && header('Date', 'DATE')}
+                  {header('Date', 'DATE')}
                   {header('Party', 'PARTY')}
                   {header('Total', 'TOTAL', true)}
                   {showReceived && header('Received', 'RECEIVED', true)}
@@ -458,10 +452,13 @@ export function SalesRegister({
               <tbody>
                 {filtered
                   .slice(currentPage * 25, (currentPage + 1) * 25)
-                  .map((record) => {
+                  .map((record, rowIndex) => {
                     const state = paymentStatus(record);
                     return (
                       <tr key={record.id} data-invoice-state={record.status}>
+                        <td className="sales-ordinal-cell">
+                          {currentPage * 25 + rowIndex + 1}
+                        </td>
                         <td className="sales-invoice-cell">
                           <button
                             className="invoice-link"
@@ -474,11 +471,9 @@ export function SalesRegister({
                             <span className="imported-label">Imported</span>
                           )}
                         </td>
-                        {showDate && (
-                          <td className="sales-date-cell">
-                            {displayDate(record.invoiceDate)}
-                          </td>
-                        )}
+                        <td className="sales-date-cell">
+                          {displayDate(record.invoiceDate)}
+                        </td>
                         <td className="sales-party-cell">
                           <span title={record.partyName}>
                             {record.partyName}

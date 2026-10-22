@@ -188,10 +188,10 @@ export function Settings({
                   }
                 >
                   <option value="STANDARD">
-                    Standard: invoice, Party, total, balance
+                    Standard: Date always shown; Received optional (off)
                   </option>
                   <option value="DETAILED">
-                    Detailed: include date and received
+                    Detailed: Date always shown; Received optional (on)
                   </option>
                 </select>
               </Field>

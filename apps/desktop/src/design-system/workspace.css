@@ -409,6 +409,12 @@
     color: var(--text-secondary);
     line-height: 1.3;
   }
+  .sales-register .sales-table .sales-ordinal-cell {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
   .sales-register .sales-table .sales-date-cell {
     white-space: nowrap;
     color: var(--text-secondary);

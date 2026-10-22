@@ -81,6 +81,70 @@ it('searches, filters, sorts and paginates historical and Desktop invoices toget
   ).toBeInTheDocument();
 });
 
+it('numbers the sorted and filtered rows continuously across pages', async () => {
+  const user = userEvent.setup();
+  const invoices: InvoiceSummary[] = Array.from({ length: 27 }, (_, index) => ({
+    ...record,
+    id: `ordinal-${index}`,
+    invoiceNumber: `SYN-${100 + index}`,
+    invoiceDate: `2026-10-${String(index + 1).padStart(2, '0')}`,
+    imported: index < 2,
+  }));
+  function Register() {
+    const [search, setSearch] = useState('');
+    return (
+      <SalesRegister
+        invoices={invoices}
+        search={search}
+        onSearch={setSearch}
+        onNewSale={vi.fn()}
+        onOpenInvoice={vi.fn()}
+      />
+    );
+  }
+  render(<Register />);
+  const table = screen.getByRole('table');
+  const rows = () => within(table).getAllByRole('row').slice(1);
+  function expectRow(row: HTMLElement, ordinal: number, number: string) {
+    expect(within(row).getAllByRole('cell')[0]).toHaveTextContent(
+      new RegExp(`^${ordinal}$`),
+    );
+    expect(
+      within(row).getByRole('button', { name: `Open invoice ${number}` }),
+    ).toBeInTheDocument();
+  }
+  const ordinalHeader = screen.getByRole('columnheader', { name: 'Sr. No.' });
+  expect(within(table).getAllByRole('columnheader')[0]).toBe(ordinalHeader);
+  expect(ordinalHeader).toHaveAttribute('scope', 'col');
+  expect(ordinalHeader).not.toHaveAttribute('aria-sort');
+  expect(within(ordinalHeader).queryByRole('button')).toBeNull();
+  expectRow(rows()[0], 1, 'SYN-126');
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  expect(rows()).toHaveLength(2);
+  expectRow(rows()[0], 26, 'SYN-101');
+  expectRow(rows()[1], 27, 'SYN-100');
+
+  await user.click(screen.getByRole('button', { name: 'Sort by Invoice' }));
+  expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+  expectRow(rows()[0], 1, 'SYN-100');
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  expectRow(rows()[0], 26, 'SYN-125');
+  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  await user.selectOptions(screen.getByLabelText('Invoice sort'), 'DATE_DESC');
+  expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+  expectRow(rows()[0], 1, 'SYN-126');
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  await user.selectOptions(screen.getByLabelText('Invoice source'), 'IMPORTED');
+  expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
+  expectRow(rows()[0], 1, 'SYN-101');
+  expectRow(rows()[1], 2, 'SYN-100');
+  await user.selectOptions(screen.getByLabelText('Invoice source'), 'ALL');
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  await user.type(screen.getByLabelText('Search invoices'), 'SYN-100');
+  expect(rows()).toHaveLength(1);
+  expectRow(rows()[0], 1, 'SYN-100');
+});
+
 it('offers the existing creation flow when no invoices are saved', async () => {
   const user = userEvent.setup();
   const create = vi.fn();
@@ -164,43 +228,80 @@ it('sorts paise exactly, toggles headers and preserves input records', async () 
   expect(open).toHaveBeenCalledWith('large');
 });
 
-it('uses the saved column preset until explicitly overridden and exposes local density', async () => {
-  const user = userEvent.setup();
-  render(
-    <SalesRegister
-      invoices={[
-        { ...record, status: 'CANCELLED', balancePaise: '0', imported: true },
-      ]}
-      columns="STANDARD"
-      search=""
-      onSearch={vi.fn()}
-      onNewSale={vi.fn()}
-      onOpenInvoice={vi.fn()}
-    />,
-  );
-  expect(
-    screen.queryByRole('columnheader', { name: /Received/ }),
-  ).not.toBeInTheDocument();
-  expect(
-    screen.getByText('Cancelled', { selector: '.status-badge' }),
-  ).toBeInTheDocument();
-  expect(screen.getByText('No amount due')).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
-  await user.click(screen.getByRole('button', { name: 'Columns' }));
-  await user.click(screen.getByRole('menuitemcheckbox', { name: 'Received' }));
-  expect(
-    screen.getByRole('columnheader', { name: /Received/ }),
-  ).toBeInTheDocument();
-  await user.keyboard('{Escape}');
-  await user.selectOptions(
-    screen.getByLabelText('Sales row density'),
-    'COMPACT',
-  );
-  expect(screen.getByRole('table').closest('.sales-register')).toHaveAttribute(
-    'data-table-density',
-    'COMPACT',
-  );
-});
+it.each(['STANDARD', 'DETAILED'] as const)(
+  'always shows Date and allows Received to be toggled in the %s preset',
+  async (columns) => {
+    const user = userEvent.setup();
+    render(
+      <SalesRegister
+        invoices={[
+          {
+            ...record,
+            invoiceDate: '2026-10-18',
+            status: 'CANCELLED',
+            balancePaise: '0',
+            imported: true,
+          },
+        ]}
+        columns={columns}
+        search=""
+        onSearch={vi.fn()}
+        onNewSale={vi.fn()}
+        onOpenInvoice={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('columnheader', { name: /Date/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    expect(
+      screen.getByRole('cell', { name: '18/10/2026' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: `Open invoice ${record.invoiceNumber}`,
+      }),
+    ).toHaveTextContent(record.invoiceNumber);
+    const receivedInitiallyShown = columns === 'DETAILED';
+    expect(
+      screen.queryByRole('columnheader', { name: /Received/ }) !== null,
+    ).toBe(receivedInitiallyShown);
+    expect(
+      screen.getByText('Cancelled', { selector: '.status-badge' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('No amount due')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+    await user.click(screen.getByRole('button', { name: 'Columns' }));
+    const menu = within(screen.getByRole('menu', { name: 'Columns' }));
+    expect(menu.queryByRole('menuitemcheckbox', { name: /Date/ })).toBeNull();
+    expect(menu.queryByRole('menuitem', { name: /Date/ })).toBeNull();
+    expect(menu.getAllByRole('menuitemcheckbox')).toHaveLength(1);
+    const received = menu.getByRole('menuitemcheckbox', { name: 'Received' });
+    expect(received).toHaveAttribute(
+      'aria-checked',
+      String(receivedInitiallyShown),
+    );
+    await user.click(received);
+    expect(
+      screen.queryByRole('columnheader', { name: /Received/ }) !== null,
+    ).toBe(!receivedInitiallyShown);
+    expect(
+      screen.getByRole('cell', { name: '18/10/2026' }),
+    ).toBeInTheDocument();
+    await user.click(received);
+    expect(
+      screen.queryByRole('columnheader', { name: /Received/ }) !== null,
+    ).toBe(receivedInitiallyShown);
+    await user.keyboard('{Escape}');
+    await user.selectOptions(
+      screen.getByLabelText('Sales row density'),
+      'COMPACT',
+    );
+    expect(
+      screen.getByRole('table').closest('.sales-register'),
+    ).toHaveAttribute('data-table-density', 'COMPACT');
+  },
+);
 
 it('keeps authoritative imported cash and due amounts distinct from non-cash settlement', async () => {
   const user = userEvent.setup();
@@ -444,9 +545,7 @@ it('totals all matching active invoices before pagination with exact cash and ne
   const totals = within(
     screen.getByRole('region', { name: 'Filtered invoice totals' }),
   );
-  expect(totals.getByText(/26 active invoices/)).toHaveTextContent(
-    'current balances, cancelled excluded',
-  );
+  expect(totals.getByText('26 Active')).toBeVisible();
   expect(totals.getByText('₹9,00,71,99,25,49,909.93')).toBeVisible();
   expect(totals.getByText('₹650.00')).toBeVisible();
   expect(totals.getByText('₹9,00,71,99,25,48,999.93')).toBeVisible();
@@ -458,7 +557,7 @@ it('totals all matching active invoices before pagination with exact cash and ne
   expect(totals.getByText('₹650.00')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Filters & view' }));
   await user.selectOptions(screen.getByLabelText('Invoice source'), 'IMPORTED');
-  expect(totals.getByText(/1 active invoices/)).toBeVisible();
+  expect(totals.getByText('1 Active')).toBeVisible();
   expect(totals.getByText('₹25.00')).toBeVisible();
   expect(totals.queryByText('₹35.00')).toBeNull();
   expect(totals.queryByText('₹650.00')).toBeNull();
@@ -466,6 +565,6 @@ it('totals all matching active invoices before pagination with exact cash and ne
     screen.getByLabelText('Invoice status'),
     'Cancelled',
   );
-  expect(totals.getByText(/0 active invoices/)).toBeVisible();
+  expect(totals.getByText('0 Active')).toBeVisible();
   expect(totals.getAllByText('₹0.00')).toHaveLength(3);
 });
