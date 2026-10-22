@@ -1,13 +1,15 @@
-# Next Approved UI Task — Colorful Edit Invoice Modal
+# U01 — Colorful Edit Invoice Modal (Source Implemented; Windows Visual Acceptance Pending)
 
-Owner decision: **Approved visual direction** (23 October 2026). This is a **queued implementation task**, not an implemented change. The owner checked XL Billing v0.1.8 and reported "it's OK" as a UI smoke check; this is **not** native financial, printer, backup or customer-production acceptance.
+**Implementation record (23 October 2026):** Source commit `ecde3693f02e1088a230ec72ea999bf3508fdc6d` on `feature/f02-f04-integration`. 12/12 focused tests, TypeScript, ESLint, architecture 9/9 and frontend build PASS. Physical Windows scaling/owner visual acceptance and updated installer remain pending. No customer data accessed, no installed app changed.
+
+Owner decision: **Approved visual direction** (23 October 2026). This is the **implemented source task**, pending owner review in an installed Windows candidate. The owner checked XL Billing v0.1.8 and reported "it's OK" as a UI smoke check; this is **not** native financial, printer, backup or customer-production acceptance.
 
 ## Source / reference
 - Owner-provided screenshot: the current white **Edit Invoice** dialog open for invoice `XL/2026-27/000004`.
 - Owner-approved colorful high-fidelity redesign: generated in the same ChatGPT conversation (23 October 2026), with blue title icon, soft pastel cards and prominent Save Changes button. The approved image is **conversation-attached, not yet stored in the local repository**. Request a local copy from the owner before claiming exact pixel parity; this text specification is usable in the meantime.
 - Keep the visual language consistent with the existing compact colorful Sales, New Sale, Parties and Reports screens. Do **not** rebuild the app or adopt the image as functional source code.
 
-## Next bounded implementation scope
+## Implemented bounded UI scope
 1. Restyle **only the Edit Invoice modal** with a polished prominent header (blue edit icon, strong title and short subtitle) and a readable soft-blue information panel explaining immutable invoice number/Party and saved revision history.
 2. Use two compact top cards for Invoice date (soft blue) and Due date (subtle mint). Preserve existing dates, validation, calendar behavior and focus order.
 3. Add a softly blue-tinted **Item Details** panel: clear column header, visible input borders, compact aligned Item / Packs / Qty / Rate / Remove controls and obvious Add Item Line button. Maintain responsive horizontal scroll instead of clipping at narrow widths.
@@ -31,4 +33,4 @@ Owner decision: **Approved visual direction** (23 October 2026). This is a **que
 - Commit **only after implementation and verification**; then update `docs/CURRENT_HANDOFF.md` and `docs/CHATGPT_READY_TO_USE_CONTROL.md` with exact source SHA and evidence. Do not push/merge/install without separate owner approval.
 
 ## Priority / sequence
-**Next UI implementation task: U01 — Colorful Edit Invoice Modal**, before optional polish of other dialogs. The previously identified follow-on work remains separate: C10 atomic master CSV Apply; C01/C03 secure encrypted Google Drive backup/OAuth; B05 true one-click PDF file export; complete native Top Items ranking for data sets exceeding the current UI bound. None of these are implicitly approved by U01.
+**U01 source implementation complete.** Next action is owner-requested Windows candidate visual acceptance before optional polish of other dialogs. The previously identified follow-on work remains separate: C10 atomic master CSV Apply; C01/C03 secure encrypted Google Drive backup/OAuth; B05 true one-click PDF file export; complete native Top Items ranking for data sets exceeding the current UI bound. None of these are implicitly approved by U01.
