@@ -213,3 +213,98 @@ it('shows imported receipts with source mode and notes, and prevents rewriting t
   ).toBeVisible();
   expect(reversePayment).not.toHaveBeenCalled();
 });
+
+it('prefills only the selected outstanding invoice from fresh receivables without auto-saving', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    createPayment: vi
+      .fn()
+      .mockResolvedValue({ id: 'quick-receipt', amountPaise: '2500' }),
+    financialReport: vi.fn().mockResolvedValue({
+      rows: [
+        {
+          id: 'selected-invoice',
+          kind: 'INVOICE',
+          reference: 'SYN/007',
+          balancePaise: '5005',
+        },
+        {
+          id: 'other-invoice',
+          kind: 'INVOICE',
+          reference: 'SYN/008',
+          balancePaise: '9000',
+        },
+        {
+          id: 'opening',
+          kind: 'OPENING',
+          reference: 'Opening balance',
+          balancePaise: '3000',
+        },
+      ],
+      totalRows: 3,
+    }),
+  });
+  render(
+    <Payments
+      api={api}
+      parties={[party]}
+      initialPartyId={party.id}
+      initialInvoiceId="selected-invoice"
+      onChanged={vi.fn().mockResolvedValue(undefined)}
+    />,
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue('50.05'),
+  );
+  expect(screen.getByLabelText('Allocate to SYN/007')).toHaveValue('50.05');
+  expect(screen.getByLabelText('Allocate to SYN/008')).toHaveValue('');
+  expect(screen.getByLabelText('Allocate to Opening balance')).toHaveValue('');
+  expect(screen.getByText(/Quick Pay: SYN\/007/)).toBeVisible();
+  expect(api.createPayment).not.toHaveBeenCalled();
+  await user.clear(screen.getByLabelText('Receipt amount (₹)'));
+  await user.type(screen.getByLabelText('Receipt amount (₹)'), '25.00');
+  await user.clear(screen.getByLabelText('Allocate to SYN/007'));
+  await user.type(screen.getByLabelText('Allocate to SYN/007'), '25.00');
+  expect(api.createPayment).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Save receipt' }));
+  await waitFor(() => expect(api.createPayment).toHaveBeenCalledOnce());
+  expect(api.createPayment).toHaveBeenCalledWith(
+    expect.objectContaining({
+      partyId: party.id,
+      amountPaise: '2500',
+      allocations: [{ invoiceId: 'selected-invoice', amountPaise: '2500' }],
+      openingAllocations: [],
+    }),
+  );
+});
+
+it('does not invent an allocation when the selected invoice is no longer outstanding', async () => {
+  const api = makeApi({
+    financialReport: vi.fn().mockResolvedValue({
+      rows: [
+        {
+          id: 'other-invoice',
+          kind: 'INVOICE',
+          reference: 'OTHER',
+          balancePaise: '12300',
+        },
+      ],
+      totalRows: 1,
+    }),
+  });
+  render(
+    <Payments
+      api={api}
+      parties={[party]}
+      initialPartyId={party.id}
+      initialInvoiceId="settled-invoice"
+      onChanged={vi.fn().mockResolvedValue(undefined)}
+    />,
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'no outstanding balance',
+  );
+  expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue('');
+  expect(screen.getByLabelText('Allocate to OTHER')).toHaveValue('');
+  expect(api.createPayment).not.toHaveBeenCalled();
+});

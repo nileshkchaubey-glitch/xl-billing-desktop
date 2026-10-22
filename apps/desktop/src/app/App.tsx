@@ -88,6 +88,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [pendingNavigation, setPendingNavigation] = useState<{
     view: View;
     partyId: string;
+    invoiceId: string;
   } | null>(null);
   const [discarding, setDiscarding] = useState(false);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
@@ -102,6 +103,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     useState(defaultComparison);
   const [reportFilter, setReportFilter] = useState<ReportFilter | null>(null);
   const [paymentPartyId, setPaymentPartyId] = useState('');
+  const [paymentInvoiceId, setPaymentInvoiceId] = useState('');
   const [partyDialog, setPartyDialog] = useState(false);
   const [editingParty, setEditingParty] = useState<Party | null>(null);
   const [editingMasterParty, setEditingMasterParty] = useState<Party | null>(
@@ -172,11 +174,15 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
       ),
     [],
   );
-  function navigate(next: View, initialPartyId = '') {
+  function navigate(next: View, initialPartyId = '', initialInvoiceId = '') {
     if (busy || backupBusy) return;
     if (next === view && next !== 'new') return;
     if (dirty) {
-      setPendingNavigation({ view: next, partyId: initialPartyId });
+      setPendingNavigation({
+        view: next,
+        partyId: initialPartyId,
+        invoiceId: initialInvoiceId,
+      });
       return;
     }
     setSearch('');
@@ -185,7 +191,10 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
       setReportPartyId(initialPartyId);
       setReportFilter(null);
     }
-    if (next === 'payments') setPaymentPartyId(initialPartyId);
+    if (next === 'payments') {
+      setPaymentPartyId(initialPartyId);
+      setPaymentInvoiceId(initialInvoiceId);
+    }
     if (next === 'new' && view !== 'new') {
       setInitialDraft(null);
       setEditorVersion((current) => current + 1);
@@ -215,6 +224,21 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     [api],
   );
   const printDone = useCallback(() => setAutoPrint(false), []);
+  async function quickPayInvoice(id: string) {
+    if (busy || backupBusy) return;
+    setBanner(null);
+    try {
+      // Always resolve the current invoice; Sales summaries do not carry Party IDs.
+      const current = await api.getInvoice(id);
+      if (current.status !== 'ISSUED' || BigInt(current.balancePaise) <= 0n) {
+        setBanner('This invoice is already paid or cancelled. Refresh Sales.');
+        return;
+      }
+      navigate('payments', current.partyId, current.id);
+    } catch (cause) {
+      setBanner(errorMessage(cause));
+    }
+  }
   async function openInvoice(id: string) {
     setBanner(null);
     try {
@@ -449,14 +473,18 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onSearch={setSearch}
               onNewSale={() => navigate('new')}
               onOpenInvoice={openInvoice}
+              onQuickPayInvoice={(id) => {
+                void quickPayInvoice(id);
+              }}
             />
           )}
           {view === 'payments' && (
             <Payments
-              key={paymentPartyId || 'all-parties'}
+              key={`${paymentPartyId || 'all-parties'}:${paymentInvoiceId}`}
               api={api}
               parties={data.parties}
               initialPartyId={paymentPartyId || undefined}
+              initialInvoiceId={paymentInvoiceId || undefined}
               invoiceSummaries={data.invoices}
               onBusy={setBusy}
               onChanged={async () => setData(await api.bootstrap())}
@@ -691,8 +719,10 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
                 setEditorVersion((current) => current + 1);
                 if (pendingNavigation?.view === 'reports')
                   setReportPartyId(pendingNavigation.partyId);
-                if (pendingNavigation?.view === 'payments')
+                if (pendingNavigation?.view === 'payments') {
                   setPaymentPartyId(pendingNavigation.partyId);
+                  setPaymentInvoiceId(pendingNavigation.invoiceId);
+                }
                 setView(pendingNavigation?.view ?? 'sales');
                 setSearch('');
                 setPendingNavigation(null);

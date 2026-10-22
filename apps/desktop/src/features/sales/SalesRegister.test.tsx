@@ -836,3 +836,78 @@ it('keeps full large money values, Date, row ordinal and actions when narrowed',
     screen.getByRole('region', { name: /scroll horizontally/ }),
   ).toHaveAttribute('tabindex', '0');
 });
+
+it('offers Quick Payment only on active due invoices and passes the exact invoice ID', async () => {
+  const user = userEvent.setup();
+  const onQuickPayInvoice = vi.fn();
+  const invoices: InvoiceSummary[] = [
+    {
+      ...summaryRecord,
+      id: 'due-1',
+      invoiceNumber: 'DUE-1',
+      balancePaise: '10500',
+    },
+    {
+      ...summaryRecord,
+      id: 'partial',
+      invoiceNumber: 'PART-1',
+      receivedPaise: '5000',
+      balancePaise: '5500',
+    },
+    {
+      ...summaryRecord,
+      id: 'paid-1',
+      invoiceNumber: 'PAID-1',
+      balancePaise: '0',
+    },
+    {
+      ...summaryRecord,
+      id: 'cancelled-1',
+      invoiceNumber: 'CANCEL-1',
+      status: 'CANCELLED',
+      balancePaise: '10500',
+    },
+  ];
+  render(
+    <SalesRegister
+      invoices={invoices}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={vi.fn()}
+      onOpenInvoice={vi.fn()}
+      onQuickPayInvoice={onQuickPayInvoice}
+    />,
+  );
+  async function openActions(number: string) {
+    await user.click(
+      screen.getByRole('button', { name: `Invoice actions for ${number}` }),
+    );
+    return within(
+      screen.getByRole('menu', { name: `Invoice actions for ${number}` }),
+    );
+  }
+  await user.click(
+    (await openActions('DUE-1')).getByRole('menuitem', {
+      name: 'Receive payment',
+    }),
+  );
+  expect(onQuickPayInvoice).toHaveBeenCalledWith('due-1');
+  await user.click(
+    (await openActions('PART-1')).getByRole('menuitem', {
+      name: 'Receive payment',
+    }),
+  );
+  expect(onQuickPayInvoice).toHaveBeenCalledWith('partial');
+  expect(
+    (await openActions('PAID-1')).queryByRole('menuitem', {
+      name: 'Receive payment',
+    }),
+  ).toBeNull();
+  await user.keyboard('{Escape}');
+  expect(
+    (await openActions('CANCEL-1')).queryByRole('menuitem', {
+      name: 'Receive payment',
+    }),
+  ).toBeNull();
+  expect(onQuickPayInvoice).toHaveBeenCalledTimes(2);
+});

@@ -14,6 +14,7 @@ import {
   errorMessage,
   money,
   parseRupees,
+  rupees,
   todayInIndia,
 } from '../../lib/money';
 
@@ -22,6 +23,7 @@ export function Payments({
   parties,
   invoiceSummaries = [],
   initialPartyId,
+  initialInvoiceId,
   onChanged,
   onBusy,
 }: {
@@ -29,6 +31,7 @@ export function Payments({
   parties: Party[];
   invoiceSummaries?: InvoiceSummary[];
   initialPartyId?: string;
+  initialInvoiceId?: string;
   onChanged: () => Promise<void>;
   onBusy?: (busy: boolean) => void;
 }) {
@@ -40,6 +43,8 @@ export function Payments({
   const [notes, setNotes] = useState('');
   const [allocations, setAllocations] = useState<Record<string, string>>({});
   const [invoices, setInvoices] = useState<ReportRow[]>([]);
+  const [receivablesPartyId, setReceivablesPartyId] = useState('');
+  const quickPayApplied = useRef(false);
   const [page, setPage] = useState<PaymentPage | null>(null);
   const [offset, setOffset] = useState(0);
   const [refresh, setRefresh] = useState(0);
@@ -60,6 +65,11 @@ export function Payments({
   const lock = useRef(false);
   const preview = allocationPreview(amount, allocations);
   const selectedParty = parties.find((party) => party.id === partyId);
+  const quickPayTarget = initialInvoiceId
+    ? invoices.find(
+        (row) => row.id === initialInvoiceId && row.kind !== 'OPENING',
+      )
+    : null;
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -88,6 +98,7 @@ export function Payments({
   useEffect(() => {
     let active = true;
     setInvoices([]);
+    setReceivablesPartyId('');
     setAllocations({});
     if (partyId) {
       // Fetch every page so allocation selection includes older opening debt.
@@ -110,7 +121,10 @@ export function Payments({
           next += result.rows.length;
           if (next >= result.totalRows || !result.rows.length) break;
         }
-        if (active) setInvoices(rows);
+        if (active) {
+          setInvoices(rows);
+          setReceivablesPartyId(partyId);
+        }
       })().catch((cause) => {
         if (active) setError(errorMessage(cause));
       });
@@ -119,6 +133,39 @@ export function Payments({
       active = false;
     };
   }, [api, partyId, refresh]);
+  useEffect(() => {
+    if (
+      !initialInvoiceId ||
+      !partyId ||
+      receivablesPartyId !== partyId ||
+      quickPayApplied.current
+    )
+      return;
+    quickPayApplied.current = true;
+    // Prefill only from freshly fetched Rust receivables, never stale Sales totals.
+    const target = invoices.find(
+      (row) =>
+        row.kind !== 'OPENING' &&
+        row.id === initialInvoiceId &&
+        BigInt(row.balancePaise) > 0n,
+    );
+    if (!target) {
+      setError('This invoice has no outstanding balance. Review receivables.');
+      return;
+    }
+    // Preserve user edits made while the receivables report was loading.
+    if (amount.trim() || Object.keys(allocations).length) return;
+    const outstanding = rupees(target.balancePaise);
+    setAmount(outstanding);
+    setAllocations({ [receivableKey(target)]: outstanding });
+  }, [
+    initialInvoiceId,
+    partyId,
+    receivablesPartyId,
+    invoices,
+    amount,
+    allocations,
+  ]);
   async function refreshRecords() {
     setRefresh((current) => current + 1);
     try {
@@ -211,6 +258,12 @@ export function Payments({
         description="Receipts & allocations"
       />
       <ErrorBanner message={error} />
+      {quickPayTarget && receivablesPartyId === partyId && (
+        <p className="scope-callout">
+          Quick Pay: {quickPayTarget.reference} · Due{' '}
+          {money(quickPayTarget.balancePaise)}
+        </p>
+      )}
       {message && (
         <p className="scope-callout" role="status">
           {message}
@@ -234,6 +287,11 @@ export function Payments({
                     value={partyId}
                     required
                     onChange={(event) => {
+                      if (initialInvoiceId) {
+                        // Never carry a Quick Pay amount to another Party.
+                        quickPayApplied.current = true;
+                        setAmount('');
+                      }
                       setPartyId(event.target.value);
                       setOffset(0);
                       setError(null);

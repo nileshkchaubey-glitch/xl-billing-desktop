@@ -60,6 +60,7 @@ export function SalesRegister({
   onSearch,
   onNewSale,
   onOpenInvoice,
+  onQuickPayInvoice,
 }: {
   api?: SalesPreferencesApi;
   invoices: InvoiceSummary[];
@@ -68,6 +69,7 @@ export function SalesRegister({
   onSearch: (search: string) => void;
   onNewSale: () => void;
   onOpenInvoice: (id: string) => void;
+  onQuickPayInvoice?: (id: string) => void;
 }) {
   const [status, setStatus] = useState('ALL');
   const [source, setSource] = useState('ALL');
@@ -801,6 +803,17 @@ export function SalesRegister({
                                 label: 'Open invoice',
                                 onSelect: () => onOpenInvoice(record.id),
                               },
+                              ...(onQuickPayInvoice &&
+                              record.status === 'ISSUED' &&
+                              BigInt(record.balancePaise) > 0n
+                                ? [
+                                    {
+                                      label: 'Receive payment',
+                                      onSelect: () =>
+                                        onQuickPayInvoice(record.id),
+                                    },
+                                  ]
+                                : []),
                             ]}
                           />
                         </td>

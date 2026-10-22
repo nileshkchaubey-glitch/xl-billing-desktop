@@ -8,6 +8,7 @@ import {
   item,
   makeApi,
   party,
+  record,
 } from '../features/invoice-entry/InvoiceEditor.fixtures';
 import App from './App';
 
@@ -164,4 +165,87 @@ it('cancelled navigation preserves an unsaved invoice and cannot preselect a Par
   expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue('');
   expect(api.clearDraft).toHaveBeenCalledOnce();
   expect(api.financialReport).not.toHaveBeenCalled();
+});
+
+it('routes Sales Quick Payment using the saved invoice Party ID and prefills only its fresh due', async () => {
+  const user = userEvent.setup();
+  const invoice = {
+    ...record,
+    id: 'invoice-debt',
+    invoiceNumber: 'SYN/001',
+    partyId: owedParty.id,
+    partyName: owedParty.name,
+    totalPaise: '10000',
+    receivedPaise: '0',
+    balancePaise: '10000',
+  };
+  const getInvoice = vi.fn().mockResolvedValue(invoice);
+  const createPayment = vi.fn();
+  const api = makeApi({
+    bootstrap: vi.fn().mockResolvedValue({
+      business,
+      parties: [party, owedParty],
+      items: [item],
+      invoices: [{ ...invoice, imported: false }],
+      draft: null,
+    }),
+    getInvoice,
+    createPayment,
+    financialReport: vi.fn().mockResolvedValue(receivables),
+  });
+  render(<App api={api} />);
+  await user.click(await screen.findByRole('button', { name: 'Sales' }));
+  await user.click(
+    screen.getByRole('button', { name: 'Invoice actions for SYN/001' }),
+  );
+  await user.click(screen.getByRole('menuitem', { name: 'Receive payment' }));
+  expect(
+    await screen.findByRole('heading', { name: 'Payment-In' }),
+  ).toBeVisible();
+  expect(getInvoice).toHaveBeenCalledWith('invoice-debt');
+  expect(screen.getByRole('combobox', { name: 'Party' })).toHaveValue(
+    owedParty.id,
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue('100.00'),
+  );
+  expect(screen.getByLabelText('Allocate to SYN/001')).toHaveValue('100.00');
+  expect(screen.getByLabelText('Allocate to Opening synthetic')).toHaveValue(
+    '',
+  );
+  expect(createPayment).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Sales' }));
+  await user.click(screen.getByRole('button', { name: 'Payment-In' }));
+  expect(screen.getByRole('combobox', { name: 'Party' })).toHaveValue('');
+  expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue('');
+});
+
+it('refuses stale Sales Quick Payment when Rust reports a cancelled invoice', async () => {
+  const user = userEvent.setup();
+  const invoice = {
+    ...record,
+    status: 'CANCELLED' as const,
+    balancePaise: '0',
+  };
+  const api = makeApi({
+    bootstrap: vi.fn().mockResolvedValue({
+      business,
+      parties: [party],
+      items: [item],
+      invoices: [record],
+      draft: null,
+    }),
+    getInvoice: vi.fn().mockResolvedValue(invoice),
+  });
+  render(<App api={api} />);
+  await user.click(await screen.findByRole('button', { name: 'Sales' }));
+  await user.click(
+    screen.getByRole('button', {
+      name: `Invoice actions for ${record.invoiceNumber}`,
+    }),
+  );
+  await user.click(screen.getByRole('menuitem', { name: 'Receive payment' }));
+  expect(await screen.findByText(/already paid or cancelled/)).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Sales' })).toBeVisible();
+  expect(api.createPayment).not.toHaveBeenCalled();
 });
