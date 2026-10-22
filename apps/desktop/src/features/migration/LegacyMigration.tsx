@@ -88,10 +88,8 @@ export function LegacyMigration({
     <section className="card settings-card form-stack legacy-import-card">
       <h2>Import Old Data</h2>
       <p className="muted">
-        Import records from a supported old Chrome JSON backup. We check
-        invoices, payments and Party balances before importing. Invoice debt is
-        counted only once. Only separate unpaid balances may be added with your
-        approval. Your current data stays safe in its own business folder.
+        Chrome JSON only · Debt reconciled · Separate workspace · Approval
+        required
       </p>
       <ErrorBanner message={error} />
       {busy && <p role="status">{progress}</p>}

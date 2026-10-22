@@ -162,7 +162,7 @@ export function SalesRegister({
       <PageHeader
         eyebrow="SALES REGISTER"
         title="Sales"
-        description="Invoices, receipts and balances in one place."
+        description="Invoices & balances"
         actions={
           <button className="button primary" onClick={onNewSale}>
             <Icon name="plus" />
@@ -412,10 +412,7 @@ export function SalesRegister({
           aria-label="Filtered invoice totals"
           className="invoice-totals-section"
         >
-          <p className="muted">
-            Filtered invoice totals · {totals.count} active invoices · current
-            balances, cancelled excluded
-          </p>
+          <span className="register-count-pill">{totals.count} Active</span>
           <div className="invoice-total-cards">
             <div className="card">
               <span>Sales</span>
@@ -543,9 +540,7 @@ export function SalesRegister({
             <div className="sales-no-results">
               <Icon name="search" />
               <h2>No invoices match these filters.</h2>
-              <p className="muted">
-                Try another invoice number, Party or date range.
-              </p>
+
               <button className="button" onClick={clearFilters}>
                 Reset search and filters
               </button>

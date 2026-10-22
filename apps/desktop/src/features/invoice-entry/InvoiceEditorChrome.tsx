@@ -21,7 +21,7 @@ export function InvoiceHeading({
         </span>
       </div>
       <div className="new-sale-heading-actions">
-        <span className="muted">The invoice number is given when you save</span>
+        <span className="muted">Number on save</span>
         <button className="button subtle" onClick={onHelp}>
           Keyboard help <kbd>?</kbd>
         </button>
@@ -51,9 +51,7 @@ export function InvoiceActions({
         <span
           className={`status-dot ${draftStatus.startsWith('Draft not') ? 'danger' : ''}`}
         />
-        <span>
-          {dirty ? 'Your entries are kept until saved' : 'Ready for entry'}
-        </span>
+        <span>{dirty ? 'Draft pending' : 'Ready'}</span>
         {dirty && <span className="unsaved-label">Unsaved invoice</span>}
       </div>
       <div className="action-buttons">
@@ -95,7 +93,7 @@ export function InvoiceKeyboardHelp({
       open={open}
       onOpenChange={onOpenChange}
       title="Keyboard help"
-      description="Keyboard shortcuts for fast invoice entry."
+      description="Quick keys"
     >
       <dl className="shortcut-list">
         <div>
@@ -159,10 +157,6 @@ export function InvoiceKeyboardHelp({
           </dd>
         </div>
       </dl>
-      <p className="muted">
-        Use Enter for fast row entry; Tab and Shift+Tab retain the usual field
-        order.
-      </p>
     </Modal>
   );
 }

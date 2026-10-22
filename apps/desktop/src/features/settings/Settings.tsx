@@ -47,7 +47,7 @@ export function Settings({
       <PageHeader
         eyebrow="WORKSPACE SETTINGS"
         title="Settings"
-        description="Business details, verified backups and workspace preferences."
+        description="Business · Backup · Layout"
       />
       <div className="settings-layout">
         <nav className="settings-section-nav" aria-label="Settings sections">

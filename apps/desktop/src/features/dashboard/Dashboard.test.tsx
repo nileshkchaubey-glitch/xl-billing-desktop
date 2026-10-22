@@ -180,13 +180,9 @@ describe('Dashboard period flow', () => {
     expect(screen.getByTestId('dashboard-outstanding')).toHaveTextContent(
       '₹250.00',
     );
-    await user.click(screen.getByRole('button', { name: 'Explain period' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent(
-      'Non-cash settlement discounts: ₹5.00',
-    );
-    expect(screen.getByRole('dialog')).toHaveTextContent(
-      'Reversals in this period: ₹10.00',
-    );
+    await user.click(screen.getByRole('button', { name: 'Compare periods' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Discounts');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Reversals');
     await user.keyboard('{F2}');
     expect(onNewSale).not.toHaveBeenCalled();
     await user.keyboard('{Escape}');

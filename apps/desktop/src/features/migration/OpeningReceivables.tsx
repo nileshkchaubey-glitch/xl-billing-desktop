@@ -65,11 +65,7 @@ export function OpeningReceivables({
         <div>
           <p className="eyebrow">OPENING BALANCES</p>
           <h1>Opening receivables</h1>
-          <p className="muted">
-            Outstanding combines unpaid invoices and independent opening
-            balances. Manual openings are declared when creating a Party.
-            Corrections are audited.
-          </p>
+          <p className="muted">Unpaid invoices + openings · Audited</p>
         </div>
       </div>
       <ErrorBanner message={error} />

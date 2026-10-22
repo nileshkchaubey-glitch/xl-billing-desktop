@@ -116,7 +116,7 @@ describe('Dashboard full-period comparison', () => {
     expect(screen.getByRole('progressbar')).toHaveAccessibleName(
       "Last week's sales benchmark",
     );
-    expect(screen.getByText('76% · ₹760.00 remaining')).toBeInTheDocument();
+    expect(screen.getByText('24% achieved')).toBeInTheDocument();
     expect(screen.queryByText(/24% more/)).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Compare with'), 'Off');
     await waitFor(() =>

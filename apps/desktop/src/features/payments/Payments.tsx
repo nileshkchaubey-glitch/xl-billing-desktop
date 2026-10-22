@@ -208,7 +208,7 @@ export function Payments({
       <PageHeader
         eyebrow="PAYMENTS & RECEIPTS"
         title="Payment-In"
-        description="Record a receipt against invoices and opening balances."
+        description="Receipts & allocations"
       />
       <ErrorBanner message={error} />
       {message && (
@@ -348,7 +348,7 @@ export function Payments({
                       </tbody>
                     </table>
                     {!invoices.length && (
-                      <p className="muted">No unpaid receivables available.</p>
+                      <p className="muted">No unpaid bills</p>
                     )}
                   </div>
                   <p className="payment-allocation-note muted">
@@ -396,14 +396,9 @@ export function Payments({
               </div>
             </dl>
           </div>
-          <p className="muted">
-            Saving records the receipt and its allocations together. No payment
-            is recorded until you save.
-          </p>
+
           <div className="payment-save-bar">
-            <span className="payment-save-hint">
-              Review allocations, then save.
-            </span>
+            <span className="payment-save-hint">Review · Save</span>
             <button
               className="button primary payment-save"
               type="submit"

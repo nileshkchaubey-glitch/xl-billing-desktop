@@ -117,7 +117,7 @@ export function Reports({
         <PageHeader
           eyebrow="FINANCIAL REPORTS"
           title="Reports & statements"
-          description="Saved invoices, receipts and opening balances, with exact totals."
+          description="Financial reports"
         />
       )}
       <div
@@ -168,10 +168,7 @@ export function Reports({
         <ErrorBanner message={error} />
         {!embedded && (kind === 'RECEIVABLES' || kind === 'AGING') && (
           <div className="report-scope-note">
-            <p>
-              Outstanding invoices & openings, one row per receivable, as of the
-              selected date. For current balances by Party, use Parties.
-            </p>
+            <p>Outstanding · As of selected date</p>
             {onShowParties && (
               <button className="button" type="button" onClick={onShowParties}>
                 View current Party balances
@@ -438,10 +435,7 @@ export function Reports({
         {!filter && (
           <div className="card report-start">
             <h2>Choose a report to get started</h2>
-            <p className="muted">
-              Set the dates and Party, then select Run report. Export includes
-              every matching row.
-            </p>
+            <p className="muted">Choose filters · Run report</p>
           </div>
         )}
       </div>

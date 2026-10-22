@@ -94,10 +94,8 @@ describe('Item register at scale', () => {
     ])
       expect(within(row).getByText(value)).toBeVisible();
     expect(
-      screen.getByText(
-        'Changing a rate here does not change bills you already saved.',
-      ),
-    ).toBeVisible();
+      screen.queryByText(/Changing a rate here does not change bills/),
+    ).not.toBeInTheDocument();
     await user.click(
       screen.getByRole('button', { name: `Edit Item ${item.name}` }),
     );

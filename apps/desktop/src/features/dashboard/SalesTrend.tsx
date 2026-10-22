@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { DashboardProjection } from '../../../../../packages/contracts';
 import { money } from '../../lib/money';
 import { periodLabel } from './dashboardPeriod';
-import { SalesBenchmark } from './SalesBenchmark';
 
 export function alignedSeries(data: DashboardProjection) {
   const baseline = data.comparison?.baseline.series ?? [];
@@ -16,12 +15,10 @@ export function alignedSeries(data: DashboardProjection) {
 }
 export function SalesTrend({
   data,
-  benchmarkTitle,
   caption,
   onViewBaseline,
 }: {
   data: DashboardProjection;
-  benchmarkTitle: string;
   caption: string;
   onViewBaseline: () => void;
 }) {
@@ -119,11 +116,9 @@ export function SalesTrend({
           </span>
         )}
       </div>
-      {caption && <p className="dashboard-comparison-caption">{caption}</p>}
+      {caption && <span className="sr-only">{caption}</span>}
       {data.invoiceCount === 0 && !comparison?.baseline.invoiceCount ? (
-        <div className="dashboard-chart-empty">
-          No sales in this period. Your next saved sale will appear here.
-        </div>
+        <div className="dashboard-chart-empty">No sales</div>
       ) : (
         <svg
           className="dashboard-chart"
@@ -227,9 +222,6 @@ export function SalesTrend({
             </text>
           ))}
         </svg>
-      )}
-      {comparison && (
-        <SalesBenchmark comparison={comparison} title={benchmarkTitle} />
       )}
       <div className="dashboard-chart-actions">
         <button

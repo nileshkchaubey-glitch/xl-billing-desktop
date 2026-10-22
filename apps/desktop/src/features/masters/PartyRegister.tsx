@@ -44,7 +44,7 @@ export function PartyRegister({
       <PageHeader
         eyebrow="CUSTOMER MASTER"
         title="Parties"
-        description="Customers, current balances and saved history."
+        description="Parties & balances"
         actions={
           <button className="button primary" onClick={onAddParty}>
             <Icon name="plus" />
@@ -139,7 +139,7 @@ export function PartyRegister({
           {!parties.length ? (
             <EmptyState
               title="Add your first Party"
-              description="Only a name is required. You can also create a Party while entering a sale."
+              description="Add Party"
               action="Add Party"
               onAction={onAddParty}
             />
@@ -220,9 +220,6 @@ export function PartyRegister({
                     : 'Due now'}
                 </span>
                 <strong>{money(selectedParty.outstandingPaise)}</strong>
-                <small className="muted">
-                  Saved invoices and independent opening balances.
-                </small>
               </div>
               <dl className="party-contact-details">
                 <div>

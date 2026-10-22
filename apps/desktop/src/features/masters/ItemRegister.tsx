@@ -62,7 +62,7 @@ export function ItemRegister({
               }}
             />
           </div>
-          <span className="item-count-pill" role="status">
+          <span className="item-count-pill">
             {items.length} Items
           </span>
         </div>
@@ -148,14 +148,11 @@ export function ItemRegister({
           {!items.length && (
             <EmptyState
               title="Add your first Item"
-              description="Set a sale rate and unit. The invoice can use a different rate when needed."
+              description="Add Item and sale rate"
               action="Add Item"
               onAction={onAddItem}
             />
           )}
-          <p className="muted item-snapshot-note">
-            Changing a rate here does not change bills you already saved.
-          </p>
         </div>
       </div>
     </>

@@ -187,17 +187,12 @@ export function PartyHistory({
                   )}
                 </>
               ) : (
-                <p className="muted">
-                  No active invoices for rate recommendations.
-                </p>
+                <p className="muted">No recent rates</p>
               )}
             </div>
           </div>
         ) : (
-          <p className="muted">
-            No invoice history for this Party. Item master rates apply until a
-            sale is saved.
-          </p>
+          <p className="muted">No invoice history</p>
         ))}
       <Modal
         open={!!detailId}
@@ -209,7 +204,7 @@ export function PartyHistory({
             ? `Saved invoice ${detail.invoiceNumber}`
             : 'Saved invoice'
         }
-        description="Read-only saved invoice. Close to continue your current draft. Changes and printing remain available from Sales."
+        description="Saved invoice · Read-only"
         wide
       >
         {detail ? (

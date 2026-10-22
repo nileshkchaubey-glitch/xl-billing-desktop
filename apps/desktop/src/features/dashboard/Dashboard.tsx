@@ -14,7 +14,6 @@ import {
   comparisonPeriod,
   type ComparisonMode,
   type ComparisonSelection,
-  periodDays,
   periodError,
   periodLabel,
   periodPresets,
@@ -22,7 +21,7 @@ import {
   type PeriodSelection,
 } from './dashboardPeriod';
 import { SalesTrend } from './SalesTrend';
-import { achievementText } from './SalesBenchmark';
+import { BenchmarkBar, SummaryComparison, TrendPill } from './DashboardMetrics';
 
 export function Dashboard({
   api,
@@ -285,7 +284,7 @@ export function Dashboard({
           >
             Cancel
           </button>
-          <p>Up to 366 days · 1900–9998</p>
+
           <ErrorBanner message={customError} />
         </form>
       )}
@@ -338,7 +337,7 @@ export function Dashboard({
           >
             Cancel comparison
           </button>
-          <p>Up to 366 days. Both exact scopes and durations are shown.</p>
+
           <ErrorBanner message={comparisonError} />
         </form>
       )}
@@ -377,12 +376,18 @@ export function Dashboard({
               <strong data-testid="dashboard-sales">
                 {money(data.salesPaise)}
               </strong>
-              <small>{data.invoiceCount} invoices · selected period</small>
-              {data.comparison && (
-                <small className="dashboard-achievement">
-                  {achievementText(data.comparison, appliedTitle)}
-                </small>
-              )}
+              <div className="dashboard-kpi-meta">
+                <span className="dashboard-count-pill">
+                  {data.invoiceCount} Invoices
+                </span>
+                {data.comparison && (
+                  <TrendPill
+                    current={data.salesPaise}
+                    baseline={data.comparison.baseline.salesPaise}
+                  />
+                )}
+              </div>
+              <BenchmarkBar comparison={data.comparison} title={appliedTitle} />
             </div>
             <div className="dashboard-kpi dashboard-kpi--payments">
               <div className="dashboard-kpi-title">
@@ -394,14 +399,15 @@ export function Dashboard({
               <strong data-testid="dashboard-payments">
                 {money(data.paymentsReceivedPaise)}
               </strong>
-              <small>Period cash receipts less reversals</small>
-              {data.comparison && (
-                <small>
-                  Baseline{' '}
-                  {money(data.comparison.baseline.paymentsReceivedPaise)} ·
-                  change {money(data.comparison.paymentsDeltaPaise)}
-                </small>
-              )}
+              <div className="dashboard-kpi-meta">
+                <span className="dashboard-count-pill">Net cash</span>
+                {data.comparison && (
+                  <TrendPill
+                    current={data.paymentsReceivedPaise}
+                    baseline={data.comparison.baseline.paymentsReceivedPaise}
+                  />
+                )}
+              </div>
             </div>
             <div className="dashboard-kpi dashboard-kpi--due">
               <div className="dashboard-kpi-title">
@@ -413,20 +419,23 @@ export function Dashboard({
               <strong data-testid="dashboard-outstanding">
                 {money(data.outstandingPaise)}
               </strong>
-              <small>All historical debt as of {data.period.toDate}</small>
-              {data.comparison && (
-                <small>
-                  As of {data.comparison.baseline.period.toDate}:{' '}
-                  {money(data.comparison.baseline.outstandingPaise)} · change{' '}
-                  {money(data.comparison.outstandingDeltaPaise)}
-                </small>
-              )}
+              <div className="dashboard-kpi-meta">
+                <span className="dashboard-count-pill">
+                  {data.receivableCount} Open
+                </span>
+                {data.comparison && (
+                  <TrendPill
+                    current={data.outstandingPaise}
+                    baseline={data.comparison.baseline.outstandingPaise}
+                    inverse
+                  />
+                )}
+              </div>
             </div>
           </section>
           <div className="dashboard-support">
             <SalesTrend
               data={data}
-              benchmarkTitle={appliedTitle}
               caption={appliedCaption}
               onViewBaseline={() =>
                 appliedBaseline && onViewInvoices(appliedBaseline.period)
@@ -440,36 +449,55 @@ export function Dashboard({
                 <h2 id="dashboard-insights-title">Business insights</h2>
                 <span className="dashboard-local-label">Local</span>
               </div>
-              <p className="dashboard-insight-lead">Your period at a glance</p>
-              <p className="dashboard-insight-line dashboard-insight-line--sales">
-                <span className="dashboard-insight-dot" aria-hidden="true" />
-                <span>
-                  {data.invoiceCount
-                    ? `${data.invoiceCount} invoices contribute ${money(data.salesPaise)} in sales.`
-                    : 'No invoices in this period.'}
-                </span>
-              </p>
-              <p className="dashboard-insight-line dashboard-insight-line--due">
-                <span className="dashboard-insight-dot" aria-hidden="true" />
-                <span>
-                  {data.receivableCount} unpaid invoices and openings as of{' '}
-                  {data.period.toDate}.
-                </span>
-              </p>
-              {data.comparison && (
-                <p className="dashboard-achievement dashboard-insight-line dashboard-insight-line--achievement">
-                  <span className="dashboard-insight-dot" aria-hidden="true" />
-                  <span>{achievementText(data.comparison, appliedTitle)}</span>
-                </p>
-              )}
+              <div className="dashboard-insight-grid">
+                <div className="dashboard-insight-tile dashboard-insight-tile--sales">
+                  <span className="dashboard-insight-tile-icon">
+                    <Icon name="sales" />
+                  </span>
+                  <strong>{data.invoiceCount}</strong>
+                  <span>Invoices</span>
+                  {data.comparison && (
+                    <TrendPill
+                      current={data.invoiceCount}
+                      baseline={data.comparison.baseline.invoiceCount}
+                    />
+                  )}
+                </div>
+                <div className="dashboard-insight-tile dashboard-insight-tile--payments">
+                  <span className="dashboard-insight-tile-icon">
+                    <Icon name="payments" />
+                  </span>
+                  <strong>{money(data.paymentsReceivedPaise)}</strong>
+                  <span>Net cash</span>
+                  {data.comparison && (
+                    <TrendPill
+                      current={data.paymentsReceivedPaise}
+                      baseline={data.comparison.baseline.paymentsReceivedPaise}
+                    />
+                  )}
+                </div>
+                <div className="dashboard-insight-tile dashboard-insight-tile--due">
+                  <span className="dashboard-insight-tile-icon">
+                    <Icon name="reports" />
+                  </span>
+                  <strong>{data.receivableCount}</strong>
+                  <span>Open dues</span>
+                  {data.comparison && (
+                    <TrendPill
+                      current={data.receivableCount}
+                      baseline={data.comparison.baseline.receivableCount}
+                      inverse
+                    />
+                  )}
+                </div>
+              </div>
               <button
                 className="button dashboard-explain-button"
                 disabled={loading}
                 onClick={() => setExplain(true)}
               >
-                Explain period
+                Compare periods
               </button>
-              <small>Calculated on this device. AI is not connected.</small>
             </aside>
           </div>
           <section
@@ -543,8 +571,7 @@ export function Dashboard({
               </table>
               {data.recentInvoices.length === 0 && (
                 <p className="dashboard-empty">
-                  No invoices in the selected period. Choose another period or
-                  start a New Sale.
+                  No invoices in the selected period
                 </p>
               )}
             </div>
@@ -552,64 +579,85 @@ export function Dashboard({
           <Modal
             open={explain}
             onOpenChange={setExplain}
-            title="Local period summary"
-            description={periodLabel(data.period)}
+            title="Period comparison"
+            description={
+              appliedBaseline
+                ? `${periodLabel(data.period)} vs ${periodLabel(appliedBaseline.period)}`
+                : periodLabel(data.period)
+            }
           >
-            <p>
-              {data.invoiceCount} invoices: {money(data.salesPaise)} in sales.
-            </p>
-            <p>
-              Cash receipts: {money(data.receiptsPaise)}. Reversals in this
-              period: {money(data.reversalsPaise)}. Net payments received:{' '}
-              {money(data.paymentsReceivedPaise)}.
-            </p>
-            <p>
-              Non-cash settlement discounts: {money(data.nonCashDiscountsPaise)}
-              . These reduce debt and are excluded from cash received.
-            </p>
-            <p>
-              All unpaid invoices and independent openings as of{' '}
-              {data.period.toDate}: {money(data.outstandingPaise)}. Includes
-              debt from before this period.
-            </p>
-            <p>
-              Revisions, cancellations and reversals use their effective report
-              dates. Opening an invoice shows its latest saved revision.
-            </p>
-            {data.comparison && (
-              <>
-                <p>
-                  {appliedCaption}. Current: {periodLabel(data.period)} (
-                  {periodDays(data.period)} days). Baseline:{' '}
-                  {periodLabel(data.comparison.baseline.period)} (
-                  {periodDays(data.comparison.baseline.period)} days).
-                </p>
-                <p>
-                  {achievementText(data.comparison, appliedTitle)}. Sales
-                  difference: {money(data.comparison.salesDeltaPaise)}. Payments
-                  difference: {money(data.comparison.paymentsDeltaPaise)}.
-                  Outstanding difference:{' '}
-                  {money(data.comparison.outstandingDeltaPaise)}; each balance
-                  includes all historical debt as of its own end date.
-                </p>
+            <SummaryComparison
+              rows={[
+                {
+                  label: 'Sales',
+                  current: data.salesPaise,
+                  baseline: appliedBaseline?.salesPaise,
+                },
+                {
+                  label: 'Invoices',
+                  current: String(data.invoiceCount),
+                  baseline: appliedBaseline
+                    ? String(appliedBaseline.invoiceCount)
+                    : undefined,
+                  count: true,
+                },
+                {
+                  label: 'Net cash',
+                  current: data.paymentsReceivedPaise,
+                  baseline: appliedBaseline?.paymentsReceivedPaise,
+                },
+                {
+                  label: 'Cash receipts',
+                  current: data.receiptsPaise,
+                  baseline: appliedBaseline?.receiptsPaise,
+                },
+                {
+                  label: 'Reversals',
+                  current: data.reversalsPaise,
+                  baseline: appliedBaseline?.reversalsPaise,
+                  inverse: true,
+                },
+                {
+                  label: 'Discounts',
+                  current: data.nonCashDiscountsPaise,
+                  baseline: appliedBaseline?.nonCashDiscountsPaise,
+                },
+                {
+                  label: 'Total due',
+                  current: data.outstandingPaise,
+                  baseline: appliedBaseline?.outstandingPaise,
+                  inverse: true,
+                },
+                {
+                  label: 'Open dues',
+                  current: String(data.receivableCount),
+                  baseline: appliedBaseline
+                    ? String(appliedBaseline.receivableCount)
+                    : undefined,
+                  count: true,
+                  inverse: true,
+                },
+              ]}
+            />
+            {data.comparison?.benchmark && (
+              <BenchmarkBar comparison={data.comparison} title={appliedTitle} />
+            )}
+            <div className="dashboard-summary-actions">
+              {appliedBaseline && (
                 <button
                   className="button"
-                  onClick={() =>
-                    onViewInvoices(
-                      appliedBaseline ? appliedBaseline.period : data.period,
-                    )
-                  }
+                  onClick={() => onViewInvoices(appliedBaseline.period)}
                 >
-                  View baseline invoices
+                  Baseline invoices
                 </button>
-              </>
-            )}
-            <p className="muted">
-              Deterministic local report summary. No AI provider is connected.
-            </p>
-            <button className="button" onClick={() => setExplain(false)}>
-              Close summary
-            </button>
+              )}
+              <button
+                className="button primary"
+                onClick={() => setExplain(false)}
+              >
+                Close
+              </button>
+            </div>
           </Modal>
         </div>
       )}

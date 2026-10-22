@@ -77,10 +77,7 @@ export function LocalBackup({
     >
       <div className="backup-heading">
         <h2 id="backup-heading">Backup & Restore</h2>
-        <p className="muted">
-          Keep your billing data safe on this computer or a USB drive. Your old
-          backups will not be replaced.
-        </p>
+        <p className="muted">Local or USB · Copies preserved</p>
       </div>
       <ErrorBanner
         message={
@@ -166,10 +163,7 @@ export function LocalBackup({
         disabled={busy}
       >
         <legend>Restore Backup</legend>
-        <p className="muted">
-          Choose an earlier backup. We will check it before restoring. Your
-          current data will not be deleted or replaced.
-        </p>
+        <p className="muted">Verified restore · Current data kept</p>
         <button
           className="button"
           onClick={() => {

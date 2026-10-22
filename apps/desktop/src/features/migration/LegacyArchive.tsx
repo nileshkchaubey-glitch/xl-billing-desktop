@@ -117,10 +117,7 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
         <div>
           <p className="eyebrow">LEGACY HISTORY</p>
           <h1>Old Import Records</h1>
-          <p className="muted">
-            Saved records from your old billing app. These cannot be edited or
-            counted as new Sales.
-          </p>
+          <p className="muted">Read-only archive</p>
         </div>
       </div>
       <section className="card settings-card form-stack no-print legacy-archive-register">
