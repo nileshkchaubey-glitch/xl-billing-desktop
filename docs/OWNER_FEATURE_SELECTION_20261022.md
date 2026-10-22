@@ -1,6 +1,6 @@
 # Owner Feature Selection Backlog — 22 October 2026
 
-**Status: OWNER PRIORITIES SELECTED — F01–F09, in ID order; implementation NOT approved.** The owner selected F01, F02, F03, F04, F05, F06, F07, F08 and F09 as urgent on 22 October 2026. F10 and F11 remain pending and unselected; F12 remains deferred. This is a durable record of requests from screenshots and the owner's choices. Approve **one task at a time**. This document does not supersede `docs/FUTURE_UPDATE_BACKLOG.md`, `docs/AI_INTEGRATION.md` or financial/architecture release gates.
+**Status: F01 IMPLEMENTED & VERIFIED; F02–F09 selected in order, not yet approved for implementation.** The owner selected F01, F02, F03, F04, F05, F06, F07, F08 and F09 as urgent on 22 October 2026. F10 and F11 remain pending and unselected; F12 remains deferred. This is a durable record of requests from screenshots and the owner's choices. Approve **one task at a time**. This document does not supersede `docs/FUTURE_UPDATE_BACKLOG.md`, `docs/AI_INTEGRATION.md` or financial/architecture release gates.
 
 ## Verified starting point (read-only source review)
 
@@ -15,7 +15,7 @@
 
 | ID | Owner request | Source-aware scope / acceptance for a future separate task | Priority suggestion | Status |
 |---|---|---|---|---|
-| F01 | **Sales Sr. No. / Invoice No. / Date always visible** | Date must remain visible in `STANDARD` and `DETAILED` and after restart; remove its hide option rather than creating another preference. Add display-only row Sr. No. (sorted/filtered, continuous across pages), retain unique saved Invoice No., existing date formatting and optional Received column. Polish concise readability only. No numbering authority or financial calculation changes. | High | Selected — awaiting F01 approval |
+| F01 | **Sales Sr. No. / Invoice No. / Date always visible** | Date must remain visible in `STANDARD` and `DETAILED` and after restart; remove its hide option rather than creating another preference. Add display-only row Sr. No. (sorted/filtered, continuous across pages), retain unique saved Invoice No., existing date formatting and optional Received column. Polish concise readability only. No numbering authority or financial calculation changes. | High | **Completed — bb02854 (focused QA PASS)** |
 | F02 | **Invoice serial-number setup + New Sale gear** | Simple `Settings → Invoice Numbering` and optional New Sale header gear. Define prefix, format, fiscal-year/series and next sequence **only if** Rust authority can safely enforce immutable unique numbering. Existing issued numbers never rewritten/reused; avoid arbitrary manual number overrides or retroactive changes. Combine with New Sale required-column toggles by reusing existing entry column prefs. | High after scoped decision | Selected - awaiting individual approval |
 | F03 | **Quick Pay from Sales list** | Add visible Pay/Receive action only for eligible invoices with due >0, opening Payment-In with Party and selected invoice prefilled. Operator enters/confirms amount, date and payment method. No auto-mark Paid, duplicate receipts, or bypass of Rust atomic allocations. Paid/cancelled entries have no live Pay action. | High | Selected - awaiting individual approval |
 | F04 | **Drag-resize Sales table columns** | Pointer-drag column separators, clear hit area/keyboard accessible fallback, sane min/max widths, no clipped amounts/actions, persistence in workspace preferences, Restore defaults. Keep current filters, sort and dense mode intact. | Medium | Selected - awaiting individual approval |
@@ -37,9 +37,9 @@
 4. Preserve immutable invoice snapshots, unique numbering, accurate exact-paise totals, receipt audit/allocations and local-only operation. UI toggles cannot silently alter any historic invoice's saved data.
 5. Independently review and report branch/SHA, passed/failed/skipped checks, remaining risk, and seek approval before the next task. Do not push/merge/deploy/install, use real customer data, activate providers or paid services without owner authorization.
 
-**Owner selection recorded: F01-F09 urgent (in order); F10-F11 pending; F12 deferred. Next code task: F01 only, after explicit owner approval.**
+**Owner selection recorded: F01 COMPLETE; F02-F09 selected and awaiting separate task approvals in priority order; F10-F11 pending/unselected; F12 deferred. Next task: F02 only, after explicit owner approval.**
 
-## F01 only — implementation plan (approval required)
+## F01 — approved, implemented and independently verified (historical plan)
 
 **Goal:** On the `Sales` list, make the header `Sr. No. | Invoice No. | Date | Party | Total | [Received] | Due | Status | Actions` readable without opening Settings. `Invoice No.` is the immutable business reference; `Sr. No.` is **only** the displayed list position.
 
@@ -53,3 +53,12 @@
 **Acceptance:** Date visible on initial Sales load under existing STANDARD profile as well as DETAILED; Sr. No. always matches the current sorted/paginated row order; original invoice IDs and financial values are unchanged.
 
 **F02-F09 remain selected in the owner's order but unapproved; F10-F11 remain pending/unselected, F12 deferred.**
+
+## F01 acceptance evidence — 22 October 2026
+
+- **Owner approval:** F01 only. **Codex implemented** `SalesRegister.tsx`, `SalesRegister.test.tsx`, `Settings.tsx` and Sales-only CSS in `workspace.css`; ChatGPT independently reviewed the diff, validated and committed.
+- **Source commit:** `bb02854ad3da600467f13626a435708a5dc5c6ec` on `feature/ui-redesign`.
+- **Functionality:** `Sr. No.` appears before existing Invoice No.; index is current filtered/sorted list position continuing 26 onward on page 2. Date is always visible in both STANDARD and DETAILED presets, with date hidden toggle removed. Existing Received preference/toggle remains. No financial/SQL/numbering/routing changes.
+- **Verification:** focused Vitest **15/15 PASS** (Sales 12, Settings 3), `npm run typecheck` PASS, `npm run lint` PASS, `npm run build` PASS, Prettier scoped check PASS, Git whitespace check PASS. The initial focused run had one pre-existing outdated UI-copy assertion (`26 active invoices` vs current `26 Active`); corrected only that test expectation and reran successfully. Codex workspace sandbox could not spawn Vitest (`EPERM`); host-side normal Dell tests were successful. Build had existing third-party Zod and bundle-size **warnings**, not failures.
+- **Not run by owner instruction:** slow E2E/browser automation, print verification, physical printer, 125% scaling. Neither installed EXE nor installer updated; current app binary will include F01 only after a separately approved rebuild.
+- **Safety:** untouched user business data, SQLite files, backups, original references, pre-existing untracked files, GitHub and Windows install. **F02 requires separate approval; F03-F09 remain selected but unauthorized.**
