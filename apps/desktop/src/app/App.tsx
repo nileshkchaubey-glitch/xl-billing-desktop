@@ -451,6 +451,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onBusy={setBusy}
               invoice={invoice}
               items={data.items}
+              printOptions={preferences.printOptions}
               onChanged={(record) => {
                 setInvoice(record);
                 void api
@@ -557,6 +558,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onNumberingBusy={setBusy}
               onWorkspaceOpened={() => window.location.reload()}
               preferences={preferences}
+              previewInvoiceId={data.invoices[0]?.id}
               onPreferences={setPreferences}
               onBusiness={(business) =>
                 setData((current) =>

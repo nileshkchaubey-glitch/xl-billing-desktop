@@ -262,6 +262,7 @@ impl Backend {
             sales_columns: "STANDARD".into(),
             entry_columns: "STANDARD".into(),
             sales_column_widths: None,
+            print_options: None,
         }))
     }
     pub fn save_preferences(

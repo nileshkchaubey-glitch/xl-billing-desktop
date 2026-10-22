@@ -222,12 +222,26 @@ pub(crate) fn preferences(c: &Connection) -> Result<Option<WorkspacePreferences>
                     sales_columns: r.get(1)?,
                     entry_columns: r.get(2)?,
                     sales_column_widths: None,
+                    print_options: None,
                 })
             },
         )
         .optional()
         .map_err(sqlite::error)?;
     if let Some(preferences) = &mut preferences {
+        if has_invoice_print_options(c)? {
+            let json: String = c
+                .query_row(
+                    "SELECT print_options_json FROM workspace_preferences WHERE singleton=1",
+                    [],
+                    |r| r.get(0),
+                )
+                .map_err(sqlite::error)?;
+            let options: InvoicePrintOptions = serde_json::from_str(&json)
+                .map_err(|_| "Stored invoice print options are invalid")?;
+            preferences.print_options =
+                (options != InvoicePrintOptions::default()).then_some(options);
+        }
         if has_sales_column_widths(c)? {
             let json: String = c
                 .query_row(
@@ -253,11 +267,31 @@ fn has_sales_column_widths(c: &Connection) -> Result<bool, String> {
     )
     .map_err(sqlite::error)
 }
+fn has_invoice_print_options(c: &Connection) -> Result<bool, String> {
+    c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('workspace_preferences') WHERE name='print_options_json')",
+        [],
+        |r| r.get(0),
+    )
+    .map_err(sqlite::error)
+}
 pub(crate) fn save_preferences(c: &Connection, input: &WorkspacePreferences) -> Result<(), String> {
+    if input.print_options.is_some() && !has_invoice_print_options(c)? {
+        return Err("Invoice print options require schema 9".into());
+    }
     if input.sales_column_widths.is_some() && !has_sales_column_widths(c)? {
         return Err("Sales column width saving requires the integrated workspace update.".into());
     }
     c.execute("INSERT INTO workspace_preferences(singleton,density,sales_columns,entry_columns) VALUES(1,?1,?2,?3) ON CONFLICT(singleton) DO UPDATE SET density=excluded.density,sales_columns=excluded.sales_columns,entry_columns=excluded.entry_columns",params![input.density,input.sales_columns,input.entry_columns]).map_err(sqlite::error)?;
+    if let Some(options) = &input.print_options {
+        let json =
+            serde_json::to_string(options).map_err(|_| "Unable to encode invoice print options")?;
+        c.execute(
+            "UPDATE workspace_preferences SET print_options_json=?1 WHERE singleton=1",
+            [json],
+        )
+        .map_err(sqlite::error)?;
+    }
     if let Some(widths) = &input.sales_column_widths {
         let json =
             serde_json::to_string(widths).map_err(|_| "Unable to encode Sales column widths")?;

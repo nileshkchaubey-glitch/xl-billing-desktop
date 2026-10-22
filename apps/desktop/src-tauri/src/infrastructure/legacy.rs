@@ -111,6 +111,7 @@ pub(crate) fn populate(
             tx,
             &WorkspacePreferences {
                 sales_column_widths: None,
+                print_options: None,
                 density: match density {
                     Some("COMPACT") => "COMPACT",
                     _ => "COMFORTABLE",

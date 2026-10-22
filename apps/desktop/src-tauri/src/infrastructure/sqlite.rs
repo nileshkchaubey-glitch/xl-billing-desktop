@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-pub const SCHEMA_VERSION: i64 = 8;
+pub const SCHEMA_VERSION: i64 = 9;
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../../migrations/0001_core.sql")),
     (2, include_str!("../../migrations/0002_finance.sql")),
@@ -18,6 +18,10 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (
         8,
         include_str!("../../migrations/0008_sales_column_widths.sql"),
+    ),
+    (
+        9,
+        include_str!("../../migrations/0009_invoice_print_options.sql"),
     ),
 ];
 // Phase 1A Windows checkouts used Git's CRLF conversion before .gitattributes

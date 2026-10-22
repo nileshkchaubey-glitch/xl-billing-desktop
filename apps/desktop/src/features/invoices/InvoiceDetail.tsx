@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type {
   BillingApi,
   Invoice,
+  InvoicePrintOptions,
   InvoiceRevision,
   Item,
 } from '../../../../../packages/contracts';
@@ -14,6 +15,7 @@ export function InvoiceDetail({
   api,
   invoice,
   items,
+  printOptions,
   onChanged,
   onBusy,
   autoPrint,
@@ -24,6 +26,7 @@ export function InvoiceDetail({
   api: BillingApi;
   invoice: Invoice;
   items: Item[];
+  printOptions?: InvoicePrintOptions;
   onChanged: (invoice: Invoice) => void;
   onBusy?: (busy: boolean) => void;
   autoPrint: boolean;
@@ -286,9 +289,14 @@ export function InvoiceDetail({
             </tbody>
           </table>
         </div>
-        {historicInvoice && <InvoiceDocument invoice={historicInvoice} />}
+        {historicInvoice && (
+          <InvoiceDocument invoice={historicInvoice} options={printOptions} />
+        )}
       </Modal>
-      <InvoiceDocument invoice={selectedRevision ?? invoice} />
+      <InvoiceDocument
+        invoice={selectedRevision ?? invoice}
+        options={printOptions}
+      />
       <p className="muted no-print print-note">
         Print on A5 Portrait (148 × 210 mm) using your Windows printer, or
         choose Microsoft Print to PDF from the system print dialog.

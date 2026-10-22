@@ -112,11 +112,12 @@ fn schema_six_to_eight_preserves_records_and_verified_preupgrade_snapshot() {
     drop(connection);
 
     let backend = Backend::open(&path).unwrap();
-    assert_eq!(backend.health().unwrap().schema_version, 8);
+    assert_eq!(backend.health().unwrap().schema_version, 9);
     let mut migrated_records = schema_two::records(&path);
     // The appended presentation setting is new; all historical columns stay identical.
     for row in migrated_records.get_mut("workspace_preferences").unwrap() {
-        assert_eq!(row.pop().as_deref(), Some("'{}'"));
+        assert_eq!(row.pop().as_deref(), Some("'{}'")); // A5 print preferences
+        assert_eq!(row.pop().as_deref(), Some("'{}'")); // Sales widths
     }
     assert_eq!(migrated_records, old_records);
     assert_eq!(backend.get_preferences().unwrap().sales_column_widths, None);
@@ -127,7 +128,7 @@ fn schema_six_to_eight_preserves_records_and_verified_preupgrade_snapshot() {
     let saved = backend.save_preferences(old_settings()).unwrap();
     assert_eq!(saved.sales_column_widths, None);
     let connection = Connection::open(&path).unwrap();
-    sqlite::validate_database_version(&connection, 8).unwrap();
+    sqlite::validate_database_version(&connection, 9).unwrap();
     let sequence: Vec<i64> = connection
         .prepare("SELECT version FROM schema_migrations ORDER BY version")
         .unwrap()
@@ -135,7 +136,7 @@ fn schema_six_to_eight_preserves_records_and_verified_preupgrade_snapshot() {
         .unwrap()
         .map(|row| row.unwrap())
         .collect();
-    assert_eq!(sequence, (1..=8).collect::<Vec<_>>());
+    assert_eq!(sequence, (1..=9).collect::<Vec<_>>());
 
     let backup_root = directory.path().join("verified-backups");
     let snapshots: Vec<_> = std::fs::read_dir(&backup_root)
@@ -196,14 +197,15 @@ fn schema_seven_to_eight_retains_selected_numbering_mode_and_old_records() {
     drop(connection);
 
     let backend = Backend::open(&path).unwrap();
-    assert_eq!(backend.health().unwrap().schema_version, 8);
+    assert_eq!(backend.health().unwrap().schema_version, 9);
     assert_eq!(
         backend.get_invoice_numbering().unwrap().mode,
         InvoiceNumberingMode::InvContinuous
     );
     let mut migrated_records = schema_two::records(&path);
     for row in migrated_records.get_mut("workspace_preferences").unwrap() {
-        assert_eq!(row.pop().as_deref(), Some("'{}'"));
+        assert_eq!(row.pop().as_deref(), Some("'{}'")); // A5 print preferences
+        assert_eq!(row.pop().as_deref(), Some("'{}'")); // Sales widths
     }
     assert_eq!(migrated_records, old_records);
     let setting = backend

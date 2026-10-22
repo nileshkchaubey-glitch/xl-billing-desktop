@@ -12,6 +12,7 @@ import { LocalBackup } from './LocalBackup';
 import { BusinessForm } from '../business/BusinessForm';
 import { EntryColumnPreset } from '../../components/EntryColumnPreset';
 import { InvoiceNumberingSettings } from './InvoiceNumberingSettings';
+import { InvoicePrintSettings } from './InvoicePrintSettings';
 
 export function Settings({
   api,
@@ -22,10 +23,12 @@ export function Settings({
   onBackupBusy,
   onWorkspaceOpened,
   onNumberingBusy,
+  previewInvoiceId,
 }: {
   onBackupBusy?: (busy: boolean) => void;
   onWorkspaceOpened?: () => void;
   onNumberingBusy?: (busy: boolean) => void;
+  previewInvoiceId?: string;
   api: BillingApi;
   business: Business;
   onBusiness: (business: Business) => void;
@@ -61,6 +64,7 @@ export function Settings({
           </a>
           <a href="#settings-layout">Workspace layout</a>
           <a href="#settings-numbering">Invoice Numbering</a>
+          <a href="#settings-print">Invoice Print</a>
           <a href="#settings-diagnostics">Diagnostics</a>
         </nav>
         <div className="settings-content">
@@ -68,6 +72,12 @@ export function Settings({
             api={api}
             onBusy={onBackupBusy}
             onWorkspaceOpened={onWorkspaceOpened}
+          />
+          <InvoicePrintSettings
+            api={api}
+            preferences={preferences}
+            previewInvoiceId={previewInvoiceId}
+            onSaved={onPreferences}
           />
           <section id="settings-numbering" className="card settings-card">
             <h2>Invoice Numbering</h2>

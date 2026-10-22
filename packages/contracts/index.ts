@@ -320,7 +320,26 @@ export type SalesColumnKey =
   | 'actions';
 export type SalesColumnWidths = Partial<Record<SalesColumnKey, number>>;
 
+export interface InvoicePrintOptions {
+  businessContact: boolean;
+  partyContact: boolean;
+  dueDate: boolean;
+  packs: boolean;
+  qty: boolean;
+  finalQty: boolean;
+  unit: boolean;
+  rate: boolean;
+  brandPacking: boolean;
+  subtotalDiscount: boolean;
+  received: boolean;
+  notes: boolean;
+  packingSummary: boolean;
+  footer: boolean;
+  signature: boolean;
+}
 export interface WorkspacePreferences {
+  /** Omitted on save preserves the existing native A5 print setup. */
+  printOptions?: InvoicePrintOptions;
   density: 'COMFORTABLE' | 'COMPACT';
   salesColumns: 'STANDARD' | 'DETAILED';
   entryColumns?: 'STANDARD' | 'DETAILS';

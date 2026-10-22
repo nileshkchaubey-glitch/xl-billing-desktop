@@ -1,8 +1,18 @@
-import type { Invoice } from '../../../../../packages/contracts';
+import type {
+  Invoice,
+  InvoicePrintOptions,
+} from '../../../../../packages/contracts';
+import { defaultPrintOptions } from './printOptions';
 import { displayDate, money } from '../../lib/money';
 
 /** Render only persisted invoice snapshots; A5 is the single print format. */
-export function InvoiceDocument({ invoice }: { invoice: Invoice }) {
+export function InvoiceDocument({
+  invoice,
+  options = defaultPrintOptions,
+}: {
+  invoice: Invoice;
+  options?: InvoicePrintOptions;
+}) {
   return (
     <article
       className="print-document paper-a5"
@@ -12,8 +22,12 @@ export function InvoiceDocument({ invoice }: { invoice: Invoice }) {
       <header className="print-header">
         <div>
           <h2>{invoice.business.name}</h2>
-          <p className="preserve-lines">{invoice.business.address}</p>
-          {invoice.business.phone && <p>Phone: {invoice.business.phone}</p>}
+          {options.businessContact && (
+            <>
+              <p className="preserve-lines">{invoice.business.address}</p>
+              {invoice.business.phone && <p>Phone: {invoice.business.phone}</p>}
+            </>
+          )}
         </div>
         <div className="print-invoice-title">
           <h2>
@@ -28,27 +42,33 @@ export function InvoiceDocument({ invoice }: { invoice: Invoice }) {
           {invoice.revision > 1 && <p>Revision {invoice.revision}</p>}
           <strong>{invoice.invoiceNumber}</strong>
           <p>Date: {displayDate(invoice.invoiceDate)}</p>
-          {invoice.dueDate && <p>Due: {displayDate(invoice.dueDate)}</p>}
+          {options.dueDate && invoice.dueDate && (
+            <p>Due: {displayDate(invoice.dueDate)}</p>
+          )}
         </div>
       </header>
       <div className="print-customer">
         <span className="eyebrow">BILL TO</span>
         <h3>{invoice.partyName}</h3>
-        {invoice.partyAddress && (
-          <p className="preserve-lines">{invoice.partyAddress}</p>
+        {options.partyContact && (
+          <>
+            {invoice.partyAddress && (
+              <p className="preserve-lines">{invoice.partyAddress}</p>
+            )}
+            {invoice.partyPhone && <p>{invoice.partyPhone}</p>}
+          </>
         )}
-        {invoice.partyPhone && <p>{invoice.partyPhone}</p>}
       </div>
       <table className="print-table">
         <thead>
           <tr>
             <th>#</th>
             <th>Item / Description</th>
-            <th>Packs</th>
-            <th>Qty</th>
-            <th>Final Qty</th>
-            <th>Unit</th>
-            <th>Rate</th>
+            {options.packs && <th>Packs</th>}
+            {options.qty && <th>Qty</th>}
+            {options.finalQty && <th>Final Qty</th>}
+            {options.unit && <th>Unit</th>}
+            {options.rate && <th>Rate</th>}
             <th>Amount</th>
           </tr>
         </thead>
@@ -61,34 +81,47 @@ export function InvoiceDocument({ invoice }: { invoice: Invoice }) {
                 {invoice.imported?.unresolvedItemLines.includes(index + 1) && (
                   <small>Unresolved Item · saved description</small>
                 )}
-                {(line.brand || line.packing) && (
+                {options.brandPacking && (line.brand || line.packing) && (
                   <small>
                     {[line.brand, line.packing].filter(Boolean).join(' · ')}
                   </small>
                 )}
               </td>
-              <td>{line.packs || '—'}</td>
-              <td>{line.qty}</td>
-              <td>{line.finalQty}</td>
-              <td>{line.unit}</td>
-              <td>{money(line.ratePaise)}</td>
+              {options.packs && <td>{line.packs || '—'}</td>}
+              {options.qty && <td>{line.qty}</td>}
+              {options.finalQty && <td>{line.finalQty}</td>}
+              {options.unit && <td>{line.unit}</td>}
+              {options.rate && <td>{money(line.ratePaise)}</td>}
               <td>{money(line.amountPaise)}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {options.packingSummary && (
+        <section className="print-packing-summary" aria-label="Packing Summary">
+          <h3>Packing Summary</h3>
+          {invoice.lines.map((line, index) => (
+            <p key={index}>
+              {line.itemName}:{' '}
+              {line.packs
+                ? `${line.packs} Packs × ${line.qty} ${line.unit}`
+                : `Open box · ${line.qty} ${line.unit}`}
+            </p>
+          ))}
+        </section>
+      )}
       <div className="print-bottom">
         <div className="print-notes">
-          {invoice.notes && (
+          {options.notes && invoice.notes && (
             <>
               <strong>Notes</strong>
               <p className="preserve-lines">{invoice.notes}</p>
             </>
           )}
-          {invoice.imported?.paymentTerms && (
+          {options.notes && invoice.imported?.paymentTerms && (
             <p>Payment terms: {invoice.imported.paymentTerms}</p>
           )}
-          {invoice.imported?.dispatchStatus && (
+          {options.notes && invoice.imported?.dispatchStatus && (
             <p>Dispatch: {invoice.imported.dispatchStatus}</p>
           )}
           {invoice.imported && (
@@ -99,14 +132,18 @@ export function InvoiceDocument({ invoice }: { invoice: Invoice }) {
           )}
         </div>
         <dl className="print-totals">
-          <div>
-            <dt>Subtotal</dt>
-            <dd>{money(invoice.subtotalPaise)}</dd>
-          </div>
-          <div>
-            <dt>Discount</dt>
-            <dd>{money(invoice.discountPaise)}</dd>
-          </div>
+          {options.subtotalDiscount && (
+            <>
+              <div>
+                <dt>Subtotal</dt>
+                <dd>{money(invoice.subtotalPaise)}</dd>
+              </div>
+              <div>
+                <dt>Discount</dt>
+                <dd>{money(invoice.discountPaise)}</dd>
+              </div>
+            </>
+          )}
           {invoice.imported && BigInt(invoice.imported.taxPaise) !== 0n && (
             <div>
               <dt>Source tax</dt>
@@ -129,10 +166,12 @@ export function InvoiceDocument({ invoice }: { invoice: Invoice }) {
               <dd>{money(invoice.imported.sourceBalancePaise)}</dd>
             </div>
           )}
-          <div>
-            <dt>{invoice.imported ? 'Cash received' : 'Received'}</dt>
-            <dd>{money(invoice.receivedPaise)}</dd>
-          </div>
+          {options.received && (
+            <div>
+              <dt>{invoice.imported ? 'Cash received' : 'Received'}</dt>
+              <dd>{money(invoice.receivedPaise)}</dd>
+            </div>
+          )}
           {invoice.imported &&
             BigInt(invoice.imported.settlementDiscountPaise) !== 0n && (
               <div>
@@ -152,10 +191,12 @@ export function InvoiceDocument({ invoice }: { invoice: Invoice }) {
           </div>
         </dl>
       </div>
-      <footer className="print-footer">
-        <p>Thank you for your business.</p>
-        <p>Authorised signature</p>
-      </footer>
+      {(options.footer || options.signature) && (
+        <footer className="print-footer">
+          {options.footer && <p>Thank you for your business.</p>}
+          {options.signature && <p>Authorised signature</p>}
+        </footer>
+      )}
     </article>
   );
 }

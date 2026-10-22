@@ -144,6 +144,7 @@ pub fn fixture(path: &Path) {
     backend
         .save_preferences(WorkspacePreferences {
             sales_column_widths: None,
+            print_options: None,
             density: "COMPACT".into(),
             sales_columns: "DETAILED".into(),
             entry_columns: "DETAILS".into(),

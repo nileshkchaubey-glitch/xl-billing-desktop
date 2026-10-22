@@ -266,6 +266,9 @@ dto!(FinancialReport { dataset_token: String, rows: Vec<ReportRow>, total_rows: 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WorkspacePreferences {
+    /// None on save retains the previously stored A5 print options.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub print_options: Option<InvoicePrintOptions>,
     pub density: String,
     pub sales_columns: String,
     #[serde(default = "standard_entry_columns")]
@@ -297,6 +300,68 @@ pub struct SalesColumnWidths {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub actions: Option<i64>,
 }
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct InvoicePrintOptions {
+    #[serde(default = "default_true")]
+    pub business_contact: bool,
+    #[serde(default = "default_true")]
+    pub party_contact: bool,
+    #[serde(default = "default_true")]
+    pub due_date: bool,
+    #[serde(default = "default_true")]
+    pub packs: bool,
+    #[serde(default = "default_true")]
+    pub qty: bool,
+    #[serde(default = "default_true")]
+    pub final_qty: bool,
+    #[serde(default = "default_true")]
+    pub unit: bool,
+    #[serde(default = "default_true")]
+    pub rate: bool,
+    #[serde(default = "default_true")]
+    pub brand_packing: bool,
+    #[serde(default = "default_true")]
+    pub subtotal_discount: bool,
+    #[serde(default = "default_true")]
+    pub received: bool,
+    #[serde(default = "default_true")]
+    pub notes: bool,
+    #[serde(default = "default_false")]
+    pub packing_summary: bool,
+    #[serde(default = "default_true")]
+    pub footer: bool,
+    #[serde(default = "default_true")]
+    pub signature: bool,
+}
+fn default_true() -> bool {
+    true
+}
+fn default_false() -> bool {
+    false
+}
+impl Default for InvoicePrintOptions {
+    fn default() -> Self {
+        Self {
+            business_contact: true,
+            party_contact: true,
+            due_date: true,
+            packs: true,
+            qty: true,
+            final_qty: true,
+            unit: true,
+            rate: true,
+            brand_packing: true,
+            subtotal_discount: true,
+            received: true,
+            notes: true,
+            packing_summary: false,
+            footer: true,
+            signature: true,
+        }
+    }
+}
+
 fn standard_entry_columns() -> String {
     "STANDARD".into()
 }
