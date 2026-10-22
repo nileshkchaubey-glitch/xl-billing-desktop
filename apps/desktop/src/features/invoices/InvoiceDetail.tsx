@@ -99,43 +99,7 @@ export function InvoiceDetail({
           </button>
         </div>
       </div>
-      <div className="print-toolbar card no-print">
-        <span className="success-label">✓ Saved on this device</span>
-        <div className="action-buttons">
-          <span className="paper-label">A5 Portrait · 148 × 210 mm</span>
-          <button className="button" onClick={() => window.print()}>
-            {selectedRevision
-              ? `Print old version ${selectedRevision.revision}`
-              : 'Print invoice'}
-          </button>
-        </div>
-      </div>
-      {selectedRevision && (
-        <div className="scope-callout no-print" role="status">
-          Viewing old version {selectedRevision.revision}. The latest invoice is
-          version {invoice.revision}. Printing uses the version shown.
-          <button className="button" onClick={() => setHistoricInvoice(null)}>
-            Back to Latest Invoice
-          </button>
-        </div>
-      )}
-      {invoice.imported && (
-        <aside className="scope-callout no-print">
-          This invoice was imported from your old billing data. Its saved
-          amounts and Item details are protected.
-          <details>
-            <summary>Original Import Details</summary>
-            <p>
-              Source ID: {invoice.imported.sourceId} · Import batch:{' '}
-              {invoice.imported.batchId} · Source version:{' '}
-              {invoice.imported.sourceVersion} · Source status:{' '}
-              {invoice.imported.sourceState}.
-            </p>
-            <p>Business and Party contacts reflect the original backup.</p>
-          </details>
-        </aside>
-      )}
-      <section className="card settings-card no-print workflow-section">
+      <section className="card settings-card no-print workflow-section invoice-quick-actions">
         <ErrorBanner message={error} />
         <div className="action-buttons">
           <button
@@ -187,6 +151,42 @@ export function InvoiceDetail({
           </p>
         )}
       </section>
+      <div className="print-toolbar card no-print">
+        <span className="success-label">✓ Saved on this device</span>
+        <div className="action-buttons">
+          <span className="paper-label">A5 Portrait · 148 × 210 mm</span>
+          <button className="button" onClick={() => window.print()}>
+            {selectedRevision
+              ? `Print old version ${selectedRevision.revision}`
+              : 'Print invoice'}
+          </button>
+        </div>
+      </div>
+      {selectedRevision && (
+        <div className="scope-callout no-print" role="status">
+          Viewing old version {selectedRevision.revision}. The latest invoice is
+          version {invoice.revision}. Printing uses the version shown.
+          <button className="button" onClick={() => setHistoricInvoice(null)}>
+            Back to Latest Invoice
+          </button>
+        </div>
+      )}
+      {invoice.imported && (
+        <aside className="scope-callout no-print">
+          This invoice was imported from your old billing data. Its saved
+          amounts and Item details are protected.
+          <details>
+            <summary>Original Import Details</summary>
+            <p>
+              Source ID: {invoice.imported.sourceId} · Import batch:{' '}
+              {invoice.imported.batchId} · Source version:{' '}
+              {invoice.imported.sourceVersion} · Source status:{' '}
+              {invoice.imported.sourceState}.
+            </p>
+            <p>Business and Party contacts reflect the original backup.</p>
+          </details>
+        </aside>
+      )}
       <Modal
         open={amending}
         onOpenChange={(open) => {

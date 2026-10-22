@@ -12,6 +12,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { errorMessage, money, todayInIndia } from '../../lib/money';
 import { completeReport, reportCsv } from './reportExport';
 import { DailyCollections } from './DailyCollections';
+import { SmartInsights } from './SmartInsights';
 import {
   StatementPrintPreview,
   type StatementPrintData,
@@ -68,6 +69,7 @@ export function Reports({
   const [printData, setPrintData] = useState<StatementPrintData | null>(null);
   const [receipts, setReceipts] = useState<Payment[]>([]);
   const [showCollections, setShowCollections] = useState(false);
+  const [showInsights, setShowInsights] = useState(false);
   useEffect(() => {
     let active = true;
     if (!filter) return;
@@ -129,7 +131,7 @@ export function Reports({
         />
       )}
       <div
-        className={`reports-workspace${embedded ? ' reports-embedded' : ''}${showCollections ? ' reports-show-collections' : ''}`}
+        className={`reports-workspace${embedded ? ' reports-embedded' : ''}${showCollections || showInsights ? ' reports-show-collections' : ''}`}
       >
         {!embedded && (
           <div
@@ -146,6 +148,7 @@ export function Reports({
                 ],
                 ['SALES', 'Sales', 'Saved sales by their original dates'],
                 ['PAYMENTS', 'Payments received', 'Open receipt ledger →'],
+                ['INSIGHTS', 'Smart insights', 'Top Items, dues and trends'],
                 [
                   'COLLECTIONS',
                   'Daily collection',
@@ -169,13 +172,21 @@ export function Reports({
                       ? undefined
                       : value === 'COLLECTIONS'
                         ? showCollections
-                        : !showCollections && kind === value
+                        : value === 'INSIGHTS'
+                          ? showInsights
+                          : !showCollections && !showInsights && kind === value
                   }
                   onClick={() => {
                     if (value === 'PAYMENTS') onShowPayments?.();
-                    else if (value === 'COLLECTIONS') setShowCollections(true);
-                    else {
+                    else if (value === 'COLLECTIONS') {
+                      setShowCollections(true);
+                      setShowInsights(false);
+                    } else if (value === 'INSIGHTS') {
+                      setShowInsights(true);
                       setShowCollections(false);
+                    } else {
+                      setShowCollections(false);
+                      setShowInsights(false);
                       setKind(value);
                     }
                   }}
@@ -188,6 +199,13 @@ export function Reports({
         )}
         {showCollections && !embedded && (
           <DailyCollections api={api} parties={parties} />
+        )}
+        {showInsights && !embedded && (
+          <SmartInsights
+            api={api}
+            parties={parties}
+            invoices={invoiceSummaries}
+          />
         )}
         <ErrorBanner message={error} />
         {!embedded && (kind === 'RECEIVABLES' || kind === 'AGING') && (

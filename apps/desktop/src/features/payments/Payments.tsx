@@ -11,6 +11,7 @@ import type {
 import { ErrorBanner, Field, Modal } from '../../components/ui';
 import { PageHeader } from '../../components/PageHeader';
 import { receiptHistoryCsv } from './receiptExport';
+import { ReceiptPrintPreview } from './ReceiptPrintPreview';
 import {
   errorMessage,
   money,
@@ -59,6 +60,7 @@ export function Payments({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [reversing, setReversing] = useState<Payment | null>(null);
+  const [printingReceipt, setPrintingReceipt] = useState<Payment | null>(null);
   const [reason, setReason] = useState('');
   const requestKey = useRef(crypto.randomUUID());
   const requestIdentity = useRef('');
@@ -598,6 +600,13 @@ export function Payments({
                       </details>
                     </td>
                     <td>
+                      <button
+                        className="text-button"
+                        type="button"
+                        onClick={() => setPrintingReceipt(payment)}
+                      >
+                        Print / PDF…
+                      </button>
                       {payment.imported && (
                         <small className="record-subtitle">
                           Source history preserved; reversal restricted.
@@ -658,6 +667,10 @@ export function Payments({
           </div>
         </section>
       </div>
+      <ReceiptPrintPreview
+        receipt={printingReceipt}
+        onClose={() => setPrintingReceipt(null)}
+      />
       <Modal
         open={reversing !== null}
         onOpenChange={(open) => {

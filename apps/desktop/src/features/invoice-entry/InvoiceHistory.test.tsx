@@ -82,7 +82,7 @@ describe('Party invoice and rate history assistance', () => {
     expect(within(region).getByText('₹12,34,56,78,90,123.45')).toBeVisible();
     await user.click(within(region).getByRole('button', { name: 'OLD-1' }));
     expect(await screen.findByRole('dialog')).toHaveTextContent(
-      'Read-only saved invoice',
+      'Saved invoice · Read-only',
     );
     const preview = within(screen.getByRole('dialog')).getByTestId(
       'invoice-print',

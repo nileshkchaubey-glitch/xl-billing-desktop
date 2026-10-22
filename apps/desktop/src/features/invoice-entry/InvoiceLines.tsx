@@ -1,4 +1,5 @@
 import { RateHistory } from './RateHistory';
+import { unusualRateAlert } from './rateAlert';
 import {
   useEffect,
   useMemo,
@@ -286,6 +287,18 @@ export function InvoiceLines({
                       onLoad={() => void onLoadRateHistory(index, line.itemId)}
                       onUse={(rate) => onRateChange(index, rupees(rate))}
                     />
+                    {rateHistory[index]?.itemId === line.itemId &&
+                      unusualRateAlert(
+                        line.rate,
+                        rateHistory[index].rates[0]?.ratePaise,
+                      ) && (
+                        <small className="rate-inline-alert" role="note">
+                          {unusualRateAlert(
+                            line.rate,
+                            rateHistory[index].rates[0]?.ratePaise,
+                          )}
+                        </small>
+                      )}
                   </td>
                   <td className="amount-column">
                     {preview ? money(preview.lines[index]?.amount ?? 0n) : '—'}

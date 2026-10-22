@@ -9,6 +9,7 @@ import { ErrorBanner, Field } from '../../components/ui';
 import { PageHeader } from '../../components/PageHeader';
 import { errorMessage } from '../../lib/money';
 import { LocalBackup } from './LocalBackup';
+import { MasterCsvExchange } from './MasterCsvExchange';
 import { BusinessForm } from '../business/BusinessForm';
 import { EntryColumnPreset } from '../../components/EntryColumnPreset';
 import { InvoiceNumberingSettings } from './InvoiceNumberingSettings';
@@ -59,6 +60,7 @@ export function Settings({
       <div className="settings-layout">
         <nav className="settings-section-nav" aria-label="Settings sections">
           <a href="#settings-backup">Backup & Restore</a>
+          <a href="#settings-master-csv">Sheets / CSV</a>
           <a href="#settings-business" onClick={() => setBusinessOpen(true)}>
             Business details
           </a>
@@ -73,6 +75,7 @@ export function Settings({
             onBusy={onBackupBusy}
             onWorkspaceOpened={onWorkspaceOpened}
           />
+          <MasterCsvExchange api={api} />
           <InvoicePrintSettings
             api={api}
             preferences={preferences}
