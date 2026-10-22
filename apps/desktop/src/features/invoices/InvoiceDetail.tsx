@@ -194,6 +194,7 @@ export function InvoiceDetail({
         }}
         title="Edit Invoice"
         description="Update an unpaid invoice. The earlier version stays saved."
+        contentClassName="invoice-amend-dialog"
         wide
       >
         <InvoiceAmendment

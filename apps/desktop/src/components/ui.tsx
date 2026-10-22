@@ -9,6 +9,7 @@ export function Modal({
   children,
   wide = false,
   onCloseAutoFocus,
+  contentClassName,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -17,6 +18,7 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
   onCloseAutoFocus?: (event: Event) => void;
+  contentClassName?: string;
 }) {
   const returnFocus = useRef<HTMLElement | null>(
     document.activeElement instanceof HTMLElement
@@ -28,7 +30,7 @@ export function Modal({
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content
-          className={`dialog-content ${wide ? 'dialog-wide' : ''}`}
+          className={`dialog-content ${wide ? 'dialog-wide' : ''} ${contentClassName ?? ''}`.trim()}
           onOpenAutoFocus={() => {
             const active = document.activeElement;
             // A child's native autoFocus can run before Radix's open callback.

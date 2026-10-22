@@ -300,3 +300,103 @@ it('prints inactive imported source balance separately from active debt and cash
   ).toHaveTextContent('₹0.00');
   expect(within(print).queryByText('Original balance')).not.toBeInTheDocument();
 });
+
+it('U01 renders a clearly sectioned amendment without changing audit controls', async () => {
+  const user = userEvent.setup();
+  const amendInvoice = vi.fn();
+  render(
+    <InvoiceDetail
+      api={makeApi({ amendInvoice })}
+      invoice={record}
+      items={[item]}
+      onChanged={vi.fn()}
+      autoPrint={false}
+      onNew={vi.fn()}
+      onSales={vi.fn()}
+      onPrintDone={vi.fn()}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
+  const dialog = screen.getByRole('dialog', { name: 'Edit Invoice' });
+  expect(dialog).toHaveClass('invoice-amend-dialog');
+  expect(within(dialog).getByRole('note')).toHaveTextContent(
+    'Invoice number and Party cannot change',
+  );
+  expect(within(dialog).getByLabelText('Invoice date')).toHaveAttribute(
+    'type',
+    'date',
+  );
+  expect(within(dialog).getByLabelText('Due date')).toHaveAttribute(
+    'type',
+    'date',
+  );
+  expect(
+    within(dialog).getByRole('region', { name: 'Invoice item lines' }),
+  ).toHaveClass('amend-item-scroll');
+  expect(within(dialog).getByLabelText('Reason for Change')).toBeRequired();
+  expect(
+    within(dialog).getByRole('button', { name: 'Save Changes' }),
+  ).toHaveClass('amend-save-button');
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Add Item Line' }),
+  );
+  expect(within(dialog).getByLabelText('Edit Qty 2')).toHaveValue('1');
+  expect(
+    within(dialog).getByRole('button', { name: 'Remove Item Line 2' }),
+  ).toBeEnabled();
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Remove Item Line 2' }),
+  );
+  expect(within(dialog).queryByLabelText('Edit Qty 2')).not.toBeInTheDocument();
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Cancel Editing' }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('dialog', { name: 'Edit Invoice' }),
+    ).not.toBeInTheDocument(),
+  );
+  expect(amendInvoice).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Edit Invoice' })).toHaveFocus();
+});
+
+it('U01 keeps multi-line invoice controls editable and Cancel non-destructive', async () => {
+  const user = userEvent.setup();
+  const amendInvoice = vi.fn();
+  const twoLines = {
+    ...record,
+    lines: [
+      record.lines[0],
+      { ...record.lines[0], id: 'second-line', qty: '2', packs: '1' },
+    ],
+  };
+  render(
+    <InvoiceDetail
+      api={makeApi({ amendInvoice })}
+      invoice={twoLines}
+      items={[item]}
+      onChanged={vi.fn()}
+      autoPrint={false}
+      onNew={vi.fn()}
+      onSales={vi.fn()}
+      onPrintDone={vi.fn()}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
+  const dialog = screen.getByRole('dialog', { name: 'Edit Invoice' });
+  const lines = within(dialog).getByRole('region', {
+    name: 'Invoice item lines',
+  });
+  expect(within(lines).getAllByRole('row')).toHaveLength(3);
+  expect(within(dialog).getByLabelText('Edit Qty 2')).toHaveValue('2');
+  await user.clear(within(dialog).getByLabelText('Edit Qty 2'));
+  await user.type(within(dialog).getByLabelText('Edit Qty 2'), '17');
+  expect(within(dialog).getByLabelText('Edit Qty 1')).toHaveValue(
+    record.lines[0].qty,
+  );
+  await user.keyboard('{Escape}');
+  await waitFor(() =>
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+  );
+  expect(amendInvoice).not.toHaveBeenCalled();
+});
