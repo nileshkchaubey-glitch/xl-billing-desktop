@@ -5,9 +5,9 @@ Updated 23 October 2026 | Owner-directed: ChatGPT handles source inspection, sma
 - Repository: XL Billing Desktop, NOT older Xl-billing or billing-2.
 - WORK IN: C:\dev\xl-billing-integration
 - Expected branch: feature/f02-f04-integration
-- Last verified source milestone: F08 commit 638aa7387d9151e599ba503aaf353e9830367a89; check current branch/HEAD/status before edits (later documentation commits advance HEAD).
+- Latest source milestone F09 commit 459d44421478e5607dc86e888d0d6fda311dc56b; check branch/HEAD/status before any future work (documentation commits advance HEAD).
 - Read once per bounded task: AGENTS.md, docs/PROJECT_CHARTER.md, docs/CHATGPT_READY_TO_USE_CONTROL.md, docs/CURRENT_HANDOFF.md, docs/ARCHITECTURE.md, docs/REPOSITORY_MAP.md, docs/OWNER_FEATURE_SELECTION_20261022.md, docs/F02_F04_INTEGRATION_ACCEPTANCE_20261022.md; inspect relevant source/tests.
-- F01–F08 locally completed and focused-verified. F08 includes Party statement print preview and receipt CSV export; zero Codex usage. F09 is the only remaining selected feature and requires separate approval. F02–F08 are in this integration branch, not the original feature/ui-redesign. Do not repeat completed work.
+- All owner-selected F01–F09 locally implemented and focused-verified, F09 added without Codex usage. F02–F09 remain on this isolated integration branch, not original feature/ui-redesign or installed Windows app. Do not repeat completed work; release acceptance and local promotion require separate owner approval.
 - If Git branch, HEAD, status or Codex ownership has changed since this brief, inspect and reconcile before editing; NEVER discard others' edits.
 - Protected: customer data, backups, installed app, original checkout and other worktrees. All QA on synthetic data in disposable directories.
 
@@ -17,7 +17,7 @@ Updated 23 October 2026 | Owner-directed: ChatGPT handles source inspection, sma
 3. F06 **DONE** in local commit 51076e8: Settings A5 field controls, saved-invoice live preview, packing summary ON/OFF, schema-9 native persisted preferences; synthetic QA PASS. No physical printing QA; do not repeat.
 4. F07 **DONE** in local source commit caa29e3: Invoice and receipt dates distinct, shared saved-balance Paid/Part paid/Unpaid/Cancelled labels in Sales, Details and A5; 36/36 focused tests PASS. Do not repeat.
 5. F08 **DONE** in source commit 638aa73: existing Party statement/CSV retained, all-page print preview and Payment-In receipt CSV added; 26/26 focused frontend tests PASS. Receipt pagination has no native dataset snapshot token; keep the documented concurrent-change limitation. No printer QA; do not repeat.
-6. F09 Daily Collection Summary; correct payment reversals, date windows and paise values, reuse existing Rust report queries if possible.
+6. F09 **DONE** in source commit 459d444: Reports daily Cash/UPI/Bank/Other receipts, current active total, reversed excluded by original receipt date, date/Party filters. Reuses native listPayments; 23/23 focused frontend PASS, TS/lint/build PASS. Concurrent pagination does not supply native dataset token; Windows QA pending. Do not repeat.
 F10/F11 remain unselected; F12 deferred. Do not implement GST, inventory, purchases, remote/cloud sync, AI or updates.
 
 ## Quota-aware execution contract
