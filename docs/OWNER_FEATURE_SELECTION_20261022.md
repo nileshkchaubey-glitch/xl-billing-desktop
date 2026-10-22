@@ -27,7 +27,7 @@
 | F10 | **Payment reminder draft** | Party due / overdue list; manual WhatsApp or copyable reminder text; no automatic dispatch, third-party account connection or customer-data upload without authorization. | Later | Pending - unselected |
 | F11 | **AI order-to-draft / anomaly assistance** | Future optional capability: selected text to proposed invoice lines and review-before-save; alerts for unusual rates, deterministic search fallback. Adapt existing `docs/AI_INTEGRATION.md`; no model SQL, financial authority, automatic invoice/payment write, paid service or customer-data transmission. | Later | Pending - unselected |
 | F12 | **Other commercial features** | Estimate→Invoice and optional app lock/security only after proven customer need; purchases, GST, inventory, full accounting, cloud/mobile sync, paid AI and speculative add-ons remain deferred unless separately approved. | Deferred | Not urgent |
-| RELEASE | **Production-readiness gate** | Clean Windows setup/upgrade/rollback, isolated customer-data financial reconciliation, verified backup recovery, installer signing/security decision, owner approval. Not replaced by screenshot acceptance, build success or marketing targets. | Mandatory separate release work | Not complete |
+| RELEASE | **Production-readiness gate** | Clean Windows setup/upgrade/rollback, isolated customer-data financial reconciliation, verified backup recovery, installer signing/security decision, owner approval. Not replaced by screenshot acceptance, build success or marketing targets. | Mandatory separate release work | **0.1.7 Dell owner-test NSIS installed; customer production/pilot NOT approved** |
 
 ## Delivery discipline
 
