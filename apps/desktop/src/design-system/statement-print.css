@@ -1,0 +1,128 @@
+.statement-print-controls {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.statement-print-sheet {
+  max-width: 760px;
+  max-height: 62vh;
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid #dce5ef;
+  border-radius: 10px;
+  background: #fff;
+  color: #172033;
+  font-size: 11px;
+}
+.statement-print-sheet header {
+  padding-bottom: 12px;
+  border-bottom: 2px solid #253f78;
+}
+.statement-print-sheet h2 {
+  margin: 5px 0 9px;
+  font-size: 18px;
+}
+.statement-print-sheet p {
+  margin: 4px 0;
+}
+.statement-print-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 10px;
+}
+.statement-print-sheet th,
+.statement-print-sheet td {
+  padding: 7px 5px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: top;
+}
+.statement-print-sheet th {
+  background: #eef3fb;
+}
+.statement-print-sheet td:nth-child(n + 3),
+.statement-print-sheet th:nth-child(n + 3) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.statement-print-sheet td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.statement-print-sheet td small {
+  display: block;
+  margin-top: 2px;
+}
+.statement-print-sheet footer {
+  margin-left: auto;
+  max-width: 270px;
+}
+.statement-print-sheet footer div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 5px 0;
+}
+.statement-print-sheet footer .statement-print-total {
+  border-top: 2px solid #253f78;
+  padding-top: 8px;
+  font-size: 12px;
+}
+.statement-print-sheet footer p {
+  color: #64748b;
+  text-align: right;
+}
+
+@media print {
+  /* Radix portals the preview next to #root. Print only the verified statement. */
+  body:has(.statement-print-sheet) > #root {
+    display: none !important;
+  }
+  .dialog-content:has(.statement-print-sheet) {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+  .dialog-content:has(.statement-print-sheet) > .dialog-heading,
+  .dialog-content:has(.statement-print-sheet) > .dialog-description,
+  .statement-print-controls {
+    display: none !important;
+  }
+  .statement-print-sheet {
+    display: block !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    font-size: 9px !important;
+  }
+  .statement-print-sheet table {
+    font-size: 8px !important;
+  }
+  .statement-print-sheet th,
+  .statement-print-sheet td {
+    padding: 4px 2px !important;
+  }
+  .statement-print-sheet thead {
+    display: table-header-group;
+  }
+  .statement-print-sheet tr,
+  .statement-print-sheet header,
+  .statement-print-sheet footer {
+    break-inside: avoid;
+  }
+}

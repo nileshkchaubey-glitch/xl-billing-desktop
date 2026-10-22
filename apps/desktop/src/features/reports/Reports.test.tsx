@@ -151,7 +151,11 @@ it('embeds the real Party statement and exact amounts without duplicate page hea
   expect(
     screen.queryByRole('group', { name: 'Choose a report' }),
   ).not.toBeInTheDocument();
-  expect(screen.getByText('Opening: ₹9,00,71,99,25,47,409.93')).toBeVisible();
+  expect(
+    within(
+      screen.getByRole('region', { name: 'Report financial summary' }),
+    ).getByText('Opening').parentElement,
+  ).toHaveTextContent('₹9,00,71,99,25,47,409.93');
   expect(
     screen.getByRole('region', { name: 'Report records' }),
   ).toHaveAttribute('tabindex', '0');
@@ -286,7 +290,9 @@ it('keeps a valid statement when optional receipt lookup fails', async () => {
     await screen.findByText('Receipt', { selector: 'summary' }),
   ).toBeVisible();
   await waitFor(() => expect(api.listPayments).toHaveBeenCalledOnce());
-  expect(screen.getByText('Closing: ₹9,00,71,99,25,47,409.93')).toBeVisible();
+  expect(screen.getByText('Closing').parentElement).toHaveTextContent(
+    '₹9,00,71,99,25,47,409.93',
+  );
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
@@ -357,7 +363,7 @@ it('explains receivable-level scope and routes to existing current Party balance
       onShowParties={onShowParties}
     />,
   );
-  expect(screen.getByText(/one row per receivable/)).toBeVisible();
+  expect(screen.getByText('Outstanding · As of selected date')).toBeVisible();
   const action = screen.getByRole('button', {
     name: 'View current Party balances',
   });
@@ -370,4 +376,77 @@ it('explains receivable-level scope and routes to existing current Party balance
       { name: /Who owes me/ },
     ),
   ).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('prepares all statement rows from a stable Rust report before showing a print preview', async () => {
+  const user = userEvent.setup();
+  const row: ReportRow = {
+    id: 'synthetic-invoice',
+    kind: 'INVOICE',
+    partyId: party.id,
+    partyName: party.name,
+    date: '2026-10-20',
+    reference: 'XL/2026-27/000001',
+    debitPaise: '1200',
+    creditPaise: '0',
+    balancePaise: '1200',
+    dueDate: null,
+    agingBucket: '',
+  };
+  const report = {
+    ...empty,
+    rows: [row],
+    totalRows: 1,
+    debitPaise: '1200',
+    closingBalancePaise: '1200',
+  };
+  const financialReport = vi.fn().mockResolvedValue(report);
+  render(
+    <Reports
+      api={makeApi({ financialReport })}
+      parties={[party]}
+      initialPartyId={party.id}
+    />,
+  );
+  await user.click(
+    await screen.findByRole('button', { name: 'Preview / print statement' }),
+  );
+  const sheet = await screen.findByRole('article', {
+    name: 'Complete Party statement',
+  });
+  expect(sheet).toHaveTextContent('XL/2026-27/000001');
+  expect(sheet).toHaveTextContent('₹12.00');
+  expect(financialReport).toHaveBeenNthCalledWith(
+    2,
+    expect.objectContaining({
+      kind: 'STATEMENT',
+      partyId: party.id,
+      offset: 0,
+      limit: 200,
+    }),
+  );
+});
+
+it('refuses a print preview if the statement changes while all rows are loaded', async () => {
+  const user = userEvent.setup();
+  const financialReport = vi
+    .fn()
+    .mockResolvedValueOnce(empty)
+    .mockResolvedValueOnce({ ...empty, datasetToken: 'new-dataset' });
+  render(
+    <Reports
+      api={makeApi({ financialReport })}
+      parties={[party]}
+      initialPartyId={party.id}
+    />,
+  );
+  await user.click(
+    await screen.findByRole('button', { name: 'Preview / print statement' }),
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Report changed during export. Run it again.',
+  );
+  expect(
+    screen.queryByRole('article', { name: 'Complete Party statement' }),
+  ).not.toBeInTheDocument();
 });

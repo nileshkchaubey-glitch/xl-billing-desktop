@@ -10,7 +10,11 @@ import type {
 import { ErrorBanner, Field } from '../../components/ui';
 import { PageHeader } from '../../components/PageHeader';
 import { errorMessage, money, todayInIndia } from '../../lib/money';
-import { reportCsv } from './reportExport';
+import { completeReport, reportCsv } from './reportExport';
+import {
+  StatementPrintPreview,
+  type StatementPrintData,
+} from './StatementPrintPreview';
 
 export function Reports({
   api,
@@ -59,6 +63,8 @@ export function Reports({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [preparingPrint, setPreparingPrint] = useState(false);
+  const [printData, setPrintData] = useState<StatementPrintData | null>(null);
   const [receipts, setReceipts] = useState<Payment[]>([]);
   useEffect(() => {
     let active = true;
@@ -326,6 +332,40 @@ export function Reports({
               >
                 {exporting ? 'Exporting…' : 'Export all rows (CSV)'}
               </button>
+              {filter.kind === 'STATEMENT' && filter.partyId && (
+                <button
+                  type="button"
+                  className="button"
+                  disabled={preparingPrint || exporting || loading}
+                  onClick={async () => {
+                    setPreparingPrint(true);
+                    setError(null);
+                    try {
+                      const { summary, rows } = await completeReport(
+                        api,
+                        filter,
+                        report.datasetToken,
+                      );
+                      setPrintData({
+                        summary,
+                        rows,
+                        filter,
+                        partyName:
+                          parties.find((party) => party.id === filter.partyId)
+                            ?.name ?? 'Selected Party',
+                      });
+                    } catch (cause) {
+                      setError(errorMessage(cause));
+                    } finally {
+                      setPreparingPrint(false);
+                    }
+                  }}
+                >
+                  {preparingPrint
+                    ? 'Preparing statement…'
+                    : 'Preview / print statement'}
+                </button>
+              )}
             </div>
             <div
               className="register-scroll report-scroll"
@@ -439,6 +479,10 @@ export function Reports({
           </div>
         )}
       </div>
+      <StatementPrintPreview
+        data={printData}
+        onClose={() => setPrintData(null)}
+      />
     </>
   );
 }

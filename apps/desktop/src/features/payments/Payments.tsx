@@ -10,6 +10,7 @@ import type {
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
 import { PageHeader } from '../../components/PageHeader';
+import { receiptHistoryCsv } from './receiptExport';
 import {
   errorMessage,
   money,
@@ -54,6 +55,7 @@ export function Payments({
     return () => onBusy?.(false);
   }, [busy, onBusy]);
   const [loading, setLoading] = useState(false);
+  const [exportingReceipts, setExportingReceipts] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [reversing, setReversing] = useState<Payment | null>(null);
@@ -474,6 +476,32 @@ export function Payments({
               {page?.totalRows ?? 0} receipts · Active total{' '}
               {money(page?.activeTotalPaise ?? '0')}
             </span>
+            <button
+              type="button"
+              className="button"
+              disabled={loading || exportingReceipts || !page}
+              onClick={async () => {
+                setExportingReceipts(true);
+                setError(null);
+                try {
+                  const csv = await receiptHistoryCsv(api, partyId || null);
+                  const url = URL.createObjectURL(
+                    new Blob([csv], { type: 'text/csv;charset=utf-8' }),
+                  );
+                  const anchor = document.createElement('a');
+                  anchor.href = url;
+                  anchor.download = `xl-billing-receipts-${partyId ? 'party' : 'all'}-${todayInIndia()}.csv`;
+                  anchor.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                } catch (cause) {
+                  setError(errorMessage(cause));
+                } finally {
+                  setExportingReceipts(false);
+                }
+              }}
+            >
+              {exportingReceipts ? 'Exporting…' : 'Export receipts (CSV)'}
+            </button>
           </div>
           {loading && <p role="status">Loading receipts…</p>}
           <div className="register-scroll">
