@@ -1,5 +1,9 @@
 # XL Billing Desktop — ChatGPT Ready-to-Use Project Control
 
+**22 October 2026 — OWNER SELECTED FEATURE PRIORITIES (NO CODE AUTHORIZATION).** Urgent items recorded in exact order **F01 → F02 → F03 → F04 → F05 → F06 → F07 → F08 → F09**. **F10/F11 remain pending/unselected; F12 deferred.** The current approved activity was only source inspection, backlog recording and **planning F01**. Detailed source-aware F01 scope/acceptance is in [Owner Feature Selection](OWNER_FEATURE_SELECTION_20261022.md): Date always visible in Sales regardless of STANDARD/DETAILED, narrow page-aware display-only Sr. No., no change to immutable invoice IDs, existing date sources, invoice print, SQLite/Rust financial logic or payment behavior; update Sales/Settings labels and small focused tests only. Live check branch `feature/ui-redesign`, pre-plan HEAD `36adab5dd5422ad3f3bba972740faca65b1ad26a`; Codex processes exist, so verify before assigning. **Explicit approval is required before Codex or anyone implements F01.** Do not begin F02-F09 automatically. No customer data, installed EXE, GitHub push or deployment actions.
+
+
+
 **Owner screenshot follow-up, 22 October 2026:** Dell Sales table screenshot showed **Date column absent**. Verified in `SalesRegister.tsx` that Date exists but is hidden in `STANDARD` preset; `DETAILED` displays it, and `Sales → Filters & view → Columns → Date` can enable it locally. Saved setting: `Settings → Workspace layout → Sales column preset → Detailed`. Updated proposed F01 in [Owner Feature Selection](OWNER_FEATURE_SELECTION_20261022.md) to require Date visible by default and Sr. No. alongside the existing Invoice No. No application code or data was changed; owner urgent selections are still pending.
 
 
