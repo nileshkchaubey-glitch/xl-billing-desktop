@@ -32,7 +32,7 @@ Paths in this section are relative to `apps/desktop/src/`.
 | `features/masters/PartyRegister.tsx`, `ItemRegister.tsx`  | Master filters/lists and add callbacks                                                            |
 | `features/sales/SalesRegister.tsx`                        | Saved invoice filter/list and open/new callbacks                                                  |
 | `features/settings/Settings.tsx`                          | Profile settings composition and local health request/result                                      |
-| `features/invoices/InvoiceDetail.tsx`                     | A4/A5 preview controls, page settings, print request                                              |
+| `features/invoices/InvoiceDetail.tsx`                     | Fixed A5 portrait preview, native window.print request                                              |
 | `features/invoices/InvoiceDocument.tsx`                   | Printable document rendered only from persisted invoice snapshots                                 |
 | `services/billing-api.ts`                                 | Production `BillingApi` → Tauri command adapter                                                   |
 | `components/ui.tsx`, `Autocomplete.tsx`, `EmptyState.tsx` | Shared controlled UI, accessible search selection, empty content                                  |

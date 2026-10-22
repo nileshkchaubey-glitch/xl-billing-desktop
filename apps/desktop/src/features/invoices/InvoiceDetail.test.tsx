@@ -17,12 +17,10 @@ it.each([false, true])(
     const user = userEvent.setup();
     const printDone = vi.fn();
     const assertSavedA5 = () => {
-      expect(screen.getByRole('combobox', { name: 'Paper size' })).toHaveValue(
-        'A5',
-      );
-      expect(document.querySelector('.invoice-detail style')).toHaveTextContent(
-        '@media print { @page { size: A5 portrait; margin: 10mm; } }',
-      );
+      expect(screen.getByText('A5 Portrait · 148 × 210 mm')).toBeVisible();
+      expect(
+        screen.queryByRole('combobox', { name: 'Paper size' }),
+      ).not.toBeInTheDocument();
       const preview = screen.getByTestId('invoice-print');
       expect(preview).toHaveClass('paper-a5');
       expect(preview).toHaveTextContent(record.invoiceNumber);
@@ -50,7 +48,7 @@ it.each([false, true])(
         />,
       );
       assertSavedA5();
-      expect(screen.getByRole('option', { name: 'A4' })).toBeInTheDocument();
+      expect(screen.queryByText('A4')).not.toBeInTheDocument();
       if (autoPrint) {
         await waitFor(() => expect(printDone).toHaveBeenCalledOnce());
       } else {
@@ -82,7 +80,6 @@ it('blocks paid changes and marks cancelled snapshots in the printable document'
   render(
     <InvoiceDocument
       invoice={{ ...record, status: 'CANCELLED', revision: 3 }}
-      paper="A4"
     />,
   );
   const printable = screen.getByTestId('invoice-print');
@@ -189,12 +186,10 @@ it('keeps the selected historical snapshot as the print target until returning t
   expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹105.00');
   expect(screen.getByTestId('invoice-print')).not.toHaveTextContent('₹126.00');
   expect(screen.getByTestId('invoice-print')).toHaveClass('paper-a5');
-  expect(screen.getByRole('combobox', { name: 'Paper size' })).toHaveValue(
-    'A5',
-  );
-  expect(document.querySelector('.invoice-detail style')).toHaveTextContent(
-    '@page { size: A5 portrait; margin: 10mm; }',
-  );
+  expect(screen.getByText('A5 Portrait · 148 × 210 mm')).toBeVisible();
+  expect(
+    screen.queryByRole('combobox', { name: 'Paper size' }),
+  ).not.toBeInTheDocument();
   await user.click(
     screen.getByRole('button', { name: 'Back to Latest Invoice' }),
   );
@@ -260,7 +255,6 @@ it('preserves imported financial snapshots and restricts mutations even before c
 it('prints inactive imported source balance separately from active debt and cash', () => {
   render(
     <InvoiceDocument
-      paper="A4"
       invoice={{
         ...record,
         status: 'CANCELLED',

@@ -8,7 +8,7 @@ import type {
 import { ErrorBanner, Field, Modal } from '../../components/ui';
 import { errorMessage, money } from '../../lib/money';
 import { InvoiceAmendment } from './InvoiceAmendment';
-import { InvoiceDocument, type PaperSize } from './InvoiceDocument';
+import { InvoiceDocument } from './InvoiceDocument';
 
 export function InvoiceDetail({
   api,
@@ -49,7 +49,6 @@ export function InvoiceDetail({
     !invoice.imported &&
     invoice.status === 'ISSUED' &&
     BigInt(invoice.receivedPaise) === 0n;
-  const [paper, setPaper] = useState<PaperSize>('A5');
   const selectedRevision =
     historicInvoice?.id === invoice.id ? historicInvoice : null;
   useEffect(() => {
@@ -84,16 +83,7 @@ export function InvoiceDetail({
       <div className="print-toolbar card no-print">
         <span className="success-label">✓ Saved on this device</span>
         <div className="action-buttons">
-          <label className="paper-label">
-            Paper size{' '}
-            <select
-              value={paper}
-              onChange={(event) => setPaper(event.target.value as PaperSize)}
-            >
-              <option>A5</option>
-              <option>A4</option>
-            </select>
-          </label>
+          <span className="paper-label">A5 Portrait · 148 × 210 mm</span>
           <button className="button" onClick={() => window.print()}>
             {selectedRevision
               ? `Print old version ${selectedRevision.revision}`
@@ -296,15 +286,12 @@ export function InvoiceDetail({
             </tbody>
           </table>
         </div>
-        {historicInvoice && (
-          <InvoiceDocument invoice={historicInvoice} paper={paper} />
-        )}
+        {historicInvoice && <InvoiceDocument invoice={historicInvoice} />}
       </Modal>
-      <style>{`@media print { @page { size: ${paper} portrait; margin: 10mm; } }`}</style>
-      <InvoiceDocument invoice={selectedRevision ?? invoice} paper={paper} />
+      <InvoiceDocument invoice={selectedRevision ?? invoice} />
       <p className="muted no-print print-note">
-        Use your system print dialog to print or save a PDF. Windows printer and
-        PDF output require verification before live use.
+        Print on A5 Portrait (148 × 210 mm) using your Windows printer, or
+        choose Microsoft Print to PDF from the system print dialog.
       </p>
     </div>
   );

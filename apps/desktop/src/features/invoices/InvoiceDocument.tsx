@@ -1,19 +1,11 @@
 import type { Invoice } from '../../../../../packages/contracts';
 import { displayDate, money } from '../../lib/money';
 
-export type PaperSize = 'A4' | 'A5';
-
-/** Render only persisted invoice snapshots; no mutable master lookups. */
-export function InvoiceDocument({
-  invoice,
-  paper,
-}: {
-  invoice: Invoice;
-  paper: PaperSize;
-}) {
+/** Render only persisted invoice snapshots; A5 is the single print format. */
+export function InvoiceDocument({ invoice }: { invoice: Invoice }) {
   return (
     <article
-      className={`print-document paper-${paper.toLowerCase()}`}
+      className="print-document paper-a5"
       data-testid="invoice-print"
       aria-label="Invoice print preview"
     >

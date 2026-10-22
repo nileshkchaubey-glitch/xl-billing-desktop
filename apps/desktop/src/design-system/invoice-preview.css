@@ -13,25 +13,19 @@
   font-size: 11px;
   color: #5b687c;
 }
-.paper-label select {
-  width: 70px;
-}
 .print-document {
+  /* A5 at 96 CSS dpi is about 559px wide; 38px sides leave at most 483px of content. */
   background: #fff;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 559px;
   padding: 38px;
-  max-width: 850px;
   margin: 0 auto;
   box-shadow: 0 2px 15px #25314b14;
   border: 1px solid #e3e7ef;
   color: #202631;
-  font-size: 12px;
-  min-height: 800px;
-}
-.print-document.paper-a5 {
-  max-width: 650px;
-  padding: 26px;
-  min-height: 680px;
   font-size: 11px;
+  min-height: 680px;
 }
 .print-header {
   display: flex;
