@@ -25,6 +25,9 @@ it.each([false, true])(
       expect(preview).toHaveClass('paper-a5');
       expect(preview).toHaveTextContent(record.invoiceNumber);
       expect(preview).toHaveTextContent(record.partyName);
+      expect(within(preview).getByText('SALE INVOICE')).toBeInTheDocument();
+      expect(preview).not.toHaveTextContent('No GST calculated');
+      expect(preview).not.toHaveTextContent('GST tax invoice');
       expect(preview).toHaveTextContent(record.lines[0].itemName);
       expect(preview).not.toHaveTextContent('Edited master Item');
       expect(
@@ -235,6 +238,11 @@ it('preserves imported financial snapshots and restricts mutations even before c
     screen.getByText(/This invoice was imported from your old billing data/),
   ).toBeVisible();
   const print = screen.getByTestId('invoice-print');
+  expect(print).toHaveTextContent(
+    'Historical amounts are preserved from the source.',
+  );
+  expect(print).toHaveTextContent('not represented as a GST tax invoice.');
+  expect(print).not.toHaveTextContent('No GST calculated');
   expect(print).toHaveTextContent('Source tax');
   expect(print).toHaveTextContent('Settlement discount (non-cash)');
   expect(print).toHaveTextContent('Cash received');

@@ -91,11 +91,12 @@ export function InvoiceDocument({ invoice }: { invoice: Invoice }) {
           {invoice.imported?.dispatchStatus && (
             <p>Dispatch: {invoice.imported.dispatchStatus}</p>
           )}
-          <p className="print-scope">
-            {invoice.imported
-              ? 'Historical amounts are preserved from the source. This document is not represented as a GST tax invoice.'
-              : 'No GST calculated. This document is not represented as a GST tax invoice.'}
-          </p>
+          {invoice.imported && (
+            <p className="print-scope">
+              Historical amounts are preserved from the source. This document is
+              not represented as a GST tax invoice.
+            </p>
+          )}
         </div>
         <dl className="print-totals">
           <div>
