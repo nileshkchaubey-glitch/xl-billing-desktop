@@ -245,7 +245,7 @@ pub(crate) fn preferences(c: &Connection) -> Result<Option<WorkspacePreferences>
     Ok(preferences)
 }
 fn has_sales_column_widths(c: &Connection) -> Result<bool, String> {
-    // Registration of migration 0008 is deliberately deferred until F02 integration.
+    // Keep old-profile reads safe; schema 8 adds the versioned widths column.
     c.query_row(
         "SELECT EXISTS(SELECT 1 FROM pragma_table_info('workspace_preferences') WHERE name='sales_column_widths_json')",
         [],

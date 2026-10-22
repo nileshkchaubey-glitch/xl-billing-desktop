@@ -1,5 +1,7 @@
-use rusqlite::Connection;
-use xl_billing_core::*;
+#[path = "support/schema_two.rs"]
+mod schema_two;
+use rusqlite::{params, Connection};
+use xl_billing_core::{infrastructure::sqlite, *};
 
 fn preferences(json: serde_json::Value) -> WorkspacePreferences {
     serde_json::from_value(json).unwrap()
@@ -12,20 +14,8 @@ fn old_settings() -> WorkspacePreferences {
 }
 
 fn migrated_fixture(path: &std::path::Path) -> Backend {
-    let backend = Backend::open(path).unwrap();
-    // DDL-only fixture in a disposable database. Do not invent/register schema 7 or 8.
-    // Once integrated, Backend::open will already have applied the real migrations.
-    let c = Connection::open(path).unwrap();
-    let present: bool = c.query_row(
-        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('workspace_preferences') WHERE name='sales_column_widths_json')",
-        [],
-        |r| r.get(0),
-    ).unwrap();
-    if !present {
-        c.execute_batch(include_str!("../migrations/0008_sales_column_widths.sql"))
-            .unwrap();
-    }
-    backend
+    // Backend::open applies the registered schema 7 then schema 8 migrations.
+    Backend::open(path).unwrap()
 }
 
 #[test]
@@ -93,25 +83,164 @@ fn invalid_width_contract_or_layout_does_not_replace_saved_preferences() {
 }
 
 #[test]
-fn unregistered_schema_six_allows_old_settings_and_rejects_width_save_atomically() {
+fn schema_six_to_eight_preserves_records_and_verified_preupgrade_snapshot() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("synthetic-schema-six.sqlite3");
-    let backend = Backend::open(&path).unwrap();
-    let c = Connection::open(&path).unwrap();
-    let version: i64 = c
-        .query_row("SELECT max(version) FROM schema_migrations", [], |r| {
-            r.get(0)
-        })
+    schema_two::fixture(&path);
+    let mut connection = Connection::open(&path).unwrap();
+    connection
+        .execute_batch("PRAGMA foreign_keys=OFF;")
         .unwrap();
-    // Replace this standalone guard with a registered 6 -> 7 -> 8 upgrade test at integration.
-    assert_eq!(version, 6);
+    let transaction = connection.transaction().unwrap();
+    for (version, migration) in [
+        (3, include_str!("../migrations/0003_party_city.sql")),
+        (4, include_str!("../migrations/0004_legacy_openings.sql")),
+        (5, include_str!("../migrations/0005_unified_legacy.sql")),
+        (6, include_str!("../migrations/0006_manual_openings.sql")),
+    ] {
+        transaction.execute_batch(migration).unwrap();
+        transaction
+            .execute(
+                "INSERT INTO schema_migrations VALUES(?1,?2,'2026-10-22')",
+                params![version, sqlite::checksum(migration.as_bytes())],
+            )
+            .unwrap();
+    }
+    transaction.commit().unwrap();
+    sqlite::validate_database_version(&connection, 6).unwrap();
+    let old_records = schema_two::records(&path);
+    drop(connection);
+
+    let backend = Backend::open(&path).unwrap();
+    assert_eq!(backend.health().unwrap().schema_version, 8);
+    let mut migrated_records = schema_two::records(&path);
+    // The appended presentation setting is new; all historical columns stay identical.
+    for row in migrated_records.get_mut("workspace_preferences").unwrap() {
+        assert_eq!(row.pop().as_deref(), Some("'{}'"));
+    }
+    assert_eq!(migrated_records, old_records);
+    assert_eq!(backend.get_preferences().unwrap().sales_column_widths, None);
+    assert_eq!(
+        backend.get_invoice_numbering().unwrap().mode,
+        InvoiceNumberingMode::XlFinancialYear
+    );
     let saved = backend.save_preferences(old_settings()).unwrap();
-    let mut attempted = old_settings();
-    attempted.density = "COMFORTABLE".into();
-    attempted.sales_column_widths = Some(SalesColumnWidths::default());
-    assert!(backend
-        .save_preferences(attempted)
-        .unwrap_err()
-        .contains("integrated workspace update"));
-    assert_eq!(backend.get_preferences().unwrap(), saved);
+    assert_eq!(saved.sales_column_widths, None);
+    let connection = Connection::open(&path).unwrap();
+    sqlite::validate_database_version(&connection, 8).unwrap();
+    let sequence: Vec<i64> = connection
+        .prepare("SELECT version FROM schema_migrations ORDER BY version")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .map(|row| row.unwrap())
+        .collect();
+    assert_eq!(sequence, (1..=8).collect::<Vec<_>>());
+
+    let backup_root = directory.path().join("verified-backups");
+    let snapshots: Vec<_> = std::fs::read_dir(&backup_root)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    assert_eq!(snapshots.len(), 1);
+    let snapshot = &snapshots[0];
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(snapshot.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["schemaVersion"], 6);
+    let old_copy = snapshot.join("xl-billing-test-profile.sqlite3");
+    let old_connection = Connection::open(&old_copy).unwrap();
+    sqlite::validate_database_version(&old_connection, 6).unwrap();
+    assert_eq!(schema_two::records(&old_copy), old_records);
+    let current_data = std::fs::read(&old_copy).unwrap();
+    use sha2::{Digest, Sha256};
+    assert_eq!(
+        manifest["databaseSha256"],
+        format!("{:x}", Sha256::digest(&current_data))
+    );
+}
+
+#[test]
+fn schema_seven_to_eight_retains_selected_numbering_mode_and_old_records() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("synthetic-schema-seven.sqlite3");
+    schema_two::fixture(&path);
+    let mut connection = Connection::open(&path).unwrap();
+    connection
+        .execute_batch("PRAGMA foreign_keys=OFF;")
+        .unwrap();
+    let transaction = connection.transaction().unwrap();
+    for (version, migration) in [
+        (3, include_str!("../migrations/0003_party_city.sql")),
+        (4, include_str!("../migrations/0004_legacy_openings.sql")),
+        (5, include_str!("../migrations/0005_unified_legacy.sql")),
+        (6, include_str!("../migrations/0006_manual_openings.sql")),
+        (7, include_str!("../migrations/0007_numbering.sql")),
+    ] {
+        transaction.execute_batch(migration).unwrap();
+        transaction
+            .execute(
+                "INSERT INTO schema_migrations VALUES(?1,?2,'2026-10-22')",
+                params![version, sqlite::checksum(migration.as_bytes())],
+            )
+            .unwrap();
+    }
+    transaction
+        .execute(
+            "UPDATE invoice_numbering_configuration SET mode='INV_CONTINUOUS'",
+            [],
+        )
+        .unwrap();
+    transaction.commit().unwrap();
+    sqlite::validate_database_version(&connection, 7).unwrap();
+    let old_records = schema_two::records(&path);
+    drop(connection);
+
+    let backend = Backend::open(&path).unwrap();
+    assert_eq!(backend.health().unwrap().schema_version, 8);
+    assert_eq!(
+        backend.get_invoice_numbering().unwrap().mode,
+        InvoiceNumberingMode::InvContinuous
+    );
+    let mut migrated_records = schema_two::records(&path);
+    for row in migrated_records.get_mut("workspace_preferences").unwrap() {
+        assert_eq!(row.pop().as_deref(), Some("'{}'"));
+    }
+    assert_eq!(migrated_records, old_records);
+    let setting = backend
+        .save_preferences(preferences(serde_json::json!({
+            "density": "COMFORTABLE",
+            "salesColumns": "DETAILED",
+            "salesColumnWidths": { "party": 365 }
+        })))
+        .unwrap();
+    assert_eq!(setting.sales_column_widths.unwrap().party, Some(365));
+    drop(backend);
+    let reopened = Backend::open(&path).unwrap();
+    assert_eq!(
+        reopened.get_invoice_numbering().unwrap().mode,
+        InvoiceNumberingMode::InvContinuous
+    );
+    assert_eq!(
+        reopened
+            .get_preferences()
+            .unwrap()
+            .sales_column_widths
+            .unwrap()
+            .party,
+        Some(365)
+    );
+
+    let snapshots: Vec<_> = std::fs::read_dir(directory.path().join("verified-backups"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    assert_eq!(snapshots.len(), 1);
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(snapshots[0].join("manifest.json")).unwrap())
+            .unwrap();
+    assert_eq!(manifest["schemaVersion"], 7);
+    let original = snapshots[0].join("xl-billing-test-profile.sqlite3");
+    let c = Connection::open(&original).unwrap();
+    sqlite::validate_database_version(&c, 7).unwrap();
+    assert_eq!(schema_two::records(&original), old_records);
 }

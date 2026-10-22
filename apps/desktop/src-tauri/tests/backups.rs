@@ -337,7 +337,12 @@ fn schema_two_restore_upgrades_only_new_clone_and_reports_both_verified_identiti
         2,
         "Read-only validation must not add source sidecars"
     );
-    assert_eq!(schema_two::records(&destination.join(DB)), before);
+    let mut restored_records = schema_two::records(&destination.join(DB));
+    // Only schema-8's new display-width preference column differs from schema 2.
+    for row in restored_records.get_mut("workspace_preferences").unwrap() {
+        assert_eq!(row.pop().as_deref(), Some("'{}'"));
+    }
+    assert_eq!(restored_records, before);
     assert_eq!(schema_two::records(&active), active_before);
     assert_eq!(
         serde_json::from_slice::<Value>(

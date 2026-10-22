@@ -430,10 +430,15 @@ fn schema_six_upgrade_preserves_all_existing_rows_and_defaults_to_xl() {
     let before = schema_two::records(&path);
     drop(c);
     let db = Backend::open(&path).unwrap();
-    assert_eq!(db.health().unwrap().schema_version, 7);
-    assert_eq!(schema_two::records(&path), before);
+    assert_eq!(db.health().unwrap().schema_version, 8);
+    let mut after = schema_two::records(&path);
+    // Schema 8 appends a presentation-only width column; compare all old fields.
+    for row in after.get_mut("workspace_preferences").unwrap() {
+        assert_eq!(row.pop().as_deref(), Some("'{}'"));
+    }
+    assert_eq!(after, before);
     assert_eq!(next(&db, "2026-10-22"), "XL/2026-27/000004");
     assert!(db.bootstrap().unwrap().draft.is_some());
     let c = Connection::open(&path).unwrap();
-    sqlite::validate_database_version(&c, 7).unwrap();
+    sqlite::validate_database_version(&c, 8).unwrap();
 }

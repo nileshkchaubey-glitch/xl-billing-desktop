@@ -814,6 +814,9 @@ it('keeps full large money values, Date, row ordinal and actions when narrowed',
   ]);
   const total = await readyHandle('Total');
   fireEvent.keyDown(total, { key: 'Home' });
+  await waitFor(() =>
+    expect(screen.getByText('Column widths saved.')).toBeInTheDocument(),
+  );
   expect(Number(total.getAttribute('aria-valuenow'))).toBeGreaterThan(250);
   expect(
     screen.getByRole('columnheader', { name: 'Date' }),
