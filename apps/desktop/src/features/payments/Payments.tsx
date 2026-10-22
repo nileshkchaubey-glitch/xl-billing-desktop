@@ -480,7 +480,7 @@ export function Payments({
             <table>
               <thead>
                 <tr>
-                  <th>Date</th>
+                  <th>Receipt date</th>
                   <th>Party / receipt</th>
                   <th className="text-right">Amount</th>
                   <th>Method / reference</th>

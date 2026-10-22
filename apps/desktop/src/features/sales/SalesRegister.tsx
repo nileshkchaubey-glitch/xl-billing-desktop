@@ -8,6 +8,10 @@ import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
+import {
+  invoicePaymentStatus,
+  invoicePaymentTone,
+} from '../invoices/invoicePaymentStatus';
 import { displayDate, money, todayInIndia } from '../../lib/money';
 import { nativeBillingApi } from '../../services/billing-api';
 import {
@@ -19,15 +23,6 @@ import {
 import { useSalesColumnWidths } from './useSalesColumnWidths';
 
 type SortField = 'DATE' | 'NUMBER' | 'PARTY' | 'TOTAL' | 'RECEIVED' | 'BALANCE';
-function paymentStatus(record: InvoiceSummary) {
-  return record.status === 'CANCELLED'
-    ? 'Cancelled'
-    : BigInt(record.balancePaise) === 0n
-      ? 'Paid'
-      : BigInt(record.balancePaise) < BigInt(record.totalPaise)
-        ? 'Partially paid'
-        : 'Unpaid';
-}
 function compareInvoices(
   left: InvoiceSummary,
   right: InvoiceSummary,
@@ -227,14 +222,14 @@ export function SalesRegister({
     return invoices
       .filter(
         (record) =>
-          `${record.invoiceNumber} ${record.partyName} ${record.status} ${paymentStatus(record)} ${paymentStatus(record) === 'Partially paid' ? 'Part paid' : ''}`
+          `${record.invoiceNumber} ${record.partyName} ${record.status} ${invoicePaymentStatus(record)} ${invoicePaymentStatus(record) === 'Partially paid' ? 'Part paid' : ''}`
             .toLocaleLowerCase()
             .includes(query) &&
           (status === 'ALL' ||
             (status === 'DUE'
               ? record.status !== 'CANCELLED' &&
                 BigInt(record.balancePaise) > 0n
-              : paymentStatus(record) === status)) &&
+              : invoicePaymentStatus(record) === status)) &&
           (source === 'ALL' ||
             Boolean(record.imported) === (source === 'IMPORTED')) &&
           (!fromDate || record.invoiceDate >= fromDate) &&
@@ -734,7 +729,7 @@ export function SalesRegister({
                 {filtered
                   .slice(currentPage * 25, (currentPage + 1) * 25)
                   .map((record, rowIndex) => {
-                    const state = paymentStatus(record);
+                    const state = invoicePaymentStatus(record);
                     return (
                       <tr key={record.id} data-invoice-state={record.status}>
                         <td className="sales-ordinal-cell">
@@ -776,17 +771,7 @@ export function SalesRegister({
                           </span>
                         </td>
                         <td>
-                          <StatusBadge
-                            tone={
-                              state === 'Paid'
-                                ? 'success'
-                                : state === 'Partially paid'
-                                  ? 'warning'
-                                  : state === 'Unpaid'
-                                    ? 'info'
-                                    : 'neutral'
-                            }
-                          >
+                          <StatusBadge tone={invoicePaymentTone(state)}>
                             {state === 'Partially paid' ? 'Part paid' : state}
                           </StatusBadge>
                           {record.status === 'CANCELLED' && (

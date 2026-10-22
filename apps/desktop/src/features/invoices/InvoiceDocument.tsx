@@ -4,6 +4,7 @@ import type {
 } from '../../../../../packages/contracts';
 import { defaultPrintOptions } from './printOptions';
 import { displayDate, money } from '../../lib/money';
+import { invoicePaymentStatus } from './invoicePaymentStatus';
 
 /** Render only persisted invoice snapshots; A5 is the single print format. */
 export function InvoiceDocument({
@@ -41,7 +42,15 @@ export function InvoiceDocument({
           {invoice.imported && <p>Imported · {invoice.imported.sourceState}</p>}
           {invoice.revision > 1 && <p>Revision {invoice.revision}</p>}
           <strong>{invoice.invoiceNumber}</strong>
-          <p>Date: {displayDate(invoice.invoiceDate)}</p>
+          <p>Invoice date: {displayDate(invoice.invoiceDate)}</p>
+          <p
+            className={`print-payment-state print-payment-state--${invoicePaymentStatus(invoice).toLowerCase().replace(/\s+/g, '-')}`}
+          >
+            Payment status:{' '}
+            {invoicePaymentStatus(invoice) === 'Partially paid'
+              ? 'Part paid'
+              : invoicePaymentStatus(invoice)}
+          </p>
           {options.dueDate && invoice.dueDate && (
             <p>Due: {displayDate(invoice.dueDate)}</p>
           )}

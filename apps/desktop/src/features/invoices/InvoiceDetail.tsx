@@ -7,9 +7,14 @@ import type {
   Item,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
-import { errorMessage, money } from '../../lib/money';
+import { displayDate, errorMessage, money } from '../../lib/money';
 import { InvoiceAmendment } from './InvoiceAmendment';
 import { InvoiceDocument } from './InvoiceDocument';
+import { StatusBadge } from '../../components/StatusBadge';
+import {
+  invoicePaymentStatus,
+  invoicePaymentTone,
+} from './invoicePaymentStatus';
 
 export function InvoiceDetail({
   api,
@@ -54,6 +59,8 @@ export function InvoiceDetail({
     BigInt(invoice.receivedPaise) === 0n;
   const selectedRevision =
     historicInvoice?.id === invoice.id ? historicInvoice : null;
+  const shownInvoice = selectedRevision ?? invoice;
+  const paymentState = invoicePaymentStatus(shownInvoice);
   useEffect(() => {
     if (autoPrint) {
       const timer = setTimeout(() => {
@@ -69,6 +76,15 @@ export function InvoiceDetail({
         <div>
           <p className="eyebrow">SALES / INVOICE</p>
           <h1>{invoice.invoiceNumber}</h1>
+          <p className="invoice-status-line">
+            <span>Invoice date: {displayDate(shownInvoice.invoiceDate)}</span>
+            {shownInvoice.dueDate && (
+              <span>Due date: {displayDate(shownInvoice.dueDate)}</span>
+            )}
+            <StatusBadge tone={invoicePaymentTone(paymentState)}>
+              {paymentState === 'Partially paid' ? 'Part paid' : paymentState}
+            </StatusBadge>
+          </p>
           <p className="muted">
             {invoice.status === 'ISSUED' ? 'Issued' : 'Cancelled'} · Version{' '}
             {invoice.revision} · Earlier versions are saved.
