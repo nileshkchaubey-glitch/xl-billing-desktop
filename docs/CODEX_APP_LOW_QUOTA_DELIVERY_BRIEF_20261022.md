@@ -1,13 +1,13 @@
 # XL Billing Desktop — Codex App Low-Quota Delivery Brief
-Updated 22 October 2026 | Owner-directed: complete selected remaining backlog in bounded milestones, avoid quota waste.
+Updated 23 October 2026 | Owner-directed: ChatGPT handles source inspection, small implementation and focused QA directly; reserve Codex for tasks that cannot be completed to the same quality without it.
 
 ## Start context (verify before edits)
 - Repository: XL Billing Desktop, NOT older Xl-billing or billing-2.
 - WORK IN: C:\dev\xl-billing-integration
 - Expected branch: feature/f02-f04-integration
-- Verified source baseline after F07: caa29e3bf2141e78527d3b42e7ed40597b53162f (check Git status/branch first; later documentation commits advance HEAD).
+- Last verified source milestone: F08 commit 638aa7387d9151e599ba503aaf353e9830367a89; check current branch/HEAD/status before edits (later documentation commits advance HEAD).
 - Read once per bounded task: AGENTS.md, docs/PROJECT_CHARTER.md, docs/CHATGPT_READY_TO_USE_CONTROL.md, docs/CURRENT_HANDOFF.md, docs/ARCHITECTURE.md, docs/REPOSITORY_MAP.md, docs/OWNER_FEATURE_SELECTION_20261022.md, docs/F02_F04_INTEGRATION_ACCEPTANCE_20261022.md; inspect relevant source/tests.
-- F01/F02/F04 verified, F03/F05/F06/F07 locally completed and independently tested. Next selected item F08 requires owner approval; F09 pending. F02/04 only on THIS integration branch, not on original feature/ui-redesign. Do not duplicate them or attempt their integration again.
+- F01–F08 locally completed and focused-verified. F08 includes Party statement print preview and receipt CSV export; zero Codex usage. F09 is the only remaining selected feature and requires separate approval. F02–F08 are in this integration branch, not the original feature/ui-redesign. Do not repeat completed work.
 - If Git branch, HEAD, status or Codex ownership has changed since this brief, inspect and reconcile before editing; NEVER discard others' edits.
 - Protected: customer data, backups, installed app, original checkout and other worktrees. All QA on synthetic data in disposable directories.
 
@@ -16,12 +16,12 @@ Updated 22 October 2026 | Owner-directed: complete selected remaining backlog in
 2. F05 **DONE** in source commit ec972a1: ordinary-print verbose non-GST note removed; imported historical provenance notice remains. Do not repeat.
 3. F06 **DONE** in local commit 51076e8: Settings A5 field controls, saved-invoice live preview, packing summary ON/OFF, schema-9 native persisted preferences; synthetic QA PASS. No physical printing QA; do not repeat.
 4. F07 **DONE** in local source commit caa29e3: Invoice and receipt dates distinct, shared saved-balance Paid/Part paid/Unpaid/Cancelled labels in Sales, Details and A5; 36/36 focused tests PASS. Do not repeat.
-5. F08 Party Statement and Receipt Export; exact transaction history, safe CSV/PDF source consistent with existing immutable snapshots; no unpaid recalculation in React.
+5. F08 **DONE** in source commit 638aa73: existing Party statement/CSV retained, all-page print preview and Payment-In receipt CSV added; 26/26 focused frontend tests PASS. Receipt pagination has no native dataset snapshot token; keep the documented concurrent-change limitation. No printer QA; do not repeat.
 6. F09 Daily Collection Summary; correct payment reversals, date windows and paise values, reuse existing Rust report queries if possible.
 F10/F11 remain unselected; F12 deferred. Do not implement GST, inventory, purchases, remote/cloud sync, AI or updates.
 
 ## Quota-aware execution contract
-- Use ONE Codex App local agent, not concurrent agents. VS Code may be used only for manual inspection and small edits. Never start separate CLI agent while the app task runs.
+- Use ChatGPT with Desktop Commander for routine source inspection, bounded source edits, review and focused tests. Use Codex only for a specifically justified difficult implementation that ChatGPT cannot deliver at comparable quality. If Codex is needed, use ONE Codex App local agent and one bounded task; never start concurrent CLI agents.
 - Current screenshot says weekly allowance 13% remaining (reset shown Oct 27); do not start multi-feature runs on this balance. Execute at most a small, bounded already-approved change after checking available usage; otherwise save this plan for next reset.
 - For each selected item, define max ~5 owned code files where feasible, inspect relevant tests, implement smallest viable user-facing change, create 1 local commit and report. Do not revisit unrelated UI/financial modules.
 - No web research, long screenshot/E2E/browser loops, repeated full builds, huge logs, or broad refactors. Run focused tests for changes; TypeScript/ESLint/build once per cohesive batch. For Rust-backed money/SQLite changes, run focused synthetic cargo tests on normal host. Escalate schema migration, backup or audit issues to owner/ChatGPT before committing.
