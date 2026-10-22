@@ -11,6 +11,7 @@ import { ErrorBanner, Field } from '../../components/ui';
 import { PageHeader } from '../../components/PageHeader';
 import { errorMessage, money, todayInIndia } from '../../lib/money';
 import { completeReport, reportCsv } from './reportExport';
+import { DailyCollections } from './DailyCollections';
 import {
   StatementPrintPreview,
   type StatementPrintData,
@@ -66,6 +67,7 @@ export function Reports({
   const [preparingPrint, setPreparingPrint] = useState(false);
   const [printData, setPrintData] = useState<StatementPrintData | null>(null);
   const [receipts, setReceipts] = useState<Payment[]>([]);
+  const [showCollections, setShowCollections] = useState(false);
   useEffect(() => {
     let active = true;
     if (!filter) return;
@@ -127,7 +129,7 @@ export function Reports({
         />
       )}
       <div
-        className={`reports-workspace${embedded ? ' reports-embedded' : ''}`}
+        className={`reports-workspace${embedded ? ' reports-embedded' : ''}${showCollections ? ' reports-show-collections' : ''}`}
       >
         {!embedded && (
           <div
@@ -145,6 +147,11 @@ export function Reports({
                 ['SALES', 'Sales', 'Saved sales by their original dates'],
                 ['PAYMENTS', 'Payments received', 'Open receipt ledger →'],
                 [
+                  'COLLECTIONS',
+                  'Daily collection',
+                  'Cash, UPI and Bank by date',
+                ],
+                [
                   'STATEMENT',
                   'Party statement',
                   'Bills, receipts and adjustments',
@@ -158,11 +165,19 @@ export function Reports({
                   type="button"
                   className={`card report-family${value === 'PAYMENTS' ? ' report-ledger-link' : ''}`}
                   aria-pressed={
-                    value === 'PAYMENTS' ? undefined : kind === value
+                    value === 'PAYMENTS'
+                      ? undefined
+                      : value === 'COLLECTIONS'
+                        ? showCollections
+                        : !showCollections && kind === value
                   }
                   onClick={() => {
                     if (value === 'PAYMENTS') onShowPayments?.();
-                    else setKind(value);
+                    else if (value === 'COLLECTIONS') setShowCollections(true);
+                    else {
+                      setShowCollections(false);
+                      setKind(value);
+                    }
                   }}
                 >
                   <strong>{title}</strong>{' '}
@@ -170,6 +185,9 @@ export function Reports({
                 </button>
               ))}
           </div>
+        )}
+        {showCollections && !embedded && (
+          <DailyCollections api={api} parties={parties} />
         )}
         <ErrorBanner message={error} />
         {!embedded && (kind === 'RECEIVABLES' || kind === 'AGING') && (
