@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { DashboardProjection } from '../../../../../packages/contracts';
 import { money } from '../../lib/money';
 import { periodLabel } from './dashboardPeriod';
@@ -26,6 +26,7 @@ export function SalesTrend({
   onViewBaseline: () => void;
 }) {
   const [showValues, setShowValues] = useState(false);
+  const gradientId = useId().replace(/:/g, '');
   const chart = useRef<SVGSVGElement>(null);
   const [chartWidth, setChartWidth] = useState(768);
   useEffect(() => {
@@ -67,8 +68,21 @@ export function SalesTrend({
         point[kind] ? [`${x(index)},${y(point[kind].salesPaise)}`] : [],
       )
       .join(' ');
-  const currentPoints = points('current'),
-    currentLast = data.series.length - 1;
+  const currentCoordinates = data.series.map((row, index) => ({
+    px: x(index),
+    py: y(row.salesPaise),
+  }));
+  const currentLine = currentCoordinates
+    .map((point, index) => {
+      if (index === 0) return `M ${point.px} ${point.py}`;
+      const previous = currentCoordinates[index - 1];
+      const midpoint = (previous.px + point.px) / 2;
+      return `C ${midpoint} ${previous.py}, ${midpoint} ${point.py}, ${point.px} ${point.py}`;
+    })
+    .join(' ');
+  const currentArea = currentCoordinates.length
+    ? `${currentLine} L ${currentCoordinates[currentCoordinates.length - 1].px} 100 L ${currentCoordinates[0].px} 100 Z`
+    : '';
   const monthly = data.series[0]?.date.length === 7;
   const weekly =
     !monthly &&
@@ -119,6 +133,12 @@ export function SalesTrend({
           aria-label={`Sales trend. Current ${money(data.salesPaise)}${comparison ? `; baseline ${money(comparison.baseline.salesPaise)}` : ''}. Aligned by ${monthly ? 'calendar month' : 'day'} position; unelapsed current dates are unplotted.`}
           aria-describedby="dashboard-chart-legend"
         >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#2563eb" stopOpacity="0.34" />
+              <stop offset="100%" stopColor="#2563eb" stopOpacity="0.015" />
+            </linearGradient>
+          </defs>
           {[24, 62, 100].map((row) => (
             <line
               key={row}
@@ -126,13 +146,15 @@ export function SalesTrend({
               y1={row}
               x2={chartWidth - 20}
               y2={row}
-              stroke="#e1e5ec"
+              stroke="#dbe4f1"
+              strokeDasharray="4 6"
             />
           ))}
-          {data.series.length > 0 && (
-            <polygon
-              points={`${x(0)},100 ${currentPoints} ${x(currentLast)},100`}
-              fill="#edf3ff"
+          {currentArea && (
+            <path
+              className="dashboard-current-area"
+              d={currentArea}
+              fill={`url(#${gradientId})`}
             />
           )}
           {comparison && (
@@ -145,12 +167,13 @@ export function SalesTrend({
               fill="none"
             />
           )}
-          <polyline
+          <path
             className="dashboard-current-line"
-            points={currentPoints}
-            stroke="#2459c4"
-            strokeWidth="3"
+            d={currentLine}
+            stroke="#2563eb"
+            strokeWidth="3.4"
             fill="none"
+            strokeLinecap="round"
             strokeLinejoin="round"
           />
           {aligned.length <= 14 &&
@@ -162,8 +185,10 @@ export function SalesTrend({
                     key={`${kind}-${index}`}
                     cx={x(index)}
                     cy={y(row.salesPaise)}
-                    r="3.5"
-                    fill={kind === 'current' ? '#2459c4' : '#7b718f'}
+                    r={kind === 'current' ? '3.8' : '3.3'}
+                    stroke="#ffffff"
+                    strokeWidth="1.7"
+                    fill={kind === 'current' ? '#2563eb' : '#7b718f'}
                   >
                     <title>
                       {kind === 'current' ? 'Current' : 'Baseline'} · {row.date}

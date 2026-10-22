@@ -367,10 +367,13 @@ export function Dashboard({
             </p>
           )}
           <section className="dashboard-summary" aria-label="Period summary">
-            <div>
-              <span>
-                <Icon name="sales" /> Sales
-              </span>
+            <div className="dashboard-kpi dashboard-kpi--sales">
+              <div className="dashboard-kpi-title">
+                <span className="dashboard-kpi-icon">
+                  <Icon name="sales" />
+                </span>
+                <span>Sales</span>
+              </div>
               <strong data-testid="dashboard-sales">
                 {money(data.salesPaise)}
               </strong>
@@ -381,10 +384,13 @@ export function Dashboard({
                 </small>
               )}
             </div>
-            <div>
-              <span>
-                <Icon name="payments" /> Payments received
-              </span>
+            <div className="dashboard-kpi dashboard-kpi--payments">
+              <div className="dashboard-kpi-title">
+                <span className="dashboard-kpi-icon">
+                  <Icon name="payments" />
+                </span>
+                <span>Payments received</span>
+              </div>
               <strong data-testid="dashboard-payments">
                 {money(data.paymentsReceivedPaise)}
               </strong>
@@ -397,10 +403,13 @@ export function Dashboard({
                 </small>
               )}
             </div>
-            <div>
-              <span>
-                <Icon name="reports" /> Total due from parties
-              </span>
+            <div className="dashboard-kpi dashboard-kpi--due">
+              <div className="dashboard-kpi-title">
+                <span className="dashboard-kpi-icon">
+                  <Icon name="reports" />
+                </span>
+                <span>Total due from parties</span>
+              </div>
               <strong data-testid="dashboard-outstanding">
                 {money(data.outstandingPaise)}
               </strong>
@@ -432,22 +441,29 @@ export function Dashboard({
                 <span className="dashboard-local-label">Local</span>
               </div>
               <p className="dashboard-insight-lead">Your period at a glance</p>
-              <p>
-                {data.invoiceCount
-                  ? `${data.invoiceCount} invoices contribute ${money(data.salesPaise)} in sales.`
-                  : 'No invoices in this period.'}
+              <p className="dashboard-insight-line dashboard-insight-line--sales">
+                <span className="dashboard-insight-dot" aria-hidden="true" />
+                <span>
+                  {data.invoiceCount
+                    ? `${data.invoiceCount} invoices contribute ${money(data.salesPaise)} in sales.`
+                    : 'No invoices in this period.'}
+                </span>
               </p>
-              <p>
-                {data.receivableCount} unpaid invoices and openings as of{' '}
-                {data.period.toDate}.
+              <p className="dashboard-insight-line dashboard-insight-line--due">
+                <span className="dashboard-insight-dot" aria-hidden="true" />
+                <span>
+                  {data.receivableCount} unpaid invoices and openings as of{' '}
+                  {data.period.toDate}.
+                </span>
               </p>
               {data.comparison && (
-                <p className="dashboard-achievement">
-                  {achievementText(data.comparison, appliedTitle)}
+                <p className="dashboard-achievement dashboard-insight-line dashboard-insight-line--achievement">
+                  <span className="dashboard-insight-dot" aria-hidden="true" />
+                  <span>{achievementText(data.comparison, appliedTitle)}</span>
                 </p>
               )}
               <button
-                className="button"
+                className="button dashboard-explain-button"
                 disabled={loading}
                 onClick={() => setExplain(true)}
               >
@@ -507,12 +523,19 @@ export function Dashboard({
                         </button>
                       </td>
                       <td>{row.date}</td>
-                      <td>{row.partyName}</td>
+                      <td className="dashboard-party-name">{row.partyName}</td>
                       <td className="dashboard-money">
                         {money(row.debitPaise)}
                       </td>
                       <td className="dashboard-money">
-                        {money(row.balancePaise)}
+                        <span
+                          className={`dashboard-balance-pill ${BigInt(row.balancePaise) === 0n ? 'dashboard-balance-pill--paid' : 'dashboard-balance-pill--due'}`}
+                        >
+                          <span className="dashboard-balance-status">
+                            {BigInt(row.balancePaise) === 0n ? 'Paid' : 'Due'}
+                          </span>
+                          <span>{money(row.balancePaise)}</span>
+                        </span>
                       </td>
                     </tr>
                   ))}
