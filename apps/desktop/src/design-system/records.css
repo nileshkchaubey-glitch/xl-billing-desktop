@@ -151,6 +151,18 @@
   gap: 28px;
   background: #f6f8fc;
 }
+/* Short Windows viewports: keep the heading reachable above the form. */
+@media screen and (max-height: 800px) {
+  .setup-screen {
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 24px;
+  }
+  .setup-card {
+    padding: 24px;
+    width: min(460px, 100%);
+  }
+}
 .setup-brand {
   display: flex;
   align-items: center;

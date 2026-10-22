@@ -763,6 +763,21 @@
     font-size: 12px;
     font-weight: 400;
   }
+  /* Native Windows scrollbars must not cover sidebar labels. */
+  .premium-workspace .sidebar nav {
+    scrollbar-width: thin;
+    scrollbar-color: #667996 transparent;
+  }
+  .premium-workspace .sidebar nav::-webkit-scrollbar {
+    width: 6px;
+  }
+  .premium-workspace .sidebar nav::-webkit-scrollbar-thumb {
+    border-radius: 6px;
+    background: #667996;
+  }
+  .premium-workspace .sidebar nav::-webkit-scrollbar-track {
+    background: transparent;
+  }
   .premium-workspace .nav-button {
     min-height: 38px;
     padding: 8px 10px;
