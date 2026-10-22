@@ -9,7 +9,7 @@ use super::{
     Backend,
 };
 use crate::{
-    domain::{billing, money, numbering},
+    domain::{billing, money},
     infrastructure::{queries, sqlite, writes},
 };
 use rusqlite::{Connection, TransactionBehavior};
@@ -43,17 +43,9 @@ impl Backend {
         party_outstanding(&transaction, &party.id)?
             .checked_add(money::paise(&totals.balance_paise, "Balance")?)
             .ok_or_else(|| "Party outstanding would exceed the supported 64-bit money limit. This invoice was not saved.".to_string())?;
-        let financial_year =
-            numbering::financial_year(numbering::date(&input.invoice_date, "Invoice date")?);
-        writes::ensure_invoice_series(&transaction, &business.id, &financial_year)?;
-        let (series_id, sequence) =
-            queries::invoice_series(&transaction, &business.id, &financial_year)?;
-        let next = sequence
-            .checked_add(1)
-            .ok_or_else(|| "Invoice sequence limit reached".to_string())?;
-        writes::advance_invoice_series(&transaction, &series_id, next)?;
+        let (series_id, number) =
+            super::numbering::allocate(&transaction, &business.id, &input.invoice_date)?;
         let id = sqlite::id();
-        let number = format!("XL/{financial_year}/{sequence:06}");
         let now = sqlite::timestamp();
         writes::insert_invoice(
             &transaction,

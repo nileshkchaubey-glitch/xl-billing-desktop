@@ -14,6 +14,16 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             .ok_or_else(|| format!("Missing {key}"))
     };
     match command {
+        "get_invoice_numbering" => ser(db.get_invoice_numbering()?),
+        "set_invoice_numbering" => {
+            ser(db
+                .set_invoice_numbering(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "preview_invoice_number" => ser(db.preview_invoice_number(
+            &parse(&args, "invoiceDate")?,
+            serde_json::from_value(args.get("mode").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
         "select_legacy_backup" => Ok(Value::Null),
         "preview_legacy_import" => {
             ser(db

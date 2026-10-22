@@ -13,6 +13,36 @@ use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 #[tauri::command]
+async fn get_invoice_numbering(
+    db: State<'_, Arc<Workspace>>,
+) -> Result<InvoiceNumberingConfiguration, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.get_invoice_numbering()).await
+}
+
+#[tauri::command]
+async fn set_invoice_numbering(
+    db: State<'_, Arc<Workspace>>,
+    input: InvoiceNumberingConfiguration,
+) -> Result<InvoiceNumberingConfiguration, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.set_invoice_numbering(input)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn preview_invoice_number(
+    db: State<'_, Arc<Workspace>>,
+    invoice_date: String,
+    mode: Option<InvoiceNumberingMode>,
+) -> Result<InvoiceNumberPreview, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.preview_invoice_number(&invoice_date, mode)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn select_legacy_backup(window: tauri::WebviewWindow) -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         window
@@ -510,6 +540,9 @@ pub fn run() {
         });
     #[cfg(not(all(windows, feature = "test-support")))]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        get_invoice_numbering,
+        set_invoice_numbering,
+        preview_invoice_number,
         select_legacy_backup,
         preview_legacy_import,
         import_legacy,
@@ -556,6 +589,9 @@ pub fn run() {
     ]);
     #[cfg(all(windows, feature = "test-support"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        get_invoice_numbering,
+        set_invoice_numbering,
+        preview_invoice_number,
         select_legacy_backup,
         preview_legacy_import,
         import_legacy,

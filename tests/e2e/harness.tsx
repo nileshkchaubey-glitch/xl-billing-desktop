@@ -24,6 +24,10 @@ async function command<T>(
 }
 
 const api: BillingApi = {
+  getInvoiceNumbering: () => command('get_invoice_numbering'),
+  setInvoiceNumbering: (input) => command('set_invoice_numbering', { input }),
+  previewInvoiceNumber: (invoiceDate, mode = null) =>
+    command('preview_invoice_number', { invoiceDate, mode }),
   backupStatus: () => command('backup_status'),
   createManualBackup: (destination) =>
     command('create_manual_backup', { destination }),

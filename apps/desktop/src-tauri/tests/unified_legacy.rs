@@ -14,6 +14,62 @@ const CUTOFF: &str = "2026-10-10";
 const DATABASE: &str = "xl-billing-test-profile.sqlite3";
 
 #[test]
+fn continuous_numbering_reserves_real_imported_and_cancelled_snapshots_without_rewriting_them() {
+    let root = tempfile::tempdir().unwrap();
+    let mut source = records();
+    source["invoices"][0]["invoiceNo"] = json!("INV-1095");
+    source["invoices"][1]["invoiceNo"] = json!("INV-999");
+    source["invoices"][2]["invoiceNo"] = json!("inv-1100");
+    source["invoices"][2]["date"] = json!("2001-01-01");
+    source["invoice_recycle"][0]["invoice"]["invoiceNo"] = json!("INV-1099");
+    let (db, result, _) = imported_records(root.path(), &source);
+    let boot = db.bootstrap().unwrap();
+    let documents: Vec<_> = boot
+        .invoices
+        .iter()
+        .map(|i| db.get_invoice(&i.id).unwrap())
+        .collect();
+    let receipts = db.list_payments(list_filter()).unwrap();
+    let c = Connection::open(Path::new(&result.directory).join(DATABASE)).unwrap();
+    assert_eq!(c.query_row("SELECT next_sequence FROM invoice_series WHERE prefix='INV' AND financial_year='CONTINUOUS'", [], |row| row.get::<_, i64>(0)).unwrap(), 1101, "import reserves the continuous series even while XL is selected");
+    db.set_invoice_numbering(InvoiceNumberingConfiguration {
+        mode: InvoiceNumberingMode::InvContinuous,
+    })
+    .unwrap();
+    assert_eq!(
+        db.preview_invoice_number(CUTOFF, None).unwrap().next_number,
+        "INV-1101"
+    );
+    let issued = db
+        .create_invoice(InvoiceInput {
+            idempotency_key: "synthetic-inv-after-import".into(),
+            party_id: boot.parties[0].id.clone(),
+            invoice_date: CUTOFF.into(),
+            due_date: None,
+            notes: "".into(),
+            lines: vec![LineInput {
+                item_id: boot.items[0].id.clone(),
+                packs: "".into(),
+                qty: "1".into(),
+                rate_paise: "100".into(),
+            }],
+            discount: DiscountInput {
+                kind: "AMOUNT".into(),
+                value: "0".into(),
+            },
+            received_paise: "0".into(),
+            payment_method: "Cash".into(),
+            editor_state: None,
+        })
+        .unwrap();
+    assert_eq!(issued.invoice_number, "INV-1101");
+    for document in documents {
+        assert_eq!(db.get_invoice(&document.id).unwrap(), document);
+    }
+    assert_eq!(db.list_payments(list_filter()).unwrap(), receipts);
+}
+
+#[test]
 fn master_corrections_preserve_imported_documents_receipts_and_verified_rate_links() {
     let root = tempfile::tempdir().unwrap();
     let mut source = records();

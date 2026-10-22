@@ -22,6 +22,7 @@ import {
   displayDate,
   errorMessage,
   fromDraft,
+  parseDisplayDate,
   rupees,
   todayInIndia,
   type EditorLine,
@@ -49,6 +50,8 @@ interface Props {
   items: Item[];
   initialDraft: InvoiceInput | null;
   entryColumns?: 'STANDARD' | 'DETAILS';
+  numberingRevision?: number;
+  onSettings?: (invoiceDate: string) => void;
   onParty: (party: Party) => void;
   onItem: (item: Item) => void;
   onDirty: (dirty: boolean) => void;
@@ -67,6 +70,8 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       items,
       initialDraft,
       entryColumns,
+      numberingRevision = 0,
+      onSettings,
       onParty,
       onItem,
       onDirty,
@@ -113,6 +118,35 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     const [createIntent, setCreateIntent] = useState<CreateIntent | null>(null);
     const createFocus = useRef<HTMLElement | null>(null);
     const [help, setHelp] = useState(false);
+    const [numberPreview, setNumberPreview] = useState('Number on save');
+    useEffect(() => {
+      let current = true;
+      let date: string;
+      try {
+        date = parseDisplayDate(invoiceDate);
+      } catch {
+        setNumberPreview('Number preview needs a valid bill date');
+        return;
+      }
+      setNumberPreview('Loading number preview…');
+      void api
+        .previewInvoiceNumber(date)
+        .then((preview) => {
+          if (current)
+            setNumberPreview(
+              `${preview.mode === 'XL_FY' ? 'FY' : 'Continuous'} · ${preview.nextNumber} (indicative)`,
+            );
+        })
+        .catch((cause) => {
+          if (current)
+            setNumberPreview(
+              `Number preview unavailable: ${errorMessage(cause)}`,
+            );
+        });
+      return () => {
+        current = false;
+      };
+    }, [api, invoiceDate, numberingRevision]);
     const partyInput = useRef<HTMLInputElement | null>(null);
     const itemInputs = useRef<(HTMLInputElement | null)[]>([]);
     const packsInputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -244,6 +278,20 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           onHelp={() => setHelp(true)}
           draftStatus={draftStatus}
           saving={saving}
+          numberPreview={numberPreview}
+          onSettings={
+            onSettings
+              ? () => {
+                  let date = todayInIndia();
+                  try {
+                    date = parseDisplayDate(invoiceDate);
+                  } catch {
+                    /* Use today's preview until the bill date is valid. */
+                  }
+                  onSettings(date);
+                }
+              : undefined
+          }
         />
         <ErrorBanner message={error} />
         <div className="invoice-entry-layout">

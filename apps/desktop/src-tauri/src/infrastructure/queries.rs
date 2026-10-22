@@ -194,14 +194,6 @@ pub(crate) fn invoice_request(
         .map_err(sqlite::error)
 }
 
-pub(crate) fn invoice_series(
-    connection: &Connection,
-    business_id: &str,
-    financial_year: &str,
-) -> Result<(String, i64), String> {
-    connection.query_row("SELECT id, next_sequence FROM invoice_series WHERE business_id = ?1 AND financial_year = ?2 AND prefix = 'XL'", params![business_id, financial_year], |row| Ok((row.get(0)?, row.get(1)?))).map_err(sqlite::error)
-}
-
 pub(crate) fn party_balances(
     connection: &Connection,
     party_id: &str,

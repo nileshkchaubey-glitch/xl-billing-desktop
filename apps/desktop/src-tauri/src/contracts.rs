@@ -3,6 +3,14 @@
 
 use serde::{Deserialize, Serialize};
 
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum InvoiceNumberingMode {
+    #[serde(rename = "XL_FY")]
+    XlFinancialYear,
+    #[serde(rename = "INV_CONTINUOUS")]
+    InvContinuous,
+}
+
 macro_rules! dto {
     ($name:ident { $($(#[$meta:meta])* $field:ident: $ty:ty),* $(,)? }) => {
         #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -10,6 +18,15 @@ macro_rules! dto {
         pub struct $name { $($(#[$meta])* pub $field: $ty),* }
     };
 }
+
+dto!(InvoiceNumberingConfiguration {
+    mode: InvoiceNumberingMode
+});
+dto!(InvoiceNumberPreview {
+    mode: InvoiceNumberingMode,
+    invoice_date: String,
+    next_number: String
+});
 
 dto!(DashboardPeriod {
     from_date: String,

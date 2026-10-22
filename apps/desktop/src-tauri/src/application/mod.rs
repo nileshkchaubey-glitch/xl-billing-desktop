@@ -9,6 +9,7 @@ mod drafts;
 mod invoices;
 pub(crate) mod legacy;
 mod masters;
+mod numbering;
 mod openings;
 mod payments;
 mod queries;

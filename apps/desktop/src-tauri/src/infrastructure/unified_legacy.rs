@@ -105,6 +105,7 @@ pub(crate) fn post(
                 after: &snapshot,
             },
         )?;
+        super::numbering::reserve_import(tx, &business.id, &invoice.invoice_number)?;
         // Preserve the existing XL policy. Reserve exact matching numbers in
         // their financial year rather than collide or regenerate old numbers.
         if let Some((reserved_year, next)) =

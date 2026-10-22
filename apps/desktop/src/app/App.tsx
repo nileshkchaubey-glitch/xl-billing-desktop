@@ -28,6 +28,7 @@ import { SalesRegister } from '../features/sales/SalesRegister';
 import { PartyRegister } from '../features/masters/PartyRegister';
 import { ItemRegister } from '../features/masters/ItemRegister';
 import { Settings } from '../features/settings/Settings';
+import { NewSaleSettingsDialog } from '../features/settings/NewSaleSettingsDialog';
 import { Payments } from '../features/payments/Payments';
 import { Reports } from '../features/reports/Reports';
 import { LegacyMigration } from '../features/migration/LegacyMigration';
@@ -80,6 +81,8 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [busy, setBusy] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
+  const [saleSettingsDate, setSaleSettingsDate] = useState<string | null>(null);
+  const [numberingRevision, setNumberingRevision] = useState(0);
   const [initialDraft, setInitialDraft] = useState<InvoiceInput | null>(null);
   const [restore, setRestore] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<{
@@ -408,6 +411,8 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               items={data.items}
               initialDraft={initialDraft}
               entryColumns={preferences.entryColumns ?? 'STANDARD'}
+              onSettings={setSaleSettingsDate}
+              numberingRevision={numberingRevision}
               onParty={partyCreated}
               onItem={itemCreated}
               onDirty={setDirty}
@@ -520,6 +525,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               api={api}
               business={data.business}
               onBackupBusy={setBackupBusy}
+              onNumberingBusy={setBusy}
               onWorkspaceOpened={() => window.location.reload()}
               preferences={preferences}
               onPreferences={setPreferences}
@@ -532,6 +538,17 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           )}
         </main>
       </div>
+      {saleSettingsDate !== null && (
+        <NewSaleSettingsDialog
+          api={api}
+          invoiceDate={saleSettingsDate}
+          preferences={preferences}
+          onPreferences={setPreferences}
+          onNumberingSaved={() => setNumberingRevision((value) => value + 1)}
+          onBusy={setBusy}
+          onClose={() => setSaleSettingsDate(null)}
+        />
+      )}
       <PartyDialog
         open={partyDialog}
         onClose={() => setPartyDialog(false)}

@@ -341,7 +341,25 @@ export interface BackupPreview {
   partyCount: number;
   invoiceCount: number;
 }
+export type InvoiceNumberingMode = 'XL_FY' | 'INV_CONTINUOUS';
+export interface InvoiceNumberingConfiguration {
+  mode: InvoiceNumberingMode;
+}
+export interface InvoiceNumberPreview {
+  mode: InvoiceNumberingMode;
+  invoiceDate: string;
+  nextNumber: string;
+}
+
 export interface BillingApi {
+  getInvoiceNumbering(): Promise<InvoiceNumberingConfiguration>;
+  setInvoiceNumbering(
+    input: InvoiceNumberingConfiguration,
+  ): Promise<InvoiceNumberingConfiguration>;
+  previewInvoiceNumber(
+    invoiceDate: string,
+    mode?: InvoiceNumberingMode | null,
+  ): Promise<InvoiceNumberPreview>;
   backupStatus(): Promise<BackupStatus>;
   createManualBackup(destination: string | null): Promise<BackupResult>;
   previewBackup(backupDirectory: string): Promise<BackupPreview>;

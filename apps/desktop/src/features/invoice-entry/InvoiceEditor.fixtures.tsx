@@ -91,6 +91,16 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     draft: null,
   };
   return {
+    getInvoiceNumbering: vi.fn().mockResolvedValue({ mode: 'XL_FY' }),
+    setInvoiceNumbering: vi.fn().mockImplementation(async (input) => input),
+    previewInvoiceNumber: vi
+      .fn()
+      .mockImplementation(async (invoiceDate, mode = 'XL_FY') => ({
+        mode: mode ?? 'XL_FY',
+        invoiceDate,
+        nextNumber:
+          mode === 'INV_CONTINUOUS' ? 'INV-1096' : 'XL/2026-27/000001',
+      })),
     selectLegacyBackup: vi.fn(),
     previewLegacyImport: vi.fn(),
     importLegacy: vi.fn(),

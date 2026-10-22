@@ -1,13 +1,18 @@
 import { Modal } from '../../components/ui';
+import { Icon } from '../../components/Icon';
 
 export function InvoiceHeading({
   onHelp,
   draftStatus,
   saving,
+  onSettings,
+  numberPreview,
 }: {
   onHelp: () => void;
   draftStatus: string;
   saving: boolean;
+  onSettings?: () => void;
+  numberPreview: string;
 }) {
   return (
     <header className="page-heading new-sale-heading">
@@ -21,7 +26,21 @@ export function InvoiceHeading({
         </span>
       </div>
       <div className="new-sale-heading-actions">
-        <span className="muted">Number on save</span>
+        <div role="status">
+          <span className="muted">{numberPreview}</span>
+        </div>
+        {onSettings && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="New Sale settings"
+            title="New Sale settings"
+            disabled={saving}
+            onClick={onSettings}
+          >
+            <Icon name="settings" />
+          </button>
+        )}
         <button className="button subtle" onClick={onHelp}>
           Keyboard help <kbd>?</kbd>
         </button>

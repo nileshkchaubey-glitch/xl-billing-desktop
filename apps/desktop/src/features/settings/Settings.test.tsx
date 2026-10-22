@@ -5,6 +5,30 @@ import type { BackupResult, Health } from '../../../../../packages/contracts';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 import { Settings } from './Settings';
 
+it('exposes the shared Invoice Numbering editor from Settings', async () => {
+  const api = makeApi();
+  render(
+    <Settings
+      api={api}
+      business={{
+        id: 'synthetic-business',
+        name: 'Synthetic Shop',
+        address: '',
+        phone: '',
+      }}
+      onBusiness={vi.fn()}
+    />,
+  );
+  expect(
+    screen.getByRole('link', { name: 'Invoice Numbering' }),
+  ).toHaveAttribute('href', '#settings-numbering');
+  expect(
+    await screen.findByText('Indicative next number: XL/2026-27/000001'),
+  ).toBeInTheDocument();
+  expect(screen.getByLabelText('Invoice number format')).toHaveValue('XL_FY');
+  expect(api.setInvoiceNumbering).not.toHaveBeenCalled();
+});
+
 it('allows a database-health retry after failure and displays the returned result', async () => {
   const user = userEvent.setup();
   let finishCheck!: (health: Health) => void;

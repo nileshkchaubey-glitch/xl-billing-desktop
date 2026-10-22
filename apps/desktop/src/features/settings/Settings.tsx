@@ -10,6 +10,8 @@ import { PageHeader } from '../../components/PageHeader';
 import { errorMessage } from '../../lib/money';
 import { LocalBackup } from './LocalBackup';
 import { BusinessForm } from '../business/BusinessForm';
+import { EntryColumnPreset } from '../../components/EntryColumnPreset';
+import { InvoiceNumberingSettings } from './InvoiceNumberingSettings';
 
 export function Settings({
   api,
@@ -19,9 +21,11 @@ export function Settings({
   onPreferences,
   onBackupBusy,
   onWorkspaceOpened,
+  onNumberingBusy,
 }: {
   onBackupBusy?: (busy: boolean) => void;
   onWorkspaceOpened?: () => void;
+  onNumberingBusy?: (busy: boolean) => void;
   api: BillingApi;
   business: Business;
   onBusiness: (business: Business) => void;
@@ -47,7 +51,7 @@ export function Settings({
       <PageHeader
         eyebrow="WORKSPACE SETTINGS"
         title="Settings"
-        description="Business · Backup · Layout"
+        description="Business · Backup · Numbering · Layout"
       />
       <div className="settings-layout">
         <nav className="settings-section-nav" aria-label="Settings sections">
@@ -56,6 +60,7 @@ export function Settings({
             Business details
           </a>
           <a href="#settings-layout">Workspace layout</a>
+          <a href="#settings-numbering">Invoice Numbering</a>
           <a href="#settings-diagnostics">Diagnostics</a>
         </nav>
         <div className="settings-content">
@@ -64,6 +69,10 @@ export function Settings({
             onBusy={onBackupBusy}
             onWorkspaceOpened={onWorkspaceOpened}
           />
+          <section id="settings-numbering" className="card settings-card">
+            <h2>Invoice Numbering</h2>
+            <InvoiceNumberingSettings api={api} onBusy={onNumberingBusy} />
+          </section>
           <details
             id="settings-business"
             className="card settings-card settings-business"
@@ -195,22 +204,11 @@ export function Settings({
                   </option>
                 </select>
               </Field>
-              <Field label="Entry column preset">
-                <select
-                  disabled={preferenceBusy}
-                  value={entryColumns}
-                  onChange={(event) =>
-                    setEntryColumns(
-                      event.target.value as 'STANDARD' | 'DETAILS',
-                    )
-                  }
-                >
-                  <option value="STANDARD">Standard: billing fields</option>
-                  <option value="DETAILS">
-                    Details: include Brand / packing
-                  </option>
-                </select>
-              </Field>
+              <EntryColumnPreset
+                value={entryColumns}
+                disabled={preferenceBusy}
+                onChange={setEntryColumns}
+              />
               <button className="button primary" disabled={preferenceBusy}>
                 {preferenceBusy ? 'Saving layout…' : 'Save workspace layout'}
               </button>
