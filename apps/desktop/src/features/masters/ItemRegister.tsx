@@ -62,7 +62,9 @@ export function ItemRegister({
               }}
             />
           </div>
-          <span className="muted">{items.length} Items</span>
+          <span className="item-count-pill" role="status">
+            {items.length} Items
+          </span>
         </div>
         <div className="card register item-register">
           <div
@@ -90,7 +92,9 @@ export function ItemRegister({
                       <strong>{item.name}</strong>
                     </td>
                     <td>{item.brand || '—'}</td>
-                    <td>{item.unit}</td>
+                    <td>
+                      <span className="item-unit-pill">{item.unit}</span>
+                    </td>
                     <td>{item.packing || '—'}</td>
                     <td>{item.qtyPrecision}</td>
                     <td className="text-right item-rate">

@@ -123,7 +123,7 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
           </p>
         </div>
       </div>
-      <section className="card settings-card form-stack no-print">
+      <section className="card settings-card form-stack no-print legacy-archive-register">
         <ErrorBanner message={error} />
         <div className="workflow-fields">
           <Field label="Search historical records">
@@ -159,7 +159,11 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
           Refresh archive
         </button>
         {loading && <p role="status">Loading historical records…</p>}
-        <p>{page?.totalRows ?? 0} archived records</p>
+        <p>
+          <span className="archive-count-pill">
+            {page?.totalRows ?? 0} archived records
+          </span>
+        </p>
         <div className="register-scroll">
           <table>
             <thead>
@@ -181,16 +185,20 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
                       {record.reference || record.sourceId}
                     </small>
                   </td>
-                  <td>{record.partyName}</td>
+                  <td className="legacy-party-name">{record.partyName}</td>
                   <td>
                     {record.collection}
-                    <small className="record-subtitle">{record.status}</small>
+                    <small className="legacy-status-pill">
+                      {record.status}
+                    </small>
                     <small className="record-subtitle">
                       {referenceStatus(record)}
                     </small>
                   </td>
-                  <td>{money(record.totalPaise)}</td>
-                  <td>{money(record.paidPaise)}</td>
+                  <td className="legacy-amount">{money(record.totalPaise)}</td>
+                  <td className="legacy-amount legacy-amount--paid">
+                    {money(record.paidPaise)}
+                  </td>
                   <td>
                     <button
                       className="text-button"

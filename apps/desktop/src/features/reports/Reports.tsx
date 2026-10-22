@@ -179,6 +179,29 @@ export function Reports({
             )}
           </div>
         )}
+        {report && filter && (
+          <section
+            className="report-kpi-grid"
+            aria-label="Report financial summary"
+          >
+            <div className="report-kpi-card report-kpi-card--opening">
+              <span>Opening</span>
+              <strong>{money(report.openingBalancePaise)}</strong>
+            </div>
+            <div className="report-kpi-card report-kpi-card--debit">
+              <span>Debit</span>
+              <strong>{money(report.debitPaise)}</strong>
+            </div>
+            <div className="report-kpi-card report-kpi-card--credit">
+              <span>Credit</span>
+              <strong>{money(report.creditPaise)}</strong>
+            </div>
+            <div className="report-kpi-card report-kpi-card--closing">
+              <span>Closing</span>
+              <strong>{money(report.closingBalancePaise)}</strong>
+            </div>
+          </section>
+        )}
         <form
           className="card report-filters"
           onSubmit={(event) => {
@@ -306,12 +329,6 @@ export function Reports({
               >
                 {exporting ? 'Exporting…' : 'Export all rows (CSV)'}
               </button>
-            </div>
-            <div className="register-toolbar report-totals">
-              <span>Opening: {money(report.openingBalancePaise)}</span>
-              <span>Debit: {money(report.debitPaise)}</span>
-              <span>Credit: {money(report.creditPaise)}</span>
-              <strong>Closing: {money(report.closingBalancePaise)}</strong>
             </div>
             <div
               className="register-scroll report-scroll"

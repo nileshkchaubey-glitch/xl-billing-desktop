@@ -85,7 +85,7 @@ export function LegacyMigration({
     (syntheticOnly || productionAcknowledged) &&
     result === null;
   return (
-    <section className="card settings-card form-stack">
+    <section className="card settings-card form-stack legacy-import-card">
       <h2>Import Old Data</h2>
       <p className="muted">
         Import records from a supported old Chrome JSON backup. We check

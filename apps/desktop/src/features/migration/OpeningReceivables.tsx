@@ -78,7 +78,7 @@ export function OpeningReceivables({
           {message}
         </p>
       )}
-      <section className="card settings-card form-stack">
+      <section className="card settings-card form-stack opening-register">
         <Field label="Filter opening receivables by Party">
           <select
             disabled={busy}
@@ -112,7 +112,7 @@ export function OpeningReceivables({
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <td>
+                  <td className="opening-party-name">
                     {row.partyName}
                     <small className="record-subtitle">
                       {row.cutoffDate} · Revision {row.revision}
@@ -120,7 +120,13 @@ export function OpeningReceivables({
                   </td>
                   <td>{money(row.amountPaise)}</td>
                   <td>{money(row.paidPaise)}</td>
-                  <td>{money(row.balancePaise)}</td>
+                  <td>
+                    <span
+                      className={`balance-pill ${BigInt(row.balancePaise) > 0n ? 'balance-pill--due' : BigInt(row.balancePaise) === 0n ? 'balance-pill--paid' : 'balance-pill--credit'}`}
+                    >
+                      {money(row.balancePaise)}
+                    </span>
+                  </td>
                   <td>
                     <details>
                       <summary>Source references</summary>

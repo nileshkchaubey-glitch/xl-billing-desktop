@@ -125,7 +125,11 @@ export function PartyRegister({
                       </button>
                     </td>
                     <td className="text-right party-due-amount">
-                      {money(party.outstandingPaise)}
+                      <span
+                        className={`balance-pill ${BigInt(party.outstandingPaise) > 0n ? 'balance-pill--due' : BigInt(party.outstandingPaise) === 0n ? 'balance-pill--paid' : 'balance-pill--credit'}`}
+                      >
+                        {money(party.outstandingPaise)}
+                      </span>
                     </td>
                   </tr>
                 ))}

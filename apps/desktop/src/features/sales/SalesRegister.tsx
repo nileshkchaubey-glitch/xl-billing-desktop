@@ -496,7 +496,11 @@ export function SalesRegister({
                           </td>
                         )}
                         <td className="text-right sales-money sales-balance">
-                          {money(record.balancePaise)}
+                          <span
+                            className={`balance-pill ${record.status === 'CANCELLED' ? 'balance-pill--neutral' : BigInt(record.balancePaise) > 0n ? 'balance-pill--due' : 'balance-pill--paid'}`}
+                          >
+                            {money(record.balancePaise)}
+                          </span>
                         </td>
                         <td>
                           <StatusBadge
