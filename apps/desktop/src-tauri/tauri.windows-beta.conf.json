@@ -3,7 +3,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "shortDescription": "Offline billing beta for disposable synthetic records",
+    "shortDescription": "Offline desktop billing for small businesses",
     "windows": {
       "allowDowngrades": false,
       "webviewInstallMode": { "type": "skip" },
@@ -11,7 +11,7 @@
         "installMode": "currentUser",
         "languages": ["English"],
         "displayLanguageSelector": false,
-        "startMenuFolder": "XL Billing Synthetic Beta"
+        "startMenuFolder": "XL Billing"
       }
     }
   }

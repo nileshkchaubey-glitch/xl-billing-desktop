@@ -122,3 +122,30 @@ test('keeps default language English and preserves currency, symbols and custome
     0,
   );
 });
+test('reviewed read-only feature exceptions stay file-specific', () => {
+  for (const [file, target] of [
+    ['sales/SalesRegister.tsx', '../invoices/invoicePaymentStatus'],
+    ['settings/InvoicePrintSettings.tsx', '../invoices/InvoiceDocument'],
+    ['settings/InvoicePrintSettings.tsx', '../invoices/printOptions'],
+    ['payments/receiptExport.ts', '../reports/reportExport'],
+  ]) {
+    assert.equal(
+      importViolation(`apps/desktop/src/features/${file}`, target),
+      null,
+    );
+  }
+  assert.match(
+    importViolation(
+      'apps/desktop/src/features/payments/Payments.tsx',
+      '../reports/reportExport',
+    ),
+    /Cross-feature/,
+  );
+  assert.match(
+    importViolation(
+      'apps/desktop/src/features/settings/Settings.tsx',
+      '../invoices/InvoiceDocument',
+    ),
+    /Cross-feature/,
+  );
+});

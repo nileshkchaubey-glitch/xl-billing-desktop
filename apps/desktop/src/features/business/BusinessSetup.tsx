@@ -23,8 +23,7 @@ export function BusinessSetup({
         </p>
         <BusinessForm api={api} onSaved={onSaved} />
         <p className="setup-note">
-          Phase 1A is for evaluation with a test database. Backups and Windows
-          release validation follow in later phases.
+          100% offline desktop billing · Data stays safely on this computer.
         </p>
       </section>
     </div>

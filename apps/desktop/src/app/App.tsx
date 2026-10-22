@@ -365,13 +365,9 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           ))}
         </nav>
         <div className="roadmap-note">
-          <span className="eyebrow">MVP BETA</span>
+          <span className="eyebrow">XL Billing</span>
           <p>Offline billing & receivables</p>
-          <small>
-            {data.importedProfile?.syntheticOnly === false
-              ? 'Imported business profile. Owner approval is required before live use.'
-              : 'Synthetic test records only. Validate before live use.'}
-          </small>
+          <small>Your billing data stays on this computer.</small>
         </div>
         <div className="sidebar-status">
           <span className="status-dot" />
@@ -390,11 +386,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           </span>
           <div>
             <span className="local-badge">● Local database</span>
-            <span className="phase-badge">
-              {data.importedProfile?.syntheticOnly === false
-                ? 'Imported business profile · Owner acceptance pending'
-                : 'MVP beta · Synthetic data only'}
-            </span>
+            <span className="phase-badge">XL Billing</span>
           </div>
         </header>
         <main

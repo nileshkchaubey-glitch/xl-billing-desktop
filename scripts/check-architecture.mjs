@@ -18,7 +18,15 @@ const featureOf = (file) =>
 const featureEdges = new Set(['invoice-entry:masters', 'settings:business']);
 // Read-only saved-document rendering only; do not expose financial detail actions.
 const featureFileEdges = new Set([
+  // The history panel embeds only the read-only invoice snapshot renderer.
   `${sourceRoot}features/invoice-entry/PartyHistory.tsx:${sourceRoot}features/invoices/InvoiceDocument`,
+  // Sales reads saved invoice/payment lifecycle status, never financial mutation.
+  `${sourceRoot}features/sales/SalesRegister.tsx:${sourceRoot}features/invoices/invoicePaymentStatus`,
+  // Print Settings reuses the immutable invoice document and pure visibility options.
+  `${sourceRoot}features/settings/InvoicePrintSettings.tsx:${sourceRoot}features/invoices/InvoiceDocument`,
+  `${sourceRoot}features/settings/InvoicePrintSettings.tsx:${sourceRoot}features/invoices/printOptions`,
+  // Receipt CSV shares the reviewed spreadsheet-safe escaping utility.
+  `${sourceRoot}features/payments/receiptExport.ts:${sourceRoot}features/reports/reportExport`,
 ]);
 
 export function importViolation(file, specifier) {
