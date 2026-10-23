@@ -178,3 +178,26 @@ it('preserves exact workspace preference saving through the compact Settings lay
   expect(savePreferences).toHaveBeenCalledWith(saved);
   expect(screen.queryByRole('button', { name: 'Off' })).not.toBeInTheDocument();
 });
+
+it('highlights the selected Settings section instead of always highlighting Backup', async () => {
+  const user = userEvent.setup();
+  render(
+    <Settings
+      api={makeApi()}
+      business={{
+        id: 'synthetic-business',
+        name: 'Synthetic Shop',
+        address: '',
+        phone: '',
+      }}
+      onBusiness={vi.fn()}
+    />,
+  );
+  const backup = screen.getByRole('link', { name: 'Backup & Restore' });
+  const csv = screen.getByRole('link', { name: 'Excel / CSV' });
+  expect(backup).toHaveAttribute('aria-current', 'location');
+  expect(csv).not.toHaveAttribute('aria-current');
+  await user.click(csv);
+  expect(csv).toHaveAttribute('aria-current', 'location');
+  expect(backup).not.toHaveAttribute('aria-current');
+});

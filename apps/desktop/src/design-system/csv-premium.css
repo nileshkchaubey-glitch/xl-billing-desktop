@@ -268,3 +268,19 @@
 .settings-cloud-later:not([open]) {
   padding-block: 15px;
 }
+
+/* Highlight the section the user chose, not always the first link. */
+.app-shell[data-screen='settings']
+  .settings-section-nav
+  a:first-child:not([aria-current]) {
+  background: transparent;
+  color: #475569;
+  font-weight: 650;
+}
+.app-shell[data-screen='settings']
+  .settings-section-nav
+  a[aria-current='location'] {
+  background: #e0e7ff;
+  color: #4338ca;
+  font-weight: 750;
+}

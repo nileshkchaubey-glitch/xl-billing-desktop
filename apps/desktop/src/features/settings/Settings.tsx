@@ -55,6 +55,7 @@ export function Settings({
   const [busy, setBusy] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(false);
   const [driveRevision, setDriveRevision] = useState(0);
+  const [selectedSection, setSelectedSection] = useState('settings-backup');
   return (
     <>
       <PageHeader
@@ -63,17 +64,82 @@ export function Settings({
         description="Business · Backup · Numbering · Layout"
       />
       <div className="settings-layout">
-        <nav className="settings-section-nav" aria-label="Settings sections">
-          <a href="#settings-backup">Backup & Restore</a>
-          <a href="#settings-master-csv">Excel / CSV</a>
-          <a href="#settings-cloud">Cloud · Later</a>
-          <a href="#settings-business" onClick={() => setBusinessOpen(true)}>
+        <nav
+          className="settings-section-nav"
+          aria-label="Settings sections"
+          onClickCapture={(event) => {
+            const anchor = (event.target as HTMLElement).closest('a');
+            const section = anchor?.hash.slice(1);
+            if (section?.startsWith('settings-')) setSelectedSection(section);
+          }}
+        >
+          <a
+            href="#settings-backup"
+            aria-current={
+              selectedSection === 'settings-backup' ? 'location' : undefined
+            }
+          >
+            Backup & Restore
+          </a>
+          <a
+            href="#settings-master-csv"
+            aria-current={
+              selectedSection === 'settings-master-csv' ? 'location' : undefined
+            }
+          >
+            Excel / CSV
+          </a>
+          <a
+            href="#settings-cloud"
+            aria-current={
+              selectedSection === 'settings-cloud' ? 'location' : undefined
+            }
+          >
+            Cloud · Later
+          </a>
+          <a
+            href="#settings-business"
+            aria-current={
+              selectedSection === 'settings-business' ? 'location' : undefined
+            }
+            onClick={() => setBusinessOpen(true)}
+          >
             Business details
           </a>
-          <a href="#settings-layout">Workspace layout</a>
-          <a href="#settings-numbering">Invoice Numbering</a>
-          <a href="#settings-print">Invoice Print</a>
-          <a href="#settings-diagnostics">Diagnostics</a>
+          <a
+            href="#settings-layout"
+            aria-current={
+              selectedSection === 'settings-layout' ? 'location' : undefined
+            }
+          >
+            Workspace layout
+          </a>
+          <a
+            href="#settings-numbering"
+            aria-current={
+              selectedSection === 'settings-numbering' ? 'location' : undefined
+            }
+          >
+            Invoice Numbering
+          </a>
+          <a
+            href="#settings-print"
+            aria-current={
+              selectedSection === 'settings-print' ? 'location' : undefined
+            }
+          >
+            Invoice Print
+          </a>
+          <a
+            href="#settings-diagnostics"
+            aria-current={
+              selectedSection === 'settings-diagnostics'
+                ? 'location'
+                : undefined
+            }
+          >
+            Diagnostics
+          </a>
         </nav>
         <div className="settings-content">
           <LocalBackup
