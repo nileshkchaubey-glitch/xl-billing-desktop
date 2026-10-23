@@ -224,6 +224,28 @@ impl Drop for HttpHandle {
         }
     }
 }
+fn google_http_error(status: u32, body: &[u8]) -> String {
+    // Never surface Google's response body, error_description, code or tokens in UI/logs.
+    let category = serde_json::from_slice::<serde_json::Value>(body)
+        .ok()
+        .and_then(|value| {
+            value
+                .get("error")
+                .and_then(|v| v.as_str())
+                .map(str::to_owned)
+        })
+        .unwrap_or_default();
+    match (status, category.as_str()) {
+        (400 | 401, "invalid_client") => "Google OAuth invalid_client: check the Desktop OAuth client configuration and optional client secret locally".into(),
+        (400 | 401, "invalid_grant") => "Google OAuth invalid_grant: authorization code expired, reused or rejected; reconnect in the browser".into(),
+        (400 | 401, "invalid_request") => "Google OAuth invalid_request: Desktop token request rejected; check OAuth settings".into(),
+        (400 | 401, "unauthorized_client") => "Google OAuth unauthorized_client: this Desktop client is not authorized for this flow".into(),
+        (400 | 401 | 403, "access_denied") => "Google OAuth access_denied: this account did not grant access".into(),
+        (403, _) => "Google Drive API permission was denied; check enabled API, OAuth audience and drive.file scope".into(),
+        (400 | 401, _) => format!("Google OAuth request rejected (HTTP {status}); reconnect and check Desktop client credentials"),
+        _ => format!("Google HTTPS returned status {status}; retry later"),
+    }
+}
 fn https(
     host: &str,
     path: &str,
@@ -329,16 +351,6 @@ fn https(
             &mut index,
         )
         .map_err(|_| "Cannot validate Google HTTPS response".to_string())?;
-        if status != 200 {
-            return Err(if status == 401 || status == 400 {
-                "Google authorization was rejected or expired; reconnect the account".into()
-            } else if status == 403 {
-                "Google Drive API permission was denied; check the OAuth app and enabled Drive API"
-                    .into()
-            } else {
-                format!("Google HTTPS returned status {status}; retry later")
-            });
-        }
         let mut response = Vec::new();
         loop {
             let mut buffer = [0u8; 4096];
@@ -352,6 +364,9 @@ fn https(
                 return Err("Google HTTPS response exceeded safe size".into());
             }
             response.extend_from_slice(&buffer[..read as usize]);
+        }
+        if status != 200 {
+            return Err(google_http_error(status, &response));
         }
         Ok(response)
     }
@@ -685,6 +700,17 @@ impl DriveConnection {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn provider_error_returns_safe_code_without_leaking_server_description() {
+        let body = br#"{"error":"invalid_client","error_description":"sensitive token test should never leak"}"#;
+        let message = google_http_error(400, body);
+        assert!(message.contains("invalid_client"));
+        assert!(!message.contains("sensitive token"));
+        assert_eq!(
+            google_http_error(400, br#"{"error":"invalid_grant"}"#).contains("invalid_grant"),
+            true
+        );
+    }
     #[test]
     fn winhttp_headers_use_counted_utf16_without_null_terminator() {
         let value = winhttp_header_chars("Content-Type: application/json\r\n");
