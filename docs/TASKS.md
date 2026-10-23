@@ -2,6 +2,8 @@
 
 ## Current task board — 23 October 2026 (supersedes old Phase 0/1A forward instructions)
 
+**CURRENT OWNER APPROVAL — Offline-First Release Finalization:** Google Drive is excluded from the production UI and five production Tauri IPC commands at source \`edcb584\` (test-support retains paused cloud code). **Gate 1 QA COMPLETE:** 50/50 focused React, 22/22 focused Rust backup/recovery/PDF, 11/11 architecture, TypeScript/lint/frontend build/Windows native checks PASS. See \`docs/OFFLINE_RELEASE_GATE1_BACKUP_PDF_20261023.md\`. **NATIVE GUI backup→isolated restore and actual Save A5 PDF still pending**, plus genuine Windows 125% DPI, printing, clean upgrade and owner pilot. No installer, customer data, OAuth, push or merge. **One next task:** synthetic-native GUI backup/restore and PDF save QA without installer; final R01 + R08 last.
+
 **LATEST — 23 October 2026:** Owner explicitly approved X01 Excel/CSV visual design on native synthetic screenshot; approval recorded, 125% actual DPI and release QA remain pending. **Proposed next separate-approval task:** X02 read-only Sales/Invoices list CSV export for spreadsheet use (not invoice XLSX import), after checking existing APIs. Do not start X02 without approval. No installer, OAuth, push/merge or customer data.
 
 **Earlier owner directive:** Stop further Google OAuth/Cloud Backup attempts (Google HTTP 400 after WinHTTP fixes; see updated living handoff). New approved priority: simplify the Excel/CSV UI and shorten technical Settings guidance using supplied screenshots and `bill.xlsx` as **read-only references**; never import that workbook. Do not add anonymous Google Apps Script sync, GST, Purchases, Retail or full Excel invoice migration. No installer until owner separately approves.
