@@ -1,11 +1,12 @@
 /** Focused real Windows WebView2 print review; fictional records only. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { buildLegacySyntheticBackup } from '../fixtures/legacy-synthetic.ts';
 
 export async function printFinalAcceptance(h) {
+  const a5LongOnly = process.env.XL_NATIVE_A5_LONG_ONLY === '1';
   const papers =
     process.env.XL_NATIVE_PRINT_A5_ONLY === '1' ? ['A5'] : ['A4', 'A5'];
   const paperLabel = papers.join(' and ');
@@ -39,6 +40,18 @@ export async function printFinalAcceptance(h) {
       'Saved preview absent',
     );
   const assertA5Default = async () => {
+    if (a5LongOnly) {
+      const state = await execute(() => ({
+        label: document.querySelector('.paper-label')?.textContent,
+        a5Class: document
+          .querySelector('.invoice-detail > [data-testid="invoice-print"]')
+          ?.classList.contains('paper-a5'),
+        // PDF page size is independently measured from actual native output.
+      }));
+      assert.match(state.label, /A5 Portrait/);
+      assert.equal(state.a5Class, true);
+      return state;
+    }
     const state = await execute(() => ({
       paper: document.querySelector('.paper-label select')?.value,
       a5Class: document
@@ -66,6 +79,153 @@ export async function printFinalAcceptance(h) {
     await preview();
     await assertA5Default();
   };
+  if (a5LongOnly) {
+    assert.equal(process.env.XL_NATIVE_PRINT_FINAL_ONLY, '1');
+    assert.equal(process.env.XL_NATIVE_PRINT_A5_ONLY, '1');
+    await check(
+      'Final print: A5 55 unique lines and Packing Summary native PDF',
+      async () => {
+        const before = await native('bootstrap');
+        assert.equal(before.items.length, 40);
+        assert.equal(before.parties.length, 1);
+        assert.equal(before.invoices.length, 0);
+        for (let number = 41; number <= 55; number += 1) {
+          const name =
+            number === 55
+              ? 'Synthetic Item 55 · लंबा विवरण · લાંબું વર્ણન · ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+              : `Synthetic Item ${number}`;
+          await native('create_item', {
+            input: {
+              name,
+              unit: 'pcs',
+              saleRatePaise: '420',
+              qtyPrecision: 0,
+              brand: 'Synthetic QA',
+              packing: 'Fictional test only',
+            },
+          });
+        }
+        const { parties, items } = await native('bootstrap');
+        assert.equal(parties.length, 1);
+        assert.equal(parties[0].id, before.parties[0].id);
+        assert.equal(items.length, 55);
+        assert.equal(new Set(items.map((item) => item.id)).size, 55);
+        assert.equal(new Set(items.map((item) => item.name)).size, 55);
+        const invoice = await native('create_invoice', {
+          input: {
+            idempotencyKey: 'qa-a5-55-unique',
+            partyId: parties[0].id,
+            invoiceDate: '2026-10-23',
+            dueDate: null,
+            notes: 'Synthetic only',
+            lines: items.map((it, i) => ({
+              itemId: it.id,
+              packs: i % 2 ? '3' : '',
+              qty: i % 2 ? '4' : '25',
+              ratePaise: i % 2 ? '875' : '420',
+            })),
+            discount: { kind: 'AMOUNT', value: '0' },
+            receivedPaise: '0',
+            paymentMethod: 'Cash',
+          },
+        });
+        assert.equal(invoice.lines.length, 55);
+        assert.deepEqual(
+          invoice.lines.map((line) => line.itemId),
+          items.map((item) => item.id),
+        );
+        for (const line of invoice.lines)
+          assert.equal(line.amountPaise, '10500');
+        assert.equal(invoice.subtotalPaise, '577500');
+        assert.equal(invoice.totalPaise, '577500');
+        assert.equal(invoice.balancePaise, '577500');
+        assert.equal(invoice.receivedPaise, '0');
+        assert.equal(invoice.discountPaise, '0');
+        const p = await native('get_preferences');
+        await native('save_preferences', {
+          input: {
+            ...p,
+            printOptions: { ...p.printOptions, packingSummary: true },
+          },
+        });
+        await stop();
+        await start();
+        assert.equal(
+          (await native('get_preferences')).printOptions.packingSummary,
+          true,
+        );
+        assert.deepEqual(
+          await native('get_invoice', { id: invoice.id }),
+          invoice,
+        );
+        await open(invoice);
+        const snapshot = await execute(() => {
+          const root = document.querySelector('[data-testid="invoice-print"]');
+          const identity = root.querySelector('.print-invoice-title strong');
+          return {
+            itemNames: [...root.querySelectorAll('.print-table tbody tr')].map(
+              (row) => row.querySelector('td:nth-child(2) strong')?.textContent,
+            ),
+            packingParagraphs: [
+              ...root.querySelectorAll('.print-packing-summary p'),
+            ].map((node) => node.textContent),
+            grandTotalCount: (root.textContent.match(/Grand total/g) ?? [])
+              .length,
+            invoiceNumber: identity?.textContent,
+            identityVisible:
+              !!identity &&
+              identity.getClientRects().length > 0 &&
+              getComputedStyle(identity).visibility === 'visible' &&
+              getComputedStyle(identity).display !== 'none',
+          };
+        });
+        assert.deepEqual(
+          snapshot.itemNames,
+          invoice.lines.map((line) => line.itemName),
+        );
+        assert.deepEqual(
+          snapshot.packingParagraphs,
+          invoice.lines.map(
+            (line) =>
+              `${line.itemName}: ${line.packs ? `${line.packs} Packs × ${line.qty} ${line.unit}` : `Open box · ${line.qty} ${line.unit}`}`,
+          ),
+        );
+        assert.equal(snapshot.grandTotalCount, 1);
+        assert.equal(snapshot.invoiceNumber, invoice.invoiceNumber);
+        assert.equal(snapshot.identityVisible, true);
+        await writeFile(
+          resolve(output, 'a5-55-packing-snapshot.json'),
+          JSON.stringify({ invoice, snapshot }, null, 2),
+        );
+        await screenshot('a5-55-packing-snapshot');
+        const metadata = await pdf(invoice, 'A5', 'a5-55-packing');
+        assert.equal(metadata.paper, 'A5');
+        assert.equal(metadata.lineCount, 55);
+        assert.equal(metadata.invoiceNumber, invoice.invoiceNumber);
+        assert.equal(metadata.expected.totalPaise, '577500');
+        assert.equal(metadata.expected.balancePaise, '577500');
+        assert.equal(metadata.expected.receivedPaise, '0');
+        assert.deepEqual(metadata.expected.itemNames, snapshot.itemNames);
+        assert.ok(
+          [
+            'Native Windows ICoreWebView2 PrintToPdf from the same Tauri WebView',
+            'W3C Print Page on Windows WebView2',
+            'CDP Page.printToPDF on the same Windows WebView2 session',
+          ].includes(metadata.route),
+          'PDF must come from the native WebView',
+        );
+        assert.ok(metadata.bytes > 1000);
+        assert.deepEqual(
+          JSON.parse(
+            await readFile(metadata.path.replace(/\.pdf$/, '.json'), 'utf8'),
+          ),
+          metadata,
+        );
+        return { invoiceId: invoice.id, snapshot, pdf: metadata };
+      },
+    );
+    return;
+  }
   for (const count of [1, 5, 40]) {
     let invoice;
     await check(

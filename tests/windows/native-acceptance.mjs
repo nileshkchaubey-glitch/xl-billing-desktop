@@ -801,6 +801,7 @@ async function screenshot(name) {
 async function check(name, action) {
   if (
     process.env.XL_NATIVE_PRINT_FINAL_ONLY === '1' &&
+    process.env.XL_NATIVE_A5_LONG_ONLY !== '1' &&
     process.env.XL_NATIVE_PRINT_CASE_MATCH &&
     name.startsWith('Final print:') &&
     !name.includes(process.env.XL_NATIVE_PRINT_CASE_MATCH)
@@ -1053,11 +1054,17 @@ async function layout(count, width, height, columns = '') {
   return metrics;
 }
 async function pdf(invoice, paper, evidenceLabel) {
-  const select = await field('Paper size');
-  await click(select);
-  // W3C Home (E011) selects the first option, A5; End (E010) selects A4.
-  await press(paper === 'A5' ? '\uE011' : '\uE010');
-  await press('Enter');
+  const a5LongOnly = process.env.XL_NATIVE_A5_LONG_ONLY === '1';
+  if (a5LongOnly) {
+    // Current renderer is fixed A5; historical modes retain their selector path.
+    assert.equal(paper, 'A5');
+  } else {
+    const select = await field('Paper size');
+    await click(select);
+    // W3C Home (E011) selects the first option, A5; End (E010) selects A4.
+    await press(paper === 'A5' ? '\uE011' : '\uE010');
+    await press('Enter');
+  }
   await until(
     () =>
       execute(
@@ -1069,20 +1076,25 @@ async function pdf(invoice, paper, evidenceLabel) {
       ),
     `Paper selector did not select ${paper}`,
   );
-  const preview = await execute(() => ({
-    text: document.querySelector('[data-testid="invoice-print"]').textContent,
-    rows: document.querySelectorAll('.print-table tbody tr').length,
-    css: [...document.querySelectorAll('style')]
-      .map((node) => node.textContent)
-      .join('\n'),
-    documentWidth: document.querySelector('[data-testid="invoice-print"]')
-      .clientWidth,
-    tableWidth: document.querySelector('.print-table').getBoundingClientRect()
-      .width,
-  }));
+  const preview = await execute(
+    (fixedA5) => ({
+      text: document.querySelector('[data-testid="invoice-print"]').textContent,
+      rows: document.querySelectorAll('.print-table tbody tr').length,
+      css: fixedA5
+        ? null // Actual A5 PDF geometry is verified independently.
+        : [...document.querySelectorAll('style')]
+            .map((node) => node.textContent)
+            .join('\n'),
+      documentWidth: document.querySelector('[data-testid="invoice-print"]')
+        .clientWidth,
+      tableWidth: document.querySelector('.print-table').getBoundingClientRect()
+        .width,
+    }),
+    a5LongOnly,
+  );
   assert.equal(preview.rows, invoice.lines.length);
   assert.ok(preview.text.includes(invoice.invoiceNumber));
-  assert.ok(preview.css.includes(`size: ${paper} portrait`));
+  if (!a5LongOnly) assert.ok(preview.css.includes(`size: ${paper} portrait`));
   assert.ok(
     preview.tableWidth <= preview.documentWidth + 1,
     `Print table overflows ${paper} preview: ${JSON.stringify(preview)}`,
@@ -1234,6 +1246,10 @@ try {
       .update(await readFile(process.env.TAURI_APPLICATION))
       .digest('hex'),
   };
+  if (process.env.XL_NATIVE_A5_LONG_ONLY === '1') {
+    assert.equal(process.env.XL_NATIVE_PRINT_FINAL_ONLY, '1');
+    assert.equal(process.env.XL_NATIVE_PRINT_A5_ONLY, '1');
+  }
   await start();
   if (process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1' && application?.pid) {
     // Read the owned native window's actual monitor DPI. Do not change the
@@ -1262,7 +1278,7 @@ try {
       const health = await native('health');
       assert.equal(health.integrity, 'ok');
       assert.equal(health.foreignKeyViolations, 0);
-      assert.equal(health.schemaVersion, 6);
+      assert.equal(health.schemaVersion, 9);
       const state = await native('bootstrap');
       assert.equal(
         state.business,

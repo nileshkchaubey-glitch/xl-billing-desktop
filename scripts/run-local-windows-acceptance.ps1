@@ -11,12 +11,14 @@ param(
     [switch]$MasterEditingOnly,
     [switch]$PrintFinalOnly,
     [switch]$A5Only,
+    [switch]$A5LongOnly,
     [string]$EdgeDriverPath = $env:XL_EDGE_DRIVER,
     [string]$NodePath = 'C:\dev\tools\node-v24.22.0-win-x64\node.exe'
 )
 $ErrorActionPreference = 'Stop'
 if (@($MigrationOnly,$InvoiceLayoutOnly,$WorkspaceToolsOnly,$EntryHistoryOnly,$MasterEditingOnly,$PrintFinalOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
 if ($A5Only -and -not $PrintFinalOnly) { throw '-A5Only requires -PrintFinalOnly' }
+if ($A5LongOnly -and (-not $PrintFinalOnly -or -not $A5Only)) { throw '-A5LongOnly requires -PrintFinalOnly -A5Only' }
 if (-not $IsWindows) { throw 'Run with PowerShell 7 on actual Windows' }
 if (-not $SyntheticOnly) { throw 'Explicit -SyntheticOnly opt-in is mandatory' }
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -73,7 +75,7 @@ try {
     if ($null -ne $state.business -or $null -ne $state.draft -or $state.parties.Count -ne 0 -or $state.items.Count -ne 0 -or $state.invoices.Count -ne 0) {
         throw 'New profile is not empty; it will never be reset'
     }
-    if ($lines[1].result.schemaVersion -ne 7 -or [IO.Path]::GetFullPath($lines[1].result.databasePath) -ine $database) {
+    if ($lines[1].result.schemaVersion -ne 9 -or [IO.Path]::GetFullPath($lines[1].result.databasePath) -ine $database) {
         throw 'Initializer opened an unexpected database or schema'
     }
     [IO.File]::WriteAllText((Join-Path $profile 'xl-synthetic-profile.json'), '{"formatVersion":1,"syntheticOnly":true}', [Text.UTF8Encoding]::new($false))
@@ -85,6 +87,7 @@ $environmentValues = @{
     XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
     XL_NATIVE_PRINT_FINAL_ONLY = $(if ($PrintFinalOnly) { '1' } else { '0' })
     XL_NATIVE_PRINT_A5_ONLY = $(if ($A5Only) { '1' } else { '0' })
+    XL_NATIVE_A5_LONG_ONLY = $(if ($A5LongOnly) { '1' } else { '0' })
     XL_NATIVE_ENTRY_HISTORY_ONLY = $(if ($EntryHistoryOnly) { '1' } else { '0' })
     XL_NATIVE_MASTER_EDITING_ONLY = $(if ($MasterEditingOnly) { '1' } else { '0' })
     XL_NATIVE_WORKSPACE_TOOLS_ONLY = $(if ($WorkspaceToolsOnly) { '1' } else { '0' })
@@ -138,6 +141,7 @@ try {
     @{
         sourceRevision = $revision.Trim(); syntheticProfile = $profile; database = $database
         printFinalPapers = @(if ($A5Only) { 'A5' } elseif ($PrintFinalOnly) { 'A4'; 'A5' })
+        a5LongOnly = [bool]$A5LongOnly
         application = $ApplicationPath; applicationSha256 = (Get-FileHash -LiteralPath $ApplicationPath -Algorithm SHA256).Hash.ToLowerInvariant()
         harnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\native-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         workspaceToolsHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\workspace-tools-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()

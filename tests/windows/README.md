@@ -59,6 +59,21 @@ For the owner's A5-first scope, add `-A5Only` and inspect the resulting eight
 A5 PDFs with `python tests/windows/verify_print_final.py <evidence> --a5-only`.
 The default dual-paper mode remains available for older evidence reproduction.
 
+For the separately owner-approved isolated long-invoice QA adapter, add
+`-A5LongOnly -PrintFinalOnly -A5Only` to the synthetic runner with the explicit
+application, bridge and signed driver paths above. After fresh-profile startup,
+this selects one native IPC-created 55-distinct-item invoice (577500 paise due),
+enables the existing Packing Summary only in that profile, restarts and opens
+the saved invoice through Sales. It checks ordered WebView rows/packing text,
+invoice identity and total-once, then exports one real native WebView A5 PDF.
+The adapter accommodates the current fixed-A5 renderer without changing the
+historical selector-based cases. Evidence includes `a5-55-packing-snapshot.json`,
+a screenshot, `windows-native-a5-55-packing-A5.pdf`, its route/expectations JSON
+and `results.json`. Unavailable native export is BLOCKED. The historical
+eight/sixteen-PDF verifier does not apply to this single-case output; independent
+PDF pagination, glyph and visual inspection remains required. Syntax validation
+alone is not native acceptance.
+
 The retained Windows workflow is a historical automation reference; do not
 dispatch it for local-only work. For a local disposable test account:
 
