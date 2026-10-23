@@ -1,0 +1,74 @@
+.google-drive-connect {
+  border: 1px solid #d9e7fa;
+  background: linear-gradient(135deg, #f7fbff, #ffffff 54%, #f5fbf9);
+  min-width: 0;
+}
+.google-drive-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: start;
+  flex-wrap: wrap;
+}
+.google-drive-heading h2 {
+  color: #173c72;
+  margin-bottom: 4px;
+}
+.google-drive-status {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #bfd2e9;
+  border-radius: 999px;
+  background: #e9f3fe;
+  padding: 6px 12px;
+  color: #225184;
+  font-size: 12px;
+  font-weight: 750;
+}
+.google-drive-status.is-connected {
+  border-color: #a8ddc7;
+  background: #e8f9ef;
+  color: #146d46;
+}
+.google-drive-feedback {
+  border-radius: 9px;
+  border: 1px solid #b4e4ca;
+  background: #edf9f1;
+  color: #18553b;
+  padding: 10px 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.google-drive-connect .form-stack > label {
+  display: grid;
+  gap: 6px;
+  color: #193c65;
+  font-weight: 700;
+}
+.google-drive-connect .form-stack input:not([type='checkbox']) {
+  min-width: 0;
+  width: 100%;
+  max-width: 570px;
+}
+.google-drive-connect .form-stack > .button {
+  align-self: start;
+}
+.google-drive-connect .google-drive-disconnect {
+  display: flex !important;
+  flex-direction: row;
+  gap: 9px !important;
+  align-items: flex-start;
+  font-weight: 600 !important;
+}
+.google-drive-disconnect input {
+  margin-top: 3px;
+}
+.google-drive-connect :is(button, input):focus-visible {
+  outline: 2px solid #2968d1;
+  outline-offset: 3px;
+}
+@media (max-width: 650px) {
+  .google-drive-connect .form-stack > .button {
+    width: 100%;
+  }
+}

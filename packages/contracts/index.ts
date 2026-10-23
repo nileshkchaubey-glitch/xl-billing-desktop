@@ -433,7 +433,27 @@ export interface PdfExportResult {
   path: string;
   fileName: string;
 }
+export interface GoogleDriveStatus {
+  connected: boolean;
+  email: string | null;
+  name: string | null;
+  scope: string;
+  onlineVerified: boolean;
+  clientConfigured: boolean;
+}
+export interface GoogleDriveDisconnect {
+  locallyRemoved: boolean;
+  remoteRevoked: boolean;
+}
+
 export interface BillingApi {
+  googleDriveStatus(): Promise<GoogleDriveStatus>;
+  googleDriveConnect(
+    clientId: string,
+    clientSecret: string,
+  ): Promise<GoogleDriveStatus>;
+  googleDriveCheck(): Promise<GoogleDriveStatus>;
+  googleDriveDisconnect(): Promise<GoogleDriveDisconnect>;
   topSellingItems(through: string): Promise<ItemSalesRanking>;
   exportVisiblePdf(
     kind: PdfExportKind,

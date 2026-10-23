@@ -9,6 +9,7 @@ import { ErrorBanner, Field } from '../../components/ui';
 import { PageHeader } from '../../components/PageHeader';
 import { errorMessage } from '../../lib/money';
 import { LocalBackup } from './LocalBackup';
+import { GoogleDriveConnection } from './GoogleDriveConnection';
 import { MasterCsvExchange } from './MasterCsvExchange';
 import { BusinessForm } from '../business/BusinessForm';
 import { EntryColumnPreset } from '../../components/EntryColumnPreset';
@@ -63,6 +64,7 @@ export function Settings({
         <nav className="settings-section-nav" aria-label="Settings sections">
           <a href="#settings-backup">Backup & Restore</a>
           <a href="#settings-master-csv">Sheets / CSV</a>
+          <a href="#settings-google-drive">Google Drive</a>
           <a href="#settings-business" onClick={() => setBusinessOpen(true)}>
             Business details
           </a>
@@ -78,6 +80,7 @@ export function Settings({
             onWorkspaceOpened={onWorkspaceOpened}
           />
           <MasterCsvExchange api={api} onApplied={onMastersUpdated} />
+          <GoogleDriveConnection api={api} />
           <InvoicePrintSettings
             api={api}
             preferences={preferences}

@@ -24,6 +24,11 @@ async function command<T>(
 }
 
 const api: BillingApi = {
+  googleDriveStatus: () => command('google_drive_status'),
+  googleDriveConnect: (clientId, clientSecret) =>
+    command('google_drive_connect', { clientId, clientSecret }),
+  googleDriveCheck: () => command('google_drive_check'),
+  googleDriveDisconnect: () => command('google_drive_disconnect'),
   topSellingItems: (through) => command('top_selling_items', { through }),
   exportVisiblePdf: (kind, fileName) =>
     command('export_visible_pdf', { kind, fileName }),

@@ -9,6 +9,8 @@ pub use application::Backend;
 
 #[cfg(feature = "desktop")]
 pub mod commands;
+#[cfg(all(feature = "desktop", windows))]
+pub mod google_drive_auth;
 #[cfg(feature = "desktop")]
 pub mod pdf_export;
 #[cfg(feature = "desktop")]

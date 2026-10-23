@@ -4486,6 +4486,7 @@ dependencies = [
 name = "xl-billing-core"
 version = "0.1.8"
 dependencies = [
+ "base64 0.23.1",
  "chrono",
  "rusqlite",
  "serde",
@@ -4495,8 +4496,10 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tempfile",
+ "url",
  "uuid",
  "webview2-com",
+ "windows",
  "windows-core",
 ]
 
