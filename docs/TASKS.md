@@ -2,6 +2,8 @@
 
 **Current checkpoint:** 23 October 2026. Read [START_HERE](START_HERE.md) for version/source/release truth and [AGENTS](../AGENTS.md) before doing work. This is the **only active next-task list**; old milestone/task narratives are recoverable in Git history at `c6248a3`.
 
+**Latest source-only checkpoint:** `bdd50e1311cdf8804f0ca7ede877e9a1931ec42d` adds row-level A5 Packing Summary pagination/readability to the existing opt-in print format. **SOURCE DONE, NATIVE PRINTER/PDF ACCEPTANCE PENDING.** Focused print Vitest **5/5 PASS**, typecheck/lint/architecture/format PASS, native long-invoice A5 not executed. Do **not** rebuild or reimplement this CSS improvement. Source commit not pushed/installed; current 0.1.9 customer pilot unchanged.
+
 ## Do next - ONE bounded task
 
 **Verify native A5 long-invoice and Packing Summary rendering** on a disposable copy of the owner-approved non-critical Dell dataset or synthetic fixtures.
