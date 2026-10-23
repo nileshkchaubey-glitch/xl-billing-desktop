@@ -231,7 +231,7 @@ fn https(
     let session = HttpHandle(unsafe {
         WinHttpOpen(
             PCWSTR(agent.as_ptr()),
-            WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+            WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
             PCWSTR::null(),
             PCWSTR::null(),
             0,
@@ -300,9 +300,18 @@ fn https(
             payload_len,
             0,
         )
-        .map_err(|_| "Google is unreachable or offline".to_string())?;
-        WinHttpReceiveResponse(request.0, std::ptr::null_mut())
-            .map_err(|_| "Google did not respond; check your internet connection".to_string())?;
+        .map_err(|e| {
+            format!(
+                "Google HTTPS connection failed (Windows code {}). Check your network or proxy.",
+                e.code().0
+            )
+        })?;
+        WinHttpReceiveResponse(request.0, std::ptr::null_mut()).map_err(|e| {
+            format!(
+                "Google HTTPS response failed (Windows code {}). Check your network or proxy.",
+                e.code().0
+            )
+        })?;
         let mut status = 0u32;
         let mut size = 4u32;
         let mut index = 0u32;

@@ -216,7 +216,7 @@ fn request(
     let session = Handle(unsafe {
         WinHttpOpen(
             PCWSTR(agent.as_ptr()),
-            WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+            WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
             PCWSTR::null(),
             PCWSTR::null(),
             0,
@@ -268,7 +268,12 @@ fn request(
             len,
             0,
         )
-        .map_err(|_| "Google Drive upload is offline or interrupted")?;
+        .map_err(|e| {
+            format!(
+                "Google Drive HTTPS upload failed (Windows code {}). Check network or proxy.",
+                e.code().0
+            )
+        })?;
     }
     response(call.0, location, download_limit)
 }
