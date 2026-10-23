@@ -1,5 +1,28 @@
 # Phase 0 / Phase 1A task board
 
+## Current task board — 23 October 2026 (supersedes old Phase 0/1A forward instructions)
+
+**Source of truth:** clean `feature/f02-f04-integration`, audited pre-documentation HEAD `bdcd2e0`; inspected `git log -n 30 --oneline`, native Rust, React and `BillingApi`. Historical tasks below remain intact for context. No tests/builds run during this documentation-only audit.
+
+| Code | Current state | Actual remaining work |
+| --- | --- | --- |
+| F01–F09 | **COMPLETED in source; release QA remains** | Sales/date/numbering/resize, payment workflow, A5-only options/packing summary, states, statement/receipt CSV, daily collections implemented in prior committed milestones. Do not restart. |
+| B01, A03, C09 | **COMPLETED in source** | Existing audited Edit/Cancel actions repositioned, advisory Party rate alerts and Items/Parties CSV export. |
+| U01 | **COMPLETED in source, Windows visual acceptance pending** | Colorful Edit Invoice modal committed at `ecde369`. No new installer until selected features complete. |
+| C10 | **PARTIAL** | Existing CSV import *preview only*; add one Rust atomic, revision-checked and audited Apply with confirmation, conflicts and synthetic rollback/retry tests; no direct Sheets API. **FIRST PROPOSED FEATURE; needs separate owner approval.** |
+| B05 | **PARTIAL** | Existing invoice/receipt/statement print dialog → Save to PDF; direct safe PDF file generation/share unavailable. |
+| S01 | **PARTIAL** | Existing local insights/trend/dues; add complete authoritative native ranking across all invoices beyond the UI's 150 cap and paginated summary limits. |
+| C01 | **NOT IMPLEMENTED** | Secure Google OAuth/account connect, least-privilege scopes, token/consent lifecycle, offline handling. No provider activated. |
+| C03 | **LOCAL BACKUP EXISTS; DRIVE BACKUP NOT IMPLEMENTED** | Use verified local snapshot *after* C01; encrypted upload, remote checksum/manifest verification, recovery and explicit owner cloud consent. |
+| R01, R08 | **BLOCKED BY OWNER-ORDER** | **Exactly one final installer/build and final safe disk cleanup only AFTER all five features finish and are documented.** |
+| R02–R09 (other release QA) | **PENDING ACCEPTANCE** | Financial/backup/migration/print/DPI/security/pilot and merge/push gates require their own owner decisions. Do not treat prior focus/unit/build as customer release approval. |
+| F10/F11/F12+, C04+, inventory/GST | **FUTURE/NOT SELECTED HERE** | Remain deferred; no implementation authorized by the five-feature request. |
+
+**Work order:** C10 → B05 → S01 → C01 → C03; before *each* implementation obtain one explicit owner approval, inspect current HEAD/active work, use focused tests/typecheck/lint and applicable Rust checks (no slow E2E/WebDriver), then commit source and updated living handoff documents locally. **Do not build any Windows installer or run disk cleanup during these five tasks.** No GitHub push/merge, customer data or account connection without explicit authorization.
+
+---
+
+
 This is the work breakdown, not the verification ledger. [VERIFICATION.md](VERIFICATION.md) records actual commands and results. The lead must update milestone status from integrated evidence before handoff.
 
 | ID    | Task                             | Acceptance                                                                                 | Stage |
