@@ -10,7 +10,7 @@
 | B01, A03, C09 | **COMPLETED in source** | Existing audited Edit/Cancel actions repositioned, advisory Party rate alerts and Items/Parties CSV export. |
 | U01 | **COMPLETED in source, Windows visual acceptance pending** | Colorful Edit Invoice modal committed at `ecde369`. No new installer until selected features complete. |
 | C10 | **SOURCE COMPLETE — a5cc207** | Existing CSV preview now has explicit review/confirmation and atomic Rust Apply with immutable audit revision checks, batch rollback, paise safety and synthetic tests: Rust 6/6 new + 3/3 existing; React CSV 9/9, App/Settings 12/12; TS/lint/architecture/native compile-only PASS. Actual installed Windows UI acceptance deferred to final release. |
-| B05 | **PARTIAL** | Existing invoice/receipt/statement print dialog → Save to PDF; direct safe PDF file generation/share unavailable. |
+| B05 | **SOURCE COMPLETE — 39c08a2; Windows runtime acceptance pending** | Windows WebView2 native offline A5 PDF export for current saved Invoice (including old revisions), saved Receipt and snapshot-complete Party Statement; native Save dialog, output PDF validation, non-overwriting safe file write, Explorer reveal for manual sharing. Rust 3/3 safety tests, 35/35 focused UI/regression tests, TS/lint/architecture/native check/frontend build PASS. Printer/Windows-generated PDF layout awaits final installer acceptance. |
 | S01 | **PARTIAL** | Existing local insights/trend/dues; add complete authoritative native ranking across all invoices beyond the UI's 150 cap and paginated summary limits. |
 | C01 | **NOT IMPLEMENTED** | Secure Google OAuth/account connect, least-privilege scopes, token/consent lifecycle, offline handling. No provider activated. |
 | C03 | **LOCAL BACKUP EXISTS; DRIVE BACKUP NOT IMPLEMENTED** | Use verified local snapshot *after* C01; encrypted upload, remote checksum/manifest verification, recovery and explicit owner cloud consent. |
@@ -18,7 +18,7 @@
 | R02–R09 (other release QA) | **PENDING ACCEPTANCE** | Financial/backup/migration/print/DPI/security/pilot and merge/push gates require their own owner decisions. Do not treat prior focus/unit/build as customer release approval. |
 | F10/F11/F12+, C04+, inventory/GST | **FUTURE/NOT SELECTED HERE** | Remain deferred; no implementation authorized by the five-feature request. |
 
-**Work order (C10 completed):** **B05 → S01 → C01 → C03**; before *each* implementation obtain one explicit owner approval, inspect current HEAD/active work, use focused tests/typecheck/lint and applicable Rust checks (no slow E2E/WebDriver), then commit source and updated living handoff documents locally. **Do not build any Windows installer or run disk cleanup during these five tasks.** No GitHub push/merge, customer data or account connection without explicit authorization.
+**Work order (C10 and B05 source-complete):** **S01 → C01 → C03**; before *each* implementation obtain one explicit owner approval, inspect current HEAD/active work, use focused tests/typecheck/lint and applicable Rust checks (no slow E2E/WebDriver), then commit source and updated living handoff documents locally. **Do not build any Windows installer or run disk cleanup during these five tasks.** No GitHub push/merge, customer data or account connection without explicit authorization.
 
 ---
 
