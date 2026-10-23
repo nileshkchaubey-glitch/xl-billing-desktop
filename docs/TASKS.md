@@ -2,17 +2,11 @@
 
 **Current checkpoint:** 23 October 2026. Read [START_HERE](START_HERE.md) for version/source/release truth and [AGENTS](../AGENTS.md) before doing work. This is the **only active next-task list**; old milestone/task narratives are recoverable in Git history at `c6248a3`.
 
-**Latest source-only checkpoint:** `bdd50e1311cdf8804f0ca7ede877e9a1931ec42d` adds row-level A5 Packing Summary pagination/readability to the existing opt-in print format. **SOURCE DONE, NATIVE PRINTER/PDF ACCEPTANCE PENDING.** Focused print Vitest **5/5 PASS**, typecheck/lint/architecture/format PASS, native long-invoice A5 not executed. Do **not** rebuild or reimplement this CSS improvement. Source commit not pushed/installed; current 0.1.9 customer pilot unchanged.
+**DONE - isolated A5 long-invoice native PDF test:** Source print patch bdd50e1; schema-9 native acceptance d15d86d. Real Windows Tauri WebView2 55-line invoice + Packing Summary: **2 PASS, 0 FAIL, 16 SKIP**, seven A5 PDF pages, correct margins, all items visually present, totals once. Local ignored evidence: artifacts/printing-final/native-20261023-183852-4eaf7f3949e9471ab590df0fd06253b8/. Hindi/Gujarati PDF text extraction incomplete, visually present. Do not duplicate this source/QA work.
 
-**23 October focused A5 check:** Browser print/independent PDF analysis **PASS (4 cases: 1/15/30/55 rows, 1/2/4/6 pages; totals once, all rows, A5 geometry)**, native Tauri WebView2/physical print **BLOCKED**. Local ignored synthetic evidence: `artifacts/a5-next-task-synthetic-20261023/`. 55-line summary has sparse extra totals page; Gujarati glyphs visually appear but text extraction incomplete. Current build/installer unchanged; source patch `bdd50e1` still needs _native acceptance_, not reimplementation. **Next one step:** after explicit owner approval, build only isolated acceptance `desktop,test-support` test EXE/bridge (no NSIS), get matching signed EdgeDriver, review historical runner's schema-7 requirement against current schema 9, then verify actual WebView2 PDF. Until then, native remains BLOCKED.
+## Do next - ONE bounded action
 
-## Do next - ONE bounded task
-
-**Verify native A5 long-invoice and Packing Summary rendering** on a disposable copy of the owner-approved non-critical Dell dataset or synthetic fixtures.
-
-- Cover short, 15, 30 and 50+ invoice lines, long wrapped descriptions, multipage page breaks, total-once and B&W readability.
-- Record what the existing 0.1.9 print renderer actually supports; this is **acceptance only**, not permission to implement the proposed new templates. No active Dell DB mutation, customer-PC action or printer-settings change without separate approval.
-- Record version/source SHA, exact PASS/FAIL/BLOCKED evidence and one next task.
+**Owner hardware B&W A5 seven-page synthetic invoice print acceptance**: check visible item rows, repeat headings, packing summary continuation, readable Unicode and once-only Grand Total. Ask the owner before paper/physical print or printer setting changes. If blocked, leave hardware gate BLOCKED; separately obtain isolated VM and old baseline before any true 0.1.8-to-0.1.9 installer upgrade acceptance.
 
 ## Owner-requested next-release P1 (not implemented)
 
@@ -23,7 +17,7 @@ Details: [P1 scope and acceptance](NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.m
 
 ## Open release gates
 
-- Independent disposable **0.1.9 NSIS install/shortcut**, isolated backup/restore/restart, native A5 long-invoice PDF, and actual **0.1.8 -> 0.1.9 in-place upgrade**: prior status **4 BLOCKED / 0 executed** for lack of safe VM/baseline; not automatically passed by owner reinstall/restore.
+- Independent disposable NSIS/shortcut, GUI backup/restore/restart, real physical A5 printer output and 0.1.8-to-0.1.9 in-place upgrade remain open; older 4 BLOCKED installer tests are separate from the now-PASS isolated WebView2 PDF.
 - Production signing/update distribution, wider rollout and customer hardware verification need new owner authorization.
 - During controlled pilot, maintain off-device verified daily backups and daily financial reconciliation.
 

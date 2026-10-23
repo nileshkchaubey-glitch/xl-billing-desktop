@@ -19,7 +19,7 @@
 
 ## 3. Current gate / next version scope
 
-0.1.9 is **owner-approved controlled live pilot**, **not unrestricted production**. The four independent Windows/upgrade gates in [START_HERE](START_HERE.md) remain open; do not claim a simple reinstall tested an in-place upgrade.
+0.1.9 is **owner-approved controlled live pilot**, **not unrestricted production**. Synthetic QA-only native WebView2 55-line A5 PDF PASSED; installed lifecycle, physical printer, backup/restore and true 0.1.8-to-0.1.9 upgrade gates remain open. See [START_HERE](START_HERE.md). Reinstall is not a tested upgrade.
 
 **Owner-selected P1 next release (not coded):** selectable high-contrast A5 templates and robust multipage packing summary; audited imported invoice edits including bill date. Payment, FY/cutoff and preserved-source treatment must be reviewed before implementation. [P1 details](NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md).
 
