@@ -1,5 +1,7 @@
 # Owner Feature Selection Backlog — 22 October 2026
 
+**CURRENT RELEASE RECONCILIATION (23 OCT 2026):** The earlier branch/install/promotion statuses in this dated backlog are historical. **F01–F09 and approved X01-related source features are represented in the frozen 0.1.9 integration source** (see [START_HERE.md](START_HERE.md) for current installed pilot scope and verification limits). Do NOT restart 'F02 next' or label F02–F09 absent on the strength of the 22 October notes below. Owner's *new* P1 items are selectable B&W A5 multipage printing and imported invoice/date correction; neither is in 0.1.9. See [NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md](NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md).
+
 **Current status (23 October): F01–F09 implemented and focused-verified in local source; F02–F09 remain on isolated `feature/f02-f04-integration`, not promoted to main or installed. F08 commit `638aa73` (26/26 focused tests), F09 commit `459d444` (23/23 focused tests). Owner approval and integrated release acceptance remain mandatory.** The owner selected F01, F02, F03, F04, F05, F06, F07, F08 and F09 as urgent on 22 October 2026. F10 and F11 remain pending and unselected; F12 remains deferred. This is a durable record of requests from screenshots and the owner's choices. Approve **one task at a time**. This document does not supersede `docs/FUTURE_UPDATE_BACKLOG.md`, `docs/AI_INTEGRATION.md` or financial/architecture release gates.
 
 ## Verified starting point (read-only source review)

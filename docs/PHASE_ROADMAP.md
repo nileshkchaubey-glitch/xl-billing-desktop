@@ -1,5 +1,7 @@
 # Phase roadmap
 
+**CURRENT ROADMAP ENTRYPOINT (23 OCT 2026):** XL Billing 0.1.9 is an owner-approved **controlled live pilot**. Dates/phases further below are retained historical plans and not automatically active sprint assignments. Next-release P1: [selectable monochrome A5 templates and imported invoice/date corrections](NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md); independent installed native/upgrade acceptance remains open. Use [START_HERE.md](START_HERE.md) for the single next verified task and [RELEASE_PLAYBOOK.md](RELEASE_PLAYBOOK.md) for promotion gates.
+
 Current local finalization: owner-authorized legacy-v1 migration support and opening receivables, with synthetic development and a local Windows candidate. History stays outside Sales; actual business cutover and final acceptance remain owner decisions. See [migration workflow](LEGACY_MIGRATION.md). The earlier stages and sprint authorization below retain their historical context.
 
 Current authorized scope: Phase 1B + 1C synthetic-only beta under [Issue #5](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/5). Implementation and validation status are in [the sprint record](RAPID_MVP_SPRINT.md). No merge, deployment, real-data access/import or business cutover is authorized. Owner hardware/printer acceptance remains a separate gate.

@@ -1,5 +1,7 @@
 # Repository map
 
+**CURRENT ENGINEERING ENTRYPOINT (23 OCT 2026):** Read [START_HERE.md](START_HERE.md), [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md), and [RELEASE_PLAYBOOK.md](RELEASE_PLAYBOOK.md), then verify the local integration branch/HEAD and code. Any older file-owner summaries below are reference maps, not evidence that planned features were released. Immutable version 0.1.9 Rust/React source is the definitive implementation baseline. See [AGENTS.md](../AGENTS.md) for boundaries and Codex ownership.
+
 Start with [AGENTS.md](../AGENTS.md), then [architecture](ARCHITECTURE.md) and [the development guide](DEVELOPMENT_GUIDE.md). This map describes implemented files, not the retained blueprint's proposed future tree. All paths are relative to the repository root unless a section says otherwise.
 
 ## Root and shared contracts

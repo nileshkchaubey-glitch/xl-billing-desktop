@@ -1,5 +1,7 @@
 # Future Update Backlog — Owner Direction, 21 October 2026
 
+**CURRENT SCOPE NOTE (23 OCT 2026):** This is a *future backlog*, not an activation order. The released 0.1.9 normal production build is offline-only; Google Drive production UI/native actions are explicitly disabled; automatic publishing and paid services are not approved. The new high-priority **next-release** requests are [A5 B&W print templates and imported invoice/date correction](NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md). Refer to [START_HERE.md](START_HERE.md) before following older installed-version or release-gate statements below.
+
 **Status: FUTURE FEATURES ONLY.** The requested Google Drive backup, Google Sheets/Apps Script master exchange, invoice-management UX refinements, and app-access security are not yet implemented, enabled or approved for live data. This file records the owner's future roadmap; each feature requires separate authorization and verification.
 
 ## Current release boundary

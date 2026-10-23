@@ -1,5 +1,7 @@
 # Development guide
 
+**Current 0.1.9 handoff (23 October 2026):** Work from verified active integration checkout `C:\dev\xl-billing-integration`, not automatically the older UI worktree or GitHub main. Read [START_HERE.md](START_HERE.md), [AGENTS.md](../AGENTS.md) and [RELEASE_PLAYBOOK.md](RELEASE_PLAYBOOK.md) before running commands. The owner has approved a controlled live pilot, not blanket permission to modify customer data, merge, publish releases or rebuild installers. Focused tests for changed source only; preserve old synthetic acceptance as historical evidence. This page's platform setup commands remain reference documentation.
+
 Read [AGENTS.md](../AGENTS.md) first. The [repository map](REPOSITORY_MAP.md) identifies concrete edit points; [architecture](ARCHITECTURE.md) explains invariants. This guide covers the implemented Phase 0 / Phase 1A workflow. All examples and test profiles must contain synthetic data.
 
 ## Start safely

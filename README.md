@@ -1,70 +1,40 @@
-# XL Billing desktop
+# XL Billing Desktop
 
-Current local finalization adds [legacy migration support and opening receivables](docs/LEGACY_MIGRATION.md), on top of the existing offline beta. Development uses synthetic records; actual business cutover remains an explicit owner decision. For local Windows tools, source `. .\scripts\local-native-env.ps1`.
+**Version 0.1.9 — Owner-approved controlled customer live pilot (23 October 2026).** This Windows offline-first billing application uses Tauri 2, React, TypeScript, Rust and SQLite. The owner has reported successful installed invoice entry, legacy import, A5 printing, balance reconciliation and verified backup/restore; full production and independent in-place-upgrade certification **remain outstanding**.
 
-Offline billing for an owner-operated wholesale business, built with Tauri 2, React, TypeScript, Rust, and local SQLite. This Phase 1B + 1C **synthetic-only beta** adds payments, audited invoice revisions, reports/export, layout preferences, verified backups and isolated restore. [The sprint record](docs/RAPID_MVP_SPRINT.md) identifies actual source-specific tests, Windows artifacts and remaining owner gates. No live-use approval is implied.
+**Start here:** [Current state and agent instructions](docs/START_HERE.md) · [AGENTS.md](AGENTS.md) · [Documentation index](docs/DOCUMENTATION_INDEX.md) · [Release playbook](docs/RELEASE_PLAYBOOK.md).
 
-Start engineering work with [AGENTS.md](AGENTS.md), then use the [repository map](docs/REPOSITORY_MAP.md) and [development guide](docs/DEVELOPMENT_GUIDE.md). The owner's [updated charter](docs/PROJECT_CHARTER.md) overrides the original blueprint's old repository target. `billing-2` and `Xl-billing` remain read-only references.
+## Current code versus installed application
 
-## Develop
+- Private repository: `nileshkchaubey-glitch/xl-billing-desktop`.
+- Live local integration worktree: `C:\dev\xl-billing-integration`, branch `feature/f02-f04-integration`. **Always inspect Git status/HEAD before starting.** GitHub `main` may differ from the latest approved branch; do not merge without owner approval.
+- Frozen 0.1.9 packaged application source: `3bbbb5db37965c4ce56250065aff2b2fe26fe667`. SQLite schema version **9**. A later docs-only commit/push **does not update an installed 0.1.9 app**.
+- Original UI and isolated feature worktrees are separate; preserve active agent work. `Xl-billing` and `billing-2` are read-only legacy references, **not this repository**.
+- Customer pilot consent does not imply wider customer rollout, automatic updates, production signing, cloud sync or merger to `main`.
 
-Use Node 24 LTS, npm, Rust 1.96 (pinned by `rust-toolchain.toml`), and the [official Tauri 2 platform prerequisites](https://v2.tauri.app/start/prerequisites/). Windows requires the Microsoft C++ build tools with the appropriate desktop workload and the WebView2 runtime. No business account, database server, API key, or internet connection is needed to run the installed application. Installing development tools and dependencies does require network access.
+## What 0.1.9 does
 
-From the repository root:
+Keyboard-first New Sale; editable Party and Item masters; recent invoices and Party-specific rates; blank Packs as Open Box and `Packs x Qty`; authoritative Rust exact-integer-paise totals; atomic unique invoice save and draft recovery; Sales/Payments/outstanding/Reports; eligible modern invoice amendment and audit; imported legacy invoice and receipt history; read-only reconciled imported snapshots; local verified backup and **isolated** restore; A5 invoice/receipt/statement PDF and configurable print fields/Packing Summary; Excel/CSV master workflows.
 
-```sh
+**Not in 0.1.9:** multiple printable invoice templates, robust multi-page packing-focused layout and amendments/date corrections of imported historical invoices. These are owner-requested **next-release P1**, tracked in [the plan](docs/NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md). Google Drive features were disabled in the normal offline production build; no AI/cloud backend, GST, inventory or full accounting has been activated.
+
+## Developer setup
+
+Install Node (see [development guide](docs/DEVELOPMENT_GUIDE.md)), npm, the Rust toolchain pinned in `rust-toolchain.toml`, Microsoft C++ build prerequisites and WebView2. Normal application runtime is offline. From the repository root:
+
+```powershell
 npm ci
 npm run desktop:dev
 ```
 
-For the non-root Debian 13 x86_64 cloud image:
+Frontend-only `npm run dev` has **no real production backend**. Development and automation use disposable synthetic profiles. Never run migration, test or cleanup commands against customer files without separate specific owner consent.
 
-```sh
-bash scripts/setup-native.sh
-source scripts/native-env.sh
-npm ci
-npm run desktop:build:test
-bash scripts/run-native-cloud.sh
-```
+## Verification and release
 
-The helper installs verified workspace-local tooling under `/workspace/.toolchains` without replacing system packages. Source `native-env.sh` in every shell before Cargo, Tauri, or browser-to-Rust tests. The cloud runner supplies WebKit's fixed system paths through a read-only library namespace and uses Xvfb when no display exists. It keeps WebKit's sandbox enabled; the managed command sandbox may require reviewed namespace access. It creates a fresh synthetic profile unless `XL_NATIVE_PROFILE_DIR` is explicitly set. Rebuild the embedded debug app after UI changes. Use the existing isolated cloud checkout.
+Use focused checks appropriate to the code changed; see [AGENTS.md](AGENTS.md) and [development guide](docs/DEVELOPMENT_GUIDE.md). Prior 0.1.9 offline gate evidence includes **50 React / 22 Rust / 11 architecture PASS** plus recorded typecheck/lint/build/native checks; the owner-approved Dell dataset audit found **0 SQLite integrity/FK failures** and **16/16 targeted financial consistency checks PASS**. These are source/dataset-specific results, not a general Windows certification. [Full current evidence and blockers](docs/START_HERE.md).
 
-`npm run dev` serves the frontend alone. A plain browser explicitly reports that the native backend is unavailable. Automated browser tests use a test-only adapter connected to real Rust/SQLite in temporary synthetic databases. The production bundle has no browser database fallback or test server. See the [development guide](docs/DEVELOPMENT_GUIDE.md) for Chromium setup and platform-specific checks.
+The current NSIS overlay is `apps/desktop/src-tauri/tauri.windows-beta.conf.json`, normal `desktop` feature only. Building an installer, updating version, distributing it, merging or publishing GitHub releases requires specific authorization; do not reuse build commands as blanket permission. Unsigned packages and preinstalled WebView2/VC++ requirements are documented in [release playbook](docs/RELEASE_PLAYBOOK.md). The previously built 0.1.9 installer is an **owner-test artifact**, not a fresh build implied by this README update.
 
-## Verify
+## Financial and data safety
 
-Run from the repository root, after sourcing the cloud environment when applicable:
-
-```sh
-npm run typecheck
-npm run lint
-npm run test:architecture
-npm test
-npm run test:rust
-npm run test:e2e
-npm run build
-npm run format:check
-cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
-```
-
-`npm run desktop:build:test` builds an embedded debug executable; `npm run desktop:build` builds an optimized executable. Both use `--no-bundle` and produce no installer. The actual Linux Tauri smoke is `npm run test:native` after the debug build; it requires X11/XTest/ImageMagick and namespace access in this container. For direct Rust checks, run `cargo test --locked` from `apps/desktop/src-tauri`. Full commands and appropriate check selection are in the [development guide](docs/DEVELOPMENT_GUIDE.md).
-
-On Windows, build the offline per-user NSIS beta installer with `npm run tauri -- build --features desktop --config src-tauri/tauri.windows-beta.conf.json`. Preinstalled Microsoft WebView2 is required; installation downloads no runtime. The Windows workflow separately tests native GUI/IPC and the installed release executable. [Owner checks](tests/windows/OWNER_TEST.md) include system dialogs, physical printing and display scaling.
-
-The [architecture verification](docs/ARCHITECTURE_VERIFICATION.md) records **15 passing native Windows checks** and six independently inspected PDFs at `7e7c1fa`, including the corrected close permission and two observed clean exits before cleanup. It links the fresh CI runs and owner test executable.
-
-The retained [Phase 1A acceptance review](docs/PHASE1A_ACCEPTANCE.md) records **14 passing native Windows Tauri/WebView2 checks**, six inspected A4/A5 PDFs, and a successful optimized Windows CI build at application commit `d3ab8bb`. That evidence is historical and does not establish that a later refactor passed the same native suite. The owner's Windows 10/11 device, display scaling, system Print/Microsoft Print to PDF dialogs, physical printers, and installer behavior still require separate checks. [Original implementation verification](docs/VERIFICATION.md) is retained with its original source identity.
-
-## Use the preview
-
-Create a business profile, Party, and Items, then open New Sale. Blank Packs bills Qty directly; positive integer Packs bills Packs × Qty. Rates are per final unit. Rust calculates checked integer-paise amounts with half-up rounding. Save atomically commits the invoice, immutable snapshots, unique financial-year number, optional initial receipt/allocation, audit events, and draft clearance. Reopen the saved invoice from Sales for its print preview.
-
-F2 focuses Party, Enter from the final rate adds/focuses a row, F8 saves, and F9 saves then requests printing. Keyboard, layout, save, and restart behavior has actual Windows automation evidence described above; owner interaction with the system print dialog remains pending. Working drafts are stored separately in SQLite and can be resumed after restart, including incomplete input text.
-
-The database lives in the OS application-data directory for `in.xlbilling.desktop.preview`, filename `xl-billing-test-profile.sqlite3`. Do not copy a real business database into this profile. The application has no telemetry, external fonts, remote data store, or runtime network integration. No existing application's data is loaded or migrated.
-
-## Scope and documentation
-
-[Architecture](docs/ARCHITECTURE.md) describes the UI, contract, Rust service/domain, and SQLite boundaries. [AI integration](docs/AI_INTEGRATION.md) is an optional future design contract only: no AI feature, SDK, credentials, or network activation is implemented. See also the [owner guide](docs/OWNER_GUIDE.md), [known limitations](docs/KNOWN_LIMITATIONS.md), and [phase roadmap](docs/PHASE_ROADMAP.md).
-
-This is a tax-excluded synthetic beta, not a validated GST release or full accounting system. Inventory, GST, ledger accounting, remote reporting and live-data migration need separate approval. No merge, deployment, production switchover or live-use approval is implied by a build or test pass.
+Rust/SQLite remain authoritative: integer paise, immutable issued/imported evidence, atomic transactions, no duplicate invoice numbering, audited payments and allocations, and protected versioned migrations. A verified **off-device** daily backup and day-end sales/payment/outstanding reconciliation are essential during the pilot. An in-place **0.1.8 -> 0.1.9 upgrade** is **not independently certified**; separate uninstall/reinstall/restore checks do not prove it. Consult [Backup and Restore](docs/BACKUP_AND_RESTORE.md), [legacy migration](docs/LEGACY_MIGRATION.md), and [owner guide](docs/OWNER_GUIDE.md).

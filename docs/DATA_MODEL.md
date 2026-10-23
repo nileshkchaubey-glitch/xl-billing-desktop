@@ -1,6 +1,8 @@
 # Data model
 
-Current schema version: **6**. The original finance milestone was schema **2**, extending immutable `0001_core.sql` with `apps/desktop/src-tauri/migrations/0002_finance.sql`. The SQLite connection applies pending migrations atomically and verifies every recorded source SHA-256. Unknown, incomplete, newer or changed migration ledgers are refused. Upgrade tests create genuine synthetic v1 profiles and verify rollback and preservation of initial receipts. Current evidence is in [the sprint record](RAPID_MVP_SPRINT.md).
+**Current implementation: schema version 9** (verified from `apps/desktop/src-tauri/src/infrastructure/sqlite.rs`, frozen 0.1.9 source). The earlier schema-6 milestone narrative, diagram and original finance explanation below are historical and not an exhaustive diagram of schema 7–9. Migration 7 adds numbering preferences/sequence rules, migration 8 stores Sales column widths and migration 9 adds invoice print options; read the **actual versioned SQL** and current code before designing tables or modifying persisted rules. **Never edit an applied migration.** Refer to [current state](START_HERE.md) and [release playbook](RELEASE_PLAYBOOK.md).
+
+Historical note: schema version **6** was the state when the next paragraph was authored. The original finance milestone was schema **2**, extending immutable `0001_core.sql` with `apps/desktop/src-tauri/migrations/0002_finance.sql`. The SQLite connection applies pending migrations atomically and verifies every recorded source SHA-256. Unknown, incomplete, newer or changed migration ledgers are refused. Upgrade tests create genuine synthetic v1 profiles and verify rollback and preservation of initial receipts. Current evidence is in [the sprint record](RAPID_MVP_SPRINT.md).
 
 ```mermaid
 erDiagram

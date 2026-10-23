@@ -1,5 +1,7 @@
 # Backup and isolated recovery
 
+**CURRENT STATUS (23 OCT 2026):** Local verified backup / isolated restore is implemented in **0.1.9**, with owner-reported successful installed recovery. SQLite source currently supports reviewed migrations **1–9**, not only 1–6. Dell's owner-approved active non-critical dataset passed read-only online backup, integrity/FK and finance checks; that is separate from real customer acceptance. Off-device verified backups remain mandatory for disaster recovery. Current gate/approval details: [START_HERE.md](START_HERE.md) and [OWNER_019_APPROVAL_DELL_DATASET_AUDIT_20261023.md](OWNER_019_APPROVAL_DELL_DATASET_AUDIT_20261023.md). Older synthetic-test constraints in this guide document the original tests and must not be confused with the new limited Dell permission.
+
 Settings contains one **Backup & Restore** panel. Development and acceptance use synthetic records only. The owner installation and original business profiles are never reset for testing.
 
 ## Backup Now

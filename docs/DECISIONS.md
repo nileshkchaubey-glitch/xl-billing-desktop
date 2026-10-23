@@ -1,5 +1,7 @@
 # Decisions
 
+**Owner decision precedence update (23 October 2026):** These numbered ADRs record the original 15 October Phase 1A choices. Later accepted milestones and owner directives (unified legacy import, schema 9, local backups, eligible amendments, 0.1.9 controlled live pilot, approved Dell dataset testing, and this authorized GitHub **feature-branch-only push**) supersede the original narrower 'no import/pilot/push' *scope* without canceling financial integrity rules. Do not treat ADR-008, ADR-010 or ADR-011 as current feature/authorization status. Canonical now: [START_HERE.md](START_HERE.md), [PROJECT_CHARTER.md](PROJECT_CHARTER.md), [RELEASE_PLAYBOOK.md](RELEASE_PLAYBOOK.md); ask owner if a new rule genuinely conflicts.
+
 Date: 15 October 2026. User instructions take precedence over the attached blueprint where they differ. Implementation status and test evidence live in [VERIFICATION.md](VERIFICATION.md); decisions do not imply a passed test.
 
 | ID      | Decision                                                                                                            | Reason and consequence                                                                                                                                                                                                                 |

@@ -1,5 +1,7 @@
 # Unified legacy history migration
 
+**CURRENT STATUS (23 OCT 2026):** Unified historical migration exists in 0.1.9; the owner reported completion of customer import and balance reconciliation during an **owner-approved controlled live pilot**. The previous text about 'no actual customer imports' documents original synthetic QA, not current owner-reported usage. Original imported snapshots/receipts remain immutable in 0.1.9. The requested edit of imported invoices **including dates** needs a new audited correction design and is **not yet implemented**: [NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md](NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md). See [START_HERE.md](START_HERE.md) for current release limits.
+
 The owner's 18 October request replaces the earlier archive-only/invoice-opening strategy. All implementation and acceptance uses synthetic exports. No actual customer JSON has been read or imported, and neither legacy repository is modified. [Effective source analysis](LEGACY_EFFECTIVE_SOURCE.md) identifies the final JavaScript overrides at the verified source revision.
 
 1. Install/open XL Billing, choose **Import Existing Data**, and select the unchanged private-v1 JSON export. Keep independent source copies. The installed application has native file/folder pickers; no terminal or shortcut arguments are needed for customer cutover.
