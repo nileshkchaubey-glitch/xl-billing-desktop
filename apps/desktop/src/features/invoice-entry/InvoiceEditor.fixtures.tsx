@@ -91,6 +91,8 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     draft: null,
   };
   return {
+    prepareMasterBatch: vi.fn(),
+    applyMasterBatch: vi.fn(),
     getInvoiceNumbering: vi.fn().mockResolvedValue({ mode: 'XL_FY' }),
     setInvoiceNumbering: vi.fn().mockImplementation(async (input) => input),
     previewInvoiceNumber: vi

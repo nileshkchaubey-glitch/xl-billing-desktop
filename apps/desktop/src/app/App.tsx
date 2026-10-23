@@ -549,6 +549,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onBackupBusy={setBackupBusy}
               onNumberingBusy={setBusy}
               onWorkspaceOpened={() => window.location.reload()}
+              onMastersUpdated={() => window.location.reload()}
               preferences={preferences}
               previewInvoiceId={data.invoices[0]?.id}
               onPreferences={setPreferences}

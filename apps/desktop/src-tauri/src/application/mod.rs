@@ -8,6 +8,7 @@ mod dashboard;
 mod drafts;
 mod invoices;
 pub(crate) mod legacy;
+pub mod master_batch;
 mod masters;
 mod numbering;
 mod openings;

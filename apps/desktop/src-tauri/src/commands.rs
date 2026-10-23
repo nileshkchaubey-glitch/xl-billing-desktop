@@ -4,6 +4,7 @@ use crate::workspace::Workspace;
 use crate::{
     application::{
         backups::{BackupManifest, BackupPreview, BackupResult, BackupStatus},
+        master_batch::{MasterBatchApplied, MasterBatchPlan, MasterBatchRequest},
         Backend,
     },
     contracts::*,
@@ -259,6 +260,29 @@ async fn update_item(
 ) -> Result<Item, String> {
     database_task(Arc::clone(db.inner()), move |db| db.update_item(input)).await
 }
+#[tauri::command]
+async fn prepare_master_batch(
+    db: State<'_, Arc<Workspace>>,
+    input: MasterBatchRequest,
+) -> Result<MasterBatchPlan, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.prepare_master_batch(input)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn apply_master_batch(
+    db: State<'_, Arc<Workspace>>,
+    plan: MasterBatchPlan,
+    confirmed: bool,
+) -> Result<MasterBatchApplied, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.apply_master_batch(plan, confirmed)
+    })
+    .await
+}
+
 #[tauri::command]
 async fn create_item(db: State<'_, Arc<Workspace>>, input: ItemInput) -> Result<Item, String> {
     database_task(Arc::clone(db.inner()), move |db| db.create_item(input)).await
@@ -555,6 +579,8 @@ pub fn run() {
         update_party_city,
         update_party,
         update_item,
+        prepare_master_batch,
+        apply_master_batch,
         create_item,
         last_rate,
         party_invoice_history,
@@ -604,6 +630,8 @@ pub fn run() {
         update_party_city,
         update_party,
         update_item,
+        prepare_master_batch,
+        apply_master_batch,
         create_item,
         last_rate,
         party_invoice_history,

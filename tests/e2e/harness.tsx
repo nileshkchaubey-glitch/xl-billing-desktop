@@ -24,6 +24,9 @@ async function command<T>(
 }
 
 const api: BillingApi = {
+  prepareMasterBatch: (input) => command('prepare_master_batch', { input }),
+  applyMasterBatch: (plan, confirmed) =>
+    command('apply_master_batch', { plan, confirmed }),
   getInvoiceNumbering: () => command('get_invoice_numbering'),
   setInvoiceNumbering: (input) => command('set_invoice_numbering', { input }),
   previewInvoiceNumber: (invoiceDate, mode = null) =>

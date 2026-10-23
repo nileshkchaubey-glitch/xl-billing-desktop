@@ -1,26 +1,51 @@
 import { useState } from 'react';
-import type { BillingApi } from '../../../../../packages/contracts';
+import type {
+  BillingApi,
+  MasterBatchPlan,
+  MasterBatchKind,
+  MasterBatchRow,
+} from '../../../../../packages/contracts';
 import { ErrorBanner } from '../../components/ui';
 import { errorMessage, todayInIndia } from '../../lib/money';
-import {
-  exportMasterCsv,
-  previewMasterCsv,
-  type MasterKind,
-  type MasterPreviewRow,
-} from './masterCsv';
+import { exportMasterCsv, parseMasterCsv, previewMasterCsv } from './masterCsv';
 
-export function MasterCsvExchange({ api }: { api: BillingApi }) {
-  const [kind, setKind] = useState<MasterKind>('ITEMS');
-  const [rows, setRows] = useState<MasterPreviewRow[] | null>(null);
+const fieldNames: Record<string, string> = {
+  name: 'Name',
+  phone: 'Phone',
+  address: 'Address',
+  city: 'City',
+  brand: 'Brand',
+  packing: 'Packing',
+  saleRatePaise: 'Sale rate (paise)',
+};
+
+export function MasterCsvExchange({
+  api,
+  onApplied,
+}: {
+  api: BillingApi;
+  onApplied?: () => void;
+}) {
+  const [kind, setKind] = useState<MasterBatchKind>('ITEMS');
+  const [plan, setPlan] = useState<MasterBatchPlan | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const updates =
+    plan?.entries.filter((entry) => entry.changedFields.length) ?? [];
+
+  function reset() {
+    setPlan(null);
+    setConfirmed(false);
+    setError(null);
+    setMessage(null);
+  }
 
   async function download() {
     if (busy) return;
     setBusy(true);
-    setError(null);
-    setRows(null);
+    reset();
     try {
       const snapshot = await api.bootstrap();
       const csv = exportMasterCsv(
@@ -32,11 +57,12 @@ export function MasterCsvExchange({ api }: { api: BillingApi }) {
       );
       const link = document.createElement('a');
       link.href = url;
-      link.download = `XL-Billing-${kind.toLowerCase()}-${todayInIndia()}.csv`;
+      link.download =
+        'XL-Billing-' + kind.toLowerCase() + '-' + todayInIndia() + '.csv';
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage(
-        'Editable CSV downloaded. Import it into Google Sheets manually.',
+        'CSV exported. You can edit it using Google Sheets and import it for review.',
       );
     } catch (cause) {
       setError(errorMessage(cause));
@@ -44,10 +70,9 @@ export function MasterCsvExchange({ api }: { api: BillingApi }) {
       setBusy(false);
     }
   }
+
   async function importPreview(file: File | null) {
-    setRows(null);
-    setError(null);
-    setMessage(null);
+    reset();
     if (!file) return;
     if (!file.name.toLowerCase().endsWith('.csv') || file.size > 2_000_000) {
       setError('Select a CSV file smaller than 2 MB.');
@@ -57,13 +82,34 @@ export function MasterCsvExchange({ api }: { api: BillingApi }) {
     try {
       const csv = await file.text();
       const snapshot = await api.bootstrap();
-      setRows(
-        previewMasterCsv(
-          kind,
-          csv,
-          kind === 'ITEMS' ? snapshot.items : snapshot.parties,
-        ),
-      );
+      const master = kind === 'ITEMS' ? snapshot.items : snapshot.parties;
+      const rows = parseMasterCsv(csv, kind);
+      const localPreview = previewMasterCsv(kind, csv, master);
+      if (localPreview.some((row) => row.status === 'INVALID'))
+        throw new Error(
+          'Unknown master IDs. No records changed; fix the CSV first.',
+        );
+      if (!rows.length) throw new Error('CSV contains no rows to review.');
+      const inputRows: MasterBatchRow[] = rows.map((row) => ({
+        id: row.record_id,
+        name: row.name,
+        phone: row.phone ?? '',
+        address: row.address ?? '',
+        city: row.city ?? '',
+        brand: row.brand ?? '',
+        packing: row.packing ?? '',
+        saleRatePaise: row.sale_rate_paise ?? '',
+      }));
+      // Native preview captures current saved values and immutable audit revisions.
+      const nativePlan = await api.prepareMasterBatch({
+        kind,
+        rows: inputRows,
+      });
+      if (nativePlan.kind !== kind || nativePlan.entries.length !== rows.length)
+        throw new Error(
+          'Master preview changed. Re-import CSV before applying.',
+        );
+      setPlan(nativePlan);
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -71,12 +117,43 @@ export function MasterCsvExchange({ api }: { api: BillingApi }) {
     }
   }
 
+  async function apply() {
+    if (!plan || !confirmed || busy || !updates.length) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const result = await api.applyMasterBatch(plan, true);
+      setPlan(null);
+      setConfirmed(false);
+      setMessage(
+        String(result.updated) +
+          ' master record(s) saved atomically with audit history.',
+      );
+      onApplied?.();
+    } catch (cause) {
+      // Never automatically retry a stale plan.
+      setPlan(null);
+      setConfirmed(false);
+      setError(
+        errorMessage(cause) + ' Re-import CSV to review current values.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <section className="card settings-card" id="settings-master-csv">
-      <h2>Items & Parties · Spreadsheet exchange</h2>
+    <section
+      className="card settings-card master-import-card"
+      id="settings-master-csv"
+      aria-busy={busy}
+    >
+      <h2>Items &amp; Parties · Spreadsheet exchange</h2>
       <p className="muted">
-        Download a Google Sheets-compatible CSV. Import to review changes
-        locally. Invoice and payment data are never included.
+        Download a CSV for Google Sheets, edit it, then import for full
+        before/after preview. Nothing is saved until you explicitly approve the
+        changes.
       </p>
       <div className="action-buttons">
         <label htmlFor="master-csv-kind">Master</label>
@@ -85,10 +162,8 @@ export function MasterCsvExchange({ api }: { api: BillingApi }) {
           value={kind}
           disabled={busy}
           onChange={(event) => {
-            setKind(event.target.value as MasterKind);
-            setRows(null);
-            setError(null);
-            setMessage(null);
+            setKind(event.target.value as MasterBatchKind);
+            reset();
           }}
         >
           <option value="ITEMS">Items</option>
@@ -103,7 +178,7 @@ export function MasterCsvExchange({ api }: { api: BillingApi }) {
           Export CSV
         </button>
         <label>
-          Preview imported CSV
+          Import CSV for preview
           <input
             type="file"
             accept=".csv,text/csv"
@@ -116,14 +191,13 @@ export function MasterCsvExchange({ api }: { api: BillingApi }) {
         </label>
       </div>
       <ErrorBanner message={error} />
-      {busy && <p role="status">Checking master records…</p>}
+      {busy && <p role="status">Checking saved master records…</p>}
       {message && <p role="status">{message}</p>}
-      {rows && (
-        <>
+      {plan && (
+        <div className="master-import-review">
           <p role="status">
-            {rows.length} rows ·{' '}
-            {rows.filter((row) => row.status === 'UPDATE').length} updates ·{' '}
-            {rows.filter((row) => row.status === 'INVALID').length} invalid IDs
+            {plan.entries.length} records reviewed · {updates.length} changed ·{' '}
+            {plan.entries.length - updates.length} unchanged
           </p>
           <div
             className="register-scroll"
@@ -136,27 +210,74 @@ export function MasterCsvExchange({ api }: { api: BillingApi }) {
                 <tr>
                   <th>Record</th>
                   <th>Status</th>
-                  <th>Changed fields</th>
+                  <th>Field</th>
+                  <th>Saved value</th>
+                  <th>CSV value</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.slice(0, 200).map((row) => (
-                  <tr key={row.id}>
-                    <td>{row.name}</td>
-                    <td>{row.status}</td>
-                    <td>{row.changes.join(', ') || 'No changes'}</td>
-                  </tr>
-                ))}
+                {plan.entries.map((entry) => {
+                  const before = entry.before as unknown as Record<
+                    string,
+                    string
+                  >;
+                  const after = entry.after as unknown as Record<
+                    string,
+                    string
+                  >;
+                  const fields = entry.changedFields.length
+                    ? entry.changedFields
+                    : [''];
+                  return fields.map((field) => (
+                    <tr key={entry.id + ':' + field}>
+                      <td>{after.name}</td>
+                      <td>{field ? 'UPDATE' : 'UNCHANGED'}</td>
+                      <td>{fieldNames[field] ?? field}</td>
+                      <td>{field ? before[field] : '—'}</td>
+                      <td>{field ? after[field] : '—'}</td>
+                    </tr>
+                  ));
+                })}
               </tbody>
             </table>
           </div>
-          {rows.length > 200 && <p>Showing first 200 rows only.</p>}
           <p className="muted">
-            Review-only: bulk Apply is disabled until an atomic,
-            revision-checked Rust import is available. No local masters were
-            changed.
+            IDs are preserved. Invoices, payments, balances, Item units and
+            quantity precision cannot change here. The whole batch is checked
+            against native audit revisions.
           </p>
-        </>
+          {updates.length > 0 && (
+            <div className="master-import-approve">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={confirmed}
+                  disabled={busy}
+                  onChange={(event) => setConfirmed(event.target.checked)}
+                />
+                I reviewed all changes and approve applying {updates.length}{' '}
+                updated record(s).
+              </label>
+              <button
+                type="button"
+                className="button primary"
+                disabled={!confirmed || busy}
+                onClick={() => void apply()}
+              >
+                Apply {updates.length} changes
+              </button>
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={reset}
+              >
+                Discard preview
+              </button>
+            </div>
+          )}
+          {!updates.length && <p>No changes to apply.</p>}
+        </div>
       )}
     </section>
   );

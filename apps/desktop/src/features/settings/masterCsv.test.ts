@@ -40,3 +40,32 @@ describe('CSV master exchange safety', () => {
     expect(previewMasterCsv('PARTIES', csv, [party])[0].status).toBe('INVALID');
   });
 });
+
+it('round-trips an exported spreadsheet-formula-safe Party name without phantom edits', () => {
+  const original = { ...party, name: '=SUM(1,2)' };
+  expect(
+    previewMasterCsv('PARTIES', exportMasterCsv('PARTIES', [original]), [
+      original,
+    ]),
+  ).toMatchObject([{ status: 'UNCHANGED' }]);
+  const literal = { ...party, name: "'=SUM(1,2)" };
+  expect(
+    previewMasterCsv('PARTIES', exportMasterCsv('PARTIES', [literal]), [
+      literal,
+    ]),
+  ).toMatchObject([{ status: 'UNCHANGED' }]);
+});
+it('supports exact 64-bit paise and rejects overflow with no float conversion', () => {
+  const big = { ...item, saleRatePaise: '9007199254740993' };
+  expect(
+    parseMasterCsv(exportMasterCsv('ITEMS', [big]), 'ITEMS')[0].sale_rate_paise,
+  ).toBe('9007199254740993');
+  expect(() =>
+    parseMasterCsv(
+      exportMasterCsv('ITEMS', [
+        { ...item, saleRatePaise: '9223372036854775808' },
+      ]),
+      'ITEMS',
+    ),
+  ).toThrow(/64-bit/);
+});

@@ -62,6 +62,15 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             db.update_item(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
         )
         .map_err(|e| e.to_string()),
+        "prepare_master_batch" => {
+            ser(db.prepare_master_batch(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "apply_master_batch" => ser(db.apply_master_batch(
+            serde_json::from_value(args["plan"].clone()).map_err(|e| e.to_string())?,
+            args.get("confirmed")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        )?),
         "create_item" => serde_json::to_value(
             db.create_item(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
         )

@@ -23,11 +23,13 @@ export function Settings({
   onPreferences,
   onBackupBusy,
   onWorkspaceOpened,
+  onMastersUpdated,
   onNumberingBusy,
   previewInvoiceId,
 }: {
   onBackupBusy?: (busy: boolean) => void;
   onWorkspaceOpened?: () => void;
+  onMastersUpdated?: () => void;
   onNumberingBusy?: (busy: boolean) => void;
   previewInvoiceId?: string;
   api: BillingApi;
@@ -75,7 +77,7 @@ export function Settings({
             onBusy={onBackupBusy}
             onWorkspaceOpened={onWorkspaceOpened}
           />
-          <MasterCsvExchange api={api} />
+          <MasterCsvExchange api={api} onApplied={onMastersUpdated} />
           <InvoicePrintSettings
             api={api}
             preferences={preferences}

@@ -16,7 +16,7 @@ export function masterFields(kind: MasterKind): readonly string[] {
 }
 function cell(value: string): string {
   // Escape spreadsheet formulas even if the text comes from the local master.
-  const safe = /^[\s]*[=+@-]/.test(value) ? `'${value}` : value;
+  const safe = /^'*[ \t]*[=+@-]/.test(value) ? `'${value}` : value;
   return `"${safe.replaceAll('"', '""')}"`;
 }
 export function exportMasterCsv(
@@ -87,15 +87,26 @@ export function parseMasterCsv(
     if (fields.length !== headers.length)
       throw new Error('CSV column count mismatch');
     const values = Object.fromEntries(
-      headers.map((key, i) => [key, fields[i]]),
+      headers.map((key, i) => [
+        key,
+        // Strip only the one spreadsheet-formula guard we added on export.
+        /^'+[ \t]*[=+@-]/.test(fields[i]) ? fields[i].slice(1) : fields[i],
+      ]),
     );
     if (!values.record_id || ids.has(values.record_id))
       throw new Error('Missing or duplicate permanent record_id');
     ids.add(values.record_id);
     if (!values.name.trim() || values.name.length > 180)
       throw new Error('Missing or oversized master name');
-    if (kind === 'ITEMS' && !/^(0|[1-9]\d{0,14})$/.test(values.sale_rate_paise))
-      throw new Error('Item rates require non-negative integer paise');
+    if (kind === 'ITEMS') {
+      if (
+        !/^(0|[1-9]\d{0,18})$/.test(values.sale_rate_paise) ||
+        BigInt(values.sale_rate_paise) > 9223372036854775807n
+      )
+        throw new Error(
+          'Item rates require non-negative signed-64-bit integer paise',
+        );
+    }
     if (Object.values(values).some((v) => v.length > 2000))
       throw new Error('Oversized CSV value');
     return values;

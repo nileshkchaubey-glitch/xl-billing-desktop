@@ -384,7 +384,42 @@ export interface InvoiceNumberPreview {
   nextNumber: string;
 }
 
+export type MasterBatchKind = 'ITEMS' | 'PARTIES';
+export interface MasterBatchRow {
+  id: string;
+  name: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  brand?: string;
+  packing?: string;
+  saleRatePaise?: string;
+}
+export interface MasterBatchRequest {
+  kind: MasterBatchKind;
+  rows: MasterBatchRow[];
+}
+export interface MasterBatchEntry {
+  id: string;
+  revision: number;
+  before: Item | Party;
+  after: Item | Party;
+  changedFields: string[];
+}
+export interface MasterBatchPlan {
+  kind: MasterBatchKind;
+  entries: MasterBatchEntry[];
+}
+export interface MasterBatchApplied {
+  updated: number;
+}
+
 export interface BillingApi {
+  prepareMasterBatch(input: MasterBatchRequest): Promise<MasterBatchPlan>;
+  applyMasterBatch(
+    plan: MasterBatchPlan,
+    confirmed: boolean,
+  ): Promise<MasterBatchApplied>;
   getInvoiceNumbering(): Promise<InvoiceNumberingConfiguration>;
   setInvoiceNumbering(
     input: InvoiceNumberingConfiguration,
