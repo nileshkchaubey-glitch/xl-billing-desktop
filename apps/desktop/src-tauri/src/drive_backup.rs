@@ -273,6 +273,17 @@ fn request(
     response(call.0, location, download_limit)
 }
 fn upload(data: &[u8], token: &str, stamp: &str) -> Result<(String, String), String> {
+    upload_with(data, token, stamp, request)
+}
+fn upload_with<F>(
+    data: &[u8],
+    token: &str,
+    stamp: &str,
+    mut send: F,
+) -> Result<(String, String), String>
+where
+    F: FnMut(&str, &str, &str, &[u8], &str, usize, bool) -> Result<Response, String>,
+{
     let name = format!(
         "XL-Billing-Encrypted-{}-{}.xlbenc",
         stamp,
@@ -284,7 +295,7 @@ fn upload(data: &[u8], token: &str, stamp: &str) -> Result<(String, String), Str
     })
     .to_string();
     let headers=format!("Content-Type: application/json; charset=UTF-8\r\nX-Upload-Content-Type: {MIME}\r\nX-Upload-Content-Length: {}\r\n",data.len());
-    let initiate = request(
+    let initiate = send(
         "POST",
         "/upload/drive/v3/files?uploadType=resumable&fields=id,name,size,mimeType,trashed",
         token,
@@ -310,14 +321,14 @@ fn upload(data: &[u8], token: &str, stamp: &str) -> Result<(String, String), Str
         data.len() - 1,
         data.len()
     );
-    let uploaded = request("PUT", &route, token, data, &headers, 32768, false).map_err(|e| {
+    let uploaded = send("PUT", &route, token, data, &headers, 32768, false).map_err(|e| {
         format!("{e}. A remote incomplete/duplicate file may exist; no backup verified")
     })?;
     let file: DriveFile = serde_json::from_slice(&uploaded.body)
         .map_err(|_| "Google Drive upload response is unreadable")?;
     validate_file(&file, &name, data.len())?;
     // Verify actual remote encrypted bytes, not a filename or upload success message.
-    let remote = request(
+    let remote = send(
         "GET",
         &format!("/drive/v3/files/{}?alt=media", file.id),
         token,
@@ -334,7 +345,7 @@ fn upload(data: &[u8], token: &str, stamp: &str) -> Result<(String, String), Str
                 .into(),
         );
     }
-    let meta = request(
+    let meta = send(
         "GET",
         &format!(
             "/drive/v3/files/{}?fields=id,name,size,mimeType,trashed",
@@ -450,6 +461,154 @@ mod tests {
         assert_eq!(&sqlite[..16], b"SQLite format 3\0");
         assert!(fs::read_dir(cache).unwrap().next().is_none());
     }
+    #[test]
+    fn synthetic_google_protocol_roundtrip_verifies_ciphertext_and_identity() {
+        // No Google account/network: inject a local scripted transport.
+        let data = crate::drive_crypto::encrypt(
+            b"Synthetic-only test payload",
+            "Synthetic test recovery passphrase 2026",
+        )
+        .unwrap();
+        let mut step = 0usize;
+        let mut name = String::new();
+        let (id, returned_name) = upload_with(
+            &data, "synthetic-token", "2026-10-23",
+            |method, path, bearer, body, headers, bound, location| {
+                assert_eq!(bearer, "synthetic-token");
+                step += 1;
+                match step {
+                    1 => {
+                        assert_eq!(method, "POST");
+                        assert!(path.starts_with("/upload/drive/v3/files?uploadType=resumable"));
+                        assert!(headers.contains("X-Upload-Content-Type: application/octet-stream"));
+                        assert!(location);
+                        assert_eq!(bound, 32768);
+                        let parsed: serde_json::Value = serde_json::from_slice(body).unwrap();
+                        name = parsed["name"].as_str().unwrap().to_owned();
+                        assert!(name.starts_with("XL-Billing-Encrypted-2026-10-23-"));
+                        assert!(!name.contains("Synthetic-only"));
+                        Ok(Response {
+                            status: 200, body: vec![],
+                            location: Some("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=synthetic-123".into()),
+                        })
+                    }
+                    2 => {
+                        assert_eq!(method, "PUT");
+                        assert!(path.contains("upload_id=synthetic-123"));
+                        assert_eq!(body, &data);
+                        assert!(headers.contains(&format!("Content-Range: bytes 0-{}/{}", data.len()-1, data.len())));
+                        assert!(!location);
+                        let info = serde_json::json!({
+                            "id":"SYNTHETIC123","name":name,"size":data.len().to_string(),
+                            "mimeType":MIME,"trashed":false
+                        });
+                        Ok(Response { status: 200, body: serde_json::to_vec(&info).unwrap(), location:None })
+                    }
+                    3 => {
+                        assert_eq!(method, "GET");
+                        assert_eq!(path, "/drive/v3/files/SYNTHETIC123?alt=media");
+                        assert!(body.is_empty());
+                        assert!(bound >= data.len());
+                        Ok(Response { status: 200, body:data.clone(), location:None })
+                    }
+                    4 => {
+                        assert_eq!(method, "GET");
+                        assert!(path.contains("fields=id,name,size,mimeType,trashed"));
+                        let info=serde_json::json!({
+                            "id":"SYNTHETIC123","name":name,"size":data.len().to_string(),
+                            "mimeType":MIME,"trashed":false
+                        });
+                        Ok(Response {status:200,body:serde_json::to_vec(&info).unwrap(),location:None})
+                    }
+                    _ => panic!("Unexpected additional request"),
+                }
+            },
+        ).unwrap();
+        assert_eq!(step, 4);
+        assert_eq!(id, "SYNTHETIC123");
+        assert_eq!(returned_name, name);
+    }
+
+    #[test]
+    fn synthetic_remote_download_checksum_failure_never_reports_success() {
+        let data =
+            crate::drive_crypto::encrypt(b"Synthetic only", "Synthetic recovery phrase 2026")
+                .unwrap();
+        let mut step = 0usize;
+        let mut name = String::new();
+        let result = upload_with(
+            &data,
+            "synthetic-token",
+            "2026-10-23",
+            |method, _path, _token, body, _headers, _bound, _location| {
+                step += 1;
+                match step {
+                    1 => {
+                        assert_eq!(method, "POST");
+                        name = serde_json::from_slice::<serde_json::Value>(body).unwrap()["name"]
+                            .as_str()
+                            .unwrap()
+                            .to_string();
+                        Ok(Response{status:200,body:vec![],
+                            location:Some("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=test".into())})
+                    }
+                    2 => {
+                        assert_eq!(method, "PUT");
+                        let info = serde_json::json!({
+                            "id":"SYNTHETIC123","name":name,"size":data.len().to_string(),
+                            "mimeType":MIME,"trashed":false
+                        });
+                        Ok(Response {
+                            status: 200,
+                            body: serde_json::to_vec(&info).unwrap(),
+                            location: None,
+                        })
+                    }
+                    3 => {
+                        assert_eq!(method, "GET");
+                        let mut corrupted = data.clone();
+                        *corrupted.last_mut().unwrap() ^= 1;
+                        Ok(Response {
+                            status: 200,
+                            body: corrupted,
+                            location: None,
+                        })
+                    }
+                    _ => panic!("Metadata must not be trusted after bad bytes"),
+                }
+            },
+        );
+        assert!(result.unwrap_err().contains("SHA-256 verification failed"));
+        assert_eq!(step, 3);
+    }
+
+    #[test]
+    fn synthetic_untrusted_resumable_location_is_rejected_before_upload() {
+        let data =
+            crate::drive_crypto::encrypt(b"Synthetic only", "Synthetic recovery phrase 2026")
+                .unwrap();
+        let mut count = 0usize;
+        let result = upload_with(
+            &data,
+            "synthetic-token",
+            "2026-10-23",
+            |_method, _path, _token, _body, _headers, _bound, _location| {
+                count += 1;
+                Ok(Response {
+                    status: 200,
+                    body: vec![],
+                    location: Some(
+                        "https://untrusted.example/upload/drive/v3/files?upload_id=evil".into(),
+                    ),
+                })
+            },
+        );
+        assert!(result
+            .unwrap_err()
+            .contains("not an approved HTTPS endpoint"));
+        assert_eq!(count, 1);
+    }
+
     #[test]
     fn rejects_suspicious_google_file_metadata() {
         let ok = DriveFile {
