@@ -1,6 +1,8 @@
 //! Narrow IPC boundary. SQLite work runs off the native event loop, including
 //! lock waits and snapshot operations; the Backend still serializes transactions.
 #[cfg(windows)]
+use crate::drive_backup::{self, DriveBackupResult};
+#[cfg(windows)]
 use crate::google_drive_auth::{DriveConnection, DriveDisconnect, DriveStatus};
 use crate::pdf_export::{self, PdfExportResult, PdfExportState};
 use crate::workspace::Workspace;
@@ -17,6 +19,23 @@ use std::sync::Arc;
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
+#[cfg(windows)]
+#[tauri::command]
+async fn google_drive_backup(
+    app: tauri::AppHandle,
+    db: State<'_, Arc<Workspace>>,
+    auth: State<'_, Arc<DriveConnection>>,
+    passphrase: String,
+    confirmed: bool,
+) -> Result<DriveBackupResult, String> {
+    let workspace = Arc::clone(db.inner());
+    let credentials = Arc::clone(auth.inner());
+    tauri::async_runtime::spawn_blocking(move || {
+        drive_backup::create(app, workspace, credentials, passphrase, confirmed)
+    })
+    .await
+    .map_err(|_| "Encrypted Drive backup task was interrupted".to_string())?
+}
 #[cfg(windows)]
 #[tauri::command]
 async fn google_drive_status(
@@ -637,6 +656,7 @@ pub fn run() {
         });
     #[cfg(not(all(windows, feature = "test-support")))]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        google_drive_backup,
         google_drive_status,
         google_drive_connect,
         google_drive_check,
@@ -695,6 +715,7 @@ pub fn run() {
     ]);
     #[cfg(all(windows, feature = "test-support"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        google_drive_backup,
         google_drive_status,
         google_drive_connect,
         google_drive_check,

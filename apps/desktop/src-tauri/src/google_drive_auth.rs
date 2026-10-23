@@ -489,6 +489,53 @@ fn callback(listener: TcpListener, port: u16, state: &str) -> Result<String, Str
     Err("Google authorization timed out. Retry Connect; no account was changed".into())
 }
 impl DriveConnection {
+    // C03: the bearer token never crosses the Rust/React boundary.
+    pub(crate) fn with_verified_access<R>(
+        &self,
+        work: impl FnOnce(&str, &str) -> Result<R, String>,
+    ) -> Result<R, String> {
+        let _guard = self
+            .operation
+            .lock()
+            .map_err(|_| "Google connection busy")?;
+        let mut saved =
+            credential_read()?.ok_or("Connect Google Drive before uploading a backup")?;
+        let mut form = url::form_urlencoded::Serializer::new(String::new());
+        form.append_pair("client_id", &saved.client_id)
+            .append_pair("refresh_token", &saved.refresh_token)
+            .append_pair("grant_type", "refresh_token");
+        if !saved.client_secret.is_empty() {
+            form.append_pair("client_secret", &saved.client_secret);
+        }
+        let bytes = https(
+            TOKEN_HOST,
+            "/token",
+            "POST",
+            Some("application/x-www-form-urlencoded"),
+            None,
+            form.finish().as_bytes(),
+        )?;
+        let token: Token = serde_json::from_slice(&bytes)
+            .map_err(|_| "Google returned an invalid token refresh response")?;
+        if token.token_type != "Bearer"
+            || token.access_token.is_empty()
+            || token
+                .scope
+                .as_deref()
+                .is_some_and(|v| !v.split(' ').any(|s| s == SCOPE))
+        {
+            return Err("Google Drive-file authorization is missing or expired".into());
+        }
+        let (email, _) = account(&token.access_token)?;
+        if !email.eq_ignore_ascii_case(&saved.email) {
+            return Err("Connected Google identity changed; no backup was uploaded".into());
+        }
+        if let Some(rotated) = token.refresh_token {
+            saved.refresh_token = rotated;
+            credential_write(&saved)?;
+        }
+        work(&token.access_token, &email)
+    }
     pub fn status(&self) -> Result<DriveStatus, String> {
         let _guard = self
             .operation

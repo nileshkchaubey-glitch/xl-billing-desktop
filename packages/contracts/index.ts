@@ -433,6 +433,15 @@ export interface PdfExportResult {
   path: string;
   fileName: string;
 }
+export interface GoogleDriveBackupResult {
+  fileId: string;
+  fileName: string;
+  googleAccount: string;
+  encryptedBytes: number;
+  ciphertextSha256: string;
+  databaseSha256: string;
+  verified: boolean;
+}
 export interface GoogleDriveStatus {
   connected: boolean;
   email: string | null;
@@ -447,6 +456,10 @@ export interface GoogleDriveDisconnect {
 }
 
 export interface BillingApi {
+  googleDriveBackup(
+    passphrase: string,
+    confirmed: boolean,
+  ): Promise<GoogleDriveBackupResult>;
   googleDriveStatus(): Promise<GoogleDriveStatus>;
   googleDriveConnect(
     clientId: string,

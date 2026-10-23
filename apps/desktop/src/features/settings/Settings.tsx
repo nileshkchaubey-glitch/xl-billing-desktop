@@ -10,6 +10,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { errorMessage } from '../../lib/money';
 import { LocalBackup } from './LocalBackup';
 import { GoogleDriveConnection } from './GoogleDriveConnection';
+import { GoogleDriveBackup } from './GoogleDriveBackup';
 import { MasterCsvExchange } from './MasterCsvExchange';
 import { BusinessForm } from '../business/BusinessForm';
 import { EntryColumnPreset } from '../../components/EntryColumnPreset';
@@ -53,6 +54,7 @@ export function Settings({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(false);
+  const [driveRevision, setDriveRevision] = useState(0);
   return (
     <>
       <PageHeader
@@ -65,6 +67,7 @@ export function Settings({
           <a href="#settings-backup">Backup & Restore</a>
           <a href="#settings-master-csv">Sheets / CSV</a>
           <a href="#settings-google-drive">Google Drive</a>
+          <a href="#settings-drive-backup">Cloud Backup</a>
           <a href="#settings-business" onClick={() => setBusinessOpen(true)}>
             Business details
           </a>
@@ -80,7 +83,11 @@ export function Settings({
             onWorkspaceOpened={onWorkspaceOpened}
           />
           <MasterCsvExchange api={api} onApplied={onMastersUpdated} />
-          <GoogleDriveConnection api={api} />
+          <GoogleDriveConnection
+            api={api}
+            onChanged={() => setDriveRevision((v) => v + 1)}
+          />
+          <GoogleDriveBackup api={api} key={driveRevision} />
           <InvoicePrintSettings
             api={api}
             preferences={preferences}

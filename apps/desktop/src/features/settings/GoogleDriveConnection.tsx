@@ -8,7 +8,13 @@ import { errorMessage } from '../../lib/money';
 
 const PERMISSION = 'https://www.googleapis.com/auth/drive.file';
 
-export function GoogleDriveConnection({ api }: { api: BillingApi }) {
+export function GoogleDriveConnection({
+  api,
+  onChanged,
+}: {
+  api: BillingApi;
+  onChanged?: () => void;
+}) {
   const [status, setStatus] = useState<GoogleDriveStatus | null>(null);
   const [clientId, setClientId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
@@ -51,6 +57,7 @@ export function GoogleDriveConnection({ api }: { api: BillingApi }) {
         clientSecret.trim(),
       );
       setStatus(next);
+      onChanged?.();
       setClientId('');
       setClientSecret('');
       setFeedback(
@@ -80,6 +87,7 @@ export function GoogleDriveConnection({ api }: { api: BillingApi }) {
         clientConfigured: status?.clientConfigured ?? false,
       });
       setConfirmDisconnect(false);
+      onChanged?.();
       setFeedback(
         outcome.remoteRevoked
           ? 'Disconnected locally and Google permission revoked.'

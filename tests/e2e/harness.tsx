@@ -24,6 +24,8 @@ async function command<T>(
 }
 
 const api: BillingApi = {
+  googleDriveBackup: (passphrase, confirmed) =>
+    command('google_drive_backup', { passphrase, confirmed }),
   googleDriveStatus: () => command('google_drive_status'),
   googleDriveConnect: (clientId, clientSecret) =>
     command('google_drive_connect', { clientId, clientSecret }),

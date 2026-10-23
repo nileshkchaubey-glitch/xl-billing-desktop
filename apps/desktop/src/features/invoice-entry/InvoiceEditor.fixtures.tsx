@@ -91,6 +91,11 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     draft: null,
   };
   return {
+    googleDriveBackup: vi
+      .fn()
+      .mockRejectedValue(
+        new Error('Synthetic tests never upload real Google backups'),
+      ),
     googleDriveStatus: vi.fn().mockResolvedValue({
       connected: false,
       email: null,
