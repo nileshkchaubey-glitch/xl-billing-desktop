@@ -414,12 +414,27 @@ export interface MasterBatchApplied {
   updated: number;
 }
 
+export interface ItemSalesRow {
+  id: string;
+  name: string;
+  unit: string;
+  qty7: string; // 1,000,000 fixed units per whole quantity
+  qty30: string;
+  amount7: Paise;
+  amount30: Paise;
+}
+export interface ItemSalesRanking {
+  items: ItemSalesRow[];
+  excludedUnresolvedLines: number;
+}
+
 export type PdfExportKind = 'INVOICE' | 'RECEIPT' | 'STATEMENT';
 export interface PdfExportResult {
   path: string;
   fileName: string;
 }
 export interface BillingApi {
+  topSellingItems(through: string): Promise<ItemSalesRanking>;
   exportVisiblePdf(
     kind: PdfExportKind,
     fileName: string,

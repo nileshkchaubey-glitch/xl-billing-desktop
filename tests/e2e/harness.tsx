@@ -24,6 +24,7 @@ async function command<T>(
 }
 
 const api: BillingApi = {
+  topSellingItems: (through) => command('top_selling_items', { through }),
   exportVisiblePdf: (kind, fileName) =>
     command('export_visible_pdf', { kind, fileName }),
   revealLastPdf: () => command('reveal_last_pdf'),

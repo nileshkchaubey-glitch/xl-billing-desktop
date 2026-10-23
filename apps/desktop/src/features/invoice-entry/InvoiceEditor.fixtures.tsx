@@ -91,6 +91,9 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     draft: null,
   };
   return {
+    topSellingItems: vi
+      .fn()
+      .mockResolvedValue({ items: [], excludedUnresolvedLines: 0 }),
     exportVisiblePdf: vi.fn().mockResolvedValue(null),
     revealLastPdf: vi.fn().mockResolvedValue(undefined),
     prepareMasterBatch: vi.fn(),

@@ -2,19 +2,13 @@
 import type {
   BillingApi,
   DashboardProjection,
-  InvoiceSummary,
+  ItemSalesRow,
   Party,
 } from '../../../../../packages/contracts';
 import { ErrorBanner } from '../../components/ui';
 import { errorMessage, money, todayInIndia } from '../../lib/money';
 import { completeReport } from './reportExport';
-import {
-  eligibleInvoices,
-  priorityDues,
-  rankItems,
-  type ItemVelocity,
-  type PriorityDue,
-} from './insightMetrics';
+import { priorityDues, type PriorityDue } from './insightMetrics';
 
 function minusDays(date: string, days: number) {
   const d = new Date(`${date}T12:00:00Z`);
@@ -43,19 +37,18 @@ function trend(data: DashboardProjection) {
 export function SmartInsights({
   api,
   parties,
-  invoices,
 }: {
   api: BillingApi;
   parties: Party[];
-  invoices: InvoiceSummary[];
 }) {
   const [period, setPeriod] = useState<7 | 30>(7);
+  const [showAllItems, setShowAllItems] = useState(false);
   const [result, setResult] = useState<{
     weekly: DashboardProjection;
     monthly: DashboardProjection;
-    items: ItemVelocity[] | null;
+    items: ItemSalesRow[];
     dues: PriorityDue[];
-    limited: boolean;
+    excludedUnresolvedLines: number;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,9 +60,10 @@ export function SmartInsights({
     const thirty = minusDays(today, 29);
     setLoading(true);
     setResult(null);
+    setShowAllItems(false);
     setError(null);
     void (async () => {
-      const [weekly, monthly, receivables] = await Promise.all([
+      const [weekly, monthly, receivables, ranked] = await Promise.all([
         api.dashboard(
           { fromDate: seven, toDate: today },
           { fromDate: minusDays(today, 13), toDate: minusDays(today, 7) },
@@ -87,22 +81,14 @@ export function SmartInsights({
           offset: 0,
           limit: 200,
         }),
+        api.topSellingItems(today),
       ]);
-      const candidates = eligibleInvoices(invoices, thirty, today);
-      // A bounded local snapshot is not an inventory ledger or a server-side ranking.
-      // Omit ranking rather than present partial records as complete when too many.
-      const limited = candidates.length > 150;
-      const snapshots = limited
-        ? []
-        : await Promise.all(
-            candidates.map((invoice) => api.getInvoice(invoice.id)),
-          );
       if (!alive) return;
       setResult({
         weekly,
         monthly,
-        limited,
-        items: limited ? null : rankItems(snapshots, seven, thirty, today),
+        items: ranked.items,
+        excludedUnresolvedLines: ranked.excludedUnresolvedLines,
         dues: priorityDues(parties, receivables.rows, today),
       });
     })()
@@ -115,7 +101,7 @@ export function SmartInsights({
     return () => {
       alive = false;
     };
-  }, [api, parties, invoices, reload]);
+  }, [api, parties, reload]);
   const data = period === 7 ? result?.weekly : result?.monthly;
   return (
     <section
@@ -227,12 +213,7 @@ export function SmartInsights({
             Saved invoice line quantities and pre-discount line values; not
             stock/profit.
           </p>
-          {result.limited ? (
-            <p>
-              Too many invoices for the bounded local view. Full item ranking
-              needs a dedicated native report.
-            </p>
-          ) : result.items?.length ? (
+          {result.items.length ? (
             <div className="register-scroll">
               <table>
                 <thead>
@@ -245,13 +226,16 @@ export function SmartInsights({
                   </tr>
                 </thead>
                 <tbody>
-                  {result.items.slice(0, 10).map((item) => (
+                  {(showAllItems
+                    ? result.items
+                    : result.items.slice(0, 10)
+                  ).map((item) => (
                     <tr key={item.id}>
                       <td>
                         {item.name} Â· {item.unit}
                       </td>
-                      <td>{quantity(item.qty7)}</td>
-                      <td>{quantity(item.qty30)}</td>
+                      <td>{quantity(BigInt(item.qty7))}</td>
+                      <td>{quantity(BigInt(item.qty30))}</td>
                       <td>{money(item.amount7.toString())}</td>
                       <td>{money(item.amount30.toString())}</td>
                     </tr>
@@ -261,6 +245,23 @@ export function SmartInsights({
             </div>
           ) : (
             <p>No saved item sales in the last 30 days.</p>
+          )}
+          {result.items.length > 10 && (
+            <button
+              className="button"
+              type="button"
+              onClick={() => setShowAllItems((current) => !current)}
+            >
+              {showAllItems
+                ? 'Show top 10 only'
+                : `Show all ${result.items.length} ranked Items`}
+            </button>
+          )}
+          {result.excludedUnresolvedLines > 0 && (
+            <p className="muted" role="status">
+              {result.excludedUnresolvedLines} unresolved legacy invoice line(s)
+              were excluded because no verified Item identity is available.
+            </p>
           )}
         </>
       )}

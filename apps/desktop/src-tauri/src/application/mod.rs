@@ -7,6 +7,7 @@ pub mod backups;
 mod dashboard;
 mod drafts;
 mod invoices;
+pub mod item_sales;
 pub(crate) mod legacy;
 pub mod master_batch;
 mod masters;

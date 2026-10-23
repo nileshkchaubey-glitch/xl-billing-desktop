@@ -201,11 +201,7 @@ export function Reports({
           <DailyCollections api={api} parties={parties} />
         )}
         {showInsights && !embedded && (
-          <SmartInsights
-            api={api}
-            parties={parties}
-            invoices={invoiceSummaries}
-          />
+          <SmartInsights api={api} parties={parties} />
         )}
         <ErrorBanner message={error} />
         {!embedded && (kind === 'RECEIVABLES' || kind === 'AGING') && (

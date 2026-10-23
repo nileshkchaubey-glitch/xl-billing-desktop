@@ -71,6 +71,7 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
                 .and_then(Value::as_bool)
                 .unwrap_or(false),
         )?),
+        "top_selling_items" => ser(db.top_selling_items(parse(&args, "through")?)?),
         "create_item" => serde_json::to_value(
             db.create_item(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
         )

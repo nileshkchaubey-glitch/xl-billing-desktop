@@ -5,6 +5,7 @@ use crate::workspace::Workspace;
 use crate::{
     application::{
         backups::{BackupManifest, BackupPreview, BackupResult, BackupStatus},
+        item_sales::ItemSalesRanking,
         master_batch::{MasterBatchApplied, MasterBatchPlan, MasterBatchRequest},
         Backend,
     },
@@ -280,6 +281,17 @@ async fn apply_master_batch(
 ) -> Result<MasterBatchApplied, String> {
     database_task(Arc::clone(db.inner()), move |db| {
         db.apply_master_batch(plan, confirmed)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn top_selling_items(
+    db: State<'_, Arc<Workspace>>,
+    through: String,
+) -> Result<ItemSalesRanking, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.top_selling_items(through)
     })
     .await
 }
@@ -600,6 +612,7 @@ pub fn run() {
         update_item,
         prepare_master_batch,
         apply_master_batch,
+        top_selling_items,
         create_item,
         last_rate,
         party_invoice_history,
@@ -653,6 +666,7 @@ pub fn run() {
         update_item,
         prepare_master_batch,
         apply_master_batch,
+        top_selling_items,
         create_item,
         last_rate,
         party_invoice_history,
