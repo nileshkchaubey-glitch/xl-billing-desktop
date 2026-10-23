@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { makeApi, item, party } from '../invoice-entry/InvoiceEditor.fixtures';
@@ -49,8 +55,8 @@ it('shows every before/after field and requires explicit approval before one App
   expect(
     within(preview).getAllByText('Synthetic Updated').length,
   ).toBeGreaterThan(0);
-  expect(within(preview).getByText('420')).toBeVisible();
-  expect(within(preview).getByText('750')).toBeVisible();
+  expect(within(preview).getByText('₹4.20')).toBeVisible();
+  expect(within(preview).getByText('₹7.50')).toBeVisible();
   const apply = screen.getByRole('button', { name: 'Apply 1 changes' });
   expect(apply).toBeDisabled();
   expect(applyMasterBatch).not.toHaveBeenCalled();
@@ -87,7 +93,7 @@ it('stale Apply failure discards approval and requires a new native preview', as
     screen.getByRole('checkbox', { name: /I reviewed all changes/ }),
   );
   await user.click(screen.getByRole('button', { name: 'Apply 1 changes' }));
-  expect(await screen.findByText(/Master changed since preview/)).toBeVisible();
+  expect(await screen.findByText(/Select the CSV again/)).toBeVisible();
   expect(
     screen.queryByRole('button', { name: 'Apply 1 changes' }),
   ).not.toBeInTheDocument();
@@ -108,7 +114,36 @@ it('rejects unfamiliar IDs before native Apply and never mutates party data', as
     screen.getByLabelText('Import CSV for preview'),
     uploadCsv(csv),
   );
-  expect(await screen.findByText(/Unknown master IDs/)).toBeVisible();
+  expect(await screen.findByText(/Some IDs do not match/)).toBeVisible();
+  expect(prepareMasterBatch).not.toHaveBeenCalled();
+  expect(applyMasterBatch).not.toHaveBeenCalled();
+});
+
+it('shows separate Items and Parties downloads and a clear Excel-to-CSV hint', () => {
+  render(<MasterCsvExchange api={makeApi()} />);
+  expect(screen.getByRole('heading', { name: 'Excel / CSV' })).toBeVisible();
+  expect(screen.getByRole('button', { name: '↓ Items CSV' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: '↓ Parties CSV' })).toBeEnabled();
+  expect(screen.getByText(/Save as/)).toBeVisible();
+  expect(
+    screen.getByText(/Invoices and payments stay unchanged/),
+  ).toBeVisible();
+});
+it('rejects direct XLSX input without touching saved records', async () => {
+  const prepareMasterBatch = vi.fn();
+  const applyMasterBatch = vi.fn();
+  render(
+    <MasterCsvExchange
+      api={makeApi({ prepareMasterBatch, applyMasterBatch })}
+    />,
+  );
+  const excel = new File(['synthetic only'], 'old-billing.xlsx', {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  fireEvent.change(screen.getByLabelText('Import CSV for preview'), {
+    target: { files: [excel] },
+  });
+  expect(await screen.findByText(/Choose a CSV file/)).toBeVisible();
   expect(prepareMasterBatch).not.toHaveBeenCalled();
   expect(applyMasterBatch).not.toHaveBeenCalled();
 });

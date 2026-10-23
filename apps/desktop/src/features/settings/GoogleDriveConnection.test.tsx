@@ -29,9 +29,7 @@ describe('C01 Google Drive optional secure connection UI', () => {
     expect(api.googleDriveConnect).not.toHaveBeenCalled();
     expect(api.googleDriveCheck).not.toHaveBeenCalled();
     expect(api.googleDriveDisconnect).not.toHaveBeenCalled();
-    expect(
-      screen.getByText(/Drive backups are a separate feature/),
-    ).toBeVisible();
+    expect(screen.getByText(/Billing works without Google/)).toBeVisible();
   });
 
   it('connects only after explicit click and omits secrets from displayed status', async () => {
@@ -136,7 +134,7 @@ it('lets customers connect in one click when the owner has configured OAuth for 
       })}
     />,
   );
-  expect(await screen.findByText(/configured for this app/)).toBeVisible();
+  expect(await screen.findByText(/Ready to connect/)).toBeVisible();
   expect(
     screen.queryByLabelText('Google Desktop OAuth Client ID'),
   ).not.toBeInTheDocument();

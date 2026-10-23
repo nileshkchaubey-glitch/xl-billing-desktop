@@ -87,13 +87,11 @@ export function GoogleDriveBackup({ api }: { api: BillingApi }) {
         </span>
       </div>
       <p className="muted">
-        Optional manual backup: make a fresh verified SQLite copy, encrypt it
-        with AES-256-GCM and your recovery passphrase, upload only the encrypted
-        file, and compare downloaded encrypted bytes with the local SHA-256.
+        Save a protected backup to your Google Drive. Keep the recovery password
+        safe.
       </p>
       <p className="muted">
-        Billing and local backups work without internet. No automatic uploads,
-        syncing, cloud restore or deletion of previous backups is enabled.
+        Billing works offline. Cloud backup is manual. Keep local backups too.
       </p>
       <ErrorBanner message={error} />
       {progress && (
@@ -114,8 +112,7 @@ export function GoogleDriveBackup({ api }: { api: BillingApi }) {
             Encrypted SHA-256: {success.ciphertextSha256}
           </p>
           <p className="muted">
-            Preserve your recovery passphrase separately. This file is not
-            readable in Drive without it.
+            Keep your recovery password safe. You need it to open this backup.
           </p>
         </aside>
       )}
@@ -177,9 +174,7 @@ export function GoogleDriveBackup({ api }: { api: BillingApi }) {
               : 'Backup to Google Drive'}
           </button>
           <p className="muted">
-            Up to 128 MiB per encrypted backup. Google Drive storage limits may
-            apply. Recovery/decryption is a separate offline process; retain
-            local/USB backups.
+            Limit: 128 MB per backup. Keep a local or USB backup too.
           </p>
         </form>
       )}

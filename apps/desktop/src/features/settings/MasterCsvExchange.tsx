@@ -1,23 +1,34 @@
 import { useState } from 'react';
 import type {
   BillingApi,
-  MasterBatchPlan,
   MasterBatchKind,
+  MasterBatchPlan,
   MasterBatchRow,
 } from '../../../../../packages/contracts';
 import { ErrorBanner } from '../../components/ui';
 import { errorMessage, todayInIndia } from '../../lib/money';
 import { exportMasterCsv, parseMasterCsv, previewMasterCsv } from './masterCsv';
 
-const fieldNames: Record<string, string> = {
+const labels: Record<string, string> = {
   name: 'Name',
   phone: 'Phone',
   address: 'Address',
   city: 'City',
   brand: 'Brand',
   packing: 'Packing',
-  saleRatePaise: 'Sale rate (paise)',
+  saleRatePaise: 'Sale price',
 };
+function displayValue(field: string, value: string | undefined): string {
+  if (!field || value === undefined) return '—';
+  if (field !== 'saleRatePaise' || !/^\d+$/.test(value)) return value || '—';
+  const amount = BigInt(value);
+  return (
+    '₹' +
+    (amount / 100n).toLocaleString('en-IN') +
+    '.' +
+    (amount % 100n).toString().padStart(2, '0')
+  );
+}
 
 export function MasterCsvExchange({
   api,
@@ -41,16 +52,15 @@ export function MasterCsvExchange({
     setError(null);
     setMessage(null);
   }
-
-  async function download() {
+  async function download(selected: MasterBatchKind) {
     if (busy) return;
     setBusy(true);
     reset();
     try {
       const snapshot = await api.bootstrap();
       const csv = exportMasterCsv(
-        kind,
-        kind === 'ITEMS' ? snapshot.items : snapshot.parties,
+        selected,
+        selected === 'ITEMS' ? snapshot.items : snapshot.parties,
       );
       const url = URL.createObjectURL(
         new Blob([csv], { type: 'text/csv;charset=utf-8' }),
@@ -58,11 +68,11 @@ export function MasterCsvExchange({
       const link = document.createElement('a');
       link.href = url;
       link.download =
-        'XL-Billing-' + kind.toLowerCase() + '-' + todayInIndia() + '.csv';
+        'XL-Billing-' + selected.toLowerCase() + '-' + todayInIndia() + '.csv';
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage(
-        'CSV exported. You can edit it using Google Sheets and import it for review.',
+        (selected === 'ITEMS' ? 'Items' : 'Parties') + ' file downloaded.',
       );
     } catch (cause) {
       setError(errorMessage(cause));
@@ -70,26 +80,32 @@ export function MasterCsvExchange({
       setBusy(false);
     }
   }
-
   async function importPreview(file: File | null) {
     reset();
     if (!file) return;
-    if (!file.name.toLowerCase().endsWith('.csv') || file.size > 2_000_000) {
-      setError('Select a CSV file smaller than 2 MB.');
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      setError('Choose a CSV file. In Excel, use Save As → CSV UTF-8.');
+      return;
+    }
+    if (file.size > 2_000_000) {
+      setError('File is too large. Choose a CSV under 2 MB.');
       return;
     }
     setBusy(true);
     try {
       const csv = await file.text();
       const snapshot = await api.bootstrap();
-      const master = kind === 'ITEMS' ? snapshot.items : snapshot.parties;
+      const saved = kind === 'ITEMS' ? snapshot.items : snapshot.parties;
       const rows = parseMasterCsv(csv, kind);
-      const localPreview = previewMasterCsv(kind, csv, master);
-      if (localPreview.some((row) => row.status === 'INVALID'))
+      if (
+        previewMasterCsv(kind, csv, saved).some(
+          (row) => row.status === 'INVALID',
+        )
+      )
         throw new Error(
-          'Unknown master IDs. No records changed; fix the CSV first.',
+          'Some IDs do not match. Download a fresh CSV and try again.',
         );
-      if (!rows.length) throw new Error('CSV contains no rows to review.');
+      if (!rows.length) throw new Error('No records found in the CSV.');
       const inputRows: MasterBatchRow[] = rows.map((row) => ({
         id: row.record_id,
         name: row.name,
@@ -100,23 +116,16 @@ export function MasterCsvExchange({
         packing: row.packing ?? '',
         saleRatePaise: row.sale_rate_paise ?? '',
       }));
-      // Native preview captures current saved values and immutable audit revisions.
-      const nativePlan = await api.prepareMasterBatch({
-        kind,
-        rows: inputRows,
-      });
-      if (nativePlan.kind !== kind || nativePlan.entries.length !== rows.length)
-        throw new Error(
-          'Master preview changed. Re-import CSV before applying.',
-        );
-      setPlan(nativePlan);
+      const next = await api.prepareMasterBatch({ kind, rows: inputRows });
+      if (next.kind !== kind || next.entries.length !== rows.length)
+        throw new Error('The file changed. Select your CSV again.');
+      setPlan(next);
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
       setBusy(false);
     }
   }
-
   async function apply() {
     if (!plan || !confirmed || busy || !updates.length) return;
     setBusy(true);
@@ -126,17 +135,14 @@ export function MasterCsvExchange({
       const result = await api.applyMasterBatch(plan, true);
       setPlan(null);
       setConfirmed(false);
-      setMessage(
-        String(result.updated) +
-          ' master record(s) saved atomically with audit history.',
-      );
+      setMessage(String(result.updated) + ' saved ✓');
       onApplied?.();
     } catch (cause) {
-      // Never automatically retry a stale plan.
       setPlan(null);
       setConfirmed(false);
       setError(
-        errorMessage(cause) + ' Re-import CSV to review current values.',
+        errorMessage(cause) +
+          ' Select the CSV again to review the latest data.',
       );
     } finally {
       setBusy(false);
@@ -149,56 +155,113 @@ export function MasterCsvExchange({
       id="settings-master-csv"
       aria-busy={busy}
     >
-      <h2>Items &amp; Parties · Spreadsheet exchange</h2>
-      <p className="muted">
-        Download a CSV for Google Sheets, edit it, then import for full
-        before/after preview. Nothing is saved until you explicitly approve the
-        changes.
-      </p>
-      <div className="action-buttons">
-        <label htmlFor="master-csv-kind">Master</label>
-        <select
-          id="master-csv-kind"
-          value={kind}
-          disabled={busy}
-          onChange={(event) => {
-            setKind(event.target.value as MasterBatchKind);
-            reset();
-          }}
-        >
-          <option value="ITEMS">Items</option>
-          <option value="PARTIES">Parties</option>
-        </select>
-        <button
-          type="button"
-          className="button"
-          onClick={() => void download()}
-          disabled={busy}
-        >
-          Export CSV
-        </button>
-        <label>
-          Import CSV for preview
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            disabled={busy}
-            onChange={(event) => {
-              void importPreview(event.target.files?.[0] ?? null);
-              event.currentTarget.value = '';
-            }}
-          />
-        </label>
+      <header className="csv-head">
+        <div>
+          <h2>Excel / CSV</h2>
+          <p>Download · Edit · Review · Save</p>
+        </div>
+        <span className="csv-safe-pill">✓ Offline &amp; safe</span>
+      </header>
+      <div className="csv-panels">
+        <div className="csv-panel csv-panel-download">
+          <span className="csv-panel-icon" aria-hidden="true">
+            ↓
+          </span>
+          <h3>Download</h3>
+          <p>Open in Excel or Google Sheets.</p>
+          <div className="csv-file-actions">
+            <button
+              className="button csv-download-button"
+              type="button"
+              disabled={busy}
+              onClick={() => void download('ITEMS')}
+            >
+              ↓ Items CSV
+            </button>
+            <button
+              className="button csv-download-button secondary"
+              type="button"
+              disabled={busy}
+              onClick={() => void download('PARTIES')}
+            >
+              ↓ Parties CSV
+            </button>
+          </div>
+        </div>
+        <div className="csv-panel csv-panel-import">
+          <span className="csv-panel-icon" aria-hidden="true">
+            ↑
+          </span>
+          <h3>Import changes</h3>
+          <p>Check before saving.</p>
+          <div className="csv-upload-controls">
+            <label htmlFor="master-csv-kind">File contains</label>
+            <select
+              id="master-csv-kind"
+              aria-label="Master"
+              value={kind}
+              disabled={busy}
+              onChange={(event) => {
+                setKind(event.target.value as MasterBatchKind);
+                reset();
+              }}
+            >
+              <option value="ITEMS">Items</option>
+              <option value="PARTIES">Parties</option>
+            </select>
+            <label className="csv-file-picker">
+              <span>↑ Choose CSV file</span>
+              <input
+                type="file"
+                aria-label="Import CSV for preview"
+                accept=".csv,text/csv"
+                disabled={busy}
+                onChange={(event) => {
+                  void importPreview(event.target.files?.[0] ?? null);
+                  event.currentTarget.value = '';
+                }}
+              />
+            </label>
+          </div>
+          <p className="csv-hint">
+            Excel file? Save as <strong>CSV UTF-8</strong> first.
+          </p>
+        </div>
       </div>
+      <div className="csv-footnote">
+        <span>✓ Invoices and payments stay unchanged.</span>
+        <span>
+          Sales: <strong>Reports</strong> · Google sync: Later
+        </span>
+      </div>
+      <details className="csv-help">
+        <summary>How does this work?</summary>
+        <p>
+          Download Items or Parties, edit the file and upload it. Review changes
+          before saving. Keep record IDs unchanged.
+        </p>
+        <p>Prices in CSV use paise: 100 paise = ₹1.</p>
+      </details>
       <ErrorBanner message={error} />
-      {busy && <p role="status">Checking saved master records…</p>}
-      {message && <p role="status">{message}</p>}
+      {busy && (
+        <p role="status" className="csv-feedback">
+          Checking file…
+        </p>
+      )}
+      {message && (
+        <p role="status" className="csv-feedback">
+          {message}
+        </p>
+      )}
       {plan && (
         <div className="master-import-review">
-          <p role="status">
-            {plan.entries.length} records reviewed · {updates.length} changed ·{' '}
-            {plan.entries.length - updates.length} unchanged
-          </p>
+          <div className="csv-review-header">
+            <h3>✓ Review changes</h3>
+            <p role="status">
+              {updates.length} changed · {plan.entries.length - updates.length}{' '}
+              same
+            </p>
+          </div>
           <div
             className="register-scroll"
             role="region"
@@ -209,14 +272,14 @@ export function MasterCsvExchange({
               <thead>
                 <tr>
                   <th>Record</th>
-                  <th>Status</th>
+                  <th>Result</th>
                   <th>Field</th>
-                  <th>Saved value</th>
-                  <th>CSV value</th>
+                  <th>Before</th>
+                  <th>After</th>
                 </tr>
               </thead>
               <tbody>
-                {plan.entries.map((entry) => {
+                {plan.entries.flatMap((entry) => {
                   const before = entry.before as unknown as Record<
                     string,
                     string
@@ -231,52 +294,53 @@ export function MasterCsvExchange({
                   return fields.map((field) => (
                     <tr key={entry.id + ':' + field}>
                       <td>{after.name}</td>
-                      <td>{field ? 'UPDATE' : 'UNCHANGED'}</td>
-                      <td>{fieldNames[field] ?? field}</td>
-                      <td>{field ? before[field] : '—'}</td>
-                      <td>{field ? after[field] : '—'}</td>
+                      <td>{field ? 'Changed' : 'Same'}</td>
+                      <td>{labels[field] ?? field}</td>
+                      <td>{displayValue(field, before[field])}</td>
+                      <td>{displayValue(field, after[field])}</td>
                     </tr>
                   ));
                 })}
               </tbody>
             </table>
           </div>
-          <p className="muted">
-            IDs are preserved. Invoices, payments, balances, Item units and
-            quantity precision cannot change here. The whole batch is checked
-            against native audit revisions.
-          </p>
-          {updates.length > 0 && (
+          {updates.length > 0 ? (
             <div className="master-import-approve">
               <label>
                 <input
                   type="checkbox"
                   checked={confirmed}
                   disabled={busy}
+                  aria-label={
+                    'I reviewed all changes and approve applying ' +
+                    updates.length +
+                    ' updated record(s).'
+                  }
                   onChange={(event) => setConfirmed(event.target.checked)}
                 />
-                I reviewed all changes and approve applying {updates.length}{' '}
-                updated record(s).
+                <span>I checked these {updates.length} changes.</span>
               </label>
               <button
-                type="button"
                 className="button primary"
+                type="button"
                 disabled={!confirmed || busy}
+                aria-label={'Apply ' + updates.length + ' changes'}
                 onClick={() => void apply()}
               >
-                Apply {updates.length} changes
+                ✓ Save changes
               </button>
               <button
-                type="button"
                 className="button"
+                type="button"
                 disabled={busy}
                 onClick={reset}
               >
-                Discard preview
+                Cancel
               </button>
             </div>
+          ) : (
+            <p className="csv-feedback">✓ Nothing to change.</p>
           )}
-          {!updates.length && <p>No changes to apply.</p>}
         </div>
       )}
     </section>

@@ -65,9 +65,8 @@ export function Settings({
       <div className="settings-layout">
         <nav className="settings-section-nav" aria-label="Settings sections">
           <a href="#settings-backup">Backup & Restore</a>
-          <a href="#settings-master-csv">Sheets / CSV</a>
-          <a href="#settings-google-drive">Google Drive</a>
-          <a href="#settings-drive-backup">Cloud Backup</a>
+          <a href="#settings-master-csv">Excel / CSV</a>
+          <a href="#settings-cloud">Cloud · Later</a>
           <a href="#settings-business" onClick={() => setBusinessOpen(true)}>
             Business details
           </a>
@@ -83,11 +82,20 @@ export function Settings({
             onWorkspaceOpened={onWorkspaceOpened}
           />
           <MasterCsvExchange api={api} onApplied={onMastersUpdated} />
-          <GoogleDriveConnection
-            api={api}
-            onChanged={() => setDriveRevision((v) => v + 1)}
-          />
-          <GoogleDriveBackup api={api} key={driveRevision} />
+          <details
+            id="settings-cloud"
+            className="card settings-card settings-cloud-later"
+          >
+            <summary>☁ Cloud backup · Later</summary>
+            <p className="muted">
+              Cloud connection is still being tested. Use local backup for now.
+            </p>
+            <GoogleDriveConnection
+              api={api}
+              onChanged={() => setDriveRevision((v) => v + 1)}
+            />
+            <GoogleDriveBackup api={api} key={driveRevision} />
+          </details>
           <InvoicePrintSettings
             api={api}
             preferences={preferences}

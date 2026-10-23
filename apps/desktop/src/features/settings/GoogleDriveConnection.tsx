@@ -105,9 +105,7 @@ export function GoogleDriveConnection({
       <div className="google-drive-heading">
         <div>
           <h2>Google Drive Connection</h2>
-          <p className="muted">
-            Optional · Explicit consent · Windows credential protection
-          </p>
+          <p className="muted">Optional · Private</p>
         </div>
         <span
           className={
@@ -122,9 +120,7 @@ export function GoogleDriveConnection({
         </span>
       </div>
       <p className="muted">
-        Offline billing works without Google. This connection only grants access
-        to files created or opened by XL Billing; it cannot browse your entire
-        Drive. Drive backups are a separate feature and are not enabled here.
+        Billing works without Google. Connect only when cloud backup is ready.
       </p>
       <ErrorBanner message={error} />
       {feedback && (
@@ -176,17 +172,10 @@ export function GoogleDriveConnection({
       ) : (
         <div className="form-stack">
           <p className="muted">
-            Before connecting, create a Google Cloud OAuth Client of type{' '}
-            <strong>Desktop app</strong>
-            and enable the Google Drive API. Google may require OAuth consent
-            testing or verification. Do not paste your Google password here.
+            Sign in with Google to connect. Never enter your Google password
+            here.
           </p>
-          {status?.clientConfigured && (
-            <p role="status">
-              Google Desktop connection is configured for this app. Click
-              Connect to sign in.
-            </p>
-          )}
+          {status?.clientConfigured && <p role="status">Ready to connect.</p>}
           {!status?.clientConfigured && (
             <label>
               Google Desktop OAuth Client ID
@@ -213,9 +202,7 @@ export function GoogleDriveConnection({
             </label>
           )}
           <p className="muted">
-            On Connect, your system browser opens Google's sign-in and
-            permission page. Only after your approval will the authorization be
-            stored in Windows Credential Manager.
+            Sign-in opens safely in your browser. You choose what to allow.
           </p>
           <button
             type="button"
