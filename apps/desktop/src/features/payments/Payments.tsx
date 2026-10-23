@@ -668,6 +668,7 @@ export function Payments({
         </section>
       </div>
       <ReceiptPrintPreview
+        api={api}
         receipt={printingReceipt}
         onClose={() => setPrintingReceipt(null)}
       />

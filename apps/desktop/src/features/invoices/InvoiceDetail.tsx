@@ -10,6 +10,10 @@ import { ErrorBanner, Field, Modal } from '../../components/ui';
 import { displayDate, errorMessage, money } from '../../lib/money';
 import { InvoiceAmendment } from './InvoiceAmendment';
 import { InvoiceDocument } from './InvoiceDocument';
+import {
+  PdfExportActions,
+  pdfFileName,
+} from '../../components/PdfExportActions';
 import { StatusBadge } from '../../components/StatusBadge';
 import {
   invoicePaymentStatus,
@@ -155,11 +159,25 @@ export function InvoiceDetail({
         <span className="success-label">✓ Saved on this device</span>
         <div className="action-buttons">
           <span className="paper-label">A5 Portrait · 148 × 210 mm</span>
-          <button className="button" onClick={() => window.print()}>
+          <button
+            className="button"
+            onClick={() => window.print()}
+            disabled={busy}
+          >
             {selectedRevision
               ? `Print old version ${selectedRevision.revision}`
               : 'Print invoice'}
           </button>
+          <PdfExportActions
+            api={api}
+            kind="INVOICE"
+            fileName={pdfFileName(
+              'INVOICE',
+              shownInvoice.invoiceNumber + '-R' + shownInvoice.revision,
+            )}
+            disabled={busy}
+            onBusyChange={setBusy}
+          />
         </div>
       </div>
       {selectedRevision && (

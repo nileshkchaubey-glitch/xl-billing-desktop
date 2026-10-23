@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import type { Payment } from '../../../../../packages/contracts';
 import { ReceiptPrintPreview } from './ReceiptPrintPreview';
-import { party } from '../invoice-entry/InvoiceEditor.fixtures';
+import { makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
 
 it('shows immutable saved receipt details for user-reviewed print/PDF', async () => {
   const receipt: Payment = {
@@ -24,7 +24,14 @@ it('shows immutable saved receipt details for user-reviewed print/PDF', async ()
     openingAllocations: [],
   };
   const onClose = vi.fn();
-  render(<ReceiptPrintPreview receipt={receipt} onClose={onClose} />);
+  const exportVisiblePdf = vi.fn().mockResolvedValue(null);
+  render(
+    <ReceiptPrintPreview
+      api={makeApi({ exportVisiblePdf })}
+      receipt={receipt}
+      onClose={onClose}
+    />,
+  );
   const sheet = await screen.findByRole('article', {
     name: 'Saved payment receipt',
   });
@@ -35,6 +42,11 @@ it('shows immutable saved receipt details for user-reviewed print/PDF', async ()
   expect(
     screen.getByRole('button', { name: 'Print / Save PDF…' }),
   ).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Save PDF…' }));
+  expect(exportVisiblePdf).toHaveBeenCalledWith(
+    'RECEIPT',
+    'XL-Receipt-2026-10-20-synthetic-receipt.pdf',
+  );
   await userEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(onClose).toHaveBeenCalledOnce();
 });

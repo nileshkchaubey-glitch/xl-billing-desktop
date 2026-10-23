@@ -1,19 +1,27 @@
-import type { Payment } from '../../../../../packages/contracts';
+import { useState } from 'react';
+import type { BillingApi, Payment } from '../../../../../packages/contracts';
 import { Modal } from '../../components/ui';
 import { money } from '../../lib/money';
+import {
+  PdfExportActions,
+  pdfFileName,
+} from '../../components/PdfExportActions';
 
 export function ReceiptPrintPreview({
+  api,
   receipt,
   onClose,
 }: {
+  api: BillingApi;
   receipt: Payment | null;
   onClose: () => void;
 }) {
+  const [pdfBusy, setPdfBusy] = useState(false);
   return (
     <Modal
       open={receipt !== null}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !pdfBusy) onClose();
       }}
       title="Receipt / PDF preview"
       description="Review the saved receipt before printing or saving as PDF."
@@ -25,11 +33,27 @@ export function ReceiptPrintPreview({
             <button
               type="button"
               className="button primary"
+              disabled={pdfBusy}
               onClick={() => window.print()}
             >
               Print / Save PDF…
             </button>
-            <button type="button" className="button" onClick={onClose}>
+            <PdfExportActions
+              api={api}
+              kind="RECEIPT"
+              fileName={pdfFileName(
+                'RECEIPT',
+                receipt.paymentDate + '-' + receipt.id,
+              )}
+              disabled={pdfBusy}
+              onBusyChange={setPdfBusy}
+            />
+            <button
+              type="button"
+              className="button"
+              disabled={pdfBusy}
+              onClick={onClose}
+            >
               Close
             </button>
           </div>

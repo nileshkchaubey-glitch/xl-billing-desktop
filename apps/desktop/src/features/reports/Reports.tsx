@@ -516,6 +516,7 @@ export function Reports({
         )}
       </div>
       <StatementPrintPreview
+        api={api}
         data={printData}
         onClose={() => setPrintData(null)}
       />

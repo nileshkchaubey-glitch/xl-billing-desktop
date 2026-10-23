@@ -24,6 +24,9 @@ async function command<T>(
 }
 
 const api: BillingApi = {
+  exportVisiblePdf: (kind, fileName) =>
+    command('export_visible_pdf', { kind, fileName }),
+  revealLastPdf: () => command('reveal_last_pdf'),
   prepareMasterBatch: (input) => command('prepare_master_batch', { input }),
   applyMasterBatch: (plan, confirmed) =>
     command('apply_master_batch', { plan, confirmed }),

@@ -1,5 +1,6 @@
 //! Narrow IPC boundary. SQLite work runs off the native event loop, including
 //! lock waits and snapshot operations; the Backend still serializes transactions.
+use crate::pdf_export::{self, PdfExportResult, PdfExportState};
 use crate::workspace::Workspace;
 use crate::{
     application::{
@@ -537,10 +538,26 @@ async fn open_restored_copy(
     .map_err(|_| "Workspace selection interrupted. Restart the app.".to_string())?
 }
 
+#[tauri::command]
+async fn export_visible_pdf(
+    window: tauri::WebviewWindow,
+    state: State<'_, PdfExportState>,
+    kind: String,
+    file_name: String,
+) -> Result<Option<PdfExportResult>, String> {
+    pdf_export::export(window, state.inner(), kind, file_name).await
+}
+
+#[tauri::command]
+async fn reveal_last_pdf(state: State<'_, PdfExportState>) -> Result<(), String> {
+    pdf_export::reveal_last_saved(state.inner())
+}
+
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
+            app.manage(PdfExportState::default());
             let path = crate::profile::database_path(
                 app.path().app_data_dir()?,
                 std::env::args_os().skip(1),
@@ -564,6 +581,8 @@ pub fn run() {
         });
     #[cfg(not(all(windows, feature = "test-support")))]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        export_visible_pdf,
+        reveal_last_pdf,
         get_invoice_numbering,
         set_invoice_numbering,
         preview_invoice_number,
@@ -615,6 +634,8 @@ pub fn run() {
     ]);
     #[cfg(all(windows, feature = "test-support"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
+        export_visible_pdf,
+        reveal_last_pdf,
         get_invoice_numbering,
         set_invoice_numbering,
         preview_invoice_number,

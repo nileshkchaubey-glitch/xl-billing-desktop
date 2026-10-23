@@ -1,10 +1,16 @@
+import { useState } from 'react';
 import type {
+  BillingApi,
   FinancialReport,
   ReportFilter,
   ReportRow,
 } from '../../../../../packages/contracts';
 import { Modal } from '../../components/ui';
 import { money } from '../../lib/money';
+import {
+  PdfExportActions,
+  pdfFileName,
+} from '../../components/PdfExportActions';
 
 export interface StatementPrintData {
   partyName: string;
@@ -14,17 +20,20 @@ export interface StatementPrintData {
 }
 
 export function StatementPrintPreview({
+  api,
   data,
   onClose,
 }: {
+  api: BillingApi;
   data: StatementPrintData | null;
   onClose: () => void;
 }) {
+  const [pdfBusy, setPdfBusy] = useState(false);
   return (
     <Modal
       open={data !== null}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !pdfBusy) onClose();
       }}
       title="Party statement preview"
       description="Review the complete statement before printing or saving as PDF."
@@ -36,11 +45,27 @@ export function StatementPrintPreview({
             <button
               type="button"
               className="button primary"
+              disabled={pdfBusy}
               onClick={() => window.print()}
             >
               Print statement
             </button>
-            <button type="button" className="button" onClick={onClose}>
+            <PdfExportActions
+              api={api}
+              kind="STATEMENT"
+              fileName={pdfFileName(
+                'STATEMENT',
+                data.filter.asOfDate + '-' + data.filter.partyId,
+              )}
+              disabled={pdfBusy}
+              onBusyChange={setPdfBusy}
+            />
+            <button
+              type="button"
+              className="button"
+              disabled={pdfBusy}
+              onClick={onClose}
+            >
               Close
             </button>
           </div>

@@ -10,6 +10,8 @@ pub use application::Backend;
 #[cfg(feature = "desktop")]
 pub mod commands;
 #[cfg(feature = "desktop")]
+pub mod pdf_export;
+#[cfg(feature = "desktop")]
 pub use commands::run;
 
 #[cfg(all(windows, feature = "desktop", feature = "test-support"))]

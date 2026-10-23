@@ -147,9 +147,11 @@ it('preserves amendment input after failure and retries the same revision and re
 it('keeps the selected historical snapshot as the print target until returning to latest', async () => {
   const user = userEvent.setup();
   const latest = { ...record, revision: 2, totalPaise: '12600' };
+  const exportVisiblePdf = vi.fn().mockResolvedValue(null);
   render(
     <InvoiceDetail
       api={makeApi({
+        exportVisiblePdf,
         invoiceHistory: vi.fn().mockResolvedValue([
           {
             revision: 1,
@@ -190,6 +192,11 @@ it('keeps the selected historical snapshot as the print target until returning t
   expect(screen.getByTestId('invoice-print')).not.toHaveTextContent('₹126.00');
   expect(screen.getByTestId('invoice-print')).toHaveClass('paper-a5');
   expect(screen.getByText('A5 Portrait · 148 × 210 mm')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Save PDF…' }));
+  expect(exportVisiblePdf).toHaveBeenCalledWith(
+    'INVOICE',
+    'XL-Invoice-XL-2026-27-0001-R1.pdf',
+  );
   expect(
     screen.queryByRole('combobox', { name: 'Paper size' }),
   ).not.toBeInTheDocument();
@@ -198,6 +205,11 @@ it('keeps the selected historical snapshot as the print target until returning t
   );
   expect(screen.getByRole('button', { name: 'Print invoice' })).toBeVisible();
   expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹126.00');
+  await user.click(screen.getByRole('button', { name: 'Save PDF…' }));
+  expect(exportVisiblePdf).toHaveBeenLastCalledWith(
+    'INVOICE',
+    'XL-Invoice-XL-2026-27-0001-R2.pdf',
+  );
 });
 
 it('preserves imported financial snapshots and restricts mutations even before cash is received', () => {
@@ -399,4 +411,32 @@ it('U01 keeps multi-line invoice controls editable and Cancel non-destructive', 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
   expect(amendInvoice).not.toHaveBeenCalled();
+});
+
+it('B05 exports the exact saved A5 invoice identity without recalculating totals', async () => {
+  const user = userEvent.setup();
+  const exportVisiblePdf = vi.fn().mockResolvedValue(null);
+  const api = makeApi({ exportVisiblePdf });
+  render(
+    <InvoiceDetail
+      api={api}
+      invoice={record}
+      items={[item]}
+      onChanged={vi.fn()}
+      autoPrint={false}
+      onNew={vi.fn()}
+      onSales={vi.fn()}
+      onPrintDone={vi.fn()}
+    />,
+  );
+  const savedDocument = screen.getByTestId('invoice-print');
+  expect(savedDocument).toHaveClass('paper-a5');
+  expect(savedDocument).toHaveTextContent(record.invoiceNumber);
+  expect(savedDocument).toHaveTextContent('₹105.00');
+  await user.click(screen.getByRole('button', { name: 'Save PDF…' }));
+  expect(exportVisiblePdf).toHaveBeenCalledWith(
+    'INVOICE',
+    'XL-Invoice-XL-2026-27-0001-R1.pdf',
+  );
+  expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹105.00');
 });

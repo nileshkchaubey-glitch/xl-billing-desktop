@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { StatementPrintPreview } from './StatementPrintPreview';
+import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 
 it('shows complete read-only invoice and receipt amounts before explicit print', async () => {
   const onClose = vi.fn();
@@ -55,7 +56,14 @@ it('shows complete read-only invoice and receipt amounts before explicit print',
       },
     ],
   };
-  render(<StatementPrintPreview data={data} onClose={onClose} />);
+  const exportVisiblePdf = vi.fn().mockResolvedValue(null);
+  render(
+    <StatementPrintPreview
+      api={makeApi({ exportVisiblePdf })}
+      data={data}
+      onClose={onClose}
+    />,
+  );
   const sheet = await screen.findByRole('article', {
     name: 'Complete Party statement',
   });
@@ -65,6 +73,11 @@ it('shows complete read-only invoice and receipt amounts before explicit print',
   expect(sheet).toHaveTextContent('₹9,00,71,99,25,47,409.93');
   expect(sheet).toHaveTextContent('₹9,00,71,99,25,47,408.93');
   expect(screen.getByRole('button', { name: 'Print statement' })).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Save PDF…' }));
+  expect(exportVisiblePdf).toHaveBeenCalledWith(
+    'STATEMENT',
+    'XL-Statement-2026-10-20-synthetic-party.pdf',
+  );
   await userEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(onClose).toHaveBeenCalledOnce();
 });

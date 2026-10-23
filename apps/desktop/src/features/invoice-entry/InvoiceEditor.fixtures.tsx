@@ -91,6 +91,8 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     draft: null,
   };
   return {
+    exportVisiblePdf: vi.fn().mockResolvedValue(null),
+    revealLastPdf: vi.fn().mockResolvedValue(undefined),
     prepareMasterBatch: vi.fn(),
     applyMasterBatch: vi.fn(),
     getInvoiceNumbering: vi.fn().mockResolvedValue({ mode: 'XL_FY' }),

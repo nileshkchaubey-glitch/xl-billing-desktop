@@ -414,7 +414,17 @@ export interface MasterBatchApplied {
   updated: number;
 }
 
+export type PdfExportKind = 'INVOICE' | 'RECEIPT' | 'STATEMENT';
+export interface PdfExportResult {
+  path: string;
+  fileName: string;
+}
 export interface BillingApi {
+  exportVisiblePdf(
+    kind: PdfExportKind,
+    fileName: string,
+  ): Promise<PdfExportResult | null>;
+  revealLastPdf(): Promise<void>;
   prepareMasterBatch(input: MasterBatchRequest): Promise<MasterBatchPlan>;
   applyMasterBatch(
     plan: MasterBatchPlan,
