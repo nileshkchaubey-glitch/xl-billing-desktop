@@ -9,7 +9,7 @@
 | F01–F09 | **COMPLETED in source; release QA remains** | Sales/date/numbering/resize, payment workflow, A5-only options/packing summary, states, statement/receipt CSV, daily collections implemented in prior committed milestones. Do not restart. |
 | B01, A03, C09 | **COMPLETED in source** | Existing audited Edit/Cancel actions repositioned, advisory Party rate alerts and Items/Parties CSV export. |
 | U01 | **COMPLETED in source, Windows visual acceptance pending** | Colorful Edit Invoice modal committed at `ecde369`. No new installer until selected features complete. |
-| C10 | **PARTIAL** | Existing CSV import *preview only*; add one Rust atomic, revision-checked and audited Apply with confirmation, conflicts and synthetic rollback/retry tests; no direct Sheets API. **FIRST PROPOSED FEATURE; needs separate owner approval.** |
+| C10 | **SOURCE COMPLETE — a5cc207** | Existing CSV preview now has explicit review/confirmation and atomic Rust Apply with immutable audit revision checks, batch rollback, paise safety and synthetic tests: Rust 6/6 new + 3/3 existing; React CSV 9/9, App/Settings 12/12; TS/lint/architecture/native compile-only PASS. Actual installed Windows UI acceptance deferred to final release. |
 | B05 | **PARTIAL** | Existing invoice/receipt/statement print dialog → Save to PDF; direct safe PDF file generation/share unavailable. |
 | S01 | **PARTIAL** | Existing local insights/trend/dues; add complete authoritative native ranking across all invoices beyond the UI's 150 cap and paginated summary limits. |
 | C01 | **NOT IMPLEMENTED** | Secure Google OAuth/account connect, least-privilege scopes, token/consent lifecycle, offline handling. No provider activated. |
@@ -18,7 +18,7 @@
 | R02–R09 (other release QA) | **PENDING ACCEPTANCE** | Financial/backup/migration/print/DPI/security/pilot and merge/push gates require their own owner decisions. Do not treat prior focus/unit/build as customer release approval. |
 | F10/F11/F12+, C04+, inventory/GST | **FUTURE/NOT SELECTED HERE** | Remain deferred; no implementation authorized by the five-feature request. |
 
-**Work order:** C10 → B05 → S01 → C01 → C03; before *each* implementation obtain one explicit owner approval, inspect current HEAD/active work, use focused tests/typecheck/lint and applicable Rust checks (no slow E2E/WebDriver), then commit source and updated living handoff documents locally. **Do not build any Windows installer or run disk cleanup during these five tasks.** No GitHub push/merge, customer data or account connection without explicit authorization.
+**Work order (C10 completed):** **B05 → S01 → C01 → C03**; before *each* implementation obtain one explicit owner approval, inspect current HEAD/active work, use focused tests/typecheck/lint and applicable Rust checks (no slow E2E/WebDriver), then commit source and updated living handoff documents locally. **Do not build any Windows installer or run disk cleanup during these five tasks.** No GitHub push/merge, customer data or account connection without explicit authorization.
 
 ---
 
