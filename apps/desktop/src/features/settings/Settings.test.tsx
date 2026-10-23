@@ -201,3 +201,31 @@ it('highlights the selected Settings section instead of always highlighting Back
   expect(csv).toHaveAttribute('aria-current', 'location');
   expect(backup).not.toHaveAttribute('aria-current');
 });
+
+it('does not show or initialize Google Drive in offline-first Settings', async () => {
+  const api = makeApi();
+  render(
+    <Settings
+      api={api}
+      business={{
+        id: 'synthetic-business',
+        name: 'Synthetic Shop',
+        address: '',
+        phone: '',
+      }}
+      onBusiness={vi.fn()}
+    />,
+  );
+  expect(
+    screen.queryByRole('link', { name: /Cloud|Google Drive/i }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(/Encrypted Google Drive Backup/i),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('region', { name: 'Backup & Restore' }),
+  ).toBeVisible();
+  expect(api.googleDriveStatus).not.toHaveBeenCalled();
+  expect(api.googleDriveConnect).not.toHaveBeenCalled();
+  expect(api.googleDriveBackup).not.toHaveBeenCalled();
+});

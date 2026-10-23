@@ -1,8 +1,8 @@
 //! Narrow IPC boundary. SQLite work runs off the native event loop, including
 //! lock waits and snapshot operations; the Backend still serializes transactions.
-#[cfg(windows)]
+#[cfg(all(windows, feature = "test-support"))]
 use crate::drive_backup::{self, DriveBackupResult};
-#[cfg(windows)]
+#[cfg(all(windows, feature = "test-support"))]
 use crate::google_drive_auth::{DriveConnection, DriveDisconnect, DriveStatus};
 use crate::pdf_export::{self, PdfExportResult, PdfExportState};
 use crate::workspace::Workspace;
@@ -19,7 +19,7 @@ use std::sync::Arc;
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-#[cfg(windows)]
+#[cfg(all(windows, feature = "test-support"))]
 #[tauri::command]
 async fn google_drive_backup(
     app: tauri::AppHandle,
@@ -36,7 +36,7 @@ async fn google_drive_backup(
     .await
     .map_err(|_| "Encrypted Drive backup task was interrupted".to_string())?
 }
-#[cfg(windows)]
+#[cfg(all(windows, feature = "test-support"))]
 #[tauri::command]
 async fn google_drive_status(
     state: State<'_, Arc<DriveConnection>>,
@@ -46,7 +46,7 @@ async fn google_drive_status(
         .await
         .map_err(|_| "Google status interrupted".to_string())?
 }
-#[cfg(windows)]
+#[cfg(all(windows, feature = "test-support"))]
 #[tauri::command]
 async fn google_drive_connect(
     state: State<'_, Arc<DriveConnection>>,
@@ -58,7 +58,7 @@ async fn google_drive_connect(
         .await
         .map_err(|_| "Google connection interrupted".to_string())?
 }
-#[cfg(windows)]
+#[cfg(all(windows, feature = "test-support"))]
 #[tauri::command]
 async fn google_drive_check(state: State<'_, Arc<DriveConnection>>) -> Result<DriveStatus, String> {
     let drive = Arc::clone(state.inner());
@@ -66,7 +66,7 @@ async fn google_drive_check(state: State<'_, Arc<DriveConnection>>) -> Result<Dr
         .await
         .map_err(|_| "Google verification interrupted".to_string())?
 }
-#[cfg(windows)]
+#[cfg(all(windows, feature = "test-support"))]
 #[tauri::command]
 async fn google_drive_disconnect(
     state: State<'_, Arc<DriveConnection>>,
@@ -631,7 +631,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             app.manage(PdfExportState::default());
-            #[cfg(windows)]
+            #[cfg(all(windows, feature = "test-support"))]
             app.manage(Arc::new(DriveConnection::default()));
             let path = crate::profile::database_path(
                 app.path().app_data_dir()?,
@@ -656,11 +656,6 @@ pub fn run() {
         });
     #[cfg(not(all(windows, feature = "test-support")))]
     let builder = builder.invoke_handler(tauri::generate_handler![
-        google_drive_backup,
-        google_drive_status,
-        google_drive_connect,
-        google_drive_check,
-        google_drive_disconnect,
         export_visible_pdf,
         reveal_last_pdf,
         get_invoice_numbering,

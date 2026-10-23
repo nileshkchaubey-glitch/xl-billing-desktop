@@ -9,8 +9,6 @@ import { ErrorBanner, Field } from '../../components/ui';
 import { PageHeader } from '../../components/PageHeader';
 import { errorMessage } from '../../lib/money';
 import { LocalBackup } from './LocalBackup';
-import { GoogleDriveConnection } from './GoogleDriveConnection';
-import { GoogleDriveBackup } from './GoogleDriveBackup';
 import { MasterCsvExchange } from './MasterCsvExchange';
 import { BusinessForm } from '../business/BusinessForm';
 import { EntryColumnPreset } from '../../components/EntryColumnPreset';
@@ -54,7 +52,6 @@ export function Settings({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(false);
-  const [driveRevision, setDriveRevision] = useState(0);
   const [selectedSection, setSelectedSection] = useState('settings-backup');
   return (
     <>
@@ -88,14 +85,6 @@ export function Settings({
             }
           >
             Excel / CSV
-          </a>
-          <a
-            href="#settings-cloud"
-            aria-current={
-              selectedSection === 'settings-cloud' ? 'location' : undefined
-            }
-          >
-            Cloud · Later
           </a>
           <a
             href="#settings-business"
@@ -148,20 +137,6 @@ export function Settings({
             onWorkspaceOpened={onWorkspaceOpened}
           />
           <MasterCsvExchange api={api} onApplied={onMastersUpdated} />
-          <details
-            id="settings-cloud"
-            className="card settings-card settings-cloud-later"
-          >
-            <summary>☁ Cloud backup · Later</summary>
-            <p className="muted">
-              Cloud connection is still being tested. Use local backup for now.
-            </p>
-            <GoogleDriveConnection
-              api={api}
-              onChanged={() => setDriveRevision((v) => v + 1)}
-            />
-            <GoogleDriveBackup api={api} key={driveRevision} />
-          </details>
           <InvoicePrintSettings
             api={api}
             preferences={preferences}
