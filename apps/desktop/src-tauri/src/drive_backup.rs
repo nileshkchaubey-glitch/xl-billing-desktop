@@ -257,7 +257,9 @@ fn request(
     if token.is_empty() || token.contains(['\r', '\n']) {
         return Err("Invalid Google Drive authorization".into());
     }
-    let header = wide(&format!("Authorization: Bearer {token}\r\n{headers}"));
+    let header = crate::google_drive_auth::winhttp_header_chars(&format!(
+        "Authorization: Bearer {token}\r\n{headers}"
+    ));
     let len = u32::try_from(body.len()).map_err(|_| "Encrypted backup too large to upload")?;
     unsafe {
         WinHttpSendRequest(

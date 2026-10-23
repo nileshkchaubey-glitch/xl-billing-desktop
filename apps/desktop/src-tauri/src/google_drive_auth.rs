@@ -73,6 +73,11 @@ struct DriveUser {
     email_address: Option<String>,
     display_name: Option<String>,
 }
+pub(crate) fn winhttp_header_chars(header: &str) -> Vec<u16> {
+    // windows-rs passes &[u16] with an explicit length, NOT PCWSTR.
+    // A counted terminator makes WinHttpSendRequest fail with ERROR_INVALID_PARAMETER (87).
+    header.encode_utf16().collect()
+}
 fn utf16(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
@@ -288,7 +293,7 @@ fn https(
     let header16 = if headers.is_empty() {
         None
     } else {
-        Some(utf16(&headers))
+        Some(winhttp_header_chars(&headers))
     };
     let payload_len = u32::try_from(payload.len()).map_err(|_| "OAuth payload too large")?;
     unsafe {
@@ -680,6 +685,12 @@ impl DriveConnection {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn winhttp_headers_use_counted_utf16_without_null_terminator() {
+        let value = winhttp_header_chars("Content-Type: application/json\r\n");
+        assert!(!value.contains(&0));
+        assert_eq!(value.len(), "Content-Type: application/json\r\n".len());
+    }
     #[test]
     fn consent_uses_only_drive_file_pkce_state_and_offline_access() {
         let (verifier, challenge, state) = pkce();
