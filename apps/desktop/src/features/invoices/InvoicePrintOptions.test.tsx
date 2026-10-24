@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { render, screen, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { record } from '../invoice-entry/InvoiceEditor.fixtures';
+import { money } from '../../lib/money';
 import { InvoiceDocument } from './InvoiceDocument';
 import { defaultPrintOptions } from './printOptions';
 
@@ -134,7 +135,7 @@ it('renders identical Classic markup with the default or explicit template', () 
 });
 
 it.each([19, 55])(
-  'prints %i Compact saved lines once with authoritative quantities and only packed references',
+  'prints %i Compact saved lines with authoritative quantities and packed item names',
   (count) => {
     const invoice = {
       ...record,
@@ -171,9 +172,11 @@ it.each([19, 55])(
     invoice.lines.forEach((line, index) => {
       const cells = within(rows[index + 1]).getAllByRole('cell');
       expect(cells[0].textContent).toBe(String(index + 1));
-      expect(cells[2].textContent).toBe(line.packs ? '3 Packs' : '—');
+      expect(cells[2].textContent).toBe(line.packs ? '3 Packs' : '');
       expect(cells[3].textContent).toBe(line.finalQty);
       expect(cells[1].querySelector('strong')?.textContent).toBe(line.itemName);
+      expect(cells[4].textContent).toBe(money(line.ratePaise));
+      expect(cells[5].textContent).toBe(money(line.amountPaise));
     });
     expect(
       Array.from(
@@ -185,11 +188,16 @@ it.each([19, 55])(
     expect(
       Array.from(summary.querySelectorAll('p'), (row) => row.textContent),
     ).toEqual(
-      invoice.lines.flatMap((line, index) =>
-        line.packs ? [`#${index + 1} · ${line.packs} Packs`] : [],
+      invoice.lines.flatMap((line) =>
+        line.packs ? [`${line.packs} Parcel(s) · ${line.itemName}`] : [],
       ),
     );
-    expect(summary).not.toHaveTextContent('Saved item');
+    for (const line of invoice.lines.filter((line) => !line.packs)) {
+      expect(summary.textContent).not.toContain(line.itemName);
+    }
+    expect(
+      summary.querySelector('.compact-packed-total strong')?.textContent,
+    ).toBe(String(Math.floor(count / 2) * 3));
     expect(summary).not.toHaveTextContent('Open box');
     expect(container.querySelector('.print-totals')?.innerHTML).toBe(totals);
     expect(within(paper).getAllByText('Grand total')).toHaveLength(1);
@@ -203,6 +211,117 @@ it.each([19, 55])(
     expect(
       screen.queryByRole('region', { name: 'Packing Summary' }),
     ).toBeNull();
+  },
+);
+
+it.each([
+  { packs: ['5', '1', '10', '', '   '], total: '16' },
+  { packs: ['0005', '1'], total: '6' },
+  { packs: ['9007199254740993', '2'], total: '9007199254740995' },
+  ...['1.5', '0', '-2', '1e2', '2 parcels', ' 3 ', '+3'].map((packs) => ({
+    packs: ['5', packs],
+    total: 'Unavailable for saved pack format',
+  })),
+])('sums only safe saved integer packs: $packs', ({ packs, total }) => {
+  const invoice = {
+    ...record,
+    lines: packs.map((packs, index) => ({
+      ...record.lines[0],
+      packs,
+      itemName: `Saved product ${index} · हिंदी · ગુજરાતી`,
+    })),
+  };
+  const original = structuredClone(invoice);
+  render(
+    <InvoiceDocument
+      invoice={invoice}
+      template="compact-wholesale-a5"
+      options={{ ...defaultPrintOptions, packingSummary: true, packs: false }}
+    />,
+  );
+  const summary = screen.getByRole('region', { name: 'Packing Summary' });
+  expect(summary).toHaveTextContent('Total Packed Units');
+  expect(
+    summary.querySelector('.compact-packed-total strong')?.textContent,
+  ).toBe(total);
+  expect(
+    Array.from(summary.querySelectorAll('p'), (row) => row.textContent),
+  ).toEqual(
+    invoice.lines
+      .filter((line) => line.packs.trim())
+      .map((line) => `${line.packs} Parcel(s) · ${line.itemName}`),
+  );
+  expect(invoice).toEqual(original);
+});
+
+it.each([false, true])(
+  'preserves cancelled Compact cash and provenance (imported: %s)',
+  (imported) => {
+    render(
+      <InvoiceDocument
+        template="compact-wholesale-a5"
+        invoice={{
+          ...record,
+          status: 'CANCELLED',
+          revision: 3,
+          receivedPaise: '3000',
+          balancePaise: '0',
+          dueDate: '2026-10-31',
+          notes: 'Saved delivery note',
+          imported: imported
+            ? {
+                sourceId: 'source',
+                batchId: 'batch',
+                sourceVersion: '1',
+                sourceState: 'cancelled',
+                taxPaise: '250',
+                settlementDiscountPaise: '1000',
+                sourcePaidPaise: '4000',
+                sourceBalancePaise: '6500',
+                paymentTerms: '30 days',
+                dispatchStatus: 'Delivered',
+                unresolvedItemLines: [1],
+              }
+            : undefined,
+        }}
+      />,
+    );
+    const paper = screen.getByTestId('invoice-print');
+    for (const text of [
+      'CANCELLED INVOICE',
+      'CANCELLED — no amount is due',
+      'Revision 3',
+      '31/10/2026',
+      'Saved delivery note',
+    ]) {
+      expect(paper).toHaveTextContent(text);
+    }
+    expect(
+      within(paper).getByText(
+        imported ? 'Active amount due' : 'Original balance',
+      ).nextElementSibling,
+    ).toHaveTextContent('₹0.00');
+    expect(
+      within(paper).getByText(imported ? 'Cash received' : 'Received')
+        .nextElementSibling,
+    ).toHaveTextContent('₹30.00');
+    if (imported) {
+      for (const text of [
+        'Imported · cancelled',
+        'Payment terms: 30 days',
+        'Dispatch: Delivered',
+        'not represented as a GST tax invoice.',
+      ]) {
+        expect(paper).toHaveTextContent(text);
+      }
+      expect(
+        within(paper).getByText('Source balance at export').nextElementSibling,
+      ).toHaveTextContent('₹65.00');
+      expect(
+        within(paper).getByText('Source paid at export (cash + adjustments)')
+          .nextElementSibling,
+      ).toHaveTextContent('₹40.00');
+    }
   },
 );
 

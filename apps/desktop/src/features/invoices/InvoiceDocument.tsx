@@ -22,6 +22,12 @@ export function InvoiceDocument({
         .map((line, index) => ({ line, number: index + 1 }))
         .filter(({ line }) => line.packs.trim() !== '')
     : [];
+  // Display-only packing tally; never infer quantities or alter saved snapshots.
+  const totalPackedUnits = packedLines.every(
+    ({ line }) => /^\d+$/.test(line.packs) && BigInt(line.packs) > 0n,
+  )
+    ? packedLines.reduce((total, { line }) => total + BigInt(line.packs), 0n)
+    : null;
   return (
     <article
       className={`print-document paper-a5${compact ? ' print-compact-wholesale' : ''}`}
@@ -113,7 +119,13 @@ export function InvoiceDocument({
                   )}
                 </td>
                 {options.packs && (
-                  <td>{line.packs.trim() ? `${line.packs} Packs` : '—'}</td>
+                  <td>
+                    {line.packs.trim() && (
+                      <span className="compact-packing-tag">
+                        {line.packs} Packs
+                      </span>
+                    )}
+                  </td>
                 )}
                 <td>{line.finalQty}</td>
                 {options.rate && <td>{money(line.ratePaise)}</td>}
@@ -261,9 +273,17 @@ export function InvoiceDocument({
           <h3>Packing Summary</h3>
           {packedLines.map(({ line, number }) => (
             <p key={number}>
-              #{number} · {line.packs} Packs
+              <strong>{line.packs} Parcel(s)</strong> · {line.itemName}
             </p>
           ))}
+          <div className="compact-packed-total">
+            <span>Total Packed Units</span>
+            <strong>
+              {totalPackedUnits === null
+                ? 'Unavailable for saved pack format'
+                : totalPackedUnits.toString()}
+            </strong>
+          </div>
         </section>
       )}
       {(options.footer || options.signature) && (

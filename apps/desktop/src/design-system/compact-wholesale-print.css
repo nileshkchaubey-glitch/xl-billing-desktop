@@ -1,13 +1,13 @@
 /* Additive A5 template: all document overrides require the selected template. */
 .paper-a5.print-compact-wholesale {
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.35;
   color: #000;
 }
 .paper-a5.print-compact-wholesale .print-header {
   gap: 12px;
-  padding-bottom: 6px;
-  border-color: #000;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #cbd0d5;
 }
 .paper-a5.print-compact-wholesale .print-header > div {
   min-width: 0;
@@ -15,7 +15,7 @@
   max-width: 50%;
 }
 .paper-a5.print-compact-wholesale .print-header h2 {
-  font-size: 14px;
+  font-size: 18px;
   margin: 0 0 3px;
 }
 .paper-a5.print-compact-wholesale .print-invoice-title h2 {
@@ -29,16 +29,16 @@
 .paper-a5.print-compact-wholesale .print-payment-state {
   margin: 2px 0;
   padding: 1px 3px;
-  border: 1px solid #000;
-  border-radius: 0;
-  background: #fff;
+  border: 1px solid #d8dcdf;
+  border-radius: 3px;
+  background: #f5f6f7;
   color: #000;
 }
 .paper-a5.print-compact-wholesale .print-customer {
-  padding: 6px 0;
+  padding: 8px 0;
 }
 .paper-a5.print-compact-wholesale .print-customer h3 {
-  font-size: 11px;
+  font-size: 12px;
   margin: 2px 0;
 }
 .paper-a5.print-compact-wholesale .print-header p,
@@ -50,7 +50,7 @@
 .paper-a5.print-compact-wholesale .print-notes,
 .paper-a5.print-compact-wholesale .print-scope,
 .paper-a5.print-compact-wholesale .print-footer {
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.35;
   color: #000;
 }
@@ -69,18 +69,30 @@
   width: 11%;
 }
 .paper-a5.print-compact-wholesale .compact-money {
-  width: 18%;
+  width: 17%;
 }
 .paper-a5.print-compact-wholesale .print-table th,
 .paper-a5.print-compact-wholesale .print-table td {
-  padding: 2px 2px;
-  border-bottom: 1px solid #000;
+  padding: 3px 2px;
+  border: 0;
   white-space: normal;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
 .paper-a5.print-compact-wholesale .print-table th {
-  background: #fff;
+  background: #eef0f2;
+  border-bottom: 1px solid #cbd0d5;
+}
+.paper-a5.print-compact-wholesale .print-table tbody tr:nth-child(even) {
+  background: #f5f6f7;
+}
+.paper-a5.print-compact-wholesale .compact-packing-tag {
+  display: inline-block;
+  padding: 1px 3px;
+  border: 1px solid #e1e4e7;
+  border-radius: 3px;
+  background: #f0f2f4;
+  font-size: 9px;
 }
 .paper-a5.print-compact-wholesale .print-table td small {
   margin-top: 1px;
@@ -94,7 +106,7 @@
 }
 .paper-a5.print-compact-wholesale .print-totals {
   width: 46%;
-  font-size: 9px;
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
 .paper-a5.print-compact-wholesale .print-totals dt {
@@ -106,24 +118,43 @@
 .paper-a5.print-compact-wholesale .print-totals .print-total {
   padding: 4px 0;
   margin: 2px 0;
-  border-color: #000;
-  font-size: 11px;
+  border-color: #cbd0d5;
+  font-size: 12px;
+}
+.paper-a5.print-compact-wholesale .print-totals > div:last-child {
+  border-top: 1px solid #cbd0d5;
+  font-size: 12px;
+  font-weight: 700;
 }
 .paper-a5.print-compact-wholesale .print-packing-summary {
-  margin: 6px 0;
-  font-size: 9px;
+  margin: 8px 0;
+  font-size: 10px;
+  background: #f7f8f9;
+  border: 1px solid #d8dcdf;
 }
 .paper-a5.print-compact-wholesale .print-packing-summary h3 {
-  font-size: 9px;
-  padding: 3px 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 4px 6px;
+  border-bottom: 1px solid #d8dcdf;
   break-after: avoid;
 }
 .paper-a5.print-compact-wholesale .print-packing-summary p {
-  display: inline-block;
-  box-sizing: border-box;
-  width: 33.333%;
-  vertical-align: top;
-  padding: 3px 4px;
+  padding: 1px 6px;
+  border: 0;
+  font-size: 9.5px;
+  line-height: 1.2;
+  break-inside: avoid;
+}
+.paper-a5.print-compact-wholesale .compact-packed-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 3px;
+  padding: 4px 6px;
+  border-top: 1px solid #d8dcdf;
+  font-variant-numeric: tabular-nums;
   break-inside: avoid;
 }
 .paper-a5.print-compact-wholesale .print-footer {
