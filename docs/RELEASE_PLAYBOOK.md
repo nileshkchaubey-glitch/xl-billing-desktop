@@ -21,6 +21,8 @@
 
 0.1.9 is **owner-approved controlled live pilot**, **not unrestricted production**. Synthetic QA-only native WebView2 55-line A5 PDF PASSED; installed lifecycle, physical printer, backup/restore and true 0.1.8-to-0.1.9 upgrade gates remain open. See [START_HERE](START_HERE.md). Reinstall is not a tested upgrade.
 
-**Owner-selected P1 next release (not coded):** selectable high-contrast A5 templates and robust multipage packing summary; audited imported invoice edits including bill date. Payment, FY/cutoff and preserved-source treatment must be reviewed before implementation. [P1 details](NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md).
+**24 October bounded source implementation (committed locally, not installed/pushed):** Compact Wholesale A5 is selectable in Invoice Detail; Classic/open/F9 defaults and frozen installed 0.1.9 remain unchanged. Source commit `3d2cca76e9b52511fadbf62b15c64903788950e8`; focused checks and unchanged Classic markup PASS, browser A5 PDF/geometry PASS, source-matched Compact native PDF and physical printing PENDING; synthetic browser PDF/geometry (19/55 rows, 1/3 A5 pages) PASS. Frontend-only Vite bundle PASS; no installer produced. Review first; no installer/build/release authority is granted by the source-feature approval. [Current checks](TASKS.md).
+
+**Other owner-selected P1 remains unimplemented:** further templates/Settings defaults and audited imported invoice edits including bill date. Payment, FY/cutoff and preserved-source treatment must be reviewed before implementation. [P1 details](NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md).
 
 **Git:** push only the reviewed branch explicitly approved for the current action. Do not force-push, delete branches or change `main` without a separate owner decision. Documentation-only commits do **not** change the 0.1.9 installed binary.

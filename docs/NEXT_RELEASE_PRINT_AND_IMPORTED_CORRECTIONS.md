@@ -1,6 +1,6 @@
 # Next release — A5 print templates and imported invoice corrections
 
-Status: OWNER-REQUESTED HIGH PRIORITY; planning only, not implemented or release-approved.
+Status: OWNER-REQUESTED P1. One bounded Compact Wholesale A5 template is implemented in local code commit 3d2cca7 (24 October), NOT installed or release-approved. All other features listed below remain PLANNED.
 Recorded 23 October 2026. Current deployed 0.1.9 is unaffected. Implement one bounded feature at a time.
 
 ## P1: Selectable monochrome A5 invoice templates
@@ -43,4 +43,4 @@ Safety and behavior:
 2. Implement and verify imported invoice correction workflow, then release-safe A5 print templates in a separate bounded task (or adjust order with explicit owner direction).
 3. Owner review of real B&W A5 samples and synthetic correction results before any new installer or customer update.
 
-This document records requirements only: no features implemented, tests run, installer built, customer data accessed, commit, push or merge.
+Historical P1 design reference. The owner later approved Compact-only Qty = saved Final Qty and packed-only line-number/count summary (no duplicated item names, no Open Box summary). Classic is unchanged. Source code and synthetic browser checks exist; native Compact acceptance, customer installer, push and merge are NOT done.

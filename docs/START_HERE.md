@@ -1,6 +1,6 @@
 # XL Billing Desktop - Current status
 
-**Owner-confirmed: 23 October 2026.** This is the single current-state entrypoint; always verify live branch, HEAD, installed build, worktree status and active Codex work rather than assuming this page auto-updates.
+**Owner-confirmed: 24 October 2026.** This is the single current-state entrypoint; always verify live branch, HEAD, installed build, worktree status and active Codex work rather than assuming this page auto-updates.
 
 | Field                                         | Current verified status                                                                  |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -31,9 +31,11 @@ Offline Tauri 2 / React / TypeScript / Rust / SQLite billing; keyboard-first New
 
 ## Next release and one immediate task
 
-**Next-release owner P1, PLANNED (not implemented):** selectable professional monochrome A5 print templates with robust multipage invoice/packing summary; safely editing old imported invoices **including date** with versioned audit and preserved source/payment evidence. [Detailed owner-approved design direction](NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md). Cloud sync, GST, inventory, purchases, accounting, AI and updater remain outside approved implementation scope.
+**24 October owner-approved Compact A5 implementation - locally committed, not released:** selectable **Classic / Compact Wholesale A5** in the Invoice Detail print toolbar. Verified code commit `3d2cca76e9b52511fadbf62b15c64903788950e8` on `feature/f02-f04-integration`; this commit has not been pushed or installed. Classic remains the open/F9 default; no Settings persistence. Compact prints saved `finalQty` as Qty and an opt-in packed-only summary (`#2 · 3 Packs`), after unchanged totals. No Rust, contracts, SQLite, installed build or pilot change. Future imported/date corrections and other template/default work remain unimplemented. [Broader future direction](NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md).
 
-**One next action:** owner-approved physical black-and-white A5 print review of the synthetic 55-line PDF for Unicode, legibility, page breaks and once-only totals. Do not change printer settings or consume paper without owner approval. Installed upgrade gate is separate.
+**Fresh Compact verification (24 Oct):** 20 focused React tests PASS; nine Classic markup comparisons PASS; TypeScript, scoped lint/format, architecture and frontend Vite bundle PASS. Using the actual React invoice renderer and Windows Edge, identical synthetic A5 data yielded Classic 19/55 items = 3/6 pages; Compact = 1/3 pages (19 normal descriptions; 55 includes a long Hindi/Gujarati description). PDFium checked A5 dimensions, text bounds, all item rows, packed-only summary and Grand Total once. Ignored Dell evidence: artifacts/compact-wholesale-qa/ and artifacts/classic-control-qa/. These are BROWSER PDFs, not the changed source's native Tauri/WebView2 acceptance. Unicode copy/search extraction and physical A5 paper legibility are still open.
+
+**One next action:** source-matched isolated native Tauri/WebView2 Compact A5 PDF acceptance; owner physical-printer review remains separate. Physical print and installer gates remain separately owner-authorized; the frozen 0.1.9 pilot stays unchanged.
 
 **Where to go:** [Engineering rules](../AGENTS.md) | [Current tasks](TASKS.md) | [Release steps](RELEASE_PLAYBOOK.md) | [Architecture](ARCHITECTURE.md) | [Repository map](REPOSITORY_MAP.md) | [Documentation guide](DOCUMENTATION_INDEX.md).
 
