@@ -51,7 +51,7 @@ Used Python standard `sqlite3` on the selected Dell dataset through a read-only 
 2. Keep verified off-device daily backups and reconcile first live invoices/payments/outstanding. Existing backups on the same C: drive do not cover drive loss.
 3. Prior ignored QA artifact cleanup reduced raw historical evidence. Do not assume a prior missing artifact exists.
 4. Unsigned Windows candidate remains a trust/SmartScreen concern; customer pilot permission does not imply signing or wider product certification.
-5. Existing 0.1.9 imported-invoice edit/date correction restrictions and fixed-template A5 print remain intentional/current limits; next-release P1 requirements are in `docs/NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md`.
+5. Existing 0.1.9 imported-invoice edit/date correction restrictions and fixed-template A5 print remain intentional/current limits; the previously proposed next-release P1 was **cancelled by the owner on 24 October 2026** and its document removed from the worktree (recoverable in Git history). It is not an implementation instruction.
 6. `docs/BACKUP_AND_RESTORE.md` still describes reviewed schema 1–6 even though current code implements 1–9. Correct separately after owner confirms whether updating the older user guide is in scope; do not alter historical release test claims.
 
 ## One next action

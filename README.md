@@ -16,7 +16,7 @@
 
 Keyboard-first New Sale; editable Party and Item masters; recent invoices and Party-specific rates; blank Packs as Open Box and `Packs x Qty`; authoritative Rust exact-integer-paise totals; atomic unique invoice save and draft recovery; Sales/Payments/outstanding/Reports; eligible modern invoice amendment and audit; imported legacy invoice and receipt history; read-only reconciled imported snapshots; local verified backup and **isolated** restore; A5 invoice/receipt/statement PDF and configurable print fields/Packing Summary; Excel/CSV master workflows.
 
-**Not in 0.1.9:** multiple printable invoice templates, robust multi-page packing-focused layout and amendments/date corrections of imported historical invoices. These are owner-requested **next-release P1**, tracked in [the plan](docs/NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md). Google Drive features were disabled in the normal offline production build; no AI/cloud backend, GST, inventory or full accounting has been activated.
+**Release scope:** 0.1.9 Classic A5 is owner-approved; selectable Premium Compact A5 is included in the built 0.1.10 owner-test candidate (not customer installed/approved). Additional proposed A5 Standard/Packing Focus templates, Settings defaults and imported historical invoice/date corrections were **cancelled by the owner on 24 October 2026**. They are not active work. Google Drive features were disabled in the normal offline production build; no AI/cloud backend, GST, inventory or full accounting has been activated.
 
 ## Developer setup
 

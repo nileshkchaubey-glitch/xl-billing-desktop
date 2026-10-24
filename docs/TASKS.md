@@ -12,12 +12,12 @@
 
 **ONE NEXT ACTION:** Review existing **0.1.10 Premium Compact** source-matched native-print and isolated-installer evidence against current commit `2bdeb8d`; test only a missing focused gate after separate owner authorization. **0.1.9 Classic customer physical A5 printing: OWNER PASS / DONE. No duplicate paper test.** **0.1.10 Premium Compact customer print: NOT owner-approved.** Installer/upgrade compatibility remains a separate gate.
 
-## Owner-requested next-release P1
+## Cancelled former P1 - DO NOT IMPLEMENT
 
-1. **Selectable monochrome A5 print templates:** Classic and Premium Compact A5 source DONE. Premium refinement `f7a7a2b` is included in built **0.1.10 owner-test candidate** `2bdeb8d` (NOT installed). Its packed-only summary shows parcel count + item name + Total Packed Units. Further templates and Settings defaults remain future scope; **0.1.10 customer physical A5 acceptance remains pending**.
-2. **Imported invoice corrections including invoice date:** audited and versioned safe edits retaining immutable legacy originals, invoice identity, receipts/allocations/adjustments and correct reports. **Do not unlock existing Rust/SQLite edit guards** until owner and reviewer approve rules for paid invoices, cutoff and cross-financial-year dates.
+1. **Existing printing stays:** 0.1.9 Classic A5 is owner-approved; 0.1.10 Premium Compact A5 source is DONE (`f7a7a2b`, candidate `2bdeb8d`), not installed or customer print-approved. The proposed additional A5 Standard/Packing Focus templates and Settings default selection are **CANCELLED**. Do not duplicate or remove the already-built templates.
+2. **Imported invoice editing, including dates: CANCELLED / NOT AUTHORIZED.** Keep imported originals, receipts, allocations, audit history and current Rust/SQLite correction guards unchanged. Do not build the formerly proposed correction workflow.
 
-Details: [P1 scope and acceptance](NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md).
+Owner explicitly withdrew the former P1 plan on 24 October 2026 and authorized removal of that document. Historical proposal remains recoverable from Git history; it is **not a next-task instruction**.
 
 ## Open release gates
 

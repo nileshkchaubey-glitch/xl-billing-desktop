@@ -1,6 +1,6 @@
 # Future Update Backlog — Owner Direction, 21 October 2026
 
-**CURRENT SCOPE NOTE (23 OCT 2026):** This is a *future backlog*, not an activation order. The released 0.1.9 normal production build is offline-only; Google Drive production UI/native actions are explicitly disabled; automatic publishing and paid services are not approved. The new high-priority **next-release** requests are [A5 B&W print templates and imported invoice/date correction](NEXT_RELEASE_PRINT_AND_IMPORTED_CORRECTIONS.md). Refer to [START_HERE.md](START_HERE.md) before following older installed-version or release-gate statements below.
+**CURRENT SCOPE NOTE (23 OCT 2026):** This is a _future backlog_, not an activation order. The released 0.1.9 normal production build is offline-only; Google Drive production UI/native actions are explicitly disabled; automatic publishing and paid services are not approved. The former **next-release** proposal for additional A5 templates and imported invoice/date corrections was **cancelled by the owner on 24 October 2026**. It is not an active backlog task; the already-implemented Classic and Premium Compact templates remain unchanged. Refer to [START_HERE.md](START_HERE.md) before following older installed-version or release-gate statements below.
 
 **Status: FUTURE FEATURES ONLY.** The requested Google Drive backup, Google Sheets/Apps Script master exchange, invoice-management UX refinements, and app-access security are not yet implemented, enabled or approved for live data. This file records the owner's future roadmap; each feature requires separate authorization and verification.
 
@@ -9,10 +9,11 @@
 The existing product is a Windows 11/10 offline-first Tauri 2 + React + TypeScript + Rust + SQLite billing application. SQLite and checked Rust financial services remain authoritative. The owner accepted **A5 sizing** on 21 October; further A5 layout refinements are deferred, while physical HP printer/output and clean header/footer settings have **not** been independently certified. Do not turn this sizing acceptance into a physical-paper PASS.
 
 At the time of this note:
+
 - Working branch: `feature/ui-redesign`, pre-note HEAD `376006725076904c96af954ac77a468bb7d6a573`. Protected untracked `XL_Billing_Legacy_JSON_Codex_Reference/` and `xl-billing-ui-reference/` remain untouched.
 - Dashboard is committed and QA-verified; its owner visual direction is accepted for now, with cosmetic refinements deferred. The currently installed **0.1.1** candidate predates that Dashboard code.
 - **Offline Smart Item Search is now verified and locally committed** as `691ac58ef18b443c35939579479444d4a98a6ba8` after independent ChatGPT QA: 217/217 React, 1/1 Chrome E2E, typecheck/lint/architecture/build PASS; see [acceptance](SMART_ITEM_SEARCH_ACCEPTANCE.md). It has not been incorporated into an installed Windows candidate. No competing Codex work is needed for this completed slice.
-- Existing verified *local* features: one-click folder-based manual backup, startup/pre-upgrade verified backups, checksummed snapshots, corruption rejection, isolated restored copy; audited unpaid-invoice amendments and cancellations; payments/reversals and accurate outstanding. **Google Drive, Google Sheets/Apps Script and application password-lock are NOT implemented.**
+- Existing verified _local_ features: one-click folder-based manual backup, startup/pre-upgrade verified backups, checksummed snapshots, corruption rejection, isolated restored copy; audited unpaid-invoice amendments and cancellations; payments/reversals and accurate outstanding. **Google Drive, Google Sheets/Apps Script and application password-lock are NOT implemented.**
 
 ### Before an owner-approved customer pilot
 
@@ -40,7 +41,7 @@ At the time of this note:
 - UI: `Backup to Google Drive` button, optional `Automatic cloud backup` setting (initial default OFF), status `Verified / Pending / Failed / Last success`, `Retry`, `Open backup location`, and separate opt-in `Restore from Drive` preview.
 - Use the existing Rust consistent SQLite snapshot + immutable manifest/SHA-256 verification first. Upload a **versioned backup package**, never the live SQLite or WAL as a synced database. Prefer encryption before upload after approved key-management/recovery design; no silent plaintext customer data upload.
 - Choose an owner-owned Google account and a dedicated Drive folder with OAuth desktop authorization/least-privilege access (e.g., app-created files only). Store credentials using OS protection, not application source or sheet cells. Offline use remains fully functional.
-- Automatic runs: define clear trigger (e.g., first successful startup or once per business day while app runs) and retry/backoff queue; do not block Save Invoice or overwrite a previous verified backup. Manual is one-click only *after first-time account/folder authorization*.
+- Automatic runs: define clear trigger (e.g., first successful startup or once per business day while app runs) and retry/backoff queue; do not block Save Invoice or overwrite a previous verified backup. Manual is one-click only _after first-time account/folder authorization_.
 - Record remote file ID, upload status, size/hash, source business/workspace ID, schema version, created time and last verified success. Incomplete uploads do not count. Read-back/check remote metadata and perform a downloadable restore drill into a **new isolated workspace** before claiming end-to-end verified recovery.
 - Maintain multiple immutable generations and an owner-approved retention policy. Keep local and independent-drive recovery; Google Drive availability or deletion must not become a single point of failure.
 - Test offline, expired OAuth, cancelled upload, duplicate retries, quotas/rate limits, partial/multipart failures, wrong account/folder, interrupted power/network, manifest mismatch and actual restore reconciliation. No paid service or production credentials until specifically authorized.
@@ -61,7 +62,7 @@ At the time of this note:
 
 ## Future Update D — Simpler safe invoice editing/cancellation
 
-**Goal:** fewer clicks and clearer workflows, *not destructive record deletion*.
+**Goal:** fewer clicks and clearer workflows, _not destructive record deletion_.
 
 - From Sales and invoice detail add obvious `Edit invoice`, `Cancel invoice`, reason and confirmation, and view of earlier revisions with impact preview; preserve invoice number and immutable snapshots/audit.
 - Reuse existing Rust rules: ordinary amendments/cancellation remain permitted only when payment/allocation restrictions allow them. For an invoice with receipts, show a clear next permitted operation and source impact; any future paid-invoice correction/reversal must be its own approved financial policy and audited transaction, not a React-side shortcut.
