@@ -10,6 +10,7 @@ import { ErrorBanner, Field, Modal } from '../../components/ui';
 import { displayDate, errorMessage, money } from '../../lib/money';
 import { InvoiceAmendment } from './InvoiceAmendment';
 import { InvoiceDocument } from './InvoiceDocument';
+import type { PrintTemplate } from './printOptions';
 import {
   PdfExportActions,
   pdfFileName,
@@ -51,6 +52,14 @@ export function InvoiceDetail({
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [templateSelection, setTemplateSelection] = useState<{
+    invoiceId: string;
+    template: PrintTemplate;
+  }>({ invoiceId: invoice.id, template: 'classic' });
+  const template =
+    templateSelection.invoiceId === invoice.id && !autoPrint
+      ? templateSelection.template
+      : 'classic';
   useEffect(() => {
     onBusy?.(busy);
     return () => onBusy?.(false);
@@ -159,6 +168,24 @@ export function InvoiceDetail({
         <span className="success-label">✓ Saved on this device</span>
         <div className="action-buttons">
           <span className="paper-label">A5 Portrait · 148 × 210 mm</span>
+          <Field label="Print template">
+            <select
+              value={template}
+              disabled={busy || autoPrint}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value === 'classic' || value === 'compact-wholesale-a5') {
+                  setTemplateSelection({
+                    invoiceId: invoice.id,
+                    template: value,
+                  });
+                }
+              }}
+            >
+              <option value="classic">Classic</option>
+              <option value="compact-wholesale-a5">Compact Wholesale A5</option>
+            </select>
+          </Field>
           <button
             className="button"
             onClick={() => window.print()}
@@ -325,12 +352,17 @@ export function InvoiceDetail({
           </table>
         </div>
         {historicInvoice && (
-          <InvoiceDocument invoice={historicInvoice} options={printOptions} />
+          <InvoiceDocument
+            invoice={historicInvoice}
+            options={printOptions}
+            template={template}
+          />
         )}
       </Modal>
       <InvoiceDocument
         invoice={selectedRevision ?? invoice}
         options={printOptions}
+        template={template}
       />
       <p className="muted no-print print-note">
         Print on A5 Portrait (148 × 210 mm) using your Windows printer, or

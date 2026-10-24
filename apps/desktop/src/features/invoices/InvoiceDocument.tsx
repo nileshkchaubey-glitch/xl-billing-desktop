@@ -2,7 +2,7 @@ import type {
   Invoice,
   InvoicePrintOptions,
 } from '../../../../../packages/contracts';
-import { defaultPrintOptions } from './printOptions';
+import { defaultPrintOptions, type PrintTemplate } from './printOptions';
 import { displayDate, money } from '../../lib/money';
 import { invoicePaymentStatus } from './invoicePaymentStatus';
 
@@ -10,13 +10,21 @@ import { invoicePaymentStatus } from './invoicePaymentStatus';
 export function InvoiceDocument({
   invoice,
   options = defaultPrintOptions,
+  template = 'classic',
 }: {
   invoice: Invoice;
   options?: InvoicePrintOptions;
+  template?: PrintTemplate;
 }) {
+  const compact = template === 'compact-wholesale-a5';
+  const packedLines = compact
+    ? invoice.lines
+        .map((line, index) => ({ line, number: index + 1 }))
+        .filter(({ line }) => line.packs.trim() !== '')
+    : [];
   return (
     <article
-      className="print-document paper-a5"
+      className={`print-document paper-a5${compact ? ' print-compact-wholesale' : ''}`}
       data-testid="invoice-print"
       aria-label="Invoice print preview"
     >
@@ -68,45 +76,93 @@ export function InvoiceDocument({
           </>
         )}
       </div>
-      <table className="print-table">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Item / Description</th>
-            {options.packs && <th>Packs</th>}
-            {options.qty && <th>Qty</th>}
-            {options.finalQty && <th>Final Qty</th>}
-            {options.unit && <th>Unit</th>}
-            {options.rate && <th>Rate</th>}
-            <th>Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {invoice.lines.map((line, index) => (
-            <tr key={index}>
-              <td>{index + 1}</td>
-              <td>
-                <strong>{line.itemName}</strong>
-                {invoice.imported?.unresolvedItemLines.includes(index + 1) && (
-                  <small>Unresolved Item · saved description</small>
-                )}
-                {options.brandPacking && (line.brand || line.packing) && (
-                  <small>
-                    {[line.brand, line.packing].filter(Boolean).join(' · ')}
-                  </small>
-                )}
-              </td>
-              {options.packs && <td>{line.packs || '—'}</td>}
-              {options.qty && <td>{line.qty}</td>}
-              {options.finalQty && <td>{line.finalQty}</td>}
-              {options.unit && <td>{line.unit}</td>}
-              {options.rate && <td>{money(line.ratePaise)}</td>}
-              <td>{money(line.amountPaise)}</td>
+      {compact ? (
+        <table className="print-table">
+          <colgroup>
+            <col className="compact-line-number" />
+            <col />
+            {options.packs && <col className="compact-packing" />}
+            <col className="compact-quantity" />
+            {options.rate && <col className="compact-money" />}
+            <col className="compact-money" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Item / Description</th>
+              {options.packs && <th scope="col">Packing</th>}
+              <th scope="col">Qty</th>
+              {options.rate && <th scope="col">Rate</th>}
+              <th scope="col">Amount</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {options.packingSummary && (
+          </thead>
+          <tbody>
+            {invoice.lines.map((line, index) => (
+              <tr key={index}>
+                <td>{index + 1}</td>
+                <td>
+                  <strong>{line.itemName}</strong>
+                  {options.unit && <> · {line.unit}</>}
+                  {invoice.imported?.unresolvedItemLines.includes(
+                    index + 1,
+                  ) && <small>Unresolved Item · saved description</small>}
+                  {options.brandPacking && (line.brand || line.packing) && (
+                    <small>
+                      {[line.brand, line.packing].filter(Boolean).join(' · ')}
+                    </small>
+                  )}
+                </td>
+                {options.packs && (
+                  <td>{line.packs.trim() ? `${line.packs} Packs` : '—'}</td>
+                )}
+                <td>{line.finalQty}</td>
+                {options.rate && <td>{money(line.ratePaise)}</td>}
+                <td>{money(line.amountPaise)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <table className="print-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item / Description</th>
+              {options.packs && <th>Packs</th>}
+              {options.qty && <th>Qty</th>}
+              {options.finalQty && <th>Final Qty</th>}
+              {options.unit && <th>Unit</th>}
+              {options.rate && <th>Rate</th>}
+              <th>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {invoice.lines.map((line, index) => (
+              <tr key={index}>
+                <td>{index + 1}</td>
+                <td>
+                  <strong>{line.itemName}</strong>
+                  {invoice.imported?.unresolvedItemLines.includes(
+                    index + 1,
+                  ) && <small>Unresolved Item · saved description</small>}
+                  {options.brandPacking && (line.brand || line.packing) && (
+                    <small>
+                      {[line.brand, line.packing].filter(Boolean).join(' · ')}
+                    </small>
+                  )}
+                </td>
+                {options.packs && <td>{line.packs || '—'}</td>}
+                {options.qty && <td>{line.qty}</td>}
+                {options.finalQty && <td>{line.finalQty}</td>}
+                {options.unit && <td>{line.unit}</td>}
+                {options.rate && <td>{money(line.ratePaise)}</td>}
+                <td>{money(line.amountPaise)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {!compact && options.packingSummary && (
         <section className="print-packing-summary" aria-label="Packing Summary">
           <h3>Packing Summary</h3>
           {invoice.lines.map((line, index) => (
@@ -200,6 +256,16 @@ export function InvoiceDocument({
           </div>
         </dl>
       </div>
+      {compact && options.packingSummary && packedLines.length > 0 && (
+        <section className="print-packing-summary" aria-label="Packing Summary">
+          <h3>Packing Summary</h3>
+          {packedLines.map(({ line, number }) => (
+            <p key={number}>
+              #{number} · {line.packs} Packs
+            </p>
+          ))}
+        </section>
+      )}
       {(options.footer || options.signature) && (
         <footer className="print-footer">
           {options.footer && <p>Thank you for your business.</p>}

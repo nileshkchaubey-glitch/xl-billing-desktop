@@ -1,5 +1,7 @@
 import type { InvoicePrintOptions } from '../../../../../packages/contracts';
 
+export type PrintTemplate = 'classic' | 'compact-wholesale-a5';
+
 /** A5 Portrait is fixed; mandatory invoice identity, Party, Grand Total and Due never hide. */
 export const defaultPrintOptions: InvoicePrintOptions = {
   businessContact: true,

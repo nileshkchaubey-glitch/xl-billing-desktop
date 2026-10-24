@@ -1,0 +1,146 @@
+/* Additive A5 template: all document overrides require the selected template. */
+.paper-a5.print-compact-wholesale {
+  font-size: 9px;
+  line-height: 1.35;
+  color: #000;
+}
+.paper-a5.print-compact-wholesale .print-header {
+  gap: 12px;
+  padding-bottom: 6px;
+  border-color: #000;
+}
+.paper-a5.print-compact-wholesale .print-header > div {
+  min-width: 0;
+  flex: 1;
+  max-width: 50%;
+}
+.paper-a5.print-compact-wholesale .print-header h2 {
+  font-size: 14px;
+  margin: 0 0 3px;
+}
+.paper-a5.print-compact-wholesale .print-invoice-title h2 {
+  font-size: 10px;
+  letter-spacing: 0;
+}
+.paper-a5.print-compact-wholesale .print-invoice-title strong {
+  font-size: 11px;
+  margin-bottom: 2px;
+}
+.paper-a5.print-compact-wholesale .print-payment-state {
+  margin: 2px 0;
+  padding: 1px 3px;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+}
+.paper-a5.print-compact-wholesale .print-customer {
+  padding: 6px 0;
+}
+.paper-a5.print-compact-wholesale .print-customer h3 {
+  font-size: 11px;
+  margin: 2px 0;
+}
+.paper-a5.print-compact-wholesale .print-header p,
+.paper-a5.print-compact-wholesale .print-customer p,
+.paper-a5.print-compact-wholesale .eyebrow,
+.paper-a5.print-compact-wholesale .print-table,
+.paper-a5.print-compact-wholesale .print-table th,
+.paper-a5.print-compact-wholesale .print-table td small,
+.paper-a5.print-compact-wholesale .print-notes,
+.paper-a5.print-compact-wholesale .print-scope,
+.paper-a5.print-compact-wholesale .print-footer {
+  font-size: 9px;
+  line-height: 1.35;
+  color: #000;
+}
+.paper-a5.print-compact-wholesale .print-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.paper-a5.print-compact-wholesale .compact-line-number {
+  width: 5%;
+}
+.paper-a5.print-compact-wholesale .compact-packing {
+  width: 14%;
+}
+.paper-a5.print-compact-wholesale .compact-quantity {
+  width: 11%;
+}
+.paper-a5.print-compact-wholesale .compact-money {
+  width: 18%;
+}
+.paper-a5.print-compact-wholesale .print-table th,
+.paper-a5.print-compact-wholesale .print-table td {
+  padding: 2px 2px;
+  border-bottom: 1px solid #000;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.paper-a5.print-compact-wholesale .print-table th {
+  background: #fff;
+}
+.paper-a5.print-compact-wholesale .print-table td small {
+  margin-top: 1px;
+}
+.paper-a5.print-compact-wholesale .print-bottom {
+  margin-top: 6px;
+  gap: 12px;
+}
+.paper-a5.print-compact-wholesale .print-scope {
+  margin-top: 6px;
+}
+.paper-a5.print-compact-wholesale .print-totals {
+  width: 46%;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.paper-a5.print-compact-wholesale .print-totals dt {
+  color: #000;
+}
+.paper-a5.print-compact-wholesale .print-totals > div {
+  padding: 3px 0;
+}
+.paper-a5.print-compact-wholesale .print-totals .print-total {
+  padding: 4px 0;
+  margin: 2px 0;
+  border-color: #000;
+  font-size: 11px;
+}
+.paper-a5.print-compact-wholesale .print-packing-summary {
+  margin: 6px 0;
+  font-size: 9px;
+}
+.paper-a5.print-compact-wholesale .print-packing-summary h3 {
+  font-size: 9px;
+  padding: 3px 4px;
+  break-after: avoid;
+}
+.paper-a5.print-compact-wholesale .print-packing-summary p {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 33.333%;
+  vertical-align: top;
+  padding: 3px 4px;
+  break-inside: avoid;
+}
+.paper-a5.print-compact-wholesale .print-footer {
+  padding-top: 3px;
+  margin-top: 2px;
+}
+@media print {
+  .paper-a5.print-compact-wholesale .print-table thead {
+    display: table-header-group;
+  }
+  .paper-a5.print-compact-wholesale .print-table tr,
+  .paper-a5.print-compact-wholesale .print-bottom,
+  .paper-a5.print-compact-wholesale .print-totals,
+  .paper-a5.print-compact-wholesale .print-footer {
+    break-inside: avoid;
+  }
+  .paper-a5.print-compact-wholesale .print-table {
+    break-after: avoid;
+  }
+}

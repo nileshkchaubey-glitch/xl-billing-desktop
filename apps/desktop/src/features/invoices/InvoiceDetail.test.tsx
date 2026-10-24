@@ -23,6 +23,10 @@ it.each([false, true])(
       ).not.toBeInTheDocument();
       const preview = screen.getByTestId('invoice-print');
       expect(preview).toHaveClass('paper-a5');
+      expect(preview).not.toHaveClass('print-compact-wholesale');
+      expect(
+        screen.getByRole('combobox', { name: 'Print template' }),
+      ).toHaveValue('classic');
       expect(preview).toHaveTextContent(record.invoiceNumber);
       expect(preview).toHaveTextContent(record.partyName);
       expect(within(preview).getByText('SALE INVOICE')).toBeInTheDocument();
@@ -147,7 +151,19 @@ it('preserves amendment input after failure and retries the same revision and re
 it('keeps the selected historical snapshot as the print target until returning to latest', async () => {
   const user = userEvent.setup();
   const latest = { ...record, revision: 2, totalPaise: '12600' };
-  const exportVisiblePdf = vi.fn().mockResolvedValue(null);
+  const assertCompact = () => {
+    expect(screen.getByTestId('invoice-print')).toHaveClass(
+      'print-compact-wholesale',
+    );
+    expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹105.00');
+    expect(screen.getByTestId('invoice-print')).not.toHaveTextContent(
+      '₹126.00',
+    );
+  };
+  const exportVisiblePdf = vi.fn().mockImplementation(async () => {
+    assertCompact();
+    return null;
+  });
   render(
     <InvoiceDetail
       api={makeApi({
@@ -171,6 +187,10 @@ it('keeps the selected historical snapshot as the print target until returning t
       onPrintDone={vi.fn()}
     />,
   );
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Print template' }),
+    'compact-wholesale-a5',
+  );
   await user.click(screen.getByRole('button', { name: 'Invoice History' }));
   await user.click(
     await screen.findByRole('button', { name: 'View Version 1' }),
@@ -179,6 +199,7 @@ it('keeps the selected historical snapshot as the print target until returning t
     'invoice-print',
   );
   expect(historyPreview).toHaveClass('paper-a5');
+  expect(historyPreview).toHaveClass('print-compact-wholesale');
   expect(historyPreview).toHaveTextContent('₹105.00');
   expect(historyPreview).not.toHaveTextContent('₹126.00');
   await user.keyboard('{Escape}');
@@ -192,6 +213,15 @@ it('keeps the selected historical snapshot as the print target until returning t
   expect(screen.getByTestId('invoice-print')).not.toHaveTextContent('₹126.00');
   expect(screen.getByTestId('invoice-print')).toHaveClass('paper-a5');
   expect(screen.getByText('A5 Portrait · 148 × 210 mm')).toBeVisible();
+  const print = vi.spyOn(window, 'print').mockImplementation(assertCompact);
+  try {
+    await user.click(
+      screen.getByRole('button', { name: 'Print old version 1' }),
+    );
+    expect(print).toHaveBeenCalledOnce();
+  } finally {
+    print.mockRestore();
+  }
   await user.click(screen.getByRole('button', { name: 'Save PDF…' }));
   expect(exportVisiblePdf).toHaveBeenCalledWith(
     'INVOICE',
@@ -205,10 +235,27 @@ it('keeps the selected historical snapshot as the print target until returning t
   );
   expect(screen.getByRole('button', { name: 'Print invoice' })).toBeVisible();
   expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹126.00');
+  expect(screen.getByTestId('invoice-print')).toHaveClass(
+    'print-compact-wholesale',
+  );
+  exportVisiblePdf.mockImplementation(async () => {
+    expect(screen.getByTestId('invoice-print')).toHaveClass(
+      'print-compact-wholesale',
+    );
+    expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹126.00');
+    return null;
+  });
   await user.click(screen.getByRole('button', { name: 'Save PDF…' }));
   expect(exportVisiblePdf).toHaveBeenLastCalledWith(
     'INVOICE',
     'XL-Invoice-XL-2026-27-0001-R2.pdf',
+  );
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Print template' }),
+    'classic',
+  );
+  expect(screen.getByTestId('invoice-print')).not.toHaveClass(
+    'print-compact-wholesale',
   );
 });
 
