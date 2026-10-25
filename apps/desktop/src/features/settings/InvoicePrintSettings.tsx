@@ -27,6 +27,8 @@ export function InvoicePrintSettings({
   const [options, setOptions] = useState<InvoicePrintOptions>(() => ({
     ...defaultPrintOptions,
     ...preferences.printOptions,
+    qty: false,
+    finalQty: true,
   }));
   const [preview, setPreview] = useState<Invoice | null>(null);
   const [loading, setLoading] = useState(false);
@@ -82,7 +84,8 @@ export function InvoicePrintSettings({
       <h2>Invoice Print · A5</h2>
       <p className="muted">A5 Portrait · 148 × 210 mm · 10 mm margins</p>
       <p className="muted">
-        Invoice number, date, Party, Grand Total and Due are always printed.
+        Invoice number, date, Party, final quantity, Grand Total and Due are
+        always printed.
       </p>
       <div
         className="print-option-grid"

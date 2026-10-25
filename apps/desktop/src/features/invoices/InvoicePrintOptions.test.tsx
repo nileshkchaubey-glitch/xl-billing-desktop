@@ -6,6 +6,94 @@ import { money } from '../../lib/money';
 import { InvoiceDocument } from './InvoiceDocument';
 import { defaultPrintOptions } from './printOptions';
 
+it.each(['classic', 'compact-wholesale-a5'] as const)(
+  'always prints saved final quantities with legacy preferences (%s)',
+  (template) => {
+    const invoice = {
+      ...record,
+      lines: [
+        {
+          ...record.lines[0],
+          itemName: 'Saved packed item',
+          packs: '1',
+          qty: '30',
+          unit: 'Pcs',
+          finalQty: '47.25',
+        },
+        {
+          ...record.lines[0],
+          itemName: 'Saved open item',
+          packs: '',
+          qty: '8',
+          finalQty: '9.5',
+        },
+      ],
+    };
+    const original = structuredClone(invoice);
+    const { rerender } = render(
+      <InvoiceDocument invoice={invoice} template={template} />,
+    );
+    for (const qty of [false, true]) {
+      for (const finalQty of [false, true]) {
+        rerender(
+          <InvoiceDocument
+            invoice={invoice}
+            template={template}
+            options={{
+              ...defaultPrintOptions,
+              qty,
+              finalQty,
+              packingSummary: true,
+            }}
+          />,
+        );
+        const table = screen.getByRole('table');
+        const headers = within(table)
+          .getAllByRole('columnheader')
+          .map((cell) => cell.textContent);
+        expect(headers).toEqual(
+          template === 'classic'
+            ? [
+                '#',
+                'Item / Description',
+                'Packs',
+                'Final Qty',
+                'Unit',
+                'Rate',
+                'Amount',
+              ]
+            : ['#', 'Item / Description', 'Packing', 'Qty', 'Rate', 'Amount'],
+        );
+        for (const value of ['47.25', '9.5']) {
+          expect(
+            within(table).getByRole('cell', { name: value }),
+          ).toBeVisible();
+        }
+        expect(within(table).queryByRole('cell', { name: '30' })).toBeNull();
+        const summary = screen.getByRole('region', { name: 'Packing Summary' });
+        expect(summary).toHaveTextContent(
+          '1. Saved packed item: 1 Packs × 30 Pcs',
+        );
+        if (template === 'classic') {
+          expect(summary).toHaveTextContent('2. Saved open item: Open box · 8');
+        } else {
+          expect(summary).not.toHaveTextContent('Saved open item');
+          expect(
+            summary.querySelector('.compact-packed-total strong'),
+          ).toHaveTextContent('1');
+        }
+        expect(
+          screen.getByText('Grand total').nextElementSibling,
+        ).toHaveTextContent(money(invoice.totalPaise));
+        expect(
+          screen.getByText('Balance due').nextElementSibling,
+        ).toHaveTextContent(money(invoice.balancePaise));
+      }
+    }
+    expect(invoice).toEqual(original);
+  },
+);
+
 it('keeps default A5 snapshot preview and mandatory invoice identity and cash facts', () => {
   render(<InvoiceDocument invoice={record} />);
   const paper = screen.getByTestId('invoice-print');
@@ -62,11 +150,15 @@ it('respects optional display toggles but never hides identifiers, Party, amount
   expect(
     within(paper).getByRole('columnheader', { name: 'Amount' }),
   ).toBeVisible();
-  for (const field of ['Packs', 'Qty', 'Final Qty', 'Unit', 'Rate']) {
+  for (const field of ['Packs', 'Qty', 'Unit', 'Rate']) {
     expect(
       within(paper).queryByRole('columnheader', { name: field }),
     ).toBeNull();
   }
+  expect(
+    within(paper).getByRole('columnheader', { name: 'Final Qty' }),
+  ).toBeVisible();
+  expect(within(paper).getByRole('cell', { name: '12' })).toBeVisible();
   expect(
     screen.getByRole('region', { name: 'Packing Summary' }),
   ).toHaveTextContent('3 Packs × 4 pcs');
@@ -188,8 +280,12 @@ it.each([19, 55])(
     expect(
       Array.from(summary.querySelectorAll('p'), (row) => row.textContent),
     ).toEqual(
-      invoice.lines.flatMap((line) =>
-        line.packs ? [`${line.packs} Parcel(s) · ${line.itemName}`] : [],
+      invoice.lines.flatMap((line, index) =>
+        line.packs
+          ? [
+              `${index + 1}. ${line.itemName}: ${line.packs} Packs × ${line.qty} ${line.unit}`,
+            ]
+          : [],
       ),
     );
     for (const line of invoice.lines.filter((line) => !line.packs)) {
@@ -247,9 +343,13 @@ it.each([
   expect(
     Array.from(summary.querySelectorAll('p'), (row) => row.textContent),
   ).toEqual(
-    invoice.lines
-      .filter((line) => line.packs.trim())
-      .map((line) => `${line.packs} Parcel(s) · ${line.itemName}`),
+    invoice.lines.flatMap((line, index) =>
+      line.packs.trim()
+        ? [
+            `${index + 1}. ${line.itemName}: ${line.packs} Packs × ${line.qty} ${line.unit}`,
+          ]
+        : [],
+    ),
   );
   expect(invoice).toEqual(original);
 });
@@ -385,8 +485,8 @@ it('preserves all 55 saved packing rows in order and the total when opted in', (
   const rows = Array.from(summary.querySelectorAll('p'));
   expect(rows.map((row) => row.textContent)).toEqual(
     invoice.lines.map(
-      (line) =>
-        `${line.itemName}: ${line.packs ? `${line.packs} Packs × ${line.qty} ${line.unit}` : `Open box · ${line.qty} ${line.unit}`}`,
+      (line, index) =>
+        `${index + 1}. ${line.itemName}: ${line.packs ? `${line.packs} Packs × ${line.qty} ${line.unit}` : `Open box · ${line.qty} ${line.unit}`}`,
     ),
   );
   for (const line of invoice.lines) {

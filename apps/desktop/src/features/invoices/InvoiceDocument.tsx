@@ -141,8 +141,7 @@ export function InvoiceDocument({
               <th>#</th>
               <th>Item / Description</th>
               {options.packs && <th>Packs</th>}
-              {options.qty && <th>Qty</th>}
-              {options.finalQty && <th>Final Qty</th>}
+              <th>Final Qty</th>
               {options.unit && <th>Unit</th>}
               {options.rate && <th>Rate</th>}
               <th>Amount</th>
@@ -164,8 +163,7 @@ export function InvoiceDocument({
                   )}
                 </td>
                 {options.packs && <td>{line.packs || '—'}</td>}
-                {options.qty && <td>{line.qty}</td>}
-                {options.finalQty && <td>{line.finalQty}</td>}
+                <td>{line.finalQty}</td>
                 {options.unit && <td>{line.unit}</td>}
                 {options.rate && <td>{money(line.ratePaise)}</td>}
                 <td>{money(line.amountPaise)}</td>
@@ -179,7 +177,7 @@ export function InvoiceDocument({
           <h3>Packing Summary</h3>
           {invoice.lines.map((line, index) => (
             <p key={index}>
-              {line.itemName}:{' '}
+              {index + 1}. {line.itemName}:{' '}
               {line.packs
                 ? `${line.packs} Packs × ${line.qty} ${line.unit}`
                 : `Open box · ${line.qty} ${line.unit}`}
@@ -273,7 +271,10 @@ export function InvoiceDocument({
           <h3>Packing Summary</h3>
           {packedLines.map(({ line, number }) => (
             <p key={number}>
-              <strong>{line.packs} Parcel(s)</strong> · {line.itemName}
+              <strong>
+                {number}. {line.itemName}:
+              </strong>{' '}
+              {line.packs} Packs × {line.qty} {line.unit}
             </p>
           ))}
           <div className="compact-packed-total">
