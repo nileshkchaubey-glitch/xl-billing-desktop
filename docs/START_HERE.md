@@ -4,6 +4,8 @@
 
 Repository `nileshkchaubey-glitch/xl-billing-desktop`; Dell worktree `C:\dev\xl-billing-manual-drive-20261028`; branch `release/0.1.10-customer-20261029`. Frozen application source **`dbdbc708ce28e7f83dead8c70f5dbe812cde1cd4`**; build-time docs HEAD `661c3a379166e8e7eee47b62c9dfb0ef34b57137`. Only the four primary docs changed after the build; final docs commit is recorded in the ignored result.
 
+**30 October repository-hygiene update:** Root README/documentation navigation aligned to frozen 0.1.10; generated outputs remain Git-ignored and historical test evidence preserved. No Cloudflare provider code is present in this release branch; Linux cloud-named scripts are synthetic QA infrastructure. Local-only Dell handoff ignored. Release-branch push is NOT a new installer/customer deployment or native acceptance.
+
 ## New final artifact
 
 `C:\dev\xl-billing-manual-drive-20261028\.cache\customer-release-final-20261030\XL-Billing-0.1.10-Customer-Release-UNSIGNED-x64-setup.exe`
@@ -14,17 +16,17 @@ Distribution README, build inputs/terminal log, independent verification JSON/sc
 
 ## Evidence and remaining owner responsibilities
 
-| Check | Result and limit |
-| --- | --- |
-| TypeScript/Vite + Cargo release + NSIS | Fresh PASS; Node 24.22.0, Cargo/Rust 1.96.0, VS x64; offline/locked; one completed NSIS packaging run |
-| Independent package verification | Fresh PASS: NSIS decompression matches compiled native except expected UNK -> NSS marker; x64/PE product/version; embedded JS/CSS byte identities and expected HTML assets; no development/directory listing or legacy Chrome JSON UI entry |
-| Production configuration | PASS: `VITE_ENABLE_MANUAL_DRIVE_BACKUP=true`; `desktop,manual-drive-backup,custom-protocol`; no `test-support`; source configs unchanged |
-| Encrypted restore | Existing log 3/3 Rust PASS, not rerun; React mock/typed native bridge and isolated restoration reviewed; live native GUI SKIPPED / owner acceptance |
-| Dell prerequisites | Read-only registry PASS for presence: WebView2 152.0.4191.53 and VC++ x64 Installed=1; clean-machine startup SKIPPED / owner acceptance |
-| Genuine 0.1.9 -> 0.1.10 upgrade, preservation/restarts | **OWNER-DEFERRED NOT PASS**, explicit 30 October waiver; owner tests personally; risk accepted for local packaging |
-| Native 125% DPI and picker/error/retry | **SKIPPED / owner device acceptance**, not PASS; historical synthetic browser coverage does not establish this |
-| Existing QA/printing/Drive/financial baselines | Historical PASS preserved, not repeated: 126 React/19 files, Rust count tests, 35 browser checks, nine architecture checks; owner-approved A5 unchanged |
-| Installation/deployment | SKIPPED; installed owner app/profile and customer environments untouched |
+| Check                                                  | Result and limit                                                                                                                                                                                                                            |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript/Vite + Cargo release + NSIS                 | Fresh PASS; Node 24.22.0, Cargo/Rust 1.96.0, VS x64; offline/locked; one completed NSIS packaging run                                                                                                                                       |
+| Independent package verification                       | Fresh PASS: NSIS decompression matches compiled native except expected UNK -> NSS marker; x64/PE product/version; embedded JS/CSS byte identities and expected HTML assets; no development/directory listing or legacy Chrome JSON UI entry |
+| Production configuration                               | PASS: `VITE_ENABLE_MANUAL_DRIVE_BACKUP=true`; `desktop,manual-drive-backup,custom-protocol`; no `test-support`; source configs unchanged                                                                                                    |
+| Encrypted restore                                      | Existing log 3/3 Rust PASS, not rerun; React mock/typed native bridge and isolated restoration reviewed; live native GUI SKIPPED / owner acceptance                                                                                         |
+| Dell prerequisites                                     | Read-only registry PASS for presence: WebView2 152.0.4191.53 and VC++ x64 Installed=1; clean-machine startup SKIPPED / owner acceptance                                                                                                     |
+| Genuine 0.1.9 -> 0.1.10 upgrade, preservation/restarts | **OWNER-DEFERRED NOT PASS**, explicit 30 October waiver; owner tests personally; risk accepted for local packaging                                                                                                                          |
+| Native 125% DPI and picker/error/retry                 | **SKIPPED / owner device acceptance**, not PASS; historical synthetic browser coverage does not establish this                                                                                                                              |
+| Existing QA/printing/Drive/financial baselines         | Historical PASS preserved, not repeated: 126 React/19 files, Rust count tests, 35 browser checks, nine architecture checks; owner-approved A5 unchanged                                                                                     |
+| Installation/deployment                                | SKIPPED; installed owner app/profile and customer environments untouched                                                                                                                                                                    |
 
 No known blocking code defect found in the scoped review; no product/package failure remains. First sandbox attempt stopped at esbuild `spawn EPERM` before native packaging; approved retry succeeded. An overbroad verifier initially matched the literal OAuth input placeholder; corrected verifier allows only that exact `placeholder` context and passes. No artifact rebuild was needed.
 

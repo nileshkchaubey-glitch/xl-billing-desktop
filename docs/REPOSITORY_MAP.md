@@ -1,6 +1,6 @@
 # Repository map
 
-**CURRENT ENGINEERING ENTRYPOINT (23 OCT 2026):** Read [START_HERE.md](START_HERE.md), [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md), and [RELEASE_PLAYBOOK.md](RELEASE_PLAYBOOK.md), then verify the local integration branch/HEAD and code. Any older file-owner summaries below are reference maps, not evidence that planned features were released. Immutable version 0.1.9 Rust/React source is the definitive implementation baseline. See [AGENTS.md](../AGENTS.md) for boundaries and Codex ownership.
+**CURRENT ENGINEERING ENTRYPOINT (30 OCT 2026):** Read [AGENTS.md](../AGENTS.md), [START_HERE.md](START_HERE.md), [TASKS.md](TASKS.md) and [RELEASE_PLAYBOOK.md](RELEASE_PLAYBOOK.md), then verify live Git/source. Frozen 0.1.10 application code: `dbdbc708ce28e7f83dead8c70f5dbe812cde1cd4`. Historical 0.1.9 module notes below are reference, not current release certification.
 
 Start with [AGENTS.md](../AGENTS.md), then [architecture](ARCHITECTURE.md) and [the development guide](DEVELOPMENT_GUIDE.md). This map describes implemented files, not the retained blueprint's proposed future tree. All paths are relative to the repository root unless a section says otherwise.
 
@@ -34,7 +34,7 @@ Paths in this section are relative to `apps/desktop/src/`.
 | `features/masters/PartyRegister.tsx`, `ItemRegister.tsx`  | Master filters/lists and add callbacks                                                            |
 | `features/sales/SalesRegister.tsx`                        | Saved invoice filter/list and open/new callbacks                                                  |
 | `features/settings/Settings.tsx`                          | Profile settings composition and local health request/result                                      |
-| `features/invoices/InvoiceDetail.tsx`                     | Fixed A5 portrait preview, native window.print request                                              |
+| `features/invoices/InvoiceDetail.tsx`                     | Fixed A5 portrait preview, native window.print request                                            |
 | `features/invoices/InvoiceDocument.tsx`                   | Printable document rendered only from persisted invoice snapshots                                 |
 | `services/billing-api.ts`                                 | Production `BillingApi` → Tauri command adapter                                                   |
 | `components/ui.tsx`, `Autocomplete.tsx`, `EmptyState.tsx` | Shared controlled UI, accessible search selection, empty content                                  |

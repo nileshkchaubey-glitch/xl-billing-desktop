@@ -18,3 +18,6 @@ apps/desktop/src-tauri/gen/
 
 __pycache__/
 !docs/evidence/*.log
+
+# Preserve local-only Dell handoff; never publish accidentally.
+/docs/NEW_CHAT_START_20261028.md

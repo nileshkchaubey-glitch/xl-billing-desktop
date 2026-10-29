@@ -1,6 +1,6 @@
 # XL Billing Desktop - Documentation guide
 
-**Purpose:** Find the right file quickly. Do **not** read all 116 Markdown files to start a task. Read four current documents first and inspect the **live code**; old source-specific records may describe a previous branch/version.
+**Purpose (30 October 2026):** Find the right file quickly. Do **not** read every historical Markdown file to start a task. Read four current documents first and inspect the **live code**; old source-specific records may describe a previous branch/version.
 
 ## Four primary agent documents
 

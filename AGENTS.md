@@ -10,6 +10,8 @@ Retain `XL Billing / in.xlbilling.desktop.preview / 0.1.10`, binary `xl-billing-
 
 Installed app/profile/data and other worktrees remain protected. No agent install, app launch/kill, customer-PC/data/credential access, account/security changes, VM/cloud start/spend, deployment, push/merge/tag. **One next action:** Owner verifies the delivered SHA256 and manages controlled distribution/device acceptance, including the personally deferred upgrade test.
 
+**30 October repository hygiene:** The 0.1.10 release branch README, repository map, document index, local-only handoff ignore rule and outdated manual-Drive architecture test were reviewed and updated; production application source remains frozen. Do not delete historical financial/backup code, synthetic Linux testing scripts or other worktrees merely because they look obsolete. Release-branch push approval does not permit a `main` merge, customer deployment or installer rebuild.
+
 This is the project's **stable engineering contract** for ChatGPT, Codex and other agents. For **live status** read [START_HERE](docs/START_HERE.md), for work order [TASKS](docs/TASKS.md), for releases [RELEASE_PLAYBOOK](docs/RELEASE_PLAYBOOK.md). Old dated notes are evidence, not current instructions. Do not invent or change a rule to resolve a conflict; ask the owner first.
 
 ## Before every change

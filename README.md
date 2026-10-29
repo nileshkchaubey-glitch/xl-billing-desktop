@@ -1,40 +1,38 @@
 # XL Billing Desktop
 
-**Version 0.1.9 — Owner-approved controlled customer live pilot (23 October 2026).** This Windows offline-first billing application uses Tauri 2, React, TypeScript, Rust and SQLite. The owner has reported successful installed invoice entry, legacy import, A5 printing, balance reconciliation and verified backup/restore; full production and independent in-place-upgrade certification **remain outstanding**.
+**Current release branch: 0.1.10 (30 October 2026).** A Windows offline-first billing app for small businesses, built with Tauri 2, React, TypeScript, Rust and SQLite. An owner-authorized **unsigned** 0.1.10 distribution candidate has been built and independently hash-verified. The owner reports the installed Dashboard/Settings accepted and Dell data preserved; these reports are not clean-customer-device certification.
 
-**Start here:** [Current state and agent instructions](docs/START_HERE.md) · [AGENTS.md](AGENTS.md) · [Documentation index](docs/DOCUMENTATION_INDEX.md) · [Release playbook](docs/RELEASE_PLAYBOOK.md).
+**Read first:** [Current status](docs/START_HERE.md) · [Engineering rules](AGENTS.md) · [Current tasks](docs/TASKS.md) · [Release playbook](docs/RELEASE_PLAYBOOK.md) · [Documentation index](docs/DOCUMENTATION_INDEX.md).
 
-## Current code versus installed application
+## Active source and release boundaries
 
-- Private repository: `nileshkchaubey-glitch/xl-billing-desktop`.
-- Live local integration worktree: `C:\dev\xl-billing-integration`, branch `feature/f02-f04-integration`. **Always inspect Git status/HEAD before starting.** GitHub `main` may differ from the latest approved branch; do not merge without owner approval.
-- Frozen 0.1.9 packaged application source: `3bbbb5db37965c4ce56250065aff2b2fe26fe667`. SQLite schema version **9**. A later docs-only commit/push **does not update an installed 0.1.9 app**.
-- Original UI and isolated feature worktrees are separate; preserve active agent work. `Xl-billing` and `billing-2` are read-only legacy references, **not this repository**.
-- Customer pilot consent does not imply wider customer rollout, automatic updates, production signing, cloud sync or merger to `main`.
+- **Authoritative repository:** `nileshkchaubey-glitch/xl-billing-desktop`. GitHub `main` and older worktrees may lag the release.
+- **Release branch:** `release/0.1.10-customer-20261029`. Last verified Dell checkout: `C:\dev\xl-billing-manual-drive-20261028`. Verify live Git status/HEAD and concurrent Codex work.
+- **Frozen application source:** `dbdbc708ce28e7f83dead8c70f5dbe812cde1cd4`. Documentation/cleanup commits do not update the installed binary.
+- **Application identity:** `XL Billing / in.xlbilling.desktop.preview / 0.1.10`. Preserve identifier for upgrade continuity.
+- **Rollout:** owner-approved unsigned installer and offline-first/manual Google Drive setup; no embedded public OAuth client ID or automatic sync. The owner explicitly deferred the **0.1.9 → 0.1.10 upgrade test** to an isolated personal test; deferred is **not PASS**.
+- Exact final installer path, size, SHA-256 and runtime constraints are in [START_HERE](docs/START_HERE.md). A repository cleanup does not authorize installation or customer deployment.
 
-## What 0.1.9 does
+## Existing features
 
-Keyboard-first New Sale; editable Party and Item masters; recent invoices and Party-specific rates; blank Packs as Open Box and `Packs x Qty`; authoritative Rust exact-integer-paise totals; atomic unique invoice save and draft recovery; Sales/Payments/outstanding/Reports; eligible modern invoice amendment and audit; imported legacy invoice and receipt history; read-only reconciled imported snapshots; local verified backup and **isolated** restore; A5 invoice/receipt/statement PDF and configurable print fields/Packing Summary; Excel/CSV master workflows.
+Keyboard-first New Sale; Party/Item masters and recent rates; Packs × Qty/Open Box; authoritative Rust integer-paise arithmetic; immutable issued/imported snapshots; atomic save/numbering and draft recovery; Sales, Payments, outstanding and Reports; modern invoice amendment/audit; preserved read-only imported invoices and receipts; local and manual encrypted Drive backups with isolated restore; owner-approved A5 invoice/receipt/statement printing and optional Packing Summary; CSV master exchange; compact offline Dashboard insights with interactive sales chart.
 
-**Release scope:** 0.1.9 Classic A5 is owner-approved; selectable Premium Compact A5 is included in the built 0.1.10 owner-test candidate (not customer installed/approved). Additional proposed A5 Standard/Packing Focus templates, Settings defaults and imported historical invoice/date corrections were **cancelled by the owner on 24 October 2026**. They are not active work. Google Drive features were disabled in the normal offline production build; no AI/cloud backend, GST, inventory or full accounting has been activated.
+**Keep intact:** SQLite migrations, imported evidence, financial compatibility APIs, payment allocations, backup/restore and printing. Historical imported date correction, automated Cloudflare integration and automatic cloud sync are not production 0.1.10 features. The Linux `scripts/*cloud*.sh` files support native **synthetic test environments**, not Cloudflare deployment; deleting them would break their documented QA pathway.
 
-## Developer setup
+## Local development
 
-Install Node (see [development guide](docs/DEVELOPMENT_GUIDE.md)), npm, the Rust toolchain pinned in `rust-toolchain.toml`, Microsoft C++ build prerequisites and WebView2. Normal application runtime is offline. From the repository root:
+Install Node 24, the pinned Rust toolchain (see `rust-toolchain.toml`), Windows C++ build tools and WebView2 Runtime. Follow [DEVELOPMENT_GUIDE](docs/DEVELOPMENT_GUIDE.md).
 
 ```powershell
 npm ci
-npm run desktop:dev
+npm run typecheck
+npm run build
 ```
 
-Frontend-only `npm run dev` has **no real production backend**. Development and automation use disposable synthetic profiles. Never run migration, test or cleanup commands against customer files without separate specific owner consent.
+`npm run dev` is frontend-only, **not a production Rust billing backend**. Native testing uses synthetic/disposable profiles. Never test migrations, restore, rollback or cleanup against customer data.
 
-## Verification and release
+## Safety, QA and deployment
 
-Use focused checks appropriate to the code changed; see [AGENTS.md](AGENTS.md) and [development guide](docs/DEVELOPMENT_GUIDE.md). Prior 0.1.9 offline gate evidence includes **50 React / 22 Rust / 11 architecture PASS** plus recorded typecheck/lint/build/native checks; the owner-approved Dell dataset audit found **0 SQLite integrity/FK failures** and **16/16 targeted financial consistency checks PASS**. These are source/dataset-specific results, not a general Windows certification. [Full current evidence and blockers](docs/START_HERE.md).
+Read the [release playbook](docs/RELEASE_PLAYBOOK.md) for accepted source/package checks versus owner-deferred native Windows and upgrade acceptance. Do not rerun previously passed large financial/A5/Drive suites unless code paths change or a defect arises. Preserve Unicode customer data and verified backups.
 
-The current NSIS overlay is `apps/desktop/src-tauri/tauri.windows-beta.conf.json`, normal `desktop` feature only. Building an installer, updating version, distributing it, merging or publishing GitHub releases requires specific authorization; do not reuse build commands as blanket permission. Unsigned packages and preinstalled WebView2/VC++ requirements are documented in [release playbook](docs/RELEASE_PLAYBOOK.md). The previously built 0.1.9 installer is an **owner-test artifact**, not a fresh build implied by this README update.
-
-## Financial and data safety
-
-Rust/SQLite remain authoritative: integer paise, immutable issued/imported evidence, atomic transactions, no duplicate invoice numbering, audited payments and allocations, and protected versioned migrations. A verified **off-device** daily backup and day-end sales/payment/outstanding reconciliation are essential during the pilot. An in-place **0.1.8 -> 0.1.9 upgrade** is **not independently certified**; separate uninstall/reinstall/restore checks do not prove it. Consult [Backup and Restore](docs/BACKUP_AND_RESTORE.md), [legacy migration](docs/LEGACY_MIGRATION.md), and [owner guide](docs/OWNER_GUIDE.md).
+A commit/push of the release feature branch does **not** merge into GitHub `main`, certify another installer or authorize customer deployment, updater activation, paid cloud services, production signing or data changes.
