@@ -1,8 +1,14 @@
 //! Narrow IPC boundary. SQLite work runs off the native event loop, including
 //! lock waits and snapshot operations; the Backend still serializes transactions.
-#[cfg(all(windows, feature = "test-support"))]
+#[cfg(all(
+    windows,
+    any(feature = "test-support", feature = "manual-drive-backup")
+))]
 use crate::drive_backup::{self, DriveBackupResult};
-#[cfg(all(windows, feature = "test-support"))]
+#[cfg(all(
+    windows,
+    any(feature = "test-support", feature = "manual-drive-backup")
+))]
 use crate::google_drive_auth::{DriveConnection, DriveDisconnect, DriveStatus};
 use crate::pdf_export::{self, PdfExportResult, PdfExportState};
 use crate::workspace::Workspace;
@@ -19,7 +25,10 @@ use std::sync::Arc;
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-#[cfg(all(windows, feature = "test-support"))]
+#[cfg(all(
+    windows,
+    any(feature = "test-support", feature = "manual-drive-backup")
+))]
 #[tauri::command]
 async fn google_drive_backup(
     app: tauri::AppHandle,
@@ -36,7 +45,10 @@ async fn google_drive_backup(
     .await
     .map_err(|_| "Encrypted Drive backup task was interrupted".to_string())?
 }
-#[cfg(all(windows, feature = "test-support"))]
+#[cfg(all(
+    windows,
+    any(feature = "test-support", feature = "manual-drive-backup")
+))]
 #[tauri::command]
 async fn google_drive_status(
     state: State<'_, Arc<DriveConnection>>,
@@ -46,7 +58,10 @@ async fn google_drive_status(
         .await
         .map_err(|_| "Google status interrupted".to_string())?
 }
-#[cfg(all(windows, feature = "test-support"))]
+#[cfg(all(
+    windows,
+    any(feature = "test-support", feature = "manual-drive-backup")
+))]
 #[tauri::command]
 async fn google_drive_connect(
     state: State<'_, Arc<DriveConnection>>,
@@ -58,7 +73,10 @@ async fn google_drive_connect(
         .await
         .map_err(|_| "Google connection interrupted".to_string())?
 }
-#[cfg(all(windows, feature = "test-support"))]
+#[cfg(all(
+    windows,
+    any(feature = "test-support", feature = "manual-drive-backup")
+))]
 #[tauri::command]
 async fn google_drive_check(state: State<'_, Arc<DriveConnection>>) -> Result<DriveStatus, String> {
     let drive = Arc::clone(state.inner());
@@ -66,7 +84,10 @@ async fn google_drive_check(state: State<'_, Arc<DriveConnection>>) -> Result<Dr
         .await
         .map_err(|_| "Google verification interrupted".to_string())?
 }
-#[cfg(all(windows, feature = "test-support"))]
+#[cfg(all(
+    windows,
+    any(feature = "test-support", feature = "manual-drive-backup")
+))]
 #[tauri::command]
 async fn google_drive_disconnect(
     state: State<'_, Arc<DriveConnection>>,
@@ -631,7 +652,10 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             app.manage(PdfExportState::default());
-            #[cfg(all(windows, feature = "test-support"))]
+            #[cfg(all(
+                windows,
+                any(feature = "test-support", feature = "manual-drive-backup")
+            ))]
             app.manage(Arc::new(DriveConnection::default()));
             let path = crate::profile::database_path(
                 app.path().app_data_dir()?,
@@ -654,66 +678,31 @@ pub fn run() {
             });
             Ok(())
         });
-    #[cfg(not(all(windows, feature = "test-support")))]
     let builder = builder.invoke_handler(tauri::generate_handler![
-        export_visible_pdf,
-        reveal_last_pdf,
-        get_invoice_numbering,
-        set_invoice_numbering,
-        preview_invoice_number,
-        select_legacy_backup,
-        preview_legacy_import,
-        import_legacy,
-        legacy_archive,
-        list_opening_receivables,
-        correct_opening_receivable,
-        bootstrap,
-        save_business,
-        create_party,
-        update_party_city,
-        update_party,
-        update_item,
-        prepare_master_batch,
-        apply_master_batch,
-        top_selling_items,
-        create_item,
-        last_rate,
-        party_invoice_history,
-        item_rate_history,
-        preview_invoice,
-        create_invoice,
-        get_invoice,
-        save_draft,
-        clear_draft,
-        health,
-        create_payment,
-        list_payments,
-        reverse_payment,
-        amend_invoice,
-        cancel_invoice,
-        invoice_history,
-        financial_report,
-        dashboard,
-        get_preferences,
-        save_preferences,
-        select_backup_folder,
-        backup_status,
-        create_manual_backup,
-        preview_backup,
-        restore_backup_copy,
-        open_restored_copy,
-        create_backup_in,
-        restore_backup_in,
-        create_backup,
-        validate_backup,
-        restore_backup
-    ]);
-    #[cfg(all(windows, feature = "test-support"))]
-    let builder = builder.invoke_handler(tauri::generate_handler![
+        #[cfg(all(
+            windows,
+            any(feature = "test-support", feature = "manual-drive-backup")
+        ))]
         google_drive_backup,
+        #[cfg(all(
+            windows,
+            any(feature = "test-support", feature = "manual-drive-backup")
+        ))]
         google_drive_status,
+        #[cfg(all(
+            windows,
+            any(feature = "test-support", feature = "manual-drive-backup")
+        ))]
         google_drive_connect,
+        #[cfg(all(
+            windows,
+            any(feature = "test-support", feature = "manual-drive-backup")
+        ))]
         google_drive_check,
+        #[cfg(all(
+            windows,
+            any(feature = "test-support", feature = "manual-drive-backup")
+        ))]
         google_drive_disconnect,
         export_visible_pdf,
         reveal_last_pdf,
@@ -766,6 +755,7 @@ pub fn run() {
         create_backup,
         validate_backup,
         restore_backup,
+        #[cfg(all(windows, feature = "test-support"))]
         acceptance_print_to_pdf
     ]);
     builder

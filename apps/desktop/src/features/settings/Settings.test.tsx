@@ -217,7 +217,7 @@ it('does not show or initialize Google Drive in offline-first Settings', async (
     />,
   );
   expect(
-    screen.queryByRole('link', { name: /Cloud|Google Drive/i }),
+    screen.queryByRole('link', { name: /Cloud|Google Drive|Backup to Drive/i }),
   ).not.toBeInTheDocument();
   expect(
     screen.queryByText(/Encrypted Google Drive Backup/i),

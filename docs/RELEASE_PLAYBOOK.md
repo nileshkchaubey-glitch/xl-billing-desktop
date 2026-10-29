@@ -2,6 +2,20 @@
 
 **Process reference, not automatic release permission.** Before any work read [START_HERE](START_HERE.md), [AGENTS](../AGENTS.md), [TASKS](TASKS.md); verify live integration branch, commit, working tree, active Codex and actual application/version. Each build, push, merge, customer install or publishing action requires its own owner authorization. Never assume GitHub `main` includes the latest integration code.
 
+## Current manual Drive owner-test gate (29 October 2026)
+
+**29 October 2026 — Dell manual Google Drive backup and isolated native app recovery: PASS (not customer release).** Repo `nileshkchaubey-glitch/xl-billing-desktop`, branch `feature/manual-drive-single-customer-20261028`, base HEAD `3e0fff99f6bc75646e39fc76efc6c9eda7193dc8` plus preserved 13-file uncommitted manual-Drive patch. Existing separate unsigned 0.1.10 Drive Test installer unchanged (SHA-256 `DEC193FABF3AD9A9B4850CF9688B9F0900019D8CDF9E3448F6A7A4C6E779D96E`). No code changes, push, merge, rebuild, customer deployment, or existing-profile modifications.
+
+**PASS — cloud/manual recovery:** Owner verified Google OAuth and app-reported encrypted Drive upload; downloaded encrypted file SHA-256 `00B512E720EC763018BEE26AF6033EABD8920A43481D12762CF4FF575964D1F0` matched; owner-entered passphrase authenticated AES-GCM decrypt and manifest/schema 9 passed. The extracted SQLite (2,547,712 bytes; SHA-256 `7DA35B2D1A398515C1D6A447567A748991B4B132A1212D5686DBC9E2311F7D64`) passed `integrity_check=ok`, 0 FK violations, 28 tables.
+
+**PASS — native isolated profile:** Created a byte-identical disposable SQLite clone. Source has one *non-synthetic* legacy import batch; correctly used existing `--imported-profile` with exact stored import identity instead of a synthetic marker. Unchanged owner-test native EXE (SHA-256 `66780CDB9B5B49E8E323FA1C234D7118108A1395C897F6B04C54FC839F9396EC`) launched against that clone with isolated WebView2/cache paths. New Sale/Party, Sales and Payment-In screens rendered. Sales UI 190 saved / 186 active invoices; source+clone SQL agreed on 119 payments (118 active), 70 parties, 155 items. Native displayed Sales ₹22,86,121.00, invoice cash received ₹14,63,834.10 and invoice due ₹8,22,286.90, precisely matching independent integer-paise SQLite allocation/adjustment totals. Isolated process closed; existing installed app remained running/responsive and original recovered database hash unchanged.
+
+**PASS/FAIL/SKIPPED:** Focused native app/recovery PASS, FAIL none. Earlier 24/24 React and 15/15 synthetic Rust tests remain historical PASS and were not rerun. SKIPPED/OPEN: no customer-facing cloud Restore/Decrypt UI or full end-user recovery workflow; customer-PC restore/install, printing, in-place upgrade, production signing and unrestricted release not authorized. Local-only QA evidence in ignored `.cache/manual-drive-recovery-acceptance-20261029/APP_LEVEL_RECOVERY_QA_20261029.md`; never commit private screenshots, backup, credentials or passphrase.
+
+**ONE NEXT ACTION:** Review the missing customer-facing recovery UX and decide its scope with explicit owner approval before any implementation. Preserve original profiles and existing release limits.
+
+Ordinary offline builds omit both manual Drive gates. Owner-test packaging pairs exact `VITE_ENABLE_MANUAL_DRIVE_BACKUP=true` with Cargo `desktop,manual-drive-backup`; no `test-support`. The prepared resume script also explicitly enables `custom-protocol` for embedded packaged assets. The corrected distinct owner-test installer was built and SHA-256 verified on 28 October; owner-tested sign-in/upload and independent downloaded-backup recovery are recorded above. Public Google Desktop Client ID remains configurable through the existing UI; no OAuth ID/secret is embedded. Each upload still requires explicit consent and the recovery passphrase. No customer-facing cloud restore/decrypt acceptance.
+
 ## 1. Scope and code review
 
 1. Confirm the exact requested change and owner approval. Resolve conflicting finance/import/payment/date/release rules **with the owner before modifying code**.

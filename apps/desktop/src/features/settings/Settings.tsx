@@ -14,6 +14,9 @@ import { BusinessForm } from '../business/BusinessForm';
 import { EntryColumnPreset } from '../../components/EntryColumnPreset';
 import { InvoiceNumberingSettings } from './InvoiceNumberingSettings';
 import { InvoicePrintSettings } from './InvoicePrintSettings';
+import { GoogleDriveConnection } from './GoogleDriveConnection';
+import { GoogleDriveBackup } from './GoogleDriveBackup';
+import { MANUAL_DRIVE_BACKUP_ENABLED } from '../../lib/build-features';
 
 export function Settings({
   api,
@@ -53,6 +56,7 @@ export function Settings({
   const [busy, setBusy] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState('settings-backup');
+  const [driveConnectionVersion, setDriveConnectionVersion] = useState(0);
   return (
     <>
       <PageHeader
@@ -78,6 +82,18 @@ export function Settings({
           >
             Backup & Restore
           </a>
+          {MANUAL_DRIVE_BACKUP_ENABLED && (
+            <a
+              href="#settings-manual-drive"
+              aria-current={
+                selectedSection === 'settings-manual-drive'
+                  ? 'location'
+                  : undefined
+              }
+            >
+              Backup to Drive
+            </a>
+          )}
           <a
             href="#settings-master-csv"
             aria-current={
@@ -136,6 +152,26 @@ export function Settings({
             onBusy={onBackupBusy}
             onWorkspaceOpened={onWorkspaceOpened}
           />
+          {MANUAL_DRIVE_BACKUP_ENABLED && (
+            <section
+              id="settings-manual-drive"
+              aria-labelledby="settings-manual-drive-heading"
+            >
+              <h2 id="settings-manual-drive-heading">Backup to Drive</h2>
+              <p className="muted">
+                Connect your own Google account. Each manual backup requires
+                your recovery passphrase and upload approval. Keep local backups
+                too.
+              </p>
+              <GoogleDriveConnection
+                api={api}
+                onChanged={() =>
+                  setDriveConnectionVersion((value) => value + 1)
+                }
+              />
+              <GoogleDriveBackup key={driveConnectionVersion} api={api} />
+            </section>
+          )}
           <MasterCsvExchange api={api} onApplied={onMastersUpdated} />
           <InvoicePrintSettings
             api={api}

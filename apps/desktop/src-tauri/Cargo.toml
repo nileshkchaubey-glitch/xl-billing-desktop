@@ -23,6 +23,7 @@ required-features = ["test-support"]
 
 [features]
 default = []
+manual-drive-backup = []
 test-support = ["dep:webview2-com", "dep:windows-core"]
 custom-protocol = ["tauri/custom-protocol"]
 desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:webview2-com", "dep:windows-core", "dep:windows"]

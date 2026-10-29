@@ -142,3 +142,43 @@ it('refuses mismatched recovery words without attempting to upload', async () =>
   expect(await screen.findByRole('alert')).toHaveTextContent('do not match');
   expect(googleDriveBackup).not.toHaveBeenCalled();
 });
+
+it('rejects an unverified native result and permits an explicit verified retry', async () => {
+  const user = userEvent.setup();
+  const googleDriveBackup = vi
+    .fn()
+    .mockResolvedValueOnce({ ...verified, verified: false })
+    .mockResolvedValueOnce(verified);
+  render(
+    <GoogleDriveBackup
+      api={makeApi({
+        googleDriveStatus: vi.fn().mockResolvedValue(google),
+        googleDriveBackup,
+      })}
+    />,
+  );
+  await screen.findByText('Account connected locally');
+  await fill(user);
+  await user.click(
+    screen.getByRole('checkbox', {
+      name: /safely recorded the recovery passphrase/,
+    }),
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Backup to Google Drive' }),
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'was not verified',
+  );
+  expect(
+    screen.queryByText('Encrypted Google Drive backup verified'),
+  ).not.toBeInTheDocument();
+  expect(googleDriveBackup).toHaveBeenCalledOnce();
+  await user.click(
+    screen.getByRole('button', { name: 'Backup to Google Drive' }),
+  );
+  expect(
+    await screen.findByText('Encrypted Google Drive backup verified'),
+  ).toBeVisible();
+  expect(googleDriveBackup).toHaveBeenCalledTimes(2);
+});

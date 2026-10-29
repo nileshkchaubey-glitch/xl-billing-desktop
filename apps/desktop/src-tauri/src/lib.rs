@@ -9,11 +9,23 @@ pub use application::Backend;
 
 #[cfg(feature = "desktop")]
 pub mod commands;
-#[cfg(all(feature = "desktop", windows))]
+#[cfg(all(
+    feature = "desktop",
+    windows,
+    any(feature = "test-support", feature = "manual-drive-backup")
+))]
 pub mod drive_backup;
-#[cfg(all(feature = "desktop", windows))]
+#[cfg(all(
+    feature = "desktop",
+    windows,
+    any(feature = "test-support", feature = "manual-drive-backup")
+))]
 pub mod drive_crypto;
-#[cfg(all(feature = "desktop", windows))]
+#[cfg(all(
+    feature = "desktop",
+    windows,
+    any(feature = "test-support", feature = "manual-drive-backup")
+))]
 pub mod google_drive_auth;
 #[cfg(feature = "desktop")]
 pub mod pdf_export;
