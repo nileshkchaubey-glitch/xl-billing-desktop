@@ -1,12 +1,14 @@
 # XL Billing Desktop - Release checklist
 
-**Current release is BLOCKED.** Use the single execution status in [START_HERE](START_HERE.md), [tasks](TASKS.md) and [engineering contract](../AGENTS.md). Application source `2df1933cce3f9f584cf94b10ae05478ff9d094fe` on `release/0.1.10-customer-20261029`; local-only summary `.cache/release-execution-20261029/CODEX_RESULT.md`. No final customer installer was built.
+**Current release is NOT APPROVED.** Unsigned **OWNER-REVIEW CANDIDATE, NOT CUSTOMER-READY** built from frozen HEAD `546b0951c3eb082c94765c8b2031d02dbff16066`; application source `2df1933cce3f9f584cf94b10ae05478ff9d094fe` on `release/0.1.10-customer-20261029`. Exact candidate path/bytes/hash and static verification are recorded once in [START_HERE](START_HERE.md#owner-review-candidate-not-certified); local summary `.cache/release-execution-20261029/CODEX_RESULT.md`. Native GUI and genuine prior-version installer-upgrade acceptance remain BLOCKED.
 
 ## Current authorized gate
 
 The owner authorized the reviewed 13-file manual Drive commit, isolated recovery implementation, local commits, disposable Windows upgrade acceptance and final packaging **only if safe release requirements pass**. This does not authorize pushing/merging, customer-PC installation, deployment, paid/cloud services or real-data changes. Other worktrees and existing artifacts remain protected. Printing work/tests are frozen; no new printing gate is to be rerun in this execution.
 
-## Before packaging
+Additional explicit owner authorization allowed one unsigned owner-review NSIS before acceptance. That candidate is built and statically verified, not certified or installed. It used existing local Windows/VS tools, Cargo `--offline --locked`, exact Drive frontend flag, required native features without `test-support`, and isolated ignored target/output paths. No OAuth ID/secret was supplied; one-click OAuth is not preconfigured and the existing manual fallback remains. Existing archived candidate and Drive Test NSIS were preserved. No repeated implementation, printing, OAuth/Drive acceptance, native GUI or upgrade testing.
+
+## Before customer certification
 
 1. Verify actual repository/worktree/branch/HEAD/status, active work and C: free space >=1.5 GB before and during each stage; stop below that threshold, never clean automatically. Preserve source/QA/artifact identities separately.
 2. Finish native GUI recovery on a new synthetic profile: picker/cancel, masked words, errors/retry, authenticated decrypt, schema/size/hash/integrity, separate-copy creation, explicit activation and restart. Service/browser tests alone do not certify this gate.
@@ -19,7 +21,7 @@ The owner authorized the reviewed 13-file manual Drive commit, isolated recovery
 - Use Windows native features **desktop,manual-drive-backup,custom-protocol** and exact frontend flag **VITE_ENABLE_MANUAL_DRIVE_BACKUP=true**. Never `test-support`, acceptance/debug endpoints or browser bridges in a customer package. Keep relative `frontendDist` so assets are embedded.
 - Use `apps/desktop/src-tauri/tauri.windows-beta.conf.json` for current-user offline NSIS; existing WebView2/VC++ are prerequisites. If already configured, pass only the public desktop OAuth Client ID through existing `XL_GOOGLE_OAUTH_CLIENT_ID`; invent no ID/secret. Upload passphrase and consent remain mandatory.
 - Build into a new artifact directory; never overwrite the old owner-test installer or earlier 0.1.10 candidate. First verify whether an exact matching final package already exists. Record exact frozen application SHA, final absolute EXE path, bytes, SHA-256, features, frontend identity and signing status; independently inspect package contents and runtime. A successful build is not release approval.
-- Current final EXE path/bytes/hash: **BLOCKED / none**. Native GUI pipe and disposable-upgrade requirements must be resolved first. Customer distribution/install remains outside this authorization.
+- Owner-review EXE path/bytes/hash: [verified candidate record](START_HERE.md#owner-review-candidate-not-certified). Customer certification remains **BLOCKED / NOT APPROVED** until native GUI and disposable-upgrade requirements pass. A new build is not needed merely to repeat completed packaging; any later source change requires a separately identified artifact. Customer distribution/install remains outside this authorization.
 
 ## Rollback
 
