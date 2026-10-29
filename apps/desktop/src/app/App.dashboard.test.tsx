@@ -8,6 +8,7 @@ import {
   item,
   makeApi,
   party,
+  record,
 } from '../features/invoice-entry/InvoiceEditor.fixtures';
 
 describe('Dashboard workspace navigation', () => {
@@ -71,3 +72,143 @@ describe('Dashboard workspace navigation', () => {
     expect(api.clearDraft).toHaveBeenCalledOnce();
   });
 });
+
+it('prefills Payment-In and statements from dashboard overdue follow-ups', async () => {
+  const api = makeApi();
+  vi.mocked(api.financialReport).mockResolvedValue({
+    ...(await api.financialReport({
+      kind: 'RECEIVABLES',
+      partyId: null,
+      fromDate: null,
+      toDate: null,
+      asOfDate: '2026-10-29',
+      offset: 0,
+      limit: 200,
+    })),
+    totalRows: 1,
+    rows: [
+      {
+        id: record.id,
+        kind: 'INVOICE',
+        reference: record.invoiceNumber,
+        date: '2026-10-01',
+        dueDate: '2026-10-02',
+        partyId: party.id,
+        partyName: party.name,
+        debitPaise: '10000',
+        creditPaise: '0',
+        balancePaise: '10000',
+        agingBucket: 'OVERDUE',
+      },
+    ],
+  });
+  const user = userEvent.setup();
+  render(<App api={api} />);
+  await user.click(await screen.findByRole('button', { name: 'Dashboard' }));
+  await user.click(
+    await screen.findByRole('button', {
+      name: `Receive payment from ${party.name}`,
+    }),
+  );
+  expect(await screen.findByRole('combobox', { name: 'Party' })).toHaveValue(
+    party.id,
+  );
+  expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue('');
+  expect(api.createPayment).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Dashboard' }));
+  await user.click(
+    await screen.findByRole('button', {
+      name: `View statement for ${party.name}`,
+    }),
+  );
+  await waitFor(() =>
+    expect(api.financialReport).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'STATEMENT', partyId: party.id }),
+    ),
+  );
+});
+
+it.each(['ISSUED', 'CANCELLED'] as const)(
+  'rechecks the current %s invoice before Dashboard Receive',
+  async (status) => {
+    const api = makeApi();
+    const dashboard = vi.mocked(api.dashboard).getMockImplementation()!;
+    vi.mocked(api.dashboard).mockImplementation(async (...args) => ({
+      ...(await dashboard(...args)),
+      recentInvoices: [
+        {
+          id: record.id,
+          kind: 'INVOICE',
+          reference: record.invoiceNumber,
+          date: record.invoiceDate,
+          dueDate: null,
+          partyId: party.id,
+          partyName: party.name,
+          debitPaise: '10000',
+          creditPaise: '0',
+          balancePaise: '10000',
+          agingBucket: 'CURRENT',
+        },
+      ],
+    }));
+    vi.mocked(api.getInvoice).mockResolvedValue({
+      ...record,
+      status,
+      balancePaise: status === 'ISSUED' ? '10000' : '0',
+    });
+    vi.mocked(api.financialReport).mockResolvedValue({
+      datasetToken: 'synthetic-dashboard-payment',
+      debitPaise: '10000',
+      creditPaise: '0',
+      balancePaise: '10000',
+      openingBalancePaise: '0',
+      closingBalancePaise: '10000',
+      totalRows: 1,
+      rows: [
+        {
+          id: record.id,
+          kind: 'INVOICE',
+          reference: record.invoiceNumber,
+          date: record.invoiceDate,
+          dueDate: null,
+          partyId: party.id,
+          partyName: party.name,
+          debitPaise: '10000',
+          creditPaise: '0',
+          balancePaise: '10000',
+          agingBucket: 'CURRENT',
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    render(<App api={api} />);
+    await user.click(await screen.findByRole('button', { name: 'Dashboard' }));
+    await user.click(
+      await screen.findByRole('button', {
+        name: `Receive payment for invoice ${record.invoiceNumber}`,
+      }),
+    );
+    expect(api.getInvoice).toHaveBeenCalledWith(record.id);
+    if (status === 'ISSUED') {
+      expect(
+        await screen.findByRole('combobox', { name: 'Party' }),
+      ).toHaveValue(party.id);
+      await waitFor(() =>
+        expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue(
+          '100.00',
+        ),
+      );
+      expect(
+        screen.getByLabelText(`Allocate to ${record.invoiceNumber}`),
+      ).toHaveValue('100.00');
+    } else {
+      expect(
+        await screen.findByText(
+          'This invoice is already paid or cancelled. Refresh Sales.',
+        ),
+      ).toBeVisible();
+      expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    }
+    expect(api.createPayment).not.toHaveBeenCalled();
+  },
+);
