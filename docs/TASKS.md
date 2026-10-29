@@ -1,20 +1,19 @@
 # XL Billing Desktop - Current tasks
 
-Branch `release/0.1.10-customer-20261029`; frozen application source `4e06d96bfacc7a099d8f1841ea670fea8f454276`. Exact installer path/bytes/SHA and validation limits: [START_HERE](START_HERE.md).
+Branch `release/0.1.10-customer-20261029`; frozen application source `dbdbc708ce28e7f83dead8c70f5dbe812cde1cd4`. Exact installer path/bytes/SHA and evidence limits: [START_HERE](START_HERE.md#new-owner-test-artifact).
 
-| Task                                                      | Status                                                                                                                                             |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Integrate committed Settings and Dashboard work           | DONE: Settings `b4d53d8`, Dashboard `e3b86aa`; original feature branches/worktrees preserved                                                       |
-| Independent overdue/action/backup UX review               | PASS: no financial/native/schema/contract/print changes; three integrated App navigation tests added in `4e06d96`                                  |
-| Focused synthetic QA                                      | PASS: 114 React tests/16 files; TypeScript, scoped lint/format, nine architecture tests, architecture/dependency-change guards and diff checks     |
-| Responsive browser review                                 | PASS: Settings 1024/1366/1920; combined Dashboard 960/1024/1366/1920; 640 diagnostic below 960 native minimum; native pixels/DPI unverified        |
-| NEW 0.1.10 unsigned OWNER-TEST NSIS                       | BUILT / STATICALLY VERIFIED: 3,878,921 bytes, SHA-256 `B0FD15409E1BE3FFACA61461AAB6C3D077A3B9712949DD455A87602ABA58AFA0`; NotSigned; not installed |
-| Prior Dell Drive backup/uninstall/data removal/restore    | OWNER-REPORTED PASS preserved; not repeated and not an in-place upgrade                                                                            |
-| Genuine prior-version upgrade/native GUI error paths      | BLOCKED: missing disposable upgrade baseline/environment and unavailable native automation; owner profile protected                                |
-| A5/finance/Drive crypto/Rust recovery/full Rust reruns    | SKIPPED under frozen/accepted scope                                                                                                                |
-| Historical unconditional no-Drive architecture assertions | SKIPPED: predate approved gated manual Drive; full-suite compatibility unverified                                                                  |
-| Customer release                                          | NOT APPROVED                                                                                                                                       |
+| Task                                                           | Status                                                                                                                                             |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact approved Dashboard + Settings integration                | DONE: `5d4e198`, `35c7818`; focused App test update `dbdbc70`; feature worktrees preserved                                                         |
+| Invoice Entry/print and non-settings CSS audit                 | PASS: unrelated deletion absent in final feature; all CSS outside Settings block identical; protected paths/dependencies unchanged                 |
+| Focused synthetic QA                                           | PASS: 126 React tests/19 files; two new production-feature Rust count tests; TypeScript/lint/format/architecture/dependency guards                 |
+| Integrated browser visual/keyboard review                      | PASS: 960/1024/1366/1920 and 125% simulation; tooltip/zero/baseline, three rows, aligned desktop panels, all Settings categories; no page overflow |
+| NEW 0.1.10 unsigned owner-test NSIS                            | BUILT / STATICALLY VERIFIED: 3,882,286 bytes; NotSigned; exact SHA/path in START_HERE; never installed by agent                                    |
+| Prior Dell recovery                                            | OWNER-REPORTED PASS preserved; not repeated; fresh recovery does not establish upgrade                                                             |
+| Frozen A5/printing/finance/Drive recovery and broad suites     | SKIPPED                                                                                                                                            |
+| Genuine previous-version upgrade/native GUI error paths/OS-DPI | BLOCKED: missing baseline/disposable environment; owner app/profile protected                                                                      |
+| Customer release                                               | NOT APPROVED                                                                                                                                       |
 
-No unresolved executed product-test FAIL. All prior installers and protected worktrees remain intact. No agent launch/kill/install, customer-PC deployment, push, merge, tag, paid service or real-profile change. Original untracked handoff note untouched.
+No unresolved executed product-test FAIL. Original untracked handoff and previous installers unchanged. Four primary docs updated separately after packaging; exact docs SHA in ignored result. No push/merge/tag, installed-app launch/kill or real-data change.
 
-**One next action:** owner installs the new owner-test NSIS on Dell only and verifies the screens; genuine prior-version upgrade acceptance remains a separate future customer gate.
+**One next action:** Owner personally installs the NEW owner-test package on Dell only and checks Dashboard tooltips/actions and Settings categories/backup hub.
