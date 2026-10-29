@@ -1,19 +1,20 @@
 # XL Billing Desktop - Current tasks
 
-Branch `release/0.1.10-customer-20261029`; exact application source `13b6be12f273baef5cdef172ac75650c956413b3`. Current evidence and preserved recovery acceptance: [START_HERE](START_HERE.md).
+Branch `release/0.1.10-customer-20261029`; frozen application source `4e06d96bfacc7a099d8f1841ea670fea8f454276`. Exact installer path/bytes/SHA and validation limits: [START_HERE](START_HERE.md).
 
-| Task                                                                                              | Status                                                                                                                                         |
-| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Remove reintroduced legacy JSON import UI; preserve history, openings, CSV and encrypted recovery | DONE: `13b6be1`; only App composition and two tests changed                                                                                    |
-| Audit `5a240ad` / `71d8736`, cancelled P1 and cloud removals against release ancestry/source      | DONE: JSON removal missing/regressed; simple-backup UX not integrated with its auto-copy dependencies; no other confirmed removed entry to fix |
-| Focused synthetic verification                                                                    | PASS: 29 React/flag tests, TypeScript, scoped lint/format, nine scoped architecture tests, production dependency guard, diff checks            |
-| Initial test/environment failures                                                                 | RESOLVED: sandbox spawn restrictions and incorrect test-control label; no unresolved executed product-test FAIL                                |
-| Legacy full offline-release architecture assertions                                               | UNVERIFIED compatibility: predate approved gated manual Drive; unchanged and excluded from scoped run                                          |
-| Active Codex identification                                                                       | BLOCKED in part: command-line inspection denied; process inventory, all worktree identities and live status checked                            |
-| Existing unsigned owner-review candidate                                                          | STALE; original hash unchanged; NOT CUSTOMER-READY                                                                                             |
-| Owner Drive backup / uninstall-with-data-removal / encrypted restore cycle                        | Historical OWNER-REPORTED PASS; preserved, not repeated                                                                                        |
-| Genuine previous-version in-place upgrade / automated native error paths                          | BLOCKED; no new acceptance claim                                                                                                               |
-| Builds, packaging, installation, print/A5 and accepted finance/Drive baseline suites              | SKIPPED; explicitly outside current scope                                                                                                      |
-| Customer release                                                                                  | NOT APPROVED                                                                                                                                   |
+| Task                                                      | Status                                                                                                                                             |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Integrate committed Settings and Dashboard work           | DONE: Settings `b4d53d8`, Dashboard `e3b86aa`; original feature branches/worktrees preserved                                                       |
+| Independent overdue/action/backup UX review               | PASS: no financial/native/schema/contract/print changes; three integrated App navigation tests added in `4e06d96`                                  |
+| Focused synthetic QA                                      | PASS: 114 React tests/16 files; TypeScript, scoped lint/format, nine architecture tests, architecture/dependency-change guards and diff checks     |
+| Responsive browser review                                 | PASS: Settings 1024/1366/1920; combined Dashboard 960/1024/1366/1920; 640 diagnostic below 960 native minimum; native pixels/DPI unverified        |
+| NEW 0.1.10 unsigned OWNER-TEST NSIS                       | BUILT / STATICALLY VERIFIED: 3,878,921 bytes, SHA-256 `B0FD15409E1BE3FFACA61461AAB6C3D077A3B9712949DD455A87602ABA58AFA0`; NotSigned; not installed |
+| Prior Dell Drive backup/uninstall/data removal/restore    | OWNER-REPORTED PASS preserved; not repeated and not an in-place upgrade                                                                            |
+| Genuine prior-version upgrade/native GUI error paths      | BLOCKED: missing disposable upgrade baseline/environment and unavailable native automation; owner profile protected                                |
+| A5/finance/Drive crypto/Rust recovery/full Rust reruns    | SKIPPED under frozen/accepted scope                                                                                                                |
+| Historical unconditional no-Drive architecture assertions | SKIPPED: predate approved gated manual Drive; full-suite compatibility unverified                                                                  |
+| Customer release                                          | NOT APPROVED                                                                                                                                       |
 
-**One next action:** pause for owner UI/UX improvement preferences. No new installer/build is authorized. No push, merge, customer-PC access, paid services or real-data changes. Preserve all worktrees and the original untracked handoff note. Detailed ignored audit/result: `.cache/release-execution-20261029/LEGACY_JSON_REGRESSION_AUDIT.md` and `LEGACY_JSON_REGRESSION_RESULT.md`.
+No unresolved executed product-test FAIL. All prior installers and protected worktrees remain intact. No agent launch/kill/install, customer-PC deployment, push, merge, tag, paid service or real-profile change. Original untracked handoff note untouched.
+
+**One next action:** owner installs the new owner-test NSIS on Dell only and verifies the screens; genuine prior-version upgrade acceptance remains a separate future customer gate.
