@@ -1,37 +1,37 @@
 # XL Billing Desktop - Current status
 
-**29 October 2026: release preparation BLOCKED; NOT CUSTOMER-READY; customer release NOT APPROVED.** Repository `nileshkchaubey-glitch/xl-billing-desktop`; worktree `C:\dev\xl-billing-manual-drive-20261028`; branch `release/0.1.10-customer-20261029`; frozen application source `dbdbc708ce28e7f83dead8c70f5dbe812cde1cd4`. This update changes documentation only; exact docs commit is recorded separately in the ignored result.
+**30 October 2026: final unsigned distribution candidate BUILT; scoped package checks PASS.** Owner explicitly approved local packaging, unsigned trust and MANUAL Google Drive for controlled rollout. This does not authorize agent deployment or certify unrun device tests.
 
-Owner reports successful installed 0.1.10 owner-test acceptance about 21:52 IST: old data intact, Dashboard and Settings good. **OWNER-REPORTED PASS**; no independent ledger comparison or genuine 0.1.9 -> 0.1.10 upgrade established. Earlier owner-reported Dell encrypted Drive backup/uninstall/data removal/restore PASS is preserved; fresh recovery is not upgrade acceptance.
+Repository `nileshkchaubey-glitch/xl-billing-desktop`; Dell worktree `C:\dev\xl-billing-manual-drive-20261028`; branch `release/0.1.10-customer-20261029`. Frozen application source **`dbdbc708ce28e7f83dead8c70f5dbe812cde1cd4`**; build-time docs HEAD `661c3a379166e8e7eee47b62c9dfb0ef34b57137`. Only the four primary docs changed after the build; final docs commit is recorded in the ignored result.
 
-## New owner-test artifact
+## New final artifact
 
-Unchanged installer: `C:\dev\xl-billing-manual-drive-20261028\.cache\dashboard-approved-20261029\owner-test-dbdbc708ce28e7f83dead8c70f5dbe812cde1cd4\XL-Billing_0.1.10_dbdbc708ce28e7f83dead8c70f5dbe812cde1cd4_OWNER-TEST_NOT-CUSTOMER-READY_unsigned_x64-setup.exe`
+`C:\dev\xl-billing-manual-drive-20261028\.cache\customer-release-final-20261030\XL-Billing-0.1.10-Customer-Release-UNSIGNED-x64-setup.exe`
 
-**3,882,286 bytes**; SHA256 `F4E994D26292DDAF3A4785253C73691FFDF0791C8267CB351408ACC0978D3039`; rehash/PE/signature checks **PASS**, version **0.1.10**, **NotSigned**. Identity **XL Billing / in.xlbilling.desktop.preview**; binary **xl-billing-desktop**. Existing build evidence: `VITE_ENABLE_MANUAL_DRIVE_BACKUP=true`; `desktop,manual-drive-backup,custom-protocol`; no `test-support`; no embedded public OAuth client ID (manual setup/fallback). No rebuild, final relabel or execution. Identifier changes need owner decision and migration review.
+**3,888,917 bytes**; SHA256 **`D6EB7602943B96ECE7F8E99034275E167698F30694C9E8A80BD080C0D050DC02`**; Authenticode **NotSigned**. Newly built NSIS, not an old owner-test relabel. Product **XL Billing**, identifier **in.xlbilling.desktop.preview**, version **0.1.10**, native binary **xl-billing-desktop / x64**. Keep `.preview` for continuity. NSIS is current-user, rejects downgrades, skips WebView2 installation. Owner must confirm actual destination; saved install location may be reused.
 
-## Verified predecessor and remaining gates
+Distribution README, build inputs/terminal log, independent verification JSON/scripts and `FINAL_RELEASE_RESULT.md` are alongside the installer in `.cache/customer-release-final-20261030/`. No installer or installed app was executed.
 
-Original `C:\Users\Nilesh\Downloads\XL-Billing-0.1.9-Owner-Test-3bbbb5d.zip` preserved; **8,875,595 bytes**; SHA256 `DBC303FEE02D3D7B694E332F6DEE9E6512F964B851C58EC156B06FAEED610DD5`. Python ZipFile CRC/testzip and both contained executable hashes **PASS**; safe copy in `.cache/customer-release-gate-20261029/prior-0.1.9/` only.
+## Evidence and remaining owner responsibilities
 
-- NSIS **3,758,967 bytes**, SHA256 `F723530F02FD8F2C47F6E0DF63E2E28DCA18DD530938C8DB0FB04268E4A80D29`.
-- Standalone **15,738,880 bytes**, SHA256 `3BDE881BD6560B0DCCDC6B4B8A79AD1A254EA4B43994AFBBA0A9586F1547C83C`.
-- Both PE versions **0.1.9**, **NotSigned**. BUILD.txt declares source `3bbbb5db37965c4ce56250065aff2b2fe26fe667`, same identifier, per-user NSIS, Drive disabled/no test-support; matching Git configs reviewed. Manifest provenance is not signed publisher attestation.
+| Check | Result and limit |
+| --- | --- |
+| TypeScript/Vite + Cargo release + NSIS | Fresh PASS; Node 24.22.0, Cargo/Rust 1.96.0, VS x64; offline/locked; one completed NSIS packaging run |
+| Independent package verification | Fresh PASS: NSIS decompression matches compiled native except expected UNK -> NSS marker; x64/PE product/version; embedded JS/CSS byte identities and expected HTML assets; no development/directory listing or legacy Chrome JSON UI entry |
+| Production configuration | PASS: `VITE_ENABLE_MANUAL_DRIVE_BACKUP=true`; `desktop,manual-drive-backup,custom-protocol`; no `test-support`; source configs unchanged |
+| Encrypted restore | Existing log 3/3 Rust PASS, not rerun; React mock/typed native bridge and isolated restoration reviewed; live native GUI SKIPPED / owner acceptance |
+| Dell prerequisites | Read-only registry PASS for presence: WebView2 152.0.4191.53 and VC++ x64 Installed=1; clean-machine startup SKIPPED / owner acceptance |
+| Genuine 0.1.9 -> 0.1.10 upgrade, preservation/restarts | **OWNER-DEFERRED NOT PASS**, explicit 30 October waiver; owner tests personally; risk accepted for local packaging |
+| Native 125% DPI and picker/error/retry | **SKIPPED / owner device acceptance**, not PASS; historical synthetic browser coverage does not establish this |
+| Existing QA/printing/Drive/financial baselines | Historical PASS preserved, not repeated: 126 React/19 files, Rust count tests, 35 browser checks, nine architecture checks; owner-approved A5 unchanged |
+| Installation/deployment | SKIPPED; installed owner app/profile and customer environments untouched |
 
-**Owner now owns upgrade acceptance:** “I will personally test 0.1.9 to 0.1.10 upgrade after backup. Complete the rest.” Follow [OWNER_0110_UPGRADE_ACCEPTANCE](OWNER_0110_UPGRADE_ACCEPTANCE.md) in a separate disposable Windows user/VM, never the installed Dell user. Genuine installer-over-install upgrade, full profile/imported-provenance preservation and restarts remain **UNVERIFIED / BLOCKED pending owner results**. No environment was established by the agent. Do not downgrade the current installed 0.1.10, even after backup.
+No known blocking code defect found in the scoped review; no product/package failure remains. First sandbox attempt stopped at esbuild `spawn EPERM` before native packaging; approved retry succeeded. An overbroad verifier initially matched the literal OAuth input placeholder; corrected verifier allows only that exact `placeholder` context and passes. No artifact rebuild was needed.
 
-**Targeted evidence review DONE / PASS (static review, no execution):** `tests/encrypted_restore.rs` contains three Rust cases covering refused consent, wrong words, tampering/corruption/path hazards, bad manifest/schema/SQLite, verified sibling retries and unchanged archive/no automatic selection. `EncryptedRestore.test.tsx` covers mocked picker cancel, masked/cleared words, duplicate submission prevention, separate restore/activation consent, wrong-word/corrupt error and explicit retry. Existing `rust-recovery-final.log` records 3/3 historical PASS; no new run. This closes automated coverage review, not live native GUI acceptance.
+Unsigned trust verification and manual Drive setup are owner-approved constraints. No configured/embedded public OAuth client ID (the input contains an example placeholder); fresh first-run billing is offline. Manual OAuth configuration/Google consent remains necessary for Drive; no automatic sync or one-click promise. WebView2 must exist or be installed separately from an approved official Microsoft source.
 
-**Runtime/config review DONE / PASS within static limits:** both versions configure per-user NSIS, downgrade rejection and WebView2 skip; generated 0.1.10 installer requests user-level execution and defaults to LocalAppData, with saved-location reuse. Owner must confirm actual private destination. Packaged native PE is x64, imports Windows/UCRT, with no direct VCRUNTIME/MSVCP import; this does not establish all dependencies or customer runtime readiness. No runtime registry/data read or installation performed. Clean-machine startup/WebView2/VC++ x64 availability and native Windows 125% DPI remain **UNVERIFIED**. Existing owner-approved A5 printing is preserved; unchanged printing retest **SKIPPED**, no fresh printer claim.
+Original owner-test remains **3,882,286 bytes**, SHA256 `F4E994D26292DDAF3A4785253C73691FFDF0791C8267CB351408ACC0978D3039`; 0.1.9 NSIS remains SHA256 `F723530F02FD8F2C47F6E0DF63E2E28DCA18DD530938C8DB0FB04268E4A80D29`. Fresh rehash PASS; original paths in ignored `preserved-installers.json`. Original untracked handoff SHA `41956B1E678854027A496AC97DA878C9663D8C0A9C17C5DFBC583F63182912CC` preserved. Other worktrees unchanged at verification. Codex/node visible; no thread-list tool and process command-line access denied, so exact active-thread attribution unavailable; no overlapping compiler/packager was observed before build.
 
-**Owner decisions outstanding:** package unsigned; signing/SmartScreen trust approach unresolved. Retain `in.xlbilling.desktop.preview` for upgrade continuity. Drive manual flow exists but public OAuth client ID is absent; fresh-PC one-click requires separate configuration and resolved consent/test-user/publication policy. Unsigned/manual Google rollout requires owner approval. No automatic cloud/sync promise or customer installation authority.
+Historical owner-reported installed UI/data and encrypted Drive recovery PASS remain owner-reported, not independent upgrade evidence. Older dated gate packs/history are preserved and predate this waiver. Owner procedure: [OWNER_0110_UPGRADE_ACCEPTANCE](OWNER_0110_UPGRADE_ACCEPTANCE.md). Never downgrade the installed Dell user; backup/rollback must preserve originals and use isolated copies.
 
-## Validation and preservation
-
-**Historical frozen-source PASS, not rerun:** 126 React tests/19 files; two production-feature Rust count tests; TypeScript/scoped lint/format; nine architecture tests and 78-module guard; dependency/protected-source/diff checks; synthetic browser review at 960/1024/1366/1920 and 1093 CSS px/DPR1.25; production build and independent packaged native/frontend verification. Browser simulation is not native DPI/printing evidence. No unresolved product-test failure in that recorded evidence.
-
-**SKIPPED:** repeated tests/builds, A5/Drive/finance/crypto baselines, installation and deployment. **BLOCKED / UNVERIFIED:** owner-only upgrade/preservation/restarts, native GUI failures/retry, native DPI/runtime startup and outstanding rollout decisions. No executed product tests or fresh runtime PASS. Installed app/profile, original untracked handoff and all other worktrees protected. Codex/node activity observed; no thread-list tool available for precise attribution.
-
-Historical gate pack: `.cache/customer-release-gate-20261029/RELEASE_GATE_RESULT.md` and `.json` (preserved, predates this owner delegation). Latest bounded review, exact docs SHA and preservation: ignored `.cache/customer-release-gate-20261029/OWNER_HANDOFF_RESULT.md`. Prior QA/build details remain `.cache/dashboard-approved-20261029/APPROVED_DASHBOARD_SETTINGS_RESULT.md` and Git history.
-
-**One next action:** Owner returns isolated upgrade and native GUI results using [OWNER_0110_UPGRADE_ACCEPTANCE](OWNER_0110_UPGRADE_ACCEPTANCE.md), and approves unsigned/manual Google rollout before customer release.
+**One next action:** Owner verifies the delivered SHA256 and manages controlled distribution/device acceptance, including the personally deferred upgrade test.
