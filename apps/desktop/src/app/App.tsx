@@ -33,7 +33,6 @@ import { MANUAL_DRIVE_BACKUP_ENABLED } from '../lib/build-features';
 import { NewSaleSettingsDialog } from '../features/settings/NewSaleSettingsDialog';
 import { Payments } from '../features/payments/Payments';
 import { Reports } from '../features/reports/Reports';
-import { LegacyMigration } from '../features/migration/LegacyMigration';
 import { LegacyArchive } from '../features/migration/LegacyArchive';
 import { OpeningReceivables } from '../features/migration/OpeningReceivables';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
@@ -49,7 +48,6 @@ type View =
   | 'sales'
   | 'payments'
   | 'reports'
-  | 'import'
   | 'archive'
   | 'openings'
   | 'parties'
@@ -64,7 +62,6 @@ const navigation: { view: View; label: string; icon: IconName }[] = [
   { view: 'reports', label: 'Reports', icon: 'reports' },
   { view: 'openings', label: 'Opening receivables', icon: 'payments' },
   { view: 'archive', label: 'Old Import Records', icon: 'archive' },
-  { view: 'import', label: 'Import Existing Data', icon: 'import' },
   { view: 'parties', label: 'Parties', icon: 'parties' },
   { view: 'items', label: 'Items', icon: 'items' },
   { view: 'settings', label: 'Settings', icon: 'settings' },
@@ -279,58 +276,24 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         </button>
       </div>
     );
-  if (!data.business && view === 'import')
-    return (
-      <main className="main-content">
-        <button
-          className="button"
-          disabled={backupBusy}
-          onClick={() => setView('new')}
-        >
-          Back to business setup
-        </button>
-        <LegacyMigration api={api} onBusy={setBackupBusy} />
-        <Modal
-          open={closeDialog}
-          onOpenChange={setCloseDialog}
-          title="Import in progress"
-          description="Keep XL Billing open until the new profile has been verified."
-        >
-          <button className="button" onClick={() => setCloseDialog(false)}>
-            Return to import
-          </button>
-        </Modal>
-      </main>
-    );
   if (!data.business)
     return (
-      <>
-        <BusinessSetup
-          api={api}
-          busy={backupBusy}
-          onSaved={(business) =>
-            setData((current) => (current ? { ...current, business } : current))
-          }
-          recovery={
-            MANUAL_DRIVE_BACKUP_ENABLED && (
-              <EncryptedRestore
-                api={api}
-                onBusy={setBackupBusy}
-                onWorkspaceOpened={() => window.location.reload()}
-              />
-            )
-          }
-        />
-        <div className="scope-callout">
-          <button
-            className="button"
-            disabled={backupBusy}
-            onClick={() => setView('import')}
-          >
-            Import Existing Data
-          </button>
-        </div>
-      </>
+      <BusinessSetup
+        api={api}
+        busy={backupBusy}
+        onSaved={(business) =>
+          setData((current) => (current ? { ...current, business } : current))
+        }
+        recovery={
+          MANUAL_DRIVE_BACKUP_ENABLED && (
+            <EncryptedRestore
+              api={api}
+              onBusy={setBackupBusy}
+              onWorkspaceOpened={() => window.location.reload()}
+            />
+          )
+        }
+      />
     );
   return (
     <div
@@ -514,9 +477,6 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onShowParties={() => navigate('parties')}
               invoiceSummaries={data.invoices}
             />
-          )}
-          {view === 'import' && (
-            <LegacyMigration api={api} onBusy={setBackupBusy} />
           )}
           {view === 'archive' && <LegacyArchive api={api} />}
           {view === 'openings' && (

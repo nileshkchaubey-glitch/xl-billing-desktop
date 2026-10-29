@@ -189,6 +189,8 @@ describe('workspace coordination', () => {
       'Synthetic database could not open',
     );
     await user.click(screen.getByRole('button', { name: 'Retry connection' }));
+    await screen.findByRole('heading', { name: 'Set up your business' });
+    expect(screen.queryByText(/Import Existing Data/i)).not.toBeInTheDocument();
     fireEvent.change(
       await screen.findByRole('textbox', { name: 'Business name' }),
       { target: { value: business.name } },
