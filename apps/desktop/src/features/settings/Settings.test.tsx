@@ -209,7 +209,9 @@ it('highlights the selected Settings section instead of always highlighting Back
   expect(backup).not.toHaveAttribute('aria-current');
   // Wait for the scheduled navigation focus before the next test mounts.
   await act(async () => {
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve()),
+    );
   });
   expect(
     screen.getByRole('heading', { name: 'Excel / CSV' }).closest('section'),
@@ -280,7 +282,9 @@ it('offers keyboard local restore navigation and opens diagnostics from its link
   await user.click(screen.getByRole('link', { name: 'Diagnostics' }));
   expect(details).toHaveAttribute('open');
   await act(async () => {
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve()),
+    );
   });
   expect(details).toHaveFocus();
   expect(api.health).not.toHaveBeenCalled();
