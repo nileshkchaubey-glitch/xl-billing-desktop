@@ -23,10 +23,10 @@ npm run tauri -- build --features desktop --config src-tauri/tauri.windows-beta.
 - Retained frozen **owner-test artifact copies** under `%USERPROFILE%\Downloads\XL-Billing-0.1.9-Owner-Test-3bbbb5d`. Copies' SHA-256 independently compared against original build output: **MATCH**.
 - Files in retained folder: `XL-Billing-0.1.9.exe`, `XL-Billing-0.1.9-Setup.exe`, `SHA256SUMS.txt`, `BUILD.txt`, `READ-ME-FIRST.txt`.
 
-| File | Bytes | SHA-256 | Windows signature | File/Product version |
-| --- | ---: | --- | --- | --- |
-| `XL-Billing-0.1.9.exe` | 15,738,880 | `3bde881bd6560b0dccdc6b4b8a79ad1a254ea4b43994afbba0a9586f1547c83c` | **NotSigned** | 0.1.9 |
-| `XL-Billing-0.1.9-Setup.exe` | 3,758,967 | `f723530f02fd8f2c47f6e0df63e2e28dca18dd530938c8db0fb04268e4a80d29` | **NotSigned** | 0.1.9 |
+| File                         |      Bytes | SHA-256                                                            | Windows signature | File/Product version |
+| ---------------------------- | ---------: | ------------------------------------------------------------------ | ----------------- | -------------------- |
+| `XL-Billing-0.1.9.exe`       | 15,738,880 | `3bde881bd6560b0dccdc6b4b8a79ad1a254ea4b43994afbba0a9586f1547c83c` | **NotSigned**     | 0.1.9                |
+| `XL-Billing-0.1.9-Setup.exe` |  3,758,967 | `f723530f02fd8f2c47f6e0df63e2e28dca18dd530938c8db0fb04268e4a80d29` | **NotSigned**     | 0.1.9                |
 
 ## Scope and safety
 

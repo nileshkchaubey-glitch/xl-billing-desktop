@@ -3,6 +3,7 @@
 ## Owner authorization and source
 
 Owner explicitly approved **Offline-First Release Finalization** and requested:
+
 1. Hide/disable Google Drive for this release.
 2. Run release QA step-by-step, starting with local backup/isolated restore and offline PDF export.
 3. Preserve customer data. No new installer, customer rollout, merge, push, paid cloud, or live OAuth on this gate.
@@ -17,18 +18,18 @@ Actual inspected integration workspace: `C:\dev\xl-billing-integration`, branch 
 
 ## Gate 1 synthetic results — executed now
 
-| Check | Actual result |
-| --- | --- |
-| React Settings, LocalBackup, InvoiceDetail, Payments, Reports | **44/44 PASS** across 5 test files |
-| React PdfExportActions, ReceiptPrintPreview, StatementPrintPreview | **6/6 PASS** across 3 test files |
-| Rust native PDF safety unit tests `pdf_export::tests` | **3/3 PASS**: valid filename/extension, reserved paths, existing/symlink refusal, PDF header/trailer/length |
-| Rust `--test backups` | **14/14 PASS**: consistent WAL backup, manifest, corrupt/incomplete/foreign-key rejection, path/confirmation/overwrite safety, isolated clone, versioned migration preservation |
-| Rust `--test recovery_paths` | **5/5 PASS**: Unicode/long Windows paths, restart, repeated safe restore, failure recovery |
-| Architecture + offline release guards | **11/11 PASS** plus production boundary checks (72 TypeScript modules) |
-| `npm run typecheck`, `npm run lint`, `npm run build` | **PASS** |
-| `cargo check --features desktop --offline` | **PASS** (production without cloud IPC) |
-| `cargo check --features desktop,test-support --offline` | **PASS** (future isolated test-only cloud available) |
-| `cargo fmt --check`, `git diff --check` | **PASS** |
+| Check                                                              | Actual result                                                                                                                                                                   |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React Settings, LocalBackup, InvoiceDetail, Payments, Reports      | **44/44 PASS** across 5 test files                                                                                                                                              |
+| React PdfExportActions, ReceiptPrintPreview, StatementPrintPreview | **6/6 PASS** across 3 test files                                                                                                                                                |
+| Rust native PDF safety unit tests `pdf_export::tests`              | **3/3 PASS**: valid filename/extension, reserved paths, existing/symlink refusal, PDF header/trailer/length                                                                     |
+| Rust `--test backups`                                              | **14/14 PASS**: consistent WAL backup, manifest, corrupt/incomplete/foreign-key rejection, path/confirmation/overwrite safety, isolated clone, versioned migration preservation |
+| Rust `--test recovery_paths`                                       | **5/5 PASS**: Unicode/long Windows paths, restart, repeated safe restore, failure recovery                                                                                      |
+| Architecture + offline release guards                              | **11/11 PASS** plus production boundary checks (72 TypeScript modules)                                                                                                          |
+| `npm run typecheck`, `npm run lint`, `npm run build`               | **PASS**                                                                                                                                                                        |
+| `cargo check --features desktop --offline`                         | **PASS** (production without cloud IPC)                                                                                                                                         |
+| `cargo check --features desktop,test-support --offline`            | **PASS** (future isolated test-only cloud available)                                                                                                                            |
+| `cargo fmt --check`, `git diff --check`                            | **PASS**                                                                                                                                                                        |
 
 All synthetic tests use temporary or in-memory fixtures. No actual business database, receipt, backup, Google Drive file, customer installation, or customer PDF was opened/written/deleted. Some asynchronous React test `act(...)` warnings and existing Zod comment/chunk-size build warnings were nonfatal.
 
@@ -42,4 +43,4 @@ All synthetic tests use temporary or in-memory fixtures. No actual business data
 
 ## One next check
 
-**R02a — isolated, native Windows GUI backup + A5 PDF save verification** using a *new disposable test profile* and current offline production build (without `test-support`), no installer/customer profile. The user has approved the release QA sequence; carry out in a bounded separate step. Keep Google Cloud work paused.
+**R02a — isolated, native Windows GUI backup + A5 PDF save verification** using a _new disposable test profile_ and current offline production build (without `test-support`), no installer/customer profile. The user has approved the release QA sequence; carry out in a bounded separate step. Keep Google Cloud work paused.

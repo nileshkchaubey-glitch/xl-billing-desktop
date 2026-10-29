@@ -12,10 +12,10 @@
 
 Use these existing files only; do not rebuild, rename or substitute a standalone EXE:
 
-| Installer | Location / SHA256 |
-| --- | --- |
-| 0.1.9 NSIS | `C:\dev\xl-billing-manual-drive-20261028\.cache\customer-release-gate-20261029\prior-0.1.9\XL-Billing-0.1.9-Owner-Test-3bbbb5d\XL-Billing-0.1.9-Setup.exe` (3,758,967 bytes); `F723530F02FD8F2C47F6E0DF63E2E28DCA18DD530938C8DB0FB04268E4A80D29` |
-| 0.1.10 NSIS | Exact unchanged owner-test EXE in [START_HERE](START_HERE.md) (3,882,286 bytes); `F4E994D26292DDAF3A4785253C73691FFDF0791C8267CB351408ACC0978D3039` |
+| Installer   | Location / SHA256                                                                                                                                                                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0.1.9 NSIS  | `C:\dev\xl-billing-manual-drive-20261028\.cache\customer-release-gate-20261029\prior-0.1.9\XL-Billing-0.1.9-Owner-Test-3bbbb5d\XL-Billing-0.1.9-Setup.exe` (3,758,967 bytes); `F723530F02FD8F2C47F6E0DF63E2E28DCA18DD530938C8DB0FB04268E4A80D29` |
+| 0.1.10 NSIS | Exact unchanged owner-test EXE in [START_HERE](START_HERE.md) (3,882,286 bytes); `F4E994D26292DDAF3A4785253C73691FFDF0791C8267CB351408ACC0978D3039`                                                                                              |
 
 Before execution, compare `Get-FileHash -Algorithm SHA256 -LiteralPath 'FULL_INSTALLER_PATH'` with the table, including after any owner transfer to the disposable environment. A mismatch means STOP. Both packages are unsigned; a matching hash proves matching bytes, not publisher identity.
 

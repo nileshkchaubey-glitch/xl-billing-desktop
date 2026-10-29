@@ -19,7 +19,7 @@
 
 1. In an owner-controlled **test** Google Cloud project, enable the Google Drive API. Configure **Google Auth platform → Branding/Audience**, using an External Testing app if appropriate. Add **only the designated synthetic Google test account** to allowed Test Users.
 2. Under **Google Auth platform → Clients → Create Client → Desktop app**, create a Desktop OAuth Client ID. The intended API scope is `https://www.googleapis.com/auth/drive.file`. Use the Windows **system browser + random loopback port + PKCE** implemented in C01, not a Web or Android client.
-3. Configure the **non-secret Desktop Client ID** for the XL Billing *development* app on Dell (runtime Settings can accept the ID; if Google also issued a client secret, configure it locally and **never paste it into ChatGPT, Git or screenshots**). Do not authorize a customer or personal production Google account for this test.
+3. Configure the **non-secret Desktop Client ID** for the XL Billing _development_ app on Dell (runtime Settings can accept the ID; if Google also issued a client secret, configure it locally and **never paste it into ChatGPT, Git or screenshots**). Do not authorize a customer or personal production Google account for this test.
 4. Under an isolated **disposable synthetic SQLite profile** (never owner data), connect only the sandbox Google account through Settings. Explicitly approve consent in the system browser, verify displayed account address, then create a **unique synthetic recovery passphrase** stored safely outside Google Drive. Press Backup only for that profile.
 5. Record the returned file ID and SHA-256, verify that the encrypted `.xlbenc` bytes fetched from Drive match, download a second independent copy, decrypt offline with the test passphrase, verify SQLite checksum/manifest and open as **isolated** restore only. Test offline and credential-revocation errors. Review residual 128 MiB bound, storage quotas and lack of customer-facing cloud Restore UI.
 
@@ -30,6 +30,7 @@
 Status: **C01/C03 source + synthetic HTTP protocol acceptance verified; LIVE CLOUD TEST BLOCKED by missing owner sandbox OAuth/app/account setup.** First next action: owner provisions a dedicated Google Cloud **Desktop OAuth test client and authorized synthetic test user**, without sharing passwords or tokens in chat. Only then can the real consent/upload/download roundtrip run safely.
 
 Official references:
+
 - https://developers.google.com/workspace/drive/api/quickstart/go
 - https://developers.google.com/identity/protocols/oauth2/native-app
 - https://developers.google.com/workspace/drive/api/guides/manage-uploads

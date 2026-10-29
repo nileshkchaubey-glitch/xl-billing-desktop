@@ -62,9 +62,7 @@ export function ItemRegister({
               }}
             />
           </div>
-          <span className="item-count-pill">
-            {items.length} Items
-          </span>
+          <span className="item-count-pill">{items.length} Items</span>
         </div>
         <div className="card register item-register">
           <div

@@ -12,16 +12,16 @@ Preparation **only**, at owner's request. **NO installer/EXE build, installation
 
 ## Packaging inputs confirmed read-only
 
-| Property | Verified on Dell | Decision |
-| --- | --- | --- |
-| npm, Cargo, Tauri project versions | All `0.1.8`; owner installed app registry also reports `0.1.8` | **Propose `0.1.9` as next increasing candidate**; owner approval required before editing version or building. All 3 must match. |
-| Tauri base bundle | `bundle.active=false` in `apps/desktop/src-tauri/tauri.conf.json` | Use existing `apps/desktop/src-tauri/tauri.windows-beta.conf.json` **overlay** for NSIS. Never produce/deploy an unbundled EXE as a customer installer. |
-| NSIS overlay | `targets=[nsis]`, `installMode=currentUser`, `allowDowngrades=false`, English UI, Start Menu `XL Billing` | Preserve existing per-user mode for compatibility with installed `0.1.8`. |
-| Application identifier | `in.xlbilling.desktop.preview` | **Keep it unchanged** for data-path/upgrade compatibility, despite provisional branding. Any rename needs a reviewed profile/data migration, not a release-day edit. |
-| Runtime policy | `webviewInstallMode=skip` | WebView2 + required VC++ x64 runtime must already exist; don't assume customer installation succeeds offline on a bare PC. |
-| Signing | Historical candidate reported unsigned/NotSigned; signing not set up or approved | Label any unsigned pilot candidate clearly, disclose Windows SmartScreen publisher warning; do not bypass protection or buy signing. |
-| Local free disk | About **15.16 GiB** on C: at inspection | Adequate for preparation, no disk cleanup yet. |
-| Production cloud | Google Drive excluded from UI and five Tauri commands in normal `desktop` build | Do not use `desktop,test-support` for customer release. No live OAuth/Drive QA required for offline scope. |
+| Property                           | Verified on Dell                                                                                          | Decision                                                                                                                                                             |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| npm, Cargo, Tauri project versions | All `0.1.8`; owner installed app registry also reports `0.1.8`                                            | **Propose `0.1.9` as next increasing candidate**; owner approval required before editing version or building. All 3 must match.                                      |
+| Tauri base bundle                  | `bundle.active=false` in `apps/desktop/src-tauri/tauri.conf.json`                                         | Use existing `apps/desktop/src-tauri/tauri.windows-beta.conf.json` **overlay** for NSIS. Never produce/deploy an unbundled EXE as a customer installer.              |
+| NSIS overlay                       | `targets=[nsis]`, `installMode=currentUser`, `allowDowngrades=false`, English UI, Start Menu `XL Billing` | Preserve existing per-user mode for compatibility with installed `0.1.8`.                                                                                            |
+| Application identifier             | `in.xlbilling.desktop.preview`                                                                            | **Keep it unchanged** for data-path/upgrade compatibility, despite provisional branding. Any rename needs a reviewed profile/data migration, not a release-day edit. |
+| Runtime policy                     | `webviewInstallMode=skip`                                                                                 | WebView2 + required VC++ x64 runtime must already exist; don't assume customer installation succeeds offline on a bare PC.                                           |
+| Signing                            | Historical candidate reported unsigned/NotSigned; signing not set up or approved                          | Label any unsigned pilot candidate clearly, disclose Windows SmartScreen publisher warning; do not bypass protection or buy signing.                                 |
+| Local free disk                    | About **15.16 GiB** on C: at inspection                                                                   | Adequate for preparation, no disk cleanup yet.                                                                                                                       |
+| Production cloud                   | Google Drive excluded from UI and five Tauri commands in normal `desktop` build                           | Do not use `desktop,test-support` for customer release. No live OAuth/Drive QA required for offline scope.                                                           |
 
 ## Fastest safe packaging sequence (not executed)
 
