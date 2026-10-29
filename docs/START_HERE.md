@@ -1,6 +1,16 @@
 # XL Billing Desktop - Current status
 
-**29 October 2026: unsigned OWNER-REVIEW CANDIDATE built; NOT CUSTOMER-READY; release NOT APPROVED.** Repository `nileshkchaubey-glitch/xl-billing-desktop`; worktree `C:\dev\xl-billing-manual-drive-20261028`; branch `release/0.1.10-customer-20261029`. Application source `2df1933cce3f9f584cf94b10ae05478ff9d094fe`; preserved 13-file manual Drive integration `311beff` on the original feature branch, based on `3e0fff99f6bc75646e39fc76efc6c9eda7193dc8`. Candidate build used exact frozen HEAD `546b0951c3eb082c94765c8b2031d02dbff16066`; subsequent documentation commits do not change its source.
+**29 October 2026: bounded legacy JSON UI regression fixed; NO BUILD / INSTALLER.** Repository `nileshkchaubey-glitch/xl-billing-desktop`; worktree `C:\dev\xl-billing-manual-drive-20261028`; branch `release/0.1.10-customer-20261029`; exact application source `13b6be12f273baef5cdef172ac75650c956413b3`. Existing candidate is **STALE, NOT CUSTOMER-READY; release NOT APPROVED**. Recovery source `2df1933`, manual Drive patch `311beff` and prior artifacts remain preserved.
+
+## Current regression audit
+
+- Removed sidebar/first-run Legacy JSON import, its view and component reference from `App.tsx`. Old Import Records, imported invoices/payments, opening receivables, CSV masters and encrypted restore remain intact; no native, financial, schema, backup or printing changes.
+- **PASS:** 29 focused React/flag tests across five files (27 unchanged tests passed, two final recovery/navigation tests passed after assertion correction); TypeScript, scoped ESLint/Prettier, nine scoped architecture tests, production dependency guard and diff checks. Both new absence checks failed on pre-fix source. UI APIs are mocked, not installed-app evidence.
+- **FAIL:** no unresolved executed regression-test failures. Initial sandbox spawn errors and one incorrect test-control label were resolved. **SKIPPED:** builds/packaging/install, print/A5, Rust/finance/Drive engine/recovery baselines and native visual QA. **BLOCKED:** full active-task identification (Windows process command-line access denied; process inventory and worktree/status checks completed); existing genuine in-place upgrade/native GUI error-path gates remain unresolved.
+- History: removal `5a240ad` / docs `71d8736` never entered this branch (merge base `3e0fff9`). Simple-backup verified setup/status and collapsed restore also remain absent; they depend on separate auto-copy contracts/services and are not transplanted. Cancelled imported edits/extra template defaults remain inactive. Manual Drive is a later approved gated feature, not an accidental cloud reintroduction. Legacy offline-release architecture assertions predate that feature; full-suite compatibility remains UNVERIFIED, not a fresh architecture PASS.
+- Detailed local evidence: `.cache/release-execution-20261029/LEGACY_JSON_REGRESSION_AUDIT.md` and `LEGACY_JSON_REGRESSION_RESULT.md` (ignored). Original untracked `docs/NEW_CHAT_START_20261028.md` preserved.
+
+**One next action:** owner supplies UI/UX improvement preferences; release stays paused before any new build and genuine prior-version upgrade.
 
 ## New owner acceptance — 29 October 2026 evening
 
@@ -9,6 +19,8 @@
 **Scope distinction:** Fresh install → Drive backup → uninstall/data deletion → verified restore is an accepted _owner-executed recovery workflow_. It does **not** establish that an installer upgrades an existing prior-version profile in place while preserving records, numbering, settings and import evidence. That separate upgrade gate remains BLOCKED; do not rerun already accepted A5/Drive engine/recovery baseline. Native GUI automation was blocked during Codex's earlier execution, but the owner has now manually tested the recovery success path. No customer-PC installation or unrestricted production approval is implied.
 
 ## Owner-review candidate (not certified)
+
+**STALE after source `13b6be1`; retained unchanged for historical evidence only. No replacement was built.**
 
 Owner explicitly authorized this additional unsigned NSIS despite the two unresolved acceptance gates. File: `.cache/release-execution-20261029/owner-review-candidate/XL-Billing_0.1.10_546b095_OWNER-REVIEW-CANDIDATE_NOT-CUSTOMER-READY_unsigned_x64-setup.exe` (relative to the worktree above). **3,877,469 bytes**; SHA-256 `BFA883BFAC325F8C049E59D539319CBFE9F8B5F1D5C4AD7BBD278394BD86D8E9`; Authenticode **NotSigned**. No installation or execution during original Codex packaging; the later owner-reported 0.1.10 installation has not been bound to this candidate's SHA-256.
 
@@ -23,7 +35,7 @@ Public `XL_GOOGLE_OAUTH_CLIENT_ID` and secret were absent (also confirmed in Rus
 - Existing **Backup Now** / local-USB restore remain available. Drive uploads still require the passphrase and explicit consent each time. No stored-password waiver, scheduler or new cloud service. Consent checkbox has a fixed size with normally wrapping text.
 - Production identity remains **XL Billing / in.xlbilling.desktop.preview / 0.1.10**. Required packaging gates are `desktop,manual-drive-backup,custom-protocol` and exact `VITE_ENABLE_MANUAL_DRIVE_BACKUP=true`; no `test-support`. No OAuth client ID was invented or embedded during this execution.
 
-## Fresh verification
+## Historical recovery verification (before this regression fix)
 
 | Result  | Evidence and limit                                                                                                                                                                                                                                                                                                                                      |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -54,6 +66,6 @@ No installed-app or real-profile rollback is needed for this execution. Source r
 
 Owner assertion: 0.1.9 Classic and 0.1.10 Packing Summary/Qty are completed. Independent evidence remains historical 37/37 focused source tests for the 0.1.10 print fix; physical new-format verification remains unverified. This execution changed no printing source, templates, CSS or tests and ran no printing tests.
 
-**One next action:** verify a genuine prior-version installer in-place upgrade and all data invariants in an accessible disposable Windows environment; preserve the owner-accepted fresh-restore evidence without rerunning it. Automated native GUI error-path acceptance remains a separate unresolved gate. Request customer-release approval only after release gates pass under [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md). Exact local execution/commit/artifact record: `.cache/release-execution-20261029/CODEX_RESULT.md`.
+**One next action:** owner supplies UI/UX improvement preferences. No new build/installer is authorized; genuine prior-version upgrade and native GUI error-path acceptance remain separate later gates.
 
 [Engineering contract](../AGENTS.md) | [Tasks](TASKS.md) | [Release process](RELEASE_PLAYBOOK.md)
