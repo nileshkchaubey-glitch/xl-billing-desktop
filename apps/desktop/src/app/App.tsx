@@ -28,6 +28,8 @@ import { SalesRegister } from '../features/sales/SalesRegister';
 import { PartyRegister } from '../features/masters/PartyRegister';
 import { ItemRegister } from '../features/masters/ItemRegister';
 import { Settings } from '../features/settings/Settings';
+import { EncryptedRestore } from '../features/settings/EncryptedRestore';
+import { MANUAL_DRIVE_BACKUP_ENABLED } from '../lib/build-features';
 import { NewSaleSettingsDialog } from '../features/settings/NewSaleSettingsDialog';
 import { Payments } from '../features/payments/Payments';
 import { Reports } from '../features/reports/Reports';
@@ -305,12 +307,26 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
       <>
         <BusinessSetup
           api={api}
+          busy={backupBusy}
           onSaved={(business) =>
             setData((current) => (current ? { ...current, business } : current))
           }
+          recovery={
+            MANUAL_DRIVE_BACKUP_ENABLED && (
+              <EncryptedRestore
+                api={api}
+                onBusy={setBackupBusy}
+                onWorkspaceOpened={() => window.location.reload()}
+              />
+            )
+          }
         />
         <div className="scope-callout">
-          <button className="button" onClick={() => setView('import')}>
+          <button
+            className="button"
+            disabled={backupBusy}
+            onClick={() => setView('import')}
+          >
             Import Existing Data
           </button>
         </div>

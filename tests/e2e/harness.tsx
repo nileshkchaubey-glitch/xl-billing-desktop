@@ -24,6 +24,9 @@ async function command<T>(
 }
 
 const api: BillingApi = {
+  selectEncryptedBackup: () => command('select_encrypted_backup'),
+  restoreEncryptedBackup: (archive, passphrase, confirmed) =>
+    command('restore_encrypted_backup', { archive, passphrase, confirmed }),
   googleDriveBackup: (passphrase, confirmed) =>
     command('google_drive_backup', { passphrase, confirmed }),
   googleDriveStatus: () => command('google_drive_status'),

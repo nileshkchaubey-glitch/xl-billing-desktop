@@ -16,6 +16,7 @@ import { InvoiceNumberingSettings } from './InvoiceNumberingSettings';
 import { InvoicePrintSettings } from './InvoicePrintSettings';
 import { GoogleDriveConnection } from './GoogleDriveConnection';
 import { GoogleDriveBackup } from './GoogleDriveBackup';
+import { EncryptedRestore } from './EncryptedRestore';
 import { MANUAL_DRIVE_BACKUP_ENABLED } from '../../lib/build-features';
 
 export function Settings({
@@ -163,6 +164,11 @@ export function Settings({
                 your recovery passphrase and upload approval. Keep local backups
                 too.
               </p>
+              <EncryptedRestore
+                api={api}
+                onBusy={onBackupBusy}
+                onWorkspaceOpened={onWorkspaceOpened}
+              />
               <GoogleDriveConnection
                 api={api}
                 onChanged={() =>

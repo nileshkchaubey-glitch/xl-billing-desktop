@@ -1,12 +1,17 @@
+import type { ReactNode } from 'react';
 import type { BillingApi, Business } from '../../../../../packages/contracts';
 import { BusinessForm } from './BusinessForm';
 
 export function BusinessSetup({
   api,
   onSaved,
+  recovery,
+  busy = false,
 }: {
   api: BillingApi;
   onSaved: (business: Business) => void;
+  recovery?: ReactNode;
+  busy?: boolean;
 }) {
   return (
     <div className="setup-screen">
@@ -21,7 +26,10 @@ export function BusinessSetup({
           Your business name and contact details appear on new invoices.
           Everything stays on this device.
         </p>
-        <BusinessForm api={api} onSaved={onSaved} />
+        {recovery}
+        <fieldset className="workflow-fieldset" disabled={busy}>
+          <BusinessForm api={api} onSaved={onSaved} />
+        </fieldset>
         <p className="setup-note">
           100% offline desktop billing · Data stays safely on this computer.
         </p>

@@ -486,6 +486,12 @@ export interface BillingApi {
     invoiceDate: string,
     mode?: InvoiceNumberingMode | null,
   ): Promise<InvoiceNumberPreview>;
+  selectEncryptedBackup(): Promise<string | null>;
+  restoreEncryptedBackup(
+    archive: string,
+    passphrase: string,
+    confirmed: boolean,
+  ): Promise<BackupResult>;
   backupStatus(): Promise<BackupStatus>;
   createManualBackup(destination: string | null): Promise<BackupResult>;
   previewBackup(backupDirectory: string): Promise<BackupPreview>;

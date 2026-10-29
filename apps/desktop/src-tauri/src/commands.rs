@@ -30,6 +30,65 @@ use tauri_plugin_dialog::DialogExt;
     any(feature = "test-support", feature = "manual-drive-backup")
 ))]
 #[tauri::command]
+async fn select_encrypted_backup(window: tauri::WebviewWindow) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        window
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title("Restore encrypted XL Billing backup")
+            .add_filter("Encrypted XL Billing backup", &["xlbenc"])
+            .blocking_pick_file()
+            .map(|p| {
+                p.into_path()
+                    .map_err(|_| "Choose a local encrypted backup".to_string())
+                    .and_then(|p| {
+                        p.into_os_string()
+                            .into_string()
+                            .map_err(|_| "Backup path cannot be represented".into())
+                    })
+            })
+            .transpose()
+    })
+    .await
+    .map_err(|_| "Backup selection interrupted".to_string())?
+}
+#[cfg(all(
+    windows,
+    any(feature = "test-support", feature = "manual-drive-backup")
+))]
+#[tauri::command]
+async fn restore_encrypted_backup(
+    app: tauri::AppHandle,
+    db: State<'_, Arc<Workspace>>,
+    archive: String,
+    passphrase: String,
+    confirmed: bool,
+) -> Result<BackupResult, String> {
+    let default_directory = app
+        .path()
+        .app_data_dir()
+        .map_err(|_| "Private recovery cache unavailable")?;
+    let cache =
+        crate::profile::selection_directory(default_directory, std::env::args_os().skip(1))?
+            .join("recovery-cache");
+    database_task(Arc::clone(db.inner()), move |backend| {
+        crate::drive_restore::restore(
+            backend,
+            std::path::Path::new(&archive),
+            &cache,
+            &passphrase,
+            confirmed,
+        )
+    })
+    .await
+}
+
+#[cfg(all(
+    windows,
+    any(feature = "test-support", feature = "manual-drive-backup")
+))]
+#[tauri::command]
 async fn google_drive_backup(
     app: tauri::AppHandle,
     db: State<'_, Arc<Workspace>>,
@@ -679,6 +738,16 @@ pub fn run() {
             Ok(())
         });
     let builder = builder.invoke_handler(tauri::generate_handler![
+        #[cfg(all(
+            windows,
+            any(feature = "test-support", feature = "manual-drive-backup")
+        ))]
+        select_encrypted_backup,
+        #[cfg(all(
+            windows,
+            any(feature = "test-support", feature = "manual-drive-backup")
+        ))]
+        restore_encrypted_backup,
         #[cfg(all(
             windows,
             any(feature = "test-support", feature = "manual-drive-backup")

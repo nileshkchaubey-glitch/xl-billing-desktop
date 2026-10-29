@@ -77,3 +77,23 @@
     width: 100%;
   }
 }
+
+@media screen {
+  .drive-backup-form > .drive-backup-consent {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    min-width: 0;
+    line-height: 1.5;
+  }
+  .drive-backup-form .drive-backup-consent input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    flex: 0 0 18px;
+  }
+  .drive-backup-consent > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

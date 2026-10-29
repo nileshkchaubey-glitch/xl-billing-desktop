@@ -160,9 +160,11 @@ export function GoogleDriveBackup({ api }: { api: BillingApi }) {
               disabled={busy}
               onChange={(event) => setConsent(event.target.checked)}
             />
-            I have safely recorded the recovery passphrase and approve uploading
-            an encrypted copy of this business database to my connected Google
-            account.
+            <span>
+              I have safely recorded the recovery passphrase and approve
+              uploading an encrypted copy of this business database to my
+              connected Google account.
+            </span>
           </label>
           <button
             type="submit"
