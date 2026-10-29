@@ -56,6 +56,7 @@ export function Settings({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(false);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [selectedSection, setSelectedSection] = useState('settings-backup');
   const [driveConnectionVersion, setDriveConnectionVersion] = useState(0);
   return (
@@ -63,7 +64,7 @@ export function Settings({
       <PageHeader
         eyebrow="WORKSPACE SETTINGS"
         title="Settings"
-        description="Business · Backup · Numbering · Layout"
+        description="Protect your records and make this workspace your own."
       />
       <div className="settings-layout">
         <nav
@@ -77,15 +78,18 @@ export function Settings({
         >
           <a
             href="#settings-backup"
+            aria-label="Backup & Restore"
             aria-current={
               selectedSection === 'settings-backup' ? 'location' : undefined
             }
           >
             Backup & Restore
+            <small>Local computer or USB</small>
           </a>
           {MANUAL_DRIVE_BACKUP_ENABLED && (
             <a
               href="#settings-manual-drive"
+              aria-label="Backup to Drive"
               aria-current={
                 selectedSection === 'settings-manual-drive'
                   ? 'location'
@@ -93,6 +97,33 @@ export function Settings({
               }
             >
               Backup to Drive
+              <small>Manual encrypted copy</small>
+            </a>
+          )}
+          <a
+            href="#settings-local-restore"
+            aria-label="Restore local backup"
+            aria-current={
+              selectedSection === 'settings-local-restore'
+                ? 'location'
+                : undefined
+            }
+          >
+            Restore local backup
+            <small>Check and open a separate copy</small>
+          </a>
+          {MANUAL_DRIVE_BACKUP_ENABLED && (
+            <a
+              href="#settings-encrypted-restore"
+              aria-label="Restore encrypted backup"
+              aria-current={
+                selectedSection === 'settings-encrypted-restore'
+                  ? 'location'
+                  : undefined
+              }
+            >
+              Restore encrypted backup
+              <small>Downloaded file and passphrase</small>
             </a>
           )}
           <a
@@ -138,6 +169,7 @@ export function Settings({
           </a>
           <a
             href="#settings-diagnostics"
+            onClick={() => setDiagnosticsOpen(true)}
             aria-current={
               selectedSection === 'settings-diagnostics'
                 ? 'location'
@@ -156,6 +188,8 @@ export function Settings({
           {MANUAL_DRIVE_BACKUP_ENABLED && (
             <section
               id="settings-manual-drive"
+              className="settings-backup-group"
+              tabIndex={-1}
               aria-labelledby="settings-manual-drive-heading"
             >
               <h2 id="settings-manual-drive-heading">Backup to Drive</h2>
@@ -164,11 +198,6 @@ export function Settings({
                 your recovery passphrase and upload approval. Keep local backups
                 too.
               </p>
-              <EncryptedRestore
-                api={api}
-                onBusy={onBackupBusy}
-                onWorkspaceOpened={onWorkspaceOpened}
-              />
               <GoogleDriveConnection
                 api={api}
                 onChanged={() =>
@@ -177,6 +206,15 @@ export function Settings({
               />
               <GoogleDriveBackup key={driveConnectionVersion} api={api} />
             </section>
+          )}
+          {MANUAL_DRIVE_BACKUP_ENABLED && (
+            <div id="settings-encrypted-restore" tabIndex={-1}>
+              <EncryptedRestore
+                api={api}
+                onBusy={onBackupBusy}
+                onWorkspaceOpened={onWorkspaceOpened}
+              />
+            </div>
           )}
           <MasterCsvExchange api={api} onApplied={onMastersUpdated} />
           <InvoicePrintSettings
@@ -205,6 +243,8 @@ export function Settings({
           <details
             id="settings-diagnostics"
             className="card settings-card settings-diagnostics"
+            open={diagnosticsOpen}
+            onToggle={(event) => setDiagnosticsOpen(event.currentTarget.open)}
           >
             <summary>Database diagnostics</summary>
             <p className="muted">

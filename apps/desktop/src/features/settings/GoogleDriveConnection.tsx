@@ -113,14 +113,19 @@ export function GoogleDriveConnection({
           }
         >
           {status === null
-            ? 'Checking…'
+            ? error
+              ? 'Status unavailable'
+              : 'Checking…'
             : status.connected
-              ? 'Connected locally'
+              ? status.onlineVerified
+                ? 'Connection verified online'
+                : 'Connected locally'
               : 'Not connected'}
         </span>
       </div>
       <p className="muted">
-        Billing works without Google. Connect only when cloud backup is ready.
+        Billing works without Google. Connect your account here, then create an
+        encrypted backup below.
       </p>
       <ErrorBanner message={error} />
       {feedback && (
@@ -147,7 +152,7 @@ export function GoogleDriveConnection({
               disabled={busy}
               onClick={() => void check()}
             >
-              Check Connection
+              {busy ? 'Checking connection…' : 'Check Connection'}
             </button>
           </div>
           <label className="google-drive-disconnect">

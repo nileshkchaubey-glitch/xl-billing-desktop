@@ -229,3 +229,38 @@ it('does not show or initialize Google Drive in offline-first Settings', async (
   expect(api.googleDriveConnect).not.toHaveBeenCalled();
   expect(api.googleDriveBackup).not.toHaveBeenCalled();
 });
+
+it('offers keyboard local restore navigation and opens diagnostics from its link', async () => {
+  const user = userEvent.setup();
+  const api = makeApi();
+  render(
+    <Settings
+      api={api}
+      business={{
+        id: 'synthetic',
+        name: 'Synthetic Shop',
+        address: '',
+        phone: '',
+      }}
+      onBusiness={vi.fn()}
+    />,
+  );
+  const restore = screen.getByRole('link', { name: 'Restore local backup' });
+  restore.focus();
+  await user.keyboard('{Enter}');
+  expect(restore).toHaveAttribute('href', '#settings-local-restore');
+  expect(restore).toHaveAttribute('aria-current', 'location');
+  expect(
+    screen.getByRole('link', { name: 'Backup & Restore' }),
+  ).not.toHaveAttribute('aria-current');
+  expect(screen.getByRole('group', { name: 'Restore Backup' })).toHaveAttribute(
+    'id',
+    'settings-local-restore',
+  );
+  const details = screen.getByText('Database diagnostics').closest('details');
+  expect(details).not.toHaveAttribute('open');
+  await user.click(screen.getByRole('link', { name: 'Diagnostics' }));
+  expect(details).toHaveAttribute('open');
+  expect(api.health).not.toHaveBeenCalled();
+  expect(api.restoreBackupCopy).not.toHaveBeenCalled();
+});

@@ -144,3 +144,21 @@ it('lets customers connect in one click when the owner has configured OAuth for 
   await waitFor(() => expect(googleDriveConnect).toHaveBeenCalledWith('', ''));
   expect(await screen.findByText('demo@example.org')).toBeVisible();
 });
+
+it('distinguishes an online verified connection from a verified backup', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    googleDriveStatus: vi
+      .fn()
+      .mockResolvedValue({ ...connected, onlineVerified: false }),
+    googleDriveCheck: vi.fn().mockResolvedValue(connected),
+  });
+  render(<GoogleDriveConnection api={api} />);
+  await screen.findByText('Connected locally');
+  await user.click(screen.getByRole('button', { name: 'Check Connection' }));
+  expect(await screen.findByText('Connection verified online')).toBeVisible();
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'No backup has been uploaded',
+  );
+  expect(api.googleDriveBackup).not.toHaveBeenCalled();
+});

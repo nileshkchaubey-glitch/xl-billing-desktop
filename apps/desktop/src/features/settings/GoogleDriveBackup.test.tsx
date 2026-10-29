@@ -77,6 +77,10 @@ it('requires matching strong password plus explicit approval; never uploads on m
   ).toBeVisible();
   expect(
     screen.getByText(verified.ciphertextSha256, { exact: false }),
+  ).not.toBeVisible();
+  await user.click(screen.getByText('Technical Details'));
+  expect(
+    screen.getByText(verified.ciphertextSha256, { exact: false }),
   ).toBeVisible();
 });
 it('returns error and no fake success when native remote verification fails', async () => {

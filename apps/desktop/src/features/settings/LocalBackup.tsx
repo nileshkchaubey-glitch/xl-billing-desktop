@@ -7,6 +7,7 @@ import type {
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
+import { BackupPath } from './BackupPath';
 
 export function LocalBackup({
   api,
@@ -99,12 +100,20 @@ export function LocalBackup({
         <legend>Backup to Computer</legend>
         <div className="backup-create-layout">
           <div className="backup-location">
-            <p>
-              Save backups in:{' '}
-              <span className="path-text">
-                {location || 'Choose a folder when you make your first backup.'}
-              </span>
-            </p>
+            <p>Save backups in:</p>
+            {location ? (
+              <BackupPath path={location} label="backup destination" />
+            ) : (
+              <p className="muted">
+                Choose a folder when you make your first backup.
+              </p>
+            )}
+            {status && !status.lastBackup && (
+              <p className="muted">
+                No manual backup recorded yet. Choose Backup Now to save and
+                check a copy.
+              </p>
+            )}
             {status?.lastBackup && (
               <div className="backup-verified backup-last-success">
                 <strong>Last backup saved safely</strong>
@@ -113,7 +122,10 @@ export function LocalBackup({
                     status.lastBackup.manifest.createdAt,
                   ).toLocaleString()}
                 </p>
-                <p className="path-text">{status.lastBackup.directory}</p>
+                <BackupPath
+                  path={status.lastBackup.directory}
+                  label="last backup folder"
+                />
               </div>
             )}
           </div>
@@ -159,11 +171,16 @@ export function LocalBackup({
         </div>
       </fieldset>
       <fieldset
+        id="settings-local-restore"
+        tabIndex={-1}
         className="workflow-fieldset form-stack backup-restore"
         disabled={busy}
       >
         <legend>Restore Backup</legend>
-        <p className="muted">Verified restore · Current data kept</p>
+        <p className="muted">
+          Choose a local or USB backup folder to check before restoring. Your
+          current data stays safe.
+        </p>
         <button
           className="button"
           onClick={() => {

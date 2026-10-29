@@ -1848,7 +1848,7 @@
     color: #1c2434;
     border-radius: 6px;
   }
-  .settings-section-nav a:first-child {
+  .settings-section-nav a[aria-current='location'] {
     color: #1f4fb8;
     background: #e8effc;
     font-weight: 600;
@@ -1862,6 +1862,108 @@
     display: grid;
     gap: 12px;
     min-width: 0;
+  }
+  .settings-section-nav small {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .settings-layout .settings-content > *,
+  .settings-layout .settings-card :is(fieldset, label, input, select),
+  .settings-layout .settings-backup-group > * {
+    min-width: 0;
+  }
+  .settings-layout [id^='settings-'] {
+    scroll-margin-top: 16px;
+  }
+  .settings-layout .settings-card h2 {
+    margin: 0 0 12px;
+    color: var(--text-primary);
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .settings-layout .settings-backup-group {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-subtle);
+  }
+  .settings-layout .settings-backup-group > :is(h2, p) {
+    margin: 0;
+  }
+  .settings-layout .settings-backup-group > .settings-card {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: none;
+  }
+  .settings-layout :is(.google-drive-heading, .drive-backup-heading) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 16px;
+    justify-content: space-between;
+  }
+  .settings-layout
+    .settings-card
+    :is(.backup-option, .google-drive-disconnect, .drive-backup-consent) {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .settings-layout .settings-card input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    min-height: 18px;
+    margin: 2px 0 0;
+  }
+  .settings-layout .settings-card :is(p, .path-text, dd) {
+    overflow-wrap: anywhere;
+  }
+  .settings-layout .settings-card .button {
+    white-space: normal;
+    max-width: 100%;
+  }
+  .settings-layout .settings-card .button:disabled {
+    cursor: default;
+  }
+  .settings-layout .settings-backup-path {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: start;
+    margin: 4px 0 12px;
+    min-width: 0;
+  }
+  .settings-layout .settings-backup-path .path-text {
+    flex: 1 1 240px;
+    min-width: 0;
+    margin: 0;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    user-select: text;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .settings-layout .settings-backup-path [role='status'] {
+    flex-basis: 100%;
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+  .settings-layout .settings-backup-path [role='status']:empty {
+    display: none;
   }
   .settings-content > :is(section, details) {
     margin: 0;
@@ -1998,6 +2100,20 @@
     }
     .settings-preferences .form-stack {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 900px) {
+    .settings-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .settings-section-nav {
+      position: static;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .settings-layout .settings-backup-group {
+      padding: 12px;
     }
   }
 }

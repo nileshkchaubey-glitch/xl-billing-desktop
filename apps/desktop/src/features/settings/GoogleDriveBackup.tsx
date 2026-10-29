@@ -108,9 +108,12 @@ export function GoogleDriveBackup({ api }: { api: BillingApi }) {
           <strong>Encrypted Google Drive backup verified</strong>
           <p>Account: {success.googleAccount}</p>
           <p>File: {success.fileName}</p>
-          <p className="path-text">
-            Encrypted SHA-256: {success.ciphertextSha256}
-          </p>
+          <details>
+            <summary>Technical Details</summary>
+            <p className="path-text">
+              Encrypted SHA-256: {success.ciphertextSha256}
+            </p>
+          </details>
           <p className="muted">
             Keep your recovery password safe. You need it to open this backup.
           </p>

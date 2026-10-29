@@ -156,3 +156,39 @@ it('preserves the disconnected state and existing Settings after browser consent
   ).not.toBeInTheDocument();
   expect(api.googleDriveBackup).not.toHaveBeenCalled();
 });
+
+it('keeps upload words and approval intact while navigating between Drive and restore groups', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    googleDriveStatus: vi.fn().mockResolvedValue(connected),
+  });
+  renderSettings(api);
+  await screen.findByText('Account connected locally');
+  const words = screen.getByLabelText('Confirm recovery passphrase');
+  await user.type(
+    screen.getByLabelText(/Recovery passphrase \(14 characters/),
+    'Synthetic recovery phrase 2026',
+  );
+  await user.type(words, 'Synthetic recovery phrase 2026');
+  const consent = screen.getByRole('checkbox', {
+    name: /safely recorded the recovery passphrase/,
+  });
+  await user.click(consent);
+  const restore = screen.getByRole('link', {
+    name: 'Restore encrypted backup',
+  });
+  restore.focus();
+  await user.keyboard('{Enter}');
+  expect(restore).toHaveAttribute('href', '#settings-encrypted-restore');
+  expect(restore).toHaveAttribute('aria-current', 'location');
+  expect(
+    screen.getByRole('button', { name: 'Restore from encrypted file…' }),
+  ).toBeVisible();
+  await user.click(screen.getByRole('link', { name: 'Backup to Drive' }));
+  expect(screen.getByLabelText('Confirm recovery passphrase')).toBe(words);
+  expect(words).toHaveValue('Synthetic recovery phrase 2026');
+  expect(consent).toBeChecked();
+  expect(api.googleDriveBackup).not.toHaveBeenCalled();
+  expect(api.restoreEncryptedBackup).not.toHaveBeenCalled();
+  expect(api.selectEncryptedBackup).not.toHaveBeenCalled();
+});
