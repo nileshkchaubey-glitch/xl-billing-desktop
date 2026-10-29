@@ -15,7 +15,13 @@ fn schema_two_upgrade_has_verified_safety_snapshot_and_preserves_every_old_row()
         backend.health().unwrap().schema_version,
         xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
     );
-    assert_eq!(schema_two::records(&path), before);
+    let mut after = schema_two::records(&path);
+    // Assert the appended schema-9/8 defaults before comparing all historical fields.
+    for row in after.get_mut("workspace_preferences").unwrap() {
+        assert_eq!(row.pop().as_deref(), Some("'{}'")); // print_options_json
+        assert_eq!(row.pop().as_deref(), Some("'{}'")); // sales_column_widths_json
+    }
+    assert_eq!(after, before);
     let boot = backend.bootstrap().unwrap();
     assert_eq!(boot.parties[0].city, "");
     assert_eq!(boot.parties[0].outstanding_paise, "29000");
@@ -151,7 +157,13 @@ fn migration_three_failure_rolls_back_ledger_and_is_retryable() {
         backend.health().unwrap().schema_version,
         xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
     );
-    assert_eq!(schema_two::records(&path), before);
+    let mut after = schema_two::records(&path);
+    // Assert the appended schema-9/8 defaults before comparing all historical fields.
+    for row in after.get_mut("workspace_preferences").unwrap() {
+        assert_eq!(row.pop().as_deref(), Some("'{}'")); // print_options_json
+        assert_eq!(row.pop().as_deref(), Some("'{}'")); // sales_column_widths_json
+    }
+    assert_eq!(after, before);
 }
 
 #[test]
