@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   BillingApi,
   DashboardPeriod,
   DashboardProjection,
+  Party,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
 import { Icon } from '../../components/Icon';
@@ -20,6 +21,7 @@ import {
   presetPeriod,
   type PeriodSelection,
 } from './dashboardPeriod';
+import { OfflineSmartInsights } from './OfflineSmartInsights';
 import { SalesTrend } from './SalesTrend';
 import { BenchmarkBar, SummaryComparison, TrendPill } from './DashboardMetrics';
 
@@ -33,8 +35,16 @@ export function Dashboard({
   onReceivePayment,
   onViewInvoices,
   onOpenInvoice,
+  parties,
+  onPartyPayment,
+  onViewStatement,
+  onQuickPayInvoice,
 }: {
   api: BillingApi;
+  parties: Party[];
+  onPartyPayment: (partyId: string) => void;
+  onViewStatement: (partyId: string) => void;
+  onQuickPayInvoice: (invoiceId: string) => Promise<void>;
   selection: PeriodSelection;
   onSelection: (period: PeriodSelection) => void;
   comparisonSelection: ComparisonSelection;
@@ -44,6 +54,19 @@ export function Dashboard({
   onViewInvoices: (period: DashboardPeriod) => void;
   onOpenInvoice: (id: string) => void;
 }) {
+  const paymentLock = useRef(false);
+  const [paying, setPaying] = useState(false);
+  async function receiveInvoice(id: string) {
+    if (paymentLock.current) return;
+    paymentLock.current = true;
+    setPaying(true);
+    try {
+      await onQuickPayInvoice(id);
+    } finally {
+      paymentLock.current = false;
+      setPaying(false);
+    }
+  }
   const [loaded, setLoaded] = useState<{
     data: DashboardProjection;
     selection: PeriodSelection;
@@ -443,54 +466,16 @@ export function Dashboard({
             />
             <aside
               className="dashboard-insights"
-              aria-labelledby="dashboard-insights-title"
+              aria-label="Offline Smart Insights"
             >
-              <div className="dashboard-section-heading">
-                <h2 id="dashboard-insights-title">Business insights</h2>
-                <span className="dashboard-local-label">Local</span>
-              </div>
-              <div className="dashboard-insight-grid">
-                <div className="dashboard-insight-tile dashboard-insight-tile--sales">
-                  <span className="dashboard-insight-tile-icon">
-                    <Icon name="sales" />
-                  </span>
-                  <strong>{data.invoiceCount}</strong>
-                  <span>Invoices</span>
-                  {data.comparison && (
-                    <TrendPill
-                      current={data.invoiceCount}
-                      baseline={data.comparison.baseline.invoiceCount}
-                    />
-                  )}
-                </div>
-                <div className="dashboard-insight-tile dashboard-insight-tile--payments">
-                  <span className="dashboard-insight-tile-icon">
-                    <Icon name="payments" />
-                  </span>
-                  <strong>{money(data.paymentsReceivedPaise)}</strong>
-                  <span>Net cash</span>
-                  {data.comparison && (
-                    <TrendPill
-                      current={data.paymentsReceivedPaise}
-                      baseline={data.comparison.baseline.paymentsReceivedPaise}
-                    />
-                  )}
-                </div>
-                <div className="dashboard-insight-tile dashboard-insight-tile--due">
-                  <span className="dashboard-insight-tile-icon">
-                    <Icon name="reports" />
-                  </span>
-                  <strong>{data.receivableCount}</strong>
-                  <span>Open dues</span>
-                  {data.comparison && (
-                    <TrendPill
-                      current={data.receivableCount}
-                      baseline={data.comparison.baseline.receivableCount}
-                      inverse
-                    />
-                  )}
-                </div>
-              </div>
+              <OfflineSmartInsights
+                api={api}
+                parties={parties}
+                data={data}
+                onReceivePayment={onPartyPayment}
+                onViewStatement={onViewStatement}
+                onNewSale={onNewSale}
+              />
               <button
                 className="button dashboard-explain-button"
                 disabled={loading}
@@ -536,6 +521,7 @@ export function Dashboard({
                     <th scope="col" className="dashboard-money">
                       Balance
                     </th>
+                    <th scope="col">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -564,6 +550,28 @@ export function Dashboard({
                           </span>
                           <span>{money(row.balancePaise)}</span>
                         </span>
+                      </td>
+                      <td>
+                        <div className="dashboard-row-actions">
+                          <button
+                            className="button"
+                            aria-label={`View invoice ${row.reference}`}
+                            onClick={() => onOpenInvoice(row.id)}
+                          >
+                            View
+                          </button>
+                          {row.kind === 'INVOICE' &&
+                            BigInt(row.balancePaise) > 0n && (
+                              <button
+                                className="button"
+                                aria-label={`Receive payment for invoice ${row.reference}`}
+                                disabled={loading || !!error || paying}
+                                onClick={() => void receiveInvoice(row.id)}
+                              >
+                                Receive
+                              </button>
+                            )}
+                        </div>
                       </td>
                     </tr>
                   ))}

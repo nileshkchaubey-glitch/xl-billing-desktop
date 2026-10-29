@@ -63,6 +63,10 @@ function setup(api: BillingApi) {
     >({ mode: 'Off', custom: null });
     return (
       <Dashboard
+        parties={[]}
+        onPartyPayment={vi.fn()}
+        onViewStatement={vi.fn()}
+        onQuickPayInvoice={vi.fn().mockResolvedValue(undefined)}
         {...{
           api,
           selection,

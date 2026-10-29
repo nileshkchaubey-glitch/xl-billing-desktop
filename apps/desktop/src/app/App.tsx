@@ -377,6 +377,10 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           {view === 'dashboard' && (
             <Dashboard
               api={api}
+              parties={data.parties}
+              onPartyPayment={(id) => navigate('payments', id)}
+              onViewStatement={(id) => navigate('reports', id)}
+              onQuickPayInvoice={quickPayInvoice}
               selection={dashboardPeriod}
               comparisonSelection={dashboardComparison}
               onComparison={setDashboardComparison}

@@ -77,6 +77,10 @@ function setup(api: BillingApi) {
       useState<ComparisonSelection>(defaultComparison);
     return (
       <Dashboard
+        parties={[]}
+        onPartyPayment={vi.fn()}
+        onViewStatement={vi.fn()}
+        onQuickPayInvoice={vi.fn().mockResolvedValue(undefined)}
         {...{
           api,
           selection,
@@ -220,6 +224,10 @@ describe('Dashboard full-period comparison', () => {
         .mockResolvedValue({ ...projection(), salesPaise: '88000' }),
     });
     const props = {
+      parties: [],
+      onPartyPayment: vi.fn(),
+      onViewStatement: vi.fn(),
+      onQuickPayInvoice: vi.fn().mockResolvedValue(undefined),
       selection: week,
       onSelection: vi.fn(),
       comparisonSelection: defaultComparison,

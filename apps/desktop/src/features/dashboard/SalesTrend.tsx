@@ -81,23 +81,25 @@ export function SalesTrend({
     ? `${currentLine} L ${currentCoordinates[currentCoordinates.length - 1].px} 100 L ${currentCoordinates[0].px} 100 Z`
     : '';
   const monthly = data.series[0]?.date.length === 7;
-  const weekly =
-    !monthly &&
-    aligned.length === 7 &&
-    new Date(`${data.period.fromDate}T00:00:00Z`).getUTCDay() === 1 &&
-    (!comparison ||
-      new Date(
-        `${comparison.baseline.period.fromDate}T00:00:00Z`,
-      ).getUTCDay() === 1);
-  const ticks = weekly
-    ? [0, 1, 2, 3, 4, 5, 6]
-    : [
-        ...new Set([
-          0,
-          Math.floor((aligned.length - 1) / 2),
-          aligned.length - 1,
-        ]),
-      ].filter((index) => index >= 0);
+  const ticks = [
+    ...new Set([
+      0,
+      ...(chartWidth >= 480 ? [Math.floor((aligned.length - 1) / 2)] : []),
+      aligned.length - 1,
+    ]),
+  ].filter((index) => index >= 0);
+  const tickLabel = (index: number) => {
+    const date =
+      aligned[index]?.current?.date ?? aligned[index]?.baseline?.date;
+    if (!date) return '';
+    const label = new Intl.DateTimeFormat('en-IN', {
+      ...(monthly
+        ? { month: 'short' as const, year: 'numeric' as const }
+        : { day: 'numeric' as const, month: 'short' as const }),
+      timeZone: 'UTC',
+    }).format(new Date(`${date.length === 7 ? `${date}-01` : date}T00:00:00Z`));
+    return aligned[index]?.current ? label : `Baseline ${label}`;
+  };
   return (
     <section className="dashboard-trend" aria-labelledby="sales-trend-title">
       <div className="dashboard-section-heading">
@@ -171,7 +173,7 @@ export function SalesTrend({
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          {aligned.length <= 14 &&
+          {aligned.length <= 366 &&
             aligned.flatMap((point, index) =>
               (['baseline', 'current'] as const).flatMap((kind) => {
                 const row = point[kind];
@@ -214,11 +216,7 @@ export function SalesTrend({
                     : 'middle'
               }
             >
-              {weekly
-                ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][index]
-                : monthly
-                  ? `Month ${index + 1}`
-                  : `Day ${index + 1}`}
+              {tickLabel(index)}
             </text>
           ))}
         </svg>

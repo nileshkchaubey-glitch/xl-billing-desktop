@@ -1,5 +1,86 @@
 /* Dashboard-only premium presentation. Financial values and behavior remain in Dashboard.tsx. */
 @media screen {
+  .dashboard-smart-insights {
+    min-width: 0;
+    line-height: 1.5;
+  }
+  .dashboard-smart-insights h2 {
+    font-size: 18px;
+    color: #172554;
+  }
+  .dashboard-smart-insights h3 {
+    font-size: 14px;
+    margin: 16px 0 8px;
+  }
+  .dashboard-insight-note {
+    color: #52627b;
+    font-size: 12px;
+  }
+  .dashboard-follow-ups {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .dashboard-follow-ups li {
+    display: grid;
+    gap: 6px;
+    padding: 12px 0;
+    border-top: 1px solid #e5eaf3;
+    overflow-wrap: anywhere;
+  }
+  .dashboard-follow-ups li > span {
+    font-variant-numeric: tabular-nums;
+  }
+  .dashboard-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .dashboard-row-actions .button {
+    min-height: 32px;
+  }
+  .dashboard-smart-insights button:focus-visible,
+  .dashboard-row-actions button:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+  .dashboard-trend {
+    min-width: 0;
+  }
+  .dashboard-workspace .dashboard-support {
+    align-items: start;
+  }
+  .dashboard-recent table {
+    table-layout: auto;
+    min-width: 900px;
+  }
+  .dashboard-recent table th {
+    width: auto;
+  }
+  .dashboard-recent .dashboard-row-actions {
+    flex-wrap: nowrap;
+    min-width: 150px;
+  }
+  .dashboard-chart {
+    width: 100%;
+    min-width: 0;
+  }
+}
+@media screen and (max-width: 1150px) {
+  .dashboard-workspace .dashboard-support {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  .dashboard-workspace *,
+  .dashboard-workspace *::before,
+  .dashboard-workspace *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media screen {
   .app-shell[data-screen='dashboard'] {
     --dashboard-ink: #19243a;
     --dashboard-muted: #64748b;
