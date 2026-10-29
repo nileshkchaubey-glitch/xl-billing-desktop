@@ -207,6 +207,13 @@ it('highlights the selected Settings section instead of always highlighting Back
   await user.click(csv);
   expect(csv).toHaveAttribute('aria-current', 'location');
   expect(backup).not.toHaveAttribute('aria-current');
+  // Wait for the scheduled navigation focus before the next test mounts.
+  await act(async () => {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  });
+  expect(
+    screen.getByRole('heading', { name: 'Excel / CSV' }).closest('section'),
+  ).toHaveFocus();
 });
 
 it('does not show or initialize Google Drive in offline-first Settings', async () => {
@@ -252,8 +259,14 @@ it('offers keyboard local restore navigation and opens diagnostics from its link
       onBusiness={vi.fn()}
     />,
   );
+  await screen.findByText(
+    'No manual backup recorded. Save and verify a copy now.',
+  );
   const restore = screen.getByRole('button', { name: 'Restore a Backup' });
-  restore.focus();
+  expect(restore).toBeEnabled();
+  screen.getByRole('link', { name: 'Diagnostics' }).focus();
+  await user.tab();
+  expect(restore).toHaveFocus();
   await user.keyboard('{Enter}');
   expect(window.location.hash).toBe('#settings-local-restore');
   expect(
@@ -266,6 +279,10 @@ it('offers keyboard local restore navigation and opens diagnostics from its link
   expect(details).not.toHaveAttribute('open');
   await user.click(screen.getByRole('link', { name: 'Diagnostics' }));
   expect(details).toHaveAttribute('open');
+  await act(async () => {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  });
+  expect(details).toHaveFocus();
   expect(api.health).not.toHaveBeenCalled();
   expect(api.restoreBackupCopy).not.toHaveBeenCalled();
 });

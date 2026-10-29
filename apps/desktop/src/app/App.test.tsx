@@ -230,6 +230,7 @@ it('reloads the saved entry preset and keeps billing inputs in their existing ta
     screen.queryByRole('columnheader', { name: 'Brand / packing' }),
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Settings' }));
+  await user.click(screen.getByRole('link', { name: 'Business & Layout' }));
   await user.selectOptions(
     screen.getByRole('combobox', { name: 'Entry column preset' }),
     'DETAILS',
