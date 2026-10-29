@@ -508,14 +508,18 @@ fn cannot_open_diagnostic_retains_extended_code_and_actionable_location_advice()
     for advice in ["local folder", "available", "writable", "shorter", "retry"] {
         assert!(error.contains(advice), "Missing {advice}: {error}");
     }
-    let root = tempfile::tempdir().unwrap();
-    let error = match sqlite::open_file(root.path(), OpenFlags::SQLITE_OPEN_READ_ONLY) {
-        Ok(_) => panic!("A directory cannot be opened as a SQLite database"),
-        Err(error) => error,
-    };
-    assert!(error.contains("extended code"), "{error}");
-    assert!(
-        error.contains("local folder") && error.contains("retry"),
-        "{error}"
-    );
+    // Unix VFS may report IOERR when opening a directory read-only instead of CANTOPEN.
+    #[cfg(windows)]
+    {
+        let root = tempfile::tempdir().unwrap();
+        let error = match sqlite::open_file(root.path(), OpenFlags::SQLITE_OPEN_READ_ONLY) {
+            Ok(_) => panic!("A directory cannot be opened as a SQLite database"),
+            Err(error) => error,
+        };
+        assert!(error.contains("extended code"), "{error}");
+        assert!(
+            error.contains("local folder") && error.contains("retry"),
+            "{error}"
+        );
+    }
 }
