@@ -5,6 +5,7 @@ import type {
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
+import { BackupPath } from './BackupPath';
 
 export function EncryptedRestore({
   api,
@@ -70,7 +71,7 @@ export function EncryptedRestore({
         </button>
         {archive && !restored && (
           <>
-            <p className="path-text">{archive}</p>
+            <BackupPath path={archive} label="encrypted backup file" />
             <Field label="Backup recovery passphrase">
               <input
                 type="password"
@@ -124,7 +125,10 @@ export function EncryptedRestore({
             aria-label="Verified encrypted recovery"
           >
             <strong>Backup restored and verified</strong>
-            <p className="path-text">{restored.directory}</p>
+            <BackupPath
+              path={restored.directory}
+              label="restored workspace folder"
+            />
             <p>
               Your current workspace is unchanged. Opening this copy selects it
               for this app and future restarts.

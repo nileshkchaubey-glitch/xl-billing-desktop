@@ -11,9 +11,11 @@ const PERMISSION = 'https://www.googleapis.com/auth/drive.file';
 export function GoogleDriveConnection({
   api,
   onChanged,
+  onBusy,
 }: {
   api: BillingApi;
   onChanged?: () => void;
+  onBusy?: (busy: boolean) => void;
 }) {
   const [status, setStatus] = useState<GoogleDriveStatus | null>(null);
   const [clientId, setClientId] = useState('');
@@ -40,6 +42,7 @@ export function GoogleDriveConnection({
   async function perform(action: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
+    onBusy?.(true);
     setError(null);
     setFeedback('');
     try {
@@ -48,6 +51,7 @@ export function GoogleDriveConnection({
       setError(errorMessage(cause));
     } finally {
       setBusy(false);
+      onBusy?.(false);
     }
   }
   async function connect() {

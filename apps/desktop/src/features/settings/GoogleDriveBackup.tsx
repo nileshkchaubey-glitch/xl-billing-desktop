@@ -6,7 +6,13 @@ import type {
 import { ErrorBanner } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
 
-export function GoogleDriveBackup({ api }: { api: BillingApi }) {
+export function GoogleDriveBackup({
+  api,
+  onBusy,
+}: {
+  api: BillingApi;
+  onBusy?: (busy: boolean) => void;
+}) {
   const [connected, setConnected] = useState(false);
   const [account, setAccount] = useState('');
   const [passphrase, setPassphrase] = useState('');
@@ -47,6 +53,7 @@ export function GoogleDriveBackup({ api }: { api: BillingApi }) {
     if (!consent) return;
     lock.current = true;
     setBusy(true);
+    onBusy?.(true);
     setSuccess(null);
     setError(null);
     setProgress(
@@ -68,6 +75,7 @@ export function GoogleDriveBackup({ api }: { api: BillingApi }) {
     } finally {
       lock.current = false;
       setBusy(false);
+      onBusy?.(false);
       setProgress('');
     }
   }

@@ -1,12 +1,17 @@
 import { useState } from 'react';
 
-/** Keep the complete path readable and copy only after an explicit action. */
+/** Preserve the complete path for access and copying; truncate only visually. */
 export function BackupPath({ path, label }: { path: string; label: string }) {
   const [feedback, setFeedback] = useState({ path: '', message: '' });
   const [busy, setBusy] = useState(false);
   return (
     <div className="settings-backup-path">
-      <span className="path-text" title={path}>
+      <span
+        className="path-text"
+        title={path}
+        tabIndex={0}
+        aria-label={`${label}: ${path}`}
+      >
         {path}
       </span>
       <button

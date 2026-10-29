@@ -1,11 +1,14 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import type { BackupResult, Health } from '../../../../../packages/contracts';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 import { Settings } from './Settings';
 
+beforeEach(() => window.history.replaceState(null, '', '/'));
+
 it('exposes the shared Invoice Numbering editor from Settings', async () => {
+  const user = userEvent.setup();
   const api = makeApi();
   render(
     <Settings
@@ -20,8 +23,9 @@ it('exposes the shared Invoice Numbering editor from Settings', async () => {
     />,
   );
   expect(
-    screen.getByRole('link', { name: 'Invoice Numbering' }),
+    screen.getByRole('link', { name: 'Invoice Settings' }),
   ).toHaveAttribute('href', '#settings-numbering');
+  await user.click(screen.getByRole('link', { name: 'Invoice Settings' }));
   expect(
     await screen.findByText('Indicative next number: XL/2026-27/000001'),
   ).toBeInTheDocument();
@@ -53,7 +57,7 @@ it('allows a database-health retry after failure and displays the returned resul
       onBusiness={vi.fn()}
     />,
   );
-  await user.click(screen.getByText('Database diagnostics'));
+  await user.click(screen.getByRole('link', { name: 'Diagnostics' }));
   await user.click(
     screen.getByRole('button', { name: 'Check database health' }),
   );
@@ -80,7 +84,7 @@ it('allows a database-health retry after failure and displays the returned resul
   ).toBeEnabled();
 });
 
-it('keeps Backup & Restore mounted while section navigation opens Business details', async () => {
+it('keeps Backup & Restore visible and blocks category switching during an operation', async () => {
   const user = userEvent.setup();
   let finishBackup!: (value: BackupResult) => void;
   const backupStatus = vi.fn().mockResolvedValue({
@@ -113,12 +117,10 @@ it('keeps Backup & Restore mounted while section navigation opens Business detai
   const create = within(backup).getByRole('button', { name: 'Backup Now' });
   await user.click(create);
   expect(create).toBeDisabled();
-  await user.click(screen.getByRole('link', { name: 'Business details' }));
-  expect(
-    screen
-      .getByText('Business details', { selector: 'summary' })
-      .closest('details'),
-  ).toHaveAttribute('open');
+  const businessLink = screen.getByRole('link', { name: 'Business & Layout' });
+  expect(businessLink).toHaveAttribute('aria-disabled', 'true');
+  await user.click(businessLink);
+  expect(businessLink).not.toHaveAttribute('aria-current');
   expect(screen.getByRole('region', { name: 'Backup & Restore' })).toBe(backup);
   expect(create).toBeDisabled();
   expect(backupStatus).toHaveBeenCalledOnce();
@@ -138,6 +140,10 @@ it('keeps Backup & Restore mounted while section navigation opens Business detai
   );
   expect(onBackupBusy).toHaveBeenLastCalledWith(false);
   expect(create).toBeEnabled();
+  await user.click(businessLink);
+  expect(businessLink).toHaveAttribute('aria-current', 'location');
+  expect(backup).not.toBeVisible();
+  expect(backup).toBeInTheDocument();
 });
 
 it('preserves exact workspace preference saving through the compact Settings layout', async () => {
@@ -162,6 +168,7 @@ it('preserves exact workspace preference saving through the compact Settings lay
       onPreferences={onPreferences}
     />,
   );
+  await user.click(screen.getByRole('link', { name: 'Business & Layout' }));
   await user.selectOptions(screen.getByLabelText('Table density'), 'COMPACT');
   await user.selectOptions(
     screen.getByLabelText('Sales column preset'),
@@ -194,7 +201,7 @@ it('highlights the selected Settings section instead of always highlighting Back
     />,
   );
   const backup = screen.getByRole('link', { name: 'Backup & Restore' });
-  const csv = screen.getByRole('link', { name: 'Excel / CSV' });
+  const csv = screen.getByRole('link', { name: 'Data / Excel & CSV' });
   expect(backup).toHaveAttribute('aria-current', 'location');
   expect(csv).not.toHaveAttribute('aria-current');
   await user.click(csv);
@@ -245,22 +252,59 @@ it('offers keyboard local restore navigation and opens diagnostics from its link
       onBusiness={vi.fn()}
     />,
   );
-  const restore = screen.getByRole('link', { name: 'Restore local backup' });
+  const restore = screen.getByRole('button', { name: 'Restore a Backup' });
   restore.focus();
   await user.keyboard('{Enter}');
-  expect(restore).toHaveAttribute('href', '#settings-local-restore');
-  expect(restore).toHaveAttribute('aria-current', 'location');
+  expect(window.location.hash).toBe('#settings-local-restore');
   expect(
     screen.getByRole('link', { name: 'Backup & Restore' }),
-  ).not.toHaveAttribute('aria-current');
-  expect(screen.getByRole('group', { name: 'Restore Backup' })).toHaveAttribute(
-    'id',
-    'settings-local-restore',
-  );
+  ).toHaveAttribute('aria-current', 'location');
+  expect(
+    screen.getByRole('group', { name: 'Local or USB folder' }),
+  ).toHaveFocus();
   const details = screen.getByText('Database diagnostics').closest('details');
   expect(details).not.toHaveAttribute('open');
   await user.click(screen.getByRole('link', { name: 'Diagnostics' }));
   expect(details).toHaveAttribute('open');
   expect(api.health).not.toHaveBeenCalled();
   expect(api.restoreBackupCopy).not.toHaveBeenCalled();
+});
+
+it('selects a deep-linked category and hides other panels without losing their state', async () => {
+  window.history.replaceState(null, '', '#settings-layout');
+  const user = userEvent.setup();
+  const api = makeApi();
+  render(
+    <Settings
+      api={api}
+      business={{
+        id: 'synthetic',
+        name: 'Synthetic Shop',
+        address: '',
+        phone: '',
+      }}
+      onBusiness={vi.fn()}
+    />,
+  );
+  expect(
+    screen.getByRole('link', { name: 'Business & Layout' }),
+  ).toHaveAttribute('aria-current', 'location');
+  await user.selectOptions(screen.getByLabelText('Table density'), 'COMPACT');
+  await user.click(screen.getByRole('link', { name: 'Backup & Restore' }));
+  expect(
+    screen.queryByRole('combobox', { name: 'Table density' }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole('link', { name: 'Business & Layout' }));
+  expect(screen.getByLabelText('Table density')).toHaveValue('COMPACT');
+  await act(async () => {
+    window.location.hash = '#settings-diagnostics';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+  expect(
+    screen.getByRole('button', { name: 'Check database health' }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: 'Backup Now' }),
+  ).not.toBeInTheDocument();
+  expect(api.health).not.toHaveBeenCalled();
 });
