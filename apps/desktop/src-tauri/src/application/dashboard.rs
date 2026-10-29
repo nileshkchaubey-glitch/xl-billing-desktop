@@ -61,7 +61,7 @@ fn snapshot(
     let mut series = BTreeMap::new();
     let mut day = from;
     while day <= to {
-        series.entry(bucket(day)).or_insert(0_i64);
+        series.entry(bucket(day)).or_insert((0_i64, 0_i64));
         day += Duration::days(1);
     }
     for row in &sales.rows {
@@ -69,7 +69,11 @@ fn snapshot(
         let value = series
             .get_mut(&key)
             .ok_or("Sales date outside Dashboard period")?;
-        *value = add(*value, money::paise(&row.debit_paise, "Sales")?)?;
+        value.0 = add(value.0, money::paise(&row.debit_paise, "Sales")?)?;
+        value.1 = value
+            .1
+            .checked_add(1)
+            .ok_or("Dashboard invoice count overflow")?;
     }
     sales
         .rows
@@ -90,9 +94,10 @@ fn snapshot(
         receivable_count: debt.total_rows,
         series: series
             .into_iter()
-            .map(|(date, total)| DashboardPoint {
+            .map(|(date, (total, count))| DashboardPoint {
                 date,
                 sales_paise: total.to_string(),
+                invoice_count: count,
             })
             .collect(),
         recent_invoices,

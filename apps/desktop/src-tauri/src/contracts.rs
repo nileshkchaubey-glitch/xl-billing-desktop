@@ -34,7 +34,8 @@ dto!(DashboardPeriod {
 });
 dto!(DashboardPoint {
     date: String,
-    sales_paise: String
+    sales_paise: String,
+    invoice_count: i64
 });
 dto!(DashboardSnapshot {
     period: DashboardPeriod,

@@ -6,13 +6,12 @@ import type {
 } from '../../../../../packages/contracts';
 import { ErrorBanner } from '../../components/ui';
 import { errorMessage, money, todayInIndia } from '../../lib/money';
-import { periodLabel } from './dashboardPeriod';
+import { Icon } from '../../components/Icon';
 import { dashboardInsights } from './dashboardInsights';
 
 export function OfflineSmartInsights({
   api,
   parties,
-  data,
   onReceivePayment,
   onViewStatement,
   onNewSale,
@@ -69,14 +68,10 @@ export function OfflineSmartInsights({
       className="dashboard-smart-insights"
       aria-labelledby="dashboard-insights-title"
     >
-      <h2 id="dashboard-insights-title">Offline Smart Insights</h2>
-      <p className="dashboard-insight-note">Rule-based local analysis</p>
-      <p>
-        For {periodLabel(data.period)}, you sold {money(data.salesPaise)} across{' '}
-        {data.invoiceCount} invoices. Cash received after reversals was{' '}
-        {money(data.paymentsReceivedPaise)}. Cash may include collections for
-        older invoices.
-      </p>
+      <div className="dashboard-section-heading">
+        <h2 id="dashboard-insights-title">Smart Insights</h2>
+        <span className="dashboard-offline-badge">Offline</span>
+      </div>
       {!current && <p role="status">Reading local receivables…</p>}
       <ErrorBanner message={current?.error ?? null} />
       {current?.error && (
@@ -89,59 +84,73 @@ export function OfflineSmartInsights({
       )}
       {result && (
         <>
-          <p className="dashboard-insight-note">
-            Balances as of {result.today} · India today
-          </p>
-          <p>
-            {money(result.outstandingPaise)} outstanding across{' '}
-            {result.outstandingCount} parties. {money(result.overduePaise)}{' '}
-            overdue across {result.overdueCount} parties with a recorded due
-            date before today.
-          </p>
-          <h3>
-            {result.overdueCount
-              ? 'Top overdue follow-ups'
-              : 'High outstanding suggestions'}
-          </h3>
-          {!result.overdueCount && (
-            <p>
-              No overdue balances with recorded due dates. Missing due dates are
-              never treated as overdue.
-            </p>
-          )}
+          <span className="dashboard-insight-note">
+            As of {result.today} · India
+          </span>
+          <dl className="dashboard-insight-metrics">
+            <div>
+              <Icon name="parties" />
+              <dt>Parties</dt>
+              <dd>{parties.length}</dd>
+            </div>
+            <div>
+              <Icon name="payments" />
+              <dt>Outstanding</dt>
+              <dd>{money(result.outstandingPaise)}</dd>
+            </div>
+            <div>
+              <Icon name="reports" />
+              <dt>Overdue parties</dt>
+              <dd>{result.overdueCount}</dd>
+            </div>
+            <div>
+              <Icon name="sales" />
+              <dt>Open parties</dt>
+              <dd>{result.outstandingCount}</dd>
+            </div>
+          </dl>
+          <h3>Top 3 High Due Parties</h3>
           <ol className="dashboard-follow-ups">
             {result.suggestions.map(({ party, overduePaise }) => (
               <li key={party.id}>
-                <strong>{party.name}</strong>
-                <span>
-                  {overduePaise > 0n
-                    ? `${money(overduePaise)} overdue`
-                    : `${money(party.outstandingPaise)} high outstanding · not overdue`}
+                <span className="dashboard-party-avatar" aria-hidden="true">
+                  {Array.from(party.name.trim())[0]?.toLocaleUpperCase('en-IN')}
                 </span>
-                <div className="dashboard-row-actions">
-                  <button
-                    className="button"
-                    aria-label={`Receive payment from ${party.name}`}
-                    onClick={() => onReceivePayment(party.id)}
-                  >
-                    Receive payment
-                  </button>
-                  <button
-                    className="dashboard-text-button"
-                    aria-label={`View statement for ${party.name}`}
-                    onClick={() => onViewStatement(party.id)}
-                  >
-                    View statement
-                  </button>
-                </div>
+                <span className="dashboard-follow-up-name" title={party.name}>
+                  {party.name}
+                </span>
+                <strong className="dashboard-follow-up-amount">
+                  {money(party.outstandingPaise)}
+                </strong>
+                <span
+                  className={`dashboard-due-status ${overduePaise > 0n ? 'dashboard-due-status--overdue' : ''}`}
+                >
+                  {overduePaise > 0n ? 'Overdue' : 'Outstanding'}
+                </span>
+                <button
+                  className="dashboard-receive-button"
+                  aria-label={`Receive payment from ${party.name}`}
+                  onClick={() => onReceivePayment(party.id)}
+                  title={`Receive payment from ${party.name}`}
+                >
+                  <Icon name="payments" />
+                </button>
+                <button
+                  className="button icon-button"
+                  title={`View statement for ${party.name}`}
+                  aria-label={`View statement for ${party.name}`}
+                  onClick={() => onViewStatement(party.id)}
+                >
+                  <Icon name="reports" />
+                </button>
               </li>
             ))}
           </ol>
           {!result.suggestions.length && (
-            <p>
+            <p className="dashboard-insight-empty">
               {result.outstandingCount
-                ? 'No high outstanding balances of ₹10,000 or more. Review statements for smaller unpaid balances.'
-                : 'No unpaid balances in local records.'}
+                ? 'No priority balances of ₹10,000 or more.'
+                : 'No unpaid balances.'}
             </p>
           )}
           {!result.outstandingCount && (

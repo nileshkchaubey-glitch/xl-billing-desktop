@@ -276,6 +276,7 @@ export interface DashboardPeriod {
 export interface DashboardPoint {
   date: string;
   salesPaise: Paise;
+  invoiceCount: number;
 }
 export interface DashboardSnapshot {
   period: DashboardPeriod;

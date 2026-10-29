@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type {
@@ -11,6 +11,7 @@ import { OfflineSmartInsights } from './OfflineSmartInsights';
 import { Dashboard } from './Dashboard';
 import { presetPeriod } from './dashboardPeriod';
 import { SalesTrend } from './SalesTrend';
+import { todayInIndia } from '../../lib/money';
 
 const selection = presetPeriod('This month', '2026-10-29');
 const parties: Party[] = ['a', 'b', 'c', 'd'].map((id) => ({
@@ -73,8 +74,84 @@ describe('Offline Smart Insights', () => {
     expect(p.onReceivePayment).toHaveBeenCalledWith('a');
     expect(p.onViewStatement).toHaveBeenCalledWith('b');
     expect(p.api.createPayment).not.toHaveBeenCalled();
-    expect(screen.getByText('Rule-based local analysis')).toBeInTheDocument();
-    expect(screen.getByText(/overdue across 4 parties/)).toBeInTheDocument();
+    expect(
+      screen.queryByText('Rule-based local analysis'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Overdue parties').nextElementSibling,
+    ).toHaveTextContent('4');
+    expect(
+      screen.getByText('Open parties').nextElementSibling,
+    ).toHaveTextContent('4');
+  });
+  it('keeps full Unicode names and exact totals, and never labels today, future or undated balances overdue', async () => {
+    const p = await props();
+    const name = 'Synthetic Long Party व्यापार नाम '.repeat(4);
+    p.parties = [{ ...parties[0], name }];
+    vi.mocked(p.api.financialReport).mockResolvedValue(
+      report([
+        {
+          ...rows[0],
+          id: 'today',
+          balancePaise: '17000000',
+          dueDate: todayInIndia(),
+        },
+        {
+          ...rows[0],
+          id: 'future',
+          balancePaise: '250720',
+          dueDate: '9999-12-31',
+        },
+        { ...rows[0], id: 'undated', balancePaise: '0', dueDate: null },
+      ]),
+    );
+    render(<OfflineSmartInsights {...p} />);
+    const row = await screen.findByRole('listitem');
+    expect(within(row).getByText(name.trim(), { exact: true })).toHaveAttribute(
+      'title',
+      name,
+    );
+    expect(within(row).getByText('₹1,72,507.20')).toBeInTheDocument();
+    expect(within(row).getByText('Outstanding')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Overdue', { exact: true }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Overdue parties').nextElementSibling,
+    ).toHaveTextContent('0');
+    expect(
+      screen.getByText('Open parties').nextElementSibling,
+    ).toHaveTextContent('1');
+    expect(screen.getByText('Parties').nextElementSibling).toHaveTextContent(
+      '1',
+    );
+    expect(
+      within(row).getByRole('button', {
+        name: `View statement for ${name}`.trim(),
+      }),
+    ).toBeInTheDocument();
+  });
+  it('shows compact loading and zero states without invented metrics', async () => {
+    const p = await props();
+    let finish!: (value: FinancialReport) => void;
+    vi.mocked(p.api.financialReport).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(<OfflineSmartInsights {...p} />);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Reading local receivables',
+    );
+    expect(screen.queryByText('Open parties')).not.toBeInTheDocument();
+    await act(async () => finish(report([])));
+    expect(screen.getByText('No unpaid balances.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Open parties').nextElementSibling,
+    ).toHaveTextContent('0');
+    expect(screen.getByText('₹0.00')).toBeInTheDocument();
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
   });
   it('retries failed reads, clears stale suggestions on party scope change and ignores late responses', async () => {
     const p = await props();
@@ -100,7 +177,7 @@ describe('Offline Smart Insights', () => {
     expect(screen.queryByText('Party a')).not.toBeInTheDocument();
     const next = makeApi();
     view.rerender(<OfflineSmartInsights {...p} api={next} />);
-    await screen.findByText('No unpaid balances in local records.');
+    await screen.findByText('No unpaid balances.');
     await act(async () => late(report(rows)));
     expect(screen.queryByText('Party a')).not.toBeInTheDocument();
     expect(
@@ -117,14 +194,13 @@ describe('Offline Smart Insights', () => {
     render(<OfflineSmartInsights {...p} />);
     await screen.findByText('Party a');
     expect(
-      screen.getByRole('heading', { name: 'High outstanding suggestions' }),
+      screen.getByRole('heading', { name: 'Top 3 High Due Parties' }),
     ).toBeInTheDocument();
+    expect(screen.getAllByText('Outstanding')).toHaveLength(2);
     expect(
-      screen.getByText(/high outstanding · not overdue/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Missing due dates are never treated as overdue/),
-    ).toBeInTheDocument();
+      screen.queryByText('Overdue', { exact: true }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Missing due dates/)).not.toBeInTheDocument();
   });
 });
 describe('Dashboard invoice actions and chart', () => {
@@ -189,8 +265,12 @@ describe('Dashboard invoice actions and chart', () => {
       invoiceCount: 1,
       salesPaise: '900719925474099300',
       series: [
-        { date: '2026-10-01', salesPaise: '900719925474099300' },
-        { date: '2026-10-29', salesPaise: '0' },
+        {
+          date: '2026-10-01',
+          invoiceCount: 1,
+          salesPaise: '900719925474099300',
+        },
+        { date: '2026-10-29', invoiceCount: 0, salesPaise: '0' },
       ],
     };
     render(<SalesTrend data={data} caption="" onViewBaseline={vi.fn()} />);
@@ -203,9 +283,8 @@ describe('Dashboard invoice actions and chart', () => {
     expect(
       screen.getByRole('region', { name: 'Exact sales chart values' }),
     ).toHaveTextContent('2026-10-29');
-    expect(screen.getByRole('img')).not.toHaveAttribute(
-      'viewBox',
-      expect.stringContaining('NaN'),
-    );
+    expect(
+      screen.getByRole('group', { name: /Sales trend/ }),
+    ).not.toHaveAttribute('viewBox', expect.stringContaining('NaN'));
   });
 });

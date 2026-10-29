@@ -33,7 +33,7 @@ function projection(
     nonCashDiscountsPaise: '500',
     outstandingPaise: '25000',
     receivableCount: 2,
-    series: [{ date: period.fromDate, salesPaise: sales }],
+    series: [{ date: period.fromDate, invoiceCount: 1, salesPaise: sales }],
     recentInvoices: [
       {
         id: 'invoice-1',
@@ -198,6 +198,11 @@ describe('Dashboard period flow', () => {
     expect(onReceivePayment).toHaveBeenCalledOnce();
     await user.keyboard('{F2}');
     expect(onNewSale).toHaveBeenCalledOnce();
+    expect(
+      screen.queryByText(
+        /Rule-based local analysis|For .*you sold|No overdue balances/,
+      ),
+    ).not.toBeInTheDocument();
     expect(api.createInvoice).not.toHaveBeenCalled();
     expect(api.createPayment).not.toHaveBeenCalled();
   });
@@ -217,7 +222,7 @@ describe('Dashboard period flow', () => {
     const { user } = setup(api);
     await screen.findByText(/No invoices in the selected period/);
     expect(
-      screen.queryByRole('img', { name: /Sales trend/ }),
+      screen.queryByRole('group', { name: /Sales trend/ }),
     ).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Period'), 'Previous year');
     expect(await screen.findByRole('alert')).toHaveTextContent(

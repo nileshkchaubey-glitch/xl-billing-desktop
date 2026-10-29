@@ -225,3 +225,198 @@
     }
   }
 }
+
+/* Approved compact insights and chart; scoped to dashboard screen surfaces. */
+@media screen {
+  .dashboard-support .dashboard-trend {
+    display: flex;
+    flex-direction: column;
+  }
+  .dashboard-support .dashboard-insights {
+    padding: 18px 16px;
+    min-width: 0;
+  }
+  .dashboard-smart-insights h2 {
+    margin: 0;
+    font-size: 17px;
+  }
+  .dashboard-smart-insights h3 {
+    margin: 14px 0 8px;
+    font-size: 13px;
+  }
+  .dashboard-offline-badge {
+    padding: 3px 7px;
+    border-radius: 6px;
+    color: #047857;
+    background: #dcfce7;
+    font-size: 11px;
+    font-weight: 650;
+  }
+  .dashboard-insight-metrics {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .dashboard-insight-metrics > div {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    align-content: start;
+    gap: 3px 7px;
+    padding: 8px;
+    border: 1px solid #e0e7ff;
+    background: #ffffffa6;
+    border-radius: 8px;
+    min-width: 0;
+  }
+  .dashboard-insight-metrics .ui-icon {
+    color: #5262b1;
+    grid-row: span 2;
+  }
+  .dashboard-insight-metrics dt {
+    color: #52627b;
+    font-size: 11px;
+  }
+  .dashboard-insight-metrics dd {
+    margin: 0;
+    color: #24324b;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .dashboard-follow-ups li {
+    grid-template-columns: 24px minmax(0, 1fr) auto auto 28px 28px;
+    align-items: center;
+    gap: 5px;
+    padding: 10px 0;
+  }
+  .dashboard-party-avatar {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    color: #4338ca;
+    background: #e0e7ff;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .dashboard-follow-up-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .dashboard-follow-ups .dashboard-follow-up-amount {
+    font-weight: 750;
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .dashboard-due-status {
+    border-radius: 5px;
+    padding: 3px 4px;
+    background: #e8eefb;
+    color: #41577f;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .dashboard-due-status--overdue {
+    background: #fff0df;
+    color: #92400e;
+  }
+  .dashboard-smart-insights .dashboard-follow-ups .button,
+  .dashboard-smart-insights .dashboard-receive-button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    min-height: 30px;
+    padding: 4px;
+    border: 1px solid #c7d2fe;
+    border-radius: 6px;
+    background: #fff;
+    color: #315fcc;
+    cursor: pointer;
+  }
+  .dashboard-follow-ups button:hover {
+    background: #e0e7ff;
+  }
+  .dashboard-insight-empty {
+    margin: 10px 0;
+    color: #52627b;
+    font-size: 13px;
+  }
+  .dashboard-support .dashboard-explain-button {
+    margin-top: 10px;
+    min-height: 30px;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .dashboard-chart-frame {
+    position: relative;
+    flex: 1;
+    min-height: 220px;
+    margin-top: 10px;
+  }
+  .dashboard-trend .dashboard-chart {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+  }
+  .dashboard-chart-point {
+    cursor: pointer;
+    outline: none;
+  }
+  .dashboard-chart-point:hover,
+  .dashboard-chart-point:focus-visible {
+    stroke: #172554;
+    stroke-width: 3;
+  }
+  .dashboard-chart-tooltip {
+    position: absolute;
+    z-index: 3;
+    display: grid;
+    gap: 3px;
+    width: 220px;
+    max-width: calc(100% - 16px);
+    padding: 10px 12px;
+    box-sizing: border-box;
+    border-radius: 9px;
+    border: 1px solid #dbe4f1;
+    background: #fff;
+    color: #24324b;
+    box-shadow: 0 6px 22px #17255424;
+    pointer-events: none;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .dashboard-chart-tooltip > span {
+    font-size: 11px;
+    color: #52627b;
+  }
+  .dashboard-chart-tooltip b {
+    color: #1d4ed8;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  .dashboard-recent .dashboard-balance-pill > span:last-child {
+    white-space: nowrap;
+  }
+  .dashboard-chart-actions {
+    margin-top: 8px;
+  }
+  .dashboard-trend .dashboard-values {
+    flex: 0 0 auto;
+    max-height: 240px;
+    overflow: auto;
+  }
+  .dashboard-chart-empty {
+    display: grid;
+    place-items: center;
+    min-height: 220px;
+    height: 100%;
+  }
+}

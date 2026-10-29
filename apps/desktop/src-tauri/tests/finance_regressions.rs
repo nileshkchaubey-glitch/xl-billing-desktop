@@ -312,6 +312,23 @@ fn dashboard_reconciles_whole_history_and_future_events_without_pagination_loss(
     let dashboard = db.dashboard(period.clone(), None).unwrap().current;
     assert_eq!(dashboard.sales_paise, "20500");
     assert_eq!(dashboard.invoice_count, 205);
+    assert_eq!(
+        dashboard
+            .series
+            .iter()
+            .map(|p| p.invoice_count)
+            .sum::<i64>(),
+        205
+    );
+    assert_eq!(
+        dashboard
+            .series
+            .iter()
+            .find(|p| p.date == "2000-01-10")
+            .unwrap()
+            .invoice_count,
+        205
+    );
     assert_eq!(dashboard.receipts_paise, "3000");
     assert_eq!(dashboard.reversals_paise, "0"); // Future reversal must not alter January.
     assert_eq!(dashboard.payments_received_paise, "3000");
@@ -536,4 +553,85 @@ fn dashboard_benchmark_matched_exceeded_zero_and_rounding_are_exact() {
             Some(dash_period("2000-02-30", "2000-03-01"))
         )
         .is_err());
+}
+
+#[test]
+fn dashboard_point_invoice_counts_group_days_zero_and_baseline_period() {
+    let directory = tempfile::tempdir().unwrap();
+    let (db, party, item) = fixture(&directory.path().join("chart-counts.sqlite3"));
+    for (key, date, rate) in [
+        ("before", "2000-01-01", "100"),
+        ("same-a", "2000-01-02", "123"),
+        ("same-b", "2000-01-02", "456"),
+        ("after", "2000-01-04", "900"),
+    ] {
+        let mut input = invoice(&party, &item, key, rate);
+        input.invoice_date = date.into();
+        db.create_invoice(input).unwrap();
+    }
+    let result = db
+        .dashboard(
+            dash_period("2000-01-02", "2000-01-03"),
+            Some(dash_period("2000-01-01", "2000-01-01")),
+        )
+        .unwrap();
+    assert_eq!(result.current.invoice_count, 2);
+    assert_eq!(
+        result
+            .current
+            .series
+            .iter()
+            .map(|p| (p.date.as_str(), p.sales_paise.as_str(), p.invoice_count))
+            .collect::<Vec<_>>(),
+        vec![("2000-01-02", "579", 2), ("2000-01-03", "0", 0)]
+    );
+    let baseline = result.comparison.unwrap().baseline;
+    assert_eq!(baseline.series[0].invoice_count, 1);
+    assert_eq!(baseline.series[0].sales_paise, "100");
+    let wire = serde_json::to_value(&result.current.series[0]).unwrap();
+    assert_eq!(wire["invoiceCount"], 2);
+    assert_eq!(wire["salesPaise"], "579");
+}
+
+#[test]
+fn dashboard_point_invoice_counts_group_months_and_empty_period() {
+    let directory = tempfile::tempdir().unwrap();
+    let (db, party, item) = fixture(&directory.path().join("chart-months.sqlite3"));
+    for (key, date) in [
+        ("jan-a", "2000-01-15"),
+        ("jan-b", "2000-01-31"),
+        ("mar", "2000-03-02"),
+    ] {
+        let mut input = invoice(&party, &item, key, "101");
+        input.invoice_date = date.into();
+        db.create_invoice(input).unwrap();
+    }
+    let current = db
+        .dashboard(dash_period("2000-01-15", "2000-03-31"), None)
+        .unwrap()
+        .current;
+    assert_eq!(
+        current
+            .series
+            .iter()
+            .map(|p| (p.date.as_str(), p.sales_paise.as_str(), p.invoice_count))
+            .collect::<Vec<_>>(),
+        vec![
+            ("2000-01", "202", 2),
+            ("2000-02", "0", 0),
+            ("2000-03", "101", 1)
+        ]
+    );
+    assert_eq!(
+        current.series.iter().map(|p| p.invoice_count).sum::<i64>(),
+        current.invoice_count
+    );
+    let empty = db
+        .dashboard(dash_period("2000-02-01", "2000-02-02"), None)
+        .unwrap()
+        .current;
+    assert!(empty
+        .series
+        .iter()
+        .all(|p| p.invoice_count == 0 && p.sales_paise == "0"));
 }

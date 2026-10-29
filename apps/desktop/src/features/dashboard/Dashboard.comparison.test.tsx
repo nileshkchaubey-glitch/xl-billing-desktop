@@ -42,7 +42,7 @@ function snapshot(
     nonCashDiscountsPaise: '0',
     outstandingPaise: '100000',
     receivableCount: 1,
-    series: [{ date: period.fromDate, salesPaise }],
+    series: [{ date: period.fromDate, invoiceCount: 1, salesPaise }],
     recentInvoices: [],
   };
 }
@@ -251,6 +251,7 @@ describe('Dashboard full-period comparison', () => {
     const data = projection();
     data.series = ['8000', '8000', '8000'].map((salesPaise, index) => ({
       date: shiftDays(week.fromDate, index),
+      invoiceCount: 1,
       salesPaise,
     }));
     data.comparison!.baseline.series = [
@@ -263,6 +264,7 @@ describe('Dashboard full-period comparison', () => {
       '40000',
     ].map((salesPaise, index) => ({
       date: shiftDays(lastWeek.fromDate, index),
+      invoiceCount: 1,
       salesPaise,
     }));
     const aligned = alignedSeries(data);
