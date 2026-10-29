@@ -328,6 +328,7 @@ it('keeps workspace navigation disabled during backup verification and unlocks a
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
   await user.click(screen.getByRole('button', { name: 'Settings' }));
+  await user.click(screen.getByRole('link', { name: 'Backup & Restore' }));
   await user.click(screen.getByText('Technical Details'));
   await user.type(
     screen.getByLabelText('Backup location (advanced)'),
