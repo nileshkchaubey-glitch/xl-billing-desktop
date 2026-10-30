@@ -42,7 +42,7 @@ struct DriveFile {
     trashed: Option<bool>,
 }
 fn validate_passphrase(v: &str) -> Result<(), String> {
-    if v.chars().count() < 14 || v.as_bytes().len() > 256 {
+    if v.chars().count() < 14 || v.len() > 256 {
         return Err(
             "Use a strong 14–256 character recovery passphrase; it is needed on another PC".into(),
         );

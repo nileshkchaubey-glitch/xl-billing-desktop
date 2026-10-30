@@ -1,5 +1,7 @@
 //! Synthetic recovery-path, activation atomicity and diagnostic regressions.
-use rusqlite::{ffi, OpenFlags};
+use rusqlite::ffi;
+#[cfg(windows)]
+use rusqlite::OpenFlags;
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,

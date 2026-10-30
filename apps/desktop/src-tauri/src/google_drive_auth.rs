@@ -706,10 +706,7 @@ mod tests {
         let message = google_http_error(400, body);
         assert!(message.contains("invalid_client"));
         assert!(!message.contains("sensitive token"));
-        assert_eq!(
-            google_http_error(400, br#"{"error":"invalid_grant"}"#).contains("invalid_grant"),
-            true
-        );
+        assert!(google_http_error(400, br#"{"error":"invalid_grant"}"#).contains("invalid_grant"));
     }
     #[test]
     fn winhttp_headers_use_counted_utf16_without_null_terminator() {

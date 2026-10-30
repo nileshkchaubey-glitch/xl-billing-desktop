@@ -60,7 +60,7 @@ fn algorithm(name: PCWSTR, hmac: bool) -> Result<Algorithm, String> {
     Ok(Algorithm(h))
 }
 fn derive(password: &str, salt: &[u8]) -> Result<[u8; 32], String> {
-    if password.chars().count() < 14 || password.as_bytes().len() > 256 {
+    if password.chars().count() < 14 || password.len() > 256 {
         return Err("Backup recovery passphrase must have 14–256 characters".into());
     }
     let h = algorithm(BCRYPT_SHA256_ALGORITHM, true)?;
