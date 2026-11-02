@@ -1482,6 +1482,27 @@ try {
       await native('clear_draft');
       await stop();
       await start();
+      // Normal close may flush the still-dirty editor after clear_draft.
+      // Discard that failed case's recovered draft through the real UI.
+      const discard = await execute(() =>
+        [...document.querySelectorAll('[role="dialog"] button')].find(
+          (node) => node.textContent.trim() === 'Discard saved draft',
+        ),
+      );
+      if (discard) await click(discard);
+      await until(
+        () =>
+          execute(
+            () => !document.querySelector('[role="dialog"], .dialog-overlay'),
+          ),
+        'Failed invoice cleanup left a dialog blocking normal focus',
+      );
+      assert.equal(
+        (await native('bootstrap')).draft,
+        null,
+        'Failed invoice cleanup must leave no working draft',
+      );
+      await newSale();
     }
   }
   await check(
