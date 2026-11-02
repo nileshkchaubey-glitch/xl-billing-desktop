@@ -1,0 +1,8 @@
+{
+  "entryMilliseconds": 3646,
+  "saveMilliseconds": 286,
+  "keyDelayMilliseconds": 10,
+  "lineCount": 5,
+  "environment": "Linux Chromium; real Rust SQLite backend via test-only adapter",
+  "windowsVerified": false
+}

@@ -1,0 +1,5 @@
+
+> xl-billing-desktop@0.1.0 test:native
+> bash tests/native/run-smoke.sh
+
+PASS: native Tauri UI saved the synthetic business through Rust IPC; database integrity ok; audited once.

@@ -1,0 +1,46 @@
+.pdf-export-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+.pdf-export-actions .pdf-save-button {
+  border-color: #1c64ce;
+  background: #ebf3ff;
+  color: #164eaa;
+  font-weight: 750;
+}
+.pdf-export-actions .pdf-save-button:hover:not(:disabled) {
+  border-color: #1858bd;
+  background: #daeaff;
+}
+.pdf-export-actions :is(button, a):focus-visible {
+  outline: 2px solid #2167db;
+  outline-offset: 3px;
+}
+.pdf-export-saved {
+  max-width: 210px;
+  overflow-wrap: anywhere;
+  color: #146b4a;
+  font-size: 11px;
+  font-weight: 700;
+}
+.pdf-export-error {
+  max-width: 420px;
+  color: #9b2933;
+  font-size: 11px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .pdf-export-actions {
+    width: 100%;
+  }
+}
+@media print {
+  .pdf-export-actions {
+    display: none !important;
+  }
+}

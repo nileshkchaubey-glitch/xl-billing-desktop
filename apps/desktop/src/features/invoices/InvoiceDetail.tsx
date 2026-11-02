@@ -1,0 +1,373 @@
+import { useEffect, useRef, useState } from 'react';
+import type {
+  BillingApi,
+  Invoice,
+  InvoicePrintOptions,
+  InvoiceRevision,
+  Item,
+} from '../../../../../packages/contracts';
+import { ErrorBanner, Field, Modal } from '../../components/ui';
+import { displayDate, errorMessage, money } from '../../lib/money';
+import { InvoiceAmendment } from './InvoiceAmendment';
+import { InvoiceDocument } from './InvoiceDocument';
+import type { PrintTemplate } from './printOptions';
+import {
+  PdfExportActions,
+  pdfFileName,
+} from '../../components/PdfExportActions';
+import { StatusBadge } from '../../components/StatusBadge';
+import {
+  invoicePaymentStatus,
+  invoicePaymentTone,
+} from './invoicePaymentStatus';
+
+export function InvoiceDetail({
+  api,
+  invoice,
+  items,
+  printOptions,
+  onChanged,
+  onBusy,
+  autoPrint,
+  onNew,
+  onSales,
+  onPrintDone,
+}: {
+  api: BillingApi;
+  invoice: Invoice;
+  items: Item[];
+  printOptions?: InvoicePrintOptions;
+  onChanged: (invoice: Invoice) => void;
+  onBusy?: (busy: boolean) => void;
+  autoPrint: boolean;
+  onNew: () => void;
+  onSales: () => void;
+  onPrintDone: () => void;
+}) {
+  const [amending, setAmending] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState<InvoiceRevision[]>([]);
+  const [historicInvoice, setHistoricInvoice] = useState<Invoice | null>(null);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [templateSelection, setTemplateSelection] = useState<{
+    invoiceId: string;
+    template: PrintTemplate;
+  }>({ invoiceId: invoice.id, template: 'classic' });
+  const template =
+    templateSelection.invoiceId === invoice.id && !autoPrint
+      ? templateSelection.template
+      : 'classic';
+  useEffect(() => {
+    onBusy?.(busy);
+    return () => onBusy?.(false);
+  }, [busy, onBusy]);
+  const cancelKey = useRef(crypto.randomUUID());
+  const cancelLock = useRef(false);
+  const mutable =
+    !invoice.imported &&
+    invoice.status === 'ISSUED' &&
+    BigInt(invoice.receivedPaise) === 0n;
+  const selectedRevision =
+    historicInvoice?.id === invoice.id ? historicInvoice : null;
+  const shownInvoice = selectedRevision ?? invoice;
+  const paymentState = invoicePaymentStatus(shownInvoice);
+  useEffect(() => {
+    if (autoPrint) {
+      const timer = setTimeout(() => {
+        window.print();
+        onPrintDone();
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [autoPrint, onPrintDone]);
+  return (
+    <div className="invoice-detail">
+      <div className="page-heading no-print">
+        <div>
+          <p className="eyebrow">SALES / INVOICE</p>
+          <h1>{invoice.invoiceNumber}</h1>
+          <p className="invoice-status-line">
+            <span>Invoice date: {displayDate(shownInvoice.invoiceDate)}</span>
+            {shownInvoice.dueDate && (
+              <span>Due date: {displayDate(shownInvoice.dueDate)}</span>
+            )}
+            <StatusBadge tone={invoicePaymentTone(paymentState)}>
+              {paymentState === 'Partially paid' ? 'Part paid' : paymentState}
+            </StatusBadge>
+          </p>
+          <p className="muted">
+            {invoice.status === 'ISSUED' ? 'Issued' : 'Cancelled'} · Version{' '}
+            {invoice.revision} · Earlier versions are saved.
+          </p>
+        </div>
+        <div className="action-buttons">
+          <button className="button" onClick={onSales}>
+            Back to Sales
+          </button>
+          <button className="button primary" onClick={onNew}>
+            + New Sale
+          </button>
+        </div>
+      </div>
+      <section className="card settings-card no-print workflow-section invoice-quick-actions">
+        <ErrorBanner message={error} />
+        <div className="action-buttons">
+          <button
+            className="button"
+            disabled={!mutable || busy}
+            onClick={() => setAmending(true)}
+          >
+            Edit Invoice
+          </button>
+          <button
+            className="button danger-button"
+            disabled={!mutable || busy}
+            onClick={() => {
+              setReason('');
+              cancelKey.current = crypto.randomUUID();
+              setError(null);
+              setCancelling(true);
+            }}
+          >
+            Cancel invoice
+          </button>
+          <button
+            className="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError(null);
+              setHistoricInvoice(null);
+              try {
+                setHistory(await api.invoiceHistory(invoice.id));
+                setHistoryOpen(true);
+              } catch (cause) {
+                setError(errorMessage(cause));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Invoice History
+          </button>
+        </div>
+        {!mutable && (
+          <p className="muted workflow-section">
+            {invoice.imported
+              ? 'Imported invoices cannot be edited or cancelled here. Use Payment-In for any remaining payment. To correct imported data, check the old records and import again safely.'
+              : invoice.status === 'CANCELLED'
+                ? 'This invoice is cancelled. Its number and earlier versions are saved.'
+                : 'This invoice has a payment, so editing and cancellation are locked. Reverse an eligible receipt in Payment-In first.'}
+          </p>
+        )}
+      </section>
+      <div className="print-toolbar card no-print">
+        <span className="success-label">✓ Saved on this device</span>
+        <div className="action-buttons">
+          <span className="paper-label">A5 Portrait · 148 × 210 mm</span>
+          <Field label="Print template">
+            <select
+              value={template}
+              disabled={busy || autoPrint}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value === 'classic' || value === 'compact-wholesale-a5') {
+                  setTemplateSelection({
+                    invoiceId: invoice.id,
+                    template: value,
+                  });
+                }
+              }}
+            >
+              <option value="classic">Classic</option>
+              <option value="compact-wholesale-a5">Compact Wholesale A5</option>
+            </select>
+          </Field>
+          <button
+            className="button"
+            onClick={() => window.print()}
+            disabled={busy}
+          >
+            {selectedRevision
+              ? `Print old version ${selectedRevision.revision}`
+              : 'Print invoice'}
+          </button>
+          <PdfExportActions
+            api={api}
+            kind="INVOICE"
+            fileName={pdfFileName(
+              'INVOICE',
+              shownInvoice.invoiceNumber + '-R' + shownInvoice.revision,
+            )}
+            disabled={busy}
+            onBusyChange={setBusy}
+          />
+        </div>
+      </div>
+      {selectedRevision && (
+        <div className="scope-callout no-print" role="status">
+          Viewing old version {selectedRevision.revision}. The latest invoice is
+          version {invoice.revision}. Printing uses the version shown.
+          <button className="button" onClick={() => setHistoricInvoice(null)}>
+            Back to Latest Invoice
+          </button>
+        </div>
+      )}
+      {invoice.imported && (
+        <aside className="scope-callout no-print">
+          This invoice was imported from your old billing data. Its saved
+          amounts and Item details are protected.
+          <details>
+            <summary>Original Import Details</summary>
+            <p>
+              Source ID: {invoice.imported.sourceId} · Import batch:{' '}
+              {invoice.imported.batchId} · Source version:{' '}
+              {invoice.imported.sourceVersion} · Source status:{' '}
+              {invoice.imported.sourceState}.
+            </p>
+            <p>Business and Party contacts reflect the original backup.</p>
+          </details>
+        </aside>
+      )}
+      <Modal
+        open={amending}
+        onOpenChange={(open) => {
+          if (!busy) setAmending(open);
+        }}
+        title="Edit Invoice"
+        description="Update an unpaid invoice. The earlier version stays saved."
+        contentClassName="invoice-amend-dialog"
+        wide
+      >
+        <InvoiceAmendment
+          api={api}
+          invoice={invoice}
+          items={items}
+          onSaved={(record) => {
+            setHistoricInvoice(null);
+            onChanged(record);
+            setAmending(false);
+          }}
+          onBusy={setBusy}
+          onCancel={() => setAmending(false)}
+        />
+      </Modal>
+      <Modal
+        open={cancelling}
+        onOpenChange={(open) => {
+          if (!busy) setCancelling(open);
+        }}
+        title="Cancel this invoice?"
+        description="The invoice will be marked Cancelled, not deleted. Its number and history stay saved, and the cancelled amount will no longer be due."
+      >
+        <ErrorBanner message={error} />
+        <Field label="Reason for cancellation">
+          <textarea
+            value={reason}
+            disabled={busy}
+            maxLength={1000}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </Field>
+        <div className="dialog-actions">
+          <button
+            className="button"
+            disabled={busy}
+            onClick={() => setCancelling(false)}
+          >
+            Keep invoice
+          </button>
+          <button
+            className="button danger-button"
+            disabled={busy || !reason.trim()}
+            onClick={async () => {
+              if (cancelLock.current) return;
+              cancelLock.current = true;
+              setBusy(true);
+              setError(null);
+              try {
+                const record = await api.cancelInvoice({
+                  invoiceId: invoice.id,
+                  expectedRevision: invoice.revision,
+                  idempotencyKey: cancelKey.current,
+                  reason,
+                });
+                setHistoricInvoice(null);
+                onChanged(record);
+                setCancelling(false);
+              } catch (cause) {
+                setError(errorMessage(cause));
+              } finally {
+                cancelLock.current = false;
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? 'Cancelling…' : 'Confirm cancellation'}
+          </button>
+        </div>
+      </Modal>
+      <Modal
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        title="Invoice History"
+        description="See what changed and view earlier saved versions. Amounts and details are kept exactly as they were saved."
+        wide
+      >
+        <div className="register-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Version</th>
+                <th>Action</th>
+                <th>Reason / Date</th>
+                <th>Total</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {history.map((entry) => (
+                <tr key={entry.revision}>
+                  <td>{entry.revision}</td>
+                  <td>{entry.action}</td>
+                  <td>
+                    {entry.reason}
+                    <small className="record-subtitle">{entry.createdAt}</small>
+                  </td>
+                  <td>{money(entry.invoice.totalPaise)}</td>
+                  <td>
+                    <button
+                      className="text-button"
+                      onClick={() => setHistoricInvoice(entry.invoice)}
+                    >
+                      View Version {entry.revision}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {historicInvoice && (
+          <InvoiceDocument
+            invoice={historicInvoice}
+            options={printOptions}
+            template={template}
+          />
+        )}
+      </Modal>
+      <InvoiceDocument
+        invoice={selectedRevision ?? invoice}
+        options={printOptions}
+        template={template}
+      />
+      <p className="muted no-print print-note">
+        Print on A5 Portrait (148 × 210 mm) using your Windows printer, or
+        choose Microsoft Print to PDF from the system print dialog.
+      </p>
+    </div>
+  );
+}

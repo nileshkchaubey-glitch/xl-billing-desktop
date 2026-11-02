@@ -1,0 +1,122 @@
+// Test-only entry point. Vite injects this file only in explicitly enabled test mode.
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import type { BillingApi } from '../../packages/contracts';
+import App from '../../apps/desktop/src/app/App';
+import '../../apps/desktop/src/design-system/styles.css';
+
+async function command<T>(
+  name: string,
+  args: Record<string, unknown> = {},
+): Promise<T> {
+  const response = await fetch('/__test/command', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ command: name, args }),
+  });
+  const payload: unknown = await response.json();
+  if (!payload || typeof payload !== 'object')
+    throw new Error('Malformed test bridge response');
+  const result = payload as { error?: string; result?: T };
+  if (!response.ok || result.error)
+    throw new Error(result.error || 'Test bridge request failed');
+  return result.result as T;
+}
+
+const api: BillingApi = {
+  selectEncryptedBackup: () => command('select_encrypted_backup'),
+  restoreEncryptedBackup: (archive, passphrase, confirmed) =>
+    command('restore_encrypted_backup', { archive, passphrase, confirmed }),
+  googleDriveBackup: (passphrase, confirmed) =>
+    command('google_drive_backup', { passphrase, confirmed }),
+  googleDriveStatus: () => command('google_drive_status'),
+  googleDriveConnect: (clientId, clientSecret) =>
+    command('google_drive_connect', { clientId, clientSecret }),
+  googleDriveCheck: () => command('google_drive_check'),
+  googleDriveDisconnect: () => command('google_drive_disconnect'),
+  topSellingItems: (through) => command('top_selling_items', { through }),
+  exportVisiblePdf: (kind, fileName) =>
+    command('export_visible_pdf', { kind, fileName }),
+  revealLastPdf: () => command('reveal_last_pdf'),
+  prepareMasterBatch: (input) => command('prepare_master_batch', { input }),
+  applyMasterBatch: (plan, confirmed) =>
+    command('apply_master_batch', { plan, confirmed }),
+  getInvoiceNumbering: () => command('get_invoice_numbering'),
+  setInvoiceNumbering: (input) => command('set_invoice_numbering', { input }),
+  previewInvoiceNumber: (invoiceDate, mode = null) =>
+    command('preview_invoice_number', { invoiceDate, mode }),
+  backupStatus: () => command('backup_status'),
+  createManualBackup: (destination) =>
+    command('create_manual_backup', { destination }),
+  previewBackup: (backupDirectory) =>
+    command('preview_backup', { backupDirectory }),
+  restoreBackupCopy: (backupDirectory, expectedSha256, confirmed) =>
+    command('restore_backup_copy', {
+      backupDirectory,
+      expectedSha256,
+      confirmed,
+    }),
+  openRestoredCopy: (directory) => command('open_restored_copy', { directory }),
+  selectLegacyBackup: () => command('select_legacy_backup'),
+  previewLegacyImport: (input) => command('preview_legacy_import', { input }),
+  importLegacy: (input) => command('import_legacy', { input }),
+  legacyArchive: (filter) => command('legacy_archive', { filter }),
+  listOpeningReceivables: (partyId) =>
+    command('list_opening_receivables', { partyId }),
+  correctOpeningReceivable: (input) =>
+    command('correct_opening_receivable', { input }),
+  bootstrap: () => command('bootstrap'),
+  saveBusiness: (input) => command('save_business', { input }),
+  createParty: (input) => command('create_party', { input }),
+  updatePartyCity: (input) => command('update_party_city', { input }),
+  updateParty: (input) => command('update_party', { input }),
+  updateItem: (input) => command('update_item', { input }),
+  createItem: (input) => command('create_item', { input }),
+  partyInvoiceHistory: (partyId) =>
+    command('party_invoice_history', { partyId }),
+  itemRateHistory: (partyId, itemId) =>
+    command('item_rate_history', { partyId, itemId }),
+  lastRate: (partyId, itemId) => command('last_rate', { partyId, itemId }),
+  previewInvoice: (input) => command('preview_invoice', { input }),
+  createInvoice: (input) => command('create_invoice', { input }),
+  getInvoice: (id) => command('get_invoice', { id }),
+  saveDraft: (input) => command('save_draft', { input }),
+  clearDraft: () => command('clear_draft'),
+  health: () => command('health'),
+  createPayment: (input) => command('create_payment', { input }),
+  listPayments: (filter) => command('list_payments', { filter }),
+  reversePayment: (input) => command('reverse_payment', { input }),
+  amendInvoice: (input) => command('amend_invoice', { input }),
+  cancelInvoice: (input) => command('cancel_invoice', { input }),
+  invoiceHistory: (id) => command('invoice_history', { id }),
+  financialReport: (filter) => command('financial_report', { filter }),
+  dashboard: (period, comparison = null) =>
+    command('dashboard', { period, comparison }),
+  getPreferences: () => command('get_preferences'),
+  savePreferences: (input) => command('save_preferences', { input }),
+  selectBackupFolder: (purpose) => command('select_backup_folder', { purpose }),
+  createBackupIn: (parentDirectory) =>
+    command('create_backup_in', { parentDirectory }),
+  restoreBackupIn: (backupDirectory, parentDirectory, confirmation) =>
+    command('restore_backup_in', {
+      backupDirectory,
+      parentDirectory,
+      confirmation,
+    }),
+  createBackup: (destinationDirectory) =>
+    command('create_backup', { destinationDirectory }),
+  validateBackup: (backupDirectory) =>
+    command('validate_backup', { backupDirectory }),
+  restoreBackup: (backupDirectory, destinationDirectory, confirmation) =>
+    command('restore_backup', {
+      backupDirectory,
+      destinationDirectory,
+      confirmation,
+    }),
+};
+
+createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App api={api} />
+  </React.StrictMode>,
+);

@@ -1,0 +1,118 @@
+{
+  "status": "PASS",
+  "platform": "Microsoft Windows NT 10.0.26100.0",
+  "tests": 22,
+  "installerExecuted": false,
+  "applicationLaunched": false,
+  "checks": [
+    {
+      "name": "owner account with synthetic opt-in remains blocked",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "owner account cannot assert disposable status",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "owner account cannot mimic hosted runner using environment variables",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "self-hosted runner is not proof of a disposable VM",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "QA naming without explicit opt-in is insufficient",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "dedicated named QA account requires explicit disposable opt-in",
+      "status": "PASS"
+    },
+    {
+      "name": "ephemeral hosted Windows runner classification remains supported",
+      "status": "PASS"
+    },
+    {
+      "name": "existing installation blocks clean-install harness",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "existing default workspace blocks clean-install harness",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "empty isolated account prerequisite",
+      "status": "PASS"
+    },
+    {
+      "name": "completed native report and explicitly synthetic profile accepted",
+      "status": "PASS"
+    },
+    {
+      "name": "source mismatch is rejected before installer execution",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "failed native run rejected",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "blocked native run rejected",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "string counters are not valid completion evidence",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "focused report missing installed-launch prerequisites is rejected early",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "restored profile cannot escape evidence ownership",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "non-synthetic profile rejected",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "string synthetic flag rejected",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "real imported provenance cannot be relabelled with a synthetic marker",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "UNC paths rejected",
+      "status": "PASS",
+      "expectedRefusal": true
+    },
+    {
+      "name": "actual installer entry point refuses current account before paths or execution",
+      "status": "PASS",
+      "expectedRefusal": true
+    }
+  ],
+  "limitations": [
+    "Guard/path/evidence regressions only. No installer lifecycle, SQLite or native GUI acceptance is established."
+  ]
+}

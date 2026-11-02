@@ -1,0 +1,28 @@
+@import 'tailwindcss';
+
+/* Preserve this order: base, screens, responsive overrides, then print. */
+@import './foundation.css';
+@import './shell.css';
+@import './invoice-entry.css';
+@import './records.css';
+@import './dialogs.css';
+@import './invoice-preview.css';
+@import './desktop-layout.css';
+@import './workspace.css';
+@import './dashboard-premium.css';
+@import './entry-premium.css';
+@import './remaining-premium.css';
+@import './dashboard-compact.css';
+@import './invoice-print-settings.css';
+@import './invoice-status-ux.css';
+@import './print.css';
+@import './statement-print.css';
+@import './daily-collections.css';
+@import './smart-insights.css';
+@import './invoice-amendment.css';
+@import './master-csv.css';
+@import './csv-premium.css';
+@import './pdf-export.css';
+@import './google-drive.css';
+@import './drive-backup.css';
+@import './compact-wholesale-print.css';

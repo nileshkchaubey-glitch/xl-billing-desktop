@@ -1,0 +1,305 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import { item, makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
+import { ItemDialog, PartyCityDialog, PartyDialog } from './MasterDialogs';
+
+it('creates optional trimmed City and preserves all input after a failed save', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    createParty: vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Synthetic database locked'))
+      .mockResolvedValue({ ...party, city: 'Example City' }),
+  });
+  const created = vi.fn();
+  const close = vi.fn();
+  render(
+    <PartyDialog
+      open
+      api={api}
+      existing={[]}
+      onCreated={created}
+      onClose={close}
+    />,
+  );
+  await user.type(
+    screen.getByRole('textbox', { name: 'Party name' }),
+    '  Synthetic Party  ',
+  );
+  await user.type(
+    screen.getByRole('textbox', { name: 'City (optional)' }),
+    '  Example City  ',
+  );
+  await user.type(
+    screen.getByRole('textbox', { name: 'Address (optional)' }),
+    'Different Address',
+  );
+  await user.click(screen.getByRole('button', { name: 'Create Party' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Synthetic database locked',
+  );
+  expect(screen.getByRole('textbox', { name: 'City (optional)' })).toHaveValue(
+    '  Example City  ',
+  );
+  expect(created).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Create Party' }));
+  expect(api.createParty).toHaveBeenLastCalledWith({
+    name: party.name,
+    city: 'Example City',
+    phone: '',
+    address: 'Different Address',
+    creation: {
+      idempotencyKey: expect.any(String),
+      openingBalancePaise: '0',
+      openingDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    },
+  });
+  expect(created).toHaveBeenCalledWith({ ...party, city: 'Example City' });
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it('edits only the same Party ID and retains City after rejection until successful retry', async () => {
+  const user = userEvent.setup();
+  const saved = {
+    ...party,
+    city: 'New Example City',
+    outstandingPaise: '9701',
+  };
+  const api = makeApi({
+    updatePartyCity: vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Synthetic City save failed'))
+      .mockResolvedValue(saved),
+  });
+  const updated = vi.fn();
+  const close = vi.fn();
+  render(
+    <PartyCityDialog
+      api={api}
+      party={{ ...party, city: 'Old City' }}
+      onUpdated={updated}
+      onClose={close}
+    />,
+  );
+  const city = screen.getByRole('textbox', { name: 'City (optional)' });
+  expect(city).toHaveFocus();
+  expect(screen.getAllByRole('textbox')).toHaveLength(1);
+  await user.clear(city);
+  await user.type(city, ' New Example City ');
+  await user.click(screen.getByRole('button', { name: 'Save City' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Synthetic City save failed',
+  );
+  expect(city).toHaveValue(' New Example City ');
+  expect(updated).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Save City' }));
+  expect(api.updatePartyCity).toHaveBeenLastCalledWith({
+    partyId: party.id,
+    city: 'New Example City',
+  });
+  expect(updated).toHaveBeenCalledWith(saved);
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it('counts City Unicode scalar characters and permits clearing optional City', async () => {
+  const user = userEvent.setup();
+  const api = makeApi();
+  render(
+    <PartyCityDialog
+      api={api}
+      party={party}
+      onUpdated={vi.fn()}
+      onClose={vi.fn()}
+    />,
+  );
+  const city = screen.getByRole('textbox', { name: 'City (optional)' });
+  fireEvent.change(city, { target: { value: 'X'.repeat(161) } });
+  await user.click(screen.getByRole('button', { name: 'Save City' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'City must have at most 160 characters',
+  );
+  expect(api.updatePartyCity).not.toHaveBeenCalled();
+  const supplementary = String.fromCodePoint(0x1f3d9).repeat(160);
+  fireEvent.change(city, { target: { value: supplementary } });
+  await user.click(screen.getByRole('button', { name: 'Save City' }));
+  await waitFor(() =>
+    expect(api.updatePartyCity).toHaveBeenCalledWith({
+      partyId: party.id,
+      city: supplementary,
+    }),
+  );
+  fireEvent.change(city, { target: { value: '   ' } });
+  await user.click(screen.getByRole('button', { name: 'Save City' }));
+  expect(api.updatePartyCity).toHaveBeenLastCalledWith({
+    partyId: party.id,
+    city: '',
+  });
+});
+
+it('initializes Party name once per opening and resets unrelated fields on reopen', async () => {
+  const user = userEvent.setup();
+  const props = {
+    api: makeApi(),
+    existing: [],
+    onCreated: vi.fn(),
+    onClose: vi.fn(),
+  };
+  const view = render(
+    <PartyDialog {...props} open initialName="  First Synthetic Party  " />,
+  );
+  const name = screen.getByRole('textbox', { name: 'Party name' });
+  expect(name).toHaveValue('First Synthetic Party');
+  expect(name).toHaveFocus();
+  await user.type(name, ' edited');
+  await user.type(screen.getByLabelText('City (optional)'), 'Old City');
+  view.rerender(
+    <PartyDialog
+      {...props}
+      open
+      initialName="Async refresh must not overwrite"
+    />,
+  );
+  expect(name).toHaveValue('First Synthetic Party edited');
+  view.rerender(<PartyDialog {...props} open={false} />);
+  view.rerender(
+    <PartyDialog {...props} open initialName="Second Synthetic Party" />,
+  );
+  expect(screen.getByRole('textbox', { name: 'Party name' })).toHaveValue(
+    'Second Synthetic Party',
+  );
+  expect(screen.getByLabelText('City (optional)')).toHaveValue('');
+  expect(screen.getByLabelText('Address (optional)')).toHaveValue('');
+});
+
+it('resets Item defaults, rejects a prefilled duplicate and keeps edited name after save failure', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    createItem: vi
+      .fn()
+      .mockRejectedValue(new Error('Synthetic create failure')),
+  });
+  const props = { api, existing: [item], onCreated: vi.fn(), onClose: vi.fn() };
+  const view = render(
+    <ItemDialog {...props} open initialName={` ${item.name.toUpperCase()} `} />,
+  );
+  await user.click(screen.getByRole('button', { name: 'Create Item' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('already exists');
+  expect(api.createItem).not.toHaveBeenCalled();
+  const name = screen.getByLabelText('Item name');
+  await user.clear(name);
+  await user.type(name, 'New Synthetic Item');
+  await user.clear(screen.getByLabelText('Unit'));
+  await user.type(screen.getByLabelText('Unit'), 'kg');
+  await user.selectOptions(screen.getByLabelText(/Qty decimal places/), '3');
+  await user.click(screen.getByRole('button', { name: 'Create Item' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Synthetic create failure',
+  );
+  view.rerender(<ItemDialog {...props} open initialName="Refreshed name" />);
+  expect(name).toHaveValue('New Synthetic Item');
+  view.rerender(<ItemDialog {...props} open={false} />);
+  view.rerender(<ItemDialog {...props} open initialName="" />);
+  expect(screen.getByLabelText('Item name')).toHaveValue('');
+  expect(screen.getByLabelText('Unit')).toHaveValue('pcs');
+  expect(screen.getByLabelText('Sale rate (₹)')).toHaveValue('0.00');
+  expect(screen.getByLabelText(/Qty decimal places/)).toHaveValue('0');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('does not let a creation response from an unmounted dialog close a fresh session', async () => {
+  const user = userEvent.setup();
+  let complete: (value: typeof item) => void = () => undefined;
+  const api = makeApi({
+    createItem: vi.fn().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          complete = resolve;
+        }),
+    ),
+  });
+  const props = { api, existing: [], onCreated: vi.fn(), onClose: vi.fn() };
+  const view = render(
+    <ItemDialog {...props} open initialName="First Pending Item" />,
+  );
+  await user.click(screen.getByRole('button', { name: 'Create Item' }));
+  await waitFor(() => expect(api.createItem).toHaveBeenCalledOnce());
+  view.rerender(<ItemDialog {...props} open={false} />);
+  view.rerender(
+    <ItemDialog {...props} open initialName="Fresh Item Session" />,
+  );
+  await act(async () => complete(item));
+  expect(screen.getByLabelText('Item name')).toHaveValue('Fresh Item Session');
+  expect(props.onCreated).not.toHaveBeenCalled();
+  expect(props.onClose).not.toHaveBeenCalled();
+});
+
+it('sends exact opening paise and a stable request key after a transport retry', async () => {
+  const user = userEvent.setup();
+  const create = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('Synthetic transport interrupted'))
+    .mockResolvedValue({ ...party, outstandingPaise: '123457' });
+  const created = vi.fn();
+  render(
+    <PartyDialog
+      open
+      initialName="Synthetic Manual"
+      existing={[]}
+      api={makeApi({ createParty: create })}
+      onClose={vi.fn()}
+      onCreated={created}
+    />,
+  );
+  const amount = screen.getByLabelText('Opening Balance (INR)');
+  expect(amount).toHaveValue('0.00');
+  await user.clear(amount);
+  await user.type(amount, '1234.57');
+  fireEvent.change(screen.getByLabelText('Opening date'), {
+    target: { value: '2026-10-01' },
+  });
+  await user.click(screen.getByRole('button', { name: 'Create Party' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Synthetic transport interrupted',
+  );
+  await user.click(screen.getByRole('button', { name: 'Create Party' }));
+  expect(create.mock.calls[0][0]).toEqual(create.mock.calls[1][0]);
+  expect(create.mock.calls[1][0].creation).toMatchObject({
+    openingBalancePaise: '123457',
+    openingDate: '2026-10-01',
+  });
+  expect(created).toHaveBeenCalledWith({
+    ...party,
+    outstandingPaise: '123457',
+  });
+});
+it('rejects negative and fractional paise before creating Party or debt', async () => {
+  const user = userEvent.setup();
+  const api = makeApi();
+  render(
+    <PartyDialog
+      open
+      initialName="Synthetic Invalid Opening"
+      existing={[]}
+      api={api}
+      onClose={vi.fn()}
+      onCreated={vi.fn()}
+    />,
+  );
+  for (const value of ['-1', '1.001']) {
+    fireEvent.change(screen.getByLabelText('Opening Balance (INR)'), {
+      target: { value },
+    });
+    await user.click(screen.getByRole('button', { name: 'Create Party' }));
+    expect(await screen.findByRole('alert')).toBeVisible();
+  }
+  expect(api.createParty).not.toHaveBeenCalled();
+});

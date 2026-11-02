@@ -1,0 +1,913 @@
+import { useState } from 'react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import type {
+  InvoiceSummary,
+  WorkspacePreferences,
+} from '../../../../../packages/contracts';
+import { record } from '../invoice-entry/InvoiceEditor.fixtures';
+import { SalesRegister } from './SalesRegister';
+import { type SalesPreferencesApi } from './salesColumnWidths';
+
+vi.mock('../../services/billing-api', () => ({
+  nativeBillingApi: {
+    getPreferences: async () => ({
+      density: 'COMFORTABLE',
+      salesColumns: 'STANDARD',
+    }),
+    savePreferences: async (input: WorkspacePreferences) => input,
+  },
+}));
+
+function widthPreferences(
+  initial: WorkspacePreferences = {
+    density: 'COMFORTABLE',
+    salesColumns: 'STANDARD',
+  },
+) {
+  let saved = initial;
+  const api: SalesPreferencesApi = {
+    getPreferences: vi.fn(async () => saved),
+    savePreferences: vi.fn(async (input) => {
+      saved = input;
+      return input;
+    }),
+  };
+  return api;
+}
+
+const summaryRecord: InvoiceSummary = {
+  ...record,
+  imported: Boolean(record.imported),
+};
+
+function renderWidths(
+  api: SalesPreferencesApi,
+  invoices: InvoiceSummary[] = [summaryRecord],
+) {
+  return render(
+    <SalesRegister
+      api={api}
+      invoices={invoices}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={vi.fn()}
+      onOpenInvoice={vi.fn()}
+    />,
+  );
+}
+
+async function readyHandle(label = 'Party') {
+  const handle = screen.getByRole('separator', {
+    name: `Resize ${label} column`,
+  });
+  await waitFor(() => expect(handle).toHaveAttribute('aria-disabled', 'false'));
+  return handle;
+}
+
+it('searches, filters, sorts and paginates historical and Desktop invoices together', async () => {
+  const user = userEvent.setup();
+  const invoices: InvoiceSummary[] = Array.from({ length: 28 }, (_, index) => ({
+    ...record,
+    id: `invoice-${index}`,
+    invoiceNumber: `SYN-${index + 1}`,
+    invoiceDate: index < 2 ? '2024-01-15' : '2026-10-18',
+    imported: index < 2,
+    receivedPaise: index === 0 ? '10500' : '0',
+    balancePaise: index === 0 ? '0' : index === 1 ? '5500' : '10500',
+  }));
+  const open = vi.fn();
+  function Register() {
+    const [search, setSearch] = useState('');
+    return (
+      <SalesRegister
+        invoices={invoices}
+        search={search}
+        onSearch={setSearch}
+        onOpenInvoice={open}
+        onNewSale={vi.fn()}
+      />
+    );
+  }
+  render(<Register />);
+  expect(
+    screen.getByRole('button', { name: 'Filters & view' }),
+  ).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('combobox', { name: 'Invoice source' })).toBeNull();
+  expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  await user.selectOptions(screen.getByLabelText('Invoice source'), 'IMPORTED');
+  expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
+  expect(screen.getAllByText('Imported')).toHaveLength(3); // source option plus two rows
+  await user.selectOptions(
+    screen.getByLabelText('Invoice status'),
+    'Partially paid',
+  );
+  expect(
+    screen.getByRole('button', { name: 'Open invoice SYN-2' }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Open invoice SYN-1' }),
+  ).not.toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('Invoice status'), 'ALL');
+  await user.selectOptions(screen.getByLabelText('Invoice source'), 'ALL');
+  fireEvent.change(screen.getByLabelText('Invoice to date'), {
+    target: { value: '2024-12-31' },
+  });
+  expect(
+    screen.getByText('2 matching / 28 saved invoices'),
+  ).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('Invoice sort'), 'NUMBER_ASC');
+  const rows = within(screen.getByRole('table')).getAllByRole('row');
+  expect(rows[1]).toHaveTextContent('SYN-1');
+  await user.type(screen.getByLabelText('Search invoices'), 'SYN-2');
+  await user.click(screen.getByRole('button', { name: 'Open invoice SYN-2' }));
+  expect(open).toHaveBeenCalledWith('invoice-1');
+  fireEvent.change(screen.getByLabelText('Invoice from date'), {
+    target: { value: '2025-01-01' },
+  });
+  expect(
+    screen.getByText('No invoices match these filters.'),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Choose a From date on or before the To date.',
+  );
+  await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(
+    screen.getByText('28 matching / 28 saved invoices'),
+  ).toBeInTheDocument();
+});
+
+it('numbers the sorted and filtered rows continuously across pages', async () => {
+  const user = userEvent.setup();
+  const invoices: InvoiceSummary[] = Array.from({ length: 27 }, (_, index) => ({
+    ...record,
+    id: `ordinal-${index}`,
+    invoiceNumber: `SYN-${100 + index}`,
+    invoiceDate: `2026-10-${String(index + 1).padStart(2, '0')}`,
+    imported: index < 2,
+  }));
+  function Register() {
+    const [search, setSearch] = useState('');
+    return (
+      <SalesRegister
+        invoices={invoices}
+        search={search}
+        onSearch={setSearch}
+        onNewSale={vi.fn()}
+        onOpenInvoice={vi.fn()}
+      />
+    );
+  }
+  render(<Register />);
+  const table = screen.getByRole('table');
+  const rows = () => within(table).getAllByRole('row').slice(1);
+  function expectRow(row: HTMLElement, ordinal: number, number: string) {
+    expect(within(row).getAllByRole('cell')[0]).toHaveTextContent(
+      new RegExp(`^${ordinal}$`),
+    );
+    expect(
+      within(row).getByRole('button', { name: `Open invoice ${number}` }),
+    ).toBeInTheDocument();
+  }
+  const ordinalHeader = screen.getByRole('columnheader', { name: 'Sr. No.' });
+  expect(within(table).getAllByRole('columnheader')[0]).toBe(ordinalHeader);
+  expect(ordinalHeader).toHaveAttribute('scope', 'col');
+  expect(ordinalHeader).not.toHaveAttribute('aria-sort');
+  expect(within(ordinalHeader).queryByRole('button')).toBeNull();
+  expectRow(rows()[0], 1, 'SYN-126');
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  expect(rows()).toHaveLength(2);
+  expectRow(rows()[0], 26, 'SYN-101');
+  expectRow(rows()[1], 27, 'SYN-100');
+
+  await user.click(screen.getByRole('button', { name: 'Sort by Invoice' }));
+  expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+  expectRow(rows()[0], 1, 'SYN-100');
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  expectRow(rows()[0], 26, 'SYN-125');
+  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  await user.selectOptions(screen.getByLabelText('Invoice sort'), 'DATE_DESC');
+  expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+  expectRow(rows()[0], 1, 'SYN-126');
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  await user.selectOptions(screen.getByLabelText('Invoice source'), 'IMPORTED');
+  expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
+  expectRow(rows()[0], 1, 'SYN-101');
+  expectRow(rows()[1], 2, 'SYN-100');
+  await user.selectOptions(screen.getByLabelText('Invoice source'), 'ALL');
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  await user.type(screen.getByLabelText('Search invoices'), 'SYN-100');
+  expect(rows()).toHaveLength(1);
+  expectRow(rows()[0], 1, 'SYN-100');
+});
+
+it('offers the existing creation flow when no invoices are saved', async () => {
+  const user = userEvent.setup();
+  const create = vi.fn();
+  render(
+    <SalesRegister
+      invoices={[]}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={create}
+      onOpenInvoice={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('Your first sale starts here')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Create New Sale' }));
+  expect(create).toHaveBeenCalledOnce();
+  expect(
+    screen.queryByText('No invoices match these filters.'),
+  ).not.toBeInTheDocument();
+});
+
+it('sorts paise exactly, toggles headers and preserves input records', async () => {
+  const user = userEvent.setup();
+  const invoices: InvoiceSummary[] = [
+    {
+      ...record,
+      imported: false,
+      id: 'large',
+      invoiceNumber: 'SYN-2',
+      totalPaise: '9007199254740993',
+      balancePaise: '9007199254740993',
+    },
+    {
+      ...record,
+      imported: false,
+      id: 'smaller',
+      invoiceNumber: 'SYN-1',
+      totalPaise: '9007199254740992',
+      balancePaise: '9007199254740992',
+    },
+  ];
+  Object.freeze(invoices);
+  const open = vi.fn();
+  render(
+    <SalesRegister
+      invoices={invoices}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={vi.fn()}
+      onOpenInvoice={open}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: 'Sort by Total' }));
+  expect(screen.getByRole('columnheader', { name: /Total/ })).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  );
+  expect(
+    within(screen.getByRole('table')).getAllByRole('row')[1],
+  ).toHaveTextContent('SYN-1');
+  await user.click(screen.getByRole('button', { name: 'Sort by Total' }));
+  expect(
+    within(screen.getByRole('table')).getAllByRole('row')[1],
+  ).toHaveTextContent('SYN-2');
+  expect(invoices[0].id).toBe('large');
+  await user.click(screen.getByRole('button', { name: 'Sort by Due' }));
+  expect(screen.getByRole('columnheader', { name: /Due/ })).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  );
+  expect(
+    within(screen.getByRole('table')).getAllByRole('row')[1],
+  ).toHaveTextContent('SYN-1');
+  const actions = screen.getByRole('button', {
+    name: 'Invoice actions for SYN-2',
+  });
+  await user.click(actions);
+  expect(screen.getByRole('menuitem', { name: 'Open invoice' })).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(actions).toHaveFocus();
+  await user.keyboard('{Enter}{Enter}');
+  expect(open).toHaveBeenCalledWith('large');
+});
+
+it.each(['STANDARD', 'DETAILED'] as const)(
+  'always shows Date and allows Received to be toggled in the %s preset',
+  async (columns) => {
+    const user = userEvent.setup();
+    render(
+      <SalesRegister
+        invoices={[
+          {
+            ...record,
+            invoiceDate: '2026-10-18',
+            status: 'CANCELLED',
+            balancePaise: '0',
+            imported: true,
+          },
+        ]}
+        columns={columns}
+        search=""
+        onSearch={vi.fn()}
+        onNewSale={vi.fn()}
+        onOpenInvoice={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('columnheader', { name: /Date/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    expect(
+      screen.getByRole('cell', { name: '18/10/2026' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: `Open invoice ${record.invoiceNumber}`,
+      }),
+    ).toHaveTextContent(record.invoiceNumber);
+    const receivedInitiallyShown = columns === 'DETAILED';
+    expect(
+      screen.queryByRole('columnheader', { name: /Received/ }) !== null,
+    ).toBe(receivedInitiallyShown);
+    expect(
+      screen.getByText('Cancelled', { selector: '.status-badge' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('No amount due')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+    await user.click(screen.getByRole('button', { name: 'Columns' }));
+    const menu = within(screen.getByRole('menu', { name: 'Columns' }));
+    expect(menu.queryByRole('menuitemcheckbox', { name: /Date/ })).toBeNull();
+    expect(menu.queryByRole('menuitem', { name: /Date/ })).toBeNull();
+    expect(menu.getAllByRole('menuitemcheckbox')).toHaveLength(1);
+    const received = menu.getByRole('menuitemcheckbox', { name: 'Received' });
+    expect(received).toHaveAttribute(
+      'aria-checked',
+      String(receivedInitiallyShown),
+    );
+    await user.click(received);
+    expect(
+      screen.queryByRole('columnheader', { name: /Received/ }) !== null,
+    ).toBe(!receivedInitiallyShown);
+    expect(
+      screen.getByRole('cell', { name: '18/10/2026' }),
+    ).toBeInTheDocument();
+    await user.click(received);
+    expect(
+      screen.queryByRole('columnheader', { name: /Received/ }) !== null,
+    ).toBe(receivedInitiallyShown);
+    await user.keyboard('{Escape}');
+    await user.selectOptions(
+      screen.getByLabelText('Sales row density'),
+      'COMPACT',
+    );
+    expect(
+      screen.getByRole('table').closest('.sales-register'),
+    ).toHaveAttribute('data-table-density', 'COMPACT');
+  },
+);
+
+it('keeps authoritative imported cash and due amounts distinct from non-cash settlement', async () => {
+  const user = userEvent.setup();
+  const open = vi.fn();
+  render(
+    <SalesRegister
+      invoices={[
+        {
+          ...record,
+          imported: true,
+          totalPaise: '10000',
+          receivedPaise: '2500',
+          balancePaise: '6500',
+        },
+      ]}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={vi.fn()}
+      onOpenInvoice={open}
+    />,
+  );
+  expect(screen.getByLabelText('Search invoices')).toHaveFocus();
+  const row = within(screen.getByRole('table')).getAllByRole('row')[1];
+  expect(within(row).getByText('Imported')).toBeVisible();
+  expect(within(row).getByText('Part paid')).toBeVisible();
+  expect(within(row).getByText('₹25.00')).toBeVisible();
+  expect(within(row).getByText('₹65.00')).toBeVisible();
+  expect(screen.queryByText('₹35.00')).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: /Export CSV/ }),
+  ).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole('button', {
+      name: `Invoice actions for ${record.invoiceNumber}`,
+    }),
+  );
+  await user.click(screen.getByRole('menuitem', { name: 'Open invoice' }));
+  expect(open).toHaveBeenCalledWith(record.id);
+});
+
+it('filters all payment states and finds the displayed short partial-payment label', async () => {
+  const user = userEvent.setup();
+  const invoices: InvoiceSummary[] = [
+    {
+      ...record,
+      id: 'paid',
+      imported: false,
+      invoiceNumber: 'PAID-1',
+      receivedPaise: '10500',
+      balancePaise: '0',
+    },
+    {
+      ...record,
+      id: 'part',
+      imported: false,
+      invoiceNumber: 'PART-1',
+      receivedPaise: '5000',
+      balancePaise: '5500',
+    },
+    { ...record, imported: false, id: 'due', invoiceNumber: 'DUE-1' },
+    {
+      ...record,
+      id: 'cancelled',
+      imported: false,
+      invoiceNumber: 'CANCELLED-1',
+      status: 'CANCELLED',
+      balancePaise: '0',
+    },
+  ];
+  function Register() {
+    const [search, setSearch] = useState('');
+    return (
+      <SalesRegister
+        invoices={invoices}
+        search={search}
+        onSearch={setSearch}
+        onNewSale={vi.fn()}
+        onOpenInvoice={vi.fn()}
+      />
+    );
+  }
+  render(<Register />);
+  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  for (const [status, number] of [
+    ['Paid', 'PAID-1'],
+    ['Partially paid', 'PART-1'],
+    ['Unpaid', 'DUE-1'],
+    ['Cancelled', 'CANCELLED-1'],
+  ]) {
+    await user.selectOptions(screen.getByLabelText('Invoice status'), status);
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toHaveTextContent(number);
+  }
+  await user.selectOptions(screen.getByLabelText('Invoice status'), 'ALL');
+  await user.click(screen.getByRole('button', { name: 'Due' }));
+  expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3);
+  expect(
+    screen.queryByRole('button', { name: 'Open invoice CANCELLED-1' }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Open invoice PAID-1' }),
+  ).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'All' }));
+  await user.type(screen.getByLabelText('Search invoices'), 'Part paid');
+  expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
+  expect(
+    screen.getByRole('button', { name: 'Open invoice PART-1' }),
+  ).toBeInTheDocument();
+});
+
+it.each([
+  {
+    instant: '2026-12-31T18:31:00Z',
+    today: '2027-01-01',
+    yesterday: '2026-12-31',
+    monthStart: '2027-01-01',
+    future: '2027-01-02',
+  },
+  {
+    instant: '2024-02-29T18:31:00Z',
+    today: '2024-03-01',
+    yesterday: '2024-02-29',
+    monthStart: '2024-03-01',
+    future: '2024-03-02',
+  },
+  {
+    instant: '2026-10-14T18:31:00Z',
+    today: '2026-10-15',
+    yesterday: '2026-10-14',
+    monthStart: '2026-10-01',
+    future: '2026-10-16',
+  },
+])('uses Indian business dates for quick ranges at $today', async (dates) => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(dates.instant));
+  try {
+    const user = userEvent.setup();
+    const invoices: InvoiceSummary[] = [
+      ...new Set([
+        dates.today,
+        dates.yesterday,
+        dates.monthStart,
+        dates.future,
+      ]),
+    ].map((date) => ({
+      ...record,
+      imported: false,
+      id: date,
+      invoiceNumber: `SYN-${date}`,
+      invoiceDate: date,
+    }));
+    render(
+      <SalesRegister
+        invoices={invoices}
+        search=""
+        onSearch={vi.fn()}
+        onNewSale={vi.fn()}
+        onOpenInvoice={vi.fn()}
+      />,
+    );
+    for (const [label, from, to] of [
+      ['Today', dates.today, dates.today],
+      ['Yesterday', dates.yesterday, dates.yesterday],
+      ['This month', dates.monthStart, dates.today],
+    ]) {
+      await user.click(screen.getByRole('button', { name: label }));
+      expect(screen.getByRole('button', { name: label })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      const expected = invoices.filter(
+        (invoice) => invoice.invoiceDate >= from && invoice.invoiceDate <= to,
+      );
+      expect(
+        within(screen.getByRole('table')).getAllByRole('row'),
+      ).toHaveLength(expected.length + 1);
+      for (const invoice of expected)
+        expect(
+          screen.getByRole('button', {
+            name: `Open invoice ${invoice.invoiceNumber}`,
+          }),
+        ).toBeVisible();
+      expect(
+        screen.queryByRole('button', {
+          name: `Open invoice SYN-${dates.future}`,
+        }),
+      ).toBeNull();
+    }
+    await user.click(screen.getByRole('button', { name: 'Choose dates' }));
+    expect(screen.getByLabelText('Invoice from date')).toHaveValue(
+      dates.monthStart,
+    );
+    expect(screen.getByLabelText('Invoice to date')).toHaveValue(dates.today);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('totals all matching active invoices before pagination with exact cash and net due', async () => {
+  const user = userEvent.setup();
+  const invoices: InvoiceSummary[] = [
+    ...Array.from({ length: 25 }, (_, index) => ({
+      ...record,
+      id: `desktop-${index}`,
+      invoiceNumber: `DESKTOP-${index}`,
+      imported: false,
+      totalPaise: '10000',
+      receivedPaise: '2500',
+      balancePaise: '6500',
+    })),
+    {
+      ...record,
+      id: 'imported',
+      invoiceNumber: 'IMPORTED-1',
+      imported: true,
+      totalPaise: '9007199254740993',
+      receivedPaise: '2500',
+      balancePaise: '9007199254737493',
+    },
+    {
+      ...record,
+      id: 'cancelled',
+      invoiceNumber: 'CANCELLED-1',
+      imported: true,
+      status: 'CANCELLED',
+      totalPaise: '9223372036854775807',
+      receivedPaise: '5000',
+      balancePaise: '0',
+    },
+  ];
+  render(
+    <SalesRegister
+      invoices={invoices}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={vi.fn()}
+      onOpenInvoice={vi.fn()}
+    />,
+  );
+  const totals = within(
+    screen.getByRole('region', { name: 'Filtered invoice totals' }),
+  );
+  expect(totals.getByText('26 Active')).toBeVisible();
+  expect(totals.getByText('₹9,00,71,99,25,49,909.93')).toBeVisible();
+  expect(totals.getByText('₹650.00')).toBeVisible();
+  expect(totals.getByText('₹9,00,71,99,25,48,999.93')).toBeVisible();
+  expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(
+    26,
+  );
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+  expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3);
+  expect(totals.getByText('₹650.00')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  await user.selectOptions(screen.getByLabelText('Invoice source'), 'IMPORTED');
+  expect(totals.getByText('1 Active')).toBeVisible();
+  expect(totals.getByText('₹25.00')).toBeVisible();
+  expect(totals.queryByText('₹35.00')).toBeNull();
+  expect(totals.queryByText('₹650.00')).toBeNull();
+  await user.selectOptions(
+    screen.getByLabelText('Invoice status'),
+    'Cancelled',
+  );
+  expect(totals.getByText('0 Active')).toBeVisible();
+  expect(totals.getAllByText('₹0.00')).toHaveLength(3);
+});
+
+it('resizes by keyboard and buttons, clamps widths, and persists reset defaults', async () => {
+  const user = userEvent.setup();
+  const api = widthPreferences();
+  renderWidths(api);
+  const party = await readyHandle();
+  expect(party).toHaveAttribute('aria-valuenow', '240');
+  party.focus();
+  await user.keyboard('{ArrowRight}');
+  expect(party).toHaveAttribute('aria-valuenow', '256');
+  await user.keyboard('{End}');
+  expect(party).toHaveAttribute('aria-valuenow', '640');
+  await user.keyboard('{ArrowRight}');
+  expect(party).toHaveAttribute('aria-valuenow', '640');
+  await user.keyboard('{Home}{ArrowLeft}');
+  expect(party).toHaveAttribute('aria-valuenow', '140');
+  expect(screen.getByRole('columnheader', { name: 'Date' })).toHaveAttribute(
+    'aria-sort',
+    'descending',
+  );
+  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  expect(
+    screen.getByRole('button', { name: 'Decrease Party column width' }),
+  ).toBeDisabled();
+  await user.click(
+    screen.getByRole('button', { name: 'Increase Party column width' }),
+  );
+  expect(party).toHaveAttribute('aria-valuenow', '156');
+  await waitFor(() =>
+    expect(screen.getByText('Column widths saved.')).toBeInTheDocument(),
+  );
+  expect((await api.getPreferences()).salesColumnWidths?.party).toBe(156);
+  await user.click(screen.getByRole('button', { name: 'Reset column widths' }));
+  expect(party).toHaveAttribute('aria-valuenow', '240');
+  await waitFor(() =>
+    expect(screen.getByText('Column widths saved.')).toBeInTheDocument(),
+  );
+  expect((await api.getPreferences()).salesColumnWidths).toEqual({});
+});
+
+it('drags captured pointers without sorting and rolls back cancelled gestures', async () => {
+  class SyntheticPointerEvent extends MouseEvent {
+    readonly pointerId: number;
+    constructor(type: string, init: PointerEventInit = {}) {
+      super(type, init);
+      this.pointerId = init.pointerId ?? 1;
+    }
+  }
+  vi.stubGlobal('PointerEvent', SyntheticPointerEvent);
+  try {
+    const api = widthPreferences();
+    renderWidths(api);
+    const party = await readyHandle();
+    Object.assign(party, {
+      setPointerCapture: vi.fn(),
+      hasPointerCapture: () => true,
+      releasePointerCapture: vi.fn(),
+    });
+    fireEvent.pointerDown(party, { pointerId: 1, button: 0, clientX: 300 });
+    fireEvent.pointerMove(party, { pointerId: 2, clientX: 1000 });
+    expect(party).toHaveAttribute('aria-valuenow', '240');
+    fireEvent.pointerMove(party, { pointerId: 1, clientX: 380 });
+    expect(party).toHaveAttribute('aria-valuenow', '320');
+    expect(api.savePreferences).not.toHaveBeenCalled();
+    fireEvent.pointerUp(party, { pointerId: 1, clientX: 380 });
+    await waitFor(() => expect(api.savePreferences).toHaveBeenCalledOnce());
+    expect((await api.getPreferences()).salesColumnWidths?.party).toBe(320);
+    expect(screen.getByRole('columnheader', { name: 'Party' })).toHaveAttribute(
+      'aria-sort',
+      'none',
+    );
+    fireEvent.pointerDown(party, { pointerId: 3, button: 0, clientX: 380 });
+    fireEvent.pointerMove(party, { pointerId: 3, clientX: -1000 });
+    expect(party).toHaveAttribute('aria-valuenow', '140');
+    fireEvent.pointerCancel(party, { pointerId: 3 });
+    expect(party).toHaveAttribute('aria-valuenow', '320');
+    expect(api.savePreferences).toHaveBeenCalledOnce();
+    fireEvent.pointerDown(party, { pointerId: 4, button: 0, clientX: 380 });
+    fireEvent.pointerMove(party, { pointerId: 4, clientX: 10000 });
+    expect(party).toHaveAttribute('aria-valuenow', '640');
+    fireEvent.keyDown(party, { key: 'Escape' });
+    expect(party).toHaveAttribute('aria-valuenow', '320');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('loads native widths on remount and leaves hidden Received widths intact', async () => {
+  const user = userEvent.setup();
+  const api = widthPreferences({
+    density: 'COMPACT',
+    salesColumns: 'STANDARD',
+    entryColumns: 'DETAILS',
+    salesColumnWidths: { party: 350, received: 280 },
+  });
+  const view = renderWidths(api);
+  const party = await readyHandle();
+  expect(party).toHaveAttribute('aria-valuenow', '350');
+  fireEvent.keyDown(party, { key: 'ArrowRight' });
+  // Navigate immediately, before the queued native save resolves.
+  view.unmount();
+  renderWidths(api);
+  expect(await readyHandle()).toHaveAttribute('aria-valuenow', '366');
+  expect((await api.getPreferences()).salesColumnWidths?.received).toBe(280);
+  expect(await api.getPreferences()).toMatchObject({
+    density: 'COMPACT',
+    entryColumns: 'DETAILS',
+  });
+  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  await user.click(screen.getByRole('button', { name: 'Columns' }));
+  await user.click(screen.getByRole('menuitemcheckbox', { name: 'Received' }));
+  expect(
+    screen.queryByRole('separator', { name: 'Resize Received column' }),
+  ).toBeNull();
+  await user.click(screen.getByRole('menuitemcheckbox', { name: 'Received' }));
+  expect(
+    screen.getByRole('separator', { name: 'Resize Received column' }),
+  ).toHaveAttribute('aria-valuenow', '280');
+});
+
+it('retains unsaved widths on failure and retries the current choice', async () => {
+  const user = userEvent.setup();
+  const api = widthPreferences();
+  const save = vi.spyOn(api, 'savePreferences');
+  save.mockRejectedValueOnce(new Error('Synthetic disk busy'));
+  renderWidths(api);
+  const party = await readyHandle();
+  fireEvent.keyDown(party, { key: 'ArrowRight' });
+  await waitFor(() =>
+    expect(screen.getByText(/Column widths are not saved/)).toHaveTextContent(
+      'Synthetic disk busy',
+    ),
+  );
+  expect(party).toHaveAttribute('aria-valuenow', '256');
+  await user.click(screen.getByRole('button', { name: 'Retry column widths' }));
+  await waitFor(() =>
+    expect(screen.getByText('Column widths saved.')).toBeInTheDocument(),
+  );
+  expect((await api.getPreferences()).salesColumnWidths?.party).toBe(256);
+});
+
+it('retries a failed preference load before enabling resize controls', async () => {
+  const user = userEvent.setup();
+  const api = widthPreferences({
+    density: 'COMFORTABLE',
+    salesColumns: 'STANDARD',
+    salesColumnWidths: { party: 400 },
+  });
+  vi.spyOn(api, 'getPreferences').mockRejectedValueOnce(
+    new Error('Synthetic unavailable'),
+  );
+  renderWidths(api);
+  await waitFor(() =>
+    expect(
+      screen.getByText(/Column widths could not be loaded/),
+    ).toBeInTheDocument(),
+  );
+  expect(
+    screen.getByRole('button', { name: 'Reset column widths' }),
+  ).toBeDisabled();
+  expect(api.savePreferences).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Retry column widths' }));
+  expect(await readyHandle()).toHaveAttribute('aria-valuenow', '400');
+});
+
+it('keeps full large money values, Date, row ordinal and actions when narrowed', async () => {
+  const api = widthPreferences({
+    density: 'COMFORTABLE',
+    salesColumns: 'STANDARD',
+    salesColumnWidths: { total: 160, due: 160, actions: 1 },
+  });
+  renderWidths(api, [
+    {
+      ...summaryRecord,
+      totalPaise: '9223372036854775807',
+      balancePaise: '9223372036854775807',
+    },
+  ]);
+  const total = await readyHandle('Total');
+  fireEvent.keyDown(total, { key: 'Home' });
+  await waitFor(() =>
+    expect(screen.getByText('Column widths saved.')).toBeInTheDocument(),
+  );
+  expect(Number(total.getAttribute('aria-valuenow'))).toBeGreaterThan(250);
+  expect(
+    screen.getByRole('columnheader', { name: 'Date' }),
+  ).toBeInTheDocument();
+  const row = within(screen.getByRole('table')).getAllByRole('row')[1];
+  expect(within(row).getAllByText('₹92,23,37,20,36,85,47,758.07')).toHaveLength(
+    2,
+  );
+  expect(within(row).getAllByRole('cell')[0]).toHaveTextContent(/^1$/);
+  expect(
+    within(row).getByRole('button', { name: /Invoice actions/ }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('separator', { name: 'Resize Actions column' }),
+  ).toHaveAttribute('aria-valuenow', '64');
+  expect(
+    screen.getByRole('region', { name: /scroll horizontally/ }),
+  ).toHaveAttribute('tabindex', '0');
+});
+
+it('offers Quick Payment only on active due invoices and passes the exact invoice ID', async () => {
+  const user = userEvent.setup();
+  const onQuickPayInvoice = vi.fn();
+  const invoices: InvoiceSummary[] = [
+    {
+      ...summaryRecord,
+      id: 'due-1',
+      invoiceNumber: 'DUE-1',
+      balancePaise: '10500',
+    },
+    {
+      ...summaryRecord,
+      id: 'partial',
+      invoiceNumber: 'PART-1',
+      receivedPaise: '5000',
+      balancePaise: '5500',
+    },
+    {
+      ...summaryRecord,
+      id: 'paid-1',
+      invoiceNumber: 'PAID-1',
+      balancePaise: '0',
+    },
+    {
+      ...summaryRecord,
+      id: 'cancelled-1',
+      invoiceNumber: 'CANCEL-1',
+      status: 'CANCELLED',
+      balancePaise: '10500',
+    },
+  ];
+  render(
+    <SalesRegister
+      invoices={invoices}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={vi.fn()}
+      onOpenInvoice={vi.fn()}
+      onQuickPayInvoice={onQuickPayInvoice}
+    />,
+  );
+  async function openActions(number: string) {
+    await user.click(
+      screen.getByRole('button', { name: `Invoice actions for ${number}` }),
+    );
+    return within(
+      screen.getByRole('menu', { name: `Invoice actions for ${number}` }),
+    );
+  }
+  await user.click(
+    (await openActions('DUE-1')).getByRole('menuitem', {
+      name: 'Receive payment',
+    }),
+  );
+  expect(onQuickPayInvoice).toHaveBeenCalledWith('due-1');
+  await user.click(
+    (await openActions('PART-1')).getByRole('menuitem', {
+      name: 'Receive payment',
+    }),
+  );
+  expect(onQuickPayInvoice).toHaveBeenCalledWith('partial');
+  expect(
+    (await openActions('PAID-1')).queryByRole('menuitem', {
+      name: 'Receive payment',
+    }),
+  ).toBeNull();
+  await user.keyboard('{Escape}');
+  expect(
+    (await openActions('CANCEL-1')).queryByRole('menuitem', {
+      name: 'Receive payment',
+    }),
+  ).toBeNull();
+  expect(onQuickPayInvoice).toHaveBeenCalledTimes(2);
+});

@@ -1,0 +1,16 @@
+{
+  "platform": "Microsoft Windows NT 10.0.26100.0",
+  "sandboxExecutablePresent": false,
+  "hyperVModuleAvailable": true,
+  "hyperVEnumeration": "BLOCKED: read-only query returned insufficient permission",
+  "sandboxFeatureQuery": "BLOCKED: read-only optional-feature query requires elevation",
+  "usableDisposableEnvironmentVerified": false,
+  "accountOrVmCreated": false,
+  "windowsFeaturesChanged": false,
+  "sevenZipCommandAvailable": false,
+  "sevenZipProgramFilesPresent": false,
+  "limitations": [
+    "Missing Sandbox executable and denied Hyper-V enumeration do not prove that no VM exists; none was verified accessible for this task.",
+    "No attempt was made to change accounts, enable features or modify the owner installation."
+  ]
+}

@@ -1,0 +1,181 @@
+import { describe, expect, it, vi } from 'vitest';
+import type {
+  FinancialReport,
+  Party,
+  ReportRow,
+} from '../../../../../packages/contracts';
+import { makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
+import { dashboardInsights } from './dashboardInsights';
+import { priorityDues } from '../../lib/priorityDues';
+
+const today = '2026-10-29';
+const parties: Party[] = ['a', 'b', 'c', 'd', 'e'].map((id) => ({
+  ...party,
+  id,
+  name: `Party ${id}`,
+  outstandingPaise: '999999999',
+}));
+export function row(
+  id: string,
+  partyId: string,
+  balancePaise = '100',
+  dueDate: string | null = '2026-10-28',
+  kind = 'INVOICE',
+): ReportRow {
+  return {
+    id,
+    partyId,
+    partyName: `Party ${partyId}`,
+    date: '2026-10-01',
+    reference: id,
+    kind,
+    debitPaise: '10000',
+    creditPaise: '0',
+    balancePaise,
+    dueDate,
+    agingBucket: '',
+  };
+}
+export function page(
+  rows: ReportRow[],
+  totalRows = rows.length,
+  datasetToken = 'stable',
+): FinancialReport {
+  return {
+    rows,
+    totalRows,
+    datasetToken,
+    debitPaise: '0',
+    creditPaise: '0',
+    balancePaise: '0',
+    openingBalancePaise: '0',
+    closingBalancePaise: '0',
+  };
+}
+describe('dashboard native receivable priorities', () => {
+  it('groups partially paid invoices by party, ranks three distinct parties and separates unpaid from overdue', async () => {
+    const rows = [
+      row('1', 'a', '200'),
+      row('2', 'a', '300'),
+      row('3', 'b', '400'),
+      row('4', 'c', '300'),
+      row('5', 'd', '200'),
+      row('6', 'e', '1000000', null, 'OPENING'),
+      row('7', 'e', '100', today),
+      row('8', 'd', '0'),
+      row('9', 'd', '-100'),
+    ];
+    const api = makeApi({
+      financialReport: vi.fn().mockResolvedValue(page(rows)),
+    });
+    const result = await dashboardInsights(api, parties, today, () => true);
+    expect(result?.suggestions.map((x) => x.party.id)).toEqual(['a', 'b', 'c']);
+    expect(result?.suggestions[0].overduePaise).toBe(500n);
+    expect(result?.suggestions[0].party.outstandingPaise).toBe('500');
+    expect(result?.overdueCount).toBe(4);
+    expect(result?.outstandingCount).toBe(5);
+    expect(result?.overduePaise).toBe(1400n);
+    expect(result?.outstandingPaise).toBe(1001500n);
+  });
+  it('never invents overdue dates for openings or undated invoices; shows high outstanding only when none overdue', async () => {
+    const api = makeApi({
+      financialReport: vi
+        .fn()
+        .mockResolvedValue(
+          page([
+            row('1', 'b', '1000000', null, 'OPENING'),
+            row('2', 'a', '200', null),
+          ]),
+        ),
+    });
+    const result = await dashboardInsights(api, parties, today, () => true);
+    expect(result?.overdueCount).toBe(0);
+    expect(
+      result?.suggestions.map((x) => [x.party.id, x.overduePaise]),
+    ).toEqual([['b', 0n]]);
+  });
+  it('breaks exact priority ties by party ID regardless of input order', () => {
+    const ranked = priorityDues(
+      [...parties]
+        .reverse()
+        .map((p) => ({ ...p, outstandingPaise: '1000000' })),
+      [],
+      today,
+    );
+    expect(ranked.map((x) => x.party.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+  it('deduplicates party identities and rejects a report whose party bootstrap is stale', async () => {
+    const api = makeApi({
+      financialReport: vi.fn().mockResolvedValue(page([row('1', 'a')])),
+    });
+    const result = await dashboardInsights(
+      api,
+      [...parties, parties[0]],
+      today,
+      () => true,
+    );
+    expect(result?.overdueCount).toBe(1);
+    expect(result?.suggestions).toHaveLength(1);
+    await expect(dashboardInsights(api, [], today, () => true)).rejects.toThrow(
+      'Party list changed',
+    );
+  });
+  it('reads all pages, including overdue rows beyond page one, using today and exact offsets', async () => {
+    const first = Array.from({ length: 200 }, (_, i) =>
+      row(String(i), 'a', '100', null),
+    );
+    const api = makeApi({
+      financialReport: vi
+        .fn()
+        .mockResolvedValueOnce(page(first, 201))
+        .mockResolvedValueOnce(page([row('last', 'b', '250')], 201)),
+    });
+    const result = await dashboardInsights(api, parties, today, () => true);
+    expect(result?.suggestions.map((x) => x.party.id)).toEqual(['b']);
+    expect(api.financialReport).toHaveBeenLastCalledWith({
+      kind: 'RECEIVABLES',
+      partyId: null,
+      fromDate: null,
+      toDate: null,
+      asOfDate: today,
+      offset: 200,
+      limit: 200,
+    });
+  });
+  it.each(['token', 'count', 'duplicate', 'empty', 'cap'])(
+    'rejects %s failures without returning partial rankings',
+    async (failure) => {
+      const first = page([row('1', 'a')], 2);
+      const second =
+        failure === 'token'
+          ? page([row('2', 'b')], 2, 'changed')
+          : failure === 'count'
+            ? page([row('2', 'b')], 3)
+            : failure === 'duplicate'
+              ? page([row('1', 'a')], 2)
+              : page([], 2);
+      const api = makeApi({
+        financialReport: vi
+          .fn()
+          .mockResolvedValueOnce(failure === 'cap' ? page([], 20001) : first)
+          .mockResolvedValueOnce(second),
+      });
+      await expect(
+        dashboardInsights(api, parties, today, () => true),
+      ).rejects.toThrow();
+    },
+  );
+  it('stops pagination when the caller scope becomes stale', async () => {
+    let active = true;
+    const api = makeApi({
+      financialReport: vi.fn().mockImplementation(async () => {
+        active = false;
+        return page([row('1', 'a')], 2);
+      }),
+    });
+    expect(
+      await dashboardInsights(api, parties, today, () => active),
+    ).toBeNull();
+    expect(api.financialReport).toHaveBeenCalledOnce();
+  });
+});

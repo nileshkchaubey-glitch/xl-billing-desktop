@@ -1,0 +1,82 @@
+import { createRef } from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import type { Party } from '../../../../../packages/contracts';
+import { InvoiceMetadata } from './InvoiceMetadata';
+
+const parties: Party[] = [
+  {
+    id: 'party-1',
+    name: 'Synthetic Party',
+    phone: '',
+    address: '44 Example Society\nSurat',
+    city: 'Example City',
+    outstandingPaise: '10500',
+  },
+  {
+    id: 'party-2',
+    name: 'Legacy Party',
+    phone: '',
+    address: 'Address mentions Surat',
+    city: '',
+    outstandingPaise: '9223372036854775807',
+  },
+];
+
+function metadata(onPartyChange = vi.fn(), onPartyChosen = vi.fn()) {
+  return (
+    <InvoiceMetadata
+      parties={parties}
+      partyId=""
+      invoiceDate="16/10/2026"
+      dueDate=""
+      saving={false}
+      partyInput={createRef<HTMLInputElement>()}
+      onPartyChange={onPartyChange}
+      onPartyChosen={onPartyChosen}
+      onAddParty={vi.fn()}
+      onInvoiceDateChange={vi.fn()}
+      onDueDateChange={vi.fn()}
+    />
+  );
+}
+
+it('identifies a Party by structured City, explicit Address and exact current outstanding', async () => {
+  const user = userEvent.setup();
+  render(metadata());
+  await user.type(screen.getByRole('combobox', { name: 'Party' }), 'Synthetic');
+  const option = screen.getByRole('option', { name: /Synthetic Party/ });
+  expect(option).toHaveTextContent('City: Example City');
+  expect(option).toHaveTextContent('Address: 44 Example Society Surat');
+  expect(option).toHaveTextContent('Current outstanding: ₹105.00');
+});
+
+it('searches Name and City while preserving keyboard Enter, Tab and Escape behavior', async () => {
+  const user = userEvent.setup();
+  const change = vi.fn();
+  const chosen = vi.fn();
+  render(metadata(change, chosen));
+  const input = screen.getByRole('combobox', { name: 'Party' });
+  await user.type(input, 'EXAMPLE CITY');
+  expect(screen.getAllByRole('option')).toHaveLength(1);
+  const option = screen.getByRole('option', { name: /Synthetic Party/ });
+  expect(input).toHaveAttribute('aria-activedescendant', option.id);
+  await user.keyboard('{Enter}');
+  expect(change).toHaveBeenLastCalledWith('party-1');
+  expect(chosen).toHaveBeenCalledOnce();
+  await user.clear(input);
+  await user.type(input, 'Legacy');
+  expect(screen.getByRole('option')).toHaveTextContent('City not provided');
+  expect(screen.getByRole('option')).toHaveTextContent(
+    'Current outstanding: ₹92,23,37,20,36,85,47,758.07',
+  );
+  await user.tab();
+  expect(change).toHaveBeenLastCalledWith('party-2');
+  expect(chosen).toHaveBeenCalledTimes(2);
+  await user.clear(input);
+  await user.type(input, 'Surat');
+  expect(screen.queryByRole('option')).not.toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+});

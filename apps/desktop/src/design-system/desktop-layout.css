@@ -1,0 +1,233 @@
+@media (min-width: 1600px) {
+  .main-content {
+    padding: 30px 36px;
+  }
+  .invoice-actions {
+    padding-right: 36px;
+    padding-left: 36px;
+  }
+  .invoice-meta {
+    gap: 36px;
+  }
+}
+/* Compact invoice chrome on short displays. Rows remain in the page flow;
+   the summary follows the table instead of competing for viewport height. */
+@media (max-height: 850px) and (min-width: 1000px) {
+  .topbar {
+    height: 44px;
+  }
+  .main-content.editor-content {
+    padding-top: 17px;
+  }
+  .invoice-workspace .page-heading {
+    margin-bottom: 14px;
+  }
+  .invoice-workspace .page-heading h1 {
+    font-size: 24px;
+  }
+  .invoice-workspace .page-heading p.muted {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+  .invoice-meta {
+    padding: 12px 16px 10px;
+    margin-bottom: 13px;
+  }
+  .line-card {
+    margin-bottom: 13px;
+  }
+  .section-heading {
+    padding: 11px 16px;
+  }
+  .table-footer {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .summary {
+    padding-top: 7px;
+    padding-bottom: 5px;
+  }
+  .summary-row {
+    min-height: 25px;
+    font-size: 11px;
+  }
+  .grand-total {
+    padding-top: 6px;
+    margin-top: 5px;
+    margin-bottom: 4px;
+    min-height: 33px;
+    font-size: 13px;
+  }
+  .grand-total strong {
+    font-size: 19px;
+  }
+  .balance {
+    margin-top: 5px;
+    padding-top: 6px;
+    min-height: 29px;
+  }
+  .invoice-notes textarea {
+    min-height: 68px;
+  }
+  .scope-note {
+    padding-top: 9px;
+  }
+  .invoice-actions {
+    min-height: 62px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}
+@media (max-width: 1150px) {
+  .sidebar {
+    width: 176px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+  .brand {
+    padding-left: 3px;
+    gap: 8px;
+  }
+  .brand strong {
+    font-size: 16px;
+  }
+  .brand small {
+    font-size: 7px;
+  }
+  .app-main {
+    margin-left: 176px;
+  }
+  .invoice-actions {
+    left: 176px;
+    padding: 12px 17px;
+  }
+  .main-content {
+    padding: 21px 17px 90px;
+  }
+  .invoice-meta {
+    gap: 12px;
+    grid-template-columns: minmax(200px, 2fr) 1.2fr 1.15fr 1.15fr;
+    padding: 14px;
+  }
+  .number-field small {
+    font-size: 8px;
+  }
+  .invoice-bottom {
+    gap: 20px;
+  }
+  .summary {
+    width: 320px;
+  }
+  .unsaved-label {
+    display: none;
+  }
+  .invoice-actions .button {
+    padding: 9px 11px;
+  }
+  .draft-status > span:nth-child(2) {
+    max-width: 180px;
+  }
+  .line-table .item-column {
+    width: 27%;
+  }
+  .line-table input {
+    font-size: 11px;
+  }
+  .section-heading > .muted {
+    font-size: 9px;
+  }
+}
+@media (max-width: 900px) {
+  .sidebar {
+    width: 150px;
+  }
+  .app-main {
+    margin-left: 150px;
+  }
+  .invoice-actions {
+    left: 150px;
+  }
+  .business-switch {
+    display: none;
+  }
+  .brand small {
+    display: none;
+  }
+  .nav-button {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .topbar {
+    padding: 0 18px;
+  }
+  .phase-badge {
+    display: none;
+  }
+  .invoice-meta {
+    grid-template-columns: 1fr 1fr;
+  }
+  .line-table-wrap {
+    overflow-x: auto;
+  }
+  .line-table {
+    min-width: 720px;
+  }
+  .invoice-bottom {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .invoice-notes {
+    width: 100%;
+    max-width: none;
+  }
+  .summary {
+    align-self: flex-end;
+  }
+  .draft-status {
+    display: none;
+  }
+  .invoice-actions {
+    justify-content: flex-end;
+  }
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  .section-heading > .muted {
+    display: none;
+  }
+  .print-document {
+    padding: 25px;
+  }
+}
+/* The optional information column preserves all editable billing columns and their tab order. */
+.line-table-wrap:has(.line-table--details) {
+  overflow-x: auto;
+}
+.line-table.line-table--details {
+  min-width: 1114px;
+}
+.line-table.line-table--details .item-column {
+  width: 260px;
+}
+.line-table--details th:nth-child(3) {
+  width: 90px;
+}
+.line-table--details th:nth-child(4),
+.line-table--details th:nth-child(5) {
+  width: 100px;
+}
+.line-table--details th:nth-child(6) {
+  width: 60px;
+}
+.line-table--details th:nth-child(7),
+.line-table--details th:nth-child(8) {
+  width: 130px;
+}
+.line-table--details .brand-packing-column {
+  width: 180px;
+  overflow-wrap: anywhere;
+}
+.line-table--details td.brand-packing-column {
+  color: #5b687c;
+  padding-top: 14px;
+}

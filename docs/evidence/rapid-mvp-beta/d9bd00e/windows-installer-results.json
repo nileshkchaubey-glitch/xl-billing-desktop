@@ -1,0 +1,50 @@
+{
+  "sourceRevision": "d9bd00e0afc08100f589fea43656de0ad499506c",
+  "platform": "Microsoft Windows NT 10.0.26100.0",
+  "installer": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\apps\\desktop\\src-tauri\\target\\release\\bundle\\nsis\\XL Billing Preview_0.1.0_x64-setup.exe",
+  "installerSha256": "91ccb50b4478125b1fc34ea6c51a65d65b3ff46c909b5753b91d74fe81110c0a",
+  "installedDirectory": "D:\\a\\_temp\\xl-beta-install-e08bfd6e94b943d88aaa7a3c20a9dfef",
+  "syntheticOnly": true,
+  "launches": [
+    {
+      "attempt": 1,
+      "processId": 5424,
+      "startedAt": "2026-10-16T14:02:59.7773713Z",
+      "exitedAt": "2026-10-16T14:03:01.8015750Z",
+      "title": "XL Billing · Test profile",
+      "restoredBusinessVisible": true,
+      "healthDatabasePath": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\restored-synthetic-profile\\xl-billing-test-profile.sqlite3",
+      "exitCode": 0,
+      "executable": "D:\\a\\_temp\\xl-beta-install-e08bfd6e94b943d88aaa7a3c20a9dfef\\xl-billing-desktop.exe"
+    },
+    {
+      "attempt": 2,
+      "processId": 8488,
+      "startedAt": "2026-10-16T14:03:01.8040493Z",
+      "exitedAt": "2026-10-16T14:03:03.8314117Z",
+      "title": "XL Billing · Test profile",
+      "restoredBusinessVisible": true,
+      "healthDatabasePath": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\restored-synthetic-profile\\xl-billing-test-profile.sqlite3",
+      "exitCode": 0,
+      "executable": "D:\\a\\_temp\\xl-beta-install-e08bfd6e94b943d88aaa7a3c20a9dfef\\xl-billing-desktop.exe"
+    }
+  ],
+  "checks": [
+    "PASS: per-user NSIS silent install into new disposable destination",
+    "PASS: installed owner executable opens verified restored profile, closes normally and restarts twice",
+    "PASS: uninstall removes installed executable and preserves restored synthetic database bytes"
+  ],
+  "limitations": [
+    "Unsigned beta; endpoint protection and owner-device approval remain open.",
+    "System print dialog and physical printer are owner checks."
+  ],
+  "payloadExecutableSha256": "8eaca4465ec1665ba67a1f50b727f0f9c07153b64966373ebb468010bebac848",
+  "standaloneExecutableSha256": "93012f0a481eedb306f208e70fbde5608e4a7aab898d34c3c607fd75c868094d",
+  "installedExecutableSha256": "8eaca4465ec1665ba67a1f50b727f0f9c07153b64966373ebb468010bebac848",
+  "payloadExecutableMatches": true,
+  "restoredProfileDirectory": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\restored-synthetic-profile",
+  "databaseSha256BeforeUninstall": "4b8e7920f4ffa503db5224596cb48750b81b08fbf311ab66e052cc66345a3197",
+  "databaseSha256AfterUninstall": "4b8e7920f4ffa503db5224596cb48750b81b08fbf311ab66e052cc66345a3197",
+  "status": "PASS",
+  "finishedAt": "2026-10-16T14:03:07.2861174Z"
+}

@@ -1,0 +1,118 @@
+name: Windows MVP beta acceptance (synthetic only)
+on:
+  push:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+permissions:
+  contents: read
+concurrency:
+  group: windows-acceptance-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-acceptance:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.96.0
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2.9.2
+        with:
+          workspaces: apps/desktop/src-tauri
+          cache-all-crates: true
+          cache-on-failure: true
+          key: mvp-release-installer-v1
+      - run: npm ci
+      - run: npm run test:architecture
+      - name: Native Rust formatting and lint
+        run: |
+          cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo clippy --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets --features desktop,test-support -- -D warnings
+      - name: Windows native support regressions
+        run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --features desktop,test-support
+      # Cargo integration tests also build normal bins with their default config.
+      # Build the embedded/configured GUI last so it cannot be overwritten.
+      - name: Build embedded Windows acceptance executable
+        run: npm run tauri -- build --debug --features desktop,test-support --no-bundle --config src-tauri/tauri.acceptance.conf.json
+      - name: Match Microsoft EdgeDriver to installed WebView2
+        run: ./tests/windows/setup-driver.ps1
+      - name: Actual Windows GUI and IPC acceptance
+        env:
+          XL_WINDOWS_ACCEPTANCE_SYNTHETIC: '1'
+          XL_ACCEPTANCE_NATIVE_PDF: '1'
+          XL_EDGE_DRIVER_ATTACH: '1'
+          XL_WINDOWS_EVIDENCE: artifacts/windows-acceptance
+        run: ./tests/windows/run-acceptance.ps1
+      - name: Build offline Windows beta installer without acceptance commands
+        run: |
+          npm run tauri -- build --features desktop --config src-tauri/tauri.windows-beta.conf.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force artifacts/owner-test | Out-Null
+          Copy-Item apps/desktop/src-tauri/target/release/xl-billing-desktop.exe artifacts/owner-test/XL-Billing-MVP-Beta.exe
+          Copy-Item apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe artifacts/owner-test/
+          Copy-Item tests/windows/OWNER_TEST.md artifacts/owner-test/README.md
+          Get-ChildItem artifacts/owner-test/*.exe | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Set-Content artifacts/owner-test/SHA256SUMS.txt
+          "Source: $env:GITHUB_SHA`nProfile: release, embedded frontend, desktop feature only; no acceptance PDF command or debug endpoint.`nUnsigned synthetic-only beta. Offline installer requires preinstalled Microsoft WebView2." | Set-Content artifacts/owner-test/BUILD.txt
+          Get-Content artifacts/owner-test/BUILD.txt
+          Get-Content artifacts/owner-test/SHA256SUMS.txt
+      - name: Install, launch restored profile, restart and uninstall beta
+        env:
+          XL_WINDOWS_ACCEPTANCE_SYNTHETIC: '1'
+        run: |
+          $installer = (Get-ChildItem apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1).FullName
+          ./tests/windows/installer-acceptance.ps1 -Installer $installer -EvidenceDirectory artifacts/windows-acceptance
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: windows-mvp-evidence-${{ github.sha }}
+          path: artifacts/windows-acceptance
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: windows-mvp-owner-test-${{ github.sha }}
+          path: artifacts/owner-test
+          if-no-files-found: error
+  inspect-windows-artifacts:
+    needs: native-acceptance
+    if: ${{ always() && needs.native-acceptance.result != 'cancelled' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-mvp-evidence-${{ github.sha }}
+          path: artifacts/inspect-windows/evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-mvp-owner-test-${{ github.sha }}
+          path: artifacts/inspect-windows/owner
+      - name: Independently inspect existing Windows PDFs and owner bytes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          python3 tests/windows/verify_pdf_evidence.py artifacts/inspect-windows/evidence
+          python3 tests/windows/verify_mvp_reprints.py artifacts/inspect-windows/evidence
+          python3 tests/windows/verify_owner_artifact.py artifacts/inspect-windows/owner "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-mvp-independent-inspection-${{ github.sha }}
+          path: |
+            artifacts/inspect-windows/evidence/pdf-verification.json
+            artifacts/inspect-windows/evidence/mvp-reprint-verification.json
+            artifacts/inspect-windows/owner/owner-verification.json

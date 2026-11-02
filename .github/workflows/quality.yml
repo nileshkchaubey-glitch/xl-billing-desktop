@@ -1,0 +1,73 @@
+name: Quality (no deployment)
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: quality-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  core-and-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.96.0
+          components: rustfmt, clippy
+      - run: npm ci
+      - run: npm run test:architecture
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
+      - run: npm run test:rust
+      - run: cargo clippy --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
+      - run: npm run build
+      - run: npm run build:bridge
+      - run: npx playwright install --with-deps chromium
+      - run: XL_SCALE_ACCEPTANCE=1 PLAYWRIGHT_CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())") npm run test:e2e
+      - name: Independent browser PDF inspection
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          python3 tests/e2e/verify_pdf_evidence.py
+      - name: Audited 10k Item / 5k invoice performance drill
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/rapid-mvp/performance
+          cargo test --locked --release --manifest-path apps/desktop/src-tauri/Cargo.toml --test performance -- --ignored --nocapture | tee artifacts/rapid-mvp/performance/backend-scale.log
+          echo "Source: $GITHUB_SHA; OS: $RUNNER_OS; architecture: $RUNNER_ARCH; build: release; synthetic-only" > artifacts/rapid-mvp/performance/identity.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-test-evidence
+          path: |
+            playwright-report
+            test-results
+            artifacts/rapid-mvp
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.96.0
+      - uses: Swatinem/rust-cache@v2.9.2
+        with:
+          workspaces: apps/desktop/src-tauri
+          cache-all-crates: true
+      - run: npm ci
+      - run: npm run test:rust
+      - run: npm run desktop:build

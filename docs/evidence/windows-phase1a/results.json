@@ -1,0 +1,1270 @@
+{
+  "startedAt": "2026-10-15T16:58:49.962Z",
+  "sourceRevision": "d3ab8bbbaf85b27d80034ef14c86132214bd966a",
+  "requestedReviewBase": "b44fd75",
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.26100",
+    "node": "v24.21.0",
+    "headless": false,
+    "driverEndpoint": "http://127.0.0.1:4444",
+    "application": {
+      "path": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\apps\\desktop\\src-tauri\\target\\debug\\xl-billing-desktop.exe",
+      "sha256": "25de6585e89027036350b296fd890b6cf982639b49316aba7e72d4d6698e508c"
+    },
+    "capabilities": {
+      "acceptInsecureCerts": false,
+      "browserName": "webview2",
+      "browserVersion": "154.0.4258.62",
+      "fedcm:accounts": true,
+      "ms:edgeOptions": {
+        "debuggerAddress": "127.0.0.1:9222"
+      },
+      "msedge": {
+        "msedgedriverVersion": "154.0.4258.62 (49f7c5590dad654f33b924537ccc8be227c5a43a)"
+      },
+      "pageLoadStrategy": "normal",
+      "platformName": "",
+      "proxy": {},
+      "setWindowRect": false,
+      "strictFileInteractability": false,
+      "timeouts": {
+        "implicit": 0,
+        "pageLoad": 300000,
+        "script": 30000
+      },
+      "unhandledPromptBehavior": "dismiss and notify",
+      "webauthn:extension:cmtgKey": true,
+      "webauthn:extension:credBlob": true,
+      "webauthn:extension:largeBlob": true,
+      "webauthn:extension:minPinLength": true,
+      "webauthn:extension:prf": true,
+      "webauthn:virtualAuthenticators": true
+    },
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36 Edg/154.0.0.0",
+    "location": "http://tauri.localhost/",
+    "database": {
+      "databasePath": "C:\\Users\\runneradmin\\AppData\\Roaming\\in.xlbilling.desktop.preview\\xl-billing-test-profile.sqlite3",
+      "foreignKeyViolations": 0,
+      "integrity": "ok",
+      "schemaVersion": 1
+    }
+  },
+  "dataProvenance": "Fresh synthetic-only native SQLite profile. Business entered through GUI. Party and 40 Item masters seeded through real Tauri IPC. Every invoice and working draft entered through W3C keyboard events in the production GUI; no test HTTP adapter or direct SQL.",
+  "checks": [
+    {
+      "name": "Windows desktop GUI and native IPC boot with a fresh synthetic-only profile",
+      "status": "PASS",
+      "milliseconds": 2582,
+      "details": {
+        "nativeHealth": {
+          "databasePath": "C:\\Users\\runneradmin\\AppData\\Roaming\\in.xlbilling.desktop.preview\\xl-billing-test-profile.sqlite3",
+          "foreignKeyViolations": 0,
+          "integrity": "ok",
+          "schemaVersion": 1
+        },
+        "seededMasterCount": 40
+      }
+    },
+    {
+      "name": "Keyboard-only 1-item invoice: focus, Packs × Qty, save and duplicate-save protection",
+      "status": "PASS",
+      "milliseconds": 1576,
+      "details": {
+        "timing": {
+          "lineCount": 1,
+          "entryMilliseconds": 656,
+          "saveMilliseconds": 353,
+          "note": "Real W3C keyboard and round-trip focus assertions; automation duration is not a human typing benchmark"
+        },
+        "viewports": [
+          {
+            "balance": {
+              "bottom": 683.5,
+              "left": 1265.75,
+              "right": 1308,
+              "top": 662.5
+            },
+            "documentWidth": 1351,
+            "footer": {
+              "bottom": 768,
+              "left": 204,
+              "right": 1351,
+              "top": 706
+            },
+            "lineScroll": {
+              "height": 124,
+              "scrollHeight": 124
+            },
+            "overflowingUnits": 0,
+            "summary": {
+              "bottom": 690,
+              "left": 975,
+              "right": 1325,
+              "top": 485.5
+            },
+            "total": {
+              "bottom": 588,
+              "left": 1240.125,
+              "right": 1308,
+              "top": 559.5
+            },
+            "viewport": {
+              "height": 768,
+              "width": 1366
+            }
+          },
+          {
+            "balance": {
+              "bottom": 988,
+              "left": 1824.75,
+              "right": 1867,
+              "top": 967
+            },
+            "documentWidth": 1920,
+            "footer": {
+              "bottom": 1080,
+              "left": 204,
+              "right": 1920,
+              "top": 1014
+            },
+            "lineScroll": {
+              "height": 316,
+              "scrollHeight": 316
+            },
+            "overflowingUnits": 0,
+            "summary": {
+              "bottom": 1000,
+              "left": 1534,
+              "right": 1884,
+              "top": 746
+            },
+            "total": {
+              "bottom": 873,
+              "left": 1795.546875,
+              "right": 1867,
+              "top": 843
+            },
+            "viewport": {
+              "height": 1080,
+              "width": 1920
+            }
+          }
+        ],
+        "invoiceNumber": "XL/2026-27/000001"
+      }
+    },
+    {
+      "name": "Windows WebView2 1-item A4 print preview and PDF output",
+      "status": "PASS",
+      "milliseconds": 762,
+      "details": {
+        "invoiceNumber": "XL/2026-27/000001",
+        "lineCount": 1,
+        "paper": "A4",
+        "route": "W3C Print Page on Windows WebView2",
+        "path": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\windows-native-1-lines-A4.pdf",
+        "bytes": 67848,
+        "expected": {
+          "totalPaise": "10500",
+          "receivedPaise": "5000",
+          "balancePaise": "5500",
+          "itemNames": [
+            "Synthetic Item 01"
+          ]
+        },
+        "attempts": []
+      }
+    },
+    {
+      "name": "Windows WebView2 1-item A5 print preview and PDF output",
+      "status": "PASS",
+      "milliseconds": 419,
+      "details": {
+        "invoiceNumber": "XL/2026-27/000001",
+        "lineCount": 1,
+        "paper": "A5",
+        "route": "W3C Print Page on Windows WebView2",
+        "path": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\windows-native-1-lines-A5.pdf",
+        "bytes": 67803,
+        "expected": {
+          "totalPaise": "10500",
+          "receivedPaise": "5000",
+          "balancePaise": "5500",
+          "itemNames": [
+            "Synthetic Item 01"
+          ]
+        },
+        "attempts": []
+      }
+    },
+    {
+      "name": "Keyboard-only 5-item invoice: focus, Packs × Qty, save and duplicate-save protection",
+      "status": "PASS",
+      "milliseconds": 2531,
+      "details": {
+        "timing": {
+          "lineCount": 5,
+          "entryMilliseconds": 1646,
+          "saveMilliseconds": 168,
+          "note": "Real W3C keyboard and round-trip focus assertions; automation duration is not a human typing benchmark"
+        },
+        "viewports": [
+          {
+            "balance": {
+              "bottom": 683.5,
+              "left": 1257.984375,
+              "right": 1308,
+              "top": 662.5
+            },
+            "documentWidth": 1351,
+            "footer": {
+              "bottom": 768,
+              "left": 204,
+              "right": 1351,
+              "top": 706
+            },
+            "lineScroll": {
+              "height": 124,
+              "scrollHeight": 373
+            },
+            "overflowingUnits": 0,
+            "summary": {
+              "bottom": 690,
+              "left": 975,
+              "right": 1325,
+              "top": 485.5
+            },
+            "total": {
+              "bottom": 588,
+              "left": 1224.984375,
+              "right": 1308,
+              "top": 559.5
+            },
+            "viewport": {
+              "height": 768,
+              "width": 1366
+            }
+          },
+          {
+            "balance": {
+              "bottom": 988,
+              "left": 1816.984375,
+              "right": 1867,
+              "top": 967
+            },
+            "documentWidth": 1920,
+            "footer": {
+              "bottom": 1080,
+              "left": 204,
+              "right": 1920,
+              "top": 1014
+            },
+            "lineScroll": {
+              "height": 316,
+              "scrollHeight": 443
+            },
+            "overflowingUnits": 0,
+            "summary": {
+              "bottom": 1000,
+              "left": 1534,
+              "right": 1884,
+              "top": 746
+            },
+            "total": {
+              "bottom": 873,
+              "left": 1779.625,
+              "right": 1867,
+              "top": 843
+            },
+            "viewport": {
+              "height": 1080,
+              "width": 1920
+            }
+          }
+        ],
+        "invoiceNumber": "XL/2026-27/000002"
+      }
+    },
+    {
+      "name": "Windows WebView2 5-item A4 print preview and PDF output",
+      "status": "PASS",
+      "milliseconds": 487,
+      "details": {
+        "invoiceNumber": "XL/2026-27/000002",
+        "lineCount": 5,
+        "paper": "A4",
+        "route": "W3C Print Page on Windows WebView2",
+        "path": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\windows-native-5-lines-A4.pdf",
+        "bytes": 80493,
+        "expected": {
+          "totalPaise": "100000",
+          "receivedPaise": "5000",
+          "balancePaise": "95000",
+          "itemNames": [
+            "Synthetic Item 01",
+            "Synthetic Item 02",
+            "Synthetic Item 03",
+            "Synthetic Item 04",
+            "Synthetic Item 05"
+          ]
+        },
+        "attempts": []
+      }
+    },
+    {
+      "name": "Windows WebView2 5-item A5 print preview and PDF output",
+      "status": "PASS",
+      "milliseconds": 418,
+      "details": {
+        "invoiceNumber": "XL/2026-27/000002",
+        "lineCount": 5,
+        "paper": "A5",
+        "route": "W3C Print Page on Windows WebView2",
+        "path": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\windows-native-5-lines-A5.pdf",
+        "bytes": 80436,
+        "expected": {
+          "totalPaise": "100000",
+          "receivedPaise": "5000",
+          "balancePaise": "95000",
+          "itemNames": [
+            "Synthetic Item 01",
+            "Synthetic Item 02",
+            "Synthetic Item 03",
+            "Synthetic Item 04",
+            "Synthetic Item 05"
+          ]
+        },
+        "attempts": []
+      }
+    },
+    {
+      "name": "Keyboard-only 40-item invoice: focus, Packs × Qty, save and duplicate-save protection",
+      "status": "PASS",
+      "milliseconds": 21680,
+      "details": {
+        "timing": {
+          "lineCount": 40,
+          "entryMilliseconds": 20084,
+          "saveMilliseconds": 756,
+          "note": "Real W3C keyboard and round-trip focus assertions; automation duration is not a human typing benchmark"
+        },
+        "viewports": [
+          {
+            "balance": {
+              "bottom": 683.5,
+              "left": 1247.09375,
+              "right": 1308,
+              "top": 662.5
+            },
+            "documentWidth": 1351,
+            "footer": {
+              "bottom": 768,
+              "left": 204,
+              "right": 1351,
+              "top": 706
+            },
+            "lineScroll": {
+              "height": 124,
+              "scrollHeight": 2784
+            },
+            "overflowingUnits": 0,
+            "summary": {
+              "bottom": 690,
+              "left": 975,
+              "right": 1325,
+              "top": 485.5
+            },
+            "total": {
+              "bottom": 588,
+              "left": 1224.984375,
+              "right": 1308,
+              "top": 559.5
+            },
+            "viewport": {
+              "height": 768,
+              "width": 1366
+            }
+          },
+          {
+            "balance": {
+              "bottom": 988,
+              "left": 1806.09375,
+              "right": 1867,
+              "top": 967
+            },
+            "documentWidth": 1920,
+            "footer": {
+              "bottom": 1080,
+              "left": 204,
+              "right": 1920,
+              "top": 1014
+            },
+            "lineScroll": {
+              "height": 316,
+              "scrollHeight": 3312
+            },
+            "overflowingUnits": 0,
+            "summary": {
+              "bottom": 1000,
+              "left": 1534,
+              "right": 1884,
+              "top": 746
+            },
+            "total": {
+              "bottom": 873,
+              "left": 1779.625,
+              "right": 1867,
+              "top": 843
+            },
+            "viewport": {
+              "height": 1080,
+              "width": 1920
+            }
+          }
+        ],
+        "invoiceNumber": "XL/2026-27/000003"
+      }
+    },
+    {
+      "name": "Windows WebView2 40-item A4 print preview and PDF output",
+      "status": "PASS",
+      "milliseconds": 543,
+      "details": {
+        "invoiceNumber": "XL/2026-27/000003",
+        "lineCount": 40,
+        "paper": "A4",
+        "route": "W3C Print Page on Windows WebView2",
+        "path": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\windows-native-40-lines-A4.pdf",
+        "bytes": 187387,
+        "expected": {
+          "totalPaise": "800000",
+          "receivedPaise": "5000",
+          "balancePaise": "795000",
+          "itemNames": [
+            "Synthetic Item 01",
+            "Synthetic Item 02",
+            "Synthetic Item 03",
+            "Synthetic Item 04",
+            "Synthetic Item 05",
+            "Synthetic Item 06",
+            "Synthetic Item 07",
+            "Synthetic Item 08",
+            "Synthetic Item 09",
+            "Synthetic Item 10",
+            "Synthetic Item 11",
+            "Synthetic Item 12",
+            "Synthetic Item 13",
+            "Synthetic Item 14",
+            "Synthetic Item 15",
+            "Synthetic Item 16",
+            "Synthetic Item 17",
+            "Synthetic Item 18",
+            "Synthetic Item 19",
+            "Synthetic Item 20",
+            "Synthetic Item 21",
+            "Synthetic Item 22",
+            "Synthetic Item 23",
+            "Synthetic Item 24",
+            "Synthetic Item 25",
+            "Synthetic Item 26",
+            "Synthetic Item 27",
+            "Synthetic Item 28",
+            "Synthetic Item 29",
+            "Synthetic Item 30",
+            "Synthetic Item 31",
+            "Synthetic Item 32",
+            "Synthetic Item 33",
+            "Synthetic Item 34",
+            "Synthetic Item 35",
+            "Synthetic Item 36",
+            "Synthetic Item 37",
+            "Synthetic Item 38",
+            "Synthetic Item 39",
+            "Synthetic Item 40"
+          ]
+        },
+        "attempts": []
+      }
+    },
+    {
+      "name": "Windows WebView2 40-item A5 print preview and PDF output",
+      "status": "PASS",
+      "milliseconds": 471,
+      "details": {
+        "invoiceNumber": "XL/2026-27/000003",
+        "lineCount": 40,
+        "paper": "A5",
+        "route": "W3C Print Page on Windows WebView2",
+        "path": "D:\\a\\xl-billing-desktop\\xl-billing-desktop\\artifacts\\windows-acceptance\\windows-native-40-lines-A5.pdf",
+        "bytes": 189464,
+        "expected": {
+          "totalPaise": "800000",
+          "receivedPaise": "5000",
+          "balancePaise": "795000",
+          "itemNames": [
+            "Synthetic Item 01",
+            "Synthetic Item 02",
+            "Synthetic Item 03",
+            "Synthetic Item 04",
+            "Synthetic Item 05",
+            "Synthetic Item 06",
+            "Synthetic Item 07",
+            "Synthetic Item 08",
+            "Synthetic Item 09",
+            "Synthetic Item 10",
+            "Synthetic Item 11",
+            "Synthetic Item 12",
+            "Synthetic Item 13",
+            "Synthetic Item 14",
+            "Synthetic Item 15",
+            "Synthetic Item 16",
+            "Synthetic Item 17",
+            "Synthetic Item 18",
+            "Synthetic Item 19",
+            "Synthetic Item 20",
+            "Synthetic Item 21",
+            "Synthetic Item 22",
+            "Synthetic Item 23",
+            "Synthetic Item 24",
+            "Synthetic Item 25",
+            "Synthetic Item 26",
+            "Synthetic Item 27",
+            "Synthetic Item 28",
+            "Synthetic Item 29",
+            "Synthetic Item 30",
+            "Synthetic Item 31",
+            "Synthetic Item 32",
+            "Synthetic Item 33",
+            "Synthetic Item 34",
+            "Synthetic Item 35",
+            "Synthetic Item 36",
+            "Synthetic Item 37",
+            "Synthetic Item 38",
+            "Synthetic Item 39",
+            "Synthetic Item 40"
+          ]
+        },
+        "attempts": []
+      }
+    },
+    {
+      "name": "Saved invoices survive full native application restart with identical snapshots",
+      "status": "PASS",
+      "milliseconds": 21462,
+      "details": {
+        "persistedInvoices": 3
+      }
+    },
+    {
+      "name": "Invalid Packs, Qty, date and overpayment retain fields and never create invoices",
+      "status": "PASS",
+      "milliseconds": 2737,
+      "details": {
+        "rejectedInputs": [
+          {
+            "label": "Packs 1",
+            "invalid": "0"
+          },
+          {
+            "label": "Packs 1",
+            "invalid": "1.5"
+          },
+          {
+            "label": "Packs 1",
+            "invalid": "-1"
+          },
+          {
+            "label": "Qty 1",
+            "invalid": "0"
+          },
+          {
+            "label": "Qty 1",
+            "invalid": "1.25"
+          },
+          {
+            "label": "Rate 1",
+            "invalid": "-4.20"
+          },
+          {
+            "label": "Bill date",
+            "invalid": "31/02/2026"
+          },
+          {
+            "label": "Received now (₹)",
+            "invalid": "106.00"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Unsaved invoice draft survives native close/restart and restores focus and values",
+      "status": "PASS",
+      "milliseconds": 4838,
+      "details": {
+        "restoredInvoiceCount": 4,
+        "foreignKeyViolations": 0
+      }
+    },
+    {
+      "name": "Incomplete date and money text survives native draft close/restart without creating a sale",
+      "status": "PASS",
+      "milliseconds": 3794,
+      "details": {
+        "recoveredFields": [
+          "Bill date",
+          "Due date (optional)",
+          "Packs 1",
+          "Qty 1",
+          "Rate 1",
+          "Discount",
+          "Received now (₹)",
+          "Notes (optional)"
+        ],
+        "finalSavedInvoiceCount": 5
+      }
+    }
+  ],
+  "invoices": [
+    {
+      "balancePaise": "5500",
+      "business": {
+        "address": "42 Fictional Market, Sample City",
+        "id": "3c4b0f63-ceb1-4984-af19-a53c5321cb66",
+        "name": "Windows QA Wholesale — Synthetic",
+        "phone": "0000000000"
+      },
+      "discountPaise": "0",
+      "dueDate": null,
+      "id": "dd5aaba8-fde4-4406-a7a9-980fc7e89956",
+      "invoiceDate": "2026-10-15",
+      "invoiceNumber": "XL/2026-27/000001",
+      "lines": [
+        {
+          "amountPaise": "10500",
+          "brand": "Synthetic QA",
+          "finalQty": "25",
+          "itemId": "e397b7f3-8e08-4dce-88d2-607870f9785a",
+          "itemName": "Synthetic Item 01",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        }
+      ],
+      "notes": "",
+      "partyAddress": "17 Fictional Road, Sample City",
+      "partyId": "d6683fe7-a4a5-4d84-8a3a-9437c849544f",
+      "partyName": "Windows QA नमूना વેપારી — Synthetic",
+      "partyPhone": "0000000001",
+      "receivedPaise": "5000",
+      "revision": 1,
+      "status": "ISSUED",
+      "subtotalPaise": "10500",
+      "totalPaise": "10500"
+    },
+    {
+      "balancePaise": "95000",
+      "business": {
+        "address": "42 Fictional Market, Sample City",
+        "id": "3c4b0f63-ceb1-4984-af19-a53c5321cb66",
+        "name": "Windows QA Wholesale — Synthetic",
+        "phone": "0000000000"
+      },
+      "discountPaise": "0",
+      "dueDate": null,
+      "id": "cdc6cffe-1b32-4d33-8083-29205bdef1b8",
+      "invoiceDate": "2026-10-15",
+      "invoiceNumber": "XL/2026-27/000002",
+      "lines": [
+        {
+          "amountPaise": "10500",
+          "brand": "Synthetic QA",
+          "finalQty": "25",
+          "itemId": "e397b7f3-8e08-4dce-88d2-607870f9785a",
+          "itemName": "Synthetic Item 01",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "31500",
+          "brand": "Synthetic QA",
+          "finalQty": "75",
+          "itemId": "a4992909-cc9c-4314-ab07-92ba53a2f4be",
+          "itemName": "Synthetic Item 02",
+          "packing": "Fictional test only",
+          "packs": "3",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10000",
+          "brand": "Synthetic QA",
+          "finalQty": "1.25",
+          "itemId": "11edd2ad-4f77-44d9-bd9c-13dac687bf08",
+          "itemName": "Synthetic Item 03",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "1.25",
+          "ratePaise": "8000",
+          "unit": "kg"
+        },
+        {
+          "amountPaise": "30000",
+          "brand": "Synthetic QA",
+          "finalQty": "2.5",
+          "itemId": "3bab292b-7287-4664-b93a-5f9debbc44a7",
+          "itemName": "Synthetic Item 04",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "2.5",
+          "ratePaise": "12000",
+          "unit": "litre"
+        },
+        {
+          "amountPaise": "18000",
+          "brand": "Synthetic QA",
+          "finalQty": "12",
+          "itemId": "42c20151-93e7-441d-b7ef-6748791c789c",
+          "itemName": "Synthetic Item 05",
+          "packing": "Fictional test only",
+          "packs": "2",
+          "qty": "6",
+          "ratePaise": "1500",
+          "unit": "pcs"
+        }
+      ],
+      "notes": "",
+      "partyAddress": "17 Fictional Road, Sample City",
+      "partyId": "d6683fe7-a4a5-4d84-8a3a-9437c849544f",
+      "partyName": "Windows QA नमूना વેપારી — Synthetic",
+      "partyPhone": "0000000001",
+      "receivedPaise": "5000",
+      "revision": 1,
+      "status": "ISSUED",
+      "subtotalPaise": "100000",
+      "totalPaise": "100000"
+    },
+    {
+      "balancePaise": "795000",
+      "business": {
+        "address": "42 Fictional Market, Sample City",
+        "id": "3c4b0f63-ceb1-4984-af19-a53c5321cb66",
+        "name": "Windows QA Wholesale — Synthetic",
+        "phone": "0000000000"
+      },
+      "discountPaise": "0",
+      "dueDate": null,
+      "id": "8fc7b739-f7fb-4a82-9c6d-5917cc3a068a",
+      "invoiceDate": "2026-10-15",
+      "invoiceNumber": "XL/2026-27/000003",
+      "lines": [
+        {
+          "amountPaise": "10500",
+          "brand": "Synthetic QA",
+          "finalQty": "25",
+          "itemId": "e397b7f3-8e08-4dce-88d2-607870f9785a",
+          "itemName": "Synthetic Item 01",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "31500",
+          "brand": "Synthetic QA",
+          "finalQty": "75",
+          "itemId": "a4992909-cc9c-4314-ab07-92ba53a2f4be",
+          "itemName": "Synthetic Item 02",
+          "packing": "Fictional test only",
+          "packs": "3",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10000",
+          "brand": "Synthetic QA",
+          "finalQty": "1.25",
+          "itemId": "11edd2ad-4f77-44d9-bd9c-13dac687bf08",
+          "itemName": "Synthetic Item 03",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "1.25",
+          "ratePaise": "8000",
+          "unit": "kg"
+        },
+        {
+          "amountPaise": "30000",
+          "brand": "Synthetic QA",
+          "finalQty": "2.5",
+          "itemId": "3bab292b-7287-4664-b93a-5f9debbc44a7",
+          "itemName": "Synthetic Item 04",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "2.5",
+          "ratePaise": "12000",
+          "unit": "litre"
+        },
+        {
+          "amountPaise": "18000",
+          "brand": "Synthetic QA",
+          "finalQty": "12",
+          "itemId": "42c20151-93e7-441d-b7ef-6748791c789c",
+          "itemName": "Synthetic Item 05",
+          "packing": "Fictional test only",
+          "packs": "2",
+          "qty": "6",
+          "ratePaise": "1500",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10500",
+          "brand": "Synthetic QA",
+          "finalQty": "25",
+          "itemId": "876bad5f-cb51-40dd-83d1-f605a51bc3ee",
+          "itemName": "Synthetic Item 06",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "31500",
+          "brand": "Synthetic QA",
+          "finalQty": "75",
+          "itemId": "6b7c3c1f-466e-4610-9cb0-58920b883100",
+          "itemName": "Synthetic Item 07",
+          "packing": "Fictional test only",
+          "packs": "3",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10000",
+          "brand": "Synthetic QA",
+          "finalQty": "1.25",
+          "itemId": "45d1dddc-f631-45e9-be18-a2aa8ce6b9af",
+          "itemName": "Synthetic Item 08",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "1.25",
+          "ratePaise": "8000",
+          "unit": "kg"
+        },
+        {
+          "amountPaise": "30000",
+          "brand": "Synthetic QA",
+          "finalQty": "2.5",
+          "itemId": "d301704d-cdbc-4c30-b781-36ac7310a8e3",
+          "itemName": "Synthetic Item 09",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "2.5",
+          "ratePaise": "12000",
+          "unit": "litre"
+        },
+        {
+          "amountPaise": "18000",
+          "brand": "Synthetic QA",
+          "finalQty": "12",
+          "itemId": "85406900-07db-4209-801e-dec3d2a9a38a",
+          "itemName": "Synthetic Item 10",
+          "packing": "Fictional test only",
+          "packs": "2",
+          "qty": "6",
+          "ratePaise": "1500",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10500",
+          "brand": "Synthetic QA",
+          "finalQty": "25",
+          "itemId": "b2be7c52-5071-4ec6-b4f1-267b8c7f0f65",
+          "itemName": "Synthetic Item 11",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "31500",
+          "brand": "Synthetic QA",
+          "finalQty": "75",
+          "itemId": "1e5860f5-8d8c-4ec5-9c3f-4bb79b28b632",
+          "itemName": "Synthetic Item 12",
+          "packing": "Fictional test only",
+          "packs": "3",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10000",
+          "brand": "Synthetic QA",
+          "finalQty": "1.25",
+          "itemId": "22e6ba87-8350-4c07-a560-42a414211f7a",
+          "itemName": "Synthetic Item 13",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "1.25",
+          "ratePaise": "8000",
+          "unit": "kg"
+        },
+        {
+          "amountPaise": "30000",
+          "brand": "Synthetic QA",
+          "finalQty": "2.5",
+          "itemId": "6a0a8263-cd59-4af6-a6dc-4eb39479392f",
+          "itemName": "Synthetic Item 14",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "2.5",
+          "ratePaise": "12000",
+          "unit": "litre"
+        },
+        {
+          "amountPaise": "18000",
+          "brand": "Synthetic QA",
+          "finalQty": "12",
+          "itemId": "cdbb1103-75e6-430d-957d-96247902c3d4",
+          "itemName": "Synthetic Item 15",
+          "packing": "Fictional test only",
+          "packs": "2",
+          "qty": "6",
+          "ratePaise": "1500",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10500",
+          "brand": "Synthetic QA",
+          "finalQty": "25",
+          "itemId": "c9ac5e7d-9575-45ea-8df5-90058d4a5459",
+          "itemName": "Synthetic Item 16",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "31500",
+          "brand": "Synthetic QA",
+          "finalQty": "75",
+          "itemId": "251c77a3-9782-4f53-a57b-a7014646852c",
+          "itemName": "Synthetic Item 17",
+          "packing": "Fictional test only",
+          "packs": "3",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10000",
+          "brand": "Synthetic QA",
+          "finalQty": "1.25",
+          "itemId": "ed6e227d-418f-4766-88b9-24b15c828f79",
+          "itemName": "Synthetic Item 18",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "1.25",
+          "ratePaise": "8000",
+          "unit": "kg"
+        },
+        {
+          "amountPaise": "30000",
+          "brand": "Synthetic QA",
+          "finalQty": "2.5",
+          "itemId": "5ec1280a-730c-4e61-94d1-66515e68f4dd",
+          "itemName": "Synthetic Item 19",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "2.5",
+          "ratePaise": "12000",
+          "unit": "litre"
+        },
+        {
+          "amountPaise": "18000",
+          "brand": "Synthetic QA",
+          "finalQty": "12",
+          "itemId": "c6e20dcc-c200-4dcb-8fa0-44ad3f08966e",
+          "itemName": "Synthetic Item 20",
+          "packing": "Fictional test only",
+          "packs": "2",
+          "qty": "6",
+          "ratePaise": "1500",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10500",
+          "brand": "Synthetic QA",
+          "finalQty": "25",
+          "itemId": "5d83ac71-ebdf-4978-a5eb-714722a71812",
+          "itemName": "Synthetic Item 21",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "31500",
+          "brand": "Synthetic QA",
+          "finalQty": "75",
+          "itemId": "031161b7-3129-477a-922b-da0b2a39c31e",
+          "itemName": "Synthetic Item 22",
+          "packing": "Fictional test only",
+          "packs": "3",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10000",
+          "brand": "Synthetic QA",
+          "finalQty": "1.25",
+          "itemId": "06a0bf3a-2a75-4ff3-a2d8-b66269787eb2",
+          "itemName": "Synthetic Item 23",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "1.25",
+          "ratePaise": "8000",
+          "unit": "kg"
+        },
+        {
+          "amountPaise": "30000",
+          "brand": "Synthetic QA",
+          "finalQty": "2.5",
+          "itemId": "f3623640-46da-418e-8c83-abb7df9bf6ca",
+          "itemName": "Synthetic Item 24",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "2.5",
+          "ratePaise": "12000",
+          "unit": "litre"
+        },
+        {
+          "amountPaise": "18000",
+          "brand": "Synthetic QA",
+          "finalQty": "12",
+          "itemId": "94bdbc6c-b048-4b0d-bb4e-f819456d1ab0",
+          "itemName": "Synthetic Item 25",
+          "packing": "Fictional test only",
+          "packs": "2",
+          "qty": "6",
+          "ratePaise": "1500",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10500",
+          "brand": "Synthetic QA",
+          "finalQty": "25",
+          "itemId": "125beb0f-9b9d-4af6-bc3c-942fcc6557d6",
+          "itemName": "Synthetic Item 26",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "31500",
+          "brand": "Synthetic QA",
+          "finalQty": "75",
+          "itemId": "1a8e3e60-01a8-4b4d-9278-d9e9b84670ad",
+          "itemName": "Synthetic Item 27",
+          "packing": "Fictional test only",
+          "packs": "3",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10000",
+          "brand": "Synthetic QA",
+          "finalQty": "1.25",
+          "itemId": "980af73f-5970-42b3-a693-9a669cd704a2",
+          "itemName": "Synthetic Item 28",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "1.25",
+          "ratePaise": "8000",
+          "unit": "kg"
+        },
+        {
+          "amountPaise": "30000",
+          "brand": "Synthetic QA",
+          "finalQty": "2.5",
+          "itemId": "0668a863-d7f4-41b6-aa15-7e1b7a21014e",
+          "itemName": "Synthetic Item 29",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "2.5",
+          "ratePaise": "12000",
+          "unit": "litre"
+        },
+        {
+          "amountPaise": "18000",
+          "brand": "Synthetic QA",
+          "finalQty": "12",
+          "itemId": "f51550fb-5c89-482d-b0d5-046829d9cb5e",
+          "itemName": "Synthetic Item 30",
+          "packing": "Fictional test only",
+          "packs": "2",
+          "qty": "6",
+          "ratePaise": "1500",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10500",
+          "brand": "Synthetic QA",
+          "finalQty": "25",
+          "itemId": "df86ccd8-f21d-4a48-953a-e833e9cc77f1",
+          "itemName": "Synthetic Item 31",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "31500",
+          "brand": "Synthetic QA",
+          "finalQty": "75",
+          "itemId": "51268d8d-4814-4d62-b83d-5389d975b02b",
+          "itemName": "Synthetic Item 32",
+          "packing": "Fictional test only",
+          "packs": "3",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10000",
+          "brand": "Synthetic QA",
+          "finalQty": "1.25",
+          "itemId": "cfb6250d-e18b-4d5b-98db-0672887bfd15",
+          "itemName": "Synthetic Item 33",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "1.25",
+          "ratePaise": "8000",
+          "unit": "kg"
+        },
+        {
+          "amountPaise": "30000",
+          "brand": "Synthetic QA",
+          "finalQty": "2.5",
+          "itemId": "342a2a24-08af-4f43-9236-2253e74bb491",
+          "itemName": "Synthetic Item 34",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "2.5",
+          "ratePaise": "12000",
+          "unit": "litre"
+        },
+        {
+          "amountPaise": "18000",
+          "brand": "Synthetic QA",
+          "finalQty": "12",
+          "itemId": "2626ee60-c0b6-48fd-9f8b-1f234050af7d",
+          "itemName": "Synthetic Item 35",
+          "packing": "Fictional test only",
+          "packs": "2",
+          "qty": "6",
+          "ratePaise": "1500",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10500",
+          "brand": "Synthetic QA",
+          "finalQty": "25",
+          "itemId": "f8ffe18e-8b33-4580-a29b-a9e48a206fac",
+          "itemName": "Synthetic Item 36",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "31500",
+          "brand": "Synthetic QA",
+          "finalQty": "75",
+          "itemId": "6b12b73e-47e7-4e0b-9f87-02b616651dab",
+          "itemName": "Synthetic Item 37",
+          "packing": "Fictional test only",
+          "packs": "3",
+          "qty": "25",
+          "ratePaise": "420",
+          "unit": "pcs"
+        },
+        {
+          "amountPaise": "10000",
+          "brand": "Synthetic QA",
+          "finalQty": "1.25",
+          "itemId": "2e061b67-abed-4219-b939-6408ea360f77",
+          "itemName": "Synthetic Item 38",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "1.25",
+          "ratePaise": "8000",
+          "unit": "kg"
+        },
+        {
+          "amountPaise": "30000",
+          "brand": "Synthetic QA",
+          "finalQty": "2.5",
+          "itemId": "6a008b95-24be-4c90-92db-15f6c38bca3c",
+          "itemName": "Synthetic Item 39",
+          "packing": "Fictional test only",
+          "packs": "",
+          "qty": "2.5",
+          "ratePaise": "12000",
+          "unit": "litre"
+        },
+        {
+          "amountPaise": "18000",
+          "brand": "Synthetic QA",
+          "finalQty": "12",
+          "itemId": "5d418722-2580-40c3-960d-494a2daea35f",
+          "itemName": "Synthetic Item 40",
+          "packing": "Fictional test only",
+          "packs": "2",
+          "qty": "6",
+          "ratePaise": "1500",
+          "unit": "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+        }
+      ],
+      "notes": "",
+      "partyAddress": "17 Fictional Road, Sample City",
+      "partyId": "d6683fe7-a4a5-4d84-8a3a-9437c849544f",
+      "partyName": "Windows QA नमूना વેપારી — Synthetic",
+      "partyPhone": "0000000001",
+      "receivedPaise": "5000",
+      "revision": 1,
+      "status": "ISSUED",
+      "subtotalPaise": "800000",
+      "totalPaise": "800000"
+    }
+  ],
+  "limitations": [
+    "Windows interactive system print dialog and Microsoft Print to PDF printer selection are not automated by WebDriver.",
+    "Physical printer, paper feed, margins and print-driver behavior require owner hardware."
+  ],
+  "finishedAt": "2026-10-15T17:00:00.752Z",
+  "summary": {
+    "PASS": 14,
+    "FAIL": 0,
+    "BLOCKED": 0
+  }
+}

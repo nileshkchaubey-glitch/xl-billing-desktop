@@ -1,0 +1,43 @@
+   Compiling xl-billing-core v0.1.0 (/workspace/xl-billing-desktop/apps/desktop/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.44s
+     Running unittests src/lib.rs (apps/desktop/src-tauri/target/debug/deps/xl_billing_core-69422de0d995d689)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/core.rs (apps/desktop/src-tauri/target/debug/deps/core-477a66d9b8696f90)
+
+running 9 tests
+test exact_i64_money_survives_json_and_percentage_rounds_half_up ... ok
+test large_fully_paid_invoices_keep_party_outstanding_exact ... ok
+test canonical_replay_and_late_draft_cannot_duplicate_finalized_sale ... ok
+test open_box_parcels_decimal_and_half_up ... ok
+test migration_checksum_and_unknown_schema_are_rejected ... ok
+test receivable_aggregate_overflow_preserves_draft_audit_and_next_number ... ok
+test replay_conflict_and_overpayment_are_safe ... ok
+test restart_preserves_snapshots_and_next_number ... ok
+test locked_database_fails_visibly_preserves_draft_and_retries_once_unlocked ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.04s
+
+     Running tests/qa_invariants.rs (apps/desktop/src-tauri/target/debug/deps/qa_invariants-396dd23ea65364eb)
+
+running 8 tests
+test fixed_point_half_up_rounding_and_checked_overflow ... ok
+test invalid_numeric_text_cannot_be_saved_or_change_sequence ... ok
+test calendar_dates_financial_year_boundary_and_piece_precision ... ok
+test receipt_and_discount_validation_leave_recoverable_draft ... ok
+test last_rate_is_party_specific_and_orders_by_business_date ... ok
+test sql_write_failure_rolls_back_lines_receipt_audit_and_number ... ok
+test restart_retains_receipts_snapshots_and_working_draft ... ok
+test concurrent_connections_have_unique_numbers_and_replay_one_request ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+   Doc-tests xl_billing_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

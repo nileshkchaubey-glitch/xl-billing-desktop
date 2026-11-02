@@ -1,0 +1,23 @@
+node_modules/
+dist/
+target/
+playwright-report/
+test-results/
+artifacts/
+*.db
+*.db-*
+*.sqlite*
+.env
+.env.*
+!.env.example
+*.log
+
+.cache/
+
+apps/desktop/src-tauri/gen/
+
+__pycache__/
+!docs/evidence/*.log
+
+# Preserve local-only Dell handoff; never publish accidentally.
+/docs/NEW_CHAT_START_20261028.md

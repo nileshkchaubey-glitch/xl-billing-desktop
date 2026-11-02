@@ -1,0 +1,666 @@
+/** IPC money fields are decimal strings of signed 64-bit integer paise. Never JSON numbers. */
+export type Paise = string;
+export interface Business {
+  id: string;
+  name: string;
+  address: string;
+  phone: string;
+}
+export interface BusinessInput {
+  name: string;
+  address: string;
+  phone: string;
+}
+export interface Party {
+  city: string;
+  id: string;
+  name: string;
+  phone: string;
+  address: string;
+  outstandingPaise: Paise;
+}
+export interface PartyInput {
+  creation?: {
+    idempotencyKey: string;
+    openingBalancePaise: Paise;
+    openingDate: string;
+  };
+  city?: string;
+  name: string;
+  phone: string;
+  address: string;
+}
+export interface PartyCityInput {
+  partyId: string;
+  city: string;
+}
+export interface PartyUpdateInput {
+  partyId: string;
+  name: string;
+  phone: string;
+  address: string;
+  city: string;
+}
+export interface ItemUpdateInput {
+  itemId: string;
+  name: string;
+  brand: string;
+  packing: string;
+  saleRatePaise: Paise;
+}
+export interface Item {
+  id: string;
+  name: string;
+  unit: string;
+  saleRatePaise: Paise;
+  qtyPrecision: number;
+  brand: string;
+  packing: string;
+}
+export interface ItemInput {
+  name: string;
+  unit: string;
+  saleRatePaise: Paise;
+  qtyPrecision: number;
+  brand: string;
+  packing: string;
+}
+export interface LineInput {
+  itemId: string;
+  packs: string;
+  qty: string;
+  ratePaise: Paise;
+}
+/** Raw working text is for draft recovery only; it is never financial authority. */
+export interface DraftEditorState {
+  invoiceDate: string;
+  dueDate: string;
+  lines: { itemId: string; packs: string; qty: string; rate: string }[];
+  discount: string;
+  received: string;
+}
+export interface InvoiceInput {
+  idempotencyKey: string;
+  partyId: string;
+  invoiceDate: string;
+  dueDate: string | null;
+  notes: string;
+  lines: LineInput[];
+  discount: { kind: 'AMOUNT' | 'PERCENT'; value: string };
+  receivedPaise: Paise;
+  paymentMethod: 'Cash' | 'Bank' | 'UPI' | 'Other';
+  editorState?: DraftEditorState;
+}
+export interface InvoiceLine {
+  itemId: string;
+  itemName: string;
+  unit: string;
+  brand: string;
+  packing: string;
+  packs: string;
+  qty: string;
+  finalQty: string;
+  ratePaise: Paise;
+  amountPaise: Paise;
+}
+export interface Totals {
+  lines: InvoiceLine[];
+  subtotalPaise: Paise;
+  discountPaise: Paise;
+  totalPaise: Paise;
+  receivedPaise: Paise;
+  balancePaise: Paise;
+}
+export interface ImportedInvoiceInfo {
+  sourceId: string;
+  batchId: string;
+  sourceVersion: string;
+  sourceState: string;
+  sourceBalancePaise?: Paise;
+  sourcePaidPaise?: Paise;
+  taxPaise: Paise;
+  settlementDiscountPaise: Paise;
+  paymentTerms: string;
+  dispatchStatus: string;
+  unresolvedItemLines: number[];
+}
+export interface Invoice extends Totals {
+  imported?: ImportedInvoiceInfo;
+  id: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  dueDate: string | null;
+  notes: string;
+  partyId: string;
+  partyName: string;
+  partyAddress: string;
+  partyPhone: string;
+  business: Business;
+  revision: number;
+  status: 'ISSUED' | 'CANCELLED';
+}
+export interface InvoiceSummary {
+  imported?: boolean;
+  id: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  partyName: string;
+  status: 'ISSUED' | 'CANCELLED';
+  totalPaise: Paise;
+  receivedPaise: Paise;
+  balancePaise: Paise;
+}
+export interface Bootstrap {
+  importedProfile?: ImportedProfile;
+  business: Business | null;
+  parties: Party[];
+  items: Item[];
+  invoices: InvoiceSummary[];
+  draft: InvoiceInput | null;
+}
+export interface PartyInvoiceHistory {
+  invoices: InvoiceSummary[];
+  latestEligibleInvoiceId: string | null;
+}
+export interface ItemRateHistory {
+  invoiceId: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  imported: boolean;
+  position: number;
+  quantity: string;
+  unit: string;
+  ratePaise: Paise;
+}
+export interface Health {
+  integrity: string;
+  foreignKeyViolations: number;
+  schemaVersion: number;
+  databasePath: string;
+  startupBackupStatus?: string;
+}
+
+export interface PaymentAllocation {
+  invoiceId: string;
+  amountPaise: Paise;
+}
+export interface PaymentInput {
+  idempotencyKey: string;
+  partyId: string;
+  paymentDate: string;
+  amountPaise: Paise;
+  method: InvoiceInput['paymentMethod'];
+  reference: string;
+  notes: string;
+  allocations: PaymentAllocation[];
+  openingAllocations?: OpeningAllocation[];
+}
+export interface Payment extends PaymentInput {
+  sourceMode?: string;
+  imported?: boolean;
+  id: string;
+  partyName: string;
+  status: 'ACTIVE' | 'REVERSED';
+  reversalReason: string | null;
+  reversedAt: string | null;
+  createdAt: string;
+}
+export interface ListFilter {
+  partyId: string | null;
+  fromDate: string | null;
+  toDate: string | null;
+  offset: number;
+  limit: number;
+}
+export interface PaymentPage {
+  rows: Payment[];
+  totalRows: number;
+  activeTotalPaise: Paise;
+}
+export interface ReversePaymentInput {
+  paymentId: string;
+  idempotencyKey: string;
+  reason: string;
+}
+export interface AmendInvoiceInput {
+  invoiceId: string;
+  expectedRevision: number;
+  input: InvoiceInput;
+  reason: string;
+}
+export interface CancelInvoiceInput {
+  invoiceId: string;
+  expectedRevision: number;
+  idempotencyKey: string;
+  reason: string;
+}
+export interface InvoiceRevision {
+  revision: number;
+  action: string;
+  reason: string;
+  createdAt: string;
+  invoice: Invoice;
+}
+export interface ReportFilter extends ListFilter {
+  kind: 'SALES' | 'RECEIVABLES' | 'STATEMENT' | 'AGING';
+  asOfDate: string;
+}
+export interface ReportRow {
+  id: string;
+  date: string;
+  kind: string;
+  reference: string;
+  partyId: string;
+  partyName: string;
+  debitPaise: Paise;
+  creditPaise: Paise;
+  balancePaise: Paise;
+  dueDate: string | null;
+  agingBucket: string;
+}
+export interface FinancialReport {
+  datasetToken: string;
+  rows: ReportRow[];
+  totalRows: number;
+  debitPaise: Paise;
+  creditPaise: Paise;
+  balancePaise: Paise;
+  openingBalancePaise: Paise;
+  closingBalancePaise: Paise;
+}
+
+export interface DashboardPeriod {
+  fromDate: string;
+  toDate: string;
+}
+export interface DashboardPoint {
+  date: string;
+  salesPaise: Paise;
+  invoiceCount: number;
+}
+export interface DashboardSnapshot {
+  period: DashboardPeriod;
+  salesPaise: Paise;
+  invoiceCount: number;
+  receiptsPaise: Paise;
+  reversalsPaise: Paise;
+  paymentsReceivedPaise: Paise;
+  nonCashDiscountsPaise: Paise;
+  outstandingPaise: Paise;
+  receivableCount: number;
+  series: DashboardPoint[];
+  recentInvoices: ReportRow[];
+}
+export interface SalesBenchmark {
+  achievedPercent: string;
+  remainingPercent: string;
+  exceededPercent: string;
+  remainingPaise: Paise;
+  state: 'PROGRESS' | 'MATCHED' | 'EXCEEDED';
+}
+export interface DashboardComparison {
+  baseline: DashboardSnapshot;
+  salesDeltaPaise: Paise;
+  paymentsDeltaPaise: Paise;
+  outstandingDeltaPaise: Paise;
+  benchmark: SalesBenchmark | null;
+}
+export interface DashboardProjection extends DashboardSnapshot {
+  comparison: DashboardComparison | null;
+}
+
+export type SalesColumnKey =
+  | 'srNo'
+  | 'invoice'
+  | 'date'
+  | 'party'
+  | 'total'
+  | 'received'
+  | 'due'
+  | 'status'
+  | 'actions';
+export type SalesColumnWidths = Partial<Record<SalesColumnKey, number>>;
+
+export interface InvoicePrintOptions {
+  businessContact: boolean;
+  partyContact: boolean;
+  dueDate: boolean;
+  packs: boolean;
+  qty: boolean;
+  finalQty: boolean;
+  unit: boolean;
+  rate: boolean;
+  brandPacking: boolean;
+  subtotalDiscount: boolean;
+  received: boolean;
+  notes: boolean;
+  packingSummary: boolean;
+  footer: boolean;
+  signature: boolean;
+}
+export interface WorkspacePreferences {
+  /** Omitted on save preserves the existing native A5 print setup. */
+  printOptions?: InvoicePrintOptions;
+  density: 'COMFORTABLE' | 'COMPACT';
+  salesColumns: 'STANDARD' | 'DETAILED';
+  entryColumns?: 'STANDARD' | 'DETAILS';
+  /** Omitted on save preserves stored widths; {} restores column defaults. */
+  salesColumnWidths?: SalesColumnWidths;
+}
+export interface BackupManifest {
+  formatVersion: number;
+  schemaVersion: number;
+  createdAt: string;
+  databaseSha256: string;
+  databaseBytes: number;
+}
+export type BackupFolderPurpose =
+  'BACKUP_DESTINATION' | 'EXISTING_BACKUP' | 'RESTORE_DESTINATION';
+export interface BackupResult {
+  profileArgument?: '--synthetic-profile' | '--imported-profile';
+  executablePath?: string;
+  sourceManifest?: BackupManifest;
+  directory: string;
+  manifest: BackupManifest;
+}
+export interface BackupStatus {
+  destination: string | null;
+  lastBackup: BackupResult | null;
+  automaticStatus: string;
+}
+export interface BackupPreview {
+  directory: string;
+  manifest: BackupManifest;
+  business: Business | null;
+  partyCount: number;
+  invoiceCount: number;
+}
+export type InvoiceNumberingMode = 'XL_FY' | 'INV_CONTINUOUS';
+export interface InvoiceNumberingConfiguration {
+  mode: InvoiceNumberingMode;
+}
+export interface InvoiceNumberPreview {
+  mode: InvoiceNumberingMode;
+  invoiceDate: string;
+  nextNumber: string;
+}
+
+export type MasterBatchKind = 'ITEMS' | 'PARTIES';
+export interface MasterBatchRow {
+  id: string;
+  name: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  brand?: string;
+  packing?: string;
+  saleRatePaise?: string;
+}
+export interface MasterBatchRequest {
+  kind: MasterBatchKind;
+  rows: MasterBatchRow[];
+}
+export interface MasterBatchEntry {
+  id: string;
+  revision: number;
+  before: Item | Party;
+  after: Item | Party;
+  changedFields: string[];
+}
+export interface MasterBatchPlan {
+  kind: MasterBatchKind;
+  entries: MasterBatchEntry[];
+}
+export interface MasterBatchApplied {
+  updated: number;
+}
+
+export interface ItemSalesRow {
+  id: string;
+  name: string;
+  unit: string;
+  qty7: string; // 1,000,000 fixed units per whole quantity
+  qty30: string;
+  amount7: Paise;
+  amount30: Paise;
+}
+export interface ItemSalesRanking {
+  items: ItemSalesRow[];
+  excludedUnresolvedLines: number;
+}
+
+export type PdfExportKind = 'INVOICE' | 'RECEIPT' | 'STATEMENT';
+export interface PdfExportResult {
+  path: string;
+  fileName: string;
+}
+export interface GoogleDriveBackupResult {
+  fileId: string;
+  fileName: string;
+  googleAccount: string;
+  encryptedBytes: number;
+  ciphertextSha256: string;
+  databaseSha256: string;
+  verified: boolean;
+}
+export interface GoogleDriveStatus {
+  connected: boolean;
+  email: string | null;
+  name: string | null;
+  scope: string;
+  onlineVerified: boolean;
+  clientConfigured: boolean;
+}
+export interface GoogleDriveDisconnect {
+  locallyRemoved: boolean;
+  remoteRevoked: boolean;
+}
+
+export interface BillingApi {
+  googleDriveBackup(
+    passphrase: string,
+    confirmed: boolean,
+  ): Promise<GoogleDriveBackupResult>;
+  googleDriveStatus(): Promise<GoogleDriveStatus>;
+  googleDriveConnect(
+    clientId: string,
+    clientSecret: string,
+  ): Promise<GoogleDriveStatus>;
+  googleDriveCheck(): Promise<GoogleDriveStatus>;
+  googleDriveDisconnect(): Promise<GoogleDriveDisconnect>;
+  topSellingItems(through: string): Promise<ItemSalesRanking>;
+  exportVisiblePdf(
+    kind: PdfExportKind,
+    fileName: string,
+  ): Promise<PdfExportResult | null>;
+  revealLastPdf(): Promise<void>;
+  prepareMasterBatch(input: MasterBatchRequest): Promise<MasterBatchPlan>;
+  applyMasterBatch(
+    plan: MasterBatchPlan,
+    confirmed: boolean,
+  ): Promise<MasterBatchApplied>;
+  getInvoiceNumbering(): Promise<InvoiceNumberingConfiguration>;
+  setInvoiceNumbering(
+    input: InvoiceNumberingConfiguration,
+  ): Promise<InvoiceNumberingConfiguration>;
+  previewInvoiceNumber(
+    invoiceDate: string,
+    mode?: InvoiceNumberingMode | null,
+  ): Promise<InvoiceNumberPreview>;
+  selectEncryptedBackup(): Promise<string | null>;
+  restoreEncryptedBackup(
+    archive: string,
+    passphrase: string,
+    confirmed: boolean,
+  ): Promise<BackupResult>;
+  backupStatus(): Promise<BackupStatus>;
+  createManualBackup(destination: string | null): Promise<BackupResult>;
+  previewBackup(backupDirectory: string): Promise<BackupPreview>;
+  restoreBackupCopy(
+    backupDirectory: string,
+    expectedSha256: string,
+    confirmed: boolean,
+  ): Promise<BackupResult>;
+  openRestoredCopy(directory: string): Promise<void>;
+  selectLegacyBackup(): Promise<string | null>;
+  previewLegacyImport(input: LegacyPreviewInput): Promise<LegacyImportPreview>;
+  importLegacy(input: LegacyImportInput): Promise<LegacyImportResult>;
+  legacyArchive(filter: LegacyArchiveFilter): Promise<LegacyArchivePage>;
+  listOpeningReceivables(partyId: string | null): Promise<OpeningReceivable[]>;
+  correctOpeningReceivable(
+    input: OpeningCorrectionInput,
+  ): Promise<OpeningReceivable>;
+  bootstrap(): Promise<Bootstrap>;
+  saveBusiness(input: BusinessInput): Promise<Business>;
+  createParty(input: PartyInput): Promise<Party>;
+  updatePartyCity(input: PartyCityInput): Promise<Party>;
+  updateParty(input: PartyUpdateInput): Promise<Party>;
+  updateItem(input: ItemUpdateInput): Promise<Item>;
+  createItem(input: ItemInput): Promise<Item>;
+  lastRate(partyId: string, itemId: string): Promise<Paise | null>;
+  partyInvoiceHistory(partyId: string): Promise<PartyInvoiceHistory>;
+  itemRateHistory(partyId: string, itemId: string): Promise<ItemRateHistory[]>;
+  previewInvoice(input: InvoiceInput): Promise<Totals>;
+  createInvoice(input: InvoiceInput): Promise<Invoice>;
+  getInvoice(id: string): Promise<Invoice>;
+  saveDraft(input: InvoiceInput): Promise<void>;
+  clearDraft(): Promise<void>;
+  health(): Promise<Health>;
+  getPreferences(): Promise<WorkspacePreferences>;
+  savePreferences(input: WorkspacePreferences): Promise<WorkspacePreferences>;
+  selectBackupFolder(purpose: BackupFolderPurpose): Promise<string | null>;
+  createBackupIn(parentDirectory: string): Promise<BackupResult>;
+  restoreBackupIn(
+    backupDirectory: string,
+    parentDirectory: string,
+    confirmation: string,
+  ): Promise<BackupResult>;
+  createBackup(destinationDirectory: string): Promise<BackupResult>;
+  validateBackup(backupDirectory: string): Promise<BackupManifest>;
+  restoreBackup(
+    backupDirectory: string,
+    destinationDirectory: string,
+    confirmation: string,
+  ): Promise<BackupResult>;
+  createPayment(input: PaymentInput): Promise<Payment>;
+  listPayments(filter: ListFilter): Promise<PaymentPage>;
+  reversePayment(input: ReversePaymentInput): Promise<Payment>;
+  amendInvoice(input: AmendInvoiceInput): Promise<Invoice>;
+  cancelInvoice(input: CancelInvoiceInput): Promise<Invoice>;
+  invoiceHistory(id: string): Promise<InvoiceRevision[]>;
+  financialReport(filter: ReportFilter): Promise<FinancialReport>;
+  dashboard(
+    period: DashboardPeriod,
+    comparison?: DashboardPeriod | null,
+  ): Promise<DashboardProjection>;
+}
+
+export interface OpeningAllocation {
+  openingReceivableId: string;
+  amountPaise: Paise;
+}
+export interface ImportedProfile {
+  batchId: string;
+  sourceSha256: string;
+  cutoffDate: string;
+  syntheticOnly: boolean;
+}
+export interface OpeningReceivable {
+  source: 'LEGACY' | 'MANUAL';
+  id: string;
+  partyId: string;
+  partyName: string;
+  cutoffDate: string;
+  amountPaise: Paise;
+  paidPaise: Paise;
+  balancePaise: Paise;
+  revision: number;
+  batchId: string | null;
+  sourceReferences: string;
+  updatedAt: string;
+}
+export interface OpeningCorrectionInput {
+  id: string;
+  expectedRevision: number;
+  amountPaise: Paise;
+  reason: string;
+  idempotencyKey: string;
+}
+export interface LegacyPreviewInput {
+  independentOpeningsApproved?: boolean;
+  sourcePath: string;
+  cutoffDate: string;
+  partyMappings?: Record<string, string>;
+}
+export interface LegacyPartyResolution {
+  invoiceSourceId: string;
+  reference: string;
+  sourcePartyId: string | null;
+  partyName: string;
+  outstandingPaise: Paise;
+  mappedPartySourceId: string | null;
+}
+export interface LegacyImportInput extends LegacyPreviewInput {
+  sourceSha256: string;
+  destinationParent: string;
+  confirmation: string;
+  syntheticOnly: boolean;
+}
+export interface LegacyImportPreview {
+  independentOpeningsApproved?: boolean;
+  invoiceCount?: number;
+  paymentCount?: number;
+  invoiceOutstandingPaise?: Paise;
+  settlementDiscountPaise?: Paise;
+  sourceSha256: string;
+  createdAt: string;
+  cutoffDate: string;
+  business: BusinessInput;
+  collectionCounts: Record<string, number>;
+  sourceTotalPaise: Paise;
+  sourcePaidPaise: Paise;
+  openingTotalPaise: Paise;
+  parties: { sourceId: string; name: string; openingPaise: Paise }[];
+  itemCount: number;
+  archiveCount: number;
+  cancelledCount: number;
+  warnings: string[];
+  errors: string[];
+  partyMappings: Record<string, string>;
+  partyResolutions: LegacyPartyResolution[];
+}
+export interface LegacyImportResult {
+  invoiceCount?: number;
+  paymentCount?: number;
+  directory: string;
+  batchId: string;
+  sourceSha256: string;
+  partyCount: number;
+  itemCount: number;
+  archiveCount: number;
+  openingTotalPaise: Paise;
+  executablePath?: string;
+}
+export interface LegacyArchiveFilter {
+  search: string;
+  collection: string | null;
+  offset: number;
+  limit: number;
+}
+export interface LegacyArchiveRecord {
+  id: string;
+  batchId: string;
+  collection: string;
+  sourceId: string;
+  reference: string;
+  date: string | null;
+  partyName: string;
+  status: string;
+  totalPaise: Paise;
+  paidPaise: Paise;
+  bodyJson: string;
+}
+export interface LegacyArchivePage {
+  rows: LegacyArchiveRecord[];
+  totalRows: number;
+}

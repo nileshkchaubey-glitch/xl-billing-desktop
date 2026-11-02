@@ -1,0 +1,37 @@
+.invoice-detail .invoice-status-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 7px 0;
+  font-weight: 600;
+  font-size: 12px;
+  color: #34445e;
+}
+.invoice-detail .invoice-status-line .status-badge--info {
+  color: #a93226;
+  background: #fcece9;
+}
+.print-invoice-title .print-payment-state {
+  display: inline-block;
+  width: fit-content;
+  margin: 5px 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 10px;
+  color: #9f3025;
+  background: #fff0e8;
+}
+.print-invoice-title .print-payment-state--paid {
+  color: #047857;
+  background: #e5f8ef;
+}
+.print-invoice-title .print-payment-state--partially-paid {
+  color: #965b0b;
+  background: #fff5d9;
+}
+.print-invoice-title .print-payment-state--cancelled {
+  color: #4a5668;
+  background: #e9edf2;
+}

@@ -1,0 +1,66 @@
+.master-import-card {
+  min-width: 0;
+}
+.master-import-review {
+  display: grid;
+  gap: 12px;
+  padding-top: 10px;
+}
+.master-import-review > [role='status'] {
+  margin: 0;
+  font-weight: 700;
+  color: #174879;
+}
+.master-import-review .register-scroll {
+  max-width: 100%;
+  max-height: 45vh;
+  overflow: auto;
+  border: 1px solid #dbe6f6;
+  border-radius: 10px;
+}
+.master-import-review table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.master-import-review th,
+.master-import-review td {
+  padding: 9px 11px;
+  text-align: left;
+  border-bottom: 1px solid #e8eef7;
+  overflow-wrap: anywhere;
+}
+.master-import-review th {
+  position: sticky;
+  top: 0;
+  background: #e9f3ff;
+  color: #163d72;
+  z-index: 1;
+}
+.master-import-review tr:hover td {
+  background: #f7faff;
+}
+.master-import-approve {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #c5dcf9;
+  background: #f1f7ff;
+}
+.master-import-approve > label {
+  flex: 1 1 300px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #17395d;
+}
+.master-import-approve input[type='checkbox'] {
+  margin-top: 3px;
+}
+.master-import-approve .button:disabled {
+  opacity: 0.55;
+}

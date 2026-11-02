@@ -1,0 +1,23 @@
+{
+  "sourceRevision": "7e0df5ed2c409590d85a04aebb16f1df0bc017a9",
+  "runId": 38949088805,
+  "url": "https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38949088805",
+  "jobs": [
+    {
+      "id": 117136276894,
+      "name": "core-and-web",
+      "conclusion": "success"
+    },
+    {
+      "id": 117136277326,
+      "name": "windows-build",
+      "conclusion": "success"
+    }
+  ],
+  "frontendPassed": 50,
+  "rustPassed": 46,
+  "browserPassed": 26,
+  "browserScaleSkippedByDefault": 1,
+  "backendReleaseScale": "PASS: explicit 10k Item / 5k invoice drill",
+  "localBrowserEvidence": "../0c21fb9/local-verification.json; all 27 local scenarios passed, with identical browser tests/application files"
+}

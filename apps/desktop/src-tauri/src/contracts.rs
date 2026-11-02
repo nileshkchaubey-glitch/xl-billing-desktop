@@ -1,0 +1,425 @@
+//! Neutral IPC data contracts shared by the domain, application and storage.
+//! Field names and serde representations are part of the stable command boundary.
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum InvoiceNumberingMode {
+    #[serde(rename = "XL_FY")]
+    XlFinancialYear,
+    #[serde(rename = "INV_CONTINUOUS")]
+    InvContinuous,
+}
+
+macro_rules! dto {
+    ($name:ident { $($(#[$meta:meta])* $field:ident: $ty:ty),* $(,)? }) => {
+        #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+        #[serde(rename_all = "camelCase", deny_unknown_fields)]
+        pub struct $name { $($(#[$meta])* pub $field: $ty),* }
+    };
+}
+
+dto!(InvoiceNumberingConfiguration {
+    mode: InvoiceNumberingMode
+});
+dto!(InvoiceNumberPreview {
+    mode: InvoiceNumberingMode,
+    invoice_date: String,
+    next_number: String
+});
+
+dto!(DashboardPeriod {
+    from_date: String,
+    to_date: String
+});
+dto!(DashboardPoint {
+    date: String,
+    sales_paise: String,
+    invoice_count: i64
+});
+dto!(DashboardSnapshot {
+    period: DashboardPeriod,
+    sales_paise: String,
+    invoice_count: i64,
+    receipts_paise: String,
+    reversals_paise: String,
+    payments_received_paise: String,
+    non_cash_discounts_paise: String,
+    outstanding_paise: String,
+    receivable_count: i64,
+    series: Vec<DashboardPoint>,
+    recent_invoices: Vec<ReportRow>
+});
+dto!(SalesBenchmark {
+    achieved_percent: String,
+    remaining_percent: String,
+    exceeded_percent: String,
+    remaining_paise: String,
+    state: String
+});
+dto!(DashboardComparison {
+    baseline: DashboardSnapshot,
+    sales_delta_paise: String,
+    payments_delta_paise: String,
+    outstanding_delta_paise: String,
+    benchmark: Option<SalesBenchmark>
+});
+dto!(DashboardProjection {
+    #[serde(flatten)]
+    current: DashboardSnapshot,
+    comparison: Option<DashboardComparison>
+});
+
+dto!(Business {
+    id: String,
+    name: String,
+    address: String,
+    phone: String
+});
+dto!(BusinessInput {
+    name: String,
+    address: String,
+    phone: String
+});
+dto!(Party {
+    city: String,
+    id: String,
+    name: String,
+    phone: String,
+    address: String,
+    outstanding_paise: String
+});
+dto!(PartyCreation {
+    idempotency_key: String,
+    opening_balance_paise: String,
+    opening_date: String
+});
+dto!(PartyInput {
+    #[serde(default)]
+    creation: Option<PartyCreation>,
+    #[serde(default)]
+    city: String,
+    name: String,
+    phone: String,
+    address: String
+});
+dto!(PartyCityInput {
+    party_id: String,
+    city: String
+});
+dto!(PartyUpdateInput {
+    party_id: String,
+    name: String,
+    phone: String,
+    address: String,
+    city: String
+});
+dto!(ItemUpdateInput {
+    item_id: String,
+    name: String,
+    brand: String,
+    packing: String,
+    sale_rate_paise: String
+});
+dto!(Item {
+    id: String,
+    name: String,
+    unit: String,
+    sale_rate_paise: String,
+    qty_precision: u8,
+    brand: String,
+    packing: String
+});
+dto!(ItemInput {
+    name: String,
+    unit: String,
+    sale_rate_paise: String,
+    qty_precision: u8,
+    brand: String,
+    packing: String
+});
+dto!(LineInput {
+    item_id: String,
+    packs: String,
+    qty: String,
+    rate_paise: String
+});
+dto!(DiscountInput {
+    kind: String,
+    value: String
+});
+dto!(DraftEditorLine {
+    item_id: String,
+    packs: String,
+    qty: String,
+    rate: String
+});
+dto!(DraftEditorState { invoice_date: String, due_date: String, lines: Vec<DraftEditorLine>, discount: String, received: String });
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct InvoiceInput {
+    pub idempotency_key: String,
+    pub party_id: String,
+    pub invoice_date: String,
+    pub due_date: Option<String>,
+    pub notes: String,
+    pub lines: Vec<LineInput>,
+    pub discount: DiscountInput,
+    pub received_paise: String,
+    pub payment_method: String,
+    // Omit absent metadata to preserve existing invoice request fingerprints.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub editor_state: Option<DraftEditorState>,
+}
+dto!(InvoiceLine {
+    item_id: String,
+    item_name: String,
+    unit: String,
+    brand: String,
+    packing: String,
+    packs: String,
+    qty: String,
+    final_qty: String,
+    rate_paise: String,
+    amount_paise: String
+});
+dto!(Totals { lines: Vec<InvoiceLine>, subtotal_paise: String, discount_paise: String, total_paise: String, received_paise: String, balance_paise: String });
+dto!(ImportedInvoiceInfo { source_id: String, batch_id: String, source_version: String, source_state: String, source_balance_paise: String, source_paid_paise: String, tax_paise: String, settlement_discount_paise: String, payment_terms: String, dispatch_status: String, unresolved_item_lines: Vec<usize> });
+dto!(Invoice { #[serde(default, skip_serializing_if = "Option::is_none")] imported: Option<ImportedInvoiceInfo>, id: String, invoice_number: String, invoice_date: String, due_date: Option<String>, notes: String, party_id: String, party_name: String, party_address: String, party_phone: String, business: Business, revision: i64, status: String, lines: Vec<InvoiceLine>, subtotal_paise: String, discount_paise: String, total_paise: String, received_paise: String, balance_paise: String });
+dto!(InvoiceSummary {
+    #[serde(default)]
+    imported: bool,
+    id: String,
+    invoice_number: String,
+    invoice_date: String,
+    party_name: String,
+    status: String,
+    total_paise: String,
+    received_paise: String,
+    balance_paise: String
+});
+dto!(PartyInvoiceHistory { invoices: Vec<InvoiceSummary>, latest_eligible_invoice_id: Option<String> });
+dto!(ItemRateHistory {
+    invoice_id: String,
+    invoice_number: String,
+    invoice_date: String,
+    imported: bool,
+    position: i64,
+    quantity: String,
+    unit: String,
+    rate_paise: String
+});
+dto!(ImportedProfile {
+    batch_id: String,
+    source_sha256: String,
+    cutoff_date: String,
+    synthetic_only: bool
+});
+dto!(Bootstrap { business: Option<Business>, parties: Vec<Party>, items: Vec<Item>, invoices: Vec<InvoiceSummary>, draft: Option<InvoiceInput>, #[serde(default, skip_serializing_if = "Option::is_none")] imported_profile: Option<ImportedProfile> });
+dto!(Health {
+    integrity: String,
+    foreign_key_violations: i64,
+    schema_version: i64,
+    database_path: String,
+    startup_backup_status: String
+});
+
+dto!(PaymentAllocation {
+    invoice_id: String,
+    amount_paise: String
+});
+dto!(OpeningAllocation {
+    opening_receivable_id: String,
+    amount_paise: String
+});
+dto!(PaymentInput { idempotency_key: String, party_id: String, payment_date: String, amount_paise: String, method: String, reference: String, notes: String, allocations: Vec<PaymentAllocation>, #[serde(default, skip_serializing_if = "Vec::is_empty")] opening_allocations: Vec<OpeningAllocation> });
+dto!(Payment { #[serde(default, skip_serializing_if = "Option::is_none")] source_mode: Option<String>, #[serde(default)] imported: bool, id: String, party_name: String, idempotency_key: String, party_id: String, payment_date: String, amount_paise: String, method: String, reference: String, notes: String, allocations: Vec<PaymentAllocation>, #[serde(default, skip_serializing_if = "Vec::is_empty")] opening_allocations: Vec<OpeningAllocation>, status: String, reversal_reason: Option<String>, reversed_at: Option<String>, created_at: String });
+dto!(ListFilter { party_id: Option<String>, from_date: Option<String>, to_date: Option<String>, offset: i64, limit: i64 });
+dto!(PaymentPage { rows: Vec<Payment>, total_rows: i64, active_total_paise: String });
+dto!(ReversePaymentInput {
+    payment_id: String,
+    idempotency_key: String,
+    reason: String
+});
+dto!(AmendInvoiceInput {
+    invoice_id: String,
+    expected_revision: i64,
+    input: InvoiceInput,
+    reason: String
+});
+dto!(CancelInvoiceInput {
+    invoice_id: String,
+    expected_revision: i64,
+    idempotency_key: String,
+    reason: String
+});
+dto!(InvoiceRevision {
+    revision: i64,
+    action: String,
+    reason: String,
+    created_at: String,
+    invoice: Invoice
+});
+dto!(ReportFilter { kind: String, party_id: Option<String>, from_date: Option<String>, to_date: Option<String>, as_of_date: String, offset: i64, limit: i64 });
+dto!(ReportRow { id: String, date: String, kind: String, reference: String, party_id: String, party_name: String, debit_paise: String, credit_paise: String, balance_paise: String, due_date: Option<String>, aging_bucket: String });
+dto!(FinancialReport { dataset_token: String, rows: Vec<ReportRow>, total_rows: i64, debit_paise: String, credit_paise: String, balance_paise: String, opening_balance_paise: String, closing_balance_paise: String });
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WorkspacePreferences {
+    /// None on save retains the previously stored A5 print options.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub print_options: Option<InvoicePrintOptions>,
+    pub density: String,
+    pub sales_columns: String,
+    #[serde(default = "standard_entry_columns")]
+    pub entry_columns: String,
+    /// None preserves existing widths on save; an empty object resets them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sales_column_widths: Option<SalesColumnWidths>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SalesColumnWidths {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sr_no: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invoice: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub party: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub received: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub due: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actions: Option<i64>,
+}
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct InvoicePrintOptions {
+    #[serde(default = "default_true")]
+    pub business_contact: bool,
+    #[serde(default = "default_true")]
+    pub party_contact: bool,
+    #[serde(default = "default_true")]
+    pub due_date: bool,
+    #[serde(default = "default_true")]
+    pub packs: bool,
+    #[serde(default = "default_true")]
+    pub qty: bool,
+    #[serde(default = "default_true")]
+    pub final_qty: bool,
+    #[serde(default = "default_true")]
+    pub unit: bool,
+    #[serde(default = "default_true")]
+    pub rate: bool,
+    #[serde(default = "default_true")]
+    pub brand_packing: bool,
+    #[serde(default = "default_true")]
+    pub subtotal_discount: bool,
+    #[serde(default = "default_true")]
+    pub received: bool,
+    #[serde(default = "default_true")]
+    pub notes: bool,
+    #[serde(default = "default_false")]
+    pub packing_summary: bool,
+    #[serde(default = "default_true")]
+    pub footer: bool,
+    #[serde(default = "default_true")]
+    pub signature: bool,
+}
+fn default_true() -> bool {
+    true
+}
+fn default_false() -> bool {
+    false
+}
+impl Default for InvoicePrintOptions {
+    fn default() -> Self {
+        Self {
+            business_contact: true,
+            party_contact: true,
+            due_date: true,
+            packs: true,
+            qty: true,
+            final_qty: true,
+            unit: true,
+            rate: true,
+            brand_packing: true,
+            subtotal_discount: true,
+            received: true,
+            notes: true,
+            packing_summary: false,
+            footer: true,
+            signature: true,
+        }
+    }
+}
+
+fn standard_entry_columns() -> String {
+    "STANDARD".into()
+}
+
+fn legacy_opening_source() -> String {
+    "LEGACY".into()
+}
+dto!(OpeningReceivable {
+    #[serde(default = "legacy_opening_source")]
+    source: String,
+    id: String,
+    party_id: String,
+    party_name: String,
+    cutoff_date: String,
+    amount_paise: String,
+    paid_paise: String,
+    balance_paise: String,
+    revision: i64,
+    batch_id: Option<String>,
+    source_references: String,
+    updated_at: String
+});
+dto!(OpeningCorrectionInput {
+    id: String,
+    expected_revision: i64,
+    amount_paise: String,
+    reason: String,
+    idempotency_key: String
+});
+dto!(LegacyPreviewInput {
+    #[serde(default)]
+    independent_openings_approved: bool,
+    source_path: String,
+    cutoff_date: String,
+    #[serde(default)]
+    party_mappings: std::collections::BTreeMap<String, String>
+});
+dto!(LegacyImportInput {
+    #[serde(default)]
+    independent_openings_approved: bool,
+    source_path: String,
+    cutoff_date: String,
+    source_sha256: String,
+    destination_parent: String,
+    confirmation: String,
+    synthetic_only: bool,
+    #[serde(default)]
+    party_mappings: std::collections::BTreeMap<String, String>
+});
+dto!(LegacyPreviewParty {
+    source_id: String,
+    name: String,
+    opening_paise: String
+});
+dto!(LegacyPartyResolution { invoice_source_id: String, reference: String, source_party_id: Option<String>, party_name: String, outstanding_paise: String, mapped_party_source_id: Option<String> });
+dto!(LegacyImportPreview { independent_openings_approved: bool, invoice_count: usize, payment_count: usize, invoice_outstanding_paise: String, settlement_discount_paise: String, source_sha256: String, created_at: String, cutoff_date: String, business: BusinessInput, collection_counts: std::collections::BTreeMap<String, usize>, source_total_paise: String, source_paid_paise: String, opening_total_paise: String, parties: Vec<LegacyPreviewParty>, item_count: usize, archive_count: usize, cancelled_count: usize, warnings: Vec<String>, errors: Vec<String>, party_mappings: std::collections::BTreeMap<String, String>, party_resolutions: Vec<LegacyPartyResolution> });
+dto!(LegacyImportResult { invoice_count: usize, payment_count: usize, directory: String, batch_id: String, source_sha256: String, party_count: usize, item_count: usize, archive_count: usize, opening_total_paise: String, #[serde(skip_serializing_if = "Option::is_none")] executable_path: Option<String> });
+dto!(LegacyArchiveFilter { search: String, collection: Option<String>, offset: i64, limit: i64 });
+dto!(LegacyArchiveRecord { id: String, batch_id: String, collection: String, source_id: String, reference: String, date: Option<String>, party_name: String, status: String, total_paise: String, paid_paise: String, body_json: String });
+dto!(LegacyArchivePage { rows: Vec<LegacyArchiveRecord>, total_rows: i64 });

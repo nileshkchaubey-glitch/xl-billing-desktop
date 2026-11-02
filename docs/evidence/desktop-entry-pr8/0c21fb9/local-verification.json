@@ -1,0 +1,64 @@
+{
+  "sourceRevision": "0c21fb9f2f6f03d83884ddfafe0311c781f464df",
+  "applicationSourceRevision": "a6ba0b5c68206f45bb758f96da971a2bab1c5fec",
+  "syntheticOnly": true,
+  "frontendTests": {
+    "passed": 50,
+    "files": 14,
+    "sourceRevision": "a6ba0b5c68206f45bb758f96da971a2bab1c5fec"
+  },
+  "rustTests": {
+    "passed": 46,
+    "sourceRevision": "a6ba0b5c68206f45bb758f96da971a2bab1c5fec",
+    "sourceUnchangedFromStackedBase": true
+  },
+  "browserScenarios": {
+    "passed": 27,
+    "failed": 0,
+    "skipped": 0,
+    "scaleOptIn": true,
+    "logTail": [
+      "  \u2713   1 tests/e2e/billing.spec.ts:32:1 \u203a business setup and quick-create masters keep the working invoice (3.5s)",
+      "  \u2713   2 tests/e2e/billing.spec.ts:86:1 \u203a five-line keyboard sale persists through Rust restart and matches print totals (7.7s)",
+      "  \u2713   3 tests/e2e/billing.spec.ts:241:1 \u203a working draft resumes after backend restart and overpayment cannot save (1.5s)",
+      "  \u2713   4 tests/e2e/billing.spec.ts:275:1 \u203a customer and item markup stays plain text in saved and printed invoices (1.2s)",
+      "  \u2713   5 tests/e2e/billing.spec.ts:312:1 \u203a synthetic one, five and forty-line invoices produce A4 and A5 PDF samples (2.1s)",
+      "  \u2713   6 tests/e2e/compatibility/unicode.spec.ts:33:1 \u203a Unicode business data survives draft restart, issue and saved print views while controls remain English (3.5s)",
+      "  \u2713   7 tests/e2e/invoice-entry-regression.spec.ts:5:1 \u203a incomplete draft text and latest notes survive a real Rust restart and require correction before issue (3.3s)",
+      "  \u2713   8 tests/e2e/invoice-entry-regression.spec.ts:84:1 \u203a seven invoice rows and the last Item dropdown remain reachable without a clipped desktop grid (1.8s)",
+      "  \u2713   9 tests/e2e/invoice-scroll.spec.ts:16:7 \u203a STANDARD 3 rows auto-scroll and keyboard choices clear fixed actions at 1366x768 (3.7s)",
+      "  \u2713  10 tests/e2e/invoice-scroll.spec.ts:16:7 \u203a STANDARD 7 rows auto-scroll and keyboard choices clear fixed actions at 1366x768 (4.7s)",
+      "  \u2713  11 tests/e2e/invoice-scroll.spec.ts:16:7 \u203a STANDARD 41 rows auto-scroll and keyboard choices clear fixed actions at 1366x768 (6.9s)",
+      "  \u2713  12 tests/e2e/invoice-scroll.spec.ts:16:7 \u203a DETAILS 3 rows auto-scroll and keyboard choices clear fixed actions at 1366x768 (4.0s)",
+      "  \u2713  13 tests/e2e/invoice-scroll.spec.ts:16:7 \u203a DETAILS 7 rows auto-scroll and keyboard choices clear fixed actions at 1366x768 (4.6s)",
+      "  \u2713  14 tests/e2e/invoice-scroll.spec.ts:16:7 \u203a DETAILS 41 rows auto-scroll and keyboard choices clear fixed actions at 1366x768 (6.8s)",
+      "  \u2713  15 tests/e2e/invoice-scroll.spec.ts:16:7 \u203a STANDARD 3 rows auto-scroll and keyboard choices clear fixed actions at 1920x1080 (4.0s)",
+      "  \u2713  16 tests/e2e/invoice-scroll.spec.ts:16:7 \u203a STANDARD 7 rows auto-scroll and keyboard choices clear fixed actions at 1920x1080 (4.9s)",
+      "  \u2713  17 tests/e2e/invoice-scroll.spec.ts:16:7 \u203a STANDARD 41 rows auto-scroll and keyboard choices clear fixed actions at 1920x1080 (7.5s)",
+      "  \u2713  18 tests/e2e/invoice-scroll.spec.ts:16:7 \u203a DETAILS 3 rows auto-scroll and keyboard choices clear fixed actions at 1920x1080 (4.4s)",
+      "  \u2713  19 tests/e2e/invoice-scroll.spec.ts:16:7 \u203a DETAILS 7 rows auto-scroll and keyboard choices clear fixed actions at 1920x1080 (5.2s)",
+      "  \u2713  20 tests/e2e/invoice-scroll.spec.ts:16:7 \u203a DETAILS 41 rows auto-scroll and keyboard choices clear fixed actions at 1920x1080 (7.3s)",
+      "  \u2713  21 tests/e2e/invoice-sequence.spec.ts:5:1 \u203a long units stay in their entry cell and saving allows the next invoice without restart (2.1s)",
+      "  \u2713  22 tests/e2e/performance.spec.ts:32:1 \u203a synthetic 10k item and 5k invoice browser search and save timings (1.0m)",
+      "  \u2713  23 tests/e2e/print-layout.spec.ts:5:1 \u203a valid long units and large quantities stay inside A4 and A5 printable width (1.5s)",
+      "  \u2713  24 tests/e2e/rapid-mvp.spec.ts:18:1 \u203a Payment-In validates allocations, saves once, survives restart and reverses through the GUI (4.7s)",
+      "  \u2713  25 tests/e2e/rapid-mvp.spec.ts:136:1 \u203a Party statement filters dates and exports the same saved numerical totals (2.4s)",
+      "  \u2713  26 tests/e2e/rapid-mvp.spec.ts:202:1 \u203a unpaid invoice amendment keeps old printable revision and cancellation reserves its number (6.1s)",
+      "  \u2713  27 tests/e2e/rapid-mvp.spec.ts:345:1 \u203a Settings verifies backup, refuses an occupied restore target and restores a separate synthetic profile (3.1s)",
+      "",
+      "  27 passed (2.9m)"
+    ]
+  },
+  "checks": {
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "architecture": "PASS",
+    "format": "PASS",
+    "strictNativeClippy": "PASS",
+    "productionFrontendBuild": "PASS",
+    "embeddedLinuxBuild": "PASS",
+    "linuxNativeSmoke": "PASS at unchanged application source a6ba0b5",
+    "independentBrowserPdfInspection": "PASS: seven standard PDFs"
+  },
+  "nativeSmokeEvidence": "../a6ba0b5/native-linux-smoke.json"
+}

@@ -1,0 +1,18 @@
+{
+  "sourceRevision": "f3d6714f3ddfcd02adda2bc9c04499a0e23d81f6",
+  "status": "PASS",
+  "results": [
+    {
+      "file": "XL Billing Preview_0.1.0_x64-setup.exe",
+      "bytes": 3141861,
+      "sha256": "d02ee70781641e57bdf73f8bfbb338a048a680ae2194c8aac2bf0577e2f3ded0",
+      "status": "PASS"
+    },
+    {
+      "file": "XL-Billing-MVP-Beta.exe",
+      "bytes": 12574720,
+      "sha256": "23a6a2bf7899f22985bb477db54ce1e68c3556810289656e79b87164924212e7",
+      "status": "PASS"
+    }
+  ]
+}

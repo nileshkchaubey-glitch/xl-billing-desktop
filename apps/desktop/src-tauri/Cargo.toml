@@ -1,0 +1,52 @@
+[package]
+name = "xl-billing-core"
+version = "0.1.10"
+edition = "2021"
+rust-version = "1.85"
+description = "Offline transactional billing domain and Tauri desktop backend"
+license = "MIT"
+default-run = "xl-billing-desktop"
+
+[lib]
+name = "xl_billing_core"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[[bin]]
+name = "xl-billing-desktop"
+path = "src/main.rs"
+required-features = ["desktop"]
+
+[[bin]]
+name = "billing-bridge"
+path = "src/bin/billing_bridge.rs"
+required-features = ["test-support"]
+
+[features]
+default = []
+manual-drive-backup = []
+test-support = ["dep:webview2-com", "dep:windows-core"]
+custom-protocol = ["tauri/custom-protocol"]
+desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:webview2-com", "dep:windows-core", "dep:windows"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4"] }
+url = "2.5"
+base64 = "0.23"
+tauri = { version = "2", optional = true , features = [] }
+tauri-plugin-dialog = { version = "2", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = { version = "0.39.1", optional = true }
+windows-core = { version = "0.62", optional = true }
+windows = { version = "0.62", optional = true, features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_Security",  "Win32_Networking_WinHttp", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+tauri-build = { version = "2", optional = true , features = [] }
+
+[dev-dependencies]
+tempfile = "3"

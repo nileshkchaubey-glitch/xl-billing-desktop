@@ -1,0 +1,16 @@
+//! SQLite connection setup and concrete query/write helpers. Application services
+//! own business validation and transaction boundaries; this layer owns SQL/mapping.
+
+pub(crate) mod numbering;
+pub(crate) mod queries;
+pub mod sqlite;
+pub(crate) mod writes;
+
+pub(crate) mod finance;
+pub(crate) mod item_sales;
+
+pub(crate) mod legacy;
+pub(crate) mod openings;
+mod upgrade_snapshot;
+
+pub(crate) mod unified_legacy;

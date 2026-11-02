@@ -1,0 +1,212 @@
+//! Test driver only: JSON lines on stdio, no network server, no production UI fallback.
+use serde_json::{json, Value};
+use std::io::{self, BufRead, Write};
+use xl_billing_core::Backend;
+fn ser(value: impl serde::Serialize) -> Result<Value, String> {
+    serde_json::to_value(value).map_err(|e| e.to_string())
+}
+fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
+    let input = args.get("input").cloned().unwrap_or(Value::Null);
+    let parse = |v: &Value, key: &str| -> Result<String, String> {
+        v.get(key)
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| format!("Missing {key}"))
+    };
+    match command {
+        "get_invoice_numbering" => ser(db.get_invoice_numbering()?),
+        "set_invoice_numbering" => {
+            ser(db
+                .set_invoice_numbering(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "preview_invoice_number" => ser(db.preview_invoice_number(
+            &parse(&args, "invoiceDate")?,
+            serde_json::from_value(args.get("mode").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
+        "select_legacy_backup" => Ok(Value::Null),
+        "preview_legacy_import" => {
+            ser(db
+                .preview_legacy_import(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "import_legacy" => {
+            ser(db.import_legacy(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "legacy_archive" => ser(db.legacy_archive(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
+        "list_opening_receivables" => ser(db.list_opening_receivables(
+            serde_json::from_value(args["partyId"].clone()).map_err(|e| e.to_string())?,
+        )?),
+        "correct_opening_receivable" => ser(db.correct_opening_receivable(
+            serde_json::from_value(input).map_err(|e| e.to_string())?,
+        )?),
+        "bootstrap" => ser(db.bootstrap()?),
+        "save_business" => serde_json::to_value(
+            db.save_business(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "create_party" => serde_json::to_value(
+            db.create_party(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "update_party_city" => serde_json::to_value(
+            db.update_party_city(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "update_party" => serde_json::to_value(
+            db.update_party(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "update_item" => serde_json::to_value(
+            db.update_item(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "prepare_master_batch" => {
+            ser(db.prepare_master_batch(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "apply_master_batch" => ser(db.apply_master_batch(
+            serde_json::from_value(args["plan"].clone()).map_err(|e| e.to_string())?,
+            args.get("confirmed")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        )?),
+        "top_selling_items" => ser(db.top_selling_items(parse(&args, "through")?)?),
+        "create_item" => serde_json::to_value(
+            db.create_item(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "party_invoice_history" => ser(db.party_invoice_history(&parse(&args, "partyId")?)?),
+        "item_rate_history" => {
+            ser(db.item_rate_history(&parse(&args, "partyId")?, &parse(&args, "itemId")?)?)
+        }
+        "last_rate" => {
+            serde_json::to_value(db.last_rate(&parse(&args, "partyId")?, &parse(&args, "itemId")?)?)
+                .map_err(|e| e.to_string())
+        }
+        "preview_invoice" => serde_json::to_value(
+            db.preview_invoice(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "create_invoice" => serde_json::to_value(
+            db.create_invoice(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "get_invoice" => {
+            serde_json::to_value(db.get_invoice(&parse(&args, "id")?)?).map_err(|e| e.to_string())
+        }
+        "save_draft" => {
+            db.save_draft(serde_json::from_value(input).map_err(|e| e.to_string())?)?;
+            Ok(Value::Null)
+        }
+        "clear_draft" => {
+            db.clear_draft()?;
+            Ok(Value::Null)
+        }
+        "create_payment" => serde_json::to_value(
+            db.create_payment(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "list_payments" => serde_json::to_value(db.list_payments(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?)
+        .map_err(|e| e.to_string()),
+        "reverse_payment" => serde_json::to_value(
+            db.reverse_payment(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "amend_invoice" => serde_json::to_value(
+            db.amend_invoice(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "cancel_invoice" => serde_json::to_value(
+            db.cancel_invoice(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "invoice_history" => serde_json::to_value(db.invoice_history(&parse(&args, "id")?)?)
+            .map_err(|e| e.to_string()),
+        "dashboard" => serde_json::to_value(
+            db.dashboard(
+                serde_json::from_value(args["period"].clone()).map_err(|e| e.to_string())?,
+                serde_json::from_value(
+                    args.get("comparison")
+                        .cloned()
+                        .unwrap_or(serde_json::Value::Null),
+                )
+                .map_err(|e| e.to_string())?,
+            )?,
+        )
+        .map_err(|e| e.to_string()),
+        "financial_report" => serde_json::to_value(db.financial_report(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?)
+        .map_err(|e| e.to_string()),
+        "get_preferences" => serde_json::to_value(db.get_preferences()?).map_err(|e| e.to_string()),
+        "save_preferences" => serde_json::to_value(
+            db.save_preferences(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
+        "backup_status" => ser(db.backup_status()?),
+        "create_manual_backup" => {
+            ser(db.create_manual_backup(args["destination"].as_str().map(str::to_owned))?)
+        }
+        "preview_backup" => ser(db.preview_backup(parse(&args, "backupDirectory")?)?),
+        "restore_backup_copy" => ser(db.restore_backup_copy(
+            parse(&args, "backupDirectory")?,
+            parse(&args, "expectedSha256")?,
+            args["confirmed"].as_bool().unwrap_or(false),
+        )?),
+        "create_backup_in" => {
+            serde_json::to_value(db.create_backup_in(parse(&args, "parentDirectory")?)?)
+                .map_err(|e| e.to_string())
+        }
+        "restore_backup_in" => serde_json::to_value(db.restore_backup_in(
+            parse(&args, "backupDirectory")?,
+            parse(&args, "parentDirectory")?,
+            parse(&args, "confirmation")?,
+        )?)
+        .map_err(|e| e.to_string()),
+        "create_backup" => {
+            serde_json::to_value(db.create_backup(parse(&args, "destinationDirectory")?)?)
+                .map_err(|e| e.to_string())
+        }
+        "validate_backup" => {
+            serde_json::to_value(db.validate_backup(parse(&args, "backupDirectory")?)?)
+                .map_err(|e| e.to_string())
+        }
+        "restore_backup" => serde_json::to_value(db.restore_backup(
+            parse(&args, "backupDirectory")?,
+            parse(&args, "destinationDirectory")?,
+            parse(&args, "confirmation")?,
+        )?)
+        .map_err(|e| e.to_string()),
+        "health" => serde_json::to_value(db.health()?).map_err(|e| e.to_string()),
+        _ => Err("Unknown test command".into()),
+    }
+}
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let path = std::env::args()
+        .nth(1)
+        .ok_or("Supply synthetic SQLite database path")?;
+    let db = Backend::open(path).map_err(io::Error::other)?;
+    for line in io::stdin().lock().lines() {
+        let line = line?;
+        let response = match serde_json::from_str::<Value>(&line) {
+            Ok(req) => {
+                let id = req.get("id").cloned().unwrap_or(Value::Null);
+                match dispatch(
+                    &db,
+                    req["command"].as_str().unwrap_or(""),
+                    req.get("args").cloned().unwrap_or(json!({})),
+                ) {
+                    Ok(result) => json!({"id":id,"result":result}),
+                    Err(error) => json!({"id":id,"error":error}),
+                }
+            }
+            Err(e) => json!({"id":null,"error":e.to_string()}),
+        };
+        println!("{response}");
+        io::stdout().flush()?;
+    }
+    Ok(())
+}

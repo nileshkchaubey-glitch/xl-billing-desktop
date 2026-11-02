@@ -1,0 +1,15 @@
+PASS Windows desktop GUI and native IPC boot with a fresh synthetic-only profile
+PASS Keyboard-only 1-item invoice: focus, Packs × Qty, save and duplicate-save protection
+PASS Windows WebView2 1-item A4 print preview and PDF output
+PASS Windows WebView2 1-item A5 print preview and PDF output
+PASS Keyboard-only 5-item invoice: focus, Packs × Qty, save and duplicate-save protection
+PASS Windows WebView2 5-item A4 print preview and PDF output
+PASS Windows WebView2 5-item A5 print preview and PDF output
+PASS Keyboard-only 40-item invoice: focus, Packs × Qty, save and duplicate-save protection
+PASS Windows WebView2 40-item A4 print preview and PDF output
+PASS Windows WebView2 40-item A5 print preview and PDF output
+PASS Saved invoices survive full native application restart with identical snapshots
+PASS Invalid Packs, Qty, date and overpayment retain fields and never create invoices
+PASS Unsaved invoice draft survives native close/restart and restores focus and values
+PASS Incomplete date and money text survives native draft close/restart without creating a sale
+{"PASS":14,"FAIL":0,"BLOCKED":0}

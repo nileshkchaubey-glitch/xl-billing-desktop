@@ -1,0 +1,262 @@
+info: component rustfmt is up to date
+info: component clippy is up to date
+Hit:1 https://deb.debian.org/debian trixie InRelease
+Get:2 https://deb.debian.org/debian trixie-updates InRelease [47.3 kB]
+Get:3 https://deb.debian.org/debian-security trixie-security InRelease [43.4 kB]
+Fetched 90.7 kB in 0s (433 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+xauth is already the newest version (1:1.1.2-1.1).
+dbus-x11 is already the newest version (1.16.2-2).
+The following additional packages will be installed:
+  gir1.2-atspi-2.0 gir1.2-ayatanaappindicator3-0.1 gir1.2-ayatanaido3-0.4
+  gir1.2-cloudproviders-0.3.0 gir1.2-dbusmenu-glib-0.4 gir1.2-freedesktop-dev
+  gir1.2-glib-2.0-dev gir1.2-javascriptcoregtk-4.1 gir1.2-rsvg-2.0
+  gir1.2-soup-3.0 gir1.2-webkit2-4.1 girepository-tools icu-devtools
+  libatk-bridge2.0-dev libatk1.0-dev libatspi2.0-dev
+  libayatana-appindicator3-1 libayatana-ido3-0.4-0 libayatana-ido3-dev
+  libayatana-indicator3-7 libayatana-indicator3-dev libblkid-dev libbz2-dev
+  libcairo-script-interpreter2 libcairo2-dev libcap-dev libcloudproviders-dev
+  libdatrie-dev libdav1d-dev libdbus-1-dev libdbusmenu-glib-dev libdeflate-dev
+  libegl-dev libegl1-mesa-dev libepoxy-dev libffi-dev libfontconfig-dev
+  libfreetype-dev libfribidi-dev libgdk-pixbuf-2.0-dev libgdk-pixbuf2.0-bin
+  libgio-2.0-dev libgio-2.0-dev-bin libgirepository-2.0-0 libgl-dev
+  libgles-dev libgles1 libgles2 libglib2.0-dev libglib2.0-dev-bin
+  libglvnd-core-dev libglvnd-dev libglx-dev libgraphite2-dev
+  libharfbuzz-cairo0 libharfbuzz-dev libharfbuzz-icu0 libhidapi-hidraw0
+  libhyphen0 libice-dev libicu-dev libjavascriptcoregtk-4.1-0
+  libjavascriptcoregtk-4.1-dev libjbig-dev libjpeg-dev libjpeg62-turbo-dev
+  liblerc-dev liblzma-dev liblzma5 liblzo2-2 libmanette-0.2-0 libmount-dev
+  libopengl-dev libpango1.0-dev libpixman-1-dev libpng-dev libpng16-16t64
+  librsvg2-2 librsvg2-common libselinux1-dev libsepol-dev libsharpyuv-dev
+  libsm-dev libsoup-3.0-dev libsqlite3-0 libsqlite3-dev
+  libsysprof-capture-4-dev libsystemd-dev libthai-dev libtiff-dev libtiffxx6
+  libwayland-bin libwayland-dev libwebkit2gtk-4.1-0 libwebp-dev
+  libwebpdecoder3 libx11-dev libxau-dev libxcb-render0-dev libxcb-shm0-dev
+  libxcb1-dev libxcomposite-dev libxcursor-dev libxdamage-dev libxdmcp-dev
+  libxext-dev libxfixes-dev libxft-dev libxi-dev libxinerama-dev
+  libxkbcommon-dev libxml2-dev libxrandr-dev libxrender-dev libxtst-dev
+  native-architecture pango1.0-tools sgml-base uuid-dev wayland-protocols
+  x11proto-dev xdg-dbus-proxy xml-core xorg-sgml-doctools xtrans-dev xz-utils
+Suggested packages:
+  libcairo2-doc manpages-dev libcloudproviders-doc libdatrie-doc freetype2-doc
+  libglib2.0-doc libxml2-utils libgraphite2-utils libgtk-3-doc libice-doc
+  icu-doc liblzma-doc libpango1.0-doc librsvg2-doc libsm-doc libsoup-3.0-doc
+  sqlite3-doc libthai-doc libwayland-doc gstreamer1.0-alsa libx11-doc
+  libxcb-doc libxext-doc graphicsmagick sgml-base-doc debhelper
+Recommended packages:
+  bzip2-doc libpng-tools gstreamer1.0-gl xdg-desktop-portal-gtk
+  gstreamer1.0-libav
+The following NEW packages will be installed:
+  gir1.2-atspi-2.0 gir1.2-ayatanaappindicator3-0.1 gir1.2-ayatanaido3-0.4
+  gir1.2-cloudproviders-0.3.0 gir1.2-dbusmenu-glib-0.4 gir1.2-freedesktop-dev
+  gir1.2-glib-2.0-dev gir1.2-javascriptcoregtk-4.1 gir1.2-rsvg-2.0
+  gir1.2-soup-3.0 gir1.2-webkit2-4.1 girepository-tools icu-devtools
+  libatk-bridge2.0-dev libatk1.0-dev libatspi2.0-dev
+  libayatana-appindicator3-1 libayatana-appindicator3-dev
+  libayatana-ido3-0.4-0 libayatana-ido3-dev libayatana-indicator3-7
+  libayatana-indicator3-dev libblkid-dev libbz2-dev
+  libcairo-script-interpreter2 libcairo2-dev libcap-dev libcloudproviders-dev
+  libdatrie-dev libdav1d-dev libdbus-1-dev libdbusmenu-glib-dev libdeflate-dev
+  libegl-dev libegl1-mesa-dev libepoxy-dev libffi-dev libfontconfig-dev
+  libfreetype-dev libfribidi-dev libgdk-pixbuf-2.0-dev libgdk-pixbuf2.0-bin
+  libgio-2.0-dev libgio-2.0-dev-bin libgirepository-2.0-0 libgl-dev
+  libgles-dev libgles1 libgles2 libglib2.0-dev libglib2.0-dev-bin
+  libglvnd-core-dev libglvnd-dev libglx-dev libgraphite2-dev libgtk-3-dev
+  libharfbuzz-cairo0 libharfbuzz-dev libharfbuzz-icu0 libhidapi-hidraw0
+  libhyphen0 libice-dev libicu-dev libjavascriptcoregtk-4.1-0
+  libjavascriptcoregtk-4.1-dev libjbig-dev libjpeg-dev libjpeg62-turbo-dev
+  liblerc-dev liblzma-dev liblzo2-2 libmanette-0.2-0 libmount-dev
+  libopengl-dev libpango1.0-dev libpixman-1-dev libpng-dev librsvg2-dev
+  libselinux1-dev libsepol-dev libsharpyuv-dev libsm-dev libsoup-3.0-dev
+  libsqlite3-dev libsysprof-capture-4-dev libsystemd-dev libthai-dev
+  libtiff-dev libtiffxx6 libwayland-bin libwayland-dev libwebkit2gtk-4.1-0
+  libwebkit2gtk-4.1-dev libwebp-dev libwebpdecoder3 libx11-dev libxau-dev
+  libxcb-render0-dev libxcb-shm0-dev libxcb1-dev libxcomposite-dev
+  libxcursor-dev libxdamage-dev libxdmcp-dev libxext-dev libxfixes-dev
+  libxft-dev libxi-dev libxinerama-dev libxkbcommon-dev libxml2-dev
+  libxrandr-dev libxrender-dev libxtst-dev native-architecture pango1.0-tools
+  patchelf sgml-base uuid-dev wayland-protocols x11proto-dev xdg-dbus-proxy
+  xml-core xorg-sgml-doctools xtrans-dev xvfb
+The following packages will be upgraded:
+  liblzma5 libpng16-16t64 librsvg2-2 librsvg2-common libsqlite3-0 xz-utils
+6 upgraded, 126 newly installed, 0 to remove and 31 not upgraded.
+Need to get 0 B/70.5 MB of archives.
+After this operation, 302 MB of additional disk space will be used.
+Download complete and in download only mode
+Native toolchain installed in /workspace/.toolchains
+Source scripts/native-env.sh before running Cargo or Tauri.
+For an embedded Linux smoke test with a fresh synthetic profile: bash scripts/run-native-cloud.sh
+The smoke runner uses a read-only library namespace; managed tool sandboxes may require an approved bwrap escalation.
+
+added 319 packages in 5s
+ Downloading crates ...
+  Downloaded winreg v0.56.0
+  Downloaded wasm-bindgen-macro v0.2.129
+  Downloaded windows-link v0.2.1
+  Downloaded bumpalo v3.20.3
+  Downloaded r-efi v6.0.0
+  Downloaded wasm-bindgen-macro-support v0.2.129
+  Downloaded wasm-bindgen v0.2.129
+  Downloaded vswhom v0.1.0
+  Downloaded webview2-com v0.39.1
+  Downloaded vswhom-sys v0.1.3
+  Downloaded winapi-util v0.1.11
+  Downloaded wasm-bindgen-shared v0.2.129
+  Downloaded windows-sys v0.61.2
+  Downloaded windows-version v0.1.7
+  Downloaded windows-future v0.3.2
+  Downloaded objc2 v0.6.5
+  Downloaded windows-collections v0.3.2
+  Downloaded objc2-quartz-core v0.3.2
+  Downloaded iana-time-zone-haiku v0.1.2
+  Downloaded objc2-encode v4.1.0
+  Downloaded window-vibrancy v0.8.1
+  Downloaded redox_syscall v0.5.18
+  Downloaded objc2-core-graphics v0.3.2
+  Downloaded objc2-app-kit v0.3.2
+  Downloaded webview2-com-macros v0.8.1
+  Downloaded dispatch2 v0.3.1
+  Downloaded objc2-foundation v0.3.2
+  Downloaded core-foundation-sys v0.8.7
+  Downloaded windows-interface v0.59.3
+  Downloaded objc2-io-surface v0.3.2
+  Downloaded windows-numerics v0.3.1
+  Downloaded windows-result v0.4.1
+  Downloaded windows-strings v0.5.1
+  Downloaded jiff-tzdb v0.1.9
+  Downloaded jiff-tzdb-platform v0.1.3
+  Downloaded portable-atomic v1.15.0
+  Downloaded portable-atomic-util v0.2.8
+  Downloaded block2 v0.6.2
+  Downloaded objc2-core-foundation v0.3.2
+  Downloaded base64 v0.21.7
+  Downloaded swift-rs v1.0.9
+  Downloaded windows-threading v0.2.1
+  Downloaded rustversion v1.0.23
+  Downloaded js-sys v0.3.106
+  Downloaded objc2-exception-helper v0.1.1
+  Downloaded android_system_properties v0.1.6
+  Downloaded winapi v0.3.9
+  Downloaded libredox v0.1.25
+  Downloaded windows-core v0.62.2
+  Downloaded wasi v0.11.1+wasi-snapshot-preview1
+  Downloaded redox_users v0.5.3
+  Downloaded jiff-static v0.2.38
+  Downloaded winapi-i686-pc-windows-gnu v0.4.0
+  Downloaded tao-macros v0.1.4
+  Downloaded winapi-x86_64-pc-windows-gnu v0.4.0
+  Downloaded objc2-web-kit v0.3.2
+  Downloaded webview2-com-sys v0.39.1
+  Downloaded objc2-cloud-kit v0.3.2
+  Downloaded objc2-core-text v0.3.2
+  Downloaded jni-sys v0.3.1
+  Downloaded ndk-sys v0.6.0+11769913
+  Downloaded jni v0.21.1
+  Downloaded jni-sys-macros v0.4.1
+  Downloaded jni-sys v0.4.1
+  Downloaded windows_x86_64_msvc v0.42.2
+  Downloaded toml_edit v0.25.17+spec-1.1.0
+  Downloaded proc-macro-crate v3.5.0
+  Downloaded num_enum_derive v0.7.6
+  Downloaded num_enum v0.7.6
+  Downloaded windows-targets v0.42.2
+  Downloaded windows_x86_64_gnullvm v0.42.2
+  Downloaded ndk v0.9.0
+  Downloaded objc2-core-image v0.3.2
+  Downloaded objc2-core-location v0.3.2
+  Downloaded objc2-user-notifications v0.3.2
+  Downloaded objc2-core-data v0.3.2
+  Downloaded windows-sys v0.45.0
+  Downloaded ipnet v2.12.2
+  Downloaded windows_aarch64_gnullvm v0.42.2
+  Downloaded sync_wrapper v1.0.2
+  Downloaded http-body v1.1.0
+  Downloaded cesu8 v1.1.0
+  Downloaded combine v4.6.8
+  Downloaded windows_i686_gnu v0.42.2
+  Downloaded wasm-bindgen-futures v0.4.79
+  Downloaded hyper-util v0.1.21
+  Downloaded http-body-util v0.1.5
+  Downloaded httparse v1.10.1
+  Downloaded wit-bindgen v0.57.1
+  Downloaded embed_plist v1.2.2
+  Downloaded r-efi v5.3.0
+  Downloaded foreign-types-macros v0.2.4
+  Downloaded foreign-types-shared v0.3.1
+  Downloaded foreign-types v0.5.0
+  Downloaded core-graphics v0.25.0
+  Downloaded tracing v0.1.44
+  Downloaded tracing-core v0.1.36
+  Downloaded base64 v0.22.1
+  Downloaded ndk-context v0.1.1
+  Downloaded atomic-waker v1.1.2
+  Downloaded unicode-segmentation v1.13.3
+  Downloaded wasip2 v1.0.4+wasi-0.2.12
+  Downloaded windows_i686_msvc v0.42.2
+  Downloaded softbuffer v0.4.8
+  Downloaded core-foundation v0.10.1
+  Downloaded try-lock v0.2.5
+  Downloaded want v0.3.2
+  Downloaded hyper v1.12.0
+  Downloaded tower-http v0.6.11
+  Downloaded reqwest v0.13.5
+  Downloaded windows_aarch64_msvc v0.42.2
+  Downloaded tokio-util v0.7.20
+  Downloaded tower v0.5.3
+  Downloaded wasm-streams v0.5.0
+  Downloaded bytemuck v1.25.2
+  Downloaded tower-layer v0.3.3
+  Downloaded tower-service v0.3.3
+  Downloaded web-sys v0.3.106
+  Downloaded core-graphics-types v0.2.0
+  Downloaded windows_x86_64_gnu v0.42.2
+  Downloaded objc2-ui-kit v0.3.2
+  Downloaded windows-implement v0.60.2
+  Downloaded windows v0.62.2
+
+> xl-billing-desktop@0.1.0 build:bridge
+> cargo build --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --bin billing-bridge --features test-support
+
+   Compiling xl-billing-core v0.1.0 (/workspace/xl-billing-desktop/apps/desktop/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.71s
+
+> xl-billing-desktop@0.1.0 desktop:build:test
+> npm run tauri -- build --debug --features desktop --no-bundle
+
+
+> xl-billing-desktop@0.1.0 tauri
+> cd apps/desktop && tauri build --debug --features desktop --no-bundle
+
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm --prefix ../.. run build`
+
+> xl-billing-desktop@0.1.0 build
+> tsc --noEmit && vite build --config apps/desktop/vite.config.ts
+
+vite v7.3.7 building client environment for production...
+transforming...
+node_modules/zod/v4/core/util.js (400:0): A comment
+
+"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+
+in "node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+node_modules/zod/v4/core/regexes.js (74:0): A comment
+
+"/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+ * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+ * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+
+in "node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+✓ 193 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.52 kB │ gzip:   0.31 kB
+dist/assets/index-GDqAZnPM.css   27.72 kB │ gzip:   6.80 kB
+dist/assets/index-CtUOpH9K.js   410.89 kB │ gzip: 123.83 kB
+✓ built in 1.82s
+   Compiling xl-billing-core v0.1.0 (/workspace/xl-billing-desktop/apps/desktop/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.73s
+       Built application at: /workspace/xl-billing-desktop/apps/desktop/src-tauri/target/debug/xl-billing-desktop

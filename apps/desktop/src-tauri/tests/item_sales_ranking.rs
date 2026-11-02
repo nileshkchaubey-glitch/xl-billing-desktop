@@ -1,0 +1,197 @@
+//! S01 regression: only disposable SQLite data, never owner profiles.
+use xl_billing_core::*;
+
+fn setup() -> (tempfile::TempDir, Backend, Party, Item, Item) {
+    let tmp = tempfile::tempdir().unwrap();
+    let db = Backend::open(tmp.path().join("synthetic-s01.sqlite")).unwrap();
+    db.save_business(BusinessInput {
+        name: "Synthetic Business".into(),
+        address: String::new(),
+        phone: String::new(),
+    })
+    .unwrap();
+    let party = db
+        .create_party(PartyInput {
+            name: "Synthetic café".into(),
+            phone: String::new(),
+            address: String::new(),
+            city: "Surat".into(),
+            creation: None,
+        })
+        .unwrap();
+    let box_item = db
+        .create_item(ItemInput {
+            name: "Old saved box name".into(),
+            brand: "B".into(),
+            packing: "12".into(),
+            unit: "pcs".into(),
+            qty_precision: 3,
+            sale_rate_paise: "100".into(),
+        })
+        .unwrap();
+    let spoon = db
+        .create_item(ItemInput {
+            name: "Spoon".into(),
+            brand: "".into(),
+            packing: "".into(),
+            unit: "pcs".into(),
+            qty_precision: 0,
+            sale_rate_paise: "200".into(),
+        })
+        .unwrap();
+    (tmp, db, party, box_item, spoon)
+}
+fn invoice(
+    db: &Backend,
+    party: &Party,
+    item: &Item,
+    n: usize,
+    date: &str,
+    qty: &str,
+    rate: &str,
+) -> Invoice {
+    db.create_invoice(InvoiceInput {
+        idempotency_key: format!("synthetic-s01-{n}"),
+        party_id: party.id.clone(),
+        invoice_date: date.into(),
+        due_date: None,
+        notes: String::new(),
+        lines: vec![LineInput {
+            item_id: item.id.clone(),
+            packs: String::new(),
+            qty: qty.into(),
+            rate_paise: rate.into(),
+        }],
+        discount: DiscountInput {
+            kind: "AMOUNT".into(),
+            value: "0".into(),
+        },
+        received_paise: "0".into(),
+        payment_method: "Cash".into(),
+        editor_state: None,
+    })
+    .unwrap()
+}
+#[test]
+fn all_180_synthetic_issued_invoices_are_ranked_not_only_first_150() {
+    let (_tmp, db, party, box_item, _) = setup();
+    for n in 0..180 {
+        invoice(&db, &party, &box_item, n, "2026-10-20", "1", "100");
+    }
+    assert_eq!(db.bootstrap().unwrap().invoices.len(), 180);
+    let out = db.top_selling_items("2026-10-23".into()).unwrap();
+    assert_eq!(out.items.len(), 1);
+    assert_eq!(out.items[0].id, box_item.id);
+    assert_eq!(out.items[0].qty7, "180000000");
+    assert_eq!(out.items[0].qty30, "180000000");
+    assert_eq!(out.items[0].amount7, "18000");
+    assert_eq!(out.items[0].amount30, "18000");
+    assert_eq!(out.excluded_unresolved_lines, 0);
+}
+#[test]
+fn cancellation_boundaries_master_renames_and_exact_fractional_qty() {
+    let (_tmp, db, party, item, spoon) = setup();
+    invoice(&db, &party, &item, 1, "2026-09-24", "1.125", "100"); // day 30 inclusive
+    let active = invoice(&db, &party, &item, 2, "2026-10-23", "1.125", "100");
+    let cancelled = invoice(&db, &party, &item, 3, "2026-10-22", "1", "100");
+    invoice(&db, &party, &spoon, 4, "2026-10-01", "1", "300"); // sorted after box by qty
+    invoice(&db, &party, &item, 5, "2026-09-22", "1", "100"); // older than 30 days
+    invoice(&db, &party, &item, 6, "2026-10-24", "1", "100"); // later than as-of
+    db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: cancelled.id,
+        expected_revision: 1,
+        idempotency_key: "s01-cancel".into(),
+        reason: "Synthetic cancel".into(),
+    })
+    .unwrap();
+    db.update_item(ItemUpdateInput {
+        item_id: item.id.clone(),
+        name: "New master label".into(),
+        brand: item.brand.clone(),
+        packing: item.packing.clone(),
+        sale_rate_paise: "900".into(),
+    })
+    .unwrap();
+    let out = db.top_selling_items("2026-10-23".into()).unwrap();
+    assert_eq!(out.items.len(), 2);
+    assert_eq!(out.items[0].id, item.id);
+    assert_eq!(out.items[0].name, "Old saved box name");
+    assert_eq!(out.items[0].qty7, "1125000");
+    assert_eq!(out.items[0].qty30, "2250000");
+    assert_eq!(out.items[0].amount7, active.lines[0].amount_paise);
+    assert_eq!(
+        out.items[0].amount30,
+        (active.lines[0].amount_paise.parse::<i64>().unwrap() * 2).to_string()
+    );
+    assert_eq!(out.items[1].id, spoon.id);
+    assert_eq!(out.items[1].qty7, "0");
+    assert_eq!(out.items[1].qty30, "1000000");
+}
+#[test]
+fn rejects_invalid_calendar_dates_without_writing_or_falling_back() {
+    let (_tmp, db, _, _, _) = setup();
+    assert!(db.top_selling_items("2026-02-30".into()).is_err());
+    assert!(db.top_selling_items("bad".into()).is_err());
+    assert!(db
+        .top_selling_items("2026-10-23".into())
+        .unwrap()
+        .items
+        .is_empty());
+}
+
+#[test]
+fn imported_source_ids_map_to_verified_local_items_and_unresolved_lines_are_disclosed() {
+    use rusqlite::{params, Connection};
+    use sha2::{Digest, Sha256};
+    let (tmp, db, party, item, _) = setup();
+    let one = invoice(&db, &party, &item, 1, "2026-10-20", "2", "100");
+    let two = invoice(&db, &party, &item, 2, "2026-10-20", "5", "100");
+    let business_id = db.bootstrap().unwrap().business.unwrap().id;
+    let path = tmp.path().join("synthetic-s01.sqlite");
+    let c = Connection::open(path).unwrap();
+    c.execute(
+        "INSERT INTO import_batches(id,business_id,source_sha256,source_created_at,cutoff_date,synthetic_only,summary_json,created_at)
+         VALUES('synthetic-batch',?1,?2,'2026-10-20','2026-10-20',1,'{}','2026-10-20')",
+        params![business_id,"b".repeat(64)],
+    ).unwrap();
+    c.execute(
+        "INSERT INTO legacy_source_links(batch_id,collection,source_id,target_id)
+         VALUES('synthetic-batch','items','old-item-identity',?1)",
+        [&item.id],
+    )
+    .unwrap();
+    for (original, source, unresolved) in [
+        (one.clone(), "old-invoice-1", vec![]),
+        (two.clone(), "old-invoice-2", vec![1usize]),
+    ] {
+        let mut snap = original;
+        snap.lines[0].item_id = "old-item-identity".into();
+        snap.imported = Some(ImportedInvoiceInfo {
+            source_id: source.into(),
+            batch_id: "synthetic-batch".into(),
+            source_version: "synthetic/v1".into(),
+            source_state: "active".into(),
+            source_balance_paise: snap.balance_paise.clone(),
+            source_paid_paise: "0".into(),
+            tax_paise: "0".into(),
+            settlement_discount_paise: "0".into(),
+            payment_terms: String::new(),
+            dispatch_status: String::new(),
+            unresolved_item_lines: unresolved,
+        });
+        let json = serde_json::to_string(&snap).unwrap();
+        let sha = format!("{:x}", Sha256::digest(json.as_bytes()));
+        c.execute(
+            "INSERT INTO imported_invoice_snapshots(invoice_id,batch_id,source_collection,source_id,source_version,source_state,state_date,snapshot_json,snapshot_sha256)
+             VALUES(?1,'synthetic-batch','invoices',?2,'synthetic/v1','active',NULL,?3,?4)",
+            params![snap.id,source,json,sha],
+        ).unwrap();
+    }
+    drop(c);
+    let ranked = db.top_selling_items("2026-10-23".into()).unwrap();
+    assert_eq!(ranked.items.len(), 1);
+    assert_eq!(ranked.items[0].id, item.id);
+    assert_eq!(ranked.items[0].qty7, "2000000"); // first imported line; second unresolved excluded
+    assert_eq!(ranked.items[0].amount7, "200");
+    assert_eq!(ranked.excluded_unresolved_lines, 1);
+}
