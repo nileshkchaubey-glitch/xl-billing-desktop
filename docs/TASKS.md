@@ -1,5 +1,7 @@
 # XL Billing Desktop - Current tasks
 
+**LATEST 3 November 2026 — 0.1.11:** **11-A DONE locally** on isolated `feature/0111-ui-fixes-20261103`, code commit `1ddec8ae4c989d8b906196d493955e9a60e81f11`, based on `main` `5d40b1f`. Existing Save & Print contrast and long Unit fixes reused with regression coverage. **PASS:** focused Playwright 3/3, TypeScript, scoped ESLint/Prettier, diff and patch identity. **FAIL:** none observed in 11-A. **SKIPPED:** native/device and unrelated suites. **Risk:** commit not pushed/merged; current main CI still needs independent root-cause investigation. **ONE NEXT TASK: 11-B — inspect failures in main Quality run 41477056638 and Windows run 41477056649; distinguish product defects from obsolete assertions, no test bypass.** Do not duplicate 11-A or touch other Codex worktrees; no release/build/push approval. Historical 0.1.10 tasks follow.
+
 Branch `release/0.1.10-customer-20261029`; frozen application source `dbdbc708ce28e7f83dead8c70f5dbe812cde1cd4`. **30 October owner-authorized final unsigned distribution candidate delivered locally.** Exact new path/SHA and evidence: [START_HERE](START_HERE.md).
 
 | Task                                                                    | Status                                                                                                                                                                              |

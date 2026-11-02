@@ -1,5 +1,7 @@
 # XL Billing Desktop - Release checklist
 
+**0.1.11 pre-release checkpoint — 3 November 2026:** Task 11-A local source commit `1ddec8ae4c989d8b906196d493955e9a60e81f11` on isolated `feature/0111-ui-fixes-20261103` (base `main` `5d40b1f`), **not pushed/merged/released**. Focused Playwright **3/3 PASS**; TypeScript, scoped lint/format and diff **PASS**; **FAIL none in this scope; native/device SKIPPED**. Risk: remaining main CI failures and owner hardware acceptance are not cleared. Owner reports customer 0.1.9→0.1.10 upgrade working, separately from independent release certification. **One next action:** 11-B CI/native failure triage; then seek explicit approval for any future installer build, push or merge. Existing 0.1.10 release details below are preserved as historical evidence.
+
 **30 October 2026: owner-authorized unsigned final distribution candidate BUILT; scoped package checks PASS.** Branch `release/0.1.10-customer-20261029`; frozen application source `dbdbc708ce28e7f83dead8c70f5dbe812cde1cd4`; build docs HEAD `661c3a379166e8e7eee47b62c9dfb0ef34b57137`. Exact path/SHA: [START_HERE](START_HERE.md). Reproducible inputs/logs/README/result live in `.cache/customer-release-final-20261030/`.
 
 ## Authorized result
