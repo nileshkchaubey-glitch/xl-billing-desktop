@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Bootstrap, Invoice, Item, Party } from '../../packages/contracts';
@@ -27,6 +28,34 @@ test.beforeEach(async ({ request, page }) => {
   expect(reset.ok()).toBe(true);
   await page.clock.setFixedTime(new Date('2026-10-15T03:00:00Z'));
   await mkdir(evidence, { recursive: true });
+});
+
+test('Save & Print text contrast survives keyboard focus and hover', async ({
+  page,
+  request,
+}) => {
+  await seedMasters(request);
+  await page.goto('/');
+  const savePrint = page.getByRole('button', { name: 'Save & Print F9' });
+  await expect(savePrint).toBeVisible();
+
+  for (const state of ['rest', 'keyboard', 'hover']) {
+    if (state === 'keyboard') {
+      await page.getByRole('button', { name: 'Cancel / Back' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(savePrint).toBeFocused();
+      await expect(savePrint).toHaveCSS('outline-style', 'solid');
+      await expect(savePrint).toHaveCSS('outline-width', '2px');
+    }
+    if (state === 'hover') await savePrint.hover();
+
+    // Axe checks both the label and its inherited F9 hint against the real cascade.
+    const result = await new AxeBuilder({ page })
+      .include('.invoice-save-print')
+      .withRules(['color-contrast'])
+      .analyze();
+    expect(result.violations, `Save & Print contrast at ${state}`).toEqual([]);
+  }
 });
 
 test('business setup and quick-create masters keep the working invoice', async ({
