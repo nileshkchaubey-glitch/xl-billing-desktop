@@ -1018,6 +1018,9 @@ async function layout(count, width, height, columns = '') {
       total: box('[data-testid="grand-total"]'),
       balance: box('[data-testid="balance-due"]'),
       lineScroll: {
+        right: document
+          .querySelector('.line-table-wrap')
+          .getBoundingClientRect().right,
         bottom: document
           .querySelector('.line-table-wrap')
           .getBoundingClientRect().bottom,
@@ -1040,9 +1043,21 @@ async function layout(count, width, height, columns = '') {
       metrics.footer.bottom <= metrics.viewport.height + 1,
     `Save controls are clipped: ${JSON.stringify(metrics)}`,
   );
+  if (metrics.viewport.width > 1150) {
+    assert.ok(
+      metrics.summary.left >= metrics.lineScroll.right - 1 &&
+        metrics.summary.top < metrics.lineScroll.bottom,
+      `Summary must be wholly to the right of and vertically beside the full item grid: ${JSON.stringify(metrics)}`,
+    );
+  } else {
+    assert.ok(
+      metrics.summary.top >= metrics.lineScroll.bottom - 1,
+      `Summary must follow the full item grid on narrow screens: ${JSON.stringify(metrics)}`,
+    );
+  }
   assert.ok(
-    metrics.summary.top >= metrics.lineScroll.bottom,
-    'Summary must follow the full item table',
+    metrics.summary.right <= metrics.viewport.width + 1,
+    `Summary must fit within the viewport: ${JSON.stringify(metrics)}`,
   );
   assert.ok(
     metrics.lineScroll.scrollHeight <= metrics.lineScroll.height + 1,
