@@ -36,6 +36,7 @@ if (process.env.XL_NATIVE_PRINT_CASE_MATCH) {
   );
 }
 
+const retiredIpcOnly = process.env.XL_NATIVE_RETIRED_IPC_ONLY === '1';
 const output = resolve(
   process.env.XL_WINDOWS_EVIDENCE ?? 'artifacts/windows-acceptance',
 );
@@ -138,9 +139,11 @@ const report = {
                 ? 'INVOICE_LAYOUT_ONLY'
                 : process.env.XL_NATIVE_KEYBOARD_SAVE_ONLY === '1'
                   ? 'KEYBOARD_SAVE_ONLY'
-                  : process.env.XL_NATIVE_MIGRATION_ONLY === '1'
-                    ? 'SUPPORTED_IMPORTED_RECORDS_ONLY'
-                    : 'FULL',
+                  : retiredIpcOnly
+                    ? 'RETIRED_IPC_ONLY'
+                    : process.env.XL_NATIVE_MIGRATION_ONLY === '1'
+                      ? 'SUPPORTED_IMPORTED_RECORDS_ONLY'
+                      : 'FULL',
   environment: {
     platform: platform(),
     release: release(),
@@ -166,6 +169,22 @@ const report = {
     'Core lock timeout/retry integrity is tested separately; Windows native event-loop responsiveness during an external database lock remains unverified by this harness.',
   ],
 };
+if (retiredIpcOnly) {
+  report.dataProvenance =
+    'Fresh isolated synthetic-only profile; native boot and retired legacy JSON import GUI/IPC absence only. No financial seed, legacy import, PDF, restart, backup or restore in this selection.';
+  report.importedRecordsCoverage = {
+    seed: 'NOT_RUN',
+    financeChecks: 'NOT_RUN',
+    archiveRestartBackupRestore: 'NOT_RUN',
+    pdf: 'NOT_RUN',
+    retiredImportIpcAbsence: 'NOT_RUN: pending live IPC probes',
+    historicalFinanceEvidence:
+      'Separate historical MigrationOnly PASS; not rerun or certified by this selection',
+  };
+  report.limitations.push(
+    'Finance checks: NOT_RUN. Historical MigrationOnly financial PASS remains separate evidence; this selection verifies only native boot and retired import GUI/IPC absence.',
+  );
+}
 let session;
 let sessionOwned = false;
 let application;
@@ -487,7 +506,8 @@ async function start({
   if (
     process.env.XL_NATIVE_WORKSPACE_TOOLS_ONLY === '1' ||
     process.env.XL_NATIVE_PHASE1C_ONLY === '1' ||
-    process.env.XL_NATIVE_MIGRATION_ONLY === '1'
+    process.env.XL_NATIVE_MIGRATION_ONLY === '1' ||
+    (retiredIpcOnly && application?.pid)
   ) {
     await command('POST', '/window/maximize', {});
     report.environment.workspaceWindowMaximized = true;
@@ -854,6 +874,18 @@ async function screenshot(name) {
   await writeFile(resolve(output, `${name}.png`), Buffer.from(data, 'base64'));
 }
 async function check(name, action) {
+  if (
+    retiredIpcOnly &&
+    !name.startsWith('Windows desktop GUI and native IPC boot') &&
+    !name.startsWith('Retired legacy JSON import IPC is absent')
+  ) {
+    report.checks.push({
+      name,
+      status: 'SKIP',
+      reason: 'Focused retired IPC verification; finance checks NOT_RUN',
+    });
+    return true;
+  }
   if (
     process.env.XL_NATIVE_PRINT_FINAL_ONLY === '1' &&
     process.env.XL_NATIVE_A5_LONG_ONLY !== '1' &&
@@ -1432,6 +1464,7 @@ try {
           execute(() => !!document.querySelector('input[aria-label="Party"]')),
         'Business setup did not open editor',
       );
+      if (retiredIpcOnly) return { nativeHealth: health, seededMasterCount: 0 };
       const party = await native('create_party', { input: partyInput });
       const items = [];
       for (const row of fixtures)
@@ -1519,7 +1552,8 @@ try {
       pdf,
       output,
     });
-  for (const count of process.env.XL_NATIVE_PHASE1C_ONLY === '1'
+  for (const count of retiredIpcOnly ||
+  process.env.XL_NATIVE_PHASE1C_ONLY === '1'
     ? []
     : [1, 5, 40]) {
     let saved;
@@ -3223,12 +3257,104 @@ try {
     },
   );
   await check(
-    'Native supported imported records, unified Sales and Payments, reversal, restart and schema-9 recovery',
+    retiredIpcOnly
+      ? 'Retired legacy JSON import IPC is absent from the production-feature QA binary'
+      : 'Native supported imported records, unified Sales and Payments, reversal, restart and schema-9 recovery',
     async () => {
       assert.ok(
         application?.pid,
         'Migration acceptance requires an owned native application',
       );
+      const originalDirectory = process.env.XL_WINDOWS_PROFILE_DIR;
+      assert.ok(
+        originalDirectory,
+        'Focused migration requires an explicitly isolated profile',
+      );
+      // The import entry was intentionally retired; verify GUI and live IPC
+      // only against a newly built, isolated production-feature QA binary.
+      const assertNoImportEntry = async () => {
+        assert.equal(
+          await execute(
+            () =>
+              [...document.querySelectorAll('button, a')].some((node) =>
+                /^(Import Existing Data|Browse for legacy JSON|Validate and preview import|Import into new profile)$/.test(
+                  node.textContent.trim(),
+                ),
+              ) ||
+              !!document.querySelector('[aria-label="Legacy import preview"]'),
+          ),
+          false,
+          'Retired legacy JSON import GUI must remain absent',
+        );
+      };
+      await assertNoImportEntry();
+      await click(await button('Settings'));
+      await assertNoImportEntry();
+      const pointerPath = resolve(originalDirectory, 'xl-active-profile.json');
+      const readPointer = () =>
+        readFile(pointerPath).catch((error) => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+      const originalPointer = await readPointer();
+      const expectedDatabasePath = await validatedProfile(
+        originalDirectory,
+        false,
+      );
+      const nativeHealth = await native('health');
+      assert.equal(
+        await realpath(nativeHealth.databasePath),
+        await realpath(expectedDatabasePath),
+      );
+      const retiredImportIpcAbsence = [];
+      // Probe input-taking commands first so an old binary fails before the
+      // argument-free picker. Never supply a real source or import confirmation.
+      for (const name of [
+        'preview_legacy_import',
+        'import_legacy',
+        'select_legacy_backup',
+      ]) {
+        const result = await execute(async (name) => {
+          let timer;
+          try {
+            return await Promise.race([
+              window.__TAURI_INTERNALS__.invoke(name, { input: null }).then(
+                () => ({ status: 'resolved' }),
+                (error) => ({ status: 'rejected', message: String(error) }),
+              ),
+              new Promise((_, reject) => {
+                timer = setTimeout(
+                  () => reject(new Error(`Retired IPC ${name} timed out`)),
+                  3_000,
+                );
+              }),
+            ]);
+          } finally {
+            clearTimeout(timer);
+          }
+        }, name);
+        assert.equal(
+          result.status,
+          'rejected',
+          `Retired IPC ${name} unexpectedly resolved`,
+        );
+        assert.equal(
+          result.message,
+          `Command ${name} not found`,
+          `Retired IPC ${name} must be unknown, not fail input validation: ${result.message}`,
+        );
+        retiredImportIpcAbsence.push({ command: name, ...result });
+      }
+      report.importedRecordsCoverage.retiredImportIpcAbsence =
+        retiredImportIpcAbsence;
+      if (retiredIpcOnly) {
+        return {
+          retiredImportIpcAbsence,
+          financeChecks: 'NOT_RUN',
+          historicalFinanceEvidence:
+            report.importedRecordsCoverage.historicalFinanceEvidence,
+        };
+      }
       const paymentFilter = {
         partyId: null,
         fromDate: null,
@@ -3240,11 +3366,6 @@ try {
       const originalReceipts = await native('list_payments', {
         filter: paymentFilter,
       });
-      const originalDirectory = process.env.XL_WINDOWS_PROFILE_DIR;
-      assert.ok(
-        originalDirectory,
-        'Focused migration requires an explicitly isolated profile',
-      );
       const sourcePath = resolve(output, 'independent-legacy-synthetic.json');
       const parent = resolve(output, 'native-synthetic-imports');
       await mkdir(parent);
@@ -3341,42 +3462,6 @@ try {
       const cutoffDate = new Date(Date.now() + 19_800_000)
         .toISOString()
         .slice(0, 10);
-      // The import entry was intentionally retired. Check the real GUI only;
-      // removed-IPC verification needs a newer binary and separate authorization.
-      const assertNoImportEntry = async () => {
-        assert.equal(
-          await execute(
-            () =>
-              [...document.querySelectorAll('button, a')].some((node) =>
-                /^(Import Existing Data|Browse for legacy JSON|Validate and preview import|Import into new profile)$/.test(
-                  node.textContent.trim(),
-                ),
-              ) ||
-              !!document.querySelector('[aria-label="Legacy import preview"]'),
-          ),
-          false,
-          'Retired legacy JSON import GUI must remain absent',
-        );
-      };
-      await assertNoImportEntry();
-      await click(await button('Settings'));
-      await assertNoImportEntry();
-      const pointerPath = resolve(originalDirectory, 'xl-active-profile.json');
-      const readPointer = () =>
-        readFile(pointerPath).catch((error) => {
-          if (error.code === 'ENOENT') return null;
-          throw error;
-        });
-      const originalPointer = await readPointer();
-      const expectedDatabasePath = await validatedProfile(
-        originalDirectory,
-        false,
-      );
-      const nativeHealth = await native('health');
-      assert.equal(
-        await realpath(nativeHealth.databasePath),
-        await realpath(expectedDatabasePath),
-      );
       const bridgePath = process.env.XL_WINDOWS_ACCEPTANCE_BRIDGE;
       const { preview, importedResult, replay } = await withMigrationBridge(
         {
@@ -3821,7 +3906,7 @@ try {
       );
       assert.deepEqual(await readPointer(), originalPointer);
       report.limitations.push(
-        'Historical JSON is seeded only by the test-support CLI into a separate synthetic folder. Retired wizard/picker/confirmation GUI checks are not applicable. GUI activation and normal installed shortcut: NOT_RUN; imported/restored copies use explicit harness arguments and no activation pointer is written. Profile activation is covered by independent profile tests. Removed production IPC absence: NOT_RUN; the prebuilt QA binary predates retirement and needs later verification with a newly authorized test binary.',
+        'Historical JSON is seeded only by the test-support CLI into a separate synthetic folder. Retired wizard/picker/confirmation GUI checks are not applicable. GUI activation and normal installed shortcut: NOT_RUN; imported/restored copies use explicit harness arguments and no activation pointer is written. Profile activation is covered by independent profile tests. Removed production IPC absence is checked through live WebView invoke; this scenario requires a newly built isolated production-feature QA binary.',
       );
       return {
         importedDirectory,
@@ -3848,8 +3933,7 @@ try {
         backupManifestSchemaVersion: 9,
         guiActivation:
           'NOT_RUN: explicit harness profile launch; independent profile tests cover activation',
-        retiredImportIpcAbsence:
-          'NOT_RUN: requires a new test binary and later explicit verification',
+        retiredImportIpcAbsence,
         normalInstalledShortcut:
           'NOT_RUN: explicit harness relaunch used; no pointer write',
       };
