@@ -1,5 +1,6 @@
 import { entryHistoryAcceptance } from './entry-history-acceptance.mjs';
 import { masterEditingAcceptance } from './master-editing-acceptance.mjs';
+import { cleanupAfterScenario } from './native-layout-cleanup.mjs';
 import { printFinalAcceptance } from './print-final-acceptance.mjs';
 /** Actual Windows Tauri/WebView2 acceptance. No browser bridge or direct SQL. */
 import assert from 'node:assert/strict';
@@ -1547,13 +1548,24 @@ try {
       const item = before.items.find((row) => row.name === fixtures[0].name);
       const party = before.parties.find((row) => row.name === partyInput.name);
       const results = [];
+      let originalFailure;
+      const progress = {
+        entryColumns: null,
+        rowCount: null,
+        phase: 'open-sales',
+      };
       try {
         await click(await button('Sales'));
         for (const entryColumns of ['STANDARD', 'DETAILS']) {
+          progress.entryColumns = entryColumns;
+          progress.rowCount = null;
+          progress.phase = 'save-entry-column-preferences';
           await native('save_preferences', {
             input: { ...preferences, entryColumns },
           });
           for (const count of [1, 6, 8, 15, 40]) {
+            progress.rowCount = count;
+            progress.phase = 'seed-synthetic-draft';
             const seededCount = Math.max(1, count - 1);
             await until(
               () =>
@@ -1588,8 +1600,11 @@ try {
             assert.equal(seeded.lines.length, seededCount);
             // Reopen from SQLite rather than racing a WebDriver refresh with
             // the previous renderer's dialog and draft lifecycle.
+            progress.phase = 'stop-native-for-draft-restart';
             await stop();
+            progress.phase = 'start-native-for-draft-restart';
             await start();
+            progress.phase = 'resume-draft-from-sqlite';
             await click(await button('Resume draft'));
             await until(
               () =>
@@ -1603,6 +1618,7 @@ try {
             );
             // Use the production focus/scroll handler through normal Tab
             // navigation before testing Enter-to-add and popup placement.
+            progress.phase = 'keyboard-focus-to-last-rate';
             await press('F2');
             for (let tab = 0; tab < count * 6 + 10; tab++) {
               if (
@@ -1616,6 +1632,7 @@ try {
             if (count > 1) await press('Enter');
             else for (let tab = 0; tab < 3; tab++) await press('Tab', 'Shift');
             await expectActive(`Item ${count}`);
+            progress.phase = 'autocomplete-choice-navigation';
             await type('Synthetic Item');
             for (let down = 0; down < 7; down++) await press('ArrowDown');
             const viewports = [];
@@ -1623,6 +1640,7 @@ try {
               { width: 1366, height: 768 },
               { width: 1920, height: 1080 },
             ]) {
+              progress.phase = `layout-and-choice-${size.width}x${size.height}`;
               await layout(count, size.width, size.height, entryColumns);
               const metrics = await execute(() => {
                 const box = (node) => {
@@ -1686,6 +1704,7 @@ try {
                 );
               viewports.push(metrics);
             }
+            progress.phase = 'commit-autocomplete-choice';
             await press('Escape');
             await replace(fixtures[0].name);
             await press('Enter');
@@ -1698,6 +1717,7 @@ try {
               );
             }, 'Latest synthetic scrolling draft was not persisted');
             results.push({ count, entryColumns, viewports });
+            progress.phase = 'discard-synthetic-invoice';
             await click(await button('Cancel / Back'));
             await click(await button('Discard invoice'));
             await until(
@@ -1710,10 +1730,53 @@ try {
             assert.equal((await native('bootstrap')).draft, null);
           }
         }
+      } catch (error) {
+        originalFailure = error;
+        report.nativeLayoutFailure = {
+          ...progress,
+          sessionPresent: Boolean(session),
+          applicationPid: application?.pid ?? null,
+          applicationExitCode: application?.exitCode ?? null,
+          completedCases: results.map(({ count, entryColumns }) => ({
+            count,
+            entryColumns,
+          })),
+          originalError: error.stack ?? String(error),
+        };
+        throw error;
       } finally {
-        await native('clear_draft');
-        await native('save_preferences', { input: preferences });
-        await command('POST', '/refresh', {});
+        await cleanupAfterScenario(
+          originalFailure,
+          session
+            ? [
+                { name: 'clear_draft', run: () => native('clear_draft') },
+                {
+                  name: 'restore_preferences',
+                  run: () => native('save_preferences', { input: preferences }),
+                },
+                {
+                  name: 'refresh',
+                  run: () => command('POST', '/refresh', {}),
+                },
+              ]
+            : [
+                {
+                  name: 'missing_driver_session',
+                  run: async () => {
+                    throw new Error(
+                      'No active WebDriver session; native cleanup cannot run',
+                    );
+                  },
+                },
+              ],
+          (name, error) => {
+            report.nativeLayoutCleanupErrors ??= [];
+            report.nativeLayoutCleanupErrors.push({
+              name,
+              error: error.stack ?? String(error),
+            });
+          },
+        );
       }
       assert.deepEqual((await native('bootstrap')).invoices, before.invoices);
       return { cases: results, financialRecordsUnchanged: true };
