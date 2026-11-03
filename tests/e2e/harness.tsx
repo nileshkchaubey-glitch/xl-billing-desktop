@@ -1,7 +1,13 @@
 // Test-only entry point. Vite injects this file only in explicitly enabled test mode.
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import type { BillingApi } from '../../packages/contracts';
+import type {
+  BillingApi,
+  LegacyImportInput,
+  LegacyImportPreview,
+  LegacyImportResult,
+  LegacyPreviewInput,
+} from '../../packages/contracts';
 import App from '../../apps/desktop/src/app/App';
 import '../../apps/desktop/src/design-system/styles.css';
 
@@ -23,7 +29,15 @@ async function command<T>(
   return result.result as T;
 }
 
-const api: BillingApi = {
+// Historical synthetic fixtures retain import access only through the test bridge.
+// These methods are deliberately absent from the production BillingApi.
+type SyntheticBillingApi = BillingApi & {
+  selectLegacyBackup(): Promise<string | null>;
+  previewLegacyImport(input: LegacyPreviewInput): Promise<LegacyImportPreview>;
+  importLegacy(input: LegacyImportInput): Promise<LegacyImportResult>;
+};
+
+const api: SyntheticBillingApi = {
   selectEncryptedBackup: () => command('select_encrypted_backup'),
   restoreEncryptedBackup: (archive, passphrase, confirmed) =>
     command('restore_encrypted_backup', { archive, passphrase, confirmed }),

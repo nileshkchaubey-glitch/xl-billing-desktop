@@ -45,8 +45,9 @@ it('offers encrypted recovery without legacy JSON import before creating a busin
   expect(screen.getByRole('textbox', { name: 'Business name' })).toBeEnabled();
   expect(api.saveBusiness).not.toHaveBeenCalled();
   expect(api.restoreEncryptedBackup).not.toHaveBeenCalled();
-  expect(api.previewLegacyImport).not.toHaveBeenCalled();
-  expect(api.importLegacy).not.toHaveBeenCalled();
+  expect(api).not.toHaveProperty('selectLegacyBackup');
+  expect(api).not.toHaveProperty('previewLegacyImport');
+  expect(api).not.toHaveProperty('importLegacy');
 });
 
 it('keeps archive, receivables, CSV masters and backup recovery accessible without legacy JSON import', async () => {
@@ -82,6 +83,7 @@ it('keeps archive, receivables, CSV masters and backup recovery accessible witho
   expect(screen.getByRole('heading', { name: 'Excel / CSV' })).toBeVisible();
   expect(screen.getByLabelText('Import CSV for preview')).toBeInTheDocument();
   expect(screen.queryByText(/Import Existing Data/i)).not.toBeInTheDocument();
-  expect(api.previewLegacyImport).not.toHaveBeenCalled();
-  expect(api.importLegacy).not.toHaveBeenCalled();
+  expect(api).not.toHaveProperty('selectLegacyBackup');
+  expect(api).not.toHaveProperty('previewLegacyImport');
+  expect(api).not.toHaveProperty('importLegacy');
 });

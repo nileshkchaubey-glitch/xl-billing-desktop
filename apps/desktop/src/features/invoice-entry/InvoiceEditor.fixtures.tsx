@@ -130,9 +130,6 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
         nextNumber:
           mode === 'INV_CONTINUOUS' ? 'INV-1096' : 'XL/2026-27/000001',
       })),
-    selectLegacyBackup: vi.fn(),
-    previewLegacyImport: vi.fn(),
-    importLegacy: vi.fn(),
     legacyArchive: vi.fn().mockResolvedValue({ rows: [], totalRows: 0 }),
     listOpeningReceivables: vi.fn().mockResolvedValue([]),
     correctOpeningReceivable: vi.fn(),

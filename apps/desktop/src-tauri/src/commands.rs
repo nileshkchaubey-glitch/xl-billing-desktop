@@ -187,67 +187,6 @@ async fn preview_invoice_number(
 }
 
 #[tauri::command]
-async fn select_legacy_backup(window: tauri::WebviewWindow) -> Result<Option<String>, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        window
-            .dialog()
-            .file()
-            .set_parent(&window)
-            .set_title("Choose XL Billing private JSON backup")
-            .add_filter("XL Billing JSON backup", &["json"])
-            .blocking_pick_file()
-            .map(|p| {
-                p.into_path()
-                    .map_err(|_| "Choose a local JSON file".to_string())
-                    .and_then(|p| {
-                        p.into_os_string()
-                            .into_string()
-                            .map_err(|_| "Backup path cannot be represented".into())
-                    })
-            })
-            .transpose()
-    })
-    .await
-    .map_err(|_| {
-        "File selection was interrupted. Retry or enter the file path manually.".to_string()
-    })?
-}
-#[tauri::command]
-async fn preview_legacy_import(
-    db: State<'_, Arc<Workspace>>,
-    input: LegacyPreviewInput,
-) -> Result<LegacyImportPreview, String> {
-    database_task(Arc::clone(db.inner()), move |db| {
-        db.preview_legacy_import(input)
-    })
-    .await
-}
-#[tauri::command]
-async fn import_legacy(
-    app: tauri::AppHandle,
-    db: State<'_, Arc<Workspace>>,
-    input: LegacyImportInput,
-) -> Result<LegacyImportResult, String> {
-    let default_directory = app
-        .path()
-        .app_data_dir()
-        .map_err(|_| "Cannot locate workspace selection folder")?;
-    let selection =
-        crate::profile::selection_directory(default_directory, std::env::args_os().skip(1))?;
-    database_task(Arc::clone(db.inner()), move |db| {
-        let mut result = db.import_legacy(input)?;
-        crate::profile::activate_imported_profile(
-            &selection,
-            std::path::Path::new(&result.directory),
-        )?;
-        result.executable_path = std::env::current_exe()
-            .ok()
-            .and_then(|p| p.into_os_string().into_string().ok());
-        Ok(result)
-    })
-    .await
-}
-#[tauri::command]
 async fn legacy_archive(
     db: State<'_, Arc<Workspace>>,
     filter: LegacyArchiveFilter,
@@ -778,9 +717,6 @@ pub fn run() {
         get_invoice_numbering,
         set_invoice_numbering,
         preview_invoice_number,
-        select_legacy_backup,
-        preview_legacy_import,
-        import_legacy,
         legacy_archive,
         list_opening_receivables,
         correct_opening_receivable,

@@ -45,9 +45,6 @@ export const nativeBillingApi: BillingApi = {
       confirmed,
     }),
   openRestoredCopy: (directory) => command('open_restored_copy', { directory }),
-  selectLegacyBackup: () => command('select_legacy_backup'),
-  previewLegacyImport: (input) => command('preview_legacy_import', { input }),
-  importLegacy: (input) => command('import_legacy', { input }),
   legacyArchive: (filter) => command('legacy_archive', { filter }),
   listOpeningReceivables: (partyId) =>
     command('list_opening_receivables', { partyId }),

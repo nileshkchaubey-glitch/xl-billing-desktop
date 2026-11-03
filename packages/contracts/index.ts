@@ -502,9 +502,6 @@ export interface BillingApi {
     confirmed: boolean,
   ): Promise<BackupResult>;
   openRestoredCopy(directory: string): Promise<void>;
-  selectLegacyBackup(): Promise<string | null>;
-  previewLegacyImport(input: LegacyPreviewInput): Promise<LegacyImportPreview>;
-  importLegacy(input: LegacyImportInput): Promise<LegacyImportResult>;
   legacyArchive(filter: LegacyArchiveFilter): Promise<LegacyArchivePage>;
   listOpeningReceivables(partyId: string | null): Promise<OpeningReceivable[]>;
   correctOpeningReceivable(
