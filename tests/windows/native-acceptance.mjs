@@ -472,6 +472,17 @@ async function start({
       ),
     'Owned WebView2 did not reach the explicit acceptance viewport',
   );
+  // Maximize only the harness-owned synthetic workspace scenario. Never
+  // change the installed owner's window or the measured invoice layout runs.
+  if (process.env.XL_NATIVE_WORKSPACE_TOOLS_ONLY === '1') {
+    await command('POST', '/window/maximize', {});
+    report.environment.workspaceWindowMaximized = true;
+    report.environment.workspaceMaximizedViewport = await execute(() => ({
+      width: innerWidth,
+      height: innerHeight,
+      devicePixelRatio,
+    }));
+  }
   await until(
     () => execute(() => !!window.__TAURI_INTERNALS__?.invoke),
     'Actual Tauri IPC was not exposed',

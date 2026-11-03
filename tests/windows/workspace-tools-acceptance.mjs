@@ -213,11 +213,16 @@ export async function workspaceToolsAcceptance({
     const restore = await button('Restore Backup');
     assert.equal(await execute((node) => node.disabled, restore), true);
     assert.ok(
-      await execute(() =>
-        document
-          .querySelector('.backup-verified')
-          ?.textContent.includes('Verified'),
-      ),
+      await execute((directory) => {
+        const details = document.querySelector(
+          '[aria-label="Verified backup details"]',
+        );
+        return (
+          details?.textContent.includes('Backup is ready to restore') &&
+          details.textContent.includes(directory)
+        );
+      }, second.directory),
+      'Verified restore preview must show the selected backup directory',
     );
     const sourceState = await native('bootstrap');
     await click(
