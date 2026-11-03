@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory = $true)][switch]$SyntheticOnly,
     [Parameter(Mandatory = $true)][string]$ApplicationPath,
     [Parameter(Mandatory = $true)][string]$BridgePath,
+    # Supported imported-records acceptance, seeded only through the test CLI.
     [switch]$MigrationOnly,
     [switch]$WorkspaceToolsOnly,
     [switch]$Phase1COnly,
@@ -87,6 +88,7 @@ try {
 }
 $environmentValues = @{
     XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
+    XL_WINDOWS_ACCEPTANCE_BRIDGE = [IO.Path]::GetFullPath($BridgePath)
     XL_NATIVE_PRINT_FINAL_ONLY = $(if ($PrintFinalOnly) { '1' } else { '0' })
     XL_NATIVE_PRINT_A5_ONLY = $(if ($A5Only) { '1' } else { '0' })
     XL_NATIVE_A5_LONG_ONLY = $(if ($A5LongOnly) { '1' } else { '0' })
@@ -146,6 +148,10 @@ try {
         sourceRevision = $revision.Trim(); syntheticProfile = $profile; database = $database
         printFinalPapers = @(if ($A5Only) { 'A5' } elseif ($PrintFinalOnly) { 'A4'; 'A5' })
         a5LongOnly = [bool]$A5LongOnly
+        migrationSelection = $(if ($MigrationOnly) { 'SUPPORTED_IMPORTED_RECORDS_ONLY' } else { $null })
+        migrationGuiActivation = 'NOT_RUN: explicit harness profile launch; no pointer write'
+        bridge = [IO.Path]::GetFullPath($BridgePath); bridgeSha256 = (Get-FileHash -LiteralPath $BridgePath -Algorithm SHA256).Hash.ToLowerInvariant()
+        migrationBridgeHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\native-migration-bridge.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         application = $ApplicationPath; applicationSha256 = (Get-FileHash -LiteralPath $ApplicationPath -Algorithm SHA256).Hash.ToLowerInvariant()
         harnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\native-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         workspaceToolsHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\workspace-tools-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()

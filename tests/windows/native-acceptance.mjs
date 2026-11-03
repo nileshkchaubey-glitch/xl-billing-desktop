@@ -2,7 +2,8 @@ import { entryHistoryAcceptance } from './entry-history-acceptance.mjs';
 import { masterEditingAcceptance } from './master-editing-acceptance.mjs';
 import { cleanupAfterScenario } from './native-layout-cleanup.mjs';
 import { printFinalAcceptance } from './print-final-acceptance.mjs';
-/** Actual Windows Tauri/WebView2 acceptance. No browser bridge or direct SQL. */
+import { withMigrationBridge } from './native-migration-bridge.mjs';
+/** Actual Windows Tauri/WebView2 acceptance. Test CLI seeds historical fixtures only; no browser bridge or direct SQL. */
 import assert from 'node:assert/strict';
 import { workspaceToolsAcceptance } from './workspace-tools-acceptance.mjs';
 import {
@@ -138,7 +139,7 @@ const report = {
                 : process.env.XL_NATIVE_KEYBOARD_SAVE_ONLY === '1'
                   ? 'KEYBOARD_SAVE_ONLY'
                   : process.env.XL_NATIVE_MIGRATION_ONLY === '1'
-                    ? 'MIGRATION_ONLY'
+                    ? 'SUPPORTED_IMPORTED_RECORDS_ONLY'
                     : 'FULL',
   environment: {
     platform: platform(),
@@ -148,9 +149,16 @@ const report = {
     driverEndpoint: endpoint,
   },
   dataProvenance:
-    'Fresh synthetic-only SQLite profile, explicitly selected on local runs. The local wrapper initializes an empty schema through the test CLI Backend, never through direct SQL. Business entered through GUI. Party and 40 Item masters seeded through real Tauri IPC. Core invoice and draft scenarios use W3C keyboard events in the production GUI. The separate migration scenario uses independently serialized fictional JSON, the visible import wizard and Payment-In/reversal controls, and native IPC for one new invoice; no test HTTP adapter or owner profile.',
+    'Fresh synthetic-only SQLite profile, explicitly selected on local runs. The local wrapper initializes an empty schema through the test CLI Backend, never through direct SQL. Business entered through GUI. Party and 40 Item masters seeded through real Tauri IPC. Core invoice and draft scenarios use W3C keyboard events in the production GUI. The separate imported-records scenario seeds independently serialized fictional JSON through the test-support JSON-lines CLI on the same disposable base profile, then inspects the separate imported copy using explicit harness arguments. Old Import Records, Sales and Payment-In/reversal use the GUI, with native IPC for financial reads and one new invoice. No test HTTP adapter, GUI import, activation pointer write or owner profile.',
   checks: [],
   invoices: [],
+  importedRecordsCoverage: {
+    seed: 'test-support CLI only, syntheticOnly:true',
+    backupManifestSchemaVersion: 9,
+    guiActivation: 'NOT_RUN: explicit harness profile launch; no pointer write',
+    retiredImportIpcAbsence:
+      'NOT_RUN: requires a new test binary and later explicit verification',
+  },
   limitations: [
     'Windows interactive system print dialog and Microsoft Print to PDF printer selection are not automated by WebDriver.',
     'Physical printer, paper feed, margins and print-driver behavior require owner hardware.',
@@ -474,11 +482,12 @@ async function start({
       ),
     'Owned WebView2 did not reach the explicit acceptance viewport',
   );
-  // Maximize only harness-owned synthetic backup scenarios; never change
-  // the installed owner's window or the measured invoice layout runs.
+  // Maximize only harness-owned synthetic backup/imported-record scenarios;
+  // never change the installed owner's window or measured layout runs.
   if (
     process.env.XL_NATIVE_WORKSPACE_TOOLS_ONLY === '1' ||
-    process.env.XL_NATIVE_PHASE1C_ONLY === '1'
+    process.env.XL_NATIVE_PHASE1C_ONLY === '1' ||
+    process.env.XL_NATIVE_MIGRATION_ONLY === '1'
   ) {
     await command('POST', '/window/maximize', {});
     report.environment.workspaceWindowMaximized = true;
@@ -949,12 +958,13 @@ async function check(name, action) {
     process.env.XL_NATIVE_MIGRATION_ONLY === '1' &&
     name !==
       'Windows desktop GUI and native IPC boot with a fresh synthetic-only profile' &&
-    !name.startsWith('Native synthetic import wizard,')
+    !name.startsWith('Native supported imported records,')
   ) {
     report.checks.push({
       name,
       status: 'SKIP',
-      reason: 'Focused migration rerun',
+      reason:
+        'Focused supported imported-records acceptance; test-only fixture seeding',
     });
     // Keep dependent control flow moving without claiming that a skipped check
     // passed. Visited checks are recorded as SKIP in the evidence report.
@@ -1172,8 +1182,12 @@ async function layout(count, width, height, columns = '') {
   );
   return metrics;
 }
-async function pdf(invoice, paper, evidenceLabel) {
-  const fixedA5 = process.env.XL_NATIVE_PRINT_A5_ONLY === '1';
+async function pdf(
+  invoice,
+  paper,
+  evidenceLabel,
+  { fixedA5 = process.env.XL_NATIVE_PRINT_A5_ONLY === '1' } = {},
+) {
   if (fixedA5) {
     // The current A5-only renderer has no Paper size selector.
     assert.equal(paper, 'A5');
@@ -3209,7 +3223,7 @@ try {
     },
   );
   await check(
-    'Native synthetic import wizard, unified Sales and Payments, reversal, restart and schema-six recovery',
+    'Native supported imported records, unified Sales and Payments, reversal, restart and schema-9 recovery',
     async () => {
       assert.ok(
         application?.pid,
@@ -3327,96 +3341,115 @@ try {
       const cutoffDate = new Date(Date.now() + 19_800_000)
         .toISOString()
         .slice(0, 10);
-      const preview = await native('preview_legacy_import', {
-        input: { sourcePath, cutoffDate, independentOpeningsApproved: true },
-      });
-      assert.deepEqual(preview.errors, []);
-      assert.equal(preview.openingTotalPaise, '250000');
-      assert.equal(preview.invoiceOutstandingPaise, '800000');
-      assert.equal(preview.sourceTotalPaise, '1200000');
-      assert.equal(preview.sourcePaidPaise, '300000');
-      assert.equal(preview.settlementDiscountPaise, '100000');
-      assert.equal(preview.invoiceCount, 3);
-      assert.equal(preview.paymentCount, 1);
-      assert.equal(preview.cancelledCount, 1);
-      await click(await button('Import Existing Data'));
-      const cancelDialog = await selectNativeFolder(
-        'Browse for legacy JSON',
-        'Choose XL Billing private JSON backup',
-        null,
-        'native-json-picker-cancel',
-        'legacy',
-      );
-      assert.equal(cancelDialog.cancelled, true);
-      assert.equal(
-        await execute((node) => node.value, await field('Legacy JSON file')),
-        '',
-      );
-      // Actual OS picker cancellation; selection remains the supported GUI path field.
-      await fill('Legacy JSON file', sourcePath);
-      await click(await button('Validate and preview import'));
-      const independentApproval = await until(
-        () =>
-          execute(() =>
-            [...document.querySelectorAll('label')]
-              .find((node) =>
-                node.textContent.includes(
-                  'I have reconciled and approve only genuine independent opening debt',
+      // The import entry was intentionally retired. Check the real GUI only;
+      // removed-IPC verification needs a newer binary and separate authorization.
+      const assertNoImportEntry = async () => {
+        assert.equal(
+          await execute(
+            () =>
+              [...document.querySelectorAll('button, a')].some((node) =>
+                /^(Import Existing Data|Browse for legacy JSON|Validate and preview import|Import into new profile)$/.test(
+                  node.textContent.trim(),
                 ),
-              )
-              ?.querySelector('input[type="checkbox"]'),
+              ) ||
+              !!document.querySelector('[aria-label="Legacy import preview"]'),
           ),
-        'Independent opening debt approval was absent',
+          false,
+          'Retired legacy JSON import GUI must remain absent',
+        );
+      };
+      await assertNoImportEntry();
+      await click(await button('Settings'));
+      await assertNoImportEntry();
+      const pointerPath = resolve(originalDirectory, 'xl-active-profile.json');
+      const readPointer = () =>
+        readFile(pointerPath).catch((error) => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+      const originalPointer = await readPointer();
+      const expectedDatabasePath = await validatedProfile(
+        originalDirectory,
+        false,
       );
-      await fill('Import destination folder', parent);
-      await fill('Import confirmation', 'IMPORT INTO NEW PROFILE');
+      const nativeHealth = await native('health');
       assert.equal(
-        await execute(
-          (node) => node.disabled,
-          await button('Import into new profile'),
-        ),
-        true,
+        await realpath(nativeHealth.databasePath),
+        await realpath(expectedDatabasePath),
       );
-      await click(independentApproval);
-      assert.equal(
-        await execute(
-          (node) => node.disabled,
-          await button('Import into new profile'),
-        ),
-        true,
-        'Changed approval must require revalidation',
+      const bridgePath = process.env.XL_WINDOWS_ACCEPTANCE_BRIDGE;
+      const { preview, importedResult, replay } = await withMigrationBridge(
+        {
+          bridgePath,
+          profileDirectory: originalDirectory,
+          evidenceDirectory: output,
+          expectedDatabasePath,
+          syntheticOptIn: process.env.XL_WINDOWS_ACCEPTANCE_SYNTHETIC,
+        },
+        async (bridge) => {
+          const preview = await bridge('preview_legacy_import', {
+            input: {
+              sourcePath,
+              cutoffDate,
+              independentOpeningsApproved: true,
+            },
+          });
+          assert.deepEqual(preview.errors, []);
+          assert.equal(preview.openingTotalPaise, '250000');
+          assert.equal(preview.invoiceOutstandingPaise, '800000');
+          assert.equal(preview.sourceTotalPaise, '1200000');
+          assert.equal(preview.sourcePaidPaise, '300000');
+          assert.equal(preview.settlementDiscountPaise, '100000');
+          assert.equal(preview.invoiceCount, 3);
+          assert.equal(preview.paymentCount, 1);
+          assert.equal(preview.cancelledCount, 1);
+          const input = {
+            sourcePath,
+            cutoffDate,
+            sourceSha256: preview.sourceSha256,
+            destinationParent: parent,
+            confirmation: 'IMPORT INTO NEW PROFILE',
+            syntheticOnly: true,
+            independentOpeningsApproved: true,
+          };
+          const importedResult = await bridge('import_legacy', { input });
+          assert.equal(
+            await realpath(dirname(importedResult.directory)),
+            await realpath(parent),
+          );
+          await validatedProfile(importedResult.directory, true);
+          const marker = JSON.parse(
+            await readFile(
+              resolve(importedResult.directory, 'xl-imported-profile.json'),
+              'utf8',
+            ),
+          );
+          assert.equal(marker.sourceSha256, preview.sourceSha256);
+          assert.equal(marker.batchId, importedResult.batchId);
+          assert.ok(marker.batchId);
+          const replay = await bridge('import_legacy', { input });
+          assert.deepEqual(
+            replay,
+            importedResult,
+            'Import retry must return the same completed profile',
+          );
+          return { preview, importedResult, replay };
+        },
       );
-      await click(await button('Validate and preview import'));
-      await until(
-        () =>
-          execute(() =>
-            document
-              .querySelector('[aria-label="Legacy import preview"]')
-              ?.textContent.includes('Source validation passed'),
-          ),
-        'Native GUI approved import preview did not validate',
-      );
-      await fill('Import confirmation', 'IMPORT INTO NEW PROFILE');
-      await click(await button('Import into new profile'));
-      const importedDirectory = await until(
-        () =>
-          execute(() => {
-            const aside = document.querySelector(
-              '[aria-label="Open imported profile"]',
-            );
-            const paragraph =
-              aside &&
-              [...aside.querySelectorAll('p')].find((node) =>
-                node.textContent.trim().startsWith('New profile:'),
-              );
-            return paragraph?.querySelector('.path-text')?.textContent;
-          }),
-        'Native GUI import did not return a verified new profile',
-        45_000,
-      );
-      assert.equal(
-        await realpath(dirname(importedDirectory)),
-        await realpath(parent),
+      report.environment.migrationBridge = {
+        path: bridgePath,
+        sha256: createHash('sha256')
+          .update(await readFile(bridgePath))
+          .digest('hex'),
+        database: expectedDatabasePath,
+        syntheticOnly: true,
+        transport: 'test-support CLI JSON lines; no production import IPC',
+      };
+      const importedDirectory = importedResult.directory;
+      assert.deepEqual(
+        await readdir(parent),
+        [importedDirectory.split(/[\\/]/).at(-1)],
+        'Replay must not create a duplicate imported profile',
       );
       assert.deepEqual(
         await native('bootstrap'),
@@ -3427,37 +3460,13 @@ try {
         await native('list_payments', { filter: paymentFilter }),
         originalReceipts,
       );
-      const selection = JSON.parse(
-        await readFile(
-          resolve(originalDirectory, 'xl-active-profile.json'),
-          'utf8',
-        ),
+      assert.deepEqual(
+        await readPointer(),
+        originalPointer,
+        'Test seeding must not select an active profile',
       );
-      assert.equal(selection.formatVersion, 1);
-      assert.equal(
-        await realpath(selection.directory),
-        await realpath(importedDirectory),
-      );
-      assert.equal(selection.sourceSha256, preview.sourceSha256);
-      assert.ok(selection.batchId);
       assert.equal(await readFile(sourcePath, 'utf8'), sourceBytes);
-      const replay = await native('import_legacy', {
-        input: {
-          sourcePath,
-          cutoffDate,
-          sourceSha256: preview.sourceSha256,
-          destinationParent: parent,
-          confirmation: 'IMPORT INTO NEW PROFILE',
-          syntheticOnly: true,
-          independentOpeningsApproved: true,
-        },
-      });
-      assert.equal(
-        replay.directory,
-        importedDirectory,
-        'Import retry must return the same completed profile',
-      );
-      await screenshot('native-import-wizard-verified');
+      await screenshot('native-import-entry-absent');
       let importedState;
       let importedReceipts;
       let recoveredDirectory;
@@ -3475,6 +3484,9 @@ try {
           (row) => row.invoiceNumber === 'LEGACY-ACTIVE-1',
         );
         assert.ok(old?.imported);
+        assert.equal(old.totalPaise, '1000000');
+        assert.equal(old.receivedPaise, '300000');
+        assert.equal(old.balancePaise, '600000');
         assert.equal(party.outstandingPaise, '1050000');
         const openings = await native('list_opening_receivables', {
           partyId: party.id,
@@ -3491,6 +3503,75 @@ try {
           historicalReceipts.rows[0].allocations[0].invoiceId,
           old.id,
         );
+        const archiveFilter = {
+          search: '',
+          collection: null,
+          offset: 0,
+          limit: 200,
+        };
+        const archive = await native('legacy_archive', {
+          filter: archiveFilter,
+        });
+        assert.equal(archive.totalRows, preview.archiveCount);
+        assert.equal(
+          archive.rows.filter((row) => row.collection === 'invoices').length,
+          3,
+        );
+        const sourceSnapshots = await Promise.all(
+          imported.invoices.map((row) => native('get_invoice', { id: row.id })),
+        );
+        // Current allocations may change received/balance, never source snapshots.
+        const immutable = (invoice) => {
+          const snapshot = { ...invoice };
+          delete snapshot.receivedPaise;
+          delete snapshot.balancePaise;
+          return snapshot;
+        };
+        const assertSourcePreserved = async () => {
+          for (const snapshot of sourceSnapshots)
+            assert.deepEqual(
+              immutable(await native('get_invoice', { id: snapshot.id })),
+              immutable(snapshot),
+            );
+          assert.deepEqual(
+            await native('legacy_archive', { filter: archiveFilter }),
+            archive,
+          );
+          assert.deepEqual(
+            await native('list_opening_receivables', { partyId: party.id }),
+            openings,
+          );
+          const receipts = await native('list_payments', {
+            filter: paymentFilter,
+          });
+          assert.deepEqual(
+            receipts.rows.find(
+              (row) => row.id === historicalReceipts.rows[0].id,
+            ),
+            historicalReceipts.rows[0],
+          );
+        };
+        await click(await button('Old Import Records'));
+        for (const number of [
+          'LEGACY-ACTIVE-1',
+          'LEGACY-ACTIVE-2',
+          'LEGACY-CANCELLED-1',
+        ])
+          assert.ok(await button(`View ${number}`));
+        await click(await button('View LEGACY-ACTIVE-1'));
+        await until(
+          () =>
+            execute(
+              () =>
+                document
+                  .querySelector('[aria-label="Historical source snapshot"]')
+                  ?.textContent.includes('Synthetic saved orphan Item') &&
+                document.body.textContent.includes('Read-only archive'),
+            ),
+          'Read-only Old Import Records snapshot missing',
+        );
+        await screenshot('native-old-import-records');
+        await click(await button('Close snapshot'));
         await click(await button('Sales'));
         await fill('Search invoices', 'LEGACY-');
         for (const number of [
@@ -3500,7 +3581,7 @@ try {
         ])
           assert.ok(await button(`Open invoice ${number}`));
         await click(await button('Open invoice LEGACY-ACTIVE-1'));
-        for (const name of ['Amend invoice', 'Cancel invoice'])
+        for (const name of ['Edit Invoice', 'Cancel invoice'])
           assert.equal(
             await execute((node) => node.disabled, await button(name)),
             true,
@@ -3518,18 +3599,24 @@ try {
           await native('get_invoice', { id: old.id }),
           'A5',
           'imported-history',
+          { fixedA5: true },
         );
         await click(await button('Payment-In'));
         await choose('Party', party.id);
         await until(
           () =>
-            execute(() =>
-              [...document.querySelectorAll('tbody tr')].some(
-                (row) =>
-                  row.textContent.includes('Imported') &&
-                  row.querySelector('button')?.disabled,
-              ),
-            ),
+            execute((id) => {
+              const identity = [
+                ...document.querySelectorAll('.receipt-id-tag'),
+              ].find(
+                (node) =>
+                  node.getAttribute('aria-label') === `Receipt ID ${id}`,
+              );
+              const reverse = [
+                ...(identity?.closest('tr')?.querySelectorAll('button') ?? []),
+              ].find((node) => node.textContent.trim() === 'Reverse');
+              return reverse?.disabled === true;
+            }, historicalReceipts.rows[0].id),
           'Imported receipt reversal must be restricted',
         );
         await fill('Receipt amount (₹)', '500.00');
@@ -3596,13 +3683,20 @@ try {
         await screenshot('native-unified-payments');
         const reverse = await until(
           () =>
-            execute(
-              (id) =>
-                [...document.querySelectorAll('tbody tr')]
-                  .find((row) => row.textContent.includes(id))
-                  ?.querySelector('button'),
-              mixed.id,
-            ),
+            execute((id) => {
+              const identity = [
+                ...document.querySelectorAll('.receipt-id-tag'),
+              ].find(
+                (node) =>
+                  node.getAttribute('aria-label') === `Receipt ID ${id}`,
+              );
+              return [
+                ...(identity?.closest('tr')?.querySelectorAll('button') ?? []),
+              ].find(
+                (node) =>
+                  node.textContent.trim() === 'Reverse' && !node.disabled,
+              );
+            }, mixed.id),
           'New mixed receipt reversal control missing',
         );
         await click(reverse);
@@ -3672,6 +3766,11 @@ try {
           '350000',
           'Discount and reversed receipt must not count as active cash',
         );
+        assert.equal(
+          importedReceipts.rows.find((row) => row.id === mixed.id).status,
+          'REVERSED',
+        );
+        await assertSourcePreserved();
         await stop();
         await start({ profileDirectory: importedDirectory, imported: true });
         assert.deepEqual(
@@ -3683,6 +3782,7 @@ try {
           await native('list_payments', { filter: paymentFilter }),
           importedReceipts,
         );
+        await assertSourcePreserved();
         const backup = await native('create_backup', {
           destinationDirectory: resolve(output, 'native-migrated-backup'),
         });
@@ -3704,6 +3804,7 @@ try {
           await native('list_payments', { filter: paymentFilter }),
           importedReceipts,
         );
+        await assertSourcePreserved();
         assert.equal(await readFile(sourcePath, 'utf8'), sourceBytes);
       } finally {
         await stop();
@@ -3718,8 +3819,9 @@ try {
         await native('list_payments', { filter: paymentFilter }),
         originalReceipts,
       );
+      assert.deepEqual(await readPointer(), originalPointer);
       report.limitations.push(
-        'Legacy JSON file-picker cancellation used the owned OS dialog; JSON file selection used the visible path field. Installed clean-account file selection and normal-shortcut activation remain owner acceptance. The native run verified only the isolated selection pointer and inspected migrated/restored profiles with explicit harness arguments; it did not change installed owner app-data.',
+        'Historical JSON is seeded only by the test-support CLI into a separate synthetic folder. Retired wizard/picker/confirmation GUI checks are not applicable. GUI activation and normal installed shortcut: NOT_RUN; imported/restored copies use explicit harness arguments and no activation pointer is written. Profile activation is covered by independent profile tests. Removed production IPC absence: NOT_RUN; the prebuilt QA binary predates retirement and needs later verification with a newly authorized test binary.',
       );
       return {
         importedDirectory,
@@ -3736,12 +3838,20 @@ try {
         nonCashSettlementPaise: '100000',
         guiPartialMultiReceiptAndReversal: true,
         historicalDateSales: true,
-        isolatedSelectionPointer: selection,
+        oldImportRecordsReadOnly: true,
+        importedSourceSnapshotsUnchanged: true,
+        fixtureSeed: 'test-support JSON-lines CLI, syntheticOnly:true',
+        replaySameProfile: replay.directory === importedDirectory,
+        retiredImportGuiAbsent: true,
+        activeProfilePointerUnchanged: true,
         nativeRestartAndRecovery: true,
-        filePickerCancellation: cancelDialog,
-        filePickerSelection: 'NOT_RUN: supported GUI path input used',
+        backupManifestSchemaVersion: 9,
+        guiActivation:
+          'NOT_RUN: explicit harness profile launch; independent profile tests cover activation',
+        retiredImportIpcAbsence:
+          'NOT_RUN: requires a new test binary and later explicit verification',
         normalInstalledShortcut:
-          'NOT_RUN: isolated pointer verified; explicit harness relaunch used',
+          'NOT_RUN: explicit harness relaunch used; no pointer write',
       };
     },
   );
