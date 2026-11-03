@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory = $true)][string]$BridgePath,
     [switch]$MigrationOnly,
     [switch]$WorkspaceToolsOnly,
+    [switch]$Phase1COnly,
     [switch]$InvoiceLayoutOnly,
     [switch]$KeyboardSaveOnly,
     [switch]$EntryHistoryOnly,
@@ -17,7 +18,7 @@ param(
     [string]$NodePath = 'C:\dev\tools\node-v24.22.0-win-x64\node.exe'
 )
 $ErrorActionPreference = 'Stop'
-if (@($MigrationOnly,$InvoiceLayoutOnly,$KeyboardSaveOnly,$WorkspaceToolsOnly,$EntryHistoryOnly,$MasterEditingOnly,$PrintFinalOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
+if (@($MigrationOnly,$InvoiceLayoutOnly,$KeyboardSaveOnly,$WorkspaceToolsOnly,$Phase1COnly,$EntryHistoryOnly,$MasterEditingOnly,$PrintFinalOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
 if ($A5Only -and -not $PrintFinalOnly) { throw '-A5Only requires -PrintFinalOnly' }
 if ($A5LongOnly -and (-not $PrintFinalOnly -or -not $A5Only)) { throw '-A5LongOnly requires -PrintFinalOnly -A5Only' }
 if (-not $IsWindows) { throw 'Run with PowerShell 7 on actual Windows' }
@@ -92,6 +93,7 @@ $environmentValues = @{
     XL_NATIVE_ENTRY_HISTORY_ONLY = $(if ($EntryHistoryOnly) { '1' } else { '0' })
     XL_NATIVE_MASTER_EDITING_ONLY = $(if ($MasterEditingOnly) { '1' } else { '0' })
     XL_NATIVE_WORKSPACE_TOOLS_ONLY = $(if ($WorkspaceToolsOnly) { '1' } else { '0' })
+    XL_NATIVE_PHASE1C_ONLY = $(if ($Phase1COnly) { '1' } else { '0' })
     XL_NATIVE_MIGRATION_ONLY = $(if ($MigrationOnly) { '1' } else { '0' })
     XL_NATIVE_INVOICE_LAYOUT_ONLY = $(if ($InvoiceLayoutOnly) { '1' } else { '0' })
     XL_NATIVE_KEYBOARD_SAVE_ONLY = $(if ($KeyboardSaveOnly) { '1' } else { '0' })

@@ -129,15 +129,17 @@ const report = {
         ? 'MASTER_EDITING_ONLY'
         : process.env.XL_NATIVE_ENTRY_HISTORY_ONLY === '1'
           ? 'ENTRY_HISTORY_ONLY'
-          : process.env.XL_NATIVE_WORKSPACE_TOOLS_ONLY === '1'
-            ? 'WORKSPACE_TOOLS_ONLY'
-            : process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1'
-              ? 'INVOICE_LAYOUT_ONLY'
-              : process.env.XL_NATIVE_KEYBOARD_SAVE_ONLY === '1'
-                ? 'KEYBOARD_SAVE_ONLY'
-                : process.env.XL_NATIVE_MIGRATION_ONLY === '1'
-                  ? 'MIGRATION_ONLY'
-                  : 'FULL',
+          : process.env.XL_NATIVE_PHASE1C_ONLY === '1'
+            ? 'PHASE1C_ONLY'
+            : process.env.XL_NATIVE_WORKSPACE_TOOLS_ONLY === '1'
+              ? 'WORKSPACE_TOOLS_ONLY'
+              : process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1'
+                ? 'INVOICE_LAYOUT_ONLY'
+                : process.env.XL_NATIVE_KEYBOARD_SAVE_ONLY === '1'
+                  ? 'KEYBOARD_SAVE_ONLY'
+                  : process.env.XL_NATIVE_MIGRATION_ONLY === '1'
+                    ? 'MIGRATION_ONLY'
+                    : 'FULL',
   environment: {
     platform: platform(),
     release: release(),
@@ -472,9 +474,12 @@ async function start({
       ),
     'Owned WebView2 did not reach the explicit acceptance viewport',
   );
-  // Maximize only the harness-owned synthetic workspace scenario. Never
-  // change the installed owner's window or the measured invoice layout runs.
-  if (process.env.XL_NATIVE_WORKSPACE_TOOLS_ONLY === '1') {
+  // Maximize only harness-owned synthetic backup scenarios; never change
+  // the installed owner's window or the measured invoice layout runs.
+  if (
+    process.env.XL_NATIVE_WORKSPACE_TOOLS_ONLY === '1' ||
+    process.env.XL_NATIVE_PHASE1C_ONLY === '1'
+  ) {
     await command('POST', '/window/maximize', {});
     report.environment.workspaceWindowMaximized = true;
     report.environment.workspaceMaximizedViewport = await execute(() => ({
@@ -887,6 +892,18 @@ async function check(name, action) {
       name,
       status: 'SKIP',
       reason: 'Focused entry history acceptance',
+    });
+    return true;
+  }
+  if (
+    process.env.XL_NATIVE_PHASE1C_ONLY === '1' &&
+    !name.startsWith('Windows desktop GUI and native IPC boot') &&
+    !name.startsWith('Phase 1C native verified online backup')
+  ) {
+    report.checks.push({
+      name,
+      status: 'SKIP',
+      reason: 'Focused native schema-9 Phase 1C backup/restore acceptance',
     });
     return true;
   }
@@ -1488,7 +1505,9 @@ try {
       pdf,
       output,
     });
-  for (const count of [1, 5, 40]) {
+  for (const count of process.env.XL_NATIVE_PHASE1C_ONLY === '1'
+    ? []
+    : [1, 5, 40]) {
     let saved;
     await check(
       `Keyboard-only ${count}-item invoice: focus, Packs × Qty, save and duplicate-save protection`,
@@ -2817,7 +2836,7 @@ try {
         await native('invoice_history', { id: invoice.id }),
         originalHistory,
       );
-      assert.equal((await native('health')).schemaVersion, 6);
+      assert.equal((await native('health')).schemaVersion, 9);
       return {
         partyId: party.id,
         unicodeCity: city,
@@ -3141,7 +3160,7 @@ try {
         },
       });
       const backup = await native('create_backup', { destinationDirectory });
-      assert.equal(backup.manifest.schemaVersion, 6);
+      assert.equal(backup.manifest.schemaVersion, 9);
       assert.ok(backup.manifest.databaseBytes > 0);
       assert.match(backup.manifest.databaseSha256, /^[a-f0-9]{64}$/);
       assert.deepEqual(
@@ -3667,7 +3686,7 @@ try {
         const backup = await native('create_backup', {
           destinationDirectory: resolve(output, 'native-migrated-backup'),
         });
-        assert.equal(backup.manifest.schemaVersion, 6);
+        assert.equal(backup.manifest.schemaVersion, 9);
         recoveredDirectory = resolve(output, 'native-migrated-recovery');
         await native('restore_backup', {
           backupDirectory: backup.directory,
