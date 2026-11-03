@@ -27,10 +27,11 @@ if (process.env.XL_NATIVE_PRINT_CASE_MATCH) {
     '1',
     'A focused print case requires the final printing selection',
   );
-  assert.equal(
-    process.env.XL_NATIVE_PRINT_CASE_MATCH,
-    'imported active and cancelled',
-    'Only the independent imported-document printing case can be isolated',
+  assert.ok(
+    ['imported active and cancelled', 'historical revision'].includes(
+      process.env.XL_NATIVE_PRINT_CASE_MATCH,
+    ),
+    'Only independently seeded native print cases can be isolated',
   );
 }
 
@@ -132,9 +133,11 @@ const report = {
             ? 'WORKSPACE_TOOLS_ONLY'
             : process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1'
               ? 'INVOICE_LAYOUT_ONLY'
-              : process.env.XL_NATIVE_MIGRATION_ONLY === '1'
-                ? 'MIGRATION_ONLY'
-                : 'FULL',
+              : process.env.XL_NATIVE_KEYBOARD_SAVE_ONLY === '1'
+                ? 'KEYBOARD_SAVE_ONLY'
+                : process.env.XL_NATIVE_MIGRATION_ONLY === '1'
+                  ? 'MIGRATION_ONLY'
+                  : 'FULL',
   environment: {
     platform: platform(),
     release: release(),
@@ -723,10 +726,36 @@ async function active() {
   return command('GET', '/element/active');
 }
 async function expectActive(label) {
-  await until(async () => {
-    const expected = await field(label);
-    return (await active())[elementKey] === expected[elementKey];
-  }, `Keyboard focus did not reach ${label}`);
+  try {
+    await until(async () => {
+      const expected = await field(label);
+      return (await active())[elementKey] === expected[elementKey];
+    }, `Keyboard focus did not reach ${label}`);
+  } catch (error) {
+    let focused;
+    try {
+      focused = await execute(() => ({
+        activeTag: document.activeElement?.tagName,
+        activeLabel: document.activeElement?.getAttribute('aria-label'),
+        activePlaceholder: document.activeElement?.getAttribute('placeholder'),
+        activeValue: document.activeElement?.value,
+        activeText: document.activeElement?.textContent?.trim().slice(0, 100),
+        activeHtml: document.activeElement?.outerHTML?.slice(0, 250),
+        dueDatePresent: !![...document.querySelectorAll('input')].find(
+          (input) => input.closest('label')?.textContent?.includes('Due date'),
+        ),
+        editorPresent: !!document.querySelector('input[aria-label="Party"]'),
+        selectedParty: document.querySelector('input[aria-label="Party"]')
+          ?.value,
+      }));
+    } catch (diagnosticError) {
+      focused = { diagnosticError: String(diagnosticError) };
+    }
+    throw new Error(
+      `Keyboard focus did not reach ${label}: ${JSON.stringify(focused)}`,
+      { cause: error },
+    );
+  }
   const state = await execute(() => {
     const node = document.activeElement;
     const rect = node.getBoundingClientRect();
@@ -863,6 +892,20 @@ async function check(name, action) {
     return true;
   }
   if (
+    process.env.XL_NATIVE_KEYBOARD_SAVE_ONLY === '1' &&
+    !name.startsWith('Windows desktop GUI and native IPC boot') &&
+    !name.startsWith('Keyboard-only ') &&
+    !name.startsWith('Saved invoices survive full native application restart')
+  ) {
+    report.checks.push({
+      name,
+      status: 'SKIP',
+      reason:
+        'Focused native keyboard save, repeated F8 and restart verification',
+    });
+    return true;
+  }
+  if (
     process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1' &&
     !name.startsWith('Windows desktop GUI and native IPC boot') &&
     !name.startsWith('Native 1/6/8/15/40-row page scrolling')
@@ -957,9 +1000,41 @@ async function enterLines(count, printOnly = false) {
     // Reverse navigation must not accept the first suggestion for a partial query.
     await expectActive('Item 1');
     await type('Synthetic Item 0');
-    await press('Tab', 'Shift');
+    // Once earlier invoices exist, the live Party history inserts legitimate
+    // keyboard stops (invoice links and scrollable history snapshots) before
+    // Item 1. Traverse only that history until reaching the preceding date.
+    let backwardSteps = 0;
+    let reachedDueDate = false;
+    while (backwardSteps < 15 && !reachedDueDate) {
+      await press('Tab', 'Shift');
+      backwardSteps += 1;
+      const focus = await execute(() => {
+        const current = document.activeElement;
+        const dueDate = [...document.querySelectorAll('label')]
+          .find(
+            (node) =>
+              node.querySelector('span')?.textContent === 'Due date (optional)',
+          )
+          ?.querySelector('input');
+        return {
+          dueDate: current === dueDate,
+          inPartyHistory: !!current?.closest('.party-history'),
+          label: current?.getAttribute('aria-label'),
+          text: current?.textContent?.trim().slice(0, 90),
+        };
+      });
+      reachedDueDate = focus.dueDate;
+      assert.ok(
+        reachedDueDate || focus.inPartyHistory,
+        `Unexpected backward keyboard focus between Item and Due date: ${JSON.stringify(focus)}`,
+      );
+    }
+    assert.ok(
+      reachedDueDate,
+      'Backward Tab did not reach Due date in 15 steps',
+    );
     await expectActive('Due date (optional)');
-    await press('Tab');
+    for (let tab = 0; tab < backwardSteps; tab++) await press('Tab');
     await expectActive('Item 1');
   }
   for (let index = 0; index < count; index += 1) {
@@ -1070,9 +1145,9 @@ async function layout(count, width, height, columns = '') {
   return metrics;
 }
 async function pdf(invoice, paper, evidenceLabel) {
-  const a5LongOnly = process.env.XL_NATIVE_A5_LONG_ONLY === '1';
-  if (a5LongOnly) {
-    // Current renderer is fixed A5; historical modes retain their selector path.
+  const fixedA5 = process.env.XL_NATIVE_PRINT_A5_ONLY === '1';
+  if (fixedA5) {
+    // The current A5-only renderer has no Paper size selector.
     assert.equal(paper, 'A5');
   } else {
     const select = await field('Paper size');
@@ -1106,11 +1181,11 @@ async function pdf(invoice, paper, evidenceLabel) {
       tableWidth: document.querySelector('.print-table').getBoundingClientRect()
         .width,
     }),
-    a5LongOnly,
+    fixedA5,
   );
   assert.equal(preview.rows, invoice.lines.length);
   assert.ok(preview.text.includes(invoice.invoiceNumber));
-  if (!a5LongOnly) assert.ok(preview.css.includes(`size: ${paper} portrait`));
+  if (!fixedA5) assert.ok(preview.css.includes(`size: ${paper} portrait`));
   assert.ok(
     preview.tableWidth <= preview.documentWidth + 1,
     `Print table overflows ${paper} preview: ${JSON.stringify(preview)}`,
@@ -3652,7 +3727,8 @@ try {
     process.env.XL_NATIVE_PRINT_CASE_MATCH &&
     !report.checks.some(
       (entry) =>
-        entry.name.startsWith('Final print: imported active and cancelled') &&
+        entry.name.includes(process.env.XL_NATIVE_PRINT_CASE_MATCH) &&
+        entry.name.startsWith('Final print:') &&
         entry.status !== 'SKIP',
     )
   ) {

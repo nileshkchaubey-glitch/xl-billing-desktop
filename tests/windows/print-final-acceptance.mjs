@@ -40,7 +40,7 @@ export async function printFinalAcceptance(h) {
       'Saved preview absent',
     );
   const assertA5Default = async () => {
-    if (a5LongOnly) {
+    if (papers.length === 1 && papers[0] === 'A5') {
       const state = await execute(() => ({
         label: document.querySelector('.paper-label')?.textContent,
         a5Class: document
@@ -186,8 +186,8 @@ export async function printFinalAcceptance(h) {
         assert.deepEqual(
           snapshot.packingParagraphs,
           invoice.lines.map(
-            (line) =>
-              `${line.itemName}: ${line.packs ? `${line.packs} Packs × ${line.qty} ${line.unit}` : `Open box · ${line.qty} ${line.unit}`}`,
+            (line, index) =>
+              `${index + 1}. ${line.itemName}: ${line.packs ? `${line.packs} Packs × ${line.qty} ${line.unit}` : `Open box · ${line.qty} ${line.unit}`}`,
           ),
         );
         assert.equal(snapshot.grandTotalCount, 1);
@@ -286,8 +286,15 @@ export async function printFinalAcceptance(h) {
           assert.equal(await execute(() => window.__printRequests), 2);
           const printStates = await execute(() => window.__printPaperStates);
           assert.equal(printStates.length, 2);
-          for (const state of printStates)
-            assert.deepEqual(state, defaultPaper);
+          for (const state of printStates) {
+            if (papers.length === 1 && papers[0] === 'A5')
+              assert.deepEqual(state, {
+                paper: null,
+                a5Class: true,
+                pageCss: '',
+              });
+            else assert.deepEqual(state, defaultPaper);
+          }
           // Returning immediately models cancellation; controls must remain usable.
           await screenshot('f9-saved-print-request');
         }
@@ -405,23 +412,23 @@ export async function printFinalAcceptance(h) {
         (row) => !before.invoices.some((old) => old.id === row.id),
       );
       const original = await native('get_invoice', { id: summary.id });
-      await click(await button('Amend invoice'));
-      await fill('Amend Qty 1', '30');
-      await fill('Reason for amendment', 'Synthetic print revision');
-      await click(await button('Save revision'));
+      await click(await button('Edit Invoice'));
+      await fill('Edit Qty 1', '30');
+      await fill('Reason for Change', 'Synthetic print revision');
+      await click(await button('Save Changes'));
       await until(
         async () =>
           (await native('get_invoice', { id: summary.id })).revision === 2,
         'Revision not saved',
       );
-      await click(await button('Revision history'));
-      await click(await button('View revision 1'));
+      await click(await button('Invoice History'));
+      await click(await button('View Version 1'));
       await press('Escape');
       await until(
         () =>
           execute(() =>
             [...document.querySelectorAll('button')].some(
-              (b) => b.textContent === 'Print revision 1',
+              (b) => b.textContent === 'Print old version 1',
             ),
           ),
         'Historical print action absent',
@@ -433,14 +440,14 @@ export async function printFinalAcceptance(h) {
           ).textContent;
         };
       });
-      await click(await button('Print revision 1'));
+      await click(await button('Print old version 1'));
       const printedText = await execute(() => window.__revisionPrintedText);
       assert.ok(printedText.includes('₹105.00'));
       assert.ok(!printedText.includes('₹126.00'));
       const pdfs = [];
       for (const paper of papers)
         pdfs.push(await pdf(original, paper, 'revision-1'));
-      await click(await button('Return to latest revision'));
+      await click(await button('Back to Latest Invoice'));
       await click(await button('Cancel invoice'));
       await fill('Reason for cancellation', 'Synthetic print cancellation');
       await click(await button('Confirm cancellation'));
