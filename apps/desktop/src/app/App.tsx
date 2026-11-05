@@ -35,6 +35,10 @@ import { Payments } from '../features/payments/Payments';
 import { Reports } from '../features/reports/Reports';
 import { LegacyArchive } from '../features/migration/LegacyArchive';
 import { OpeningReceivables } from '../features/migration/OpeningReceivables';
+import {
+  RecycleBin,
+  type RecycleBinEntry,
+} from '../features/recycle-bin/RecycleBin';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 import { Dashboard } from '../features/dashboard/Dashboard';
 import {
@@ -49,6 +53,7 @@ type View =
   | 'payments'
   | 'reports'
   | 'archive'
+  | 'recycle-bin'
   | 'openings'
   | 'parties'
   | 'items'
@@ -62,10 +67,14 @@ const navigation: { view: View; label: string; icon: IconName }[] = [
   { view: 'reports', label: 'Reports', icon: 'reports' },
   { view: 'openings', label: 'Opening receivables', icon: 'payments' },
   { view: 'archive', label: 'Old Import Records', icon: 'archive' },
+  { view: 'recycle-bin', label: 'Recycle Bin', icon: 'trash' },
   { view: 'parties', label: 'Parties', icon: 'parties' },
   { view: 'items', label: 'Items', icon: 'items' },
   { view: 'settings', label: 'Settings', icon: 'settings' },
 ];
+
+// Schema 9 has no bin-intent index. Cancelled/reversed history is not trash.
+const recycleBinEntries: readonly RecycleBinEntry[] = Object.freeze([]);
 
 export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [preferences, setPreferences] = useState<WorkspacePreferences>({
@@ -483,6 +492,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
             />
           )}
           {view === 'archive' && <LegacyArchive api={api} />}
+          {view === 'recycle-bin' && <RecycleBin entries={recycleBinEntries} />}
           {view === 'openings' && (
             <OpeningReceivables
               api={api}
