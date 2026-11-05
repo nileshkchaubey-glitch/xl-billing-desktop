@@ -246,6 +246,12 @@ dto!(MovePaymentToBinInput {
     idempotency_key: String,
     reason: String
 });
+dto!(MoveInvoiceToBinInput {
+    invoice_id: String,
+    expected_revision: i64,
+    idempotency_key: String,
+    reason: String
+});
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub enum RecycleBinTransactionType {
     Sale,

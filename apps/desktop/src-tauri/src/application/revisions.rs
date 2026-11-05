@@ -57,6 +57,37 @@ fn guard(invoice: &Invoice, expected: i64) -> Result<(), String> {
 fn record(tx: &Transaction<'_>, key: &str, hash: &str, invoice: &Invoice) -> Result<(), String> {
     finance::record_operation(tx, key, hash, &invoice.id, &json(invoice)?)
 }
+
+/// Shared cancellation posting; the caller owns the immediate transaction.
+pub(super) fn cancel_invoice_in(
+    tx: &Transaction<'_>,
+    input: &CancelInvoiceInput,
+    hash: &str,
+) -> Result<(Invoice, Invoice), String> {
+    // Check operation-key conflicts before checking the now-cancelled status.
+    if replay(tx, &input.idempotency_key, hash)?.is_some() {
+        return Err("Invoice operation already completed".into());
+    }
+    let before = load_invoice(tx, &input.invoice_id)?;
+    guard(&before, input.expected_revision)?;
+    remember(tx, &before, "ISSUED", "Original issued snapshot")?;
+    finance::begin_edit(tx, &before.id, before.revision, "CANCELLED")?;
+    finance::cancel_header(tx, &before.id)?;
+    let after = load_invoice(tx, &before.id)?;
+    finance::end_edit(tx, &before.id)?;
+    remember(tx, &after, "CANCELLED", &input.reason)?;
+    record(tx, &input.idempotency_key, hash, &after)?;
+    audit(
+        tx,
+        &before.business.id,
+        "invoice",
+        &before.id,
+        "CANCELLED",
+        Some(json(&before)?),
+        &serde_json::json!({"invoice":after,"reason":input.reason,"actor":"local-owner"}),
+    )?;
+    Ok((before, after))
+}
 impl Backend {
     pub fn amend_invoice(&self, input: AmendInvoiceInput) -> Result<Invoice, String> {
         let reason = text(&input.reason, "Amendment reason", 1000, true)?;
@@ -147,24 +178,7 @@ impl Backend {
         if let Some(invoice) = replay(&tx, &input.idempotency_key, &hash)? {
             return Ok(invoice);
         }
-        let before = load_invoice(&tx, &input.invoice_id)?;
-        guard(&before, input.expected_revision)?;
-        remember(&tx, &before, "ISSUED", "Original issued snapshot")?;
-        finance::begin_edit(&tx, &before.id, before.revision, "CANCELLED")?;
-        finance::cancel_header(&tx, &before.id)?;
-        let after = load_invoice(&tx, &before.id)?;
-        finance::end_edit(&tx, &before.id)?;
-        remember(&tx, &after, "CANCELLED", &reason)?;
-        record(&tx, &input.idempotency_key, &hash, &after)?;
-        audit(
-            &tx,
-            &before.business.id,
-            "invoice",
-            &before.id,
-            "CANCELLED",
-            Some(json(&before)?),
-            &serde_json::json!({"invoice":after,"reason":reason,"actor":"local-owner"}),
-        )?;
+        let (_, after) = cancel_invoice_in(&tx, &input, &hash)?;
         tx.commit().map_err(sqlite::error)?;
         Ok(after)
     }

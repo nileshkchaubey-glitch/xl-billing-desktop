@@ -468,6 +468,16 @@ async fn list_payments(
 }
 
 #[tauri::command]
+async fn move_invoice_to_bin(
+    db: State<'_, Arc<Workspace>>,
+    input: MoveInvoiceToBinInput,
+) -> Result<RecycleBinEntry, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.move_invoice_to_bin(input)
+    })
+    .await
+}
+#[tauri::command]
 async fn move_payment_to_bin(
     db: State<'_, Arc<Workspace>>,
     input: MovePaymentToBinInput,
@@ -762,6 +772,7 @@ pub fn run() {
         create_payment,
         list_payments,
         reverse_payment,
+        move_invoice_to_bin,
         move_payment_to_bin,
         list_recycle_bin_entries,
         amend_invoice,

@@ -182,6 +182,7 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
       .fn()
       .mockResolvedValue({ rows: [], totalRows: 0, activeTotalPaise: '0' }),
     reversePayment: vi.fn(),
+    moveInvoiceToBin: vi.fn(),
     movePaymentToBin: vi.fn(),
     listRecycleBinEntries: vi.fn().mockResolvedValue([]),
     amendInvoice: vi.fn(),

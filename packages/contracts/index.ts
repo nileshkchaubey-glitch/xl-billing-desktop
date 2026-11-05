@@ -222,6 +222,12 @@ export interface ReversePaymentInput {
   idempotencyKey: string;
   reason: string;
 }
+export interface MoveInvoiceToBinInput {
+  invoiceId: string;
+  expectedRevision: number;
+  idempotencyKey: string;
+  reason: string;
+}
 export interface MovePaymentToBinInput {
   paymentId: string;
   idempotencyKey: string;
@@ -560,6 +566,7 @@ export interface BillingApi {
   createPayment(input: PaymentInput): Promise<Payment>;
   listPayments(filter: ListFilter): Promise<PaymentPage>;
   reversePayment(input: ReversePaymentInput): Promise<Payment>;
+  moveInvoiceToBin(input: MoveInvoiceToBinInput): Promise<RecycleBinEntry>;
   movePaymentToBin(input: MovePaymentToBinInput): Promise<RecycleBinEntry>;
   listRecycleBinEntries(filter: ListFilter): Promise<RecycleBinEntry[]>;
   amendInvoice(input: AmendInvoiceInput): Promise<Invoice>;

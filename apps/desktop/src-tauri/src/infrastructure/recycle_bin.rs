@@ -1,4 +1,4 @@
-//! Append-only intent storage. The application owns the encompassing reversal tx.
+//! Append-only intent storage. The application owns the encompassing financial transaction.
 use super::sqlite;
 use crate::contracts::*;
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
@@ -51,54 +51,135 @@ pub(crate) fn insert(tx: &Transaction<'_>, event: NewEntry<'_>) -> Result<(), St
     Ok(())
 }
 
-// Detail columns are the original display snapshot; the preserved receipt join
-// enforces business membership. No cancelled invoice or historic reverse source.
-const SELECT: &str = "SELECT e.id,e.transaction_date,e.reference,e.party_name,e.payment_method,e.amount_paise,date(e.deleted_at,'+5 hours','+30 minutes'),e.original_snapshot_json,e.original_snapshot_hash,e.entity_id,p.payment_date,CAST(p.amount_paise AS TEXT),p.method,p.reference,p.reversed_at,e.deleted_at,p.status FROM recycle_bin_entries e JOIN payments p ON e.entity_type='PAYMENT' AND p.id=e.entity_id AND p.business_id=e.business_id WHERE e.business_id=?1";
+pub(crate) fn require_invoice_business(
+    c: &Connection,
+    business: &str,
+    id: &str,
+) -> Result<(), String> {
+    let found: bool = c
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM invoices WHERE id=?1 AND business_id=?2)",
+            params![id, business],
+            |r| r.get(0),
+        )
+        .map_err(sqlite::error)?;
+    if !found {
+        return Err("Invoice was not found in the current business".into());
+    }
+    Ok(())
+}
 
-fn map_entry(
-    r: &rusqlite::Row<'_>,
-) -> rusqlite::Result<(RecycleBinEntry, String, String, String, bool)> {
-    Ok((
-        RecycleBinEntry {
+pub(crate) fn insert_invoice(
+    tx: &Transaction<'_>,
+    id: &str,
+    key: &str,
+    hash: &str,
+    reason: &str,
+    before: &Invoice,
+) -> Result<(), String> {
+    let snapshot =
+        serde_json::to_string(before).map_err(|_| "Unable to encode original invoice")?;
+    tx.execute("INSERT INTO recycle_bin_entries(id,business_id,entity_type,entity_id,deleted_at,reason,idempotency_key,request_hash,original_snapshot_json,original_snapshot_hash,transaction_date,reference,party_name,payment_method,amount_paise) SELECT ?1,business_id,'INVOICE',id,updated_at,?2,?3,?4,?5,?6,invoice_date,invoice_number,party_name_snapshot,NULL,CAST(total_paise AS TEXT) FROM invoices WHERE id=?7 AND business_id=?8", params![id,reason,key,hash,snapshot,sqlite::checksum(snapshot.as_bytes()),before.id,before.business.id]).map_err(sqlite::error)?;
+    Ok(())
+}
+
+// One event stream: business/date/Party filtering and pagination apply globally.
+// Validate against each preserved financial source, never infer trash from status.
+const SELECT: &str = r#"SELECT e.id,e.transaction_date,e.reference,e.party_name,e.payment_method,e.amount_paise,
+ date(e.deleted_at,'+5 hours','+30 minutes'),e.original_snapshot_json,e.original_snapshot_hash,e.entity_id,e.entity_type,
+ CASE e.entity_type WHEN 'PAYMENT' THEN EXISTS(
+  SELECT 1 FROM payments p WHERE p.id=e.entity_id AND p.business_id=e.business_id
+   AND p.payment_date=e.transaction_date AND CAST(p.amount_paise AS TEXT)=e.amount_paise
+   AND p.method=e.payment_method AND p.reference=e.reference AND p.reversed_at=e.deleted_at AND p.status='REVERSED'
+ ) WHEN 'INVOICE' THEN EXISTS(
+  SELECT 1 FROM invoices i
+  JOIN invoice_revisions original ON original.invoice_id=i.id AND original.revision=i.revision-1
+  JOIN invoice_revisions cancelled ON cancelled.invoice_id=i.id AND cancelled.revision=i.revision
+  JOIN invoice_operations op ON op.invoice_id=i.id AND op.idempotency_key=e.idempotency_key
+  WHERE i.id=e.entity_id AND i.business_id=e.business_id AND i.status='CANCELLED'
+   AND i.invoice_date=e.transaction_date AND i.invoice_number=e.reference AND i.party_name_snapshot=e.party_name
+   AND CAST(i.total_paise AS TEXT)=e.amount_paise AND e.payment_method IS NULL AND i.updated_at=e.deleted_at
+   AND original.snapshot_json=e.original_snapshot_json AND original.action IN ('ISSUED','AMENDED')
+   AND cancelled.action='CANCELLED' AND cancelled.reason=e.reason
+   AND op.request_hash=e.request_hash AND op.snapshot_json=cancelled.snapshot_json
+   AND cancelled.snapshot_json=json_set(e.original_snapshot_json,'$.status','CANCELLED','$.revision',i.revision)
+   AND json_extract(e.original_snapshot_json,'$.business.id')=i.business_id
+   AND json_extract(e.original_snapshot_json,'$.partyId')=i.party_id
+   AND NOT EXISTS(SELECT 1 FROM imported_invoice_snapshots s WHERE s.invoice_id=i.id)
+   AND NOT EXISTS(SELECT 1 FROM payment_allocations a JOIN payments p ON p.id=a.payment_id WHERE a.invoice_id=i.id AND p.status='ACTIVE')
+ ) ELSE 0 END
+ FROM recycle_bin_entries e WHERE e.business_id=?1"#;
+
+struct StoredEntry {
+    entry: RecycleBinEntry,
+    snapshot: String,
+    hash: String,
+    original_id: String,
+    matches_source: bool,
+}
+fn map_entry(r: &rusqlite::Row<'_>) -> rusqlite::Result<StoredEntry> {
+    Ok(StoredEntry {
+        entry: RecycleBinEntry {
             id: r.get(0)?,
             transaction_date: r.get(1)?,
             reference: r.get(2)?,
             party_name: r.get(3)?,
-            transaction_type: RecycleBinTransactionType::PaymentIn,
+            transaction_type: if r.get::<_, String>(10)? == "INVOICE" {
+                RecycleBinTransactionType::Sale
+            } else {
+                RecycleBinTransactionType::PaymentIn
+            },
             payment_method: r.get(4)?,
             amount_paise: r.get(5)?,
             deleted_on: r.get(6)?,
         },
-        r.get(7)?,
-        r.get(8)?,
-        r.get(9)?,
-        r.get::<_, String>(1)? == r.get::<_, String>(10)?
-            && r.get::<_, String>(5)? == r.get::<_, String>(11)?
-            && r.get::<_, Option<String>>(4)? == Some(r.get::<_, String>(12)?)
-            && r.get::<_, String>(2)? == r.get::<_, String>(13)?
-            && r.get::<_, Option<String>>(14)? == Some(r.get::<_, String>(15)?)
-            && r.get::<_, String>(16)? == "REVERSED",
-    ))
+        snapshot: r.get(7)?,
+        hash: r.get(8)?,
+        original_id: r.get(9)?,
+        matches_source: r.get(11)?,
+    })
 }
-
-fn validate(
-    row: (RecycleBinEntry, String, String, String, bool),
-) -> Result<RecycleBinEntry, String> {
-    let (entry, snapshot, hash, original_id, matches_receipt) = row;
-    let original: Payment = serde_json::from_str(&snapshot)
-        .map_err(|_| "Stored Recycle Bin receipt snapshot is invalid")?;
-    if !matches_receipt
-        || sqlite::checksum(snapshot.as_bytes()) != hash
-        || original.id != original_id
-        || original.status != "ACTIVE"
-        || original.imported
-        || original.payment_date != entry.transaction_date
-        || original.amount_paise != entry.amount_paise
-        || original.reference != entry.reference
-        || original.party_name != entry.party_name
-        || Some(original.method) != entry.payment_method
-    {
-        return Err("Stored Recycle Bin receipt integrity check failed".into());
+fn validate(row: StoredEntry) -> Result<RecycleBinEntry, String> {
+    let StoredEntry {
+        entry,
+        snapshot,
+        hash,
+        original_id,
+        matches_source,
+    } = row;
+    if !matches_source || sqlite::checksum(snapshot.as_bytes()) != hash {
+        return Err("Stored Recycle Bin source integrity check failed".into());
+    }
+    let matches = match entry.transaction_type {
+        RecycleBinTransactionType::PaymentIn => {
+            let original: Payment = serde_json::from_str(&snapshot)
+                .map_err(|_| "Stored Recycle Bin receipt snapshot is invalid")?;
+            original.id == original_id
+                && original.status == "ACTIVE"
+                && !original.imported
+                && original.payment_date == entry.transaction_date
+                && original.amount_paise == entry.amount_paise
+                && original.reference == entry.reference
+                && original.party_name == entry.party_name
+                && Some(original.method) == entry.payment_method
+        }
+        RecycleBinTransactionType::Sale => {
+            let original: Invoice = serde_json::from_str(&snapshot)
+                .map_err(|_| "Stored Recycle Bin invoice snapshot is invalid")?;
+            original.id == original_id
+                && original.status == "ISSUED"
+                && original.imported.is_none()
+                && original.invoice_date == entry.transaction_date
+                && original.total_paise == entry.amount_paise
+                && original.invoice_number == entry.reference
+                && original.party_name == entry.party_name
+                && original.received_paise == "0"
+                && original.balance_paise == original.total_paise
+                && entry.payment_method.is_none()
+        }
+    };
+    if !matches {
+        return Err("Stored Recycle Bin snapshot integrity check failed".into());
     }
     Ok(entry)
 }
@@ -120,7 +201,7 @@ pub(crate) fn list(
     business: &str,
     filter: &ListFilter,
 ) -> Result<Vec<RecycleBinEntry>, String> {
-    let mut s = c.prepare(&format!("{SELECT} AND (?2 IS NULL OR p.party_id=?2) AND (?3 IS NULL OR date(e.deleted_at,'+5 hours','+30 minutes')>=?3) AND (?4 IS NULL OR date(e.deleted_at,'+5 hours','+30 minutes')<=?4) ORDER BY e.deleted_at DESC,e.id DESC LIMIT ?5 OFFSET ?6")).map_err(sqlite::error)?;
+    let mut s = c.prepare(&format!("{SELECT} AND (?2 IS NULL OR CASE e.entity_type WHEN 'PAYMENT' THEN (SELECT party_id FROM payments WHERE id=e.entity_id AND business_id=e.business_id) WHEN 'INVOICE' THEN (SELECT party_id FROM invoices WHERE id=e.entity_id AND business_id=e.business_id) END=?2) AND (?3 IS NULL OR date(e.deleted_at,'+5 hours','+30 minutes')>=?3) AND (?4 IS NULL OR date(e.deleted_at,'+5 hours','+30 minutes')<=?4) ORDER BY e.deleted_at DESC,e.id DESC LIMIT ?5 OFFSET ?6")).map_err(sqlite::error)?;
     let rows = s
         .query_map(
             params![

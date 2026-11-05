@@ -111,6 +111,10 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
         )?)
         .map_err(|e| e.to_string()),
+        "move_invoice_to_bin" => serde_json::to_value(
+            db.move_invoice_to_bin(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
+        )
+        .map_err(|e| e.to_string()),
         "move_payment_to_bin" => serde_json::to_value(
             db.move_payment_to_bin(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
         )
