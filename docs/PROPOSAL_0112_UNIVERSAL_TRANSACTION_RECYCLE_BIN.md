@@ -1,6 +1,6 @@
 # XL Billing Desktop 0.1.12 — Universal Transaction Recycle Bin (Design Proposal)
 
-**Status:** PROPOSED / READ-ONLY DESIGN. NO FEATURE IMPLEMENTED. Payment Restore execution ON HOLD. Requires owner approval of financial rules before any application, SQLite, or UI implementation.
+**Status (updated 5 Nov 2026):** PHASE A SIMPLE READ-ONLY UI IMPLEMENTED in local app code commit `fcf3337d71f3357bebf3f7a60f986a8b97fba534` on `feature/0112-kickoff-20261104`; focused React 19/19 PASS and TypeScript/lint/format/architecture PASS, native GUI SKIPPED. Approved final UI has one table and filters, **no History tab, cards or details side panel** (supersedes earlier draft below); no backend query/index because schema 9 contains no actual trash entries, so real screen correctly shows empty. Prior Cancelled/Reversed history remains separate. PHASE B financial Move-to-Bin still PROPOSED / OWNER RULES PENDING. Payment Restore execution and permanent purge remain HOLD. No Rust, SQLite, contract or customer-data changes.
 
 **Source checkpoint:** Dell `C:\dev\xl-billing-0112-20261104`, branch `feature/0112-kickoff-20261104`, HEAD `b07b58c31f0715b94ee61712008f99d7834e5e5b`; latest app feature SHA `2820b3c6f34599f9a5dacdc0a4ac00f24574ac6c`; SQLite schema 9. No overlapping active Codex implementation observed at audit. Other worktrees/installed apps protected.
 
@@ -27,7 +27,9 @@
 
 **Status:** Existing audited reversals/cancellations and their balance/report tests DONE; universal bin index/UI/intent classification MISSING; true restoration (especially Payment-In), permanent purge and per-type rules NOT IMPLEMENTED.
 
-## Proposed UX: one cross-type Recycle Bin (keyboard-first)
+## Prior UX proposal (superseded by approved simple single-table UI on 5 Nov 2026)
+
+The earlier details-pane and history-filter ideas below are archival design options, **not** part of the approved or implemented Phase A UI. Actual UI is a single full-width table with deleted-on filters, search, selection and disabled action buttons.
 
 - Navigation: **Utilities > Recycle Bin**, plus `Move to Recycle Bin` action only for currently eligible transactions.
 - Compact table: selected action, transaction date, number/reference, party, type, payment method, amount, deleted at (India local), reason, and source. Search and filter by date, type, party and current business profile. Multi-firm behavior is NOT promised; do not silently cross profile boundaries.
@@ -63,9 +65,9 @@ HOLD — no Payment Restore executor; future type-specific policy.
 - **Permanent delete = NO** in proposed v1. Future retention rules need owner/legal review; never physically purge posted financial source evidence on an ordinary operator click.
 - **Restore execution = HOLD**, including direct REVERSED→ACTIVE mutation. A future design must preserve as-of reporting chronology, compensate/append events, revalidate original allocations against newly made payments, prevent overpayment and numbers reused, and keep both original and reverse history. Neither `Restore original ID` nor `Create replacement receipt` is approved here.
 
-## Phased implementation proposal (none started)
+## Phased implementation status (updated 5 Nov 2026)
 
-**Phase A — Read-only foundation:** Type registry based on *actually implemented* modules; central Recycle Bin read-only list/filters/details and labels. Existing reversed/cancelled transactions may be shown as `Historical reversals/cancellations`, **not** misrepresented as newly trashed entries. No financial write behavior. Design/system tests only.
+**Phase A — Read-only UI DONE (`fcf3337`):** Owner-approved single-screen Recycle Bin, only Sale and Payment-In type filters for currently supported transaction classes; empty production data without a bin index; no detail pane or history tab; existing reversed/cancelled remain their original history, not deleted. 19/19 focused React tests PASS, no Rust/SQLite API/migration or financial writes. A separate read-only bin index/query is deferred until approved lifecycle event storage exists.
 
 **Phase B — Audited Move-to-Bin for eligible existing types:** After owner approval of deletion meaning and edge cases, introduce additive schema + typed Rust commands. Begin with independent Payment-In reusing `reverse_payment` and unpaid, non-imported Sales invoices reusing `cancel_invoice`; explicit before/after dependency preview, reason and one atomic state+trash event. Payments already reversed by older actions remain history, not automatically moved to bin.
 
@@ -91,4 +93,4 @@ HOLD — no Payment Restore executor; future type-specific policy.
 4. Do historical `REVERSED/CANCELLED` entries appear in a separate history filter rather than falsely as `Deleted`? **Recommended yes**.
 5. On Payment Restore, no action can execute until the owner separately specifies original reactivation vs compensating new receipt, conflict resolution, event dates and audit/report treatment; current directive is HOLD.
 
-**No app code, schema migration, test run, binary/installer, customer/data mutation, push, merge or release authorized by this design task.**
+**Implementation note (5 Nov 2026):** Phase A owner-approved React-only UI code and tests were implemented and locally committed; no schema migration, Rust/financial API, test-data mutation, binary/installer, push, merge or customer release. Phase B still requires owner financial rule approval; Restore execution remains HOLD.
