@@ -104,6 +104,7 @@ export function Autocomplete({
   return (
     <div
       className="autocomplete"
+      data-escape-layer={open ? '' : undefined}
       ref={container}
       onBlur={(event) => {
         if (
@@ -171,6 +172,10 @@ export function Autocomplete({
             else if (onAdd && (!query || (open && !visible.length))) create();
             else onChosen?.();
           } else if (event.key === 'Escape') {
+            if (open) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
             setOpen(false);
             setQuery(selected?.name ?? '');
           } else if (event.key === 'Tab') {
@@ -231,7 +236,8 @@ export function Autocomplete({
               </button>
             )}
           </div>,
-          document.body,
+          // Keep choices inside a containing modal's focus/pointer boundary.
+          container.current?.closest('[role="dialog"]') ?? document.body,
         )}
     </div>
   );

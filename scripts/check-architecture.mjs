@@ -16,8 +16,12 @@ const nativeAdapters = new Set([
 const featureOf = (file) =>
   file.match(/^apps\/desktop\/src\/features\/([^/]+)\//)?.[1];
 const featureEdges = new Set(['invoice-entry:masters', 'settings:business']);
-// Read-only saved-document rendering only; do not expose financial detail actions.
+// Cross-feature reuse is limited to the specific reviewed files below.
 const featureFileEdges = new Set([
+  // Owner-approved Sales Edit reuses New Sale lookup and master creation only.
+  `${sourceRoot}features/invoices/InvoiceAmendment.tsx:${sourceRoot}features/invoice-entry/localItemSearch`,
+  `${sourceRoot}features/invoices/InvoiceAmendment.tsx:${sourceRoot}features/masters/MasterDialogs`,
+  `${sourceRoot}features/invoices/AmendmentRate.tsx:${sourceRoot}features/invoice-entry/RateHistory`,
   // The history panel embeds only the read-only invoice snapshot renderer.
   `${sourceRoot}features/invoice-entry/PartyHistory.tsx:${sourceRoot}features/invoices/InvoiceDocument`,
   // Sales reads saved invoice/payment lifecycle status, never financial mutation.

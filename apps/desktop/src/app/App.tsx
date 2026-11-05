@@ -426,6 +426,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           {view === 'detail' && invoice && (
             <InvoiceDetail
               api={api}
+              onItem={itemCreated}
               onBusy={setBusy}
               invoice={invoice}
               items={data.items}

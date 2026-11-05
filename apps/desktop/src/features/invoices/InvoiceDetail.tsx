@@ -33,6 +33,7 @@ export function InvoiceDetail({
   onNew,
   onSales,
   onPrintDone,
+  onItem,
 }: {
   api: BillingApi;
   invoice: Invoice;
@@ -44,6 +45,7 @@ export function InvoiceDetail({
   onNew: () => void;
   onSales: () => void;
   onPrintDone: () => void;
+  onItem?: (item: Item) => void;
 }) {
   const [amending, setAmending] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -271,9 +273,11 @@ export function InvoiceDetail({
         wide
       >
         <InvoiceAmendment
+          key={`${invoice.id}-${invoice.revision}`}
           api={api}
           invoice={invoice}
           items={items}
+          onItem={onItem}
           onSaved={(record) => {
             setHistoricInvoice(null);
             onChanged(record);

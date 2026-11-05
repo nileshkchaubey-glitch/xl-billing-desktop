@@ -32,6 +32,34 @@ test('shared modules and feature composition have explicit dependency direction'
   assert.equal(importViolation(editor, '../masters/MasterDialogs'), null);
   assert.equal(
     importViolation(
+      'apps/desktop/src/features/invoices/InvoiceAmendment.tsx',
+      '../masters/MasterDialogs',
+    ),
+    null,
+  );
+  assert.equal(
+    importViolation(
+      'apps/desktop/src/features/invoices/InvoiceAmendment.tsx',
+      '../invoice-entry/localItemSearch',
+    ),
+    null,
+  );
+  assert.equal(
+    importViolation(
+      'apps/desktop/src/features/invoices/AmendmentRate.tsx',
+      '../invoice-entry/RateHistory',
+    ),
+    null,
+  );
+  assert.match(
+    importViolation(
+      'apps/desktop/src/features/invoices/InvoiceAmendment.tsx',
+      '../invoice-entry/useLastRate',
+    ),
+    /Cross-feature/,
+  );
+  assert.equal(
+    importViolation(
       'apps/desktop/src/features/settings/Settings.tsx',
       '../business/BusinessForm',
     ),

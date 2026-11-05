@@ -21,6 +21,10 @@ export function useAutocompletePopup(
       const input = anchor.current?.querySelector('input');
       if (!input || !popup.current) return;
       const box = input.getBoundingClientRect();
+      const modal =
+        popup.current.parentElement?.closest<HTMLElement>('[role="dialog"]');
+      const modalBox = modal?.getBoundingClientRect();
+      const topEdge = Math.max(8, (modalBox?.top ?? 0) + 8);
       const footer = document
         .querySelector('.invoice-actions')
         ?.getBoundingClientRect();
@@ -31,8 +35,9 @@ export function useAutocompletePopup(
         window.innerHeight - 8,
         footer?.top ?? Infinity,
         grid?.getBoundingClientRect().bottom ?? Infinity,
+        modalBox ? modalBox.bottom - 8 : Infinity,
       );
-      const above = Math.max(0, box.top - 12);
+      const above = Math.max(0, box.top - topEdge - 4);
       const below = Math.max(0, bottom - box.bottom - 4);
       const desired = Math.min(250, popup.current.scrollHeight);
       const down = below >= desired || below >= above;
@@ -45,19 +50,37 @@ export function useAutocompletePopup(
         Math.max(box.width, minimumWidth),
         460,
         viewportWidth - 16,
+        modal
+          ? (modal.clientWidth || modalBox?.width || viewportWidth) - 16
+          : Infinity,
+      );
+      const top = Math.max(
+        topEdge,
+        Math.min(
+          down
+            ? box.bottom + 4
+            : box.top - 4 - Math.min(height, popup.current.scrollHeight),
+          bottom - Math.min(height, popup.current.scrollHeight),
+        ),
+      );
+      const leftEdge = Math.max(8, (modalBox?.left ?? 0) + 8);
+      const rightEdge = Math.min(viewportWidth, modalBox?.right ?? Infinity);
+      const left = Math.max(
+        leftEdge,
+        Math.min(box.left, rightEdge - width - 8),
       );
       setStyle({
-        position: 'fixed',
-        top: Math.max(
-          8,
-          Math.min(
-            down
-              ? box.bottom + 4
-              : box.top - 4 - Math.min(height, popup.current.scrollHeight),
-            bottom - Math.min(height, popup.current.scrollHeight),
-          ),
-        ),
-        left: Math.max(8, Math.min(box.left, viewportWidth - width - 8)),
+        // A transformed, scrolling modal is its own containing block. Convert
+        // viewport geometry to its padding box and keep choices in its trap.
+        position: modal ? 'absolute' : 'fixed',
+        top:
+          modalBox && modal
+            ? top - modalBox.top + modal.scrollTop - modal.clientTop
+            : top,
+        left:
+          modalBox && modal
+            ? left - modalBox.left + modal.scrollLeft - modal.clientLeft
+            : left,
         width,
         maxHeight: height,
         visibility: 'visible',

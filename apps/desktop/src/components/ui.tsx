@@ -31,6 +31,15 @@ export function Modal({
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content
           className={`dialog-content ${wide ? 'dialog-wide' : ''} ${contentClassName ?? ''}`.trim()}
+          onEscapeKeyDown={(event) => {
+            // Radix handles Escape during document capture, before a lookup's
+            // own handler. Let the inner choices consume the first Escape.
+            if (
+              event.target instanceof Element &&
+              event.target.closest('[data-escape-layer]')
+            )
+              event.preventDefault();
+          }}
           onOpenAutoFocus={() => {
             const active = document.activeElement;
             // A child's native autoFocus can run before Radix's open callback.
