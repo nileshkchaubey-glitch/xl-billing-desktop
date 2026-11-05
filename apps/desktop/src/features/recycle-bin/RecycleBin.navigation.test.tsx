@@ -150,13 +150,9 @@ it('reloads the real Bin after a successful Payment-In move and refreshes bootst
   await user.click(await screen.findByRole('button', { name: 'Recycle Bin' }));
   await screen.findByText('No deleted transactions yet');
   await user.click(screen.getByRole('button', { name: 'Payment-In' }));
-  await user.click(
-    await screen.findByRole('button', { name: 'Move to Recycle Bin' }),
-  );
+  await user.click(await screen.findByRole('button', { name: 'Delete' }));
   await user.type(screen.getByRole('textbox'), 'Synthetic correction');
-  await user.click(
-    screen.getByRole('button', { name: 'Confirm Move to Recycle Bin' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(api.bootstrap).toHaveBeenCalledTimes(2));
   await user.click(screen.getByRole('button', { name: 'Recycle Bin' }));
   expect(

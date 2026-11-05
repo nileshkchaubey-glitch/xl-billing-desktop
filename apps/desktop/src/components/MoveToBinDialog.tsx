@@ -31,8 +31,8 @@ export function MoveToBinDialog({
       onOpenChange={(open) => {
         if (!open && !lock.current) onClose();
       }}
-      title="Move to Recycle Bin?"
-      description={description}
+      title="Delete transaction?"
+      description={`Do you want to delete this transaction? ${description}`}
     >
       <form
         onSubmit={async (event) => {
@@ -58,7 +58,7 @@ export function MoveToBinDialog({
         }}
       >
         <ErrorBanner message={error} />
-        <Field label="Reason for moving to Recycle Bin (1–1000 characters)">
+        <Field label="Reason for deletion (1–1000 characters)">
           <textarea
             required
             maxLength={1000}
@@ -74,14 +74,14 @@ export function MoveToBinDialog({
             disabled={busy}
             onClick={onClose}
           >
-            Keep transaction
+            Cancel
           </button>
           <button
             type="submit"
             className="button danger-button"
             disabled={busy || !valid}
           >
-            {busy ? 'Moving…' : 'Confirm Move to Recycle Bin'}
+            {busy ? 'Deleting…' : 'Delete'}
           </button>
         </div>
       </form>

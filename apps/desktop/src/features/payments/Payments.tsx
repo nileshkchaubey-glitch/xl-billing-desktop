@@ -652,7 +652,7 @@ export function Payments({
                           setMoving(payment);
                         }}
                       >
-                        Move to Recycle Bin
+                        Delete
                       </button>
                     </td>
                   </tr>
@@ -691,7 +691,7 @@ export function Payments({
       />
       {moving && (
         <MoveToBinDialog
-          description={`Move receipt ${moving.reference || moving.id} for ${moving.partyName}, ${money(moving.amountPaise)}, to Recycle Bin? All allocations to linked invoices and openings will be reversed. Party outstanding, ledgers and reports will be recalculated. The original receipt remains saved. Restore is on hold.`}
+          description={`Payment-In ${moving.reference || moving.id} for ${moving.partyName}, ${money(moving.amountPaise)}, will be reversed. All allocations to linked invoices and openings will be reversed. Party outstanding, ledgers and reports will be recalculated. The original record is retained in Recycle Bin. Restore is not yet supported.`}
           onClose={() => setMoving(null)}
           onBusy={setBusy}
           onConfirm={async (moveReason, idempotencyKey) => {
@@ -702,9 +702,11 @@ export function Payments({
             });
             setMoving(null);
             setMessage(
-              'Receipt moved to Recycle Bin. Receivable balances have been restored.',
+              'Deleted. Saved in Recycle Bin. Payment allocations were reversed and receivable balances have been restored.',
             );
-            await refreshRecords('Receipt moved to Recycle Bin');
+            await refreshRecords(
+              'Deleted. Saved in Recycle Bin. Payment allocations were reversed and receivable balances have been restored',
+            );
           }}
         />
       )}
@@ -780,13 +782,13 @@ export function Payments({
 
 function paymentBinRestriction(payment: Payment): string | undefined {
   if (payment.imported)
-    return 'Imported receipts preserve source history and cannot be moved to Recycle Bin.';
+    return 'Imported receipts preserve source history and cannot be deleted.';
   if (payment.idempotencyKey.startsWith('legacy:'))
-    return 'Legacy source receipts cannot be moved to Recycle Bin.';
+    return 'Legacy source receipts cannot be deleted.';
   if (payment.idempotencyKey.startsWith('invoice:'))
-    return 'Initial invoice receipts cannot be moved to Recycle Bin.';
+    return 'Initial invoice receipts cannot be deleted.';
   if (payment.status !== 'ACTIVE')
-    return 'Only active independent receipts can be moved to Recycle Bin.';
+    return 'Only active independent receipts can be deleted.';
   return undefined;
 }
 

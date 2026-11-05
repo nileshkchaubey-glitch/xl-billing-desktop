@@ -78,13 +78,13 @@ export function InvoiceDetail({
     invoice.status === 'ISSUED' &&
     BigInt(invoice.receivedPaise) === 0n;
   const binRestriction = invoice.imported
-    ? 'Imported Sales preserve source history and cannot be moved to Recycle Bin.'
+    ? 'Imported Sales preserve source history and cannot be deleted.'
     : invoice.status !== 'ISSUED'
-      ? 'Only issued Sales can be moved to Recycle Bin.'
+      ? 'Only issued Sales can be deleted.'
       : BigInt(invoice.receivedPaise) !== 0n
-        ? 'Paid Sales cannot be moved to Recycle Bin. No payments will be reversed automatically.'
+        ? 'Paid Sales cannot be deleted. No payments will be reversed automatically.'
         : BigInt(invoice.totalPaise) <= 0n
-          ? 'Zero-total Sales Move to Recycle Bin is not yet supported'
+          ? 'Deleting zero-total Sales is not yet supported'
           : undefined;
   const selectedRevision =
     historicInvoice?.id === invoice.id ? historicInvoice : null;
@@ -160,7 +160,7 @@ export function InvoiceDetail({
               setMoving(true);
             }}
           >
-            Move to Recycle Bin
+            Delete
           </button>
           <button
             className="button"
@@ -341,7 +341,7 @@ export function InvoiceDetail({
       {moving && (
         <MoveToBinDialog
           key={invoice.id}
-          description={`Move unpaid Sale ${invoice.invoiceNumber} to Recycle Bin? Paid amount: ${money(invoice.receivedPaise)}. The invoice will be cancelled and ${money(invoice.totalPaise)} will no longer be due. Party outstanding, ledgers and reports will be recalculated. No payments will be reversed. Its original ID, number and earlier versions stay saved. Restore is on hold.`}
+          description={`The unpaid Sale ${invoice.invoiceNumber} will be cancelled. Paid amount: ${money(invoice.receivedPaise)}. ${money(invoice.totalPaise)} will no longer be due. Party outstanding, ledgers and reports will be recalculated. No payments will be reversed. The original record, ID, number and earlier versions are retained in Recycle Bin. Restore is not yet supported.`}
           onClose={() => setMoving(false)}
           onBusy={setBusy}
           onConfirm={async (moveReason, idempotencyKey) => {
@@ -356,7 +356,7 @@ export function InvoiceDetail({
               record = await api.getInvoice(invoice.id);
             } catch (cause) {
               throw new Error(
-                `Sale moved to Recycle Bin; invoice refresh failed. Retry to reload the saved result: ${errorMessage(cause)}`,
+                `Deleted. Saved in Recycle Bin. The invoice was cancelled and ${money(invoice.totalPaise)} is no longer due. Invoice refresh failed. Retry to reload the saved result: ${errorMessage(cause)}`,
                 { cause },
               );
             }

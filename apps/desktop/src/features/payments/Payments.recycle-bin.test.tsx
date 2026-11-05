@@ -61,10 +61,17 @@ it('confirms the full allocation impact, retains the failed key, locks duplicate
       initialPartyId={party.id}
     />,
   );
-  await user.click(
-    await screen.findByRole('button', { name: 'Move to Recycle Bin' }),
+  await user.click(await screen.findByRole('button', { name: 'Delete' }));
+  const dialog = screen.getByRole('dialog', { name: 'Delete transaction?' });
+  expect(movePaymentToBin).not.toHaveBeenCalled();
+  expect(dialog).toHaveAccessibleDescription(
+    expect.stringContaining('Do you want to delete this transaction?'),
   );
-  const dialog = screen.getByRole('dialog');
+  expect(dialog).toHaveAccessibleDescription(
+    expect.stringContaining(
+      'retained in Recycle Bin. Restore is not yet supported.',
+    ),
+  );
   expect(dialog).toHaveAccessibleDescription(
     expect.stringContaining(
       'All allocations to linked invoices and openings will be reversed',
@@ -79,12 +86,17 @@ it('confirms the full allocation impact, retains the failed key, locks duplicate
     expect.stringContaining('₹100.01'),
   );
   const confirm = within(dialog).getByRole('button', {
-    name: 'Confirm Move to Recycle Bin',
+    name: 'Delete',
   });
   expect(confirm).toBeDisabled();
   const reason = within(dialog).getByRole('textbox');
+  expect(reason).toBeRequired();
   expect(reason).toHaveAttribute('maxLength', '1000');
   fireEvent.change(reason, { target: { value: '  ' } });
+  expect(confirm).toBeDisabled();
+  fireEvent.submit(reason.closest('form')!);
+  expect(movePaymentToBin).not.toHaveBeenCalled();
+  fireEvent.change(reason, { target: { value: 'x'.repeat(1001) } });
   expect(confirm).toBeDisabled();
   fireEvent.change(reason, {
     target: { value: 'Synthetic duplicate receipt' },
@@ -107,7 +119,7 @@ it('confirms the full allocation impact, retains the failed key, locks duplicate
   });
   expect(onBusy).toHaveBeenLastCalledWith(true);
   expect(
-    within(dialog).getByRole('button', { name: 'Moving…' }),
+    within(dialog).getByRole('button', { name: 'Deleting…' }),
   ).toBeDisabled();
   await user.keyboard('{Escape}');
   expect(screen.getByRole('dialog')).toBeVisible();
@@ -117,6 +129,11 @@ it('confirms the full allocation impact, retains the failed key, locks duplicate
   expect(api.financialReport).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(api.reversePayment).not.toHaveBeenCalled();
+  expect(
+    screen.getByText(
+      'Deleted. Saved in Recycle Bin. Payment allocations were reversed and receivable balances have been restored.',
+    ),
+  ).toBeVisible();
 });
 
 it.each([
@@ -136,7 +153,7 @@ it.each([
     });
     render(<Payments api={api} parties={[party]} onChanged={vi.fn()} />);
     const move = await screen.findByRole('button', {
-      name: 'Move to Recycle Bin',
+      name: 'Delete',
     });
     expect(move).toBeDisabled();
     expect(move).toHaveAttribute('title', expect.stringContaining(title));
@@ -169,16 +186,17 @@ it('keeps Reverse separate and reports a post-move refresh failure without resub
     screen.getByRole('dialog', { name: 'Reverse receipt?' }),
   ).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Keep receipt' }));
-  await user.click(screen.getByRole('button', { name: 'Move to Recycle Bin' }));
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
   await user.type(screen.getByRole('textbox'), 'Synthetic correction');
-  await user.click(
-    screen.getByRole('button', { name: 'Confirm Move to Recycle Bin' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
   expect(screen.getByRole('alert')).toHaveTextContent(
     'Synthetic bootstrap failure',
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Deleted. Saved in Recycle Bin. Payment allocations were reversed and receivable balances have been restored; list refresh failed',
   );
   expect(api.movePaymentToBin).toHaveBeenCalledOnce();
   expect(api.reversePayment).not.toHaveBeenCalled();
@@ -198,23 +216,36 @@ it('returns keyboard focus on dismissal and gives a changed reason a new Move re
   });
   render(<Payments api={api} parties={[party]} onChanged={vi.fn()} />);
   const opener = await screen.findByRole('button', {
-    name: 'Move to Recycle Bin',
+    name: 'Delete',
   });
+  await user.click(opener);
+  const dialog = screen.getByRole('dialog', { name: 'Delete transaction?' });
+  const reason = within(dialog).getByRole('textbox');
+  await waitFor(() =>
+    expect(
+      within(dialog).getByRole('button', { name: 'Close dialog' }),
+    ).toHaveFocus(),
+  );
+  await user.tab();
+  await waitFor(() => expect(reason).toHaveFocus());
+  expect(api.movePaymentToBin).not.toHaveBeenCalled();
+  await user.type(reason, 'Synthetic cancelled Delete');
+  await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await waitFor(() => expect(opener).toHaveFocus());
+  expect(api.movePaymentToBin).not.toHaveBeenCalled();
+  expect(api.reversePayment).not.toHaveBeenCalled();
   await user.click(opener);
   await user.keyboard('{Escape}');
   await waitFor(() => expect(opener).toHaveFocus());
   await user.click(opener);
   await user.type(screen.getByRole('textbox'), 'Synthetic first reason');
-  await user.click(
-    screen.getByRole('button', { name: 'Confirm Move to Recycle Bin' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
   await screen.findByRole('alert');
   fireEvent.change(screen.getByRole('textbox'), {
     target: { value: 'Synthetic changed reason' },
   });
-  await user.click(
-    screen.getByRole('button', { name: 'Confirm Move to Recycle Bin' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(api.movePaymentToBin).toHaveBeenCalledTimes(2));
   const calls = vi.mocked(api.movePaymentToBin).mock.calls;
   expect(calls[0][0].idempotencyKey).not.toBe(calls[1][0].idempotencyKey);

@@ -41,8 +41,19 @@ it('confirms the exact unpaid Sale effect and revision, locks double submits, an
   const after = { ...record, status: 'CANCELLED', revision: 2 };
   p.api.getInvoice = vi.fn().mockResolvedValue(after);
   render(<InvoiceDetail {...p} />);
-  await user.click(screen.getByRole('button', { name: 'Move to Recycle Bin' }));
-  const dialog = screen.getByRole('dialog');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(p.api.moveInvoiceToBin).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
+  const dialog = screen.getByRole('dialog', { name: 'Delete transaction?' });
+  expect(p.api.moveInvoiceToBin).not.toHaveBeenCalled();
+  expect(dialog).toHaveAccessibleDescription(
+    expect.stringContaining('Do you want to delete this transaction?'),
+  );
+  expect(dialog).toHaveAccessibleDescription(
+    expect.stringContaining(
+      'retained in Recycle Bin. Restore is not yet supported.',
+    ),
+  );
   expect(dialog).toHaveAccessibleDescription(
     expect.stringContaining(`unpaid Sale ${record.invoiceNumber}`),
   );
@@ -56,9 +67,10 @@ it('confirms the exact unpaid Sale effect and revision, locks double submits, an
     expect.stringContaining('No payments will be reversed'),
   );
   const confirm = within(dialog).getByRole('button', {
-    name: 'Confirm Move to Recycle Bin',
+    name: 'Delete',
   });
   expect(confirm).toBeDisabled();
+  expect(within(dialog).getByRole('textbox')).toBeRequired();
   fireEvent.change(within(dialog).getByRole('textbox'), {
     target: { value: 'Synthetic duplicate Sale' },
   });
@@ -87,6 +99,36 @@ it('confirms the exact unpaid Sale effect and revision, locks double submits, an
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
+it('cancels Delete without a financial call and restores keyboard focus', async () => {
+  const user = userEvent.setup();
+  const p = props();
+  render(<InvoiceDetail {...p} />);
+  const opener = screen.getByRole('button', { name: 'Delete' });
+  await user.click(opener);
+  const dialog = screen.getByRole('dialog', { name: 'Delete transaction?' });
+  const reason = within(dialog).getByRole('textbox');
+  await waitFor(() =>
+    expect(
+      within(dialog).getByRole('button', { name: 'Close dialog' }),
+    ).toHaveFocus(),
+  );
+  await user.tab();
+  await waitFor(() => expect(reason).toHaveFocus());
+  fireEvent.change(reason, { target: { value: '   ' } });
+  expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeDisabled();
+  fireEvent.submit(reason.closest('form')!);
+  expect(p.api.moveInvoiceToBin).not.toHaveBeenCalled();
+  await user.type(reason, 'Synthetic cancellation of Delete');
+  expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeEnabled();
+  await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await waitFor(() => expect(opener).toHaveFocus());
+  expect(p.api.moveInvoiceToBin).not.toHaveBeenCalled();
+  expect(p.api.cancelInvoice).not.toHaveBeenCalled();
+  expect(p.api.getInvoice).not.toHaveBeenCalled();
+  expect(p.onChanged).not.toHaveBeenCalled();
+});
+
 it.each([
   { receivedPaise: '1', title: 'Paid Sales' },
   {
@@ -106,13 +148,13 @@ it.each([
   {
     totalPaise: '0',
     balancePaise: '0',
-    title: 'Zero-total Sales Move to Recycle Bin is not yet supported',
+    title: 'Deleting zero-total Sales is not yet supported',
   },
   { status: 'CANCELLED' as const, title: 'Only issued Sales' },
 ])('disables $title without calling backend', ({ title, ...overrides }) => {
   const p = props({ ...record, ...overrides });
   render(<InvoiceDetail {...p} />);
-  const move = screen.getByRole('button', { name: 'Move to Recycle Bin' });
+  const move = screen.getByRole('button', { name: 'Delete' });
   expect(move).toBeDisabled();
   expect(move).toHaveAttribute('title', expect.stringContaining(title));
   if (overrides.totalPaise === '0')
@@ -151,18 +193,14 @@ it('reports a committed move refresh failure and reloads via the identical idemp
     .mockRejectedValueOnce(new Error('Synthetic reload failure'))
     .mockResolvedValueOnce({ ...record, status: 'CANCELLED', revision: 2 });
   render(<InvoiceDetail {...p} />);
-  await user.click(screen.getByRole('button', { name: 'Move to Recycle Bin' }));
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
   await user.type(screen.getByRole('textbox'), 'Synthetic Sale correction');
-  await user.click(
-    screen.getByRole('button', { name: 'Confirm Move to Recycle Bin' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Sale moved to Recycle Bin; invoice refresh failed',
+    'Deleted. Saved in Recycle Bin. The invoice was cancelled and ₹105.00 is no longer due. Invoice refresh failed',
   );
   expect(p.onChanged).not.toHaveBeenCalled();
-  await user.click(
-    screen.getByRole('button', { name: 'Confirm Move to Recycle Bin' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(p.onChanged).toHaveBeenCalledOnce());
   const calls = vi.mocked(p.api.moveInvoiceToBin).mock.calls;
   expect(calls[0][0]).toEqual(calls[1][0]);
