@@ -7,6 +7,7 @@ param(
     # Supported imported-records acceptance, seeded only through the test CLI.
     [switch]$MigrationOnly,
     [switch]$RetiredIpcOnly,
+    [switch]$DefaultTemplateOnly,
     [switch]$WorkspaceToolsOnly,
     [switch]$Phase1COnly,
     [switch]$InvoiceLayoutOnly,
@@ -20,7 +21,8 @@ param(
     [string]$NodePath = 'C:\dev\tools\node-v24.22.0-win-x64\node.exe'
 )
 $ErrorActionPreference = 'Stop'
-if (@($MigrationOnly,$RetiredIpcOnly,$InvoiceLayoutOnly,$KeyboardSaveOnly,$WorkspaceToolsOnly,$Phase1COnly,$EntryHistoryOnly,$MasterEditingOnly,$PrintFinalOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
+if (@($MigrationOnly,$RetiredIpcOnly,$DefaultTemplateOnly,$InvoiceLayoutOnly,$KeyboardSaveOnly,$WorkspaceToolsOnly,$Phase1COnly,$EntryHistoryOnly,$MasterEditingOnly,$PrintFinalOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
+if ($DefaultTemplateOnly -and -not $PSBoundParameters.ContainsKey('EdgeDriverPath')) { throw '-DefaultTemplateOnly requires explicit -EdgeDriverPath' }
 if ($A5Only -and -not $PrintFinalOnly) { throw '-A5Only requires -PrintFinalOnly' }
 if ($A5LongOnly -and (-not $PrintFinalOnly -or -not $A5Only)) { throw '-A5LongOnly requires -PrintFinalOnly -A5Only' }
 if (-not $IsWindows) { throw 'Run with PowerShell 7 on actual Windows' }
@@ -99,6 +101,7 @@ $environmentValues = @{
     XL_NATIVE_PHASE1C_ONLY = $(if ($Phase1COnly) { '1' } else { '0' })
     XL_NATIVE_MIGRATION_ONLY = $(if ($MigrationOnly) { '1' } else { '0' })
     XL_NATIVE_RETIRED_IPC_ONLY = $(if ($RetiredIpcOnly) { '1' } else { '0' })
+    XL_NATIVE_DEFAULT_TEMPLATE_ONLY = $(if ($DefaultTemplateOnly) { '1' } else { '0' })
     XL_NATIVE_INVOICE_LAYOUT_ONLY = $(if ($InvoiceLayoutOnly) { '1' } else { '0' })
     XL_NATIVE_KEYBOARD_SAVE_ONLY = $(if ($KeyboardSaveOnly) { '1' } else { '0' })
     XL_WINDOWS_PROFILE_DIR = $profile
@@ -147,7 +150,12 @@ try {
     }
     if (-not $ready) { throw 'Owned EdgeDriver did not become ready' }
     @{
+        runId = $runId
         sourceRevision = $revision.Trim(); syntheticProfile = $profile; database = $database
+        initializedSchemaVersion = $lines[1].result.schemaVersion
+        initialDatabaseSha256 = (Get-FileHash -LiteralPath $database -Algorithm SHA256).Hash.ToLowerInvariant()
+        defaultTemplateSelection = $(if ($DefaultTemplateOnly) { 'DEFAULT_TEMPLATE_ONLY' } else { $null })
+        defaultTemplatePrintScope = $(if ($DefaultTemplateOnly) { 'physical printer NOT_RUN; intercepted window.print() call in real native WebView2; no PDF' } else { $null })
         printFinalPapers = @(if ($A5Only) { 'A5' } elseif ($PrintFinalOnly) { 'A4'; 'A5' })
         a5LongOnly = [bool]$A5LongOnly
         migrationSelection = $(if ($MigrationOnly) { 'SUPPORTED_IMPORTED_RECORDS_ONLY' } else { $null })

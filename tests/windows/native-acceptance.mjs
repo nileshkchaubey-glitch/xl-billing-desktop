@@ -21,6 +21,7 @@ import { appendFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
 import { buildLegacySyntheticBackup } from '../fixtures/legacy-synthetic.ts';
+import { defaultPrintOptions } from '../../apps/desktop/src/features/invoices/printOptions.ts';
 
 if (process.env.XL_NATIVE_PRINT_CASE_MATCH) {
   assert.equal(
@@ -37,6 +38,7 @@ if (process.env.XL_NATIVE_PRINT_CASE_MATCH) {
 }
 
 const retiredIpcOnly = process.env.XL_NATIVE_RETIRED_IPC_ONLY === '1';
+const defaultTemplateOnly = process.env.XL_NATIVE_DEFAULT_TEMPLATE_ONLY === '1';
 const output = resolve(
   process.env.XL_WINDOWS_EVIDENCE ?? 'artifacts/windows-acceptance',
 );
@@ -169,6 +171,25 @@ const report = {
     'Core lock timeout/retry integrity is tested separately; Windows native event-loop responsiveness during an external database lock remains unverified by this harness.',
   ],
 };
+if (defaultTemplateOnly) {
+  report.selection = 'DEFAULT_TEMPLATE_ONLY';
+  report.dataProvenance =
+    'Fresh disposable schema-9 profile initialized by the test CLI; GUI business setup and real native IPC synthetic masters. Settings default saved through W3C GUI, same explicit --synthetic-profile restarted, one fictional sale entered with W3C keyboard and saved/auto-printed with F9. Only window.print is intercepted in the owned native WebView2; production IPC and GUI logic are unchanged.';
+  report.importedRecordsCoverage = {
+    seed: 'NOT_RUN',
+    financeChecks: 'NOT_RUN',
+  };
+  report.defaultTemplateCoverage = {
+    physicalPrinter: 'NOT_RUN',
+    pdf: 'NOT_RUN',
+    printScope:
+      'physical printer NOT_RUN; intercepted window.print() call in real native WebView2',
+    observationMilliseconds: 1000,
+  };
+  report.limitations.push(
+    'Only Settings default save, native restart and F9 are selected. Expensive 1/5/40-line scenarios, A4 assumptions, PDF output and broader financial/regression suites are SKIP; the single synthetic sale is checked for unexpected financial writes.',
+  );
+}
 if (retiredIpcOnly) {
   report.dataProvenance =
     'Fresh isolated synthetic-only profile; native boot and retired legacy JSON import GUI/IPC absence only. No financial seed, legacy import, PDF, restart, backup or restore in this selection.';
@@ -875,6 +896,19 @@ async function screenshot(name) {
 }
 async function check(name, action) {
   if (
+    defaultTemplateOnly &&
+    !name.startsWith('Windows desktop GUI and native IPC boot') &&
+    !name.startsWith('Default A5 template:')
+  ) {
+    report.checks.push({
+      name,
+      status: 'SKIP',
+      reason:
+        'Focused default-template save/restart/F9; other scenarios and A4/PDF assumptions NOT_RUN',
+    });
+    return true;
+  }
+  if (
     retiredIpcOnly &&
     !name.startsWith('Windows desktop GUI and native IPC boot') &&
     !name.startsWith('Retired legacy JSON import IPC is absent')
@@ -1138,6 +1172,253 @@ async function enterLines(count, printOnly = false) {
   await expectActive('Received now (₹)');
   await replace('50.00');
   return Date.now() - started;
+}
+async function defaultTemplateAcceptance() {
+  assert.ok(defaultTemplateOnly && sessionOwned && application?.pid);
+  const filter = {
+    partyId: null,
+    fromDate: null,
+    toDate: null,
+    offset: 0,
+    limit: 100,
+  };
+  const before = await native('bootstrap');
+  assert.equal(before.invoices.length, 0);
+  assert.equal(before.draft, null);
+  assert.equal(before.parties.length, 1);
+  assert.equal(before.items.length, 40);
+  assert.equal(before.parties[0].outstandingPaise, '0');
+  const payments = await native('list_payments', { filter });
+  assert.equal(payments.totalRows, 0);
+  assert.equal(payments.activeTotalPaise, '0');
+  assert.deepEqual(payments.rows, []);
+  const openings = await native('list_opening_receivables', { partyId: null });
+  assert.deepEqual(openings, []);
+  const original = await native('get_preferences');
+  assert.equal(original.printOptions?.defaultTemplate ?? 'classic', 'classic');
+  const expected = {
+    ...original,
+    // Missing options materialize as the existing GUI A5 defaults, including
+    // its fixed Qty/Final Qty policy. No other stored preference may change.
+    printOptions: {
+      ...defaultPrintOptions,
+      ...original.printOptions,
+      qty: false,
+      finalQty: true,
+      defaultTemplate: 'compact-wholesale-a5',
+    },
+  };
+  async function settings() {
+    await click(await button('Settings'));
+    const link = await until(
+      () =>
+        execute(() =>
+          document.querySelector('a[aria-label="Invoice Settings"]'),
+        ),
+      'Accessible Invoice Settings link is missing',
+    );
+    await click(link);
+    const select = await field('Default print template');
+    await execute((node) => node.scrollIntoView({ block: 'center' }), select);
+    assert.equal(await execute((node) => node.tagName, select), 'SELECT');
+    return select;
+  }
+  async function unchangedFinance() {
+    assert.deepEqual(await native('list_payments', { filter }), payments);
+    assert.deepEqual(
+      await native('list_opening_receivables', { partyId: null }),
+      openings,
+    );
+  }
+  try {
+    const select = await settings();
+    assert.equal(await execute((node) => node.value, select), 'classic');
+    assert.equal(
+      await execute((node) => node.selectedOptions[0].text, select),
+      'Classic',
+    );
+    await choose('Default print template', 'compact-wholesale-a5');
+    // Changing the dropdown alone must not persist anything.
+    assert.deepEqual(await native('get_preferences'), original);
+    const save = await button('Save print settings');
+    await execute((node) => node.scrollIntoView({ block: 'center' }), save);
+    await click(save);
+    await until(
+      () =>
+        execute(() =>
+          [...document.querySelectorAll('[role="status"]')].some(
+            (node) => node.textContent === 'A5 print settings saved.',
+          ),
+        ),
+      'GUI did not confirm saved A5 print settings',
+    );
+    assert.deepEqual(await native('get_preferences'), expected);
+    assert.deepEqual(await native('bootstrap'), before);
+    await unchangedFinance();
+    await screenshot('default-template-saved-native');
+
+    const oldPid = application.pid;
+    await stop();
+    await start(); // Same explicit --synthetic-profile; no installed-profile activation.
+    assert.ok(sessionOwned && application?.pid);
+    assert.notEqual(application.pid, oldPid);
+    report.defaultTemplateCoverage.restart = {
+      previousPid: oldPid,
+      restartedPid: application.pid,
+      syntheticProfile: process.env.XL_WINDOWS_PROFILE_DIR,
+    };
+    assert.deepEqual(await native('get_preferences'), expected);
+    assert.deepEqual(await native('bootstrap'), before);
+    await unchangedFinance();
+    const restartedSelect = await settings();
+    assert.equal(
+      await execute((node) => node.value, restartedSelect),
+      'compact-wholesale-a5',
+    );
+    assert.equal(
+      await execute((node) => node.selectedOptions[0].text, restartedSelect),
+      'Compact Wholesale A5',
+    );
+    await screenshot('default-template-restarted-native');
+
+    // Focus the navigation control with a real click, then use the existing
+    // W3C keyboard helper for the fictional Party, Item, quantity and rate.
+    const sale = await button('+ New Sale');
+    await click(sale);
+    await until(
+      () =>
+        execute(() => !!document.querySelector('input[aria-label="Party"]')),
+      'New Sale editor unavailable after Settings',
+    );
+    await enterLines(1, true);
+    await fill('Received now (₹)', '0.00');
+    const preSave = await native('bootstrap');
+    assert.equal(preSave.invoices.length, 0);
+    await unchangedFinance();
+    assert.equal(
+      await execute(
+        () => !!document.querySelector('[role="dialog"], .dialog-overlay'),
+      ),
+      false,
+    );
+    // Keep interception installed until this owned WebView is destroyed, even
+    // on failure/timeout: a delayed auto-print must never reach a real printer.
+    assert.equal(
+      await execute(() => {
+        if (window.__XL_DEFAULT_TEMPLATE_PRINT_SPY__) return false;
+        const spy = { calls: [] };
+        spy.print = () => {
+          const documents = [
+            ...document.querySelectorAll('[data-testid="invoice-print"]'),
+          ];
+          spy.calls.push({
+            at: new Date().toISOString(),
+            documentCount: documents.length,
+            className: documents[0]?.className ?? null,
+            text: documents[0]?.textContent ?? null,
+            totals: [
+              ...(documents[0]?.querySelectorAll('.print-totals dd') ?? []),
+            ].map((node) => node.textContent),
+          });
+        };
+        window.__XL_DEFAULT_TEMPLATE_PRINT_SPY__ = spy;
+        window.print = spy.print;
+        return window.print === spy.print && spy.calls.length === 0;
+      }),
+      true,
+      'Native window.print spy must be installed before F9',
+    );
+    await press('F9');
+    await until(
+      () =>
+        execute(
+          () => window.__XL_DEFAULT_TEMPLATE_PRINT_SPY__.calls.length > 0,
+        ),
+      'Keyboard F9 did not invoke window.print in the native WebView2',
+      15_000,
+    );
+    await sleep(report.defaultTemplateCoverage.observationMilliseconds);
+    const captured = await execute(() => ({
+      installed:
+        window.print === window.__XL_DEFAULT_TEMPLATE_PRINT_SPY__.print,
+      calls: window.__XL_DEFAULT_TEMPLATE_PRINT_SPY__.calls,
+    }));
+    // Retain call-time evidence even if a later template/amount assertion fails.
+    report.defaultTemplateCoverage.printCapture = captured;
+    assert.equal(captured.installed, true);
+    assert.equal(
+      captured.calls.length,
+      1,
+      'One real W3C F9 must invoke window.print exactly once',
+    );
+    const printed = captured.calls[0];
+    assert.equal(printed.documentCount, 1);
+    assert.ok(printed.className.split(/\s+/).includes('paper-a5'));
+    assert.ok(
+      printed.className.split(/\s+/).includes('print-compact-wholesale'),
+    );
+    const after = await native('bootstrap');
+    assert.equal(after.invoices.length, 1, 'F9 must save exactly one invoice');
+    assert.equal(after.draft, null);
+    assert.deepEqual(after.business, before.business);
+    assert.deepEqual(after.items, before.items);
+    assert.deepEqual(after.parties, [
+      { ...before.parties[0], outstandingPaise: '10500' },
+    ]);
+    const saved = await native('get_invoice', { id: after.invoices[0].id });
+    assert.equal(saved.status, 'ISSUED');
+    assert.equal(saved.partyName, partyInput.name);
+    assert.equal(saved.partyId, before.parties[0].id);
+    assert.equal(saved.business.name, business.name);
+    assert.equal(saved.lines.length, 1);
+    assert.equal(saved.lines[0].itemName, fixtures[0].name);
+    assert.equal(saved.lines[0].finalQty, '25');
+    assert.equal(saved.lines[0].ratePaise, '420');
+    assert.equal(saved.lines[0].amountPaise, '10500');
+    assert.equal(saved.totalPaise, '10500');
+    assert.equal(saved.discountPaise, '0');
+    assert.equal(saved.receivedPaise, '0');
+    assert.equal(saved.balancePaise, '10500');
+    for (const text of [
+      saved.invoiceNumber,
+      saved.partyName,
+      fixtures[0].name,
+      '₹105.00',
+    ])
+      assert.ok(printed.text.includes(text), `Printed DOM is missing ${text}`);
+    assert.ok(
+      printed.totals.includes('₹105.00'),
+      'Captured print totals must match the saved invoice',
+    );
+    await unchangedFinance();
+    assert.deepEqual(await native('get_preferences'), expected);
+    const health = await native('health');
+    assert.equal(health.schemaVersion, 9);
+    assert.equal(health.integrity, 'ok');
+    assert.equal(health.foreignKeyViolations, 0);
+    await screenshot('default-template-f9-native');
+    assert.equal(
+      await execute(
+        () => window.__XL_DEFAULT_TEMPLATE_PRINT_SPY__.calls.length,
+      ),
+      1,
+    );
+    report.invoices.push(saved);
+    return {
+      originalDefault: 'classic',
+      savedDefault: 'compact-wholesale-a5',
+      sameSyntheticProfileRestarted: true,
+      nativePreferences: expected,
+      unrelatedPreferencesPreserved: true,
+      noUnexpectedFinanceWrites: true,
+      invoiceNumber: saved.invoiceNumber,
+      totalPaise: saved.totalPaise,
+      windowPrintCalls: captured.calls,
+      ...report.defaultTemplateCoverage,
+    };
+  } finally {
+    await stop(); // Existing bounded normal close/owned-process cleanup; destroys spy.
+  }
 }
 async function layout(count, width, height, columns = '') {
   await command('POST', '/window/rect', { width, height });
@@ -1415,6 +1696,48 @@ try {
     assert.equal(process.env.XL_NATIVE_PRINT_FINAL_ONLY, '1');
     assert.equal(process.env.XL_NATIVE_PRINT_A5_ONLY, '1');
   }
+  if (defaultTemplateOnly) {
+    for (const flag of [
+      'XL_NATIVE_MIGRATION_ONLY',
+      'XL_NATIVE_RETIRED_IPC_ONLY',
+      'XL_NATIVE_WORKSPACE_TOOLS_ONLY',
+      'XL_NATIVE_PHASE1C_ONLY',
+      'XL_NATIVE_INVOICE_LAYOUT_ONLY',
+      'XL_NATIVE_KEYBOARD_SAVE_ONLY',
+      'XL_NATIVE_ENTRY_HISTORY_ONLY',
+      'XL_NATIVE_MASTER_EDITING_ONLY',
+      'XL_NATIVE_PRINT_FINAL_ONLY',
+      'XL_NATIVE_PRINT_A5_ONLY',
+      'XL_NATIVE_A5_LONG_ONLY',
+    ])
+      assert.notEqual(
+        process.env[flag],
+        '1',
+        `${flag} conflicts with DefaultTemplateOnly`,
+      );
+    assert.ok(
+      process.env.XL_WINDOWS_PROFILE_DIR &&
+        isAbsolute(process.env.XL_WINDOWS_PROFILE_DIR),
+      'DefaultTemplateOnly requires the local wrapper and an explicit synthetic profile',
+    );
+    assert.ok(isAbsolute(process.env.TAURI_APPLICATION));
+    const identity = JSON.parse(
+      await readFile(resolve(output, 'local-run-identity.json'), 'utf8'),
+    );
+    assert.equal(identity.defaultTemplateSelection, 'DEFAULT_TEMPLATE_ONLY');
+    assert.equal(identity.initializedSchemaVersion, 9);
+    assert.match(identity.initialDatabaseSha256, /^[a-f0-9]{64}$/);
+    assert.equal(
+      identity.applicationSha256,
+      report.environment.application.sha256,
+    );
+    assert.equal(
+      resolve(identity.syntheticProfile),
+      resolve(process.env.XL_WINDOWS_PROFILE_DIR),
+    );
+    assert.ok(identity.runId);
+    report.defaultTemplateCoverage.runId = identity.runId;
+  }
   await start();
   if (process.env.XL_NATIVE_INVOICE_LAYOUT_ONLY === '1' && application?.pid) {
     // Read the owned native window's actual monitor DPI. Do not change the
@@ -1453,6 +1776,14 @@ try {
       for (const name of ['parties', 'items', 'invoices'])
         assert.equal(state[name].length, 0);
       assert.equal(state.draft, null);
+      if (defaultTemplateOnly) {
+        const preferences = await native('get_preferences');
+        assert.equal(
+          preferences.printOptions?.defaultTemplate ?? 'classic',
+          'classic',
+        );
+        report.defaultTemplateCoverage.initialNativePreferences = preferences;
+      }
       report.environment.database = health;
       await screenshot('first-run-native');
       await fill('Business name', business.name);
@@ -1495,6 +1826,11 @@ try {
   if (!ready)
     throw new Error(
       'Native first-run precondition failed; existing profiles are never reset',
+    );
+  if (defaultTemplateOnly)
+    await check(
+      'Default A5 template: GUI save, native restart and keyboard F9 interception',
+      defaultTemplateAcceptance,
     );
   if (process.env.XL_NATIVE_MASTER_EDITING_ONLY === '1')
     await check(
@@ -1641,7 +1977,9 @@ try {
         return { timing, viewports, invoiceNumber: saved.invoiceNumber };
       },
     );
-    if (saved)
+    // In the focused default-template mode check() records these as SKIP.
+    // Do not run failed-invoice cleanup (native writes/restarts) for a skipped case.
+    if (saved || defaultTemplateOnly)
       for (const paper of ['A4', 'A5'])
         await check(
           `Windows WebView2 ${count}-item ${paper} print preview and PDF output`,
