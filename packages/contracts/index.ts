@@ -321,7 +321,10 @@ export type SalesColumnKey =
   | 'actions';
 export type SalesColumnWidths = Partial<Record<SalesColumnKey, number>>;
 
+export type InvoicePrintTemplate = 'classic' | 'compact-wholesale-a5';
 export interface InvoicePrintOptions {
+  /** Missing in older profiles means Classic. */
+  defaultTemplate?: InvoicePrintTemplate;
   businessContact: boolean;
   partyContact: boolean;
   dueDate: boolean;

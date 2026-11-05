@@ -301,9 +301,20 @@ pub struct SalesColumnWidths {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub actions: Option<i64>,
 }
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum InvoicePrintTemplate {
+    #[default]
+    Classic,
+    CompactWholesaleA5,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct InvoicePrintOptions {
+    /// Older schema-9 option documents omit this field and use Classic.
+    #[serde(default)]
+    pub default_template: InvoicePrintTemplate,
     #[serde(default = "default_true")]
     pub business_contact: bool,
     #[serde(default = "default_true")]
@@ -344,6 +355,7 @@ fn default_false() -> bool {
 impl Default for InvoicePrintOptions {
     fn default() -> Self {
         Self {
+            default_template: InvoicePrintTemplate::Classic,
             business_contact: true,
             party_contact: true,
             due_date: true,

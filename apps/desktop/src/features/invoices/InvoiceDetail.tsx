@@ -54,12 +54,17 @@ export function InvoiceDetail({
   const [busy, setBusy] = useState(false);
   const [templateSelection, setTemplateSelection] = useState<{
     invoiceId: string;
-    template: PrintTemplate;
-  }>({ invoiceId: invoice.id, template: 'classic' });
+    template: PrintTemplate | null;
+  }>({ invoiceId: invoice.id, template: null });
+  // Discard the one-off override on navigation, including a return to this invoice.
+  if (templateSelection.invoiceId !== invoice.id) {
+    setTemplateSelection({ invoiceId: invoice.id, template: null });
+  }
+  const defaultTemplate = printOptions?.defaultTemplate ?? 'classic';
   const template =
     templateSelection.invoiceId === invoice.id && !autoPrint
-      ? templateSelection.template
-      : 'classic';
+      ? (templateSelection.template ?? defaultTemplate)
+      : defaultTemplate;
   useEffect(() => {
     onBusy?.(busy);
     return () => onBusy?.(false);
@@ -82,7 +87,7 @@ export function InvoiceDetail({
       }, 200);
       return () => clearTimeout(timer);
     }
-  }, [autoPrint, onPrintDone]);
+  }, [autoPrint, invoice.id, template, onPrintDone]);
   return (
     <div className="invoice-detail">
       <div className="page-heading no-print">
