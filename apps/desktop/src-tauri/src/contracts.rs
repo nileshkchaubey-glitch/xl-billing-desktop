@@ -258,6 +258,39 @@ pub enum RecycleBinTransactionType {
     #[serde(rename = "Payment-In")]
     PaymentIn,
 }
+dto!(RecycleBinFilter {
+    party_id: Option<String>,
+    from_date: Option<String>,
+    to_date: Option<String>,
+    offset: i64,
+    limit: i64,
+    #[serde(default)] transaction_type: Option<RecycleBinTransactionType>,
+    #[serde(default)] search: Option<String>
+});
+impl From<ListFilter> for RecycleBinFilter {
+    fn from(page: ListFilter) -> Self {
+        Self {
+            party_id: page.party_id,
+            from_date: page.from_date,
+            to_date: page.to_date,
+            offset: page.offset,
+            limit: page.limit,
+            transaction_type: None,
+            search: None,
+        }
+    }
+}
+impl From<&RecycleBinFilter> for ListFilter {
+    fn from(filter: &RecycleBinFilter) -> Self {
+        Self {
+            party_id: filter.party_id.clone(),
+            from_date: filter.from_date.clone(),
+            to_date: filter.to_date.clone(),
+            offset: filter.offset,
+            limit: filter.limit,
+        }
+    }
+}
 dto!(RecycleBinEntry {
     id: String,
     transaction_date: String,

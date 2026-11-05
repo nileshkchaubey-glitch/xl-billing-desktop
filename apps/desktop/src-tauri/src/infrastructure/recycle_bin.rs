@@ -199,9 +199,17 @@ pub(crate) fn entry(c: &Connection, business: &str, id: &str) -> Result<RecycleB
 pub(crate) fn list(
     c: &Connection,
     business: &str,
-    filter: &ListFilter,
+    filter: &RecycleBinFilter,
 ) -> Result<Vec<RecycleBinEntry>, String> {
-    let mut s = c.prepare(&format!("{SELECT} AND (?2 IS NULL OR CASE e.entity_type WHEN 'PAYMENT' THEN (SELECT party_id FROM payments WHERE id=e.entity_id AND business_id=e.business_id) WHEN 'INVOICE' THEN (SELECT party_id FROM invoices WHERE id=e.entity_id AND business_id=e.business_id) END=?2) AND (?3 IS NULL OR date(e.deleted_at,'+5 hours','+30 minutes')>=?3) AND (?4 IS NULL OR date(e.deleted_at,'+5 hours','+30 minutes')<=?4) ORDER BY e.deleted_at DESC,e.id DESC LIMIT ?5 OFFSET ?6")).map_err(sqlite::error)?;
+    let entity_type = filter.transaction_type.as_ref().map(|kind| match kind {
+        RecycleBinTransactionType::Sale => "INVOICE",
+        RecycleBinTransactionType::PaymentIn => "PAYMENT",
+    });
+    let search = filter.search.as_deref().unwrap_or("").trim().to_lowercase();
+    // SQLite's built-in lower() only folds ASCII. Match Unicode in Rust BEFORE
+    // offset/limit, streaming the ordered query until this matching page is full.
+    // Without search SQLite retains its indexed, bounded pagination path.
+    let mut s = c.prepare(&format!("{SELECT} AND (?2 IS NULL OR CASE e.entity_type WHEN 'PAYMENT' THEN (SELECT party_id FROM payments WHERE id=e.entity_id AND business_id=e.business_id) WHEN 'INVOICE' THEN (SELECT party_id FROM invoices WHERE id=e.entity_id AND business_id=e.business_id) END=?2) AND (?3 IS NULL OR date(e.deleted_at,'+5 hours','+30 minutes')>=?3) AND (?4 IS NULL OR date(e.deleted_at,'+5 hours','+30 minutes')<=?4) AND (?5 IS NULL OR e.entity_type=?5) ORDER BY e.deleted_at DESC,e.id DESC LIMIT ?6 OFFSET ?7")).map_err(sqlite::error)?;
     let rows = s
         .query_map(
             params![
@@ -209,12 +217,32 @@ pub(crate) fn list(
                 filter.party_id,
                 filter.from_date,
                 filter.to_date,
-                filter.limit,
-                filter.offset
+                entity_type,
+                if search.is_empty() { filter.limit } else { -1 },
+                if search.is_empty() { filter.offset } else { 0 }
             ],
             map_entry,
         )
         .map_err(sqlite::error)?;
-    rows.map(|row| validate(row.map_err(sqlite::error)?))
-        .collect()
+    let mut matched = 0;
+    let mut entries = Vec::new();
+    for row in rows {
+        let entry = validate(row.map_err(sqlite::error)?)?;
+        if !search.is_empty() {
+            if !entry.party_name.to_lowercase().contains(&search)
+                && !entry.reference.to_lowercase().contains(&search)
+            {
+                continue;
+            }
+            matched += 1;
+            if matched <= filter.offset {
+                continue;
+            }
+        }
+        entries.push(entry);
+        if entries.len() as i64 >= filter.limit {
+            break;
+        }
+    }
+    Ok(entries)
 }

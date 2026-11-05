@@ -243,6 +243,10 @@ export interface RecycleBinEntry {
   amountPaise: Paise;
   deletedOn: string;
 }
+export interface RecycleBinFilter extends ListFilter {
+  transactionType?: RecycleBinEntry['transactionType'] | null;
+  search?: string | null;
+}
 export interface AmendInvoiceInput {
   invoiceId: string;
   expectedRevision: number;
@@ -568,7 +572,7 @@ export interface BillingApi {
   reversePayment(input: ReversePaymentInput): Promise<Payment>;
   moveInvoiceToBin(input: MoveInvoiceToBinInput): Promise<RecycleBinEntry>;
   movePaymentToBin(input: MovePaymentToBinInput): Promise<RecycleBinEntry>;
-  listRecycleBinEntries(filter: ListFilter): Promise<RecycleBinEntry[]>;
+  listRecycleBinEntries(filter: RecycleBinFilter): Promise<RecycleBinEntry[]>;
   amendInvoice(input: AmendInvoiceInput): Promise<Invoice>;
   cancelInvoice(input: CancelInvoiceInput): Promise<Invoice>;
   invoiceHistory(id: string): Promise<InvoiceRevision[]>;

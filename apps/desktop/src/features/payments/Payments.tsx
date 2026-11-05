@@ -10,6 +10,7 @@ import type {
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
 import { PageHeader } from '../../components/PageHeader';
+import { MoveToBinDialog } from '../../components/MoveToBinDialog';
 import { receiptHistoryCsv } from './receiptExport';
 import { ReceiptPrintPreview } from './ReceiptPrintPreview';
 import {
@@ -60,6 +61,7 @@ export function Payments({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [reversing, setReversing] = useState<Payment | null>(null);
+  const [moving, setMoving] = useState<Payment | null>(null);
   const [printingReceipt, setPrintingReceipt] = useState<Payment | null>(null);
   const [reason, setReason] = useState('');
   const requestKey = useRef(crypto.randomUUID());
@@ -170,12 +172,12 @@ export function Payments({
     amount,
     allocations,
   ]);
-  async function refreshRecords() {
+  async function refreshRecords(savedMessage = 'Payment saved') {
     setRefresh((current) => current + 1);
     try {
       await onChanged();
     } catch (cause) {
-      setError(`Payment saved; list refresh failed: ${errorMessage(cause)}`);
+      setError(`${savedMessage}; list refresh failed: ${errorMessage(cause)}`);
     }
   }
   async function savePayment(event: React.FormEvent) {
@@ -637,6 +639,21 @@ export function Payments({
                           Reverse
                         </button>
                       )}
+                      <button
+                        type="button"
+                        className="text-button"
+                        disabled={busy || !!paymentBinRestriction(payment)}
+                        title={paymentBinRestriction(payment)}
+                        onClick={() => {
+                          if (lock.current || paymentBinRestriction(payment))
+                            return;
+                          setError(null);
+                          setMessage(null);
+                          setMoving(payment);
+                        }}
+                      >
+                        Move to Recycle Bin
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -672,6 +689,25 @@ export function Payments({
         receipt={printingReceipt}
         onClose={() => setPrintingReceipt(null)}
       />
+      {moving && (
+        <MoveToBinDialog
+          description={`Move receipt ${moving.reference || moving.id} for ${moving.partyName}, ${money(moving.amountPaise)}, to Recycle Bin? All allocations to linked invoices and openings will be reversed. Party outstanding, ledgers and reports will be recalculated. The original receipt remains saved. Restore is on hold.`}
+          onClose={() => setMoving(null)}
+          onBusy={setBusy}
+          onConfirm={async (moveReason, idempotencyKey) => {
+            await api.movePaymentToBin({
+              paymentId: moving.id,
+              idempotencyKey,
+              reason: moveReason,
+            });
+            setMoving(null);
+            setMessage(
+              'Receipt moved to Recycle Bin. Receivable balances have been restored.',
+            );
+            await refreshRecords('Receipt moved to Recycle Bin');
+          }}
+        />
+      )}
       <Modal
         open={reversing !== null}
         onOpenChange={(open) => {
@@ -740,6 +776,18 @@ export function Payments({
       </Modal>
     </>
   );
+}
+
+function paymentBinRestriction(payment: Payment): string | undefined {
+  if (payment.imported)
+    return 'Imported receipts preserve source history and cannot be moved to Recycle Bin.';
+  if (payment.idempotencyKey.startsWith('legacy:'))
+    return 'Legacy source receipts cannot be moved to Recycle Bin.';
+  if (payment.idempotencyKey.startsWith('invoice:'))
+    return 'Initial invoice receipts cannot be moved to Recycle Bin.';
+  if (payment.status !== 'ACTIVE')
+    return 'Only active independent receipts can be moved to Recycle Bin.';
+  return undefined;
 }
 
 function receivableKey(row: ReportRow) {

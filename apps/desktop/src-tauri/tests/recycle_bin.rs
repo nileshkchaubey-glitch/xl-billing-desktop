@@ -1347,3 +1347,111 @@ fn sales_concurrent_duplicate_requests_commit_one_cancellation_and_intent() {
     assert_eq!(count(&c, "invoice_revisions"), 2);
     assert_eq!(count(&c, "invoice_operations"), 1);
 }
+
+#[test]
+fn specialized_read_filters_match_unicode_and_types_before_global_pagination_without_writes() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("read-filters.sqlite3");
+    let (db, mut input) = fixture(&path);
+    let p = receipt(&db, &input, "filter-receipt");
+    let payment_entry = db
+        .move_payment_to_bin(move_input(&p, "filter-move"))
+        .unwrap();
+    // Put the only Payment-In beyond a normal UI page of newer Sales.
+    for n in 0..30 {
+        input.idempotency_key = format!("read-sale-{n}");
+        let sale = db.create_invoice(input.clone()).unwrap();
+        db.move_invoice_to_bin(sale_move(&sale, &format!("read-bin-{n}")))
+            .unwrap();
+    }
+    let c = Connection::open(&path).unwrap();
+    let before = [
+        "audit_events",
+        "payments",
+        "invoices",
+        "recycle_bin_entries",
+    ]
+    .map(|table| original_rows(&c, table));
+    let all = db.list_recycle_bin_entries(filter()).unwrap();
+    assert_eq!(all.len(), 31);
+    assert!(all.iter().position(|e| e.id == payment_entry.id).unwrap() >= 25);
+    let mut f: RecycleBinFilter = filter().into();
+    f.limit = 1;
+    f.transaction_type = Some(RecycleBinTransactionType::PaymentIn);
+    assert_eq!(
+        db.list_recycle_bin_entries(f.clone()).unwrap(),
+        vec![payment_entry.clone()]
+    );
+    f.search = Some("  rCpT-एक  ".into());
+    f.party_id = Some(input.party_id.clone());
+    f.from_date = Some(payment_entry.deleted_on.clone());
+    f.to_date = f.from_date.clone();
+    assert_eq!(
+        db.list_recycle_bin_entries(f.clone()).unwrap(),
+        vec![payment_entry]
+    );
+    f.offset = 1;
+    assert!(db.list_recycle_bin_entries(f.clone()).unwrap().is_empty());
+    f.offset = 0;
+    f.transaction_type = Some(RecycleBinTransactionType::Sale);
+    assert!(db.list_recycle_bin_entries(f.clone()).unwrap().is_empty());
+    f.search = Some("ग्राहक 商店".into());
+    let sales: Vec<_> = all
+        .iter()
+        .filter(|e| e.transaction_type == RecycleBinTransactionType::Sale)
+        .cloned()
+        .collect();
+    f.limit = 7;
+    f.offset = 7;
+    assert_eq!(
+        db.list_recycle_bin_entries(f.clone()).unwrap(),
+        sales[7..14]
+    );
+    f.search = Some("%' OR 1=1 --".into());
+    assert!(db.list_recycle_bin_entries(f.clone()).unwrap().is_empty());
+    f.search = Some("a".repeat(1001));
+    assert!(db
+        .list_recycle_bin_entries(f)
+        .unwrap_err()
+        .contains("search"));
+    assert_eq!(
+        [
+            "audit_events",
+            "payments",
+            "invoices",
+            "recycle_bin_entries"
+        ]
+        .map(|table| original_rows(&c, table)),
+        before
+    );
+}
+
+#[test]
+fn specialized_read_filter_wire_defaults_and_unicode_case_matching() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("read-unicode.sqlite3");
+    let (db, mut input) = fixture(&path);
+    let p = db
+        .create_party(PartyInput {
+            name: "Synthetic Café दुकान".into(),
+            city: "".into(),
+            address: "".into(),
+            phone: "".into(),
+            creation: None,
+        })
+        .unwrap();
+    input.party_id = p.id;
+    let invoice = db.create_invoice(input).unwrap();
+    let entry = db
+        .move_invoice_to_bin(sale_move(&invoice, "unicode-bin"))
+        .unwrap();
+    let mut f: RecycleBinFilter = serde_json::from_value(serde_json::json!({ "partyId":null, "fromDate":null, "toDate":null, "offset":0, "limit":25 })).unwrap();
+    assert!(f.transaction_type.is_none());
+    assert_eq!(
+        db.list_recycle_bin_entries(f.clone()).unwrap(),
+        vec![entry.clone()]
+    );
+    f = serde_json::from_value(serde_json::json!({ "partyId":null, "fromDate":null, "toDate":null, "offset":0, "limit":25, "transactionType":"Sale", "search":" CAFÉ " })).unwrap();
+    assert_eq!(db.list_recycle_bin_entries(f).unwrap(), vec![entry]);
+    assert!(serde_json::from_value::<RecycleBinFilter>(serde_json::json!({ "partyId":null, "fromDate":null, "toDate":null, "offset":0, "limit":25, "transactionType":"Unknown" })).is_err());
+}

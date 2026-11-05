@@ -1,7 +1,19 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
-import { RecycleBin, type RecycleBinEntry } from './RecycleBin';
+import { describe, expect, it, vi } from 'vitest';
+import { RecycleBin } from './RecycleBin';
+import type {
+  RecycleBinEntry,
+  RecycleBinFilter,
+} from '../../../../../packages/contracts';
+import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 
 // Synthetic presentation fixtures only; never seeded into application storage.
 const entries: readonly RecycleBinEntry[] = Object.freeze([
@@ -37,20 +49,159 @@ const entries: readonly RecycleBinEntry[] = Object.freeze([
   }),
 ]);
 
-function date(label: 'From' | 'To', value: string) {
+async function date(label: 'From' | 'To', value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  await waitFor(() =>
+    expect(
+      screen.queryByText('Loading deleted transactions…'),
+    ).not.toBeInTheDocument(),
+  );
+}
+
+function binApi(rows: readonly RecycleBinEntry[]) {
+  return makeApi({
+    listRecycleBinEntries: vi
+      .fn()
+      .mockImplementation(async (filter: RecycleBinFilter) => {
+        const query = filter.search?.toLowerCase() ?? '';
+        return rows
+          .filter(
+            (entry) =>
+              (!filter.fromDate || entry.deletedOn >= filter.fromDate) &&
+              (!filter.toDate || entry.deletedOn <= filter.toDate) &&
+              (!filter.transactionType ||
+                entry.transactionType === filter.transactionType) &&
+              (!query ||
+                entry.partyName.toLowerCase().includes(query) ||
+                entry.reference.toLowerCase().includes(query)),
+          )
+          .slice(filter.offset, filter.offset + filter.limit);
+      }),
+  });
+}
+async function renderBin(rows: readonly RecycleBinEntry[]) {
+  const api = binApi(rows);
+  const view = render(<RecycleBin api={api} />);
+  await waitFor(() =>
+    expect(
+      screen.queryByText('Loading deleted transactions…'),
+    ).not.toBeInTheDocument(),
+  );
+  return { ...view, api };
 }
 
 describe('Recycle Bin presentation', () => {
+  it('shows loading and backend failure without claiming an empty Bin, then refreshes', async () => {
+    const user = userEvent.setup();
+    let fail!: (cause: Error) => void;
+    const api = makeApi({
+      listRecycleBinEntries: vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise((_, reject) => {
+              fail = reject;
+            }),
+        )
+        .mockResolvedValueOnce(entries),
+    });
+    render(<RecycleBin api={api} />);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Loading deleted transactions',
+    );
+    expect(
+      screen.queryByText('No deleted transactions yet'),
+    ).not.toBeInTheDocument();
+    await act(async () => fail(new Error('Synthetic list failure')));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Unable to load Recycle Bin: Synthetic list failure',
+    );
+    expect(
+      screen.queryByText('No deleted transactions yet'),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(
+      await screen.findByRole('cell', { name: 'SYN-PAY-002' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(api.listRecycleBinEntries).toHaveBeenCalledTimes(2);
+  });
+
+  it('passes search/type/deleted-date to the backend over the whole dataset, resetting page and selection', async () => {
+    const user = userEvent.setup();
+    const rows = Array.from({ length: 55 }, (_, index): RecycleBinEntry => ({
+      ...entries[index === 54 ? 1 : 0],
+      id: `synthetic-${index}`,
+      reference: `REF-${index}`,
+    }));
+    const { api } = await renderBin(rows);
+    expect(screen.getAllByRole('radio')).toHaveLength(25);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('cell', { name: 'REF-25' })).toBeVisible();
+    expect(api.listRecycleBinEntries).toHaveBeenLastCalledWith(
+      expect.objectContaining({ offset: 25, limit: 26 }),
+    );
+    await user.click(screen.getAllByRole('radio')[0]);
+    await user.selectOptions(screen.getByRole('combobox'), 'Payment-In');
+    expect(await screen.findByRole('cell', { name: 'REF-54' })).toBeVisible();
+    expect(screen.getAllByRole('radio')).toHaveLength(1);
+    expect(screen.getByRole('radio')).not.toBeChecked();
+    await user.type(screen.getByRole('textbox'), 'CAFÉ');
+    await date('From', '2026-11-04');
+    await date('To', '2026-11-04');
+    expect(api.listRecycleBinEntries).toHaveBeenLastCalledWith({
+      partyId: null,
+      fromDate: '2026-11-04',
+      toDate: '2026-11-04',
+      transactionType: 'Payment-In',
+      search: 'CAFÉ',
+      offset: 0,
+      limit: 26,
+    });
+    expect(screen.getByRole('cell', { name: 'REF-54' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await user.type(screen.getByRole('textbox'), 'REF-54');
+    expect(await screen.findByRole('cell', { name: 'REF-54' })).toBeVisible();
+    expect(screen.getAllByRole('radio')).toHaveLength(1);
+  });
+
+  it('ignores late results from an obsolete filter and clears old rows during refresh', async () => {
+    const user = userEvent.setup();
+    let stale!: (rows: readonly RecycleBinEntry[]) => void;
+    const api = makeApi({
+      listRecycleBinEntries: vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              stale = resolve;
+            }),
+        )
+        .mockResolvedValueOnce([entries[1]])
+        .mockResolvedValueOnce([]),
+    });
+    render(<RecycleBin api={api} />);
+    await user.selectOptions(screen.getByRole('combobox'), 'Payment-In');
+    expect(
+      await screen.findByRole('cell', { name: 'SYN-PAY-002' }),
+    ).toBeVisible();
+    await act(async () => stale(entries));
+    expect(screen.getAllByRole('radio')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(await screen.findByText('No matching transactions')).toBeVisible();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
   it('opens honestly empty with useful labels and disabled financial actions', async () => {
     const user = userEvent.setup();
-    render(<RecycleBin entries={[]} />);
+    await renderBin([]);
     expect(screen.getByRole('heading', { name: 'Recycle Bin' })).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent(
       'No deleted transactions yet',
     );
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Move to Recycle Bin is not enabled',
+      'Only transactions explicitly moved to Recycle Bin appear here',
     );
     expect(
       screen.getByRole('table', { name: 'Deleted transactions' }),
@@ -80,13 +231,13 @@ describe('Recycle Bin presentation', () => {
       screen.getByRole('textbox', { name: 'Search party or reference' }),
       'anything',
     );
-    date('From', '2026-11-01');
+    await date('From', '2026-11-01');
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Transaction type' }),
       'Sale',
     );
     expect(screen.getByRole('status')).toHaveTextContent(
-      'No deleted transactions yet',
+      'No matching transactions',
     );
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(
@@ -94,8 +245,8 @@ describe('Recycle Bin presentation', () => {
     ).toBeDisabled();
   });
 
-  it('renders only the supplied rows with exact paise, dates, Unicode and payment methods', () => {
-    render(<RecycleBin entries={entries} />);
+  it('renders only the supplied rows with exact paise, dates, Unicode and payment methods', async () => {
+    await renderBin(entries);
     expect(screen.getAllByRole('radio')).toHaveLength(3);
     expect(
       screen.getByRole('cell', { name: '₹92,23,37,20,36,85,47,758.07' }),
@@ -110,22 +261,22 @@ describe('Recycle Bin presentation', () => {
     expect(screen.getByRole('cell', { name: '—' })).toBeVisible();
   });
 
-  it('filters by deleted-on dates inclusively, independently of transaction dates', () => {
-    render(<RecycleBin entries={entries} />);
-    date('From', '2026-11-04');
+  it('filters by deleted-on dates inclusively, independently of transaction dates', async () => {
+    await renderBin(entries);
+    await date('From', '2026-11-04');
     expect(screen.getAllByRole('radio')).toHaveLength(2);
-    date('To', '2026-11-04');
+    await date('To', '2026-11-04');
     expect(screen.getAllByRole('radio')).toHaveLength(1);
     expect(screen.getByRole('cell', { name: 'SYN-PAY-002' })).toBeVisible();
-    date('From', '');
+    await date('From', '');
     expect(screen.getAllByRole('radio')).toHaveLength(2);
-    date('To', '');
+    await date('To', '');
     expect(screen.getAllByRole('radio')).toHaveLength(3);
   });
 
   it('filters real supported transaction types and combines date, type and search', async () => {
     const user = userEvent.setup();
-    render(<RecycleBin entries={entries} />);
+    await renderBin(entries);
     const type = screen.getByRole('combobox', { name: 'Transaction type' });
     await user.selectOptions(type, 'Sale');
     expect(screen.getAllByRole('radio')).toHaveLength(2);
@@ -138,8 +289,8 @@ describe('Recycle Bin presentation', () => {
       screen.getByRole('textbox', { name: 'Search party or reference' }),
       'CAFÉ',
     );
-    date('From', '2026-11-04');
-    date('To', '2026-11-04');
+    await date('From', '2026-11-04');
+    await date('To', '2026-11-04');
     expect(screen.getByRole('cell', { name: 'SYN-PAY-002' })).toBeVisible();
     await user.selectOptions(type, 'Sale');
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -155,7 +306,7 @@ describe('Recycle Bin presentation', () => {
 
   it('searches party and reference case-insensitively, preserving Unicode', async () => {
     const user = userEvent.setup();
-    render(<RecycleBin entries={entries} />);
+    await renderBin(entries);
     const search = screen.getByRole('textbox', {
       name: 'Search party or reference',
     });
@@ -170,9 +321,9 @@ describe('Recycle Bin presentation', () => {
 
   it('reports an inverted date range accessibly and recovers without changing entries', async () => {
     const user = userEvent.setup();
-    render(<RecycleBin entries={entries} />);
-    date('From', '2026-11-05');
-    date('To', '2026-11-03');
+    await renderBin(entries);
+    await date('From', '2026-11-05');
+    await date('To', '2026-11-03');
     expect(screen.getByRole('alert')).toHaveTextContent(
       'From date must be on or before To date',
     );
@@ -191,7 +342,7 @@ describe('Recycle Bin presentation', () => {
 
   it('selects a single row by click, while both actions remain disabled', async () => {
     const user = userEvent.setup();
-    render(<RecycleBin entries={entries} />);
+    await renderBin(entries);
     const radios = screen.getAllByRole('radio');
     await user.click(screen.getByRole('cell', { name: 'SYN-PAY-002' }));
     expect(radios[1]).toBeChecked();
@@ -207,7 +358,7 @@ describe('Recycle Bin presentation', () => {
 
   it('supports Tab, Enter, arrows and Escape selection without trapping focus', async () => {
     const user = userEvent.setup();
-    render(<RecycleBin entries={entries} />);
+    await renderBin(entries);
     const tableRegion = screen.getByRole('region', {
       name: 'Deleted transactions table',
     });
@@ -237,7 +388,7 @@ describe('Recycle Bin presentation', () => {
 
   it('clears selection when filters change and selects only visible rows with the keyboard', async () => {
     const user = userEvent.setup();
-    render(<RecycleBin entries={entries} />);
+    await renderBin(entries);
     await user.click(screen.getByRole('radio', { name: /SYN-PAY-002/ }));
     await user.selectOptions(screen.getByRole('combobox'), 'Sale');
     const radios = screen.getAllByRole('radio');
@@ -262,13 +413,16 @@ describe('Recycle Bin presentation', () => {
 
   it('drops visible selection when its supplied entry disappears', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(<RecycleBin entries={entries} />);
+    const { rerender } = await renderBin(entries);
     await user.click(screen.getByRole('radio', { name: /SYN-PAY-002/ }));
     rerender(
       <RecycleBin
-        entries={entries.filter((entry) => entry.id !== 'synthetic-payment')}
+        api={binApi(
+          entries.filter((entry) => entry.id !== 'synthetic-payment'),
+        )}
       />,
     );
+    await waitFor(() => expect(screen.getAllByRole('radio')).toHaveLength(2));
     expect(
       screen
         .getAllByRole('radio')

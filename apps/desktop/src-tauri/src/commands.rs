@@ -490,7 +490,7 @@ async fn move_payment_to_bin(
 #[tauri::command]
 async fn list_recycle_bin_entries(
     db: State<'_, Arc<Workspace>>,
-    filter: ListFilter,
+    filter: RecycleBinFilter,
 ) -> Result<Vec<RecycleBinEntry>, String> {
     database_task(Arc::clone(db.inner()), move |db| {
         db.list_recycle_bin_entries(filter)

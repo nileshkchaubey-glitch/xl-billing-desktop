@@ -7,6 +7,7 @@ import type {
   Item,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
+import { MoveToBinDialog } from '../../components/MoveToBinDialog';
 import { displayDate, errorMessage, money } from '../../lib/money';
 import { InvoiceAmendment } from './InvoiceAmendment';
 import { InvoiceDocument } from './InvoiceDocument';
@@ -46,6 +47,7 @@ export function InvoiceDetail({
 }) {
   const [amending, setAmending] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<InvoiceRevision[]>([]);
   const [historicInvoice, setHistoricInvoice] = useState<Invoice | null>(null);
@@ -75,6 +77,15 @@ export function InvoiceDetail({
     !invoice.imported &&
     invoice.status === 'ISSUED' &&
     BigInt(invoice.receivedPaise) === 0n;
+  const binRestriction = invoice.imported
+    ? 'Imported Sales preserve source history and cannot be moved to Recycle Bin.'
+    : invoice.status !== 'ISSUED'
+      ? 'Only issued Sales can be moved to Recycle Bin.'
+      : BigInt(invoice.receivedPaise) !== 0n
+        ? 'Paid Sales cannot be moved to Recycle Bin. No payments will be reversed automatically.'
+        : BigInt(invoice.totalPaise) <= 0n
+          ? 'Zero-total Sales Move to Recycle Bin is not yet supported'
+          : undefined;
   const selectedRevision =
     historicInvoice?.id === invoice.id ? historicInvoice : null;
   const shownInvoice = selectedRevision ?? invoice;
@@ -138,6 +149,18 @@ export function InvoiceDetail({
             }}
           >
             Cancel invoice
+          </button>
+          <button
+            className="button danger-button"
+            disabled={busy || !!binRestriction}
+            title={binRestriction}
+            onClick={() => {
+              if (cancelLock.current || binRestriction) return;
+              setError(null);
+              setMoving(true);
+            }}
+          >
+            Move to Recycle Bin
           </button>
           <button
             className="button"
@@ -315,6 +338,34 @@ export function InvoiceDetail({
           </button>
         </div>
       </Modal>
+      {moving && (
+        <MoveToBinDialog
+          key={invoice.id}
+          description={`Move unpaid Sale ${invoice.invoiceNumber} to Recycle Bin? Paid amount: ${money(invoice.receivedPaise)}. The invoice will be cancelled and ${money(invoice.totalPaise)} will no longer be due. Party outstanding, ledgers and reports will be recalculated. No payments will be reversed. Its original ID, number and earlier versions stay saved. Restore is on hold.`}
+          onClose={() => setMoving(false)}
+          onBusy={setBusy}
+          onConfirm={async (moveReason, idempotencyKey) => {
+            await api.moveInvoiceToBin({
+              invoiceId: invoice.id,
+              expectedRevision: invoice.revision,
+              idempotencyKey,
+              reason: moveReason,
+            });
+            let record: Invoice;
+            try {
+              record = await api.getInvoice(invoice.id);
+            } catch (cause) {
+              throw new Error(
+                `Sale moved to Recycle Bin; invoice refresh failed. Retry to reload the saved result: ${errorMessage(cause)}`,
+                { cause },
+              );
+            }
+            setHistoricInvoice(null);
+            onChanged(record);
+            setMoving(false);
+          }}
+        />
+      )}
       <Modal
         open={historyOpen}
         onOpenChange={setHistoryOpen}

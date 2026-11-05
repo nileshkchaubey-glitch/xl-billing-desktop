@@ -1,46 +1,81 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import type {
+  BillingApi,
+  RecycleBinEntry,
+} from '../../../../../packages/contracts';
 import { PageHeader } from '../../components/PageHeader';
-import { Field } from '../../components/ui';
-import { displayDate, money } from '../../lib/money';
+import { ErrorBanner, Field } from '../../components/ui';
+import { displayDate, errorMessage, money } from '../../lib/money';
 
-// Presentation data only. Historical cancellations/reversals are not bin entries.
-export type RecycleBinEntry = Readonly<{
-  id: string;
-  transactionDate: string; // yyyy-mm-dd
-  reference: string;
-  partyName: string;
-  transactionType: 'Sale' | 'Payment-In';
-  paymentMethod: string | null;
-  amountPaise: string;
-  deletedOn: string; // yyyy-mm-dd
-}>;
+const pageSize = 25;
 
-export function RecycleBin({
-  entries,
-}: {
-  entries: readonly RecycleBinEntry[];
-}) {
+export function RecycleBin({ api }: { api: BillingApi }) {
   const id = useId();
   const radios = useRef(new Map<string, HTMLInputElement>());
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
-  const [type, setType] = useState('ALL');
+  const [type, setType] = useState<'ALL' | RecycleBinEntry['transactionType']>(
+    'ALL',
+  );
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [offset, setOffset] = useState(0);
+  const [refresh, setRefresh] = useState(0);
+  const [response, setResponse] = useState<{
+    identity: string;
+    api: BillingApi;
+    entries: RecycleBinEntry[];
+    error: string | null;
+  } | null>(null);
   const invalidRange = Boolean(fromDate && toDate && fromDate > toDate);
-  const query = search.trim().toLowerCase();
-  const visible = entries.filter(
-    (entry) =>
-      !invalidRange &&
-      (!fromDate || entry.deletedOn >= fromDate) &&
-      (!toDate || entry.deletedOn <= toDate) &&
-      (type === 'ALL' || entry.transactionType === type) &&
-      (!query ||
-        entry.partyName.toLowerCase().includes(query) ||
-        entry.reference.toLowerCase().includes(query)),
-  );
+  const query = search.trim();
+  const identity = JSON.stringify([
+    fromDate,
+    toDate,
+    type,
+    query,
+    offset,
+    refresh,
+  ]);
+  const current =
+    response?.identity === identity && response.api === api ? response : null;
+  const loading = !invalidRange && !current;
+  const error = current?.error ?? null;
+  const visible =
+    !invalidRange && !error ? (current?.entries.slice(0, pageSize) ?? []) : [];
+  const hasNext = (current?.entries.length ?? 0) > pageSize;
   const selected = visible.find((entry) => entry.id === selectedId);
   const hasFilters = Boolean(fromDate || toDate || type !== 'ALL' || search);
+
+  useEffect(() => {
+    if (invalidRange) return;
+    let active = true;
+    api
+      .listRecycleBinEntries({
+        partyId: null,
+        fromDate: fromDate || null,
+        toDate: toDate || null,
+        transactionType: type === 'ALL' ? null : type,
+        search: query || null,
+        offset,
+        limit: pageSize + 1,
+      })
+      .then((entries) => {
+        if (active) setResponse({ identity, api, entries, error: null });
+      })
+      .catch((cause) => {
+        if (active)
+          setResponse({
+            identity,
+            api,
+            entries: [],
+            error: errorMessage(cause),
+          });
+      });
+    return () => {
+      active = false;
+    };
+  }, [api, fromDate, toDate, type, query, offset, identity, invalidRange]);
 
   function clearFilters() {
     setFromDate('');
@@ -48,6 +83,7 @@ export function RecycleBin({
     setType('ALL');
     setSearch('');
     setSelectedId(null);
+    setOffset(0);
   }
 
   function selectRow(entry: RecycleBinEntry) {
@@ -83,7 +119,7 @@ export function RecycleBin({
       <PageHeader
         eyebrow="Utilities"
         title="Recycle Bin"
-        description="Move to Recycle Bin is not enabled. Restore is on hold; permanent deletion is not permitted."
+        description="Deleted Sales and Payment-In for the current business. Restore is on hold; permanent deletion is not permitted."
       />
       <div className="recycle-bin-filters">
         <fieldset className="recycle-bin-dates">
@@ -97,6 +133,7 @@ export function RecycleBin({
               onChange={(event) => {
                 setFromDate(event.target.value);
                 setSelectedId(null);
+                setOffset(0);
               }}
             />
           </Field>
@@ -109,6 +146,7 @@ export function RecycleBin({
               onChange={(event) => {
                 setToDate(event.target.value);
                 setSelectedId(null);
+                setOffset(0);
               }}
             />
           </Field>
@@ -117,8 +155,9 @@ export function RecycleBin({
           <select
             value={type}
             onChange={(event) => {
-              setType(event.target.value);
+              setType(event.target.value as typeof type);
               setSelectedId(null);
+              setOffset(0);
             }}
           >
             <option value="ALL">All Transactions</option>
@@ -131,9 +170,11 @@ export function RecycleBin({
             type="text"
             placeholder="Party name or reference"
             value={search}
+            maxLength={1000}
             onChange={(event) => {
               setSearch(event.target.value);
               setSelectedId(null);
+              setOffset(0);
             }}
           />
         </Field>
@@ -144,7 +185,21 @@ export function RecycleBin({
         >
           Clear filters
         </button>
+        <button
+          className="button"
+          disabled={loading || invalidRange}
+          onClick={() => {
+            setSelectedId(null);
+            setRefresh((value) => value + 1);
+          }}
+        >
+          Refresh
+        </button>
       </div>
+      <ErrorBanner
+        message={error ? `Unable to load Recycle Bin: ${error}` : null}
+      />
+      {loading && <p role="status">Loading deleted transactions…</p>}
       {invalidRange && (
         <p
           className="recycle-bin-date-error"
@@ -212,20 +267,43 @@ export function RecycleBin({
               ))}
             </tbody>
           </table>
-          {visible.length === 0 && (
+          {!loading && !error && !invalidRange && visible.length === 0 && (
             <div className="recycle-bin-empty" role="status">
               <h2>
-                {entries.length === 0
+                {!hasFilters && offset === 0
                   ? 'No deleted transactions yet'
                   : 'No matching transactions'}
               </h2>
               <p className="muted">
-                {entries.length === 0
-                  ? 'Move to Recycle Bin is not enabled. Existing cancelled sales and reversed receipts remain in their original history.'
+                {!hasFilters && offset === 0
+                  ? 'Only transactions explicitly moved to Recycle Bin appear here. Existing cancelled sales and reversed receipts remain in their original history.'
                   : 'Change or clear the filters to see deleted transactions.'}
               </p>
             </div>
           )}
+        </div>
+        <div className="recycle-bin-actions" aria-label="Recycle Bin pages">
+          <button
+            className="button"
+            disabled={loading || invalidRange || offset === 0}
+            onClick={() => {
+              setSelectedId(null);
+              setOffset((value) => Math.max(0, value - pageSize));
+            }}
+          >
+            Previous
+          </button>
+          <span>Page {Math.floor(offset / pageSize) + 1}</span>
+          <button
+            className="button"
+            disabled={loading || !!error || invalidRange || !hasNext}
+            onClick={() => {
+              setSelectedId(null);
+              setOffset((value) => value + pageSize);
+            }}
+          >
+            Next
+          </button>
         </div>
         <div className="recycle-bin-actions">
           <p className="muted" id={`${id}-keyboard`}>

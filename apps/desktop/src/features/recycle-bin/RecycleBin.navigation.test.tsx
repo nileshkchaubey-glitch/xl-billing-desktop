@@ -36,12 +36,13 @@ it('opens an empty Bin without reading payments or reclassifying cancelled/impor
   expect(
     screen.getByRole('navigation', { name: 'Main navigation' }),
   ).toBeVisible();
-  expect(screen.getByRole('status')).toHaveTextContent(
-    'No deleted transactions yet',
-  );
+  expect(
+    await screen.findByText('No deleted transactions yet'),
+  ).toHaveTextContent('No deleted transactions yet');
   expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   expect(screen.queryByText(record.invoiceNumber)).not.toBeInTheDocument();
   expect(api.bootstrap).toHaveBeenCalledTimes(1);
+  expect(api.listRecycleBinEntries).toHaveBeenCalledOnce();
   expect(api.listPayments).not.toHaveBeenCalled();
   expect(api.getInvoice).not.toHaveBeenCalled();
   expect(api.legacyArchive).not.toHaveBeenCalled();
@@ -51,6 +52,10 @@ it('opens an empty Bin without reading payments or reclassifying cancelled/impor
   expect(api.createInvoice).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Sales' }));
   expect(screen.getByRole('heading', { name: 'Sales' })).toBeVisible();
+  await user.click(navigation);
+  await waitFor(() =>
+    expect(api.listRecycleBinEntries).toHaveBeenCalledTimes(2),
+  );
 });
 
 it('keeps the existing unsaved draft guard, cancel, failure and retry when navigating to the Bin', async () => {
@@ -98,5 +103,65 @@ it('keeps the existing unsaved draft guard, cancel, failure and retry when navig
   expect(api.clearDraft).toHaveBeenCalledTimes(2);
   expect(api.listPayments).not.toHaveBeenCalled();
   expect(api.cancelInvoice).not.toHaveBeenCalled();
+  expect(api.reversePayment).not.toHaveBeenCalled();
+});
+
+it('reloads the real Bin after a successful Payment-In move and refreshes bootstrap', async () => {
+  const user = userEvent.setup();
+  const payment = {
+    id: 'synthetic-payment',
+    partyId: party.id,
+    partyName: party.name,
+    idempotencyKey: 'synthetic-independent',
+    amountPaise: '100',
+    paymentDate: '2026-11-05',
+    method: 'Cash',
+    reference: 'SYN-PAYMENT',
+    notes: '',
+    allocations: [{ invoiceId: 'synthetic-sale', amountPaise: '100' }],
+    status: 'ACTIVE',
+    reversalReason: null,
+    reversedAt: null,
+    createdAt: '2026-11-05',
+  };
+  const entry = {
+    id: 'synthetic-bin',
+    partyName: party.name,
+    reference: payment.reference,
+    transactionType: 'Payment-In',
+    transactionDate: payment.paymentDate,
+    deletedOn: '2026-11-05',
+    paymentMethod: payment.method,
+    amountPaise: payment.amountPaise,
+  };
+  const api = makeApi({
+    listPayments: vi.fn().mockResolvedValue({
+      rows: [payment],
+      totalRows: 1,
+      activeTotalPaise: '100',
+    }),
+    listRecycleBinEntries: vi
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([entry]),
+    movePaymentToBin: vi.fn().mockResolvedValue(entry),
+  });
+  render(<App api={api} />);
+  await user.click(await screen.findByRole('button', { name: 'Recycle Bin' }));
+  await screen.findByText('No deleted transactions yet');
+  await user.click(screen.getByRole('button', { name: 'Payment-In' }));
+  await user.click(
+    await screen.findByRole('button', { name: 'Move to Recycle Bin' }),
+  );
+  await user.type(screen.getByRole('textbox'), 'Synthetic correction');
+  await user.click(
+    screen.getByRole('button', { name: 'Confirm Move to Recycle Bin' }),
+  );
+  await waitFor(() => expect(api.bootstrap).toHaveBeenCalledTimes(2));
+  await user.click(screen.getByRole('button', { name: 'Recycle Bin' }));
+  expect(
+    await screen.findByRole('cell', { name: 'SYN-PAYMENT' }),
+  ).toBeVisible();
+  expect(api.listRecycleBinEntries).toHaveBeenCalledTimes(2);
   expect(api.reversePayment).not.toHaveBeenCalled();
 });

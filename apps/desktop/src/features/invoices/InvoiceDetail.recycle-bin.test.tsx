@@ -1,0 +1,169 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import type { Invoice } from '../../../../../packages/contracts';
+import { item, makeApi, record } from '../invoice-entry/InvoiceEditor.fixtures';
+import { InvoiceDetail } from './InvoiceDetail';
+
+function props(invoice: Invoice = record) {
+  return {
+    api: makeApi(),
+    invoice,
+    items: [item],
+    onChanged: vi.fn(),
+    autoPrint: false,
+    onNew: vi.fn(),
+    onSales: vi.fn(),
+    onPrintDone: vi.fn(),
+  };
+}
+
+it('confirms the exact unpaid Sale effect and revision, locks double submits, and retries the same request', async () => {
+  const user = userEvent.setup();
+  const p = props();
+  let finish!: () => void;
+  p.api.moveInvoiceToBin = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('Synthetic stale sale'))
+    .mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+  const after = { ...record, status: 'CANCELLED', revision: 2 };
+  p.api.getInvoice = vi.fn().mockResolvedValue(after);
+  render(<InvoiceDetail {...p} />);
+  await user.click(screen.getByRole('button', { name: 'Move to Recycle Bin' }));
+  const dialog = screen.getByRole('dialog');
+  expect(dialog).toHaveAccessibleDescription(
+    expect.stringContaining(`unpaid Sale ${record.invoiceNumber}`),
+  );
+  expect(dialog).toHaveAccessibleDescription(
+    expect.stringContaining('Paid amount: ₹0.00'),
+  );
+  expect(dialog).toHaveAccessibleDescription(
+    expect.stringContaining('₹105.00 will no longer be due'),
+  );
+  expect(dialog).toHaveAccessibleDescription(
+    expect.stringContaining('No payments will be reversed'),
+  );
+  const confirm = within(dialog).getByRole('button', {
+    name: 'Confirm Move to Recycle Bin',
+  });
+  expect(confirm).toBeDisabled();
+  fireEvent.change(within(dialog).getByRole('textbox'), {
+    target: { value: 'Synthetic duplicate Sale' },
+  });
+  await user.click(confirm);
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+    'Synthetic stale sale',
+  );
+  expect(p.onChanged).not.toHaveBeenCalled();
+  expect(p.api.getInvoice).not.toHaveBeenCalled();
+  await user.dblClick(confirm);
+  expect(p.api.moveInvoiceToBin).toHaveBeenCalledTimes(2);
+  const calls = vi.mocked(p.api.moveInvoiceToBin).mock.calls;
+  expect(calls[0][0]).toEqual(calls[1][0]);
+  expect(calls[0][0]).toEqual({
+    invoiceId: record.id,
+    expectedRevision: record.revision,
+    reason: 'Synthetic duplicate Sale',
+    idempotencyKey: expect.any(String),
+  });
+  await user.keyboard('{Escape}');
+  expect(screen.getByRole('dialog')).toBeVisible();
+  await act(async () => finish());
+  await waitFor(() => expect(p.onChanged).toHaveBeenCalledWith(after));
+  expect(p.api.getInvoice).toHaveBeenCalledWith(record.id);
+  expect(p.api.cancelInvoice).not.toHaveBeenCalled();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it.each([
+  { receivedPaise: '1', title: 'Paid Sales' },
+  {
+    imported: {
+      batchId: 'synthetic',
+      sourceId: 's',
+      sourceVersion: 'v',
+      sourceState: 'active',
+      taxPaise: '0',
+      settlementDiscountPaise: '0',
+      paymentTerms: '',
+      dispatchStatus: '',
+      unresolvedItemLines: [],
+    },
+    title: 'Imported Sales',
+  },
+  {
+    totalPaise: '0',
+    balancePaise: '0',
+    title: 'Zero-total Sales Move to Recycle Bin is not yet supported',
+  },
+  { status: 'CANCELLED' as const, title: 'Only issued Sales' },
+])('disables $title without calling backend', ({ title, ...overrides }) => {
+  const p = props({ ...record, ...overrides });
+  render(<InvoiceDetail {...p} />);
+  const move = screen.getByRole('button', { name: 'Move to Recycle Bin' });
+  expect(move).toBeDisabled();
+  expect(move).toHaveAttribute('title', expect.stringContaining(title));
+  if (overrides.totalPaise === '0')
+    expect(
+      screen.getByRole('button', { name: 'Cancel invoice' }),
+    ).toBeEnabled();
+  expect(p.api.moveInvoiceToBin).not.toHaveBeenCalled();
+});
+
+it('keeps ordinary zero-total Cancel distinct from bin intent', async () => {
+  const user = userEvent.setup();
+  const p = props({ ...record, totalPaise: '0', balancePaise: '0' });
+  p.api.cancelInvoice = vi
+    .fn()
+    .mockResolvedValue({ ...p.invoice, status: 'CANCELLED', revision: 2 });
+  render(<InvoiceDetail {...p} />);
+  await user.click(screen.getByRole('button', { name: 'Cancel invoice' }));
+  await user.type(
+    screen.getByRole('textbox'),
+    'Synthetic ordinary cancellation',
+  );
+  await user.click(
+    screen.getByRole('button', { name: 'Confirm cancellation' }),
+  );
+  await waitFor(() => expect(p.onChanged).toHaveBeenCalledOnce());
+  expect(p.api.cancelInvoice).toHaveBeenCalledOnce();
+  expect(p.api.moveInvoiceToBin).not.toHaveBeenCalled();
+});
+
+it('reports a committed move refresh failure and reloads via the identical idempotent request', async () => {
+  const user = userEvent.setup();
+  const p = props();
+  p.api.moveInvoiceToBin = vi.fn().mockResolvedValue({});
+  p.api.getInvoice = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('Synthetic reload failure'))
+    .mockResolvedValueOnce({ ...record, status: 'CANCELLED', revision: 2 });
+  render(<InvoiceDetail {...p} />);
+  await user.click(screen.getByRole('button', { name: 'Move to Recycle Bin' }));
+  await user.type(screen.getByRole('textbox'), 'Synthetic Sale correction');
+  await user.click(
+    screen.getByRole('button', { name: 'Confirm Move to Recycle Bin' }),
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Sale moved to Recycle Bin; invoice refresh failed',
+  );
+  expect(p.onChanged).not.toHaveBeenCalled();
+  await user.click(
+    screen.getByRole('button', { name: 'Confirm Move to Recycle Bin' }),
+  );
+  await waitFor(() => expect(p.onChanged).toHaveBeenCalledOnce());
+  const calls = vi.mocked(p.api.moveInvoiceToBin).mock.calls;
+  expect(calls[0][0]).toEqual(calls[1][0]);
+});

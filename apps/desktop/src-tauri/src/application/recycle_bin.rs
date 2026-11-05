@@ -132,9 +132,15 @@ impl Backend {
 
     pub fn list_recycle_bin_entries(
         &self,
-        filter: ListFilter,
+        filter: impl Into<RecycleBinFilter>,
     ) -> Result<Vec<RecycleBinEntry>, String> {
-        filter_valid(&filter)?;
+        let mut filter = filter.into();
+        filter_valid(&ListFilter::from(&filter))?;
+        filter.search = filter
+            .search
+            .as_deref()
+            .map(|value| text(value, "Recycle Bin search", 1000, false))
+            .transpose()?;
         let mut c = self.connection()?;
         let tx = c.transaction().map_err(sqlite::error)?;
         let business = required_business(&tx)?;
