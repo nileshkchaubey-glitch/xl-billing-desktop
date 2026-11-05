@@ -57,7 +57,10 @@ fn schema_nine_legacy_options_accept_template_defaults_and_persist_across_restar
         let mut historical = schema_two::records(&path);
         historical.remove("workspace_preferences");
         let mut backend = Backend::open(&path).unwrap();
-        assert_eq!(backend.health().unwrap().schema_version, 9);
+        assert_eq!(
+            backend.health().unwrap().schema_version,
+            xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+        );
         let before = backend.get_preferences().unwrap();
         let old_options = before.print_options.unwrap_or_default();
         assert_eq!(old_options.default_template, InvoicePrintTemplate::Classic);
@@ -86,7 +89,10 @@ fn schema_nine_legacy_options_accept_template_defaults_and_persist_across_restar
             );
             drop(backend);
             backend = Backend::open(&path).unwrap();
-            assert_eq!(backend.health().unwrap().schema_version, 9);
+            assert_eq!(
+                backend.health().unwrap().schema_version,
+                xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+            );
             assert_eq!(backend.get_preferences().unwrap(), saved);
             let c = Connection::open(&path).unwrap();
             let stored: String = c
@@ -145,7 +151,10 @@ fn print_fields_persist_and_older_layout_saves_preserve_them() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("synthetic-print-settings.sqlite3");
     let backend = Backend::open(&path).unwrap();
-    assert_eq!(backend.health().unwrap().schema_version, 9);
+    assert_eq!(
+        backend.health().unwrap().schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     assert!(backend.get_preferences().unwrap().print_options.is_none());
     let base = serde_json::json!({"density":"COMPACT", "salesColumns":"STANDARD"});
     let defaults = InvoicePrintOptions::default();
@@ -221,7 +230,10 @@ fn schema_eight_to_nine_preserves_history_and_preupgrade_backup() {
     let historical = schema_two::records(&path);
     drop(c);
     let backend = Backend::open(&path).unwrap();
-    assert_eq!(backend.health().unwrap().schema_version, 9);
+    assert_eq!(
+        backend.health().unwrap().schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     assert_eq!(backend.get_preferences().unwrap().print_options, None);
     let mut updated = schema_two::records(&path);
     for row in updated.get_mut("workspace_preferences").unwrap() {

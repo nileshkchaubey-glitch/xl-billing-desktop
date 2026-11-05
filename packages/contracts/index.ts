@@ -222,6 +222,21 @@ export interface ReversePaymentInput {
   idempotencyKey: string;
   reason: string;
 }
+export interface MovePaymentToBinInput {
+  paymentId: string;
+  idempotencyKey: string;
+  reason: string;
+}
+export interface RecycleBinEntry {
+  id: string;
+  transactionDate: string;
+  reference: string;
+  partyName: string;
+  transactionType: 'Sale' | 'Payment-In';
+  paymentMethod: string | null;
+  amountPaise: Paise;
+  deletedOn: string;
+}
 export interface AmendInvoiceInput {
   invoiceId: string;
   expectedRevision: number;
@@ -545,6 +560,8 @@ export interface BillingApi {
   createPayment(input: PaymentInput): Promise<Payment>;
   listPayments(filter: ListFilter): Promise<PaymentPage>;
   reversePayment(input: ReversePaymentInput): Promise<Payment>;
+  movePaymentToBin(input: MovePaymentToBinInput): Promise<RecycleBinEntry>;
+  listRecycleBinEntries(filter: ListFilter): Promise<RecycleBinEntry[]>;
   amendInvoice(input: AmendInvoiceInput): Promise<Invoice>;
   cancelInvoice(input: CancelInvoiceInput): Promise<Invoice>;
   invoiceHistory(id: string): Promise<InvoiceRevision[]>;

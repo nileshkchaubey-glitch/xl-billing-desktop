@@ -241,6 +241,27 @@ dto!(ReversePaymentInput {
     idempotency_key: String,
     reason: String
 });
+dto!(MovePaymentToBinInput {
+    payment_id: String,
+    idempotency_key: String,
+    reason: String
+});
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum RecycleBinTransactionType {
+    Sale,
+    #[serde(rename = "Payment-In")]
+    PaymentIn,
+}
+dto!(RecycleBinEntry {
+    id: String,
+    transaction_date: String,
+    reference: String,
+    party_name: String,
+    transaction_type: RecycleBinTransactionType,
+    payment_method: Option<String>,
+    amount_paise: String,
+    deleted_on: String
+});
 dto!(AmendInvoiceInput {
     invoice_id: String,
     expected_revision: i64,

@@ -9,7 +9,7 @@ use crate::{
     domain::{money, numbering},
     infrastructure::{finance, openings, queries, sqlite},
 };
-use rusqlite::{Connection, TransactionBehavior};
+use rusqlite::{Connection, Transaction, TransactionBehavior};
 use std::collections::HashSet;
 
 pub(super) fn filter_valid(filter: &ListFilter) -> Result<(), String> {
@@ -39,6 +39,49 @@ pub(super) fn load_payment(c: &Connection, id: &str) -> Result<Payment, String> 
         return Err("Stored receipt allocation invariant failed".into());
     }
     Ok(payment)
+}
+/// Caller owns BEGIN IMMEDIATE and commit. Both intents use exactly the same
+/// financial validation, state change and REVERSED audit; bin intent adds its
+/// own immutable event before that same transaction can commit.
+pub(super) fn reverse_payment_in(
+    tx: &Transaction<'_>,
+    input: &ReversePaymentInput,
+    hash: &str,
+) -> Result<Payment, String> {
+    let previous = finance::reversal_request(tx, &input.idempotency_key)?;
+    if let Some((id, old)) = previous {
+        if hash != old {
+            return Err("Reversal idempotency key already used for different data".into());
+        }
+        return load_payment(tx, &id);
+    }
+    let before = load_payment(tx, &input.payment_id)?;
+    if before.imported {
+        return Err("Imported receipts are immutable source history; use a reviewed correction process rather than rewriting them".into());
+    }
+    if before.idempotency_key.starts_with("invoice:") {
+        return Err("Initial invoice receipts cannot be reversed independently".into());
+    }
+    if before.status != "ACTIVE" {
+        return Err("Receipt is already reversed".into());
+    }
+    // Reversal restores debt, so reject overflow before mutating anything.
+    party_outstanding(tx, &before.party_id)?
+        .checked_add(money::paise(&before.amount_paise, "Receipt")?)
+        .ok_or("Reversal would exceed Party outstanding money limit")?;
+    finance::reverse_payment(tx, input, hash)?;
+    let after = load_payment(tx, &input.payment_id)?;
+    let business = required_business(tx)?;
+    audit(
+        tx,
+        &business.id,
+        "payment",
+        &input.payment_id,
+        "REVERSED",
+        Some(json(&before)?),
+        &serde_json::json!({"receipt":after,"actor":"local-owner","source":"desktop"}),
+    )?;
+    Ok(after)
 }
 impl Backend {
     pub fn create_payment(&self, mut input: PaymentInput) -> Result<Payment, String> {
@@ -210,39 +253,7 @@ impl Backend {
         let tx = c
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(sqlite::error)?;
-        let previous = finance::reversal_request(&tx, &input.idempotency_key)?;
-        if let Some((id, old)) = previous {
-            if hash != old {
-                return Err("Reversal idempotency key already used for different data".into());
-            }
-            return load_payment(&tx, &id);
-        }
-        let before = load_payment(&tx, &input.payment_id)?;
-        if before.imported {
-            return Err("Imported receipts are immutable source history; use a reviewed correction process rather than rewriting them".into());
-        }
-        if before.idempotency_key.starts_with("invoice:") {
-            return Err("Initial invoice receipts cannot be reversed independently".into());
-        }
-        if before.status != "ACTIVE" {
-            return Err("Receipt is already reversed".into());
-        }
-        // Reversal restores debt, so reject overflow before mutating anything.
-        party_outstanding(&tx, &before.party_id)?
-            .checked_add(money::paise(&before.amount_paise, "Receipt")?)
-            .ok_or("Reversal would exceed Party outstanding money limit")?;
-        finance::reverse_payment(&tx, &input, &hash)?;
-        let after = load_payment(&tx, &input.payment_id)?;
-        let business = required_business(&tx)?;
-        audit(
-            &tx,
-            &business.id,
-            "payment",
-            &input.payment_id,
-            "REVERSED",
-            Some(json(&before)?),
-            &serde_json::json!({"receipt":after,"actor":"local-owner","source":"desktop"}),
-        )?;
+        let after = reverse_payment_in(&tx, &input, &hash)?;
         tx.commit().map_err(sqlite::error)?;
         Ok(after)
     }

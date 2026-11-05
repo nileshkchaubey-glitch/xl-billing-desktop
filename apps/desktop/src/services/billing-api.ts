@@ -71,6 +71,9 @@ export const nativeBillingApi: BillingApi = {
   createPayment: (input) => command('create_payment', { input }),
   listPayments: (filter) => command('list_payments', { filter }),
   reversePayment: (input) => command('reverse_payment', { input }),
+  movePaymentToBin: (input) => command('move_payment_to_bin', { input }),
+  listRecycleBinEntries: (filter) =>
+    command('list_recycle_bin_entries', { filter }),
   amendInvoice: (input) => command('amend_invoice', { input }),
   cancelInvoice: (input) => command('cancel_invoice', { input }),
   invoiceHistory: (id) => command('invoice_history', { id }),
