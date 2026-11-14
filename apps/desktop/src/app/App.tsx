@@ -27,6 +27,7 @@ import { BusinessSetup } from '../features/business/BusinessSetup';
 import { SalesRegister } from '../features/sales/SalesRegister';
 import { PartyRegister } from '../features/masters/PartyRegister';
 import { ItemRegister } from '../features/masters/ItemRegister';
+import { ItemSalesTrace } from '../features/masters/ItemSalesTrace';
 import { Settings } from '../features/settings/Settings';
 import { EncryptedRestore } from '../features/settings/EncryptedRestore';
 import { MANUAL_DRIVE_BACKUP_ENABLED } from '../lib/build-features';
@@ -525,6 +526,14 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onSearch={setSearch}
               onAddItem={() => setItemDialog(true)}
               onEdit={setEditingItem}
+              renderTrace={(item) => (
+                <ItemSalesTrace
+                  key={item.id}
+                  api={api}
+                  item={item}
+                  onOpenInvoice={openInvoice}
+                />
+              )}
             />
           )}
           {view === 'settings' && (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Item } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
@@ -11,13 +11,16 @@ export function ItemRegister({
   onSearch,
   onAddItem,
   onEdit,
+  renderTrace,
 }: {
   items: Item[];
   search: string;
   onSearch: (search: string) => void;
   onAddItem: () => void;
   onEdit?: (item: Item) => void;
+  renderTrace?: (item: Item) => ReactNode;
 }) {
+  const [traceItem, setTraceItem] = useState<Item | null>(null);
   const [pagination, setPagination] = useState({ search, page: 0 });
   const normalizedSearch = search.toLocaleLowerCase();
   const matchingItems = items.filter((item) =>
@@ -36,7 +39,7 @@ export function ItemRegister({
       <PageHeader
         eyebrow="ITEM MASTER"
         title="Items"
-        description="Selling rates, units and packing for fast invoice entry."
+        description="Search Items by name or brand. Trace saved sales across all parties."
         actions={
           <button className="button primary" onClick={onAddItem}>
             <Icon name="plus" />
@@ -80,7 +83,7 @@ export function ItemRegister({
                   <th>Packing</th>
                   <th>Qty decimals</th>
                   <th className="text-right">Sale rate</th>
-                  {onEdit && <th>Actions</th>}
+                  {(onEdit || renderTrace) && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -98,15 +101,26 @@ export function ItemRegister({
                     <td className="text-right item-rate">
                       {money(item.saleRatePaise)}
                     </td>
-                    {onEdit && (
+                    {(onEdit || renderTrace) && (
                       <td>
-                        <button
-                          className="button item-edit-button"
-                          aria-label={`Edit Item ${item.name}`}
-                          onClick={() => onEdit(item)}
-                        >
-                          Edit
-                        </button>
+                        {renderTrace && (
+                          <button
+                            className="button"
+                            aria-label={`Trace sales for ${item.name}`}
+                            onClick={() => setTraceItem(item)}
+                          >
+                            Trace sales
+                          </button>
+                        )}
+                        {onEdit && (
+                          <button
+                            className="button item-edit-button"
+                            aria-label={`Edit Item ${item.name}`}
+                            onClick={() => onEdit(item)}
+                          >
+                            Edit
+                          </button>
+                        )}
                       </td>
                     )}
                   </tr>
@@ -152,6 +166,9 @@ export function ItemRegister({
             />
           )}
         </div>
+        {traceItem && renderTrace && (
+          <div key={traceItem.id}>{renderTrace(traceItem)}</div>
+        )}
       </div>
     </>
   );

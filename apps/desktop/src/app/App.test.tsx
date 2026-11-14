@@ -18,6 +18,51 @@ import {
 import App from './App';
 
 describe('workspace coordination', () => {
+  it('searches an Item, traces saved sales and opens existing Invoice Detail', async () => {
+    const user = userEvent.setup();
+    const api = makeApi({
+      itemSalesTrace: vi.fn().mockResolvedValue({
+        rows: [
+          {
+            invoiceId: record.id,
+            invoiceNumber: record.invoiceNumber,
+            invoiceDate: record.invoiceDate,
+            partyName: party.name,
+            imported: false,
+            position: 0,
+            quantity: '1',
+            unit: item.unit,
+            ratePaise: '100',
+            amountPaise: '100',
+          },
+        ],
+        hasMore: false,
+      }),
+    });
+    render(<App api={api} />);
+    await user.click(await screen.findByRole('button', { name: 'Items' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Search Items' }),
+      item.name,
+    );
+    await user.click(
+      screen.getByRole('button', { name: `Trace sales for ${item.name}` }),
+    );
+    await user.click(
+      await screen.findByRole('button', {
+        name: `Open invoice ${record.invoiceNumber}, line 1`,
+      }),
+    );
+    await waitFor(() => expect(api.getInvoice).toHaveBeenCalledWith(record.id));
+    expect(
+      await screen.findByRole('button', { name: 'Print invoice' }),
+    ).toBeVisible();
+    expect(api.itemSalesTrace).toHaveBeenCalledWith({
+      itemId: item.id,
+      offset: 0,
+      limit: 25,
+    });
+  });
   it('resets register search on navigation and keeps the register visible when opening an invoice fails', async () => {
     const user = userEvent.setup();
     const api = makeApi({

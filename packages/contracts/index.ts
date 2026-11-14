@@ -172,6 +172,19 @@ export interface ItemRateHistory {
   unit: string;
   ratePaise: Paise;
 }
+export interface ItemSalesTraceRow extends ItemRateHistory {
+  partyName: string;
+  amountPaise: Paise;
+}
+export interface ItemSalesTraceFilter {
+  itemId: string;
+  offset: number;
+  limit: number;
+}
+export interface ItemSalesTracePage {
+  rows: ItemSalesTraceRow[];
+  hasMore: boolean;
+}
 export interface Health {
   integrity: string;
   foreignKeyViolations: number;
@@ -545,6 +558,7 @@ export interface BillingApi {
   lastRate(partyId: string, itemId: string): Promise<Paise | null>;
   partyInvoiceHistory(partyId: string): Promise<PartyInvoiceHistory>;
   itemRateHistory(partyId: string, itemId: string): Promise<ItemRateHistory[]>;
+  itemSalesTrace(filter: ItemSalesTraceFilter): Promise<ItemSalesTracePage>;
   previewInvoice(input: InvoiceInput): Promise<Totals>;
   createInvoice(input: InvoiceInput): Promise<Invoice>;
   getInvoice(id: string): Promise<Invoice>;

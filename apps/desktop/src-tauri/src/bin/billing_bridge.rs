@@ -5,6 +5,36 @@ use xl_billing_core::Backend;
 fn ser(value: impl serde::Serialize) -> Result<Value, String> {
     serde_json::to_value(value).map_err(|e| e.to_string())
 }
+
+#[cfg(test)]
+mod item_trace_tests {
+    use super::*;
+
+    #[test]
+    fn item_sales_trace_bridge_accepts_object_filter_and_returns_typed_page() {
+        let db = Backend::open(":memory:").unwrap();
+        db.save_business(xl_billing_core::BusinessInput {
+            name: "Synthetic trace bridge".into(),
+            address: "".into(),
+            phone: "".into(),
+        })
+        .unwrap();
+        let page = dispatch(
+            &db,
+            "item_sales_trace",
+            json!({"filter":{"itemId":"unknown","offset":0,"limit":25}}),
+        )
+        .unwrap();
+        assert_eq!(page, json!({"rows":[],"hasMore":false}));
+        assert!(dispatch(
+            &db,
+            "item_sales_trace",
+            json!({"filter":{"itemId":"unknown","offset":0,"limit":0}})
+        )
+        .is_err());
+        assert!(dispatch(&db, "item_sales_trace", json!({"filter":"invalid"})).is_err());
+    }
+}
 fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
     let input = args.get("input").cloned().unwrap_or(Value::Null);
     let parse = |v: &Value, key: &str| -> Result<String, String> {
@@ -80,6 +110,10 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
         "item_rate_history" => {
             ser(db.item_rate_history(&parse(&args, "partyId")?, &parse(&args, "itemId")?)?)
         }
+        "item_sales_trace" => ser(db.item_sales_trace(
+            serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
         "last_rate" => {
             serde_json::to_value(db.last_rate(&parse(&args, "partyId")?, &parse(&args, "itemId")?)?)
                 .map_err(|e| e.to_string())

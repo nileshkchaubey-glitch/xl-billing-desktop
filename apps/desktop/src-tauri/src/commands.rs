@@ -416,6 +416,17 @@ async fn item_rate_history(
 }
 
 #[tauri::command]
+async fn item_sales_trace(
+    db: State<'_, Arc<Workspace>>,
+    filter: ItemSalesTraceFilter,
+) -> Result<ItemSalesTracePage, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.item_sales_trace(filter)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn preview_invoice(
     db: State<'_, Arc<Workspace>>,
     input: InvoiceInput,
@@ -763,6 +774,7 @@ pub fn run() {
         last_rate,
         party_invoice_history,
         item_rate_history,
+        item_sales_trace,
         preview_invoice,
         create_invoice,
         get_invoice,

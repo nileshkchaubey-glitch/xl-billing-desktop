@@ -54,6 +54,107 @@ fn request(party: &str, item: &str, key: &str) -> InvoiceInput {
 }
 
 #[test]
+fn item_sales_trace_pages_saved_occurrences_across_parties_without_writes() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("synthetic-trace.sqlite3");
+    let db = Backend::open(&path).unwrap();
+    let (party, item) = masters(&db);
+    let other = db
+        .create_party(PartyInput {
+            creation: None,
+            city: "".into(),
+            name: "नमूना 客户".into(),
+            phone: "".into(),
+            address: "".into(),
+        })
+        .unwrap();
+    let first = db
+        .create_invoice(request(&party, &item, "trace-first"))
+        .unwrap();
+    let mut input = request(&other.id, &item, "trace-repeated");
+    input.invoice_date = "2026-10-16".into();
+    input.lines[0].packs = "3".into();
+    input.lines[0].qty = "0.125".into();
+    input.lines[0].rate_paise = "9007199254740993".into();
+    input.lines.push(input.lines[0].clone());
+    let latest = db.create_invoice(input).unwrap();
+    let mut input = request(&party, &item, "trace-cancelled");
+    input.invoice_date = "2026-10-17".into();
+    let cancelled = db.create_invoice(input).unwrap();
+    db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: cancelled.id,
+        expected_revision: 1,
+        idempotency_key: "trace-cancel".into(),
+        reason: "Synthetic cancellation".into(),
+    })
+    .unwrap();
+    let before = db.bootstrap().unwrap();
+    let filter = |offset, limit| ItemSalesTraceFilter {
+        item_id: item.clone(),
+        offset,
+        limit,
+    };
+    let all = db.item_sales_trace(filter(0, 100)).unwrap();
+    assert_eq!(all.rows.len(), 3);
+    assert!(!all.has_more);
+    assert_eq!(all.rows[0].invoice_id, latest.id);
+    assert_eq!(all.rows[0].position, 1);
+    assert_eq!(all.rows[1].position, 0);
+    assert_eq!(all.rows[0].party_name, "नमूना 客户");
+    assert_eq!(all.rows[0].quantity, latest.lines[1].final_qty);
+    assert_eq!(all.rows[0].unit, latest.lines[1].unit);
+    assert_eq!(all.rows[0].rate_paise, "9007199254740993");
+    assert_eq!(all.rows[0].amount_paise, latest.lines[1].amount_paise);
+    assert_eq!(all.rows[2].invoice_id, first.id);
+    let mut paged = Vec::new();
+    for offset in 0..3 {
+        let page = db.item_sales_trace(filter(offset, 1)).unwrap();
+        assert_eq!(page.has_more, offset < 2);
+        paged.extend(page.rows);
+    }
+    assert_eq!(paged, all.rows);
+    assert!(db.item_sales_trace(filter(3, 1)).unwrap().rows.is_empty());
+    assert_eq!(db.bootstrap().unwrap(), before);
+    assert_eq!(db.get_invoice(&latest.id).unwrap(), latest);
+    drop(db);
+    assert_eq!(
+        Backend::open(&path)
+            .unwrap()
+            .item_sales_trace(filter(0, 100))
+            .unwrap(),
+        all
+    );
+}
+
+#[test]
+fn item_sales_trace_validates_page_bounds_and_never_matches_names_or_sql_text() {
+    let db = Backend::open(":memory:").unwrap();
+    let (party, item) = masters(&db);
+    db.create_invoice(request(&party, &item, "trace-bounds"))
+        .unwrap();
+    for (offset, limit) in [(-1, 25), (0, 0), (0, 101), (0, i64::MAX)] {
+        assert!(db
+            .item_sales_trace(ItemSalesTraceFilter {
+                item_id: item.clone(),
+                offset,
+                limit
+            })
+            .is_err());
+    }
+    for id in ["missing", "QA Synthetic kg", "' OR 1=1 --"] {
+        assert!(db
+            .item_sales_trace(ItemSalesTraceFilter {
+                item_id: id.into(),
+                offset: 0,
+                limit: 25
+            })
+            .unwrap()
+            .rows
+            .is_empty());
+    }
+}
+
+#[test]
 fn bounded_party_and_item_history_is_exact_deterministic_and_survives_restart() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("synthetic.sqlite3");

@@ -209,6 +209,24 @@ dto!(ItemRateHistory {
     unit: String,
     rate_paise: String
 });
+dto!(ItemSalesTraceFilter {
+    item_id: String,
+    offset: i64,
+    limit: i64
+});
+dto!(ItemSalesTraceRow {
+    invoice_id: String,
+    invoice_number: String,
+    invoice_date: String,
+    imported: bool,
+    position: i64,
+    quantity: String,
+    unit: String,
+    rate_paise: String,
+    party_name: String,
+    amount_paise: String
+});
+dto!(ItemSalesTracePage { rows: Vec<ItemSalesTraceRow>, has_more: bool });
 dto!(ImportedProfile {
     batch_id: String,
     source_sha256: String,

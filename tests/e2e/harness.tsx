@@ -90,6 +90,7 @@ const api: SyntheticBillingApi = {
     command('party_invoice_history', { partyId }),
   itemRateHistory: (partyId, itemId) =>
     command('item_rate_history', { partyId, itemId }),
+  itemSalesTrace: (filter) => command('item_sales_trace', { filter }),
   lastRate: (partyId, itemId) => command('last_rate', { partyId, itemId }),
   previewInvoice: (input) => command('preview_invoice', { input }),
   createInvoice: (input) => command('create_invoice', { input }),

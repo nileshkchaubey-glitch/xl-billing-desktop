@@ -167,6 +167,61 @@ pub(crate) fn item_rate_history(
     rows.collect::<Result<Vec<_>, _>>().map_err(sqlite::error)
 }
 
+// Same saved-line / verified legacy Item-link paths as RATE_HISTORY, across all Parties.
+// No master-name matching, quantity math or allocation reads. Imported amounts stay
+// snapshot strings; each occurrence retains its invoice and saved line position.
+pub(crate) fn item_sales_trace(
+    connection: &Connection,
+    business_id: &str,
+    filter: &ItemSalesTraceFilter,
+) -> Result<Vec<ItemSalesTraceRow>, String> {
+    let mut statement = connection
+        .prepare(
+            "SELECT * FROM (
+            SELECT i.id,i.invoice_number,i.invoice_date,i.created_at,0 AS imported,
+                l.position,l.final_qty_decimal AS quantity,l.unit_snapshot AS unit,
+                CAST(l.rate_paise AS TEXT) AS rate,i.party_name_snapshot AS party,
+                CAST(l.line_amount_paise AS TEXT) AS amount
+            FROM invoice_lines l JOIN invoices i ON i.id=l.invoice_id
+            WHERE i.business_id=?1 AND l.item_id=?2 AND i.status='ISSUED'
+                AND NOT EXISTS(SELECT 1 FROM imported_invoice_snapshots s WHERE s.invoice_id=i.id)
+            UNION ALL
+            SELECT i.id,i.invoice_number,i.invoice_date,i.created_at,1,
+                CAST(l.key AS INTEGER),json_extract(l.value,'$.finalQty'),
+                json_extract(l.value,'$.unit'),json_extract(l.value,'$.ratePaise'),
+                i.party_name_snapshot,json_extract(l.value,'$.amountPaise')
+            FROM invoices i JOIN imported_invoice_snapshots s ON s.invoice_id=i.id
+            JOIN json_each(s.snapshot_json,'$.lines') l
+            JOIN legacy_source_links m ON m.batch_id=s.batch_id AND m.collection='items'
+                AND m.source_id=json_extract(l.value,'$.itemId')
+            WHERE i.business_id=?1 AND m.target_id=?2 AND i.status='ISSUED'
+        ) WHERE EXISTS(SELECT 1 FROM items WHERE id=?2 AND business_id=?1)
+        ORDER BY invoice_date DESC,created_at DESC,id DESC,position DESC
+        LIMIT ?3 OFFSET ?4",
+        )
+        .map_err(sqlite::error)?;
+    let rows = statement
+        .query_map(
+            params![business_id, filter.item_id, filter.limit + 1, filter.offset],
+            |row| {
+                Ok(ItemSalesTraceRow {
+                    invoice_id: row.get(0)?,
+                    invoice_number: row.get(1)?,
+                    invoice_date: row.get(2)?,
+                    imported: row.get(4)?,
+                    position: row.get(5)?,
+                    quantity: row.get(6)?,
+                    unit: row.get(7)?,
+                    rate_paise: row.get(8)?,
+                    party_name: row.get(9)?,
+                    amount_paise: row.get(10)?,
+                })
+            },
+        )
+        .map_err(sqlite::error)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(sqlite::error)
+}
+
 pub(crate) fn last_rate(
     connection: &Connection,
     party_id: &str,
