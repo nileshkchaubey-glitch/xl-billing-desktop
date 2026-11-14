@@ -14,7 +14,7 @@ import type {
   Party,
 } from '../../../../../packages/contracts';
 import { PartyHistory } from './PartyHistory';
-import { ErrorBanner } from '../../components/ui';
+import { ErrorBanner, Field } from '../../components/ui';
 import { PartyDialog, ItemDialog } from '../masters/MasterDialogs';
 import {
   blankLine,
@@ -37,6 +37,7 @@ import { InvoiceLines } from './InvoiceLines';
 import { InvoiceNotes, InvoiceSummary } from './InvoiceSummary';
 import { invoiceSnapshot } from './invoiceSnapshot';
 import { useInvoicePersistence } from './useInvoicePersistence';
+import { useInvoiceAmendment } from './useInvoiceAmendment';
 import { useInvoiceShortcuts } from './useInvoiceShortcuts';
 import { useLastRate } from './useLastRate';
 
@@ -49,6 +50,7 @@ interface Props {
   parties: Party[];
   items: Item[];
   initialDraft: InvoiceInput | null;
+  editingInvoice?: Invoice;
   entryColumns?: 'STANDARD' | 'DETAILS';
   numberingRevision?: number;
   onSettings?: (invoiceDate: string) => void;
@@ -69,6 +71,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       parties,
       items,
       initialDraft,
+      editingInvoice,
       entryColumns,
       numberingRevision = 0,
       onSettings,
@@ -81,45 +84,68 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     },
     ref,
   ) {
-    const [key] = useState(
-      () => initialDraft?.idempotencyKey ?? crypto.randomUUID(),
+    // Seed once per editor mount. Saved prices and Item IDs never consult last rates.
+    const [seed] = useState<InvoiceInput | null>(() =>
+      editingInvoice
+        ? {
+            idempotencyKey: crypto.randomUUID(),
+            partyId: editingInvoice.partyId,
+            invoiceDate: editingInvoice.invoiceDate,
+            dueDate: editingInvoice.dueDate,
+            notes: editingInvoice.notes,
+            lines: editingInvoice.lines.map(
+              ({ itemId, packs, qty, ratePaise }) => ({
+                itemId,
+                packs,
+                qty,
+                ratePaise,
+              }),
+            ),
+            discount: { kind: 'AMOUNT', value: editingInvoice.discountPaise },
+            receivedPaise: '0',
+            paymentMethod: 'Cash',
+          }
+        : initialDraft,
     );
-    const [partyId, setPartyId] = useState(initialDraft?.partyId ?? '');
+    const [reason, setReason] = useState('');
+    const [key] = useState(() => seed?.idempotencyKey ?? crypto.randomUUID());
+    const [partyId, setPartyId] = useState(seed?.partyId ?? '');
     const [invoiceDate, setInvoiceDate] = useState(
-      initialDraft?.editorState?.invoiceDate ??
-        displayDate(initialDraft?.invoiceDate ?? todayInIndia()),
+      seed?.editorState?.invoiceDate ??
+        displayDate(seed?.invoiceDate ?? todayInIndia()),
     );
     const [dueDate, setDueDate] = useState(
-      initialDraft?.editorState?.dueDate ??
-        (initialDraft?.dueDate ? displayDate(initialDraft.dueDate) : ''),
+      seed?.editorState?.dueDate ??
+        (seed?.dueDate ? displayDate(seed.dueDate) : ''),
     );
-    const [notes, setNotes] = useState(initialDraft?.notes ?? '');
+    const [notes, setNotes] = useState(seed?.notes ?? '');
     const [lines, setLines] = useState<EditorLine[]>(() =>
-      initialDraft ? fromDraft(initialDraft) : [blankLine()],
+      seed ? fromDraft(seed) : [blankLine()],
     );
     const [discountKind, setDiscountKind] = useState<'AMOUNT' | 'PERCENT'>(
-      initialDraft?.discount.kind ?? 'AMOUNT',
+      seed?.discount.kind ?? 'AMOUNT',
     );
     const [discount, setDiscount] = useState(
-      initialDraft?.editorState?.discount ??
-        (initialDraft
-          ? initialDraft.discount.kind === 'AMOUNT'
-            ? rupees(initialDraft.discount.value)
-            : initialDraft.discount.value
+      seed?.editorState?.discount ??
+        (seed
+          ? seed.discount.kind === 'AMOUNT'
+            ? rupees(seed.discount.value)
+            : seed.discount.value
           : '0.00'),
     );
     const [received, setReceived] = useState(
-      initialDraft?.editorState?.received ??
-        (initialDraft ? rupees(initialDraft.receivedPaise) : '0.00'),
+      seed?.editorState?.received ??
+        (seed ? rupees(seed.receivedPaise) : '0.00'),
     );
     const [paymentMethod, setPaymentMethod] = useState<
       InvoiceInput['paymentMethod']
-    >(initialDraft?.paymentMethod ?? 'Cash');
+    >(seed?.paymentMethod ?? 'Cash');
     const [createIntent, setCreateIntent] = useState<CreateIntent | null>(null);
     const createFocus = useRef<HTMLElement | null>(null);
     const [help, setHelp] = useState(false);
     const [numberPreview, setNumberPreview] = useState('Number on save');
     useEffect(() => {
+      if (editingInvoice) return;
       let current = true;
       let date: string;
       try {
@@ -146,8 +172,9 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       return () => {
         current = false;
       };
-    }, [api, invoiceDate, numberingRevision]);
+    }, [api, invoiceDate, numberingRevision, editingInvoice]);
     const partyInput = useRef<HTMLInputElement | null>(null);
+    const reasonInput = useRef<HTMLTextAreaElement | null>(null);
     const itemInputs = useRef<(HTMLInputElement | null)[]>([]);
     const packsInputs = useRef<(HTMLInputElement | null)[]>([]);
     const inputSnapshot = useCallback(
@@ -187,6 +214,32 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     } catch (cause) {
       previewError = errorMessage(cause);
     }
+    const reportBusy = useCallback(
+      (saving: boolean) => onBusy(saving || !!createIntent),
+      [onBusy, createIntent],
+    );
+    const creation = useInvoicePersistence({
+      enabled: !editingInvoice,
+      api,
+      restored: !!initialDraft,
+      inputSnapshot,
+      partyId,
+      previewError,
+      partyInput,
+      onDirty,
+      onBusy: reportBusy,
+      onSaved,
+    });
+    const amendment = useInvoiceAmendment({
+      api,
+      invoice: editingInvoice,
+      reason,
+      inputSnapshot,
+      previewError,
+      onDirty,
+      onBusy: reportBusy,
+      onSaved,
+    });
     const {
       dirty,
       saving,
@@ -196,24 +249,15 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       discard,
       flushDraft,
       save,
-    } = useInvoicePersistence({
-      api,
-      restored: !!initialDraft,
-      inputSnapshot,
-      partyId,
-      previewError,
-      partyInput,
-      onDirty,
-      onBusy,
-      onSaved,
-    });
+    } = editingInvoice ? amendment : creation;
     useImperativeHandle(ref, () => ({ discard, flushDraft }), [
       discard,
       flushDraft,
     ]);
     useEffect(() => {
-      partyInput.current?.focus();
-    }, []);
+      if (editingInvoice) reasonInput.current?.focus();
+      else partyInput.current?.focus();
+    }, [editingInvoice]);
     const updateLine = (index: number, change: Partial<EditorLine>) => {
       markDirty();
       setLines((current) =>
@@ -228,7 +272,14 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       chooseItem,
       changeRate,
       clearLastRates,
-    } = useLastRate({ api, items, partyId, updateLine, setLines });
+    } = useLastRate({
+      api,
+      items,
+      partyId,
+      updateLine,
+      setLines,
+      automaticRate: !editingInvoice,
+    });
     function selectParty(id: string) {
       clearLastRates();
       setPartyId(id);
@@ -273,14 +324,23 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       setHelp,
     });
     return (
-      <div className="invoice-workspace">
+      <div
+        className="invoice-workspace"
+        role={editingInvoice ? 'region' : undefined}
+        aria-label={editingInvoice ? 'Edit Invoice' : undefined}
+      >
         <InvoiceHeading
+          editing={!!editingInvoice}
           onHelp={() => setHelp(true)}
           draftStatus={draftStatus}
           saving={saving}
-          numberPreview={numberPreview}
+          numberPreview={
+            editingInvoice
+              ? `${editingInvoice.invoiceNumber} · Revision ${editingInvoice.revision}`
+              : numberPreview
+          }
           onSettings={
-            onSettings
+            onSettings && !editingInvoice
               ? () => {
                   let date = todayInIndia();
                   try {
@@ -294,9 +354,31 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           }
         />
         <ErrorBanner message={error} />
+        {editingInvoice && (
+          <div className="invoice-notes card">
+            <p>
+              Invoice number and Party cannot change. The earlier version stays
+              saved.
+            </p>
+            <Field label="Reason for changes">
+              <textarea
+                ref={reasonInput}
+                required
+                maxLength={1000}
+                value={reason}
+                disabled={saving}
+                onChange={(event) => {
+                  markDirty();
+                  setReason(event.target.value);
+                }}
+              />
+            </Field>
+          </div>
+        )}
         <div className="invoice-entry-layout">
           <div className="invoice-entry-main">
             <InvoiceMetadata
+              fixedPartyName={editingInvoice?.partyName}
               parties={parties}
               partyId={partyId}
               invoiceDate={invoiceDate}
@@ -324,6 +406,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
               <PartyHistory key={partyId} api={api} partyId={partyId} />
             )}
             <InvoiceLines
+              manualRateHistory={!!editingInvoice}
               entryColumns={entryColumns}
               lines={lines}
               items={items}
@@ -355,6 +438,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
             />
           </div>
           <InvoiceSummary
+            editing={!!editingInvoice}
             discountKind={discountKind}
             discount={discount}
             received={received}
@@ -383,6 +467,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           />
         </div>
         <InvoiceActions
+          editing={!!editingInvoice}
           draftStatus={draftStatus}
           dirty={dirty}
           saving={saving}
@@ -419,7 +504,11 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
             createFocus.current = packsInputs.current[createIntent.row];
           }}
         />
-        <InvoiceKeyboardHelp open={help} onOpenChange={setHelp} />
+        <InvoiceKeyboardHelp
+          editing={!!editingInvoice}
+          open={help}
+          onOpenChange={setHelp}
+        />
       </div>
     );
   },

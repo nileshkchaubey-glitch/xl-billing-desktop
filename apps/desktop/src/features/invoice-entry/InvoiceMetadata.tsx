@@ -5,6 +5,7 @@ import { Field } from '../../components/ui';
 import { money } from '../../lib/money';
 
 interface Props {
+  fixedPartyName?: string;
   parties: Party[];
   partyId: string;
   invoiceDate: string;
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function InvoiceMetadata({
+  fixedPartyName,
   parties,
   partyId,
   invoiceDate,
@@ -54,27 +56,38 @@ export function InvoiceMetadata({
       <div className="party-field">
         <div className="field-label">
           Party <span className="required">*</span>
-          <button
-            className="text-button"
-            onClick={() => onAddParty('')}
-            disabled={saving}
-          >
-            + Add Party
-          </button>
+          {fixedPartyName === undefined && (
+            <button
+              className="text-button"
+              onClick={() => onAddParty('')}
+              disabled={saving}
+            >
+              + Add Party
+            </button>
+          )}
         </div>
-        <Autocomplete
-          label="Party"
-          value={partyId}
-          options={partyOptions}
-          onChange={onPartyChange}
-          onChosen={onPartyChosen}
-          onAdd={onAddParty}
-          inputRef={(element) => {
-            partyInput.current = element;
-          }}
-          placeholder="Search Party name or City · F2"
-          disabled={saving}
-        />
+        {fixedPartyName !== undefined ? (
+          <input
+            aria-label="Party"
+            readOnly
+            value={fixedPartyName}
+            ref={partyInput}
+          />
+        ) : (
+          <Autocomplete
+            label="Party"
+            value={partyId}
+            options={partyOptions}
+            onChange={onPartyChange}
+            onChosen={onPartyChosen}
+            onAdd={onAddParty}
+            inputRef={(element) => {
+              partyInput.current = element;
+            }}
+            placeholder="Search Party name or City · F2"
+            disabled={saving}
+          />
+        )}
         <div className="party-outstanding">
           {party ? (
             <>

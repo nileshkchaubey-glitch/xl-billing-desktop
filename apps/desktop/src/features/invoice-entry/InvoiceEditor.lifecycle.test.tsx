@@ -12,6 +12,24 @@ describe('invoice editor persistence ordering', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
+  it.each(['F8', 'F9'])(
+    'keeps New Sale %s issuing with its original print intent',
+    async (key) => {
+      const api = makeApi();
+      const { saved } = renderEditor(api);
+      await act(async () => {
+        fireEvent.keyDown(window, { key });
+      });
+      expect(api.previewInvoice).toHaveBeenCalledOnce();
+      expect(api.createInvoice).toHaveBeenCalledOnce();
+      expect(saved).toHaveBeenCalledWith(record, key === 'F9');
+      expect(api.amendInvoice).not.toHaveBeenCalled();
+      expect(api.clearDraft).not.toHaveBeenCalled();
+      await act(async () => vi.advanceTimersByTime(1100));
+      expect(api.saveDraft).not.toHaveBeenCalled();
+    },
+  );
+
   it('finishes an in-flight draft before previewing and issuing the invoice', async () => {
     const operations: string[] = [];
     let finishDraft: () => void = () => undefined;

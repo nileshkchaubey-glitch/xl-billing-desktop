@@ -2,12 +2,14 @@ import { Modal } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 
 export function InvoiceHeading({
+  editing = false,
   onHelp,
   draftStatus,
   saving,
   onSettings,
   numberPreview,
 }: {
+  editing?: boolean;
   onHelp: () => void;
   draftStatus: string;
   saving: boolean;
@@ -17,7 +19,7 @@ export function InvoiceHeading({
   return (
     <header className="page-heading new-sale-heading">
       <div className="new-sale-title">
-        <h1>New Sale</h1>
+        <h1>{editing ? 'Edit Invoice' : 'New Sale'}</h1>
         <span
           className={`draft-chip ${draftStatus.startsWith('Draft not') ? 'draft-chip--error' : ''}`}
           role="status"
@@ -50,6 +52,7 @@ export function InvoiceHeading({
 }
 
 interface ActionsProps {
+  editing?: boolean;
   draftStatus: string;
   dirty: boolean;
   saving: boolean;
@@ -58,6 +61,7 @@ interface ActionsProps {
 }
 
 export function InvoiceActions({
+  editing = false,
   draftStatus,
   dirty,
   saving,
@@ -70,22 +74,30 @@ export function InvoiceActions({
         <span
           className={`status-dot ${draftStatus.startsWith('Draft not') ? 'danger' : ''}`}
         />
-        <span>{dirty ? 'Draft pending' : 'Ready'}</span>
-        {dirty && <span className="unsaved-label">Unsaved invoice</span>}
+        <span>
+          {dirty ? (editing ? 'Changes pending' : 'Draft pending') : 'Ready'}
+        </span>
+        {dirty && (
+          <span className="unsaved-label">
+            {editing ? 'Unsaved changes' : 'Unsaved invoice'}
+          </span>
+        )}
       </div>
       <div className="action-buttons">
         <button className="button" onClick={onCancel} disabled={saving}>
           Cancel / Back
         </button>
-        <button
-          className="button invoice-save-print"
-          onClick={() => {
-            void onSave(true);
-          }}
-          disabled={saving}
-        >
-          Save & Print <kbd>F9</kbd>
-        </button>
+        {!editing && (
+          <button
+            className="button invoice-save-print"
+            onClick={() => {
+              void onSave(true);
+            }}
+            disabled={saving}
+          >
+            Save & Print <kbd>F9</kbd>
+          </button>
+        )}
         <button
           className="button primary invoice-save-primary"
           onClick={() => {
@@ -93,7 +105,8 @@ export function InvoiceActions({
           }}
           disabled={saving}
         >
-          {saving ? 'Saving…' : 'Save invoice'} <kbd>F8</kbd>
+          {saving ? 'Saving…' : editing ? 'Save Changes' : 'Save invoice'}{' '}
+          <kbd>F8</kbd>
         </button>
       </div>
     </footer>
@@ -101,9 +114,11 @@ export function InvoiceActions({
 }
 
 export function InvoiceKeyboardHelp({
+  editing = false,
   open,
   onOpenChange,
 }: {
+  editing?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -116,7 +131,11 @@ export function InvoiceKeyboardHelp({
     >
       <dl className="shortcut-list">
         <div>
-          <dt>Create Party or Item from its search field</dt>
+          <dt>
+            {editing
+              ? 'Create Item from its search field'
+              : 'Create Party or Item from its search field'}
+          </dt>
           <dd>
             <kbd>Alt+N</kbd>
           </dd>
@@ -158,17 +177,19 @@ export function InvoiceKeyboardHelp({
           </dd>
         </div>
         <div>
-          <dt>Save invoice</dt>
+          <dt>{editing ? 'Save Changes' : 'Save invoice'}</dt>
           <dd>
             <kbd>F8</kbd>
           </dd>
         </div>
-        <div>
-          <dt>Save & Print</dt>
-          <dd>
-            <kbd>F9</kbd>
-          </dd>
-        </div>
+        {!editing && (
+          <div>
+            <dt>Save & Print</dt>
+            <dd>
+              <kbd>F9</kbd>
+            </dd>
+          </div>
+        )}
         <div>
           <dt>Close dialog</dt>
           <dd>

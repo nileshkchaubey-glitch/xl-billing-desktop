@@ -9,7 +9,6 @@ import type {
 import { ErrorBanner, Field, Modal } from '../../components/ui';
 import { MoveToBinDialog } from '../../components/MoveToBinDialog';
 import { displayDate, errorMessage, money } from '../../lib/money';
-import { InvoiceAmendment } from './InvoiceAmendment';
 import { InvoiceDocument } from './InvoiceDocument';
 import type { PrintTemplate } from './printOptions';
 import {
@@ -25,7 +24,6 @@ import {
 export function InvoiceDetail({
   api,
   invoice,
-  items,
   printOptions,
   onChanged,
   onBusy,
@@ -33,7 +31,7 @@ export function InvoiceDetail({
   onNew,
   onSales,
   onPrintDone,
-  onItem,
+  onEdit,
 }: {
   api: BillingApi;
   invoice: Invoice;
@@ -46,8 +44,8 @@ export function InvoiceDetail({
   onSales: () => void;
   onPrintDone: () => void;
   onItem?: (item: Item) => void;
+  onEdit?: (invoice: Invoice) => void;
 }) {
-  const [amending, setAmending] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [moving, setMoving] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -135,8 +133,8 @@ export function InvoiceDetail({
         <div className="action-buttons">
           <button
             className="button"
-            disabled={!mutable || busy}
-            onClick={() => setAmending(true)}
+            disabled={!mutable || busy || !onEdit}
+            onClick={() => onEdit?.(invoice)}
           >
             Edit Invoice
           </button>
@@ -262,31 +260,6 @@ export function InvoiceDetail({
           </details>
         </aside>
       )}
-      <Modal
-        open={amending}
-        onOpenChange={(open) => {
-          if (!busy) setAmending(open);
-        }}
-        title="Edit Invoice"
-        description="Update an unpaid invoice. The earlier version stays saved."
-        contentClassName="invoice-amend-dialog"
-        wide
-      >
-        <InvoiceAmendment
-          key={`${invoice.id}-${invoice.revision}`}
-          api={api}
-          invoice={invoice}
-          items={items}
-          onItem={onItem}
-          onSaved={(record) => {
-            setHistoricInvoice(null);
-            onChanged(record);
-            setAmending(false);
-          }}
-          onBusy={setBusy}
-          onCancel={() => setAmending(false)}
-        />
-      </Modal>
       <Modal
         open={cancelling}
         onOpenChange={(open) => {

@@ -13,7 +13,7 @@ import type {
   ItemRateHistory,
 } from '../../../../../packages/contracts';
 import { item, makeApi, record } from '../invoice-entry/InvoiceEditor.fixtures';
-import { InvoiceDetail } from './InvoiceDetail';
+import { InvoiceDetailEditorFixture as InvoiceDetail } from './InvoiceEdit.fixtures';
 
 const second = {
   ...item,
@@ -60,13 +60,13 @@ async function openEdit(
   return {
     user,
     changed,
-    dialog: screen.getByRole('dialog', { name: 'Edit Invoice' }),
+    dialog: screen.getByRole('region', { name: 'Edit Invoice' }),
   };
 }
 const rateInput = (row = 1) =>
-  screen.getByRole('textbox', { name: `Edit Rate ${row}` });
+  screen.getByRole('textbox', { name: `Rate ${row}` });
 const itemInput = (row = 1) =>
-  screen.getByRole('combobox', { name: `Edit Item ${row}` });
+  screen.getByRole('combobox', { name: `Item ${row}` });
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (cause: Error) => void;
@@ -81,21 +81,25 @@ it('searches existing Items with New Sale token matching and preserves saved rat
   const api = makeApi({
     itemRateHistory: vi.fn().mockResolvedValue([savedRate]),
   });
-  const { user, dialog } = await openEdit(api);
+  const { user } = await openEdit(api);
   expect(rateInput()).toHaveValue('4.20');
   expect(api.itemRateHistory).not.toHaveBeenCalled();
   await user.click(itemInput());
   await user.type(itemInput(), 'soap blue 100 g');
-  expect(within(dialog).getAllByRole('option')).toHaveLength(1);
+  expect(
+    within(
+      screen.getByRole('listbox', { name: 'Item 1 choices' }),
+    ).getAllByRole('option'),
+  ).toHaveLength(1);
   await user.keyboard('{Enter}');
   expect(itemInput()).toHaveValue(second.name);
-  expect(screen.getByLabelText('Edit Packs 1')).toHaveFocus();
+  expect(screen.getByLabelText('Packs 1')).toHaveFocus();
   expect(rateInput()).toHaveValue('4.20');
   await user.click(rateInput());
   const popup = await screen.findByRole('dialog', {
     name: 'Recent prices · row 1',
   });
-  expect(dialog).toContainElement(popup);
+  expect(popup).toBeVisible();
   expect(api.itemRateHistory).toHaveBeenCalledWith(record.partyId, second.id);
   expect(rateInput()).toHaveValue('4.20');
   await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
@@ -110,12 +114,12 @@ it('searches existing Items with New Sale token matching and preserves saved rat
   ).not.toBeInTheDocument();
   expect(api.lastRate).not.toHaveBeenCalled();
   expect(api.amendInvoice).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Cancel Editing' }));
+  await user.click(screen.getByRole('button', { name: 'Cancel / Back' }));
   expect(api.amendInvoice).not.toHaveBeenCalled();
   expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹105.00');
 });
 
-it('Quick Add creates a Unicode master on the originating stable line, retains unsaved input and returns Item focus', async () => {
+it('Quick Add creates a Unicode master on the originating stable line, retains unsaved input and returns to the row entry fields', async () => {
   const created = {
     ...item,
     id: 'unicode-created',
@@ -126,13 +130,13 @@ it('Quick Add creates a Unicode master on the originating stable line, retains u
   const onItem = vi.fn();
   const api = makeApi({ createItem: vi.fn().mockReturnValue(create.promise) });
   const { user } = await openEdit(api, twoLines, onItem);
-  fireEvent.change(screen.getByLabelText('Edit Qty 1'), {
+  fireEvent.change(screen.getByLabelText('Qty 1'), {
     target: { value: '31' },
   });
-  fireEvent.change(screen.getByLabelText('Invoice date'), {
-    target: { value: '2026-10-20' },
+  fireEvent.change(screen.getByLabelText('Bill date'), {
+    target: { value: '20/10/2026' },
   });
-  await user.type(screen.getByLabelText('Invoice notes'), 'Unsaved notes');
+  await user.type(screen.getByLabelText('Notes (optional)'), 'Unsaved notes');
   await user.click(itemInput(2));
   await user.type(itemInput(2), created.name);
   await user.click(screen.getByRole('button', { name: '+ Add new Item' }));
@@ -149,22 +153,24 @@ it('Quick Add creates a Unicode master on the originating stable line, retains u
       screen.queryByRole('dialog', { name: 'Add Item' }),
     ).not.toBeInTheDocument(),
   );
-  expect(itemInput(2)).toHaveFocus();
-  // No bootstrap/parent refresh supplied: the immediate local catalog must work.
+  expect(screen.getByLabelText('Packs 2')).toHaveFocus();
+  // The Item callback updates the catalog without a bootstrap or invoice save.
   await user.tab();
   expect(itemInput(2)).toHaveValue(created.name);
   expect(rateInput(2)).toHaveValue('78.90');
   expect(rateInput()).toHaveValue('4.20');
-  expect(screen.getByLabelText('Edit Qty 1')).toHaveValue('31');
-  expect(screen.getByLabelText('Edit Qty 2')).toHaveValue('7');
-  expect(screen.getByLabelText('Invoice date')).toHaveValue('2026-10-20');
-  expect(screen.getByLabelText('Invoice notes')).toHaveValue('Unsaved notes');
+  expect(screen.getByLabelText('Qty 1')).toHaveValue('31');
+  expect(screen.getByLabelText('Qty 2')).toHaveValue('7');
+  expect(screen.getByLabelText('Bill date')).toHaveValue('20/10/2026');
+  expect(screen.getByLabelText('Notes (optional)')).toHaveValue(
+    'Unsaved notes',
+  );
   expect(onItem).toHaveBeenCalledExactlyOnceWith(created);
   expect(api.createItem).toHaveBeenCalledWith(
     expect.objectContaining({ name: created.name, saleRatePaise: '7890' }),
   );
   expect(api.bootstrap).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Cancel Editing' }));
+  await user.click(screen.getByRole('button', { name: 'Cancel / Back' }));
   expect(api.amendInvoice).not.toHaveBeenCalled();
   expect(api.invoiceHistory).not.toHaveBeenCalled();
   expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹105.00');
@@ -179,7 +185,7 @@ it('Alt+N prefills Add Item after row removal; creation failure and retry retain
       .mockResolvedValueOnce(created),
   });
   const { user } = await openEdit(api, twoLines);
-  await user.click(screen.getByRole('button', { name: 'Remove Item Line 1' }));
+  await user.click(screen.getByRole('button', { name: 'Remove row 1' }));
   expect(rateInput()).toHaveValue('8.00');
   await user.click(itemInput());
   await user.type(itemInput(), created.name);
@@ -194,12 +200,12 @@ it('Alt+N prefills Add Item after row removal; creation failure and retry retain
   );
   expect(within(add).getByLabelText('Item name')).toHaveValue(created.name);
   await user.click(within(add).getByRole('button', { name: 'Create Item' }));
-  await waitFor(() => expect(itemInput()).toHaveFocus());
+  await waitFor(() => expect(screen.getByLabelText('Packs 1')).toHaveFocus());
   await user.tab();
   expect(itemInput()).toHaveValue(created.name);
   expect(rateInput()).toHaveValue('99.00');
-  expect(screen.getByLabelText('Edit Qty 1')).toHaveValue('7');
-  expect(screen.queryByLabelText('Edit Qty 2')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Qty 1')).toHaveValue('7');
+  expect(screen.queryByLabelText('Qty 2')).not.toBeInTheDocument();
   expect(api.amendInvoice).not.toHaveBeenCalled();
 });
 
@@ -229,7 +235,10 @@ it('shows only five prices; Escape from choices preserves the edit and original 
   });
   const { user } = await openEdit(api, twoLines);
   await user.click(rateInput(2));
-  expect(screen.getByRole('status')).toHaveTextContent('Loading recent prices');
+  expect(screen.getByText('Loading recent prices…')).toHaveAttribute(
+    'role',
+    'status',
+  );
   await user.clear(rateInput(2));
   await user.type(rateInput(2), '27.50');
   await act(async () =>
@@ -243,13 +252,13 @@ it('shows only five prices; Escape from choices preserves the edit and original 
   await user.keyboard('{Alt>}{ArrowDown}{/Alt}{Tab}{Escape}');
   expect(rateInput(2)).toHaveFocus();
   expect(
-    screen.getByRole('dialog', { name: 'Edit Invoice' }),
+    screen.getByRole('region', { name: 'Edit Invoice' }),
   ).toBeInTheDocument();
   expect(
     screen.queryByRole('dialog', { name: /Recent prices/ }),
   ).not.toBeInTheDocument();
   await user.tab({ shift: true });
-  expect(screen.getByLabelText('Edit Qty 2')).toHaveFocus();
+  expect(screen.getByLabelText('Qty 2')).toHaveFocus();
   expect(api.amendInvoice).not.toHaveBeenCalled();
 });
 
@@ -275,7 +284,7 @@ it.each(['resolve', 'reject'] as const)(
     await user.type(itemInput(), 'Blue');
     await user.keyboard('{Enter}');
     expect(itemInput()).toHaveValue(second.name);
-    expect(screen.getByLabelText('Edit Packs 1')).toHaveFocus();
+    expect(screen.getByLabelText('Packs 1')).toHaveFocus();
     await user.click(rateInput());
     expect(rateInput()).toHaveFocus();
     expect(api.itemRateHistory).toHaveBeenCalledTimes(2);
@@ -314,9 +323,9 @@ it('ignores late history after removing a line and reusing its row number', asyn
     record.partyId,
     item.id,
   );
-  await user.click(screen.getByRole('button', { name: 'Remove Item Line 1' }));
-  await user.click(screen.getByLabelText('Edit Qty 1'));
-  expect(screen.getByLabelText('Edit Qty 1')).toHaveValue('7');
+  await user.click(screen.getByRole('button', { name: 'Remove row 1' }));
+  await user.click(screen.getByLabelText('Qty 1'));
+  expect(screen.getByLabelText('Qty 1')).toHaveValue('7');
   await user.tab();
   expect(rateInput()).toHaveFocus();
   expect(api.itemRateHistory).toHaveBeenCalledTimes(2);
@@ -342,7 +351,7 @@ it('retries history errors while keeping unsaved input and reports empty history
       .mockResolvedValueOnce([]),
   });
   const { user } = await openEdit(api);
-  fireEvent.change(screen.getByLabelText('Edit Qty 1'), {
+  fireEvent.change(screen.getByLabelText('Qty 1'), {
     target: { value: '31' },
   });
   await user.click(rateInput());
@@ -355,7 +364,7 @@ it('retries history errors while keeping unsaved input and reports empty history
   ).toHaveAttribute('role', 'status');
   expect(api.itemRateHistory).toHaveBeenCalledTimes(2);
   expect(rateInput()).toHaveValue('4.20');
-  expect(screen.getByLabelText('Edit Qty 1')).toHaveValue('31');
+  expect(screen.getByLabelText('Qty 1')).toHaveValue('31');
   expect(api.amendInvoice).not.toHaveBeenCalled();
 });
 
@@ -369,27 +378,25 @@ it('preserves qty/date/due/discount/notes/reason on amendment failure and retrie
   });
   const { user, changed } = await openEdit(api);
   for (const [label, value] of [
-    ['Invoice date', '2026-10-20'],
-    ['Due date', '2026-10-30'],
-    ['Edit Packs 1', '2'],
-    ['Edit Qty 1', '3'],
-    ['Edit Rate 1', '10.50'],
-    ['Discount amount (₹)', '1.25'],
-    ['Invoice notes', 'Unsaved note'],
-    ['Reason for Change', 'Correct entered quantity'],
+    ['Bill date', '20/10/2026'],
+    ['Due date (optional)', '30/10/2026'],
+    ['Packs 1', '2'],
+    ['Qty 1', '3'],
+    ['Rate 1', '10.50'],
+    ['Discount', '1.25'],
+    ['Notes (optional)', 'Unsaved note'],
+    ['Reason for changes', 'Correct entered quantity'],
   ]) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await user.click(screen.getByRole('button', { name: /^Save Changes/ }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Save failed');
-  expect(screen.getByLabelText('Reason for Change')).toHaveValue(
+  expect(screen.getByLabelText('Reason for changes')).toHaveValue(
     'Correct entered quantity',
   );
   expect(rateInput()).toHaveValue('10.50');
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
-  expect(
-    screen.getByRole('button', { name: 'Saving Changes…' }),
-  ).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: /^Save Changes/ }));
+  expect(screen.getByRole('button', { name: /^Saving/ })).toBeDisabled();
   expect(api.amendInvoice).toHaveBeenCalledTimes(2);
   const calls = vi.mocked(api.amendInvoice).mock.calls;
   expect(calls[1]).toEqual(calls[0]);
@@ -414,12 +421,12 @@ it('preserves qty/date/due/discount/notes/reason on amendment failure and retrie
 it('requires an audit reason and a selected Item before amendment submission', async () => {
   const api = makeApi();
   const { user } = await openEdit(api);
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await user.click(screen.getByRole('button', { name: /^Save Changes/ }));
   expect(api.amendInvoice).not.toHaveBeenCalled();
-  await user.type(screen.getByLabelText('Reason for Change'), 'Correction');
+  await user.type(screen.getByLabelText('Reason for changes'), 'Correction');
   await user.click(itemInput());
   await user.type(itemInput(), 'Unselected search');
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await user.click(screen.getByRole('button', { name: /^Save Changes/ }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Choose an Item for every line',
   );
@@ -435,11 +442,10 @@ it.each(['blur', 'Escape', 'cancel'] as const)(
     });
     const { user } = await openEdit(api);
     await user.click(rateInput());
-    if (dismiss === 'blur')
-      await user.click(screen.getByLabelText('Edit Qty 1'));
+    if (dismiss === 'blur') await user.click(screen.getByLabelText('Qty 1'));
     else if (dismiss === 'Escape') await user.keyboard('{Escape}');
     else
-      await user.click(screen.getByRole('button', { name: 'Cancel Editing' }));
+      await user.click(screen.getByRole('button', { name: 'Cancel / Back' }));
     await act(async () => pending.resolve([savedRate]));
     expect(
       screen.queryByRole('dialog', { name: /Recent prices/ }),
@@ -449,7 +455,7 @@ it.each(['blur', 'Escape', 'cancel'] as const)(
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     else {
       expect(
-        screen.getByRole('dialog', { name: 'Edit Invoice' }),
+        screen.getByRole('region', { name: 'Edit Invoice' }),
       ).toBeInTheDocument();
       expect(rateInput()).toHaveValue('4.20');
     }

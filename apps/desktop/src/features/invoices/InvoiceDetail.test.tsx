@@ -8,7 +8,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { item, makeApi, record } from '../invoice-entry/InvoiceEditor.fixtures';
-import { InvoiceDetail } from './InvoiceDetail';
+import { InvoiceDetailEditorFixture as InvoiceDetail } from './InvoiceEdit.fixtures';
 import { InvoiceDocument } from './InvoiceDocument';
 import { defaultPrintOptions } from './printOptions';
 
@@ -201,23 +201,23 @@ it('preserves amendment input after failure and retries the same revision and re
     />,
   );
   await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
-  const dialog = screen.getByRole('dialog');
-  fireEvent.change(within(dialog).getByLabelText('Edit Qty 1'), {
+  const dialog = screen.getByRole('region', { name: 'Edit Invoice' });
+  fireEvent.change(within(dialog).getByLabelText('Qty 1'), {
     target: { value: '30' },
   });
   await user.type(
-    within(dialog).getByLabelText('Reason for Change'),
+    within(dialog).getByLabelText('Reason for changes'),
     'Synthetic correction',
   );
   await user.click(
-    within(dialog).getByRole('button', { name: 'Save Changes' }),
+    within(dialog).getByRole('button', { name: /^Save Changes/ }),
   );
   expect(await within(dialog).findByRole('alert')).toHaveTextContent(
     'Synthetic amendment failure',
   );
-  expect(within(dialog).getByLabelText('Edit Qty 1')).toHaveValue('30');
+  expect(within(dialog).getByLabelText('Qty 1')).toHaveValue('30');
   await user.click(
-    within(dialog).getByRole('button', { name: 'Save Changes' }),
+    within(dialog).getByRole('button', { name: /^Save Changes/ }),
   );
   await waitFor(() => expect(changed).toHaveBeenCalledOnce());
   expect(amendInvoice.mock.calls[0][0]).toEqual(amendInvoice.mock.calls[1][0]);
@@ -473,47 +473,43 @@ it('U01 renders a clearly sectioned amendment without changing audit controls', 
     />,
   );
   await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
-  const dialog = screen.getByRole('dialog', { name: 'Edit Invoice' });
-  expect(dialog).toHaveClass('invoice-amend-dialog');
-  expect(within(dialog).getByRole('note')).toHaveTextContent(
-    'Invoice number and Party cannot change',
-  );
-  expect(within(dialog).getByLabelText('Invoice date')).toHaveAttribute(
+  const dialog = screen.getByRole('region', { name: 'Edit Invoice' });
+  expect(dialog).toHaveClass('invoice-workspace');
+  expect(
+    within(dialog).getByText(/Invoice number and Party cannot change/),
+  ).toBeVisible();
+  expect(within(dialog).getByLabelText('Bill date')).toHaveAttribute(
     'type',
-    'date',
+    'text',
   );
-  expect(within(dialog).getByLabelText('Due date')).toHaveAttribute(
+  expect(within(dialog).getByLabelText('Due date (optional)')).toHaveAttribute(
     'type',
-    'date',
+    'text',
   );
+  expect(within(dialog).getByRole('table')).toHaveClass('line-table');
+  expect(within(dialog).getByLabelText('Reason for changes')).toBeRequired();
   expect(
-    within(dialog).getByRole('region', { name: 'Invoice item lines' }),
-  ).toHaveClass('amend-item-scroll');
-  expect(within(dialog).getByLabelText('Reason for Change')).toBeRequired();
+    within(dialog).getByRole('button', { name: /^Save Changes/ }),
+  ).toHaveClass('invoice-save-primary');
+  await user.click(within(dialog).getByRole('button', { name: '+ Add row' }));
+  expect(within(dialog).getByLabelText('Qty 2')).toHaveValue('1');
   expect(
-    within(dialog).getByRole('button', { name: 'Save Changes' }),
-  ).toHaveClass('amend-save-button');
-  await user.click(
-    within(dialog).getByRole('button', { name: 'Add Item Line' }),
-  );
-  expect(within(dialog).getByLabelText('Edit Qty 2')).toHaveValue('1');
-  expect(
-    within(dialog).getByRole('button', { name: 'Remove Item Line 2' }),
+    within(dialog).getByRole('button', { name: 'Remove row 2' }),
   ).toBeEnabled();
   await user.click(
-    within(dialog).getByRole('button', { name: 'Remove Item Line 2' }),
+    within(dialog).getByRole('button', { name: 'Remove row 2' }),
   );
-  expect(within(dialog).queryByLabelText('Edit Qty 2')).not.toBeInTheDocument();
+  expect(within(dialog).queryByLabelText('Qty 2')).not.toBeInTheDocument();
   await user.click(
-    within(dialog).getByRole('button', { name: 'Cancel Editing' }),
+    within(dialog).getByRole('button', { name: 'Cancel / Back' }),
   );
   await waitFor(() =>
     expect(
-      screen.queryByRole('dialog', { name: 'Edit Invoice' }),
+      screen.queryByRole('region', { name: 'Edit Invoice' }),
     ).not.toBeInTheDocument(),
   );
   expect(amendInvoice).not.toHaveBeenCalled();
-  expect(screen.getByRole('button', { name: 'Edit Invoice' })).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Edit Invoice' })).toBeEnabled();
 });
 
 it('U01 keeps multi-line invoice controls editable and Cancel non-destructive', async () => {
@@ -539,20 +535,22 @@ it('U01 keeps multi-line invoice controls editable and Cancel non-destructive', 
     />,
   );
   await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
-  const dialog = screen.getByRole('dialog', { name: 'Edit Invoice' });
-  const lines = within(dialog).getByRole('region', {
-    name: 'Invoice item lines',
-  });
+  const dialog = screen.getByRole('region', { name: 'Edit Invoice' });
+  const lines = within(dialog).getByRole('table');
   expect(within(lines).getAllByRole('row')).toHaveLength(3);
-  expect(within(dialog).getByLabelText('Edit Qty 2')).toHaveValue('2');
-  await user.clear(within(dialog).getByLabelText('Edit Qty 2'));
-  await user.type(within(dialog).getByLabelText('Edit Qty 2'), '17');
-  expect(within(dialog).getByLabelText('Edit Qty 1')).toHaveValue(
+  expect(within(dialog).getByLabelText('Qty 2')).toHaveValue('2');
+  await user.clear(within(dialog).getByLabelText('Qty 2'));
+  await user.type(within(dialog).getByLabelText('Qty 2'), '17');
+  expect(within(dialog).getByLabelText('Qty 1')).toHaveValue(
     record.lines[0].qty,
   );
-  await user.keyboard('{Escape}');
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Cancel / Back' }),
+  );
   await waitFor(() =>
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    expect(
+      screen.queryByRole('region', { name: 'Edit Invoice' }),
+    ).not.toBeInTheDocument(),
   );
   expect(amendInvoice).not.toHaveBeenCalled();
 });
