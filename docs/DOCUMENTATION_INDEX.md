@@ -1,44 +1,29 @@
-# XL Billing Desktop - Documentation guide
+# XL Billing Desktop — Documentation Index
 
-**Purpose (30 October 2026):** Find the right file quickly. Do **not** read every historical Markdown file to start a task. Read four current documents first and inspect the **live code**; old source-specific records may describe a previous branch/version.
+**Active documentation (16 November 2026).** Do not read the 246 historical documents to start one task. The owner-approved cleanup retains historical evidence and verified offline ZIP while making the current entrypoints short.
 
-## Four primary agent documents
+## Read first, in order
 
-1. [AGENTS.md](../AGENTS.md) — Stable engineering boundaries, owner approval and safety rules.
-2. [START_HERE.md](START_HERE.md) — Single source of **current application/release status**, verified evidence and one next action.
-3. [TASKS.md](TASKS.md) — Small active worklist and approved/planned priority.
-4. [RELEASE_PLAYBOOK.md](RELEASE_PLAYBOOK.md) — Safe, owner-gated version/build/QA/rollout sequence.
+1. [AGENTS.md](../AGENTS.md) — durable finance, permission and duplicate-work rules.
+2. [START_HERE.md](START_HERE.md) — **current live source and release status** (owner-reported vs independently checked).
+3. [TASKS.md](TASKS.md) — one active task, DONE/MISSING/PLANNED backlog and owner decisions.
+4. [RELEASE_PLAYBOOK.md](RELEASE_PLAYBOOK.md) — customer pilot evidence and distribution/backup gates.
 
-The old [control](CHATGPT_READY_TO_USE_CONTROL.md), [handoff](CURRENT_HANDOFF.md), and [new-chat handoff](NEW_CHAT_START_20261023.md) are **compatibility pointers**, not more required reading. [README](../README.md) is the brief public-facing developer overview; [CHANGELOG](../CHANGELOG.md) records versions.
+Then open [AI_WORKFLOW](AI_WORKFLOW.md) for the Codex task/checklist templates. [REPOSITORY_MAP](REPOSITORY_MAP.md) is the **existing** source-file map; do not create `REPO_MAP.md`.
 
-## Open only the relevant reference
+## Read only when relevant
 
-| Task area                                  | Source                                                                                                                                                                                    |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App boundaries and actual file locations   | [Architecture](ARCHITECTURE.md), [Repository map](REPOSITORY_MAP.md)                                                                                                                      |
-| SQLite, amounts, migrations                | [Data model](DATA_MODEL.md), [Decisions](DECISIONS.md), actual `src-tauri/migrations/`                                                                                                    |
-| Set up development / run focused tests     | [Development guide](DEVELOPMENT_GUIDE.md), `package.json`                                                                                                                                 |
-| Owner use and recovery                     | [Owner guide](OWNER_GUIDE.md), [Backup/Restore](BACKUP_AND_RESTORE.md)                                                                                                                    |
-| Imported history and source evidence       | [Legacy migration](LEGACY_MIGRATION.md), [Legacy source analysis](LEGACY_EFFECTIVE_SOURCE.md)                                                                                             |
-| Existing restrictions and future work      | [Known limitations](KNOWN_LIMITATIONS.md), [Future backlog](FUTURE_UPDATE_BACKLOG.md)                                                                                                     |
-| Former print/imported-correction P1        | **Cancelled by owner on 24 October 2026**; removed from active docs, preserved only in Git history. See [current tasks](TASKS.md).                                                        |
-| Dell 0.1.9 owner-approved dataset evidence | [Dell financial audit](OWNER_019_APPROVAL_DELL_DATASET_AUDIT_20261023.md)                                                                                                                 |
-| Prior 0.1.9 Windows/release gates          | [Offline gate 1](OFFLINE_RELEASE_GATE1_BACKUP_PDF_20261023.md), [0.1.9 installer](OFFLINE_019_OWNER_CANDIDATE_20261023.md), [blocked VM checks](CLEANUP_AND_019_GATE_BLOCKED_20261023.md) |
-| Future AI/cloud plans                      | [AI plan](AI_INTEGRATION.md), [Future updates](FUTURE_UPDATE_BACKLOG.md)                                                                                                                  |
+| Need                                              | Source                                                                                                                  |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Source layout, where to add screen/migration/test | [REPOSITORY_MAP](REPOSITORY_MAP.md)                                                                                     |
+| Focused tests vs Windows native/customer hardware | [QA_PLAN](QA_PLAN.md), [development guide](DEVELOPMENT_GUIDE.md)                                                        |
+| Current release risks and blocked approvals       | [RISK_REGISTER](RISK_REGISTER.md)                                                                                       |
+| Original financial rules and architecture         | [DECISIONS](DECISIONS.md), [DATA_MODEL](DATA_MODEL.md), [ARCHITECTURE](ARCHITECTURE.md) (historical scope; verify code) |
+| Backups, restore and support                      | [BACKUP_AND_RESTORE](BACKUP_AND_RESTORE.md), [OWNER_GUIDE](OWNER_GUIDE.md) (historical; current release playbook wins)  |
+| Historical acceptance, audits, screenshots        | [Verified archive index](archive/README.md), `docs/evidence/`, Git history                                              |
 
-## Historical evidence - retained, not active instructions
+## History and source precedence
 
-All other dated `docs/*ACCEPTANCE*.md`, `*VERIFICATION*.md`, `*REVIEW*.md`, old phase/feature plans, and `docs/reference/` belong to **source-specific history**, not a list of current tasks. Search by feature name, then check the document's source SHA and actual code before using a previous PASS. Historical artifact directories deleted during earlier cleanup are **not assumed recoverable**.
+A verified owner-Dell docs-only ZIP of **247 original files** lives outside the repo; see [archive README](archive/README.md) for path/SHA and retrieval. The old four full status histories and original repository map are also at Git commit `f97a1547253d9bfd05dd2ae9bce35efd2cf25ad5`, e.g. `git show f97a154:docs/START_HERE.md`.
 
-To keep new agents from rereading two huge duplicate handoffs, their **complete unchanged pre-cleanup versions are retained in Git commit `c6248a3`**, which is on the pushed integration branch:
-
-```powershell
-git show c6248a3:docs/CHATGPT_READY_TO_USE_CONTROL.md
-git show c6248a3:docs/CURRENT_HANDOFF.md
-git show c6248a3:docs/TASKS.md
-git show c6248a3:docs/NEW_CHAT_START_20261023.md
-```
-
-No financial test result, application code, private customer record, historical Git commit, or installer was removed by this documentation cleanup. GitHub `main` and installed versions are not automatically synchronized with the feature branch.
-
-**Keeping docs short:** At each owner-approved, independently verified milestone, update the four primary documents and only the affected reference/evidence. Keep compatibility pointers short; do **not** append a duplicate full history, repeat old tests or invent new rules. Ask the owner before resolving genuine instruction conflicts, deleting historical records or changing release authority.
+**Historical Markdown remains at its original path** because relative cross-references to `docs/evidence/**` and other acceptance files exist. Do not delete history or interpret old milestone labels as current approvals. This index does not grant customer installation, push, merge, backup deletion or financial changes.

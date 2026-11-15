@@ -1,161 +1,85 @@
-# Repository map
+# XL Billing Desktop — Repository Map (verified for 0.1.12 / schema 11)
 
-**CURRENT ENGINEERING ENTRYPOINT (30 OCT 2026):** Read [AGENTS.md](../AGENTS.md), [START_HERE.md](START_HERE.md), [TASKS.md](TASKS.md) and [RELEASE_PLAYBOOK.md](RELEASE_PLAYBOOK.md), then verify live Git/source. Frozen 0.1.10 application code: `dbdbc708ce28e7f83dead8c70f5dbe812cde1cd4`. Historical 0.1.9 module notes below are reference, not current release certification.
+**Use this existing map; do not create a duplicate `REPO_MAP.md`.** The old 0.1.10-era map is preserved at `git show f97a154:docs/REPOSITORY_MAP.md` and in the [verified archive](archive/README.md). Verify all paths against the actual checkout and branch before changing code.
 
-Start with [AGENTS.md](../AGENTS.md), then [architecture](ARCHITECTURE.md) and [the development guide](DEVELOPMENT_GUIDE.md). This map describes implemented files, not the retained blueprint's proposed future tree. All paths are relative to the repository root unless a section says otherwise.
+Start with [AGENTS](../AGENTS.md) → [START_HERE](START_HERE.md) → [TASKS](TASKS.md) → [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md) → [AI_WORKFLOW](AI_WORKFLOW.md). Paths below are repository-relative. Code and tests, not Markdown, prove implementation.
 
-## Root and shared contracts
+## Root / tooling
 
-| Path                                                    | Purpose                                                                            |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `package.json`, `package-lock.json`                     | Root npm commands and locked frontend/development dependencies                     |
-| `rust-toolchain.toml`                                   | Rust toolchain/components used by development and CI                               |
-| `tsconfig.json`, `eslint.config.js`, `.prettierrc.json` | Strict TypeScript, lint, and formatting conventions                                |
-| `packages/contracts/index.ts`                           | Manually maintained TypeScript DTOs and `BillingApi`; paise/quantities use strings |
-| `vite` / `vitest` / `playwright` configuration          | Frontend build, unit/interaction checks, and browser-to-Rust integration setup     |
-| `.github/workflows/quality.yml`                         | Core/web checks and Windows executable build                                       |
-| `.github/workflows/windows-acceptance.yml`              | Actual synthetic Windows Tauri/WebView2 acceptance and separate owner artifact     |
+| Path                                                                     | Owns / why needed                                        |
+| ------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `package.json`, `package-lock.json`                                      | Single npm package, scripts and locked JS tools          |
+| `rust-toolchain.toml`, `apps/desktop/src-tauri/Cargo.toml`, `Cargo.lock` | Native Rust version/features and locked dependencies     |
+| `tsconfig.json`, `eslint.config.js`, `.prettierrc.json`                  | Strict TS, lint and formatting                           |
+| `vite`, `vitest`, `playwright` configs                                   | Frontend build, isolated interaction/browser tests       |
+| `packages/contracts/index.ts`                                            | Shared `BillingApi` contracts and decimal-string amounts |
+| `.github/workflows/quality.yml`, `windows-acceptance.yml`                | CI; **do not infer a fresh PASS without a run**          |
+| `.agents/skills/xl-billing-ux/SKILL.md`                                  | UX guidance, not a release requirement or code authority |
 
-There is one root npm package, not a separate `apps/desktop/package.json`. The Cargo manifest is `apps/desktop/src-tauri/Cargo.toml`; there is no root Cargo workspace manifest.
+## React / TypeScript desktop UI
 
-## Desktop frontend
+| Path (below `apps/desktop/src/`)                                                          | Responsibility                                                                       |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `main.tsx`, `app/App.tsx`, `app/hooks/`                                                   | React bootstrap, screen navigation, global composition, safe close                   |
+| `features/business/`                                                                      | First-run business setup                                                             |
+| `features/invoice-entry/`                                                                 | Keyboard-first New Sale, draft, row focus, last-rate, issue                          |
+| `features/invoices/InvoiceDetail.tsx`, `InvoiceDocument.tsx`                              | Saved invoice display and immutable-snapshot print; A5 output                        |
+| `features/invoices/InvoiceAmendment.tsx`, `features/invoice-entry/useInvoiceAmendment.ts` | Full-page audited eligible Sales Edit                                                |
+| `features/sales/SalesRegister.tsx`                                                        | Sales list, filters, adjustable table widths, actions                                |
+| `features/payments/Payments.tsx`                                                          | Payment-In, receipt history and eligible Delete; **receipt edit is NOT implemented** |
+| `features/recycle-bin/RecycleBin.tsx`                                                     | Audited deleted Sales/Payment records; **Restore/Hard Delete on HOLD**               |
+| `features/masters/`                                                                       | Party/Item registers, master dialogs and `ItemSalesTrace.tsx`                        |
+| `features/migration/`                                                                     | Legacy preview/import workflows and historical source display                        |
+| `features/reports/`, `features/dashboard/`                                                | Reports, daily collections and dashboard                                             |
+| `features/settings/`                                                                      | Business, A5 default template and local backup/settings                              |
+| `services/billing-api.ts`                                                                 | **Only production frontend → native command adapter**                                |
+| `components/`, `lib/money.ts`                                                             | Shared accessible controls and **display/parse helpers only**                        |
 
-Paths in this section are relative to `apps/desktop/src/`.
+### CSS and print cascade
 
-| Path                                                      | Owner of behavior                                                                                 |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `main.tsx`                                                | Production React entry                                                                            |
-| `app/App.tsx`                                             | Bootstrap, screen/search state, shared master updates, invoice transitions and dialog composition |
-| `app/ErrorBoundary.tsx`                                   | Top-level render failure presentation                                                             |
-| `app/hooks/useWindowCloseProtection.ts`                   | Native dirty/busy close guard, pending draft flush, safe close and listener cleanup               |
-| `features/business/BusinessSetup.tsx`                     | First-run setup screen                                                                            |
-| `features/business/BusinessForm.tsx`                      | Shared typed business-profile form, validation, and save state                                    |
-| `features/masters/MasterDialogs.tsx`                      | Party/Item create dialogs                                                                         |
-| `features/masters/PartyRegister.tsx`, `ItemRegister.tsx`  | Master filters/lists and add callbacks                                                            |
-| `features/sales/SalesRegister.tsx`                        | Saved invoice filter/list and open/new callbacks                                                  |
-| `features/settings/Settings.tsx`                          | Profile settings composition and local health request/result                                      |
-| `features/invoices/InvoiceDetail.tsx`                     | Fixed A5 portrait preview, native window.print request                                            |
-| `features/invoices/InvoiceDocument.tsx`                   | Printable document rendered only from persisted invoice snapshots                                 |
-| `services/billing-api.ts`                                 | Production `BillingApi` → Tauri command adapter                                                   |
-| `components/ui.tsx`, `Autocomplete.tsx`, `EmptyState.tsx` | Shared controlled UI, accessible search selection, empty content                                  |
-| `design-system/styles.css`                                | Ordered imports for local screen/print styling                                                    |
-| `lib/money.ts`                                            | Client parsing, display, date/error formatting and provisional exact helpers                      |
+`apps/desktop/src/design-system/styles.css` is the **authoritative ordered import list**. Active files include `foundation.css`, `shell.css`, `invoice-entry.css`, `records.css`, `dialogs.css`, `invoice-preview.css`, `desktop-layout.css`, `workspace.css`, `entry-premium.css`, `remaining-premium.css`, `recycle-bin.css`, `invoice-print-settings.css`, `print.css`, `statement-print.css`, and `compact-wholesale-print.css`. Check the actual cascade: not every print stylesheet is last. `workspace.css` is still large (~3,388 lines). **No CSS refactor approved in docs-first cleanup.**
 
-The `app` layer composes feature components. Features use typed props/callbacks and the `BillingApi` interface, not SQL, filesystem APIs, browser business storage, test adapters, or direct command dispatch. Invoice entry reuses the master-create dialogs; Settings reuses the business profile form. These are explicit cross-feature dependencies. UI files do not own persisted financial totals.
+## Rust/SQLite authority: `apps/desktop/src-tauri/`
 
-### Design system
+| Path                                                                      | Responsibility / safety                                                                  |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `src/main.rs`, `lib.rs`, `commands.rs`                                    | Native process, IPC registration and Tauri state                                         |
+| `src/contracts.rs`                                                        | Typed Rust DTOs; align with TS shared contracts                                          |
+| `src/domain/money.rs`, `billing.rs`, `numbering.rs`                       | Pure checked paise, quantity/rounding, billing and FY numbering                          |
+| `src/application/invoices.rs`, `drafts.rs`, `numbering.rs`                | Atomic invoice issuance, stable request keys, drafts, number reservation                 |
+| `src/application/revisions.rs`, `payments.rs`, `recycle_bin.rs`           | Audited Sales Edit, allocation/reversal, eligible guarded Delete                         |
+| `src/application/item_sales.rs`, `masters.rs`, `reports.rs`, `backups.rs` | Read-only Item Trace, masters, reports, local verified backups                           |
+| `src/application/legacy.rs`, `src/domain/legacy_import.rs`                | Historical imported-data mapping; **actively referenced by bridge/tests, do not delete** |
+| `src/infrastructure/sqlite.rs`                                            | DB connection, schema version and migration runner (**SCHEMA_VERSION = 11**)             |
+| `src/infrastructure/finance.rs`, `writes.rs`, `queries.rs`                | Parameterized storage, allocation reads/writes and invariant checks                      |
+| `src/infrastructure/recycle_bin.rs`, `legacy.rs`, `unified_legacy.rs`     | Audited bin + preserved imported-source mapping                                          |
+| `src/profile.rs`, `src/workspace.rs`                                      | Selected local profile; never reset the only original                                    |
+| `src/bin/billing_bridge.rs`                                               | `test-support` JSON-line harness, **not a production server**                            |
+| `migrations/0001_core.sql` through `0011_invoice_recycle_bin.sql`         | Immutable applied migrations; next approved additive version is **12**                   |
+| `tauri.windows-beta.conf.json` / `tauri.acceptance.conf.json`             | Separate current-user installer / **synthetic** acceptance settings                      |
 
-Paths below are relative to `apps/desktop/src/design-system/`. Keep the import order in `styles.css`: Tailwind, foundation, screen rules, responsive overrides, then print. These files partition the existing cascade; a screen change should not require editing print rules accidentally.
+**Finance invariant:** Rust owns exact integer paise, Packs × Qty/Open Box, idempotency, numbering, immutable issue/import snapshots, receipt allocation/outstanding and atomic audit. React previews are not the saved authority. Use source-specific Rust tests for any money change.
 
-| Path                  | Responsibility                                           |
-| --------------------- | -------------------------------------------------------- |
-| `foundation.css`      | Tokens, typography, shared controls and focus treatments |
-| `shell.css`           | Desktop navigation and application shell                 |
-| `invoice-entry.css`   | Invoice editor and entry table                           |
-| `records.css`         | Registers, settings and first-run setup                  |
-| `dialogs.css`         | Dialog layout and controls                               |
-| `invoice-preview.css` | On-screen invoice preview and document layout            |
-| `desktop-layout.css`  | Responsive desktop overrides                             |
-| `print.css`           | Print-media visibility and pagination                    |
+## Test and support layers
 
-### Invoice entry
+| Path                                                                                | What it proves                                                                                       |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `*.test.tsx`, `vitest.config.ts`                                                    | React components, keyboard/focus, lifecycle, data display                                            |
+| `apps/desktop/src-tauri/tests/`                                                     | Rust finance, rollback, issue, reuse, import, backup, recycle bin                                    |
+| `tests/architecture/`, `scripts/check-architecture.mjs`                             | UI/IPC/Rust import and domain boundaries                                                             |
+| `tests/e2e/`, `scripts/test-bridge.ts`                                              | Explicit **synthetic** browser + Rust/temporary SQLite                                               |
+| `tests/windows/`, `scripts/run-local-windows-acceptance.ps1`                        | Native Tauri/WebView2, PDF/print, restart, driver, installer                                         |
+| `scripts/setup-native.sh`, `setup-cloud.sh`, `native-env.sh`, `run-native-cloud.sh` | **Still referenced** Linux/non-root development; keep per owner approval                             |
+| `scripts/local-native-env.ps1`, `verify-local-owner-launch.ps1`                     | Pinned Windows tools and local owner launch acceptance                                               |
+| `docs/evidence/`                                                                    | 149 tracked historical source-specific files, linked by historical docs; **not runtime test output** |
+| Ignored `artifacts/`, `.cache/`, `target/`, `dist/`, `node_modules/`                | Local build/QA/install/backup artifacts; **not source edits**; protected release evidence remains    |
 
-Paths below are relative to `apps/desktop/src/features/invoice-entry/`.
+## How to extend safely
 
-| Path                                                         | Responsibility                                                              |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `InvoiceEditor.tsx`                                          | Editor state/composition and public `EditorHandle`                          |
-| `InvoiceMetadata.tsx`                                        | Party and invoice/due-date fields                                           |
-| `InvoiceLines.tsx`                                           | Row/table markup, row callbacks and focus references                        |
-| `InvoiceSummary.tsx`                                         | Notes, provisional totals, discount and received/payment controls           |
-| `InvoiceEditorChrome.tsx`                                    | Heading, save actions and keyboard help                                     |
-| `invoiceSnapshot.ts`                                         | Strict issued payload versus raw draft recovery representation              |
-| `useInvoicePersistence.ts`                                   | Serialized background draft/flush/discard/issue queue and dirty/busy/errors |
-| `useLastRate.ts`                                             | Monotonic selection tokens, manual override and Party/row invalidation      |
-| `useInvoiceShortcuts.ts`                                     | Dialog-aware F2/F8/F9/help subscriptions                                    |
-| `InvoiceEditor.test.tsx`, `InvoiceEditor.lifecycle.test.tsx` | Interaction, race, lifecycle, draft/save behavior                           |
-| `InvoiceEditor.fixtures.tsx`                                 | Synthetic editor-test records and helpers                                   |
+**Add a screen:** verify no existing screen; add small React feature component + typed props, wire `App.tsx` navigation, add local CSS in actual `styles.css` cascade, cover keyboard/Unicode and focused React tests; if IPC needed, update both typed contracts and Rust command/service with isolated tests.
 
-## Rust and SQLite
+**Add a financial field or mutation:** obtain exact owner rule. Write a **new additive migration** (never touch 0001–0011), extend contracts and Rust domain/application/infrastructure under atomic transaction, add rollback/replay/overflow/imported-snapshot tests, update React only after backend evidence. Test isolated upgraded copies; no user/customer data.
 
-Paths below are relative to `apps/desktop/src-tauri/`.
+**Update print:** inspect `InvoiceDocument.tsx`, saved invoice snapshot, `print.css` and template-specific CSS; prove A5 pagination/black-white on synthetic PDF, then owner physical printer separately.
 
-| Path                                           | Responsibility                                                                 |
-| ---------------------------------------------- | ------------------------------------------------------------------------------ |
-| `Cargo.toml`, `Cargo.lock`                     | Native/core crate, `desktop` / `test-support` features and locked dependencies |
-| `src/main.rs`, `src/lib.rs`                    | Native entry and preserved public crate API                                    |
-| `src/commands.rs`                              | Explicit Tauri commands, app-data profile and application state                |
-| `src/contracts.rs`                             | Neutral serialized Rust DTOs                                                   |
-| `src/application/dto.rs`                       | Compatibility re-export of neutral DTOs                                        |
-| `src/application/mod.rs`                       | `Backend` construction and module organization                                 |
-| `src/application/masters.rs`                   | Business/Party/Item use cases                                                  |
-| `src/application/invoices.rs`                  | Preview, canonical/idempotent issue, transaction, numbering and snapshots      |
-| `src/application/drafts.rs`                    | Draft save/load lifecycle and issued-request protection                        |
-| `src/application/queries.rs`                   | Bootstrap/read/last-rate/health use cases and stored invariant checks          |
-| `src/application/support.rs`                   | Shared application validation, serialization and audit support                 |
-| `src/domain/money.rs`                          | Checked paise/quantity parsing, scaling and rounding                           |
-| `src/domain/billing.rs`                        | Canonical input, billing validation, line and invoice totals                   |
-| `src/domain/numbering.rs`                      | Calendar dates, financial-year boundaries and numbering rules                  |
-| `src/infrastructure/sqlite.rs`                 | Connection settings, schema application and SQLite primitives                  |
-| `src/infrastructure/queries.rs`, `writes.rs`   | Concrete parameterized storage helpers over stored-row/neutral DTO shapes      |
-| `migrations/0001_core.sql`                     | Versioned normalized core schema; do not rewrite an applied migration          |
-| `src/bin/billing_bridge.rs`                    | `test-support` JSON-line bridge, not a production server                       |
-| `src/printing_acceptance.rs`                   | Windows + desktop + test-support-only restricted PDF helper                    |
-| `tauri.conf.json`, `capabilities/default.json` | Normal native configuration, CSP and narrow permissions                        |
-| `tauri.acceptance.conf.json`                   | Separate loopback-debug acceptance config, excluded from owner build           |
-| `tests/core.rs`, `tests/qa_invariants.rs`      | Financial, transaction, persistence, replay, snapshot and restart regressions  |
-| `tests/architecture_services.rs`               | Late transaction rollback and saved-snapshot corruption regressions            |
-| `tests/compatibility.rs`                       | Isolated Unicode round trips and UTF-8 byte-limit compatibility                |
-
-Application services own business decisions and transaction boundaries. SQLite helpers execute concrete statements; they do not independently commit invoice fragments. Domain code imports neutral contracts and has no dependency on Tauri or application orchestration.
-
-## Development and verification infrastructure
-
-| Path                                                    | Purpose and limit                                                                      |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `scripts/native-env.sh`                                 | Source workspace-local cloud toolchains/native sysroot in each shell                   |
-| `scripts/setup-native.sh`, `setup-cloud.sh`             | Verified non-root Debian 13 setup and reproducible dependency/build sequence           |
-| `scripts/run-native-cloud.sh`                           | Embedded Linux app in a read-only WebKit namespace with a synthetic profile            |
-| `scripts/test-setup.ts`                                 | Frontend test environment                                                              |
-| `scripts/dev-test.mjs`                                  | Portable Node launcher for the synthetic Vite test entry                               |
-| `scripts/test-bridge.ts`, `tests/e2e/harness.tsx`       | Explicit test-only frontend transport and Rust process lifecycle                       |
-| `scripts/check-architecture.mjs`, `tests/architecture/` | Executable source-boundary guard and its regression tests; `npm run test:architecture` |
-| `tests/fixtures/synthetic.ts`                           | Synthetic shared records; never source fixtures from a business database               |
-| `tests/e2e/`                                            | Browser keyboard, invoice, draft, save and print-layout scenarios using Rust/SQLite    |
-| `tests/e2e/compatibility/`                              | Isolated Unicode customer-data scenarios; application controls remain English          |
-| `tests/native/`                                         | Actual Linux Tauri business-save smoke, SQLite integrity/audit inspection              |
-| `tests/windows/`                                        | Actual Windows GUI/IPC, EdgeDriver setup, restart and native PDF evidence verification |
-
-Generated `node_modules`, frontend `dist`, Cargo `target`, Tauri `gen`, Playwright output and `artifacts` are not source edit points. Databases/backups and local secrets must stay out of Git. `docs/evidence/` is retained historical evidence, not a folder to overwrite with new test runs.
-
-## Documentation navigation
-
-| Need                                               | Read                                                                                                       |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Current engineering rules and scope                | [AGENTS.md](../AGENTS.md), [charter](PROJECT_CHARTER.md)                                                   |
-| Setup, checks, bug/feature/review workflow         | [Development guide](DEVELOPMENT_GUIDE.md)                                                                  |
-| Dependency direction, save path, data authority    | [Architecture](ARCHITECTURE.md)                                                                            |
-| Prioritized maintenance findings and disposition   | [Repository audit](REPOSITORY_AUDIT.md)                                                                    |
-| Architecture branch verification                   | [Architecture verification](ARCHITECTURE_VERIFICATION.md); final remote results are linked in the Draft PR |
-| Phase 1A Windows results and remaining owner gates | [Acceptance review](PHASE1A_ACCEPTANCE.md)                                                                 |
-| Original implementation evidence                   | [Verification](VERIFICATION.md); preserves its original tested commit                                      |
-| UI/keyboard/data expectations                      | [UX specification](UX_SPEC.md), [shortcuts](SHORTCUTS.md), [data model](DATA_MODEL.md)                     |
-| Current product limits and owner instructions      | [Known limitations](KNOWN_LIMITATIONS.md), [owner guide](OWNER_GUIDE.md)                                   |
-| Decisions, roadmap and deferred safety work        | [Decisions](DECISIONS.md), [roadmap](PHASE_ROADMAP.md), [backup/restore](BACKUP_AND_RESTORE.md)            |
-| Optional future AI boundary, no implementation     | [AI integration contract](AI_INTEGRATION.md)                                                               |
-| Original supplied material                         | `docs/reference/`; read through the charter's scope/precedence                                             |
-
-## Common change paths
-
-Unified legacy history: `domain/legacy_unified.rs` separates embedded cash from non-cash adjustments and retains saved final quantities. `infrastructure/unified_legacy.rs` posts regular invoice headers, allocations and immutable source snapshots under migration `0005_unified_legacy.sql`. Existing receipt/report services remain authoritative. `profile.rs` persists a GUI-confirmed workspace selection without replacing other profiles. Focused regression: `tests/unified_legacy.rs`.
-
-Local migration/openings: `src-tauri/src/domain/legacy_import.rs`, application and infrastructure `legacy.rs` / `openings.rs`, and migration `0004_legacy_openings.sql`. Frontend `features/migration/` owns preview/import, archive and opening corrections; existing Payments handles both allocation types. Focused checks are Rust `tests/legacy_import.rs`, `tests/opening_receivables_qa.rs`, parser/persistence unit tests, and browser `tests/e2e/legacy-import.spec.ts`. `scripts/local-native-env.ps1` selects the pinned local Windows tools; `scripts/run-local-windows-acceptance.ps1` requires an isolated new synthetic profile and cleans only owned processes.
-
-Phase 1B + 1C additions: `application/payments.rs`, `revisions.rs`, `reports.rs`, and `backups.rs` own the new native use cases; `migrations/0002_finance.sql` is the schema extension; `src/profile.rs` handles explicit restored-profile selection. Frontend features are `features/payments/`, `features/reports/`, `features/invoices/InvoiceAmendment.tsx`, and `features/settings/LocalBackup.tsx`. Independent regression suites are `tests/rapid_mvp_qa.rs`, `tests/backups.rs`, `tests/profile.rs`, `tests/performance.rs`, and `tests/e2e/rapid-mvp.spec.ts`. The Windows beta installer config and lifecycle drill are `tauri.windows-beta.conf.json` and `tests/windows/installer-acceptance.ps1`. Current evidence belongs to ignored `artifacts/rapid-mvp/`, Playwright output, or the source-identified Windows artifacts; never overwrite historical `docs/evidence/`.
-
-- **Keyboard or row-selection defect:** editor view/shortcut/rate hook → focused interaction regression → browser keyboard scenario → actual Windows check when making a native claim.
-- **Incomplete draft or close failure:** snapshot/persistence hook and app close hook → controlled async regression → Rust draft/restart checks if payload/persistence changes → native close/restart scenario.
-- **Money/Packs/rounding defect:** neutral contract if needed → Rust domain → invoice application service → transaction/edge-case tests → client preview formatting and E2E. Rust remains authoritative.
-- **New approved persisted field:** TypeScript and Rust contracts → domain/application validation → parameterized storage/migration → saved snapshots/read validation → UI → rollback/restart tests. Do not amend the old migration.
-- **Print/layout defect:** `InvoiceDocument` and the preview/print CSS modules → full printable-width/pagination regression → native Windows evidence. A browser PDF does not certify a physical printer or system dialog.
-- **New feature:** check approved scope first, then choose concrete feature/use-case modules and acceptance tests. Do not add empty roadmap folders or runtime AI/provider scaffolding.
+**Change installer:** owner permission first; verify current source & source-matched test identity, existing SHA-verified customer candidate/backup, current-user data path and upgrade safety, then follow [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md). **Do not rebuild already verified installer just to rename it.**
