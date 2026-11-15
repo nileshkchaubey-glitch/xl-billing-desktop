@@ -1113,7 +1113,9 @@
     max-width: none;
   }
   .sales-register .sales-table--resizable th {
-    position: relative;
+    /* Sticky headers also anchor the absolute resize handles. */
+    position: sticky;
+    top: 0;
     box-sizing: border-box;
   }
   .sales-register .sales-table--resizable .sort-header {
@@ -1162,13 +1164,14 @@
   }
   .sales-register .sales-table--resizable .sales-party-cell span {
     max-width: none;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   .sales-register .sales-table--resizable .invoice-link {
     max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     text-align: left;
   }
   .sales-resize-toolbar {
