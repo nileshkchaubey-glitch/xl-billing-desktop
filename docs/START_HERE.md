@@ -1,6 +1,6 @@
 # XL Billing Desktop — Start Here
 
-**DOCS-ONLY MILESTONE - 16 Nov 2026:** DONE on local chore/repo-cleanup-20261116 branch from f97a154; documentation commits 5d72af2 and f7b7621; application source remains c15c845. PASS: verified 247-file pre-cleanup docs archive SHA256 EDB472FD51032B754868C7D44678CBEA2DBF6C98AEB3771D9A2351B71AACD9A0, scoped Markdown links/Prettier, frontend and architecture baseline. FAIL: none in final docs checks. NOT RERUN: full Rust/Vitest/E2E/Windows suites (no application change). SKIPPED: installer/debug-cache/Dell-original deletion and customer-device checks. Risks: pilot owner-reported and unsigned; historical links preserved; dirty worktrees protected. ONE NEXT ACTION: owner reviews the local docs commits, then begin approved installer/archive/old-debug staging with exact inventory; no push, merge or source refactor.**
+**CLEANUP CHECKPOINT - 16 Nov 2026:** App source c15c845 unchanged. C1 docs ZIP verified (move pending), C2/C3 staged (not deleted), C4 Dell backup ZIP verified (originals kept). **PASS:** hashes and file inventory. **NOT RERUN:** full suites. **BLOCKED:** deletion pending owner review. **NEXT:** inspect staging list; no push.
 
 **Current verified documentation checkpoint: 16 November 2026.** Read this after [AGENTS.md](../AGENTS.md), then [TASKS](TASKS.md) and [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md). This document replaces the giant rolling status history; find all original bytes at Git commit `f97a1547253d9bfd05dd2ae9bce35efd2cf25ad5` and [archive index](archive/README.md).
 
@@ -40,11 +40,11 @@ The owner sent the verified 0.1.12 installer by WhatsApp and reports **customer-
 
 ## Now: approved cleanup, **no app behavior change**
 
-The owner approved **documentation/AI workflow first** on a new local branch, no push, merge or installer. The cleanup scope, classified evidence and **protected files** are in [TASKS](TASKS.md) and [archive index](archive/README.md).
+The owner completed documentation-first review, then approved C2/C3 staging only and C4 verified off-repo archival without deleting originals. No push, merge, installer rebuild or application behavior change is authorized. See [TASKS](TASKS.md) and [archive index](archive/README.md).
 
 - Live repository inventory: **636 tracked files (5,091,287 bytes)**, `docs` 246 files; all 15 tracked PNGs are required app icons.
-- Ignored build outputs (not source): `.cache` ~8.78 GiB; `src-tauri/target` ~3.30 GiB; `artifacts` ~0.396 GiB. **No cache/installer/backups were deleted in the docs-first stage.**
+- **Staging complete, nothing deleted:** four old installer files and the 3.30 GiB old target/debug directory were moved to recoverable off-repo staging. Rust toolchain, current native debug/release cache and the customer installer remain.
 - Six worktrees exist. `cloud-policy` (26 changes), `pr12-ci-e2e` (3), `integration` (1), `ui-redesign` (2 untracked folders) were dirty when audited; do not reset them. Keep the 0.1.10 rollback worktree and branch.
 - **Fresh baseline (no application code change):** `npm run build` PASS; `node scripts/check-architecture.mjs` PASS (82 TS modules + Rust boundary); Vite zod annotation/large-chunk warnings. Full Rust/Vitest/Windows suites **NOT RERUN**, not a new PASS.
 
-**One next action:** owner reviews local docs-only cleanup commits; next stage is exact-file old-installer/debug staging and verified Dell-backup archive, with separate consent before original deletion. No automatic customer-device action.
+**One next action:** owner reviews staging inventory and separately authorizes any permanent deletion; C1 evidence move remains pending. No customer device action.

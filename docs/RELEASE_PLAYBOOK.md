@@ -1,6 +1,6 @@
 # XL Billing Desktop — Controlled Release Playbook
 
-**DOCS-ONLY MILESTONE - 16 Nov 2026:** DONE on local chore/repo-cleanup-20261116 branch from f97a154; documentation commits 5d72af2 and f7b7621; application source remains c15c845. PASS: verified 247-file pre-cleanup docs archive SHA256 EDB472FD51032B754868C7D44678CBEA2DBF6C98AEB3771D9A2351B71AACD9A0, scoped Markdown links/Prettier, frontend and architecture baseline. FAIL: none in final docs checks. NOT RERUN: full Rust/Vitest/E2E/Windows suites (no application change). SKIPPED: installer/debug-cache/Dell-original deletion and customer-device checks. Risks: pilot owner-reported and unsigned; historical links preserved; dirty worktrees protected. ONE NEXT ACTION: owner reviews the local docs commits, then begin approved installer/archive/old-debug staging with exact inventory; no push, merge or source refactor.**
+**CLEANUP CHECKPOINT - 16 Nov 2026:** The 0.1.12 customer installer remains byte-verified and unchanged; older EXEs and old debug cache staged (not deleted). Dell originals remain, off-repo ZIP verified. **PASS:** archive hashes and staged inventory. **NOT RERUN:** full release suites. **NEXT:** owner reviews staged files; no new deployment or push.
 
 **Release status (16 November 2026):** version **0.1.12 / SQLite schema 11** was installed on one customer PC according to the owner; the owner reports functionality, existing data and physical printing **PASS**. This is a **limited owner-reported pilot**, **not** independently certified/general production. It does not authorize additional customer installs.
 
@@ -43,6 +43,6 @@ Required before claiming general rollout: representative clean-user Windows inst
 
 ## Documentation-only maintenance
 
-Cleaning docs or archiving historical evidence is **not** approval to build/install, transfer, push, merge, tag, update a customer device, activate cloud or change finance. Save all prior evidence and old install binaries until their exact approved cleanup step.
+Cleaning docs or staging old installer/debug artifacts is not permanent deletion or release authority. Four EXEs and old debug cache are recoverable at C:/dev/_cleanup-staging/xl-billing-20261116-c2-c3/. The differing-hash QA has a verified private archive, as do the two protected Dell backup directories; both originals and all non-EXE QA reports remain. No build/install, customer access, push, merge, cloud or financial changes.
 
-**One next action:** preserve owner-confirmed customer pilot backups and finish docs-only cleanup on the isolated local branch. No further deployment without a new specific decision.
+**One next action:** owner reviews staged inventory before any permanent deletion; continue preserving pilot backups. New deployments need separate approval.

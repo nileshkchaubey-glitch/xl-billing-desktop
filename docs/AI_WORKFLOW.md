@@ -63,4 +63,4 @@ next action. Leave all changes local for independent review.
 | Is installer production-ready?  | [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md), owner hardware and distribution authority                          |
 | What happened before?           | Archived source-specific evidence at [archive index](archive/README.md), never a substitute for live checks |
 
-**Current scope:** owner approved **docs/AI workflow first** on local cleanup branch. Do not stage/delete binaries, caches, backups or other worktrees as part of this docs milestone.
+**Current cleanup checkpoint:** C0 docs done; C1 ZIP verified, evidence move pending; C2/C3 staged, not deleted; C4 Dell backup ZIP verified, originals retained. Permanent deletion requires new owner approval. No push, merge, application code changes or other worktree cleanup.
