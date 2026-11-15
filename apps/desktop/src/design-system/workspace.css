@@ -1298,6 +1298,7 @@
     border-top: 1px solid #dde3ec;
   }
   .payment-summary {
+    min-width: 0;
     position: sticky;
     top: 12px;
     grid-column: 2;
@@ -1314,9 +1315,10 @@
   }
   .payment-summary dl > div {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: 12px;
+    gap: 4px 12px;
     margin: 12px 0;
   }
   .payment-summary dt {
@@ -1324,19 +1326,27 @@
     font-size: 13px;
   }
   .payment-summary dd {
-    margin: 0;
+    display: flex;
+    justify-content: safe flex-end;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0 0 0 auto;
     font-weight: 600;
     text-align: right;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    overflow-x: auto;
     font-variant-numeric: tabular-nums;
   }
   .payment-summary .payment-due {
+    display: block;
     border-top: 1px solid #dde3ec;
     padding-top: 12px;
     margin-bottom: 0;
   }
   .payment-summary .payment-due dd {
-    font-size: 22px;
+    margin-top: 4px;
+    font-size: clamp(18px, 2vw, 22px);
     color: #7a4f00;
   }
   .payment-summary > p {
