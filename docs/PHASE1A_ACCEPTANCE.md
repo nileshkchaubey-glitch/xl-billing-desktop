@@ -26,7 +26,7 @@ Application/test commit: `d3ab8bbbaf85b27d80034ef14c86132214bd966a`. **Automated
 
 Executed on 15 October 2026, 22:28:49–22:30:00 Asia/Kolkata, in an interactive GitHub-hosted **Windows Server 2025** desktop, OS build `10.0.26100`, WebView2/EdgeDriver `154.0.4258.62`, Node `24.21.0`, Rust `1.96.0`. This establishes actual Windows Tauri/WebView2 behavior on that VM; it does not certify an owner's Windows 10/11 device or printer.
 
-[Successful Windows workflow](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38772872941), [real output](evidence/windows-phase1a/acceptance.txt), [full assertions and timing](evidence/windows-phase1a/results.json), [runtime/driver verification](evidence/windows-phase1a/platform.json), [independent PDF checks and hashes](evidence/windows-phase1a/pdf-verification.json).
+[Successful Windows workflow](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38772872941), [real output](archive/EVIDENCE_INDEX.md#e128), [full assertions and timing](archive/EVIDENCE_INDEX.md#e133), [runtime/driver verification](archive/EVIDENCE_INDEX.md#e132), [independent PDF checks and hashes](archive/EVIDENCE_INDEX.md#e131).
 
 [Quality CI](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38772878663) also passed at that application commit: Linux core/web/end-to-end and the optimized Windows desktop build. The evidence/documentation follow-up changes no application code; all binary and test claims above identify their exact tested source.
 
@@ -60,7 +60,7 @@ The Windows workflow produces a standalone, unsigned debug **test executable**, 
 60437df18521f5d5af4f4a79f2d6263179920fa843f53f1e42508ec039c2c2fc
 ```
 
-The downloaded binary matches its checksum; inspection confirmed it excludes `acceptance_print_to_pdf` and the acceptance debugging arguments. [Build identity](evidence/windows-phase1a/owner-build.txt) and [checksum](evidence/windows-phase1a/owner-SHA256SUMS.txt) are retained. All underlying test output remains in the workflow's evidence artifact; selected JSON, screenshots and six PDFs are retained beside this report.
+The downloaded binary matches its checksum; inspection confirmed it excludes `acceptance_print_to_pdf` and the acceptance debugging arguments. [Build identity](archive/EVIDENCE_INDEX.md#e130) and [checksum](archive/EVIDENCE_INDEX.md#e129) are retained. All underlying test output remains in the workflow's evidence artifact; selected JSON, screenshots and six PDFs are retained beside this report.
 
 The following require an interactive owner Windows session or the intended hardware:
 

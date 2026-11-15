@@ -1,6 +1,6 @@
 # XL Billing Desktop — Start Here
 
-**CLEANUP CHECKPOINT - 16 Nov 2026:** App source c15c845 unchanged. C1 docs ZIP verified (move pending), C2/C3 staged (not deleted), C4 Dell backup ZIP verified (originals kept). **PASS:** hashes and file inventory. **NOT RERUN:** full suites. **BLOCKED:** deletion pending owner review. **NEXT:** inspect staging list; no push.
+**CLEANUP CHECKPOINT - 16 Nov 2026:** C1 149 archived evidence files indexed and 84 links updated; C3 only owner-approved old debug folder deleted (9,441 files, +2.976 GiB free). C2 staged installer copies and C4 Dell backup originals retained. **PASS:** archive SHA/inventory/link checks. **NOT RERUN:** full suites, app source c15c845 unchanged. **NEXT:** C2 owner review; no push.
 
 **Current verified documentation checkpoint: 16 November 2026.** Read this after [AGENTS.md](../AGENTS.md), then [TASKS](TASKS.md) and [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md). This document replaces the giant rolling status history; find all original bytes at Git commit `f97a1547253d9bfd05dd2ae9bce35efd2cf25ad5` and [archive index](archive/README.md).
 
@@ -40,11 +40,11 @@ The owner sent the verified 0.1.12 installer by WhatsApp and reports **customer-
 
 ## Now: approved cleanup, **no app behavior change**
 
-The owner completed documentation-first review, then approved C2/C3 staging only and C4 verified off-repo archival without deleting originals. No push, merge, installer rebuild or application behavior change is authorized. See [TASKS](TASKS.md) and [archive index](archive/README.md).
+C1 DONE: 149 tracked evidence files removed from current tree after ZIP/Git hash verification; 84 historical links now use [evidence recovery index](archive/EVIDENCE_INDEX.md). C3 DONE: only approved old debug staging deleted after full CSV match. C2 installers remain staged; C4 original Dell backups untouched. No push or app behavior change.
 
 - Live repository inventory: **636 tracked files (5,091,287 bytes)**, `docs` 246 files; all 15 tracked PNGs are required app icons.
-- **Staging complete, nothing deleted:** four old installer files and the 3.30 GiB old target/debug directory were moved to recoverable off-repo staging. Rust toolchain, current native debug/release cache and the customer installer remain.
+- **C3 disk result:** 9,441 staged old debug files (3,542,921,359 bytes) deleted after exact path/size match. Free C: 15.341 to 18.317 GiB (+2.976 GiB). Customer installer, Rust toolchain, current native debug/release cache and Dell originals remain. C1 evidence is indexed in [archive](archive/EVIDENCE_INDEX.md) and in the verified private ZIP.
 - Six worktrees exist. `cloud-policy` (26 changes), `pr12-ci-e2e` (3), `integration` (1), `ui-redesign` (2 untracked folders) were dirty when audited; do not reset them. Keep the 0.1.10 rollback worktree and branch.
 - **Fresh baseline (no application code change):** `npm run build` PASS; `node scripts/check-architecture.mjs` PASS (82 TS modules + Rust boundary); Vite zod annotation/large-chunk warnings. Full Rust/Vitest/Windows suites **NOT RERUN**, not a new PASS.
 
-**One next action:** owner reviews staging inventory and separately authorizes any permanent deletion; C1 evidence move remains pending. No customer device action.
+**One next action:** owner reviews remaining four C2 installer copies, separately deciding their fate. No Dell backup-original deletion, customer PC action or push.

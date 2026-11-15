@@ -2,7 +2,7 @@
 
 Implementation for [Issue #7](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/7) is delivered in [Draft PR #9](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/9), targeting `feature/rapid-mvp-beta`. The existing `feature/party-city-current-balance` branch was fetched and checked out cleanly at the requested starting commit `db66933f39581f63ec5bcc620011223e34035c4c` before implementation. No existing modifications were discarded. All fixtures and profiles are synthetic. No merge, deployment or production import occurred.
 
-Implementation source: `00e1a29e9aa97e1d0fcbb1aeea26c7da135aa928`. Final test/build source: `9e001fc733680c4ac08f64de87a44b4d2f8ee857`; only two acceptance files changed, and production `apps`/`packages` Git tree hashes match the implementation source. Later evidence-only commits, if present, do not change that tested application or harness. Implementation JSON, browser screenshots and independent review are retained under [evidence/party-city/00e1a29](evidence/party-city/00e1a29/). Final hosted source, native Windows, installer and independent artifact results are under [evidence/party-city/9e001fc](evidence/party-city/9e001fc/).
+Implementation source: `00e1a29e9aa97e1d0fcbb1aeea26c7da135aa928`. Final test/build source: `9e001fc733680c4ac08f64de87a44b4d2f8ee857`; only two acceptance files changed, and production `apps`/`packages` Git tree hashes match the implementation source. Later evidence-only commits, if present, do not change that tested application or harness. Implementation JSON, browser screenshots and independent review are retained under [evidence/party-city/00e1a29](archive/EVIDENCE_INDEX.md#d001). Final hosted source, native Windows, installer and independent artifact results are under [evidence/party-city/9e001fc](archive/EVIDENCE_INDEX.md#d002).
 
 ## Resulting behavior and invariants
 
@@ -35,7 +35,7 @@ The first local full browser attempt had 28 PASS and 1 FAIL: the five-line keybo
 
 The independent reviewer found two coverage/recovery gaps during implementation: an explicit genuine schema-2 upgrade → same-ID City edit → restart test, and recovery of generated schema-1 safety snapshots. Both were implemented, tested and rereviewed. No actionable defects remained in the final source review.
 
-![Synthetic Name/City keyboard lookup with exact Rust outstanding](evidence/party-city/00e1a29/city-keyboard-picker.png)
+[Synthetic Name/City keyboard lookup with exact Rust outstanding (historical image unavailable)](archive/EVIDENCE_INDEX.md#h014)
 
 ## Windows native acceptance and test build
 

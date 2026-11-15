@@ -63,4 +63,4 @@ next action. Leave all changes local for independent review.
 | Is installer production-ready?  | [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md), owner hardware and distribution authority                          |
 | What happened before?           | Archived source-specific evidence at [archive index](archive/README.md), never a substitute for live checks |
 
-**Current cleanup checkpoint:** C0 docs done; C1 ZIP verified, evidence move pending; C2/C3 staged, not deleted; C4 Dell backup ZIP verified, originals retained. Permanent deletion requires new owner approval. No push, merge, application code changes or other worktree cleanup.
+**Current cleanup:** C0 docs DONE; C1 149 evidence files removed from tracked tree after ZIP verification, with [per-file recovery index](archive/EVIDENCE_INDEX.md) and 84 remapped links; C2 installers STAGED, not deleted; C3 old debug staging DELETED under owner approval after exact CSV match; C4 protected Dell backups archived, originals retained. No push, merge, app code changes or other worktree cleanup.

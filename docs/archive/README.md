@@ -14,23 +14,22 @@
 
 ## Cleanup checkpoint C1-C4 (16 November 2026)
 
-- **C1: ZIP verified, move pending.** All 149 tracked docs/evidence files and historical acceptance documents remain at their original Git paths; links still work. The private docs ZIP does not replace the tracked evidence.
+- **C1: DONE.** All 149 originally tracked evidence files matched original private ZIP bytes and SHA256 and were retired from the current Git working tree; the [per-file evidence recovery index](EVIDENCE_INDEX.md) exposes original path, size, SHA and Git recovery. Historical Markdown now uses 84 link-safe index references, including accurate unavailable markers for 20 preexisting broken image/PDF references.
 - **C2: STAGED, not deleted.** Four old installer EXEs moved outside the repo to C:/dev/_cleanup-staging/xl-billing-20261116-c2-c3/. The exact source path, size and SHA for every installer are in STAGING_MANIFEST.json and EXACT_SOURCE_FILE_LIST_AND_SIZE.csv. The verified customer installer (SHA ED0292...D182) remains at its original location. The different-hash QA EXE and its original folder contents were archived first in C:/dev/_evidence-archive/xl-billing-0112-old-qa-different-hash-20261116.zip; SHA256 AE0611ED7CF3B0D8D1F47BFEC9339ADB42D55144FC76DAF233EAEF7F24533B2F. Original non-EXE QA reports remain.
-- **C3: STAGED, not deleted.** The old apps/desktop/src-tauri/target/debug directory moved to the same staging root. All 9,441 files and 3,542,921,359 bytes matched by exact relative path and file size. Rust toolchain, current native debug cache and release cache remain.
+- **C3: DELETED on explicit owner approval.** The 9,441 staged old debug files matched the exact CSV inventory (3,542,921,359 bytes) before removal. C: free changed from 15.341 to 18.317 GiB (+2.976 GiB). Current Rust toolchain and native debug/release cache remain.
 - **C4: ZIP independently verified; original folders untouched.** Two protected Dell backup folders (870 source files, 388,721,078 source bytes) archived in C:/dev/_evidence-archive/xl-billing-0112-dell-protected-backups-20261116.zip; SHA256 A67427130AEC7FA60756543FB34EDA7282D47294E1D8F76711CB36D9D1B92C9E. All ZIP entries were read back and SHA256-compared. The original backup directories remain at their existing artifacts/ paths. Private per-file manifests accompany both ZIPs. These ZIPs remain on the SAME Dell drive, not a separate disaster-recovery medium.
 
-**No permanent deletion is authorized.** The owner reviews the exact staging list before deciding on deletion of staging files or original Dell backups. No push, merge, new code, other-worktree cleanup or customer PC access.
+**Scope:** Only C3 old debug staging was permanently deleted under explicit owner approval. Four C2 installer copies remain staged and Dell original backup folders intact. Any other deletion needs separate permission; no push/merge.
 
-## Why older links still work
+## Link-safe historical recovery
 
-Historical acceptance Markdown has inbound links to `docs/evidence/**` and other historical docs. **All original evidence and linked acceptance files remain at their original tracked paths during the docs-first phase.** The four primary documents alone were shortened, and their full old content remains in Git + ZIP.
+The original 149 evidence files no longer occupy the tracked working tree. Ten historical Markdown documents now link into [the recovery index](EVIDENCE_INDEX.md) with **84 stable links**. Original path/size/SHA256 and private ZIP recovery instructions are provided per file. Two former directory links are indexed. **20 originally missing screenshot/PDF links** (19 unique paths) explicitly point to UNAVAILABLE records rather than broken file links.
 
-| Category                                                   | Safe recovery                                                                                                                                      |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Four original long status documents                        | `git show f97a154:AGENTS.md`, `git show f97a154:docs/START_HERE.md`, `git show f97a154:docs/TASKS.md`, `git show f97a154:docs/RELEASE_PLAYBOOK.md` |
-| `docs/evidence/` (149 tracked files)                       | Still present with original relative links and also in ZIP                                                                                         |
-| Other historical acceptance/verification docs              | Still present in `docs/` and also in ZIP                                                                                                           |
-| Private Dell test-profile backups, generated QA installers | **Not in this ZIP**; remain protected in ignored `artifacts/`                                                                                      |
-| Customer 0.1.12 installer                                  | Protect only SHA256 `ED0292616E7D5B70680E8A5B79C58A4968F87B91D4D0A40F24910E9810C9D182`                                                             |
+| Material                                      | Recovery                                                                                                                                           |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Four original long status documents           | `git show f97a154:AGENTS.md`; `git show f97a154:docs/START_HERE.md`; `git show f97a154:docs/TASKS.md`; `git show f97a154:docs/RELEASE_PLAYBOOK.md` |
+| Historical evidence (149 files)               | [Per-file index](EVIDENCE_INDEX.md), verified docs ZIP, Git history f97a154                                                                        |
+| Historical acceptance Markdown                | Still in `docs/` with updated relative links                                                                                                       |
+| Protected Dell backups and customer installer | Kept outside this docs ZIP with separate archive/hashes as above                                                                                   |
 
-Do not bulk-delete or move old linked files. For a later archival-removal milestone, enumerate **exact** files, prove all references have replacements, preserve SHA proofs and obtain owner approval before destructive removal. This index grants **no** delete permission.
+Do not extract historical archives over the live repo or customer profile. Historical results are not current source-matched release PASS; further deletion and any push remain outside this approval.

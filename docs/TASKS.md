@@ -1,20 +1,20 @@
 # XL Billing Desktop — Current Tasks (single active backlog)
 
-**Cleanup - 16 Nov 2026:** C0 DONE; C1 ZIP verified, move pending; C2/C3 STAGED (not deleted); C4 ZIP verified (originals kept). **PASS:** hashes/file sizes. **NOT RERUN:** full suites, no code change. **NEXT:** owner reviews staging before deletion.
+**Cleanup - 16 Nov 2026:** C0 DONE; C1 149 archived/linked DONE; C2 STAGED not deleted; C3 only approved old debug files DELETED; C4 ZIP verified, backup originals kept. **PASS:** CSV/hash/links. **NOT RERUN:** full suites (no code changes). **NEXT:** owner reviews C2 staged installers.
 
 **Last reviewed 16 November 2026.** Code version **0.1.12**, schema **11**. The owner's customer pilot is **owner-reported PASS**, not general-production certification. Source paths and DONE SHAs are in [START_HERE](START_HERE.md); tasks here do not authorize code or financial changes.
 
 ## Current work — exactly one action
 
-| ID  | Task                                                                                  | Status                        | Owner/verification                                                     |
-| --- | ------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------- |
-| C0  | Docs/AI workflow cleanup on local `chore/repo-cleanup-20261116`                       | **DONE (DOCS VERIFIED)**      | Approved; docs-only, links/index preserved; no push/merge              |
-| C1  | Archive historical docs/evidence, preserve links; original move still pending         | ZIP VERIFIED / MOVE PENDING   | 149 tracked evidence files remain at original paths                    |
-| C2  | Stage non-customer installers; archive different-hash QA first                        | STAGED / NOT DELETED          | Four EXEs verified in off-repo staging; protected customer EXE remains |
-| C3  | Stage older target/debug only; keep toolchain and native debug/release cache          | STAGED / NOT DELETED          | 9,441 files, 3,542,921,359 bytes match file inventory                  |
-| C4  | Archive both protected Dell backup folders off-repo; keep originals                   | ZIP VERIFIED / ORIGINALS KEPT | 870 source files individually ZIP-hash-verified                        |
-| C5  | Retain 0.1.10 worktree + rollback branch and **all dirty worktrees**                  | **DONE — RETAIN**             | No reset, cleanup or merge                                             |
-| C6  | Financial-source/component refactor, unused-dependency removal, Linux-script deletion | **ON HOLD**                   | Owner explicitly deferred; Linux scripts must remain                   |
+| ID  | Task                                                                                          | Status                           | Owner/verification                                                                              |
+| --- | --------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| C0  | Docs/AI workflow cleanup on local `chore/repo-cleanup-20261116`                               | **DONE (DOCS VERIFIED)**         | Approved; docs-only, links/index preserved; no push/merge                                       |
+| C1  | Retire tracked docs/evidence to verified ZIP and indexed Git history; redirect Markdown links | **DONE / LINK-SAFE**             | 149 original files matched; 84 links updated; preexisting missing references marked unavailable |
+| C2  | Stage non-customer installers; archive different-hash QA first                                | STAGED / NOT DELETED             | Four EXEs verified in off-repo staging; protected customer EXE remains                          |
+| C3  | Delete exactly CSV-verified old debug staging; retain current native cache and toolchain      | **DONE / OWNER-APPROVED DELETE** | 9,441 files / 3,542,921,359 bytes; C: free 18.317 GiB (+2.976 GiB)                              |
+| C4  | Archive both protected Dell backup folders off-repo; keep originals                           | ZIP VERIFIED / ORIGINALS KEPT    | 870 source files individually ZIP-hash-verified                                                 |
+| C5  | Retain 0.1.10 worktree + rollback branch and **all dirty worktrees**                          | **DONE — RETAIN**                | No reset, cleanup or merge                                                                      |
+| C6  | Financial-source/component refactor, unused-dependency removal, Linux-script deletion         | **ON HOLD**                      | Owner explicitly deferred; Linux scripts must remain                                            |
 
 ## Product backlog (not authorized by cleanup approval)
 
@@ -40,4 +40,4 @@ Ask before adopting or changing a financial rule. **₹0 Delete**, stock trackin
 
 Before starting any item: read four primary docs → verify live branch, HEAD, other worktrees, active Codex, source and focused tests → classify DONE/IN PROGRESS/MISSING/BROKEN/UNVERIFIED → one small task → affected checks. Record **PASS / FAIL / SKIPPED / BLOCKED / NOT RUN** and one next action.
 
-**One next action:** Owner reviews exact C2/C3 staging manifest at C:/dev/_cleanup-staging/xl-billing-20261116-c2-c3/ and separately approves any future deletion. C1 evidence move pending. No push, merge or refactor.
+**One next action:** owner reviews C2 staged installer copies in C:/dev/_cleanup-staging/xl-billing-20261116-c2-c3/installers/; no C2 or Dell original-backup deletion without separate approval. No push or merge.

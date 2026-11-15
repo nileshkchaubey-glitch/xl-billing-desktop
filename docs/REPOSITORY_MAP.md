@@ -62,17 +62,17 @@ Start with [AGENTS](../AGENTS.md) → [START_HERE](START_HERE.md) → [TASKS](TA
 
 ## Test and support layers
 
-| Path                                                                                | What it proves                                                                                       |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `*.test.tsx`, `vitest.config.ts`                                                    | React components, keyboard/focus, lifecycle, data display                                            |
-| `apps/desktop/src-tauri/tests/`                                                     | Rust finance, rollback, issue, reuse, import, backup, recycle bin                                    |
-| `tests/architecture/`, `scripts/check-architecture.mjs`                             | UI/IPC/Rust import and domain boundaries                                                             |
-| `tests/e2e/`, `scripts/test-bridge.ts`                                              | Explicit **synthetic** browser + Rust/temporary SQLite                                               |
-| `tests/windows/`, `scripts/run-local-windows-acceptance.ps1`                        | Native Tauri/WebView2, PDF/print, restart, driver, installer                                         |
-| `scripts/setup-native.sh`, `setup-cloud.sh`, `native-env.sh`, `run-native-cloud.sh` | **Still referenced** Linux/non-root development; keep per owner approval                             |
-| `scripts/local-native-env.ps1`, `verify-local-owner-launch.ps1`                     | Pinned Windows tools and local owner launch acceptance                                               |
-| `docs/evidence/`                                                                    | 149 tracked historical source-specific files, linked by historical docs; **not runtime test output** |
-| Ignored `artifacts/`, `.cache/`, `target/`, `dist/`, `node_modules/`                | Local build/QA/install/backup artifacts; **not source edits**; protected release evidence remains    |
+| Path                                                                                | What it proves                                                                                                           |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `*.test.tsx`, `vitest.config.ts`                                                    | React components, keyboard/focus, lifecycle, data display                                                                |
+| `apps/desktop/src-tauri/tests/`                                                     | Rust finance, rollback, issue, reuse, import, backup, recycle bin                                                        |
+| `tests/architecture/`, `scripts/check-architecture.mjs`                             | UI/IPC/Rust import and domain boundaries                                                                                 |
+| `tests/e2e/`, `scripts/test-bridge.ts`                                              | Explicit **synthetic** browser + Rust/temporary SQLite                                                                   |
+| `tests/windows/`, `scripts/run-local-windows-acceptance.ps1`                        | Native Tauri/WebView2, PDF/print, restart, driver, installer                                                             |
+| `scripts/setup-native.sh`, `setup-cloud.sh`, `native-env.sh`, `run-native-cloud.sh` | **Still referenced** Linux/non-root development; keep per owner approval                                                 |
+| `scripts/local-native-env.ps1`, `verify-local-owner-launch.ps1`                     | Pinned Windows tools and local owner launch acceptance                                                                   |
+| `docs/archive/EVIDENCE_INDEX.md`                                                    | 149 historical evidence files archived off-repo in verified ZIP and recoverable from Git f97a154; 84 inbound links moved |
+| Ignored `artifacts/`, `.cache/`, `target/`, `dist/`, `node_modules/`                | Local build/QA/install/backup artifacts; **not source edits**; protected release evidence remains                        |
 
 ## How to extend safely
 

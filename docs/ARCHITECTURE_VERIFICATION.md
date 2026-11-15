@@ -35,7 +35,7 @@ Browser integration uses the explicit test bridge and is not native Windows evid
 
 ## Confirmed native close defect and correction
 
-The first fresh Windows run at `4e70dc6` passed 12 checks, including 1/5/40-item keyboard entry and all six PDFs, then failed the stronger normal-close assertion. The process remained alive before cleanup. Its driver log recorded `window.destroy not allowed`: the installed Tauri SDK completes an allowed close listener through `destroy()`, but the main-window capability granted only `allow-close`. Earlier acceptance cleanup could hide this failure. [Before-fix evidence](evidence/architecture-refactor/close-before-fix.json) retains the actual failure and log identity.
+The first fresh Windows run at `4e70dc6` passed 12 checks, including 1/5/40-item keyboard entry and all six PDFs, then failed the stronger normal-close assertion. The process remained alive before cleanup. Its driver log recorded `window.destroy not allowed`: the installed Tauri SDK completes an allowed close listener through `destroy()`, but the main-window capability granted only `allow-close`. Earlier acceptance cleanup could hide this failure. [Before-fix evidence](archive/EVIDENCE_INDEX.md#e001) retains the actual failure and log identity.
 
 The correction grants only `core:window:allow-destroy` to the existing main window. Draft flushing, dirty/busy checks, financial behavior and process handling remain unchanged. A regression using the real installed SDK failed before the correction, passed afterward, and includes a missing-permission negative control plus prevented-close coverage. No forced process termination or relaxed native assertion was introduced.
 
@@ -43,7 +43,7 @@ The correction grants only `core:window:allow-destroy` to the existing main wind
 
 Tested source: `7e7c1faa27e441203b7da2de0bb5f6e199a0bce2`. [Quality CI](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38838963627) **PASS**: Linux core/web, all nine E2E tests, and optimized Windows desktop build. [Native Windows workflow](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38838963624) **PASS**: architecture checks, native Clippy/format, 22 Rust integration tests plus one Windows export guard, actual GUI acceptance, and separate owner executable build.
 
-Actual native GUI execution: 02:13:53–02:14:50 UTC, GitHub-hosted Windows build `10.0.26100.0`, signed Microsoft WebView2/EdgeDriver `154.0.4258.62`. [Platform identity](evidence/architecture-refactor/platform.json), [all assertions](evidence/architecture-refactor/results.json), [independent PDF results/hashes](evidence/architecture-refactor/pdf-verification.json).
+Actual native GUI execution: 02:13:53–02:14:50 UTC, GitHub-hosted Windows build `10.0.26100.0`, signed Microsoft WebView2/EdgeDriver `154.0.4258.62`. [Platform identity](archive/EVIDENCE_INDEX.md#e005), [all assertions](archive/EVIDENCE_INDEX.md#e006), [independent PDF results/hashes](archive/EVIDENCE_INDEX.md#e004).
 
 | Native check                                                                 | Result                                                                                                                |
 | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -66,7 +66,7 @@ Actual native GUI execution: 02:13:53–02:14:50 UTC, GitHub-hosted Windows buil
 8668de27d5f508cd1b131e123b0286255cb3eb11b6f99398c2ca3ce0c9e14618
 ```
 
-The downloaded executable matches the workflow checksum and contains neither the acceptance PDF command nor the acceptance debugging arguments. [Build identity](evidence/architecture-refactor/owner-BUILD.txt) and [checksum](evidence/architecture-refactor/owner-SHA256SUMS.txt) are retained. Follow the synthetic-only [owner checklist](../tests/windows/OWNER_TEST.md); owner-device launch and printer acceptance are still required.
+The downloaded executable matches the workflow checksum and contains neither the acceptance PDF command nor the acceptance debugging arguments. [Build identity](archive/EVIDENCE_INDEX.md#e002) and [checksum](archive/EVIDENCE_INDEX.md#e003) are retained. Follow the synthetic-only [owner checklist](../tests/windows/OWNER_TEST.md); owner-device launch and printer acceptance are still required.
 
 ## Remaining risks and owner gates
 

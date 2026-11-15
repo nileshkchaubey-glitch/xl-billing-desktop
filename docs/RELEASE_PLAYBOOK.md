@@ -1,6 +1,6 @@
 # XL Billing Desktop — Controlled Release Playbook
 
-**CLEANUP CHECKPOINT - 16 Nov 2026:** The 0.1.12 customer installer remains byte-verified and unchanged; older EXEs and old debug cache staged (not deleted). Dell originals remain, off-repo ZIP verified. **PASS:** archive hashes and staged inventory. **NOT RERUN:** full release suites. **NEXT:** owner reviews staged files; no new deployment or push.
+**CLEANUP CHECKPOINT - 16 Nov 2026:** Customer 0.1.12 installer unchanged. C1 149 historical evidence files archived/indexed with 84 link redirects; C3 owner-approved old debug staging deleted after CSV match; C2 installer copies staged and Dell original backups retained. **PASS:** hash/inventory/link checks. **NOT RERUN:** full release suites. **NEXT:** C2 owner decision, no push.
 
 **Release status (16 November 2026):** version **0.1.12 / SQLite schema 11** was installed on one customer PC according to the owner; the owner reports functionality, existing data and physical printing **PASS**. This is a **limited owner-reported pilot**, **not** independently certified/general production. It does not authorize additional customer installs.
 
@@ -43,6 +43,6 @@ Required before claiming general rollout: representative clean-user Windows inst
 
 ## Documentation-only maintenance
 
-Cleaning docs or staging old installer/debug artifacts is not permanent deletion or release authority. Four EXEs and old debug cache are recoverable at C:/dev/_cleanup-staging/xl-billing-20261116-c2-c3/. The differing-hash QA has a verified private archive, as do the two protected Dell backup directories; both originals and all non-EXE QA reports remain. No build/install, customer access, push, merge, cloud or financial changes.
+C1 retired 149 historical evidence files with a verified off-repo ZIP, Git history and [link-safe index](archive/EVIDENCE_INDEX.md). C3 alone was permanently deleted under explicit owner approval. Four C2 old installer EXEs stay staged and recoverable; the customer 0.1.12 installer, current native release/debug cache, non-EXE QA reports and two protected Dell backup originals remain. No push, merge, customer deployment, new build or financial change.
 
-**One next action:** owner reviews staged inventory before any permanent deletion; continue preserving pilot backups. New deployments need separate approval.
+**One next action:** preserve pilot backups and request a separate owner decision about C2 staged installers. No new deployment or push.

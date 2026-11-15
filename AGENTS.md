@@ -1,6 +1,6 @@
 # XL Billing Desktop — Agent Engineering Contract
 
-**CLEANUP CHECKPOINT - 16 Nov 2026:** Local cleanup branch; app source c15c845 unchanged. C1 docs ZIP verified, move pending; C2/C3 staged outside repo (not deleted); C4 Dell backup ZIP verified, originals retained. **PASS:** hashes and staging inventory. **NOT RERUN:** full Rust/React/Windows tests. **BLOCKED:** permanent deletion needs owner approval. **NEXT:** review staging manifest; no push.
+**CLEANUP CHECKPOINT - 16 Nov 2026:** C1 DONE: 149 historical evidence files archived (149/149 ZIP-hash PASS), with 84 links redirected to stable index entries. C3 DONE: exact-CSV verified 9,441 old staged debug files deleted by owner approval; C: free 18.317 GiB (+2.976 GiB). C2 installers stay staged; C4 original Dell backups stay protected. **PASS:** archive hashes, file inventories and links. **NOT RERUN:** full Rust/React/Windows (no code changes). **NEXT:** owner reviews C2 installers; no push.
 
 This is **stable policy**, not the release status log. For the latest verified facts use [START_HERE](docs/START_HERE.md), for planned work [TASKS](docs/TASKS.md), for Windows release controls [RELEASE_PLAYBOOK](docs/RELEASE_PLAYBOOK.md), and for the execution template [AI_WORKFLOW](docs/AI_WORKFLOW.md).
 

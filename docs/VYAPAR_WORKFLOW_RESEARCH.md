@@ -4,7 +4,7 @@ Research date: 15 October 2026. The owner requests an original desktop workflow 
 
 ## Access and evidence
 
-All five original HTTPS requests initially failed with proxy CONNECT 403 while the package-manager-only policy was active. After the environment configuration changed, all five articles were successfully fetched on 15 October 2026 using the inherited proxy with TLS verification enabled. [Access evidence](evidence/public-research-access.json) records URLs, curl exit codes and response hashes.
+All five original HTTPS requests initially failed with proxy CONNECT 403 while the package-manager-only policy was active. After the environment configuration changed, all five articles were successfully fetched on 15 October 2026 using the inherited proxy with TLS verification enabled. [Access evidence](archive/EVIDENCE_INDEX.md#e098) records URLs, curl exit codes and response hashes.
 
 These are observations of public documentation text, not hands-on inspection of the installed Vyapar product:
 

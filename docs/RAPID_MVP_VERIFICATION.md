@@ -53,7 +53,7 @@ Measurement source `215746d` (before the final cancelled-document label correcti
 - Release Rust: reopen median 22.24 ms; bootstrap median 19.89 ms / p95 22.18 ms; invoice save median 0.63 ms / p95 0.91 ms; post-save bootstrap median 18.74 ms. A separate writer caused a safe error after 5010.49 ms; draft retained, retry/replay produced no duplicate or number gap, integrity/FK checks passed.
 - Chromium + Vite development/debug bridge, one UI sample: boot 2086 ms, autocomplete 101 ms, save/refresh 841 ms, Item register open 168 ms and search 143 ms. Only 100 of 10k rows render per page; search covers all records. Earlier unbounded-render sample was 4439 ms open / 1693 ms search, motivating pagination. Independent samples and changing runner load prevent treating this as a controlled benchmark or owner-device guarantee.
 
-Raw [backend measurements](evidence/rapid-mvp-beta/215746d/backend-scale.json), [browser measurements](evidence/rapid-mvp-beta/215746d/browser-scale.json), and [browser PDF inspection](evidence/rapid-mvp-beta/215746d/browser-pdf-verification.json).
+Raw [backend measurements](archive/EVIDENCE_INDEX.md#e099), [browser measurements](archive/EVIDENCE_INDEX.md#e101), and [browser PDF inspection](archive/EVIDENCE_INDEX.md#e100).
 
 ## Windows verification — PASS
 
@@ -74,7 +74,7 @@ Tested source: `d9bd00e0afc08100f589fea43656de0ad499506c`. [Native GUI/PDF/insta
 
 The native GUI PDF route recorded **W3C Print Page on Windows WebView2**. This is native renderer output; it does not operate the Windows system print dialog or a physical printer. The native CSV was actually downloaded (1,223 bytes; SHA256 `74a6699366d7f2eade0700c355bc5b39a516fca5786fe06d82e56e08124b9243`).
 
-Hosted evidence: [GUI/PDF/screenshots](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38909841222/artifacts/12051335533), [independent inspection JSON](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38909841222/artifacts/12051525206). Extracted exact workflow JSON is retained as [native/reprint environment and results](evidence/rapid-mvp-beta/d9bd00e/windows-mvp-reprint-verification.json), [installer lifecycle](evidence/rapid-mvp-beta/d9bd00e/windows-installer-results.json), [owner byte verification](evidence/rapid-mvp-beta/d9bd00e/windows-owner-verification.json), and [artifact metadata/digests](evidence/rapid-mvp-beta/d9bd00e/windows-artifacts.json). The cloud workspace could not directly download private artifact ZIPs; inspection ran independently inside GitHub Actions using the uploaded bytes. Windows screenshot files are available in the artifact; local visual inspection is not claimed.
+Hosted evidence: [GUI/PDF/screenshots](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38909841222/artifacts/12051335533), [independent inspection JSON](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/38909841222/artifacts/12051525206). Extracted exact workflow JSON is retained as [native/reprint environment and results](archive/EVIDENCE_INDEX.md#e119), [installer lifecycle](archive/EVIDENCE_INDEX.md#e118), [owner byte verification](archive/EVIDENCE_INDEX.md#e120), and [artifact metadata/digests](archive/EVIDENCE_INDEX.md#e117). The cloud workspace could not directly download private artifact ZIPs; inspection ran independently inside GitHub Actions using the uploaded bytes. Windows screenshot files are available in the artifact; local visual inspection is not claimed.
 
 ## Windows test build
 
@@ -97,9 +97,9 @@ The installed NSIS executable SHA256 is `8eaca4465ec1665ba67a1f50b727f0f9c07153b
 
 ## Screenshots
 
-[Payment-In](evidence/rapid-mvp-beta/215746d/payment-in-browser.png), [Party statement](evidence/rapid-mvp-beta/215746d/statement-browser.png), [revision history](evidence/rapid-mvp-beta/215746d/revision-history-browser.png), [verified backup/restore](evidence/rapid-mvp-beta/215746d/backup-restore-browser.png). These are actual browser-to-Rust integration screenshots at source `215746d`; native Windows screenshots are retained in the hosted evidence artifact and are not represented as locally visually reviewed.
+[Payment-In](archive/EVIDENCE_INDEX.md#h016), [Party statement](archive/EVIDENCE_INDEX.md#h018), [revision history](archive/EVIDENCE_INDEX.md#h017), [verified backup/restore](archive/EVIDENCE_INDEX.md#h015). These are actual browser-to-Rust integration screenshots at source `215746d`; native Windows screenshots are retained in the hosted evidence artifact and are not represented as locally visually reviewed.
 
-Final-source [Linux native screenshot](evidence/rapid-mvp-beta/d9bd00e/native-linux-smoke.png), [ledger-derived smoke result](evidence/rapid-mvp-beta/d9bd00e/native-linux-smoke.json), and [original/cancelled browser PDF inspection](evidence/rapid-mvp-beta/d9bd00e/browser-reprint-verification.json) are retained separately. The cancelled reprint retains the original ₹126.00 amount under Original balance and states no amount is due; the original issued reprint remains ₹105.00.
+Final-source [Linux native screenshot](archive/EVIDENCE_INDEX.md#h019), [ledger-derived smoke result](archive/EVIDENCE_INDEX.md#e114), and [original/cancelled browser PDF inspection](archive/EVIDENCE_INDEX.md#e112) are retained separately. The cancelled reprint retains the original ₹126.00 amount under Original balance and states no amount is due; the original issued reprint remains ₹105.00.
 
 ## Remaining owner gates
 

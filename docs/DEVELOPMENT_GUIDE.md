@@ -1,6 +1,6 @@
 # Development guide
 
-**Current 0.1.9 handoff (23 October 2026):** Work from verified active integration checkout `C:\dev\xl-billing-integration`, not automatically the older UI worktree or GitHub main. Read [START_HERE.md](START_HERE.md), [AGENTS.md](../AGENTS.md) and [RELEASE_PLAYBOOK.md](RELEASE_PLAYBOOK.md) before running commands. The owner has approved a controlled live pilot, not blanket permission to modify customer data, merge, publish releases or rebuild installers. Focused tests for changed source only; preserve old synthetic acceptance as historical evidence. This page's platform setup commands remain reference documentation.
+**Historical development guide (original 0.1.9-era setup).** Old integration-branch directions below are not the current working branch. Use [START_HERE](START_HERE.md) and [AGENTS](../AGENTS.md) for 0.1.12 source and permissions; this page is only a platform/tool reference.
 
 Read [AGENTS.md](../AGENTS.md) first. The [repository map](REPOSITORY_MAP.md) identifies concrete edit points; [architecture](ARCHITECTURE.md) explains invariants. This guide covers the implemented Phase 0 / Phase 1A workflow. All examples and test profiles must contain synthetic data.
 
@@ -10,7 +10,7 @@ For this owner's local Windows checkout, source `. .\scripts\local-native-env.ps
 
 Inspect `git status --short --branch` before editing. Preserve existing changes and use the branch approved for the task. The architecture-maintenance branch starts from Phase 1A evidence commit `9247fcb`; the charter's older implementation branch name is historical. Do not switch to or merge another branch to follow that old name. Cloud tasks already have an isolated checkout, so use it without adding a worktree unless asked.
 
-Read the charter, current acceptance report, and relevant feature/tests before changing behavior. `docs/reference/` and `docs/evidence/` retain source material and historical evidence. An old specification describes intent; only a dated result tied to source and platform establishes an observed test outcome.
+Read the current controls and relevant code/tests first. Historical `docs/evidence` files have been retired from the live tree and are recoverable via [the evidence index](archive/EVIDENCE_INDEX.md), the private verified ZIP and Git f97a154. Old specifications describe historical intent, not current test proof.
 
 ## Tools and installation
 

@@ -1,3 +1,0 @@
-Source: 7e7c1faa27e441203b7da2de0bb5f6e199a0bce2
-Profile: debug, embedded frontend, desktop feature only; no acceptance PDF command.
-Unsigned test executable; synthetic records only.

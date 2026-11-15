@@ -48,7 +48,7 @@ npm run format:check
 git diff --check
 ```
 
-[Screenshots and source/hash manifest](evidence/ui-modernization/README.md) are committed locally. Logs and platform identity are retained beside them. Raw runs, review downloads and other temporary artifacts remain under ignored `artifacts/ui-modernization/`. Screenshots are original browser captures, not mockups; full-page images place the fixed bar at the original viewport boundary, so use focused-row images to assess clearance.
+[Screenshots and source/hash manifest](archive/EVIDENCE_INDEX.md#e124) are committed locally. Logs and platform identity are retained beside them. Raw runs, review downloads and other temporary artifacts remain under ignored `artifacts/ui-modernization/`. Screenshots are original browser captures, not mockups; full-page images place the fixed bar at the original viewport boundary, so use focused-row images to assess clearance.
 
 ## Review and remaining gates
 
