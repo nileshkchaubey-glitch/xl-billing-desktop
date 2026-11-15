@@ -1636,18 +1636,65 @@
     max-width: 100%;
   }
   .item-register .register-scroll {
+    overflow: auto;
     max-height: max(300px, calc(100dvh - 210px));
   }
-  .item-table {
-    min-width: 760px;
+  .item-register .item-table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 1022px;
   }
-  .item-table td:first-child {
-    max-width: 360px;
-    overflow-wrap: anywhere;
+  .item-register .item-table--with-actions {
+    min-width: 1218px;
   }
-  .item-table td:nth-child(4) {
-    max-width: 220px;
-    overflow-wrap: anywhere;
+  .item-table .item-column-name {
+    width: 280px;
+  }
+  .item-table .item-column-brand {
+    width: 140px;
+  }
+  .item-table .item-column-unit {
+    width: 90px;
+  }
+  .item-table .item-column-packing {
+    width: 160px;
+  }
+  .item-table .item-column-precision {
+    width: 112px;
+  }
+  .item-table .item-column-rate {
+    width: 240px;
+  }
+  .item-table .item-column-actions {
+    width: 196px;
+  }
+  .item-register .item-table :is(th, td) {
+    max-width: none;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .item-register .item-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .item-table .text-right {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .item-table .item-cell-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .item-table .item-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .item-row-actions .button {
+    flex-shrink: 0;
   }
   .item-edit-button {
     min-height: 30px !important;
