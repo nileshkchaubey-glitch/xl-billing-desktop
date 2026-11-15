@@ -56,7 +56,7 @@ async function fixture(behavior) {
             req.command === 'health'
               ? {
                   databasePath: expectedDatabasePath,
-                  schemaVersion: 9,
+                  schemaVersion: 11,
                   integrity: 'ok',
                   foreignKeyViolations: 0,
                 }
@@ -160,6 +160,26 @@ test('unexpected database health blocks any import', async () => {
     withMigrationBridge(config, () => assert.fail('Health mismatch')),
     /Same profile/,
   );
+  assert.deepEqual(
+    requests.map((row) => row.command),
+    ['health'],
+  );
+});
+
+test('schema-9 health fails closed before invoking the import action', async () => {
+  const { config, input, requests } = await fixture((req, child, result) => {
+    result.schemaVersion = 9;
+    child.stdout.write(`${JSON.stringify({ id: req.id, result })}\n`);
+  });
+  let actionCalled = false;
+  await assert.rejects(
+    withMigrationBridge(config, (bridge) => {
+      actionCalled = true;
+      return bridge('import_legacy', { input });
+    }),
+    { code: 'ERR_ASSERTION', actual: 9, expected: 11 },
+  );
+  assert.equal(actionCalled, false);
   assert.deepEqual(
     requests.map((row) => row.command),
     ['health'],

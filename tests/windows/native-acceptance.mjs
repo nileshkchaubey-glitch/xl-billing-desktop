@@ -159,7 +159,7 @@ const report = {
   invoices: [],
   importedRecordsCoverage: {
     seed: 'test-support CLI only, syntheticOnly:true',
-    backupManifestSchemaVersion: 9,
+    backupManifestSchemaVersion: 11,
     guiActivation: 'NOT_RUN: explicit harness profile launch; no pointer write',
     retiredImportIpcAbsence:
       'NOT_RUN: requires a new test binary and later explicit verification',
@@ -174,7 +174,7 @@ const report = {
 if (defaultTemplateOnly) {
   report.selection = 'DEFAULT_TEMPLATE_ONLY';
   report.dataProvenance =
-    'Fresh disposable schema-9 profile initialized by the test CLI; GUI business setup and real native IPC synthetic masters. Settings default saved through W3C GUI, same explicit --synthetic-profile restarted, one fictional sale entered with W3C keyboard and saved/auto-printed with F9. Only window.print is intercepted in the owned native WebView2; production IPC and GUI logic are unchanged.';
+    'Fresh disposable schema-11 profile initialized by the test CLI; GUI business setup and real native IPC synthetic masters. Settings default saved through W3C GUI, same explicit --synthetic-profile restarted, one fictional sale entered with W3C keyboard and saved/auto-printed with F9. Only window.print is intercepted in the owned native WebView2; production IPC and GUI logic are unchanged.';
   report.importedRecordsCoverage = {
     seed: 'NOT_RUN',
     financeChecks: 'NOT_RUN',
@@ -978,7 +978,7 @@ async function check(name, action) {
     report.checks.push({
       name,
       status: 'SKIP',
-      reason: 'Focused native schema-9 Phase 1C backup/restore acceptance',
+      reason: 'Focused native schema-11 Phase 1C backup/restore acceptance',
     });
     return true;
   }
@@ -1393,7 +1393,7 @@ async function defaultTemplateAcceptance() {
     await unchangedFinance();
     assert.deepEqual(await native('get_preferences'), expected);
     const health = await native('health');
-    assert.equal(health.schemaVersion, 9);
+    assert.equal(health.schemaVersion, 11);
     assert.equal(health.integrity, 'ok');
     assert.equal(health.foreignKeyViolations, 0);
     await screenshot('default-template-f9-native');
@@ -1725,7 +1725,7 @@ try {
       await readFile(resolve(output, 'local-run-identity.json'), 'utf8'),
     );
     assert.equal(identity.defaultTemplateSelection, 'DEFAULT_TEMPLATE_ONLY');
-    assert.equal(identity.initializedSchemaVersion, 9);
+    assert.equal(identity.initializedSchemaVersion, 11);
     assert.match(identity.initialDatabaseSha256, /^[a-f0-9]{64}$/);
     assert.equal(
       identity.applicationSha256,
@@ -1766,7 +1766,7 @@ try {
       const health = await native('health');
       assert.equal(health.integrity, 'ok');
       assert.equal(health.foreignKeyViolations, 0);
-      assert.equal(health.schemaVersion, 9);
+      assert.equal(health.schemaVersion, 11);
       const state = await native('bootstrap');
       assert.equal(
         state.business,
@@ -3222,7 +3222,7 @@ try {
         await native('invoice_history', { id: invoice.id }),
         originalHistory,
       );
-      assert.equal((await native('health')).schemaVersion, 9);
+      assert.equal((await native('health')).schemaVersion, 11);
       return {
         partyId: party.id,
         unicodeCity: city,
@@ -3546,7 +3546,7 @@ try {
         },
       });
       const backup = await native('create_backup', { destinationDirectory });
-      assert.equal(backup.manifest.schemaVersion, 9);
+      assert.equal(backup.manifest.schemaVersion, 11);
       assert.ok(backup.manifest.databaseBytes > 0);
       assert.match(backup.manifest.databaseSha256, /^[a-f0-9]{64}$/);
       assert.deepEqual(
@@ -3597,7 +3597,7 @@ try {
   await check(
     retiredIpcOnly
       ? 'Retired legacy JSON import IPC is absent from the production-feature QA binary'
-      : 'Native supported imported records, unified Sales and Payments, reversal, restart and schema-9 recovery',
+      : 'Native supported imported records, unified Sales and Payments, reversal, restart and schema-11 recovery',
     async () => {
       assert.ok(
         application?.pid,
@@ -4209,7 +4209,7 @@ try {
         const backup = await native('create_backup', {
           destinationDirectory: resolve(output, 'native-migrated-backup'),
         });
-        assert.equal(backup.manifest.schemaVersion, 9);
+        assert.equal(backup.manifest.schemaVersion, 11);
         recoveredDirectory = resolve(output, 'native-migrated-recovery');
         await native('restore_backup', {
           backupDirectory: backup.directory,
@@ -4268,7 +4268,7 @@ try {
         retiredImportGuiAbsent: true,
         activeProfilePointerUnchanged: true,
         nativeRestartAndRecovery: true,
-        backupManifestSchemaVersion: 9,
+        backupManifestSchemaVersion: 11,
         guiActivation:
           'NOT_RUN: explicit harness profile launch; independent profile tests cover activation',
         retiredImportIpcAbsence,

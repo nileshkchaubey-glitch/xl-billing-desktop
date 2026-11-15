@@ -155,7 +155,7 @@ export async function withMigrationBridge(
       database,
       'Same profile required',
     );
-    assert.equal(health.schemaVersion, 9);
+    assert.equal(health.schemaVersion, 11);
     assert.equal(health.integrity, 'ok');
     assert.equal(health.foreignKeyViolations, 0);
     const result = await action(async (command, { input }) => {
