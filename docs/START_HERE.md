@@ -1,5 +1,7 @@
 # XL Billing Desktop — Start Here
 
+**DOCS-ONLY MILESTONE - 16 Nov 2026:** DONE on local chore/repo-cleanup-20261116 branch from f97a154; documentation commits 5d72af2 and f7b7621; application source remains c15c845. PASS: verified 247-file pre-cleanup docs archive SHA256 EDB472FD51032B754868C7D44678CBEA2DBF6C98AEB3771D9A2351B71AACD9A0, scoped Markdown links/Prettier, frontend and architecture baseline. FAIL: none in final docs checks. NOT RERUN: full Rust/Vitest/E2E/Windows suites (no application change). SKIPPED: installer/debug-cache/Dell-original deletion and customer-device checks. Risks: pilot owner-reported and unsigned; historical links preserved; dirty worktrees protected. ONE NEXT ACTION: owner reviews the local docs commits, then begin approved installer/archive/old-debug staging with exact inventory; no push, merge or source refactor.**
+
 **Current verified documentation checkpoint: 16 November 2026.** Read this after [AGENTS.md](../AGENTS.md), then [TASKS](TASKS.md) and [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md). This document replaces the giant rolling status history; find all original bytes at Git commit `f97a1547253d9bfd05dd2ae9bce35efd2cf25ad5` and [archive index](archive/README.md).
 
 ## Live source: verify; do not assume
@@ -45,4 +47,4 @@ The owner approved **documentation/AI workflow first** on a new local branch, no
 - Six worktrees exist. `cloud-policy` (26 changes), `pr12-ci-e2e` (3), `integration` (1), `ui-redesign` (2 untracked folders) were dirty when audited; do not reset them. Keep the 0.1.10 rollback worktree and branch.
 - **Fresh baseline (no application code change):** `npm run build` PASS; `node scripts/check-architecture.mjs` PASS (82 TS modules + Rust boundary); Vite zod annotation/large-chunk warnings. Full Rust/Vitest/Windows suites **NOT RERUN**, not a new PASS.
 
-**One next action:** complete and independently review the **docs-only cleanup branch**; only afterward stage approved old installers/debug caches with explicit file inventory. No automatic production feature work or customer-device action.
+**One next action:** owner reviews local docs-only cleanup commits; next stage is exact-file old-installer/debug staging and verified Dell-backup archive, with separate consent before original deletion. No automatic customer-device action.
