@@ -6,6 +6,7 @@
 
 - Repo: `nileshkchaubey-glitch/xl-billing-desktop`; Dell checkout: `C:\dev\xl-billing-0112-20261104`.
 - Branch: `chore/repo-cleanup-20261116`, starting HEAD `9169dc7b761a78b5b795655c8c8f958970f4dcdc`.
+- **Verified local Phase 2 code/docs commit:** 3f85cba0f14b203b33510f8124cc19f638fae139 (67 Git renames, one dead TS file deletion, no Rust edits).
 - Frozen 0.1.12 app baseline `c15c8457e4fe6264342c3e82404d47d53f439b44`; SQLite schema **11** unchanged. Phase 2 removes one unused TS component only.
 
 ## 1. Historical documentation — DONE

@@ -1,6 +1,6 @@
 # XL Billing Desktop — Current Tasks (single active backlog)
 
-**Phase 2 - 16 Nov 2026:** DONE: 67 historical docs archived/indexed (464 links, 0 newly broken); unused SortHeader removed after pre/post frontend build and 32/32 focused React + 7/7 architecture PASS; InvoiceAmendment retained because of tests. Clippy PASS exit 0 / one style warning / no dead_code warnings, no Rust edits. **NOT RERUN:** full Windows/financial suites. [Audit](archive/PHASE2_CLEANUP_AUDIT_20261116.md). **NEXT:** owner decides C2 installer staging; no push.
+**Phase 2 - 16 Nov 2026, code/doc commit 3f85cba:** DONE: 67 historical docs archived/indexed (464 links, 0 newly broken); unused SortHeader removed after pre/post frontend build and 32/32 focused React + 7/7 architecture PASS; InvoiceAmendment retained because of tests. Clippy PASS exit 0 / one style warning / no dead_code warnings, no Rust edits. **NOT RERUN:** full Windows/financial suites. [Audit](archive/PHASE2_CLEANUP_AUDIT_20261116.md). **NEXT:** owner decides C2 installer staging; no push.
 
 **Last reviewed 16 November 2026.** Code version **0.1.12**, schema **11**. The owner's customer pilot is **owner-reported PASS**, not general-production certification. Source paths and DONE SHAs are in [START_HERE](START_HERE.md); tasks here do not authorize code or financial changes.
 

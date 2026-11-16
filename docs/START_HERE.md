@@ -1,6 +1,6 @@
 # XL Billing Desktop — Start Here
 
-**PHASE 2 MILESTONE - 16 Nov 2026:** 67 historical docs moved with 464 link-safe rewrites, old SortHeader deleted after pre/post build and 32/32 React + 7/7 architecture PASS. InvoiceAmendment retained (explicit guard/test path). Rust Clippy exit 0 with 1 style warning, no dead_code warnings, zero Rust edits. **FAIL:** none; **NOT RERUN:** broad Windows/financial/CI. [Full audit](archive/PHASE2_CLEANUP_AUDIT_20261116.md). **NEXT:** owner reviews C2 staged installer copies; no push.
+**PHASE 2 MILESTONE - 16 Nov 2026, code/doc commit 3f85cba:** 67 historical docs moved with 464 link-safe rewrites, old SortHeader deleted after pre/post build and 32/32 React + 7/7 architecture PASS. InvoiceAmendment retained (explicit guard/test path). Rust Clippy exit 0 with 1 style warning, no dead_code warnings, zero Rust edits. **FAIL:** none; **NOT RERUN:** broad Windows/financial/CI. [Full audit](archive/PHASE2_CLEANUP_AUDIT_20261116.md). **NEXT:** owner reviews C2 staged installer copies; no push.
 
 **Current verified documentation checkpoint: 16 November 2026.** Read this after [AGENTS.md](../AGENTS.md), then [TASKS](TASKS.md) and [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md). This document replaces the giant rolling status history; find all original bytes at Git commit `f97a1547253d9bfd05dd2ae9bce35efd2cf25ad5` and [archive index](archive/README.md).
 
@@ -15,6 +15,8 @@
 | **Docs-only cleanup branch**   | `chore/repo-cleanup-20261116`, created locally from that exact HEAD; verify current HEAD before edits |
 | Native version / SQLite schema | `0.1.12` / `11` — from `tauri.conf.json` and `src/infrastructure/sqlite.rs`                           |
 | Customer scope                 | **Controlled 0.1.12 pilot, owner-reported acceptance**; no signed or general-production certification |
+
+**Phase 2 exact code/doc milestone:** local commit 3f85cba0f14b203b33510f8124cc19f638fae139 archived 67 historical docs and removed only dead SortHeader. The 0.1.12 pilot implementation (money, SQLite, printers, release identity) remains on its original frozen application lineage; broad certification is unchanged.
 
 ### Release state and evidence boundaries
 
