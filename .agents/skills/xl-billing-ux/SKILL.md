@@ -17,7 +17,7 @@ Use the semantic colors, 4/8/12/16/24 px spacing, 6 px controls and 10 px panels
 
 - `PageHeader`: eyebrow, one h1, short description, one primary action.
 - `ActionMenu`: small contextual/column menus; accessible names, arrows, Home/End, typeahead, Escape/focus restoration and Tab exit. Expose only real supported actions. Keep receipts/cancellation safeguards in their current workflows.
-- `SortHeader`: semantic table heading and aria-sort. Sort a copied/filtered list; preserve stable tie ordering and pagination.
+- Sales table headers: reuse `SalesRegister.tsx`'s real semantic `<th>` / `aria-sort` and keyboard-operable sorting; the unused `SortHeader.tsx` component was retired in Phase 2. Preserve stable tie order and pagination.
 - `StatusBadge`: text status with semantic tone. Imported is provenance, not a payment status.
 - `Autocomplete` / `useAutocompletePopup`: portalled, anchored, keyboard lookup; preserve Alt+N, Tab/Enter, Shift+Tab and Escape semantics.
 - `Field`, `ErrorBanner`, existing Radix `Modal`, `EmptyState`: forms, errors, confirmations and empty states. Keep dialogs trapped and restore focus.

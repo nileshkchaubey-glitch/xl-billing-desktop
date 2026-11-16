@@ -52,7 +52,7 @@ PDF API. It covers keyboard-entered 1/5/40-line A4/A5 invoices, F9 print request
 restart snapshots, Unicode, historical revisions and imported/cancelled wording.
 `verify_print_final.py <evidence-directory>` independently checks all 16 PDFs and
 renders every page using existing bundled Python readers; inspect those PNGs
-before declaring visual acceptance. See [final print acceptance](../../docs/PRINT_FINAL_ACCEPTANCE.md)
+before declaring visual acceptance. See [final print acceptance](../../docs/archive/historical/PRINT_FINAL_ACCEPTANCE.md)
 for exact commands, current evidence and blocked physical/system-dialog gates.
 
 For the owner's A5-first scope, add `-A5Only` and inspect the resulting eight

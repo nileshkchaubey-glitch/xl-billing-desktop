@@ -1,6 +1,6 @@
 # XL Billing Desktop — Controlled Release Playbook
 
-**CLEANUP CHECKPOINT - 16 Nov 2026:** Customer 0.1.12 installer unchanged. C1 149 historical evidence files archived/indexed with 84 link redirects; C3 owner-approved old debug staging deleted after CSV match; C2 installer copies staged and Dell original backups retained. **PASS:** hash/inventory/link checks. **NOT RERUN:** full release suites. **NEXT:** C2 owner decision, no push.
+**PHASE 2 MILESTONE - 16 Nov 2026:** Historical docs and one confirmed-dead TS UI module cleanup only; 0.1.12 customer candidate, schema11/financial Rust, C2 staging, C4 Dell backup originals all preserved. **PASS:** pre/post frontend build, 32/32 Vitest, 7/7 architecture, Rust Clippy exit 0 with 1 style warning; 464 links preserve targets. **NOT RERUN:** Windows signed/CI/hardware release gates. [Audit](archive/PHASE2_CLEANUP_AUDIT_20261116.md). **NEXT:** owner C2 retention decision; no push or new deployment.
 
 **Release status (16 November 2026):** version **0.1.12 / SQLite schema 11** was installed on one customer PC according to the owner; the owner reports functionality, existing data and physical printing **PASS**. This is a **limited owner-reported pilot**, **not** independently certified/general production. It does not authorize additional customer installs.
 

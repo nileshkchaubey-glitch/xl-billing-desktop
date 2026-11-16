@@ -2,7 +2,7 @@
 
 ## 19 October — combined six-milestone UI completion
 
-Application source `734a93113f18b01608262d98e537139dd7d788e5` extends the approved New Sale direction across the application. The owner's continuous-batch authorization supersedes the earlier screen-by-screen stop gates retained below. [Combined review and actual screenshots](UI_FINAL_REVIEW.md) records the implementation; visual owner approval is still pending.
+Application source `734a93113f18b01608262d98e537139dd7d788e5` extends the approved New Sale direction across the application. The owner's continuous-batch authorization supersedes the earlier screen-by-screen stop gates retained below. [Combined review and actual screenshots](archive/historical/UI_FINAL_REVIEW.md) records the implementation; visual owner approval is still pending.
 
 | Reference difference         | Verified reason / preserved behavior                                                                                                                                                                                                                                                                                                                                        |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

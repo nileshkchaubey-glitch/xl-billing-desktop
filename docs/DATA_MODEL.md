@@ -2,7 +2,7 @@
 
 **Current implementation: schema version 9** (verified from `apps/desktop/src-tauri/src/infrastructure/sqlite.rs`, frozen 0.1.9 source). The earlier schema-6 milestone narrative, diagram and original finance explanation below are historical and not an exhaustive diagram of schema 7–9. Migration 7 adds numbering preferences/sequence rules, migration 8 stores Sales column widths and migration 9 adds invoice print options; read the **actual versioned SQL** and current code before designing tables or modifying persisted rules. **Never edit an applied migration.** Refer to [current state](START_HERE.md) and [release playbook](RELEASE_PLAYBOOK.md).
 
-Historical note: schema version **6** was the state when the next paragraph was authored. The original finance milestone was schema **2**, extending immutable `0001_core.sql` with `apps/desktop/src-tauri/migrations/0002_finance.sql`. The SQLite connection applies pending migrations atomically and verifies every recorded source SHA-256. Unknown, incomplete, newer or changed migration ledgers are refused. Upgrade tests create genuine synthetic v1 profiles and verify rollback and preservation of initial receipts. Current evidence is in [the sprint record](RAPID_MVP_SPRINT.md).
+Historical note: schema version **6** was the state when the next paragraph was authored. The original finance milestone was schema **2**, extending immutable `0001_core.sql` with `apps/desktop/src-tauri/migrations/0002_finance.sql`. The SQLite connection applies pending migrations atomically and verifies every recorded source SHA-256. Unknown, incomplete, newer or changed migration ledgers are refused. Upgrade tests create genuine synthetic v1 profiles and verify rollback and preservation of initial receipts. Current evidence is in [the sprint record](archive/historical/RAPID_MVP_SPRINT.md).
 
 ```mermaid
 erDiagram
@@ -82,7 +82,7 @@ Primary keys and unique constraints create additional SQLite indexes. Query-plan
 
 Connection policy: `foreign_keys=ON`, `journal_mode=WAL`, `synchronous=FULL`, five-second busy timeout. WAL allows readers alongside a writer; SQLite still serializes writes. `FULL` favors durability over maximum throughput; it cannot guarantee against every hardware/OS failure. Startup runs `quick_check`. The health command and future controlled restore need integrity and foreign-key checks.
 
-The installed app chooses an OS app-data path; the current profile is explicitly synthetic-only. Do not put the live file in a sync folder or Git. Temporary Rust tests use isolated paths, and browser infrastructure is not native-app durability evidence. See [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md) for verified snapshots, startup copies and recovery into a new disposable profile.
+The installed app chooses an OS app-data path; the current profile is explicitly synthetic-only. Do not put the live file in a sync folder or Git. Temporary Rust tests use isolated paths, and browser infrastructure is not native-app durability evidence. See [BACKUP_AND_RESTORE.md](archive/historical/BACKUP_AND_RESTORE.md) for verified snapshots, startup copies and recovery into a new disposable profile.
 
 ## Receivable aggregate limit
 
@@ -94,7 +94,7 @@ Party outstanding sums each issued invoice's total minus active allocations with
 
 `imported_payment_sources` binds each ordinary allocated receipt to its embedded source entry and original mode. `invoice_adjustments` records source settlement discounts independently of cash. Allocation guards subtract these adjustments from available invoice debt. Imported snapshots, receipt provenance, receipts and financial headers cannot be rewritten; new receipts retain existing reversal/audit rules. A case-insensitive business/invoice-number uniqueness index prevents cross-series collisions.
 
-New imports create opening/version rows only for explicitly approved independent positive debt; no invoice debt or zero correction placeholder is duplicated there. Existing opening/version/allocation records are retained byte-for-byte on upgrade. Source-state cancellation/deletion releases remaining debt in statements without creating cash/refunds. Reports as of before an unknown cancellation timestamp's cutoff are blocked. See [migration invariants](LEGACY_MIGRATION.md) and the focused synthetic `unified_legacy.rs` regression.
+New imports create opening/version rows only for explicitly approved independent positive debt; no invoice debt or zero correction placeholder is duplicated there. Existing opening/version/allocation records are retained byte-for-byte on upgrade. Source-state cancellation/deletion releases remaining debt in statements without creating cash/refunds. Reports as of before an unknown cancellation timestamp's cutoff are blocked. See [migration invariants](archive/historical/LEGACY_MIGRATION.md) and the focused synthetic `unified_legacy.rs` regression.
 
 ## Manual openings and workspace tools - schema 6
 

@@ -1,8 +1,8 @@
 # Issue #7: Party City and Current Balance
 
-Delivery status: implemented in [Draft PR #9](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/9). The owner's implementation request superseded the branch advice below: use the existing `feature/party-city-current-balance` at `db66933f39581f63ec5bcc620011223e34035c4c`, targeting `feature/rapid-mvp-beta`. See [the verification report](ISSUE_7_VERIFICATION.md) for tested source identity and results. The original ordered plan is retained for traceability.
+Delivery status: implemented in [Draft PR #9](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/9). The owner's implementation request superseded the branch advice below: use the existing `feature/party-city-current-balance` at `db66933f39581f63ec5bcc620011223e34035c4c`, targeting `feature/rapid-mvp-beta`. See [the verification report](archive/historical/ISSUE_7_VERIFICATION.md) for tested source identity and results. The original ordered plan is retained for traceability.
 
-Prepared after [PR #8 final verification](PR8_VERIFICATION.md) passed at application/test build source `7e0df5ed2c409590d85a04aebb16f1df0bc017a9`. This is the next implementation plan; City is not implemented in PR #8. [Issue #7](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/7) is the requirement source.
+Prepared after [PR #8 final verification](archive/historical/PR8_VERIFICATION.md) passed at application/test build source `7e0df5ed2c409590d85a04aebb16f1df0bc017a9`. This is the next implementation plan; City is not implemented in PR #8. [Issue #7](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/7) is the requirement source.
 
 ## Branch and scope
 

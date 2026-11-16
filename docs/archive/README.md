@@ -21,6 +21,16 @@
 
 **Scope:** Only C3 old debug staging was permanently deleted under explicit owner approval. Four C2 installer copies remain staged and Dell original backup folders intact. Any other deletion needs separate permission; no push/merge.
 
+## Phase 2 historical document consolidation (16 November 2026)
+
+- **67 historical top-level Markdown documents moved** (664,831 original bytes) into [historical document index](historical/README.md). The original content is recoverable from Git commit `9169dc7`; filenames remain unchanged.
+- **464 relative Markdown links rewritten** (38 inbound from unchanged files; 426 from moved files). Before/after target identity audit: **zero newly broken links**. Existing 268 historical missing-link occurrences were not fabricated or fixed by this move.
+- **Confirmed dead UI:** `apps/desktop/src/components/SortHeader.tsx` removed only after baseline frontend build and targeted tests. Current Sales register owns sortable headings directly.
+- **Retained, not proven dead:** `apps/desktop/src/features/invoices/InvoiceAmendment.tsx`. It has no active route import, but architecture-boundary tests and an explicit source guard refer to its path; changing those is out of this cleanup scope.
+- **Rust Clippy:** diagnostics are review-only and cannot authorize deleting financial or backup code. See the current four controls and local audit report for the actual result.
+
+**Full Phase 2 verification:** [Audit report with exact checks, risk boundaries and pending tasks](PHASE2_CLEANUP_AUDIT_20261116.md).
+
 ## Link-safe historical recovery
 
 The original 149 evidence files no longer occupy the tracked working tree. Ten historical Markdown documents now link into [the recovery index](EVIDENCE_INDEX.md) with **84 stable links**. Original path/size/SHA256 and private ZIP recovery instructions are provided per file. Two former directory links are indexed. **20 originally missing screenshot/PDF links** (19 unique paths) explicitly point to UNAVAILABLE records rather than broken file links.

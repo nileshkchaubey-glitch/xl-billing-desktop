@@ -18,22 +18,24 @@ Start with [AGENTS](../AGENTS.md) → [START_HERE](START_HERE.md) → [TASKS](TA
 
 ## React / TypeScript desktop UI
 
-| Path (below `apps/desktop/src/`)                                                          | Responsibility                                                                       |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `main.tsx`, `app/App.tsx`, `app/hooks/`                                                   | React bootstrap, screen navigation, global composition, safe close                   |
-| `features/business/`                                                                      | First-run business setup                                                             |
-| `features/invoice-entry/`                                                                 | Keyboard-first New Sale, draft, row focus, last-rate, issue                          |
-| `features/invoices/InvoiceDetail.tsx`, `InvoiceDocument.tsx`                              | Saved invoice display and immutable-snapshot print; A5 output                        |
-| `features/invoices/InvoiceAmendment.tsx`, `features/invoice-entry/useInvoiceAmendment.ts` | Full-page audited eligible Sales Edit                                                |
-| `features/sales/SalesRegister.tsx`                                                        | Sales list, filters, adjustable table widths, actions                                |
-| `features/payments/Payments.tsx`                                                          | Payment-In, receipt history and eligible Delete; **receipt edit is NOT implemented** |
-| `features/recycle-bin/RecycleBin.tsx`                                                     | Audited deleted Sales/Payment records; **Restore/Hard Delete on HOLD**               |
-| `features/masters/`                                                                       | Party/Item registers, master dialogs and `ItemSalesTrace.tsx`                        |
-| `features/migration/`                                                                     | Legacy preview/import workflows and historical source display                        |
-| `features/reports/`, `features/dashboard/`                                                | Reports, daily collections and dashboard                                             |
-| `features/settings/`                                                                      | Business, A5 default template and local backup/settings                              |
-| `services/billing-api.ts`                                                                 | **Only production frontend → native command adapter**                                |
-| `components/`, `lib/money.ts`                                                             | Shared accessible controls and **display/parse helpers only**                        |
+| Path (below `apps/desktop/src/`)                                                            | Responsibility                                                                       |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `main.tsx`, `app/App.tsx`, `app/hooks/`                                                     | React bootstrap, screen navigation, global composition, safe close                   |
+| `features/business/`                                                                        | First-run business setup                                                             |
+| `features/invoice-entry/`                                                                   | Keyboard-first New Sale, draft, row focus, last-rate, issue                          |
+| `features/invoices/InvoiceDetail.tsx`, `InvoiceDocument.tsx`                                | Saved invoice display and immutable-snapshot print; A5 output                        |
+| `features/invoice-entry/InvoiceEditor.tsx`, `features/invoice-entry/useInvoiceAmendment.ts` | **Active** full-page audited Sales Edit                                              |
+| `features/sales/SalesRegister.tsx`                                                          | Sales list, filters, adjustable table widths, actions                                |
+| `features/payments/Payments.tsx`                                                            | Payment-In, receipt history and eligible Delete; **receipt edit is NOT implemented** |
+| `features/recycle-bin/RecycleBin.tsx`                                                       | Audited deleted Sales/Payment records; **Restore/Hard Delete on HOLD**               |
+| `features/masters/`                                                                         | Party/Item registers, master dialogs and `ItemSalesTrace.tsx`                        |
+| `features/migration/`                                                                       | Legacy preview/import workflows and historical source display                        |
+| `features/reports/`, `features/dashboard/`                                                  | Reports, daily collections and dashboard                                             |
+| `features/settings/`                                                                        | Business, A5 default template and local backup/settings                              |
+| `services/billing-api.ts`                                                                   | **Only production frontend → native command adapter**                                |
+| `components/`, `lib/money.ts`                                                               | Shared accessible controls and **display/parse helpers only**                        |
+
+**Legacy/dead-code note (Phase 2):** `features/invoices/InvoiceAmendment.tsx` is **not imported by live navigation**, but `scripts/check-architecture.mjs` and `tests/architecture/boundaries.test.mjs` explicitly depend on that source path, so it was **retained for now**, not certified safe to delete. `components/SortHeader.tsx` had zero production import/test/route references and was removed after focused build/tests; Sales handles sorting directly. Do not remove guarded code without a separate reviewed test/architecture change.
 
 ### CSS and print cascade
 

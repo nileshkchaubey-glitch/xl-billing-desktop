@@ -1,8 +1,8 @@
 # Owner guide — synthetic MVP beta evaluation
 
-**CURRENT OPERATOR NOTE (23 OCT 2026):** This guide's original synthetic beta wording is historical. The owner has approved XL Billing **0.1.9 for a controlled customer pilot** after their own legacy import, printer, backup/recovery and financial reconciliation checks. During pilot keep verified daily off-device backups, reconcile invoices/receipts/outstanding, do not duplicate entries in old/new apps, and stop affected financial workflow if a discrepancy arises. This is _not_ full release certification. Start with [START_HERE.md](START_HERE.md) and [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md).
+**CURRENT OPERATOR NOTE (23 OCT 2026):** This guide's original synthetic beta wording is historical. The owner has approved XL Billing **0.1.9 for a controlled customer pilot** after their own legacy import, printer, backup/recovery and financial reconciliation checks. During pilot keep verified daily off-device backups, reconcile invoices/receipts/outstanding, do not duplicate entries in old/new apps, and stop affected financial workflow if a discrepancy arises. This is _not_ full release certification. Start with [START_HERE.md](START_HERE.md) and [BACKUP_AND_RESTORE.md](archive/historical/BACKUP_AND_RESTORE.md).
 
-This candidate uses a separate test profile for owner acceptance. Enter fictional records only. [Legacy JSON import support](LEGACY_MIGRATION.md) now places verified historical invoices/receipts in regular Sales/Payments and Party statements in a new profile, with separately approved independent opening debt; actual business import/cutover requires fresh owner authorization. It does not replace either older billing application automatically. GST, inventory, merging, deployment and live billing remain outside this local task. Earlier [sprint evidence](RAPID_MVP_SPRINT.md) identifies its own source, not this changed candidate.
+This candidate uses a separate test profile for owner acceptance. Enter fictional records only. [Legacy JSON import support](archive/historical/LEGACY_MIGRATION.md) now places verified historical invoices/receipts in regular Sales/Payments and Party statements in a new profile, with separately approved independent opening debt; actual business import/cutover requires fresh owner authorization. It does not replace either older billing application automatically. GST, inventory, merging, deployment and live billing remain outside this local task. Earlier [sprint evidence](archive/historical/RAPID_MVP_SPRINT.md) identifies its own source, not this changed candidate.
 
 ## Start and business setup
 
@@ -28,7 +28,7 @@ F2 focuses Party. Keyboard help lists the implemented shortcuts. Actual Windows 
 
 ## Reopen and print
 
-Open Sales, search by invoice number or Party, and choose Open. The printable document uses the saved company, Party and item snapshots and authoritative stored totals. Select A4 or A5 and Print invoice. Save as PDF is offered by a compatible operating-system print dialog. Six PDFs generated from the actual Windows application WebView2 passed independent inspection; the Windows system dialog, Microsoft Print to PDF printer selection and physical printers still need owner testing. See [acceptance report and executable](PHASE1A_ACCEPTANCE.md).
+Open Sales, search by invoice number or Party, and choose Open. The printable document uses the saved company, Party and item snapshots and authoritative stored totals. Select A4 or A5 and Print invoice. Save as PDF is offered by a compatible operating-system print dialog. Six PDFs generated from the actual Windows application WebView2 passed independent inspection; the Windows system dialog, Microsoft Print to PDF printer selection and physical printers still need owner testing. See [acceptance report and executable](archive/historical/PHASE1A_ACCEPTANCE.md).
 
 This document shows no GST calculation and is not represented as a legally compliant GST tax invoice. Where tax invoicing is legally required, a separately validated future tax phase is necessary.
 
@@ -40,7 +40,7 @@ A busy/locked database, disk-full condition or permission problem must not be tr
 
 ## Data safety and next release
 
-Settings provides verified backups and a restore drill into a new disposable test-profile directory. Existing profiles are never overwritten. Type the displayed confirmation, then use the displayed `--synthetic-profile` launch command in Windows Command Prompt to inspect the restored workspace. Startup snapshots protect existing synthetic profiles on subsequent launches; they stay on the same device, have no automatic pruning, and do not provide off-device protection. Check the automatic-backup status through database health. See [the recovery guide](BACKUP_AND_RESTORE.md); do not copy an open SQLite file and call it a verified backup.
+Settings provides verified backups and a restore drill into a new disposable test-profile directory. Existing profiles are never overwritten. Type the displayed confirmation, then use the displayed `--synthetic-profile` launch command in Windows Command Prompt to inspect the restored workspace. Startup snapshots protect existing synthetic profiles on subsequent launches; they stay on the same device, have no automatic pruning, and do not provide off-device protection. Check the automatic-backup status through database health. See [the recovery guide](archive/historical/BACKUP_AND_RESTORE.md); do not copy an open SQLite file and call it a verified backup.
 
 The application stores this preview database in the OS app-data directory for `in.xlbilling.desktop.preview`. Keep this separate from the older applications. This milestone does not access their business databases or browser storage.
 

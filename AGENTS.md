@@ -1,6 +1,6 @@
 # XL Billing Desktop — Agent Engineering Contract
 
-**CLEANUP CHECKPOINT - 16 Nov 2026:** C1 DONE: 149 historical evidence files archived (149/149 ZIP-hash PASS), with 84 links redirected to stable index entries. C3 DONE: exact-CSV verified 9,441 old staged debug files deleted by owner approval; C: free 18.317 GiB (+2.976 GiB). C2 installers stay staged; C4 original Dell backups stay protected. **PASS:** archive hashes, file inventories and links. **NOT RERUN:** full Rust/React/Windows (no code changes). **NEXT:** owner reviews C2 installers; no push.
+**PHASE 2 MILESTONE - 16 Nov 2026:** DONE on local cleanup branch from 9169dc7. 67 historical docs moved with 464 correct relative links (no new broken); one confirmed unused TS component SortHeader removed; guarded InvoiceAmendment retained. **PASS:** frontend build before/after, Sales+InvoiceEditor 32/32 tests before/after, architecture 7/7, source guard 81 TS modules, targeted Prettier, Rust Clippy exit 0. **FAIL:** none. **WARN:** Rust billing bridge items_after_test_module (report only; no Rust change), historic 268 missing links. **NOT RERUN:** full native/CI/financial suites. **NEXT:** owner reviews [Phase 2 audit](docs/archive/PHASE2_CLEANUP_AUDIT_20261116.md) and C2 installer staging; no push.
 
 This is **stable policy**, not the release status log. For the latest verified facts use [START_HERE](docs/START_HERE.md), for planned work [TASKS](docs/TASKS.md), for Windows release controls [RELEASE_PLAYBOOK](docs/RELEASE_PLAYBOOK.md), and for the execution template [AI_WORKFLOW](docs/AI_WORKFLOW.md).
 
