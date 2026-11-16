@@ -1,5 +1,7 @@
 # Legacy operator workflow parity — Ready-to-Use MVP
 
+**HISTORICAL SOURCE-ONLY AUDIT — 19 October 2026.** This document's branch, missing-feature conclusions and proposed priorities apply only to its older source SHA. Later 0.1.12/schema-11 Sales Edit, Recycle Bin, print and recovery work superseded some priorities. Use [START_HERE](START_HERE.md), [TASKS](TASKS.md) and [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md) for current decisions. The dated analysis below remains unchanged as evidence.
+
 Source-only audit, 19 October 2026. Checkout: `feature/local-mvp-finalization`, `424990c2c7b00e52f5cfafe6ad024ca00669704b`. Application source remains `70d5a06b956ec435843168c814a1ac537a54e5bd`; changes since it are documentation/instructions only. The tracked tree was clean before this audit; the untracked legacy reference directory was not opened.
 
 **Conclusion:** the core invoice, history, receipt, statement, migration and recovery workflows exist. Do not rebuild them. The immediate priority is owner-approved premium New Sale presentation. General master correction is a genuine operator-function gap; final installed-Windows acceptance is a separate missing-proof gate. Five ranked remaining actions appear below.

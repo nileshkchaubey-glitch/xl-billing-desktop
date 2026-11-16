@@ -14,13 +14,13 @@
 >
 > Before any new financial rule, code behavior change, release scope, customer device/data access, installer build/install, push, merge, tag, destructive cleanup, updater, cloud or paid service, obtain **specific current owner permission**. Test using synthetic/disposable data or separately authorized noncritical Dell only. Never overwrite another Codex agent's worktree.
 >
-> Existing **0.1.12/schema11 controlled customer pilot** has owner-reported print/data/function checks OK; it is **not** general signed certification. The latest customer installer is protected by SHA256 `ED0292616E7D5B70680E8A5B79C58A4968F87B91D4D0A40F24910E9810C9D182`. Current cleanup is **docs/AI workflow first**, on a local branch without push, merge, code refactor or deletion of protected evidence. Future financial/UI backlog needs separate approval.
+> Existing **0.1.12/schema11 controlled customer pilot** has owner-reported print/data/function checks OK; it is **not** general signed certification. The protected customer installer SHA256 is `ED0292616E7D5B70680E8A5B79C58A4968F87B91D4D0A40F24910E9810C9D182`. The verified Dell branch `chore/repo-cleanup-20261116` had local CI-fix HEAD `22ed14c` before this documentation update. Draft PR #13 already existed at remote head `9cc03fa`; the owner explicitly withheld further push and merge. Only bounded local documentation corrections are approved, not app refactor, evidence deletion, customer operations or new features.
 >
 > Work one bounded task at a time. Run only relevant focused tests and report **PASS/FAIL/SKIPPED/BLOCKED/NOT RUN**, risks and **one next action**. After verified milestones update one concise status entry in the four primary docs. Use `docs/AI_WORKFLOW.md` and existing `docs/REPOSITORY_MAP.md` for navigation.
 
 ## Project Sources — manual upload/replace checklist
 
-ChatGPT Project files and other AI tool knowledge **do not automatically sync with Git**. After the owner reviews and approves this local documentation branch (and separately authorizes any Git push), upload the following **current verified copies** from Dell to the ChatGPT Project:
+ChatGPT Project files and other AI tool knowledge **do not automatically sync with Git**. Only after the owner separately approves **Project Sources replacement**, use current verified Dell copies below. Git push is **not a prerequisite** for Project file updates and is not authorized by this checklist:
 
 | Action      | File                                       | Why                                                                        |
 | ----------- | ------------------------------------------ | -------------------------------------------------------------------------- |
@@ -37,4 +37,4 @@ ChatGPT Project files and other AI tool knowledge **do not automatically sync wi
 
 For another AI/Codex tool, start with **`AGENTS.md` + `START_HERE.md` + `TASKS.md` + `RELEASE_PLAYBOOK.md` + `AI_WORKFLOW.md`**. Add `REPOSITORY_MAP.md` and a feature file only for the selected task.
 
-**Owner action:** review the local documentation commits first; no Project setting was changed by this file and no GitHub push occurred.
+**Owner action:** review this documentation-only local checkpoint. Editing this file does not change ChatGPT Project settings, authorize Git push/merge or operate on customer data.
