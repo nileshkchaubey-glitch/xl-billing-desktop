@@ -31,8 +31,8 @@ Fractional native rasterization skipped the exact 1366-pixel CSS width at this u
 
 The source-matched debug/test EXE SHA-256 is `fc41d099ac09cf7c412d1227fe3c4bd533a49fdd783bb028605b8f493bcdb44a`. The build is unsigned, contains acceptance support and is not a customer release or installer. Previous candidate EXEs remain intact.
 
-| Screen     | Native 1024×768, OS 100%                                                                    | Native 1367×768, OS 100%                                                                    |
-| ---------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Screen     | Native 1024×768, OS 100%                                                                          | Native 1367×768, OS 100%                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | New Sale   | [Image](../../../artifacts/windows-dpi-review/native-1792428136188/new-sale-1024x768-os100.png)   | [Image](../../../artifacts/windows-dpi-review/native-1792428136188/new-sale-1367x768-os100.png)   |
 | Sales      | [Image](../../../artifacts/windows-dpi-review/native-1792428136188/sales-1024x768-os100.png)      | [Image](../../../artifacts/windows-dpi-review/native-1792428136188/sales-1367x768-os100.png)      |
 | Payment-In | [Image](../../../artifacts/windows-dpi-review/native-1792428136188/payment-in-1024x768-os100.png) | [Image](../../../artifacts/windows-dpi-review/native-1792428136188/payment-in-1367x768-os100.png) |

@@ -8,8 +8,8 @@
 
 Artifacts are separate from every frozen 0.1.1 candidate, installer, profile and backup. Both PE product/file versions are **0.1.2**, both Authenticode results **NotSigned**.
 
-| Artifact                                                                                                    |    Bytes | SHA-256                                                            |
-| ----------------------------------------------------------------------------------------------------------- | -------: | ------------------------------------------------------------------ |
+| Artifact                                                                                                          |    Bytes | SHA-256                                                            |
+| ----------------------------------------------------------------------------------------------------------------- | -------: | ------------------------------------------------------------------ |
 | [Production EXE](../../../artifacts/windows-012/release-20261021-091450/candidate/XL-Billing-0.1.2-x64.exe)       | 14940160 | `c8669e31c9d0c412e04a9f5131c2a4bfb8fd9ff1e3bf46f55b8e89e69732b8f9` |
 | [NSIS installer](../../../artifacts/windows-012/release-20261021-091450/candidate/XL-Billing-0.1.2-x64-setup.exe) |  3604214 | `debfe4a257ca332cb1f379913c2b406a4453e02bab9bf271e751a9b84153a6fe` |
 

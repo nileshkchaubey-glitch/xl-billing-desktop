@@ -2,7 +2,6 @@
 
 **Implementation checkpoint (5 Nov 2026):** B1 Payment backend `2e63054`, B2a Sales audited backend/schema11 `e082b53`, B2b connected simple UI `7c22c10` DONE in local isolated Dell branch, focused Rust 21/21 + Dell host React 60/60 + production/bridge Cargo checks PASS. Real explicit deleted entries only; original direct Cancel/Reverse remain history. Payment Restore and permanent purge HOLD. Zero-total Sales Move temporarily blocked by positive-only schema10 Bin amount constraint, normal zero invoices/Cancel unaffected. This proposal retains older design discussion below for historical evidence; current owner-approved UI is one simple full-width list with filters, no separate History tab or detail panel. Native GUI and 0.1.12 release acceptance NOT YET VERIFIED; app metadata 0.1.11, schema11. Do not release or install on customer profile.
 
-
 **Status (updated 5 Nov 2026):** PHASE A SIMPLE READ-ONLY UI IMPLEMENTED in local app code commit `fcf3337d71f3357bebf3f7a60f986a8b97fba534` on `feature/0112-kickoff-20261104`; focused React 19/19 PASS and TypeScript/lint/format/architecture PASS, native GUI SKIPPED. Approved final UI has one table and filters, **no History tab, cards or details side panel** (supersedes earlier draft below); no backend query/index because schema 9 contains no actual trash entries, so real screen correctly shows empty. Prior Cancelled/Reversed history remains separate. PHASE B owner-approved implementation PARTIAL: B1 Payment-In backend DONE in `2e63054`, focused Rust B1 9/9 PASS, schema10, business-scoped list IPC; unpaid positive-total Sales handler B2a DONE in `e082b53`, schema11; B2b UI wiring PENDING. ₹0 Sales Move temporarily BLOCKED due schema10 positive amount CHECK, while ordinary zero-total issue/cancel remain allowed; owner policy/migration decision pending. Payment Restore and permanent purge HOLD. Payment Restore execution and permanent purge remain HOLD. No Rust, SQLite, contract or customer-data changes.
 
 **Source checkpoint:** Dell `C:\dev\xl-billing-0112-20261104`, branch `feature/0112-kickoff-20261104`, HEAD `b07b58c31f0715b94ee61712008f99d7834e5e5b`; latest app feature SHA `2820b3c6f34599f9a5dacdc0a4ac00f24574ac6c`; SQLite schema 9. No overlapping active Codex implementation observed at audit. Other worktrees/installed apps protected.
@@ -18,15 +17,15 @@
 
 ## Existing XL Billing inventory — avoid duplication
 
-| Class | Existing evidence | Proposed Recycle Bin behavior |
-| --- | --- | --- |
-| **Sales Invoice (new, issued)** | `application/revisions.rs::cancel_invoice` and `InvoiceDetail.tsx`; cancellation preserves number/revisions and requires an unpaid non-imported invoice | Eligible only after Rust preflight; use existing audited cancellation semantics; never reuse invoice numbers. Do not claim Cancelled = deleted unless a distinct trash event is recorded. |
-| **Payment-In (independent)** | `application/payments.rs::reverse_payment`, `infrastructure/finance.rs`; atomic ACTIVE→REVERSED with reason, idempotency and audit | Eligible only where existing reversal allows. A proposed trash event could annotate the intent; re-use reversal calculation; preserve original receipt and allocations. |
-| **Imported invoices/receipts** | `unified_legacy.rs` and imported-guard in `revisions.rs` / `payments.rs` | EXCLUDED from delete/restore. Original imported snapshots, receipts, identity and provenance immutable; owner cancelled imported corrections. |
-| **Invoice-initial auto receipt** | Payment IDs whose idempotency key starts `invoice:` | EXCLUDED from independent deletion; invoice issuance and initial receipt are a coupled event. |
-| **Opening receivables / old source adjustments** | Versioned sources and audited opening ledger; historical immutable records | EXCLUDED pending a separate source-correction policy; they are not ordinary transactions to trash. |
-| **Parties, Items, Drafts, backup files** | Master-data and recovery workflows | OUT OF SCOPE for financial transaction Recycle Bin. |
-| **Purchase, Payment-Out, Expense, Returns/Credit Notes, etc.** | Not yet active financial transaction modules in the verified XL Billing branch | FUTURE ADAPTER ONLY. No stub that fabricates accounting support. |
+| Class                                                          | Existing evidence                                                                                                                                       | Proposed Recycle Bin behavior                                                                                                                                                             |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sales Invoice (new, issued)**                                | `application/revisions.rs::cancel_invoice` and `InvoiceDetail.tsx`; cancellation preserves number/revisions and requires an unpaid non-imported invoice | Eligible only after Rust preflight; use existing audited cancellation semantics; never reuse invoice numbers. Do not claim Cancelled = deleted unless a distinct trash event is recorded. |
+| **Payment-In (independent)**                                   | `application/payments.rs::reverse_payment`, `infrastructure/finance.rs`; atomic ACTIVE→REVERSED with reason, idempotency and audit                      | Eligible only where existing reversal allows. A proposed trash event could annotate the intent; re-use reversal calculation; preserve original receipt and allocations.                   |
+| **Imported invoices/receipts**                                 | `unified_legacy.rs` and imported-guard in `revisions.rs` / `payments.rs`                                                                                | EXCLUDED from delete/restore. Original imported snapshots, receipts, identity and provenance immutable; owner cancelled imported corrections.                                             |
+| **Invoice-initial auto receipt**                               | Payment IDs whose idempotency key starts `invoice:`                                                                                                     | EXCLUDED from independent deletion; invoice issuance and initial receipt are a coupled event.                                                                                             |
+| **Opening receivables / old source adjustments**               | Versioned sources and audited opening ledger; historical immutable records                                                                              | EXCLUDED pending a separate source-correction policy; they are not ordinary transactions to trash.                                                                                        |
+| **Parties, Items, Drafts, backup files**                       | Master-data and recovery workflows                                                                                                                      | OUT OF SCOPE for financial transaction Recycle Bin.                                                                                                                                       |
+| **Purchase, Payment-Out, Expense, Returns/Credit Notes, etc.** | Not yet active financial transaction modules in the verified XL Billing branch                                                                          | FUTURE ADAPTER ONLY. No stub that fabricates accounting support.                                                                                                                          |
 
 **Status:** Existing audited reversals/cancellations and their balance/report tests DONE; universal bin index/UI/intent classification MISSING; true restoration (especially Payment-In), permanent purge and per-type rules NOT IMPLEMENTED.
 
@@ -80,7 +79,7 @@ HOLD — no Payment Restore executor; future type-specific policy.
 
 ## Acceptance matrix before any financial code
 
-1. Synthetic independent receipt allocated to multiple invoices and an opening; trash candidate affects *all* balances atomically, keeps allocation rows and audit, survives restart.
+1. Synthetic independent receipt allocated to multiple invoices and an opening; trash candidate affects _all_ balances atomically, keeps allocation rows and audit, survives restart.
 2. Invoice with any active receipt must be blocked; no silent payment removal. Unpaid eligible invoice uses existing cancellation and immutable numbering/version behavior.
 3. Imported originals, invoice-initial receipts, openings/source adjustments, already reversed/cancelled records, wrong business and incompatible dates must be blocked or correctly classified.
 4. Validate before/after party outstanding, invoice settlement, aging, daily collection, cash flow where currently implemented, statement as-of cutoff and audit chronology; no future event changes a past cutoff.
@@ -90,7 +89,7 @@ HOLD — no Payment Restore executor; future type-specific policy.
 
 ## Owner approval gates (NOT YET RESOLVED)
 
-1. Does `Move to Recycle Bin` for **Payment-In** mean an audited permanent-on-history reversal *plus* trash intent? **Recommended yes**, not a reversible bookkeeping edit.
+1. Does `Move to Recycle Bin` for **Payment-In** mean an audited permanent-on-history reversal _plus_ trash intent? **Recommended yes**, not a reversible bookkeeping edit.
 2. Does the equivalent **Sales Invoice** action use existing unpaid-only cancellation? **Recommended yes**; paid/allocated invoices blocked; originals/imported protected.
 3. Shall `Delete Permanently` / `Empty Trash` remain unavailable for any posted financial record? **Recommended yes** to avoid destroying evidence.
 4. Do historical `REVERSED/CANCELLED` entries appear in a separate history filter rather than falsely as `Deleted`? **Recommended yes**.

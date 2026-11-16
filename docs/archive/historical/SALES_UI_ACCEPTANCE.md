@@ -59,8 +59,8 @@ Earlier attempts: the baseline captured all three screenshots but reported 1 pas
 
 ## Actual screenshots and review limits
 
-| Browser viewport | Before                                                | After                                               |
-| ---------------- | ----------------------------------------------------- | --------------------------------------------------- |
+| Browser viewport | Before                                                      | After                                                     |
+| ---------------- | ----------------------------------------------------------- | --------------------------------------------------------- |
 | 1024 × 768       | [Before](../../../artifacts/sales-ui/before/sales-1024.png) | [After](../../../artifacts/sales-ui/after/sales-1024.png) |
 | 1366 × 768       | [Before](../../../artifacts/sales-ui/before/sales-1366.png) | [After](../../../artifacts/sales-ui/after/sales-1366.png) |
 | 1920 × 1080      | [Before](../../../artifacts/sales-ui/before/sales-1920.png) | [After](../../../artifacts/sales-ui/after/sales-1920.png) |

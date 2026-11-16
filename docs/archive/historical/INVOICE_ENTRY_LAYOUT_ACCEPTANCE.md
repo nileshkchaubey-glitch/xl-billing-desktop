@@ -19,8 +19,8 @@ The full Rust/financial, scale, PDF and unrelated native suites were not repeate
 
 These are synthetic browser reproductions of the described problem, not the owner's original screenshots or actual Windows DPI tests. At 1366x768/100%, six complete rows are now initially visible; at 1920x1080/100%, all eight are visible. All eight occupy the full 495px table area, with matching client/scroll heights. Smaller logical workspaces use the main page scrollbar and follow the focused row.
 
-| Browser reproduction               | Before                                                    | After                                                   |
-| ---------------------------------- | --------------------------------------------------------- | ------------------------------------------------------- |
+| Browser reproduction               | Before                                                          | After                                                         |
+| ---------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------- |
 | 1366x768 / 100%                    | [Before](../../../artifacts/invoice-layout/before-1366-100.png) | [After](../../../artifacts/invoice-layout/after-1366-100.png) |
 | 1366x768 / 125% reduced workspace  | [Before](../../../artifacts/invoice-layout/before-1366-125.png) | [After](../../../artifacts/invoice-layout/after-1366-125.png) |
 | 1920x1080 / 100%                   | [Before](../../../artifacts/invoice-layout/before-1920-100.png) | [After](../../../artifacts/invoice-layout/after-1920-100.png) |

@@ -21,17 +21,17 @@ No financial domain calculations, schema migration, IPC contract, invoice number
 
 ## Separate candidate and source identity
 
-| Property                  | Verified value                                                                                             |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Property                  | Verified value                                                                                                   |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Archived EXE              | [XL-Billing-Recovery-0.1.4.exe](../../../artifacts/windows-014/candidate-20261021/XL-Billing-Recovery-0.1.4.exe) |
-| Product/file version      | 0.1.4 / 0.1.4                                                                                              |
-| Size                      | 15,128,576 bytes                                                                                           |
-| SHA-256                   | `8c9099b3600e1317bce4c2e7acff27dca37e8f00885b970a382a289f697ac9d3`                                         |
-| Authenticode              | **NotSigned**                                                                                              |
-| Application-source digest | `d44687970106f63093088fb48a6453bb05365e69b3de5b2af3b91370401d8380`                                         |
-| Release features          | `default`, `desktop`; no `test-support` or acceptance build configuration                                  |
-| Application identifier    | Unchanged: `in.xlbilling.desktop.preview`                                                                  |
-| Installer                 | **Not built or executed** for 0.1.4                                                                        |
+| Product/file version      | 0.1.4 / 0.1.4                                                                                                    |
+| Size                      | 15,128,576 bytes                                                                                                 |
+| SHA-256                   | `8c9099b3600e1317bce4c2e7acff27dca37e8f00885b970a382a289f697ac9d3`                                               |
+| Authenticode              | **NotSigned**                                                                                                    |
+| Application-source digest | `d44687970106f63093088fb48a6453bb05365e69b3de5b2af3b91370401d8380`                                               |
+| Release features          | `default`, `desktop`; no `test-support` or acceptance build configuration                                        |
+| Application identifier    | Unchanged: `in.xlbilling.desktop.preview`                                                                        |
+| Installer                 | **Not built or executed** for 0.1.4                                                                              |
 
 [Manifest and per-file source hashes](../../../artifacts/windows-014/candidate-20261021/identity.json), [build recipe](../../../artifacts/windows-014/candidate-20261021/BUILD.txt), [build log](../../../artifacts/windows-014/candidate-20261021/build.log), [Windows metadata/signature inspection](../../../artifacts/windows-014/candidate-20261021/artifact-verification.json). This is one distinct archive; nothing overwrote the frozen 0.1.3 files. Their rechecked SHA-256 values remain:
 
@@ -104,15 +104,15 @@ Independent final SQLite inspection confirms four invoice headers, three receipt
 
 These checks were executed during this milestone, before the final documentation resume. They are not historical broad-suite reruns. Rust behavior tests preceded the version-only 0.1.4 metadata bump; the release/native tests above used the final 0.1.4 source.
 
-| Command/check                                                                                                                                              | Result                                                                                                                                                                                    |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Command/check                                                                                                                                              | Result                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `cargo test --locked --offline --manifest-path apps/desktop/src-tauri/Cargo.toml --test backups --test profile --test workspace_tools -- --test-threads=1` | **30 PASS**: 14 backup, 7 profile, 9 workspace; [log](../../../artifacts/recovery-targeted-rust.log)                                                                                            |
 | `cargo test --locked --offline --manifest-path apps/desktop/src-tauri/Cargo.toml --test recovery_paths -- --test-threads=1`                                | **5 PASS**: >267-character and >1040 UTF-8-byte Unicode paths, sibling/identity guard, atomic failure/retry, actionable error; [log](../../../artifacts/recovery-path-regressions-verified.log) |
-| `npx vitest run apps/desktop/src/features/settings/LocalBackup.test.tsx`                                                                                   | **9 PASS**, including visible automatic-failure status with Technical Details closed                                                                                                      |
-| `npm run typecheck`, `npm run lint`, `npm run test:architecture`                                                                                           | PASS; architecture **8/8** and source boundaries                                                                                                                                          |
+| `npx vitest run apps/desktop/src/features/settings/LocalBackup.test.tsx`                                                                                   | **9 PASS**, including visible automatic-failure status with Technical Details closed                                                                                                            |
+| `npm run typecheck`, `npm run lint`, `npm run test:architecture`                                                                                           | PASS; architecture **8/8** and source boundaries                                                                                                                                                |
 | `cargo clippy --locked --offline --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings`                                           | PASS; [log](../../../artifacts/recovery-clippy.log)                                                                                                                                             |
-| `cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check`, scoped Prettier and `git diff --check`                                              | PASS                                                                                                                                                                                      |
-| Final QA-only edits: scoped ESLint/Prettier, Node syntax and report/link checks                                                                            | PASS; recorded with delivery evidence                                                                                                                                                     |
+| `cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check`, scoped Prettier and `git diff --check`                                              | PASS                                                                                                                                                                                            |
+| Final QA-only edits: scoped ESLint/Prettier, Node syntax and report/link checks                                                                            | PASS; recorded with delivery evidence                                                                                                                                                           |
 
 Whole-file Prettier checks on the two living handoffs still report **FAIL: inherited extra blank lines**, independently reproduced against pre-edit HEAD `f4c2aa5`. Their original content was preserved exactly apart from line-ending normalization; the new milestone paragraphs pass scoped formatting. This documentation-only formatting debt does not affect the native result.
 

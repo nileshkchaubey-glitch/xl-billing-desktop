@@ -62,8 +62,8 @@ The runner now offers `-PrintFinalOnly -A5Only`; dual-paper reproduction remains
 
 **PASS: production 0.1.1 EXE and versioned per-user NSIS installer built locally**, using `desktop` only and the existing beta configuration. No acceptance configuration/test-support feature or updater was included. Only version metadata changed in npm/Cargo manifests/locks and Tauri configuration; no dependencies, runtime source, migration, financial behavior or application identifier changed. WebView2 must already be installed (`webviewInstallMode: skip`); the candidate does not download/install a runtime.
 
-| Artifact                                                                                                       |    Bytes | SHA-256                                                            |
-| -------------------------------------------------------------------------------------------------------------- | -------: | ------------------------------------------------------------------ |
+| Artifact                                                                                                             |    Bytes | SHA-256                                                            |
+| -------------------------------------------------------------------------------------------------------------------- | -------: | ------------------------------------------------------------------ |
 | [0.1.1 Windows EXE](../../../artifacts/owner-acceptance-20261020/windows-0.1.1/XL-Billing-0.1.1-x64.exe)             | 14875136 | `43342595cb5f253007f021d5d4befb494ab2d9b9457d363180f2e2a9423d1a0e` |
 | [0.1.1 Windows installer](../../../artifacts/owner-acceptance-20261020/windows-0.1.1/XL-Billing-0.1.1-x64-setup.exe) |  3582499 | `79aabc33606491b1aae9effcfe1db0847526db587ae1ff03a85d6f0b0368e0ce` |
 
