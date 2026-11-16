@@ -67,11 +67,11 @@ export function RateHistory({
   }
 
   useLayoutEffect(() => {
-    if (visible && enterPopup.current) {
+    if (visible && style.visibility === 'visible' && enterPopup.current) {
       enterPopup.current = false;
       popup.current?.focus({ preventScroll: true });
     }
-  }, [visible, popup]);
+  }, [visible, popup, style.visibility]);
 
   return (
     <div
@@ -115,7 +115,7 @@ export function RateHistory({
             event.preventDefault();
             enterPopup.current = true;
             setOpen(true);
-            if (visible) {
+            if (visible && style.visibility === 'visible') {
               enterPopup.current = false;
               popup.current?.focus({ preventScroll: true });
             } else onLoad();

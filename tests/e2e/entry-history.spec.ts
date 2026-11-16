@@ -109,8 +109,20 @@ for (const viewport of [
         exact: true,
       }),
     ).toBeFocused();
+    // Hold the first rate response so Alt+Down also exercises a popup that
+    // is mounted after the shortcut, before its measured placement is visible.
+    let releaseRates: () => void = () => undefined;
+    const rateGate = new Promise<void>((resolve) => {
+      releaseRates = resolve;
+    });
+    await page.route('**/__test/command', async (route) => {
+      if (route.request().postDataJSON().command === 'item_rate_history')
+        await rateGate;
+      await route.fallback();
+    });
     await page.getByLabel('Rate 2', { exact: true }).fill('88.88');
     await page.keyboard.press('Alt+ArrowDown');
+    releaseRates();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('button', { name: /^Use / })).toHaveCount(5);
     await mkdir(evidenceDirectory, { recursive: true });
