@@ -59,3 +59,11 @@ Linux diagnostics used an isolated source copy, synthetic Rust bridge and a comp
 ## Next action
 
 Normally push the reviewed commits and this documentation checkpoint to PR #13. Inspect the new current-source CI; address only actual remaining failures. Merge with the expected exact head SHA after checks pass, preserve the branch/history and verify the resulting main tree. Customer rollout remains separate.
+
+## Acceptance alignment after 373be37
+
+Quality 43915247430: all core gates and Windows build PASS; browser 115 PASS / 4 FAIL. Rate History and the previously corrected narrow Sales case passed. Three scaled invoice cases used direct DOM focus instead of the actual Qty-to-Rate Enter transition (which deliberately prevents scroll). They now exercise Enter and retain the exact scroll-position assertion after waiting for asynchronous history/fonts. The fourth Sales visual case now waits for the original containment threshold after native arrow scrolling; geometry limits remain unchanged.
+
+Native 43915233823: GUI 19 PASS / 1 FAIL. Billing, A5 PDF, restart, receipt/reversal, amendment/cancellation/history, backup/restore and import scenarios passed. City editing failed because the test had not selected its intended Party after re-entering Parties. Commit c68cdab adds that selection. The installer lifecycle test also explicitly opens the current Diagnostics category before locating health checks. No installer was run on Dell.
+
+Focused verification at c68cdab: all four affected browser cases PASS together using official Chrome Headless Shell 156.0.8078.4 (matching CI engine); Dell TypeScript, focused ESLint/Prettier, Node syntax, PowerShell parser and diff checks PASS. Final GitHub CI remains authoritative. Runtime UI, Rust, contracts and migrations are unchanged by this acceptance-only commit.
