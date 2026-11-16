@@ -63,6 +63,12 @@ export function BenchmarkBar({
   if (!benchmark)
     return <span className="dashboard-benchmark-none">No baseline target</span>;
   const achieved = benchmark.achievedPercent;
+  const remaining =
+    benchmark.state === 'EXCEEDED'
+      ? `Comparison total exceeded by ${benchmark.exceededPercent}%`
+      : benchmark.state === 'MATCHED'
+        ? 'Comparison total matched · ₹0.00 remaining'
+        : `${benchmark.remainingPercent}% · ${money(benchmark.remainingPaise)} remaining`;
   return (
     <div className="dashboard-mini-benchmark">
       <div className="dashboard-mini-benchmark-meta">
@@ -71,6 +77,7 @@ export function BenchmarkBar({
       </div>
       <progress
         aria-label={title}
+        aria-valuetext={`${achieved}% achieved. ${remaining}`}
         max={100}
         value={Math.min(100, Number(achieved))}
       />

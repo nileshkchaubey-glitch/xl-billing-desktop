@@ -3230,6 +3230,22 @@
     }
   }
 }
+
+@media screen {
+  /* Preserve small-text contrast against the premium register backgrounds. */
+  .app-shell.premium-workspace .balance-pill--neutral,
+  .app-shell.premium-workspace[data-screen='payments']
+    .receipt-history
+    .receipt-id-tag {
+    color: #475569;
+  }
+  .app-shell.premium-workspace[data-screen='items'] .item-rate,
+  .app-shell.premium-workspace[data-screen='payments']
+    .receipt-history
+    .payment-money {
+    color: #047857;
+  }
+}
 /* Weekly historical benchmark: one toolbar, one summary band, one chart. */
 @media screen {
   .dashboard-period-toolbar {
