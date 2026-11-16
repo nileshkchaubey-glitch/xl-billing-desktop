@@ -40,7 +40,8 @@ export function useAutocompletePopup(
       const above = Math.max(0, box.top - topEdge - 4);
       const below = Math.max(0, bottom - box.bottom - 4);
       const desired = Math.min(250, popup.current.scrollHeight);
-      const down = below >= desired || below >= above;
+      // Prefer a useful scrollable list below over covering preceding fields.
+      const down = below >= Math.min(desired, 180) || below >= above;
       const height = Math.min(250, down ? below : above);
       // Classic Windows scrollbars occupy layout width. innerWidth includes
       // that strip, which can clip portalled choices beneath the page scrollbar.

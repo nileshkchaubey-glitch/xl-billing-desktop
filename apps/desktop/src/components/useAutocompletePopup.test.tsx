@@ -80,3 +80,41 @@ it('positions choices inside a transformed scrolling modal using modal coordinat
     visibility: 'visible',
   });
 });
+
+it.each([
+  { inputTop: 440, expectedTop: 480, usableBelow: 220 },
+  { inputTop: 680, expectedTop: 426, usableBelow: 0 },
+])(
+  'prefers useful space below but opens above near the footer (input y$inputTop)',
+  ({ inputTop, expectedTop, usableBelow }) => {
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        return this.classList.contains('line-table-wrap')
+          ? new DOMRect(0, 400, 900, 300)
+          : this.classList.contains('invoice-actions')
+            ? new DOMRect(0, 720, 900, 60)
+            : new DOMRect(100, inputTop, 200, 36);
+      },
+    );
+    render(
+      <>
+        <div className="line-table-wrap">
+          <Choices />
+        </div>
+        <div className="invoice-actions" />
+      </>,
+    );
+    const popup = screen.getByTestId('choices');
+    expect(popup).toHaveStyle({ top: `${expectedTop}px` });
+    if (usableBelow > 0) {
+      expect(parseFloat(popup.style.maxHeight)).toBeGreaterThan(0);
+      expect(parseFloat(popup.style.maxHeight)).toBeLessThanOrEqual(
+        usableBelow,
+      );
+    } else {
+      expect(popup).toHaveStyle({ maxHeight: '250px' });
+    }
+  },
+);
