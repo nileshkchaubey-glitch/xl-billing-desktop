@@ -113,10 +113,13 @@ test('Unicode business data survives draft restart, issue and saved print views 
       },
     ],
   });
-  for (const paper of ['A4', 'A5']) {
-    await page.getByLabel('Paper size').selectOption(paper);
+  await expect(page.getByLabel('Paper size')).toHaveCount(0);
+  for (const template of ['classic', 'compact-wholesale-a5']) {
+    await page
+      .getByRole('combobox', { name: 'Print template', exact: true })
+      .selectOption(template);
     await expect(print).toHaveClass(
-      `print-document paper-${paper.toLowerCase()}`,
+      `print-document paper-a5${template === 'classic' ? '' : ' print-compact-wholesale'}`,
     );
     expect(await print.locator('.print-header h2').first().textContent()).toBe(
       business.name,
@@ -127,9 +130,14 @@ test('Unicode business data survives draft restart, issue and saved print views 
     expect(
       await print.locator('tbody td:nth-child(2) strong').textContent(),
     ).toBe(item.name);
-    expect(await print.locator('tbody td:nth-child(6)').textContent()).toBe(
-      item.unit,
-    );
+    if (template === 'classic')
+      expect(await print.locator('tbody td:nth-child(5)').textContent()).toBe(
+        item.unit,
+      );
+    else
+      await expect(print.locator('tbody td:nth-child(2)')).toContainText(
+        item.unit,
+      );
     expect(
       await print.locator('.print-notes p.preserve-lines').textContent(),
     ).toBe(notes);

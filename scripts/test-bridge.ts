@@ -83,9 +83,14 @@ export function testBridge(): Plugin {
   return {
     name: 'synthetic-rust-test-bridge',
     transformIndexHtml(html) {
-      return html.replace(
-        '/src/main.tsx',
-        `/@fs/${resolve(repo, 'tests/e2e/harness.tsx')}`,
+      return (
+        html
+          .replace(
+            '/src/main.tsx',
+            `/@fs/${resolve(repo, 'tests/e2e/harness.tsx')}`,
+          )
+          // The browser-only fixture has no native app favicon resource.
+          .replace('</head>', '<link rel="icon" href="data:," /></head>')
       );
     },
     configureServer(server) {

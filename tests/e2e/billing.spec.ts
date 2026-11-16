@@ -247,8 +247,8 @@ test('five-line keyboard sale persists through Rust restart and matches print to
     fullPage: true,
   });
   await page.pdf({
-    path: resolve(evidence, 'keyboard-invoice-5-lines-A4.pdf'),
-    format: 'A4',
+    path: resolve(evidence, 'keyboard-invoice-5-lines-A5.pdf'),
+    preferCSSPageSize: true,
     printBackground: true,
   });
   await writeFile(
@@ -345,7 +345,7 @@ test('customer and item markup stays plain text in saved and printed invoices', 
   ).toHaveCount(0);
 });
 
-test('synthetic one, five and forty-line invoices produce A4 and A5 PDF samples', async ({
+test('synthetic one, five and forty-line invoices produce both A5 template PDF samples', async ({
   page,
   request,
 }) => {
@@ -367,20 +367,21 @@ test('synthetic one, five and forty-line invoices produce A4 and A5 PDF samples'
         exact: true,
       })
       .click();
-    await expect(
-      page.getByTestId('invoice-print').locator('tbody tr'),
-    ).toHaveCount(invoice.lines.length);
-    for (const paper of ['A4', 'A5']) {
+    await expect(page.getByLabel('Paper size')).toHaveCount(0);
+    for (const template of ['classic', 'compact-wholesale-a5']) {
       await page
-        .getByRole('combobox', { name: /Paper size/ })
-        .selectOption(paper);
+        .getByRole('combobox', { name: 'Print template', exact: true })
+        .selectOption(template);
       await expect(page.getByTestId('invoice-print')).toHaveClass(
-        `print-document paper-${paper.toLowerCase()}`,
+        `print-document paper-a5${template === 'classic' ? '' : ' print-compact-wholesale'}`,
       );
+      await expect(
+        page.getByTestId('invoice-print').locator('tbody tr'),
+      ).toHaveCount(invoice.lines.length);
       const pdf = await page.pdf({
         path: resolve(
           evidence,
-          `invoice-${invoice.lines.length}-lines-${paper}.pdf`,
+          `invoice-${invoice.lines.length}-lines-${template}-A5.pdf`,
         ),
         preferCSSPageSize: true,
         printBackground: true,

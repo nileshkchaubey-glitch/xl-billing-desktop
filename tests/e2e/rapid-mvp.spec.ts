@@ -132,7 +132,10 @@ test('Payment-In validates allocations, saves once, survives restart and reverse
     page.getByRole('status').filter({ hasText: 'Receipt reversed' }),
   ).toBeVisible();
   await expect(
-    page.getByRole('cell').filter({ hasText: /^REVERSED/ }),
+    page.getByRole('cell', {
+      name: 'Reversed Synthetic QA mistaken receipt',
+      exact: true,
+    }),
   ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath('receipt-reversed.png'),
@@ -187,13 +190,21 @@ test('Party statement filters dates and exports the same saved numerical totals'
   await page.getByLabel('From date', { exact: true }).fill('2026-10-16');
   await page.getByLabel('To date', { exact: true }).fill('2026-10-16');
   await page.getByRole('button', { name: 'Run report', exact: true }).click();
-  await expect(
-    page.getByText('Opening: ₹80.00', { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText('Credit: ₹30.00', { exact: true })).toBeVisible();
-  await expect(
-    page.getByText('Closing: ₹50.00', { exact: true }),
-  ).toBeVisible();
+  const summary = page.getByRole('region', {
+    name: 'Report financial summary',
+    exact: true,
+  });
+  for (const [label, amount] of [
+    ['Opening', '₹80.00'],
+    ['Credit', '₹30.00'],
+    ['Closing', '₹50.00'],
+  ]) {
+    const card = summary.locator('.report-kpi-card').filter({
+      has: page.getByText(label, { exact: true }),
+    });
+    await expect(card).toHaveCount(1);
+    await expect(card.getByText(amount, { exact: true })).toBeVisible();
+  }
   const download = page.waitForEvent('download');
   await page
     .getByRole('button', { name: 'Export all rows (CSV)', exact: true })
@@ -235,17 +246,26 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
     })
     .click();
   await page.getByRole('button', { name: 'Edit Invoice', exact: true }).click();
-  const amendment = page.getByRole('dialog', {
+  const amendment = page.getByRole('region', {
     name: 'Edit Invoice',
     exact: true,
   });
-  await amendment.getByLabel('Edit Qty 1', { exact: true }).fill('30');
+  await expect(
+    amendment.getByRole('heading', { name: 'Edit Invoice', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('dialog', { name: 'Edit Invoice', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    amendment.getByLabel('Reason for changes', { exact: true }),
+  ).toBeFocused();
+  await amendment.getByLabel('Qty 1', { exact: true }).fill('30');
   await assertNoSeriousAccessibilityIssues(page);
   await amendment
-    .getByLabel('Reason for Change', { exact: true })
+    .getByLabel('Reason for changes', { exact: true })
     .fill('Synthetic QA quantity correction');
   await amendment
-    .getByRole('button', { name: 'Save Changes', exact: true })
+    .getByRole('button', { name: 'Save Changes F8', exact: true })
     .click();
   await expect(amendment).not.toBeVisible();
   await expect(page.getByTestId('invoice-print')).toContainText('₹126.00');
@@ -278,7 +298,7 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
   await expect(printTarget).not.toContainText('₹126.00');
   await page.pdf({
     path: testInfo.outputPath('original-revision-reprint.pdf'),
-    format: 'A4',
+    preferCSSPageSize: true,
     printBackground: true,
   });
   await page.emulateMedia({ media: 'screen' });
@@ -353,7 +373,7 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
   await page.emulateMedia({ media: 'print' });
   await page.pdf({
     path: testInfo.outputPath('cancelled-invoice-reprint.pdf'),
-    format: 'A4',
+    preferCSSPageSize: true,
     printBackground: true,
   });
   await page.emulateMedia({ media: 'screen' });

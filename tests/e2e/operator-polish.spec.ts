@@ -145,7 +145,9 @@ test('operator polish captures readable screens and saved statement references w
   await page.getByRole('button', { name: 'Reports', exact: true }).click();
   await page.getByRole('button', { name: 'Run report', exact: true }).click();
   await expect(page.locator('.report-table tbody tr')).toHaveCount(9);
-  await expect(page.getByText(/one row per receivable/)).toBeVisible();
+  await expect(
+    page.getByText('Outstanding · As of selected date', { exact: true }),
+  ).toBeVisible();
   await capture(page, 'reports');
   await page
     .getByRole('button', { name: 'View current Party balances', exact: true })

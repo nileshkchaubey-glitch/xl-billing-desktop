@@ -76,7 +76,9 @@ for (const viewport of [
       page.getByRole('menuitemcheckbox', { name: 'Received', exact: true }),
     ).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.getByLabel('Invoice status')).toBeFocused();
+    await expect(
+      page.getByLabel('Column width', { exact: true }),
+    ).toBeFocused();
     await expect(page.getByRole('menu')).toHaveCount(0);
     await page.getByRole('button', { name: 'Columns', exact: true }).click();
     await page

@@ -110,12 +110,13 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
   await expect(
     page.getByText(/This week so far vs full last week/),
   ).toContainText('3 days vs 7 days');
-  const currentPoints = (await page
-    .locator('.dashboard-current-line')
-    .getAttribute('points'))!
-    .trim()
-    .split(' ');
-  expect(currentPoints).toHaveLength(3);
+  await expect(page.locator('.dashboard-current-line')).toHaveAttribute(
+    'd',
+    /^M .+ C /,
+  );
+  await expect(
+    page.locator('.dashboard-chart').getByRole('button', { name: /^Current / }),
+  ).toHaveCount(3);
   expect(
     (await page.locator('.dashboard-baseline-line').getAttribute('points'))!
       .trim()
@@ -164,10 +165,19 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
           })),
         ),
     });
-    if (width === 1366)
+    if (width === 1366) {
+      // Recent invoices follow the chart/insights in the scrolling layout.
+      const recent = page.getByRole('region', {
+        name: 'Recent invoices in selected period',
+        exact: true,
+      });
+      await recent.focus();
+      await expect(recent).toBeFocused();
       await expect(
         page.locator('.dashboard-recent tbody tr').last(),
       ).toBeInViewport({ ratio: 1 });
+      await page.locator('.dashboard-period-toolbar').scrollIntoViewIfNeeded();
+    }
     await page
       .getByRole('combobox', { name: 'Compare with', exact: true })
       .selectOption('Custom range');
