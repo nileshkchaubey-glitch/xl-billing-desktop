@@ -1,6 +1,6 @@
 # XL Billing Desktop — Current Tasks (single active backlog)
 
-**Phase 2 - 16 Nov 2026, code/doc commit 3f85cba:** DONE: 67 historical docs archived/indexed (464 links, 0 newly broken); unused SortHeader removed after pre/post frontend build and 32/32 focused React + 7/7 architecture PASS; InvoiceAmendment retained because of tests. Clippy PASS exit 0 / one style warning / no dead_code warnings, no Rust edits. **NOT RERUN:** full Windows/financial suites. [Audit](archive/PHASE2_CLEANUP_AUDIT_20261116.md). **NEXT:** owner decides C2 installer staging; no push.
+**Phase 3 docs - 16 Nov 2026:** DONE: current 0.1.12/schema-11 architecture/decisions; three restored live guides; one completed Issue #7 plan archived; OS125/Future backlog historical; two compatibility pointers kept. **PASS:** 4 moves, 35 verified link rewrites, no new broken links, Prettier. **NOT RERUN:** React/Rust/Windows suites. [Audit](archive/PHASE3_DOC_AUDIT_20261116.md). **NEXT:** owner reviews C2 installer retention; no push.
 
 **Last reviewed 16 November 2026.** Code version **0.1.12**, schema **11**. The owner's customer pilot is **owner-reported PASS**, not general-production certification. Source paths and DONE SHAs are in [START_HERE](START_HERE.md); tasks here do not authorize code or financial changes.
 
@@ -16,6 +16,7 @@
 | C5  | Retain 0.1.10 worktree + rollback branch and **all dirty worktrees**                          | **DONE — RETAIN**                | No reset, cleanup or merge                                                                      |
 | C6  | Financial-source/component refactor, unused-dependency removal, Linux-script deletion         | **ON HOLD**                      | Owner explicitly deferred; Linux scripts must remain                                            |
 | P2  | Archive 67 historical docs, remove unused SortHeader, read-only Rust Clippy audit             | **DONE / VERIFIED LOCALLY**      | 464 links safe, build PASS, 32/32 React, 7/7 architecture, Clippy exit 0 with one style warning |
+| P3  | Refresh current architecture/decisions and 3 guides; archive old Issue #7 plan                | **DONE / DOCS VERIFIED**         | 0.1.12/schema11 checked; 4 moves, 35 links safe, formatting PASS; no code/test rerun            |
 
 ## Product backlog (not authorized by cleanup approval)
 
@@ -41,4 +42,4 @@ Ask before adopting or changing a financial rule. **₹0 Delete**, stock trackin
 
 Before starting any item: read four primary docs → verify live branch, HEAD, other worktrees, active Codex, source and focused tests → classify DONE/IN PROGRESS/MISSING/BROKEN/UNVERIFIED → one small task → affected checks. Record **PASS / FAIL / SKIPPED / BLOCKED / NOT RUN** and one next action.
 
-**One next action:** owner reviews [Phase 2 audit](archive/PHASE2_CLEANUP_AUDIT_20261116.md) and decides whether to retain or delete the four staged C2 installer copies. No action on Dell backup originals, customer PC, financial Rust or GitHub push.
+**One next action:** owner reviews [Phase 3 docs audit](archive/PHASE3_DOC_AUDIT_20261116.md), and separately decides retention of four staged C2 installers. Dell backup originals, customer PC, GitHub remote and app source untouched.

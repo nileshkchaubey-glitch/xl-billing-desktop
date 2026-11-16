@@ -1,6 +1,6 @@
 # XL Billing Desktop — Controlled Release Playbook
 
-**PHASE 2 MILESTONE - 16 Nov 2026, code/doc commit 3f85cba:** Historical docs and one confirmed-dead TS UI module cleanup only; 0.1.12 customer candidate, schema11/financial Rust, C2 staging, C4 Dell backup originals all preserved. **PASS:** pre/post frontend build, 32/32 Vitest, 7/7 architecture, Rust Clippy exit 0 with 1 style warning; 464 links preserve targets. **NOT RERUN:** Windows signed/CI/hardware release gates. [Audit](archive/PHASE2_CLEANUP_AUDIT_20261116.md). **NEXT:** owner C2 retention decision; no push or new deployment.
+**PHASE 3 DOCS CHECKPOINT - 16 Nov 2026:** Source-based architecture, decisions, verified backup/import/limitations docs refreshed to version 0.1.12/schema 11; old Issue #7 plan archived and historical OS125/Future backlog kept. **PASS:** documentation-only source/link/format checks. **NOT RERUN:** native/financial/Windows release suites; no installer/customer/source changes. Owner-reported controlled pilot status unchanged. [Audit](archive/PHASE3_DOC_AUDIT_20261116.md). **NEXT:** C2 staged installer decision; no push/deployment.
 
 **Release status (16 November 2026):** version **0.1.12 / SQLite schema 11** was installed on one customer PC according to the owner; the owner reports functionality, existing data and physical printing **PASS**. This is a **limited owner-reported pilot**, **not** independently certified/general production. It does not authorize additional customer installs.
 
@@ -45,4 +45,4 @@ Required before claiming general rollout: representative clean-user Windows inst
 
 C1 retired 149 historical evidence files with a verified off-repo ZIP, Git history and [link-safe index](archive/EVIDENCE_INDEX.md). C3 alone was permanently deleted under explicit owner approval. Four C2 old installer EXEs stay staged and recoverable; the customer 0.1.12 installer, current native release/debug cache, non-EXE QA reports and two protected Dell backup originals remain. No push, merge, customer deployment, new build or financial change.
 
-**One next action:** preserve pilot backups and request a separate owner decision about C2 staged installers. No new deployment or push.
+**One next action:** maintain 0.1.12 controlled-pilot protection. Owner reviews the [Phase 3 docs audit](archive/PHASE3_DOC_AUDIT_20261116.md) and decides on C2 staged installers separately. No new customer install, data change, backup deletion or push.

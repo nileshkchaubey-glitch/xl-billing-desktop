@@ -15,7 +15,7 @@ Local folder: `artifacts/local-finalization/owner-candidate/`.
 
 `BUILD.txt`, `SHA256SUMS.txt`, `owner-verification.json` and `OWNER-ACCEPTANCE.md` accompany the binaries. The EXE excludes the acceptance print command, debug-port argument and test HTTP route. Installer creation succeeded using `npm run tauri -- build --features desktop --config src-tauri/tauri.windows-beta.conf.json`.
 
-The implementation supports private-v1 checksum/financial preview, separate profile import, searchable read-only history, audited Party openings, mixed opening/invoice receipts and reversals, reconciled reports and provenance-preserving recovery. Historical documents stay outside live Sales and invoice numbering. See [migration support](LEGACY_MIGRATION.md).
+The implementation supports private-v1 checksum/financial preview, separate profile import, searchable read-only history, audited Party openings, mixed opening/invoice receipts and reversals, reconciled reports and provenance-preserving recovery. Historical documents stay outside live Sales and invoice numbering. See [migration support](../../LEGACY_MIGRATION.md).
 
 ## Executed checks
 
@@ -51,7 +51,7 @@ Follow `OWNER-ACCEPTANCE.md` in the candidate folder: verify fictional records a
 
 Installer install/upgrade/shortcuts/uninstall were **not run** because this account already has XL Billing installed; those checks need a disposable Windows account. A successful standalone EXE launch does not establish installed-app lifecycle behavior. Native JSON picker cancellation passed, while JSON file selection used the supported manual path. Actual file-picker selection, system print dialogs, physical printing, archive print output, security prompts and 100/125/150% OS scaling remain owner checks. Existing owner A5/backup evidence remains historical.
 
-No application defect was established in the native continuation; runner failures were acceptance sequencing, Windows path/marker assumptions, viewport setup and a caller fixture-name mismatch. The scale transport follow-up below supersedes the earlier unresolved qualification result. The limits in [known limitations](KNOWN_LIMITATIONS.md) still apply. This is an owner-testable candidate, not production approval. Fresh real export, reconciliation and business cutover require the owner's separate action.
+No application defect was established in the native continuation; runner failures were acceptance sequencing, Windows path/marker assumptions, viewport setup and a caller fixture-name mismatch. The scale transport follow-up below supersedes the earlier unresolved qualification result. The limits in [known limitations](../../KNOWN_LIMITATIONS.md) still apply. This is an owner-testable candidate, not production approval. Fresh real export, reconciliation and business cutover require the owner's separate action.
 
 ## Scale transport follow-up - 18 October 2026
 

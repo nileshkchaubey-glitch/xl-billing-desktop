@@ -10,7 +10,7 @@ Schema 5 adds immutable source snapshots, receipt provenance and non-cash settle
 
 Confirmed native import persists a verified profile pointer for normal startup without replacing other databases. Explicit acceptance/recovery arguments override this pointer and scope pointer writes to their own synthetic directory. Customer migration has native pickers and GUI confirmation; installed shortcut activation still needs clean-account acceptance below.
 
-[Legacy analysis](../../LEGACY_EFFECTIVE_SOURCE.md) records the final effective JavaScript overrides at source `780db1658c45d1b4fd20015f74f0d9aa0feb22db`. It established that source `paid` includes Discount adjustments, some old aggregates lack transaction evidence, cancelled invoices retain receipts, and issue-time contacts cannot be reconstructed from live export-time contacts. See [migration rules](LEGACY_MIGRATION.md) for supported bounds, exact source exceptions and remediation.
+[Legacy analysis](../../LEGACY_EFFECTIVE_SOURCE.md) records the final effective JavaScript overrides at source `780db1658c45d1b4fd20015f74f0d9aa0feb22db`. It established that source `paid` includes Discount adjustments, some old aggregates lack transaction evidence, cancelled invoices retain receipts, and issue-time contacts cannot be reconstructed from live export-time contacts. See [migration rules](../../LEGACY_MIGRATION.md) for supported bounds, exact source exceptions and remediation.
 
 ## Observed reconciliation
 

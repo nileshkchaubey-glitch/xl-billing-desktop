@@ -13,16 +13,18 @@ Then open [AI_WORKFLOW](AI_WORKFLOW.md) for the Codex task/checklist templates. 
 
 ## Read only when relevant
 
-| Need                                              | Source                                                                                                                                    |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Source layout, where to add screen/migration/test | [REPOSITORY_MAP](REPOSITORY_MAP.md)                                                                                                       |
-| Focused tests vs Windows native/customer hardware | [QA_PLAN](QA_PLAN.md), [development guide](DEVELOPMENT_GUIDE.md)                                                                          |
-| Current release risks and blocked approvals       | [RISK_REGISTER](RISK_REGISTER.md)                                                                                                         |
-| Original financial rules and architecture         | [DECISIONS](DECISIONS.md), [DATA_MODEL](DATA_MODEL.md), [ARCHITECTURE](ARCHITECTURE.md) (historical scope; verify code)                   |
-| Backups, restore and support                      | [BACKUP_AND_RESTORE](archive/historical/BACKUP_AND_RESTORE.md), [OWNER_GUIDE](OWNER_GUIDE.md) (historical; current release playbook wins) |
-| Historical acceptance / QA / 23 Oct handoffs      | [67-file historical document index](archive/historical/README.md), [evidence recovery index](archive/EVIDENCE_INDEX.md) and Git history   |
+| Need                                                 | Source                                                                                                                                                                |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source layout, where to add screen/migration/test    | [REPOSITORY_MAP](REPOSITORY_MAP.md)                                                                                                                                   |
+| Focused tests vs Windows native/customer hardware    | [QA_PLAN](QA_PLAN.md), [development guide](DEVELOPMENT_GUIDE.md)                                                                                                      |
+| Current release risks and blocked approvals          | [RISK_REGISTER](RISK_REGISTER.md)                                                                                                                                     |
+| **Current finance rules, source-based architecture** | [DECISIONS](DECISIONS.md), [ARCHITECTURE](ARCHITECTURE.md), [DATA_MODEL](DATA_MODEL.md) (older table/ERD sections historical; migration 1–11 in code)                 |
+| **Current local backup & restore**                   | [BACKUP_AND_RESTORE](BACKUP_AND_RESTORE.md), [OWNER_GUIDE](OWNER_GUIDE.md) (older operator guide; current playbook wins)                                              |
+| **Current legacy import and limitations**            | [LEGACY_MIGRATION](LEGACY_MIGRATION.md), [KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md), [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md)                                           |
+| Historical acceptance/23 Oct plans                   | [Historical index](archive/historical/README.md), [evidence index](archive/EVIDENCE_INDEX.md); old [Issue #7 plan](archive/historical/ISSUE_7_IMPLEMENTATION_PLAN.md) |
 
 **Phase 2 audit:** [Verified cleanup, tests, Rust Clippy warning, preserved assets and remaining risks](archive/PHASE2_CLEANUP_AUDIT_20261116.md).
+**Phase 3 review:** restored three current source-based guides and archived the completed Issue #7 plan; the old Windows 125% blocked QA and conflicting future backlog remain historical. [Phase 3 audit](archive/PHASE3_DOC_AUDIT_20261116.md).
 
 ## History and source precedence
 

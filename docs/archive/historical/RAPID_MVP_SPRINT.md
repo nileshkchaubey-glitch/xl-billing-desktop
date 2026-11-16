@@ -58,7 +58,7 @@ Payment-In is fully allocated, exact and audited. Initial invoice receipts canno
 
 Local development checks have exercised 45 Rust regressions and 44 frontend regressions before the final entry preset addition. Native Linux Tauri business-save smoke passed after reviewed read-only WebKit namespace access; the initial sandbox launch was blocked by UID-map restrictions. These are development observations, not final-SHA/Windows claims. Final commands, exact source identity, screenshots, measurements, Windows results and owner artifact links will be recorded after source freeze.
 
-Recovery never replaces an existing profile. See [recovery policy](BACKUP_AND_RESTORE.md), [current limits](KNOWN_LIMITATIONS.md), and [owner checklist](../../../tests/windows/OWNER_TEST.md). System print dialogs, physical printers, actual OS display scaling and owner hardware remain separate acceptance gates.
+Recovery never replaces an existing profile. See [recovery policy](../../BACKUP_AND_RESTORE.md), [current limits](../../KNOWN_LIMITATIONS.md), and [owner checklist](../../../tests/windows/OWNER_TEST.md). System print dialogs, physical printers, actual OS display scaling and owner hardware remain separate acceptance gates.
 
 ## Resumable integration checkpoint
 

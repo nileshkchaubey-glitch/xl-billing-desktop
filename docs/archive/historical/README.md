@@ -1,19 +1,19 @@
 # XL Billing Desktop - Historical top-level documentation index
 
-**Archived 16 November 2026 on local cleanup branch; historical, not current release authority.**
+**Historical Phase 2 manifest, updated after Phase 3 restoration (16 Nov 2026).** Original pre-Phase-2 sizes and SHA-256 values below identify **historical bytes**, not the newly refreshed live guides.
 
 - Original content before this move: Git `9169dc7b761a78b5b795655c8c8f958970f4dcdc`.
-- 67 old acceptance/status/handoff/QA documents moved from `docs/` to `docs/archive/historical/`.
+- **Phase 2:** 67 original top-level docs moved. **Phase 3:** 3 guides restored as refreshed current docs, one completed Issue #7 plan archived. **Current archive: 65 historical documents + this index**.
 - Filenames preserved. Relative Markdown links were rewritten to preserve original targets.
 - This archive remains in Git. No historical test becomes a current source-matched PASS.
 - Current source of truth: [START_HERE](../../START_HERE.md), [TASKS](../../TASKS.md), [RELEASE_PLAYBOOK](../../RELEASE_PLAYBOOK.md).
 
-## File list (original bytes and pre-move SHA-256)
+## Phase 2 original file manifest (67 historical hashes) and Phase 3 addition
 
 | Archived document                                                                                                      | Original size | Pre-move SHA-256                                                   |
 | ---------------------------------------------------------------------------------------------------------------------- | ------------: | ------------------------------------------------------------------ |
 | [ARCHITECTURE_VERIFICATION.md](ARCHITECTURE_VERIFICATION.md)                                                           |         12323 | `CD6C0B1F176C8E0B5BD7296DCF22969BA3647D21F8068A46DEA4E9B0508C865E` |
-| [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md)                                                                         |          6535 | `4409A3894F977D6D8E8DC5865FAF1C60C13E1B9B0B092BB28DEA866F94DC1593` |
+| [BACKUP_AND_RESTORE.md](../../BACKUP_AND_RESTORE.md)                                                                   |          6535 | `4409A3894F977D6D8E8DC5865FAF1C60C13E1B9B0B092BB28DEA866F94DC1593` |
 | [BACKUP_SIMPLE_UI_ACCEPTANCE.md](BACKUP_SIMPLE_UI_ACCEPTANCE.md)                                                       |          7392 | `4C58AB82CC32B1B7190986AF6277D6C9805EECB62341A312EBCC886448FE09C5` |
 | [CLEANUP_AND_019_GATE_BLOCKED_20261023.md](CLEANUP_AND_019_GATE_BLOCKED_20261023.md)                                   |          5093 | `355FB2D796EE51851213587004ABCD89BEE9CD601A110A15DEBE092315F3B7D1` |
 | [CODEX_APP_LOW_QUOTA_DELIVERY_BRIEF_20261022.md](CODEX_APP_LOW_QUOTA_DELIVERY_BRIEF_20261022.md)                       |          5518 | `27AB8800F6D1B0C014363F3181ACC863B6134CC0B7E23CAD163FA205AD1E39C4` |
@@ -28,9 +28,10 @@
 | [INVOICE_ENTRY_HISTORY_ACCEPTANCE.md](INVOICE_ENTRY_HISTORY_ACCEPTANCE.md)                                             |         13777 | `6A56041A4B7F55C77D645351C4E2325ED3F033F30F6A29C3E1855D7DBECD29BC` |
 | [INVOICE_ENTRY_LAYOUT_ACCEPTANCE.md](INVOICE_ENTRY_LAYOUT_ACCEPTANCE.md)                                               |          7776 | `C558D4036B166B152193CBCB8D3816ADAC8CE869858DEF867F3F956955542A2B` |
 | [ISSUE_3_VERIFICATION.md](ISSUE_3_VERIFICATION.md)                                                                     |         12368 | `E65AFB3BFBD4EC481C39D8B962837F1A3E1466BEAE4D1D3F4333A44C351E57F9` |
+| [ISSUE_7_IMPLEMENTATION_PLAN.md](ISSUE_7_IMPLEMENTATION_PLAN.md)                                                       |          7289 | `69B38C09BD15D4585C3E51FF3215043596280478DAA23B4651AF68ED69E9A493` |
 | [ISSUE_7_VERIFICATION.md](ISSUE_7_VERIFICATION.md)                                                                     |         13093 | `E08D5852E916FFFB96C457AA1B47A2AE73173511CC6168A277C7D402F74C14B9` |
-| [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)                                                                           |          6184 | `D58235A092BEC5D4EBA16314EEB73F0F42A01AEF73440F51C839A64E20468C77` |
-| [LEGACY_MIGRATION.md](LEGACY_MIGRATION.md)                                                                             |          8588 | `E147E1E04FCA3B4590AD4C2B6FA2569F2508C935AC12F7DFADA6BD58D418B211` |
+| [KNOWN_LIMITATIONS.md](../../KNOWN_LIMITATIONS.md)                                                                     |          6184 | `D58235A092BEC5D4EBA16314EEB73F0F42A01AEF73440F51C839A64E20468C77` |
+| [LEGACY_MIGRATION.md](../../LEGACY_MIGRATION.md)                                                                       |          8588 | `E147E1E04FCA3B4590AD4C2B6FA2569F2508C935AC12F7DFADA6BD58D418B211` |
 | [LOCAL_FINALIZATION_ACCEPTANCE.md](LOCAL_FINALIZATION_ACCEPTANCE.md)                                                   |         28288 | `9971925967F139B75F762246B1806F5C40DD1892C8619987C43D71E6D6AB5D54` |
 | [MASTER_EDITING_ACCEPTANCE.md](MASTER_EDITING_ACCEPTANCE.md)                                                           |         13969 | `63B29BF655E5154E04B3DCC6578309ADAF4B7189FAC8F889C188A060D37D7CD5` |
 | [NEW_CHAT_START_20261023.md](NEW_CHAT_START_20261023.md)                                                               |           651 | `13F7D0144E0C0C157208D22609630C88D3ADC9D29A4C98F0859C8AA7646D6705` |
@@ -83,3 +84,11 @@
 To inspect the original before link rewriting, use `git show 9169dc7:docs/<filename>.md` with the original file name. The historical evidence files referenced here are in [EVIDENCE_INDEX](../EVIDENCE_INDEX.md), original Git history and verified Dell docs ZIP.
 
 **Important:** older acceptance and planning details do not override current business rules or owner approvals.
+
+## Phase 3 live-guide restoration
+
+The original Phase 2 manifest retains the 67 pre-move hashes; three entries above now link to their **refreshed** current versions: [BACKUP_AND_RESTORE](../../BACKUP_AND_RESTORE.md), [KNOWN_LIMITATIONS](../../KNOWN_LIMITATIONS.md), and [LEGACY_MIGRATION](../../LEGACY_MIGRATION.md). Their historical pre-Phase-2 bytes remain available with `git show 9169dc7:docs/<original-name>.md`; the newly edited current-guide bytes do **not** have those historical hashes.
+
+The completed old [Issue #7 implementation plan](ISSUE_7_IMPLEMENTATION_PLAN.md) moved here from `docs/ISSUE_7_IMPLEMENTATION_PLAN.md` with its original content and hash (row above). Current Party City/schema-11 behavior is governed by code and the four primary controls, not that old feature-branch plan.
+
+Two slim compatibility pointers, [CURRENT_HANDOFF](../../CURRENT_HANDOFF.md) and [CHATGPT_READY_TO_USE_CONTROL](../../CHATGPT_READY_TO_USE_CONTROL.md), stay current in `docs/` because they point to the four live controls and contain no second roadmap.

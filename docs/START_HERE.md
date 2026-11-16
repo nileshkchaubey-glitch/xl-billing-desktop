@@ -1,6 +1,6 @@
 # XL Billing Desktop — Start Here
 
-**PHASE 2 MILESTONE - 16 Nov 2026, code/doc commit 3f85cba:** 67 historical docs moved with 464 link-safe rewrites, old SortHeader deleted after pre/post build and 32/32 React + 7/7 architecture PASS. InvoiceAmendment retained (explicit guard/test path). Rust Clippy exit 0 with 1 style warning, no dead_code warnings, zero Rust edits. **FAIL:** none; **NOT RERUN:** broad Windows/financial/CI. [Full audit](archive/PHASE2_CLEANUP_AUDIT_20261116.md). **NEXT:** owner reviews C2 staged installer copies; no push.
+**PHASE 3 DOCS CHECKPOINT - 16 Nov 2026:** Current `ARCHITECTURE` + `DECISIONS` refreshed from Tauri 0.1.12 / SQLite schema 11. Three live backup/limitations/import guides restored and refreshed; completed Issue #7 plan archived, old blocked OS125 QA/future roadmap retained. **PASS:** four file moves, 35 link-safe rewrites, no new broken links, formatting. **NOT RERUN:** app/Rust/Windows suites (no code change). [Full audit](archive/PHASE3_DOC_AUDIT_20261116.md). **NEXT:** C2 staged installers owner decision; no push.
 
 **Current verified documentation checkpoint: 16 November 2026.** Read this after [AGENTS.md](../AGENTS.md), then [TASKS](TASKS.md) and [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md). This document replaces the giant rolling status history; find all original bytes at Git commit `f97a1547253d9bfd05dd2ae9bce35efd2cf25ad5` and [archive index](archive/README.md).
 
@@ -40,13 +40,13 @@ The owner sent the verified 0.1.12 installer by WhatsApp and reports **customer-
 | Dell owner-QA install + refreshed customer candidate              | `0c2b6e6`, `317493b`                                           | Ignored local `artifacts/owner-qa-0112-refresh-20261115/` and customer candidate                                                                                                                  |
 | Customer pilot handoff/owner report                               | `f97a154`                                                      | Owner reported data, print and manual testing OK; not agent-verified customer data                                                                                                                |
 
-## Now: approved cleanup, **no app behavior change**
+## Current documentation and cleanup gate — no app behavior change
 
-C1 DONE: 149 tracked evidence files removed from current tree after ZIP/Git hash verification; 84 historical links now use [evidence recovery index](archive/EVIDENCE_INDEX.md). C3 DONE: only approved old debug staging deleted after full CSV match. C2 installers remain staged; C4 original Dell backups untouched. No push or app behavior change.
+C1/C3 prior cleanup remains verified. Phase 3 restored [backup](BACKUP_AND_RESTORE.md), [legacy import](LEGACY_MIGRATION.md) and [limitations](KNOWN_LIMITATIONS.md) as current references; source-based [architecture](ARCHITECTURE.md) and [decisions](DECISIONS.md) now reflect 0.1.12/schema 11. Historical [index](archive/historical/README.md) records old Issue #7/OS125/future backlog. C2 staged installers and C4 Dell originals remain intact; **no push or application edit**.
 
 - **Baseline inventory (before C1/Phase 2):** 636 tracked files (5,091,287 bytes) at original audit; after C1 149 historical evidence files were retired, and Phase 2 moved 67 historical documents (not discarded), deleted only one unused `SortHeader.tsx` source file. Do not mistake this historical baseline for current `git ls-files` count.
 - **C3 disk result:** 9,441 staged old debug files (3,542,921,359 bytes) deleted after exact path/size match. Free C: 15.341 to 18.317 GiB (+2.976 GiB). Customer installer, Rust toolchain, current native debug/release cache and Dell originals remain. C1 evidence is indexed in [archive](archive/EVIDENCE_INDEX.md) and in the verified private ZIP.
 - Six worktrees exist. `cloud-policy` (26 changes), `pr12-ci-e2e` (3), `integration` (1), `ui-redesign` (2 untracked folders) were dirty when audited; do not reset them. Keep the 0.1.10 rollback worktree and branch.
 - **Fresh baseline (no application code change):** `npm run build` PASS; `node scripts/check-architecture.mjs` PASS (82 TS modules + Rust boundary); Vite zod annotation/large-chunk warnings. Full Rust/Vitest/Windows suites **NOT RERUN**, not a new PASS.
 
-**One next action:** owner reviews remaining four C2 installer copies, separately deciding their fate. No Dell backup-original deletion, customer PC action or push.
+**One next action:** owner reviews [Phase 3 documentation audit](archive/PHASE3_DOC_AUDIT_20261116.md) and decides on C2 installer staging; no further action on customer PC, Dell backups, code or GitHub.

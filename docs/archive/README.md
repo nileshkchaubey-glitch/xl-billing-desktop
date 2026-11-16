@@ -31,6 +31,15 @@
 
 **Full Phase 2 verification:** [Audit report with exact checks, risk boundaries and pending tasks](PHASE2_CLEANUP_AUDIT_20261116.md).
 
+## Phase 3 source-based documentation refresh (16 Nov 2026)
+
+- **Current source:** `docs/ARCHITECTURE.md` and `docs/DECISIONS.md` rewritten from live 0.1.12/schema-11 Rust, Tauri and current owner controls; superseded 0.1.9/schema-9/23 Oct baseline is retained in prior Git commit `1b95420`.
+- **Restored current guides:** [BACKUP_AND_RESTORE](../BACKUP_AND_RESTORE.md), [KNOWN_LIMITATIONS](../KNOWN_LIMITATIONS.md), [LEGACY_MIGRATION](../LEGACY_MIGRATION.md) were moved back from historical archive and refreshed; original old bytes remain in Git history.
+- **Historical archives retained:** [Windows OS125 owner acceptance](historical/WINDOWS_125_OWNER_ACCEPTANCE.md) remains an old BLOCKED QA record; [future update backlog](historical/FUTURE_UPDATE_BACKLOG.md) remains a dated roadmap, not implementation permission. Completed [Issue #7 plan](historical/ISSUE_7_IMPLEMENTATION_PLAN.md) moved into this archive.
+- **Kept current pointers:** `docs/CURRENT_HANDOFF.md` and `docs/CHATGPT_READY_TO_USE_CONTROL.md` point to four primary controls, contain no independent work authorization, and stay in place.
+- **Link-safe move:** four files relocated, 35 affected Markdown links had original resolved targets preserved. The Phase 2 original 67-file SHA inventory still exists in [historical index](historical/README.md), annotated for three restored guides and one new archived plan.
+- **Phase 3 audit:** [Source review and link/status verification](PHASE3_DOC_AUDIT_20261116.md). No app code, customer data, installers, financial rules or backups changed; no push.
+
 ## Link-safe historical recovery
 
 The original 149 evidence files no longer occupy the tracked working tree. Ten historical Markdown documents now link into [the recovery index](EVIDENCE_INDEX.md) with **84 stable links**. Original path/size/SHA256 and private ZIP recovery instructions are provided per file. Two former directory links are indexed. **20 originally missing screenshot/PDF links** (19 unique paths) explicitly point to UNAVAILABLE records rather than broken file links.
