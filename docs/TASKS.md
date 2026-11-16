@@ -1,6 +1,6 @@
 # XL Billing Desktop — Current Tasks (single active backlog)
 
-**BOUNDED DEAD-CODE CLEANUP — 16 Nov 2026; local source commit `e68bc78421f297339e6fab897b005b6c5c083f62`:** Three unused Sales Edit files removed and obsolete imports/architecture test assertions retired. **PASS:** architecture 12/12, Sales Edit React 45/45, TypeScript/Vite build, lint, Prettier; **NOT RUN:** financial Rust/native Windows/hardware acceptance. The broader C6 refactor and all other deletions remain **ON HOLD**. **NEXT:** owner reviews local code/docs; no push/merge.
+**PR #13 LOCAL PREP — 16 Nov 2026; branch chore/repo-cleanup-20261116, UI 901bf1b, E2E d1eaf98:** **PASS (Dell):** React 72/72 files, 442/442 tests; TypeScript/Vite frontend build; Rust 199 passed, 0 failed, 2 ignored; Clippy all-targets exit 0/0 warnings; previously architecture 12/12, formatting, ESLint, 29 focused Playwright and 7 synthetic A5 PDF checks. **GitHub Draft PR #13 (a5ae3f4, older remote head):** Windows build and other core/web steps PASS; full Playwright E2E 88 passed/31 failed, downstream PDF/performance skipped. **NOT RUN on the current local changes:** full Playwright and Windows native W3C. The full 340-file PR source review is INCOMPLETE; merge remains BLOCKED. The three scoped commits are local only; no push, merge, installer or customer access. **NEXT:** owner approval for a normal push to Draft PR #13, followed by source/CI review; merge needs separate approval.
 
 **Last reviewed 16 November 2026.** Code version **0.1.12**, schema **11**. The owner's customer pilot is **owner-reported PASS**, not general-production certification. Source paths and DONE SHAs are in [START_HERE](START_HERE.md); tasks here do not authorize code or financial changes.
 
@@ -43,4 +43,4 @@ Ask before adopting or changing a financial rule. **₹0 Delete**, stock trackin
 
 Before starting any item: read four primary docs → verify live branch, HEAD, other worktrees, active Codex, source and focused tests → classify DONE/IN PROGRESS/MISSING/BROKEN/UNVERIFIED → one small task → affected checks. Record **PASS / FAIL / SKIPPED / BLOCKED / NOT RUN** and one next action.
 
-**One next action:** owner reviews local `e68bc78` dead-code cleanup and the corresponding documentation checkpoint. Four staged C2 installers, backups, other worktrees and customer data remain protected; do not push, merge or start another task.
+**One next action:** obtain specific owner approval to push these three local commits to the existing Draft PR #13 branch; review fresh GitHub Actions and the remaining full-PR source delta before requesting separate merge approval. No push, merge, installer or customer operation now.

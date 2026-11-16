@@ -1,6 +1,6 @@
 # XL Billing Desktop — Controlled Release Playbook
 
-**BOUNDED DEAD-CODE CLEANUP — 16 Nov 2026; local code commit `e68bc78421f297339e6fab897b005b6c5c083f62`:** Three unused React/CSS source files and only their obsolete architecture/CSS references retired. **PASS:** 12/12 architecture, 45/45 current Sales Edit React, TypeScript/Vite build, ESLint and Prettier. **NOT RUN:** Rust/native Windows/physical print (no finance or installed-app change). The protected 0.1.12 installer, backups and controlled-pilot certification limits are unchanged. **NEXT:** owner reviews local cleanup; no push/merge or installer.
+**PR #13 LOCAL PREP — 16 Nov 2026; branch chore/repo-cleanup-20261116, UI 901bf1b, E2E d1eaf98:** **PASS (Dell):** React 72/72 files, 442/442 tests; TypeScript/Vite frontend build; Rust 199 passed, 0 failed, 2 ignored; Clippy all-targets exit 0/0 warnings; previously architecture 12/12, formatting, ESLint, 29 focused Playwright and 7 synthetic A5 PDF checks. **GitHub Draft PR #13 (a5ae3f4, older remote head):** Windows build and other core/web steps PASS; full Playwright E2E 88 passed/31 failed, downstream PDF/performance skipped. **NOT RUN on the current local changes:** full Playwright and Windows native W3C. The full 340-file PR source review is INCOMPLETE; merge remains BLOCKED. The three scoped commits are local only; no push, merge, installer or customer access. **NEXT:** owner approval for a normal push to Draft PR #13, followed by source/CI review; merge needs separate approval.
 
 **Release status (16 November 2026):** version **0.1.12 / SQLite schema 11** was installed on one customer PC according to the owner; the owner reports functionality, existing data and physical printing **PASS**. This is a **limited owner-reported pilot**, **not** independently certified/general production. It does not authorize additional customer installs.
 
@@ -14,7 +14,7 @@
 | Dell profile/SQLite byte-preservation through refresh                        | **PASS (previous direct)**            | `FINAL_POST_GUI_DATA_CHECK.json`; protected 437-file backup                           |
 | Customer install, transaction tests, old data, physical printer              | **PASS — OWNER REPORT ONLY**          | Owner conversation 15 Nov; exact hardware/log/DB evidence not independently collected |
 | Customer installed EXE SHA, invoice/receipt reconciliation, verified restore | **UNVERIFIED**                        | Do not imply these passed                                                             |
-| Clean Windows account, full current Windows W3C CI, signing                  | **NOT RUN / UNSIGNED**                | Separate release gates                                                                |
+| Clean-user Windows native W3C and publisher signing                          | **NOT RUN / UNSIGNED**                | GitHub remote CI ran separately; Playwright E2E failed 31 cases, not native W3C proof |
 | Dell physical A5 printer test                                                | **SKIPPED**                           | Owner-waived Dell QA; later **customer** print owner-reported OK                      |
 
 No current full-suite result should be invented from old isolated runs. See [QA_PLAN](QA_PLAN.md) and [RISK_REGISTER](RISK_REGISTER.md).
@@ -45,4 +45,4 @@ Required before claiming general rollout: representative clean-user Windows inst
 
 C1 retired 149 historical evidence files with a verified off-repo ZIP, Git history and [link-safe index](archive/EVIDENCE_INDEX.md). C3 alone was permanently deleted under explicit owner approval. Four C2 old installer EXEs stay staged and recoverable; the customer 0.1.12 installer, current native release/debug cache, non-EXE QA reports and two protected Dell backup originals remain. No push, merge, customer deployment, new build or financial change.
 
-**One next action:** owner reviews the local `e68bc78` dead-code cleanup; controlled-pilot and C2 retention gates remain in force. No customer install, data change, backup deletion, push or merge.
+**One next action:** obtain specific owner approval to push these three local commits to the existing Draft PR #13 branch; review fresh GitHub Actions and the remaining full-PR source delta before requesting separate merge approval. No push, merge, installer or customer operation now.
