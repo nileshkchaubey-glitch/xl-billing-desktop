@@ -1,6 +1,6 @@
 # XL Billing Desktop — Current Tasks (single active backlog)
 
-**Phase 3 docs ? 16 Nov 2026; content commit 57094b2:** DONE: current 0.1.12/schema-11 guides, 3 restored docs, old Issue #7 archived; OS125/future backlog historical, 2 pointers retained. **PASS:** 35 rewrites, 0 new broken links, Prettier. **NOT RERUN:** app/native suites. [Audit](archive/PHASE3_DOC_AUDIT_20261116.md). **NEXT:** owner C2 staged installer decision; no push.
+**LOCAL DOCS FRESHNESS — 16 Nov 2026; content commit `5f543afa9c5a25dfa1f39bab32ed4d390ca9393c`, preceding CI fix `22ed14c`:** README/CHANGELOG, operator guide, dated proposal/parity, context sync and AI workflow corrected without changing runtime code. **PASS:** focused Prettier, diff/scope and link checks. **NOT RUN:** app/Windows/Rust tests (docs-only). Historic C2 installers/backups remain on hold, and Draft PR #13 is not merged. **NEXT:** owner reviews local docs; do not push.
 
 **Last reviewed 16 November 2026.** Code version **0.1.12**, schema **11**. The owner's customer pilot is **owner-reported PASS**, not general-production certification. Source paths and DONE SHAs are in [START_HERE](START_HERE.md); tasks here do not authorize code or financial changes.
 
@@ -8,7 +8,7 @@
 
 | ID  | Task                                                                                          | Status                           | Owner/verification                                                                              |
 | --- | --------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| C0  | Docs/AI workflow cleanup on local `chore/repo-cleanup-20261116`                               | **DONE (DOCS VERIFIED)**         | Approved; docs-only, links/index preserved; no push/merge                                       |
+| C0  | Docs/AI workflow cleanup on local `chore/repo-cleanup-20261116`                               | **DONE (DOCS VERIFIED)**         | Existing cleanup branch later pushed to Draft PR #13; no further push/merge approved            |
 | C1  | Retire tracked docs/evidence to verified ZIP and indexed Git history; redirect Markdown links | **DONE / LINK-SAFE**             | 149 original files matched; 84 links updated; preexisting missing references marked unavailable |
 | C2  | Stage non-customer installers; archive different-hash QA first                                | STAGED / NOT DELETED             | Four EXEs verified in off-repo staging; protected customer EXE remains                          |
 | C3  | Delete exactly CSV-verified old debug staging; retain current native cache and toolchain      | **DONE / OWNER-APPROVED DELETE** | 9,441 files / 3,542,921,359 bytes; C: free 18.317 GiB (+2.976 GiB)                              |
@@ -42,4 +42,4 @@ Ask before adopting or changing a financial rule. **₹0 Delete**, stock trackin
 
 Before starting any item: read four primary docs → verify live branch, HEAD, other worktrees, active Codex, source and focused tests → classify DONE/IN PROGRESS/MISSING/BROKEN/UNVERIFIED → one small task → affected checks. Record **PASS / FAIL / SKIPPED / BLOCKED / NOT RUN** and one next action.
 
-**One next action:** owner reviews [Phase 3 docs audit](archive/PHASE3_DOC_AUDIT_20261116.md), and separately decides retention of four staged C2 installers. Dell backup originals, customer PC, GitHub remote and app source untouched.
+**One next action:** owner reviews the local documentation freshness checkpoint (`5f543af` content). Four staged C2 installers, backups, other worktrees and customer data remain protected; do not push, merge or start product work.

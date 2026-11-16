@@ -1,6 +1,6 @@
 # XL Billing Desktop — Start Here
 
-**PHASE 3 DOCS MILESTONE ? 16 Nov 2026; content commit 57094b2:** Architecture/decisions reflect source 0.1.12/schema 11; backup/limits/legacy import guides restored, completed Issue #7 plan archived. **PASS:** 35 relocated links, 84 evidence anchors, Prettier, zero new broken. **NOT RERUN:** app/Rust/Windows suites. [Audit](archive/PHASE3_DOC_AUDIT_20261116.md). **NEXT:** owner C2 staging decision; no push.
+**DOCS FRESHNESS CHECKPOINT — 16 Nov 2026; content commit `5f543afa9c5a25dfa1f39bab32ed4d390ca9393c`, prior local CI-fix `22ed14c`:** Seven outdated guidance files refreshed for 0.1.12/schema 11. **PASS:** focused Prettier, bounded diff and new link-target checks; **NOT RUN:** application, Rust finance or Windows tests (docs-only). The local branch has **not** pushed `22ed14c` or this docs refresh; Draft PR #13 remote was at `9cc03fa` against main `5d40b1f`. Historical [Phase 3 audit](archive/PHASE3_DOC_AUDIT_20261116.md) remains valid for its own checkpoint. **NEXT:** owner reviews local docs, no push/merge.
 
 **Current verified documentation checkpoint: 16 November 2026.** Read this after [AGENTS.md](../AGENTS.md), then [TASKS](TASKS.md) and [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md). This document replaces the giant rolling status history; find all original bytes at Git commit `f97a1547253d9bfd05dd2ae9bce35efd2cf25ad5` and [archive index](archive/README.md).
 
@@ -49,4 +49,4 @@ C1/C3 prior cleanup remains verified. Phase 3 restored [backup](BACKUP_AND_RESTO
 - Six worktrees exist. `cloud-policy` (26 changes), `pr12-ci-e2e` (3), `integration` (1), `ui-redesign` (2 untracked folders) were dirty when audited; do not reset them. Keep the 0.1.10 rollback worktree and branch.
 - **Fresh baseline (no application code change):** `npm run build` PASS; `node scripts/check-architecture.mjs` PASS (82 TS modules + Rust boundary); Vite zod annotation/large-chunk warnings. Full Rust/Vitest/Windows suites **NOT RERUN**, not a new PASS.
 
-**One next action:** owner reviews [Phase 3 documentation audit](archive/PHASE3_DOC_AUDIT_20261116.md) and decides on C2 installer staging; no further action on customer PC, Dell backups, code or GitHub.
+**One next action:** owner reviews the local 0.1.12 documentation freshness commit `5f543af` and status checkpoint. C2 staged installers remain retained; no new push, merge, deletion, release or customer operation.
