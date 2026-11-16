@@ -1,6 +1,6 @@
 # XL Billing Desktop — Current Tasks (single active backlog)
 
-**Phase 3 docs - 16 Nov 2026:** DONE: current 0.1.12/schema-11 architecture/decisions; three restored live guides; one completed Issue #7 plan archived; OS125/Future backlog historical; two compatibility pointers kept. **PASS:** 4 moves, 35 verified link rewrites, no new broken links, Prettier. **NOT RERUN:** React/Rust/Windows suites. [Audit](archive/PHASE3_DOC_AUDIT_20261116.md). **NEXT:** owner reviews C2 installer retention; no push.
+**Phase 3 docs ? 16 Nov 2026; content commit 57094b2:** DONE: current 0.1.12/schema-11 guides, 3 restored docs, old Issue #7 archived; OS125/future backlog historical, 2 pointers retained. **PASS:** 35 rewrites, 0 new broken links, Prettier. **NOT RERUN:** app/native suites. [Audit](archive/PHASE3_DOC_AUDIT_20261116.md). **NEXT:** owner C2 staged installer decision; no push.
 
 **Last reviewed 16 November 2026.** Code version **0.1.12**, schema **11**. The owner's customer pilot is **owner-reported PASS**, not general-production certification. Source paths and DONE SHAs are in [START_HERE](START_HERE.md); tasks here do not authorize code or financial changes.
 

@@ -1,6 +1,6 @@
 # XL Billing Desktop — Controlled Release Playbook
 
-**PHASE 3 DOCS CHECKPOINT - 16 Nov 2026:** Source-based architecture, decisions, verified backup/import/limitations docs refreshed to version 0.1.12/schema 11; old Issue #7 plan archived and historical OS125/Future backlog kept. **PASS:** documentation-only source/link/format checks. **NOT RERUN:** native/financial/Windows release suites; no installer/customer/source changes. Owner-reported controlled pilot status unchanged. [Audit](archive/PHASE3_DOC_AUDIT_20261116.md). **NEXT:** C2 staged installer decision; no push/deployment.
+**PHASE 3 DOCS MILESTONE ? 16 Nov 2026; content commit 57094b2:** Source-checked 0.1.12/schema-11 docs refreshed only. **PASS:** 4 moves/35 link rewrites, 0 new broken links, Prettier. **NOT RERUN:** native/financial/Windows release suites; pilot remains owner-reported, not general certification. Customer EXE/backups unchanged. [Audit](archive/PHASE3_DOC_AUDIT_20261116.md). **NEXT:** C2 retention decision; no push.
 
 **Release status (16 November 2026):** version **0.1.12 / SQLite schema 11** was installed on one customer PC according to the owner; the owner reports functionality, existing data and physical printing **PASS**. This is a **limited owner-reported pilot**, **not** independently certified/general production. It does not authorize additional customer installs.
 

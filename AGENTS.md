@@ -1,6 +1,6 @@
 # XL Billing Desktop — Agent Engineering Contract
 
-**PHASE 3 DOCS CHECKPOINT - 16 Nov 2026:** Docs only on local `chore/repo-cleanup-20261116` (starting `1b95420`), app source untouched. `ARCHITECTURE` and `DECISIONS` now source-review 0.1.12/schema 11. Three current guides restored (backup, limitations, legacy migration), old Issue #7 plan archived, old OS125/Future backlog retained, two current pointer files kept. **PASS:** read-only source/version, 4 file moves/35 relative-link target checks, scoped formatting. **NOT RERUN:** React/Rust/native/Windows suites. **RISK:** 268 existing historic missing artifact links, no new broken targets. **NEXT:** owner reviews Phase 3 audit and C2 installer staging; no push.
+**PHASE 3 DOCS MILESTONE ? 16 Nov 2026; content commit 57094b2:** 0.1.12/schema-11 ARCHITECTURE and DECISIONS verified against current code; three active guides restored, old Issue #7 plan archived, two compatibility pointers retained. **PASS:** 4 moves/35 link rewrites, 84 index anchors, Prettier, no new broken links. **NOT RERUN:** app/Rust/native suites (docs only). **RISK:** 268 historical missing artifact links. **NEXT:** owner reviews C2 staged installers; no push.
 
 This is **stable policy**, not the release status log. For the latest verified facts use [START_HERE](docs/START_HERE.md), for planned work [TASKS](docs/TASKS.md), for Windows release controls [RELEASE_PLAYBOOK](docs/RELEASE_PLAYBOOK.md), and for the execution template [AI_WORKFLOW](docs/AI_WORKFLOW.md).
 

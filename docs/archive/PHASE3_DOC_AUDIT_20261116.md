@@ -7,6 +7,7 @@
 - Verified repository: `nileshkchaubey-glitch/xl-billing-desktop`.
 - Dell checkout: `C:\dev\xl-billing-0112-20261104`, branch `chore/repo-cleanup-20261116`, clean starting HEAD `1b95420c622ca2c1d02b95f214f7391ebc6af1c0`.
 - Native release identifier: `apps/desktop/src-tauri/tauri.conf.json` = **0.1.12**; `src/infrastructure/sqlite.rs` = **schema 11** (checked migrations `0001`–`0011`).
+- **Verified local Phase 3 docs/source commit:** 57094b27c4b06a18e753d6266da316b3333e0c52 (29 files, documentation and root AGENTS only; zero app source changes).
 - App implementation baseline still `c15c8457e4fe6264342c3e82404d47d53f439b44`. Phase 2 only removed the unused `SortHeader.tsx`; no runtime implementation change in Phase 3.
 - Other 5 Dell worktrees/0.1.10 rollback, C2 staged EXEs, C4 backup originals, customer unsigned installer SHA and current native caches are protected.
 

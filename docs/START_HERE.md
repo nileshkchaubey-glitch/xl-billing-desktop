@@ -1,6 +1,6 @@
 # XL Billing Desktop — Start Here
 
-**PHASE 3 DOCS CHECKPOINT - 16 Nov 2026:** Current `ARCHITECTURE` + `DECISIONS` refreshed from Tauri 0.1.12 / SQLite schema 11. Three live backup/limitations/import guides restored and refreshed; completed Issue #7 plan archived, old blocked OS125 QA/future roadmap retained. **PASS:** four file moves, 35 link-safe rewrites, no new broken links, formatting. **NOT RERUN:** app/Rust/Windows suites (no code change). [Full audit](archive/PHASE3_DOC_AUDIT_20261116.md). **NEXT:** C2 staged installers owner decision; no push.
+**PHASE 3 DOCS MILESTONE ? 16 Nov 2026; content commit 57094b2:** Architecture/decisions reflect source 0.1.12/schema 11; backup/limits/legacy import guides restored, completed Issue #7 plan archived. **PASS:** 35 relocated links, 84 evidence anchors, Prettier, zero new broken. **NOT RERUN:** app/Rust/Windows suites. [Audit](archive/PHASE3_DOC_AUDIT_20261116.md). **NEXT:** owner C2 staging decision; no push.
 
 **Current verified documentation checkpoint: 16 November 2026.** Read this after [AGENTS.md](../AGENTS.md), then [TASKS](TASKS.md) and [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md). This document replaces the giant rolling status history; find all original bytes at Git commit `f97a1547253d9bfd05dd2ae9bce35efd2cf25ad5` and [archive index](archive/README.md).
 
