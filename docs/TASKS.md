@@ -1,6 +1,6 @@
 # XL Billing Desktop — Current Tasks (single active backlog)
 
-**LOCAL DOCS FRESHNESS — 16 Nov 2026; content commit `5f543afa9c5a25dfa1f39bab32ed4d390ca9393c`, preceding CI fix `22ed14c`:** README/CHANGELOG, operator guide, dated proposal/parity, context sync and AI workflow corrected without changing runtime code. **PASS:** focused Prettier, diff/scope and link checks. **NOT RUN:** app/Windows/Rust tests (docs-only). Historic C2 installers/backups remain on hold, and Draft PR #13 is not merged. **NEXT:** owner reviews local docs; do not push.
+**BOUNDED DEAD-CODE CLEANUP — 16 Nov 2026; local source commit `e68bc78421f297339e6fab897b005b6c5c083f62`:** Three unused Sales Edit files removed and obsolete imports/architecture test assertions retired. **PASS:** architecture 12/12, Sales Edit React 45/45, TypeScript/Vite build, lint, Prettier; **NOT RUN:** financial Rust/native Windows/hardware acceptance. The broader C6 refactor and all other deletions remain **ON HOLD**. **NEXT:** owner reviews local code/docs; no push/merge.
 
 **Last reviewed 16 November 2026.** Code version **0.1.12**, schema **11**. The owner's customer pilot is **owner-reported PASS**, not general-production certification. Source paths and DONE SHAs are in [START_HERE](START_HERE.md); tasks here do not authorize code or financial changes.
 
@@ -17,6 +17,7 @@
 | C6  | Financial-source/component refactor, unused-dependency removal, Linux-script deletion         | **ON HOLD**                      | Owner explicitly deferred; Linux scripts must remain                                            |
 | P2  | Archive 67 historical docs, remove unused SortHeader, read-only Rust Clippy audit             | **DONE / VERIFIED LOCALLY**      | 464 links safe, build PASS, 32/32 React, 7/7 architecture, Clippy exit 0 with one style warning |
 | P3  | Refresh current architecture/decisions and 3 guides; archive old Issue #7 plan                | **DONE / DOCS VERIFIED**         | 0.1.12/schema11 checked; 4 moves, 35 links safe, formatting PASS; no code/test rerun            |
+| P4  | Remove exactly three obsolete Sales Edit files and now-unused CSS/architecture references     | **DONE / FOCUSED TESTS PASS**    | Local `e68bc78`; 12/12 architecture, 45/45 Sales Edit UI, build/lint/Prettier PASS; no push     |
 
 ## Product backlog (not authorized by cleanup approval)
 
@@ -42,4 +43,4 @@ Ask before adopting or changing a financial rule. **₹0 Delete**, stock trackin
 
 Before starting any item: read four primary docs → verify live branch, HEAD, other worktrees, active Codex, source and focused tests → classify DONE/IN PROGRESS/MISSING/BROKEN/UNVERIFIED → one small task → affected checks. Record **PASS / FAIL / SKIPPED / BLOCKED / NOT RUN** and one next action.
 
-**One next action:** owner reviews the local documentation freshness checkpoint (`5f543af` content). Four staged C2 installers, backups, other worktrees and customer data remain protected; do not push, merge or start product work.
+**One next action:** owner reviews local `e68bc78` dead-code cleanup and the corresponding documentation checkpoint. Four staged C2 installers, backups, other worktrees and customer data remain protected; do not push, merge or start another task.

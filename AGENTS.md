@@ -1,6 +1,6 @@
 # XL Billing Desktop — Agent Engineering Contract
 
-**DOCS FRESHNESS CHECKPOINT — 16 Nov 2026; content commit `5f543afa9c5a25dfa1f39bab32ed4d390ca9393c`, prior local CI-fix `22ed14c`:** Updated seven current/historical guidance files for 0.1.12/schema 11, preserving their old text as dated evidence. **PASS:** focused Prettier, diff/scope and new document-link checks. **NOT RUN:** app/Rust/native suites for this docs-only update (earlier scoped CI-fix checks passed at `22ed14c`). **RISK:** historical missing artifact links and older CI artifact/E2E failures remain unresolved. **NEXT:** owner reviews local docs; no push, merge or deletion.
+**BOUNDED DEAD-CODE CLEANUP — 16 Nov 2026; local code commit `e68bc78421f297339e6fab897b005b6c5c083f62`:** Owner approved deletion of only the unused Sales Edit modal, its rate helper and dedicated CSS plus obsolete guard/import references. **PASS:** 12/12 architecture, 45/45 focused React, TypeScript/Vite build, ESLint, Prettier and scoped diff; **NOT RUN:** Rust/Windows/customer acceptance (no financial logic changes). **RISK:** unrelated old CI failures and unverified general release remain. **NEXT:** owner reviews local cleanup; no push/merge or further deletion.
 
 This is **stable policy**, not the release status log. For the latest verified facts use [START_HERE](docs/START_HERE.md), for planned work [TASKS](docs/TASKS.md), for Windows release controls [RELEASE_PLAYBOOK](docs/RELEASE_PLAYBOOK.md), and for the execution template [AI_WORKFLOW](docs/AI_WORKFLOW.md).
 

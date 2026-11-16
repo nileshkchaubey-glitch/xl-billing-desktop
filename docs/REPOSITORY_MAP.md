@@ -35,7 +35,7 @@ Start with [AGENTS](../AGENTS.md) → [START_HERE](START_HERE.md) → [TASKS](TA
 | `services/billing-api.ts`                                                                   | **Only production frontend → native command adapter**                                |
 | `components/`, `lib/money.ts`                                                               | Shared accessible controls and **display/parse helpers only**                        |
 
-**Legacy/dead-code note (Phase 2):** `features/invoices/InvoiceAmendment.tsx` is **not imported by live navigation**, but `scripts/check-architecture.mjs` and `tests/architecture/boundaries.test.mjs` explicitly depend on that source path, so it was **retained for now**, not certified safe to delete. `components/SortHeader.tsx` had zero production import/test/route references and was removed after focused build/tests; Sales handles sorting directly. Do not remove guarded code without a separate reviewed test/architecture change.
+**Approved Sales Edit dead-code cleanup (local `e68bc78421f297339e6fab897b005b6c5c083f62`):** Removed the unused `features/invoices/InvoiceAmendment.tsx`, its sole-use `AmendmentRate.tsx` and `design-system/invoice-amendment.css`, plus their CSS import and obsolete architecture allowlist/assertions. **Live Sales Edit remains** `features/invoice-entry/InvoiceEditor.tsx` + `useInvoiceAmendment.ts`; the retained applicable architecture checks, 45 focused React tests, TypeScript/Vite build and lint passed. The prior Phase 2 `SortHeader.tsx` removal also remains complete. Do not delete other components or tests without separate proof and approval.
 
 ### CSS and print cascade
 

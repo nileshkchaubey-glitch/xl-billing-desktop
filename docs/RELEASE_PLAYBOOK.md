@@ -1,6 +1,6 @@
 # XL Billing Desktop — Controlled Release Playbook
 
-**DOCS FRESHNESS CHECKPOINT — 16 Nov 2026; content commit `5f543afa9c5a25dfa1f39bab32ed4d390ca9393c` after local CI fix `22ed14c`:** Seven stale guidance files updated; no release/runtime behavior change. **PASS:** scoped Prettier and diff/link checks; **NOT RUN:** app/native/financial/Windows release suites for documentation work. The unsigned pilot and original backups remain unchanged, and Draft PR #13 is unmerged. **RISK:** independent customer reconciliation, restore, signing and older CI failures remain open. **NEXT:** owner reviews local docs; no push, merge or installer.
+**BOUNDED DEAD-CODE CLEANUP — 16 Nov 2026; local code commit `e68bc78421f297339e6fab897b005b6c5c083f62`:** Three unused React/CSS source files and only their obsolete architecture/CSS references retired. **PASS:** 12/12 architecture, 45/45 current Sales Edit React, TypeScript/Vite build, ESLint and Prettier. **NOT RUN:** Rust/native Windows/physical print (no finance or installed-app change). The protected 0.1.12 installer, backups and controlled-pilot certification limits are unchanged. **NEXT:** owner reviews local cleanup; no push/merge or installer.
 
 **Release status (16 November 2026):** version **0.1.12 / SQLite schema 11** was installed on one customer PC according to the owner; the owner reports functionality, existing data and physical printing **PASS**. This is a **limited owner-reported pilot**, **not** independently certified/general production. It does not authorize additional customer installs.
 
@@ -45,4 +45,4 @@ Required before claiming general rollout: representative clean-user Windows inst
 
 C1 retired 149 historical evidence files with a verified off-repo ZIP, Git history and [link-safe index](archive/EVIDENCE_INDEX.md). C3 alone was permanently deleted under explicit owner approval. Four C2 old installer EXEs stay staged and recoverable; the customer 0.1.12 installer, current native release/debug cache, non-EXE QA reports and two protected Dell backup originals remain. No push, merge, customer deployment, new build or financial change.
 
-**One next action:** owner reviews the local 0.1.12 documentation freshness commit `5f543af` while controlled-pilot and C2 retention gates remain in force. No new customer install, data change, backup deletion, push or merge.
+**One next action:** owner reviews the local `e68bc78` dead-code cleanup; controlled-pilot and C2 retention gates remain in force. No customer install, data change, backup deletion, push or merge.

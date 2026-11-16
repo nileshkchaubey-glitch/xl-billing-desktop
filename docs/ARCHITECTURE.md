@@ -21,21 +21,21 @@ Money travels over JSON as decimal strings of exact integer paise. Qty and Packs
 
 All paths below are relative to `apps/desktop/src/`.
 
-| Path                                                                   | Current role                                                                                                                                                                         |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `main.tsx`, `app/App.tsx`, `app/hooks/`                                | Tauri UI bootstrap, views, common workflow and safe-close/draft protection                                                                                                           |
-| `features/invoice-entry/InvoiceEditor.tsx`, `useInvoiceAmendment.ts`   | Live New Sale and eligible audited Sales Edit; one shared editor with mode-specific state                                                                                            |
-| `features/invoices/InvoiceDetail.tsx`, `InvoiceDocument.tsx`           | Saved invoice detail, immutable printed document, print options/size                                                                                                                 |
-| `features/invoices/InvoiceAmendment.tsx`                               | **Retained historical component**, not a live route import; architecture tests and file-specific import guard still reference its path. Do not treat this file as the active edit UI |
-| `features/sales/`, `features/payments/`, `features/masters/`           | Sales listing/sorting, fully allocated Payment-In/reversal, Party and Item screens                                                                                                   |
-| `features/migration/LegacyArchive.tsx`                                 | Historical imported-source inspection. Native import commands are implemented in Rust; source list and preview are distinct from the financial authority                             |
-| `features/recycle-bin/RecycleBin.tsx`                                  | Read-only bin history and eligible audited Sales/Payment move-to-bin actions; Restore/Hard Delete **ON HOLD**                                                                        |
-| `features/settings/LocalBackup.tsx`, `InvoicePrintSettings.tsx`        | Verified local Backup & Restore, saved A5 template options                                                                                                                           |
-| `features/settings/GoogleDriveConnection.tsx`, `GoogleDriveBackup.tsx` | Source-level integration/UI exists; **do not equate component existence with owner-approved production cloud activation or restore certification**                                   |
-| `design-system/styles.css` and imported style sheets                   | Actual ordered CSS/print cascade; do not assume every print stylesheet is last                                                                                                       |
-| `services/billing-api.ts`                                              | Production native adapter; test-support transport is separate                                                                                                                        |
+| Path                                                                 | Current role                                                                              |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `main.tsx`, `app/App.tsx`, `app/hooks/`                              | Tauri UI bootstrap, views, common workflow and safe-close/draft protection                |
+| `features/invoice-entry/InvoiceEditor.tsx`, `useInvoiceAmendment.ts` | Live New Sale and eligible audited Sales Edit; one shared editor with mode-specific state |
+| `features/invoices/InvoiceDetail.tsx`, `InvoiceDocument.tsx`         | Saved invoice detail, immutable printed document, print options/size                      |
 
-The unused `components/SortHeader.tsx` was removed in Phase 2 after build, 32/32 focused React tests and architecture guards passed. Sales retains its own sortable semantic table headers. See [Phase 2 audit](archive/PHASE2_CLEANUP_AUDIT_20261116.md).
+| `features/sales/`, `features/payments/`, `features/masters/` | Sales listing/sorting, fully allocated Payment-In/reversal, Party and Item screens |
+| `features/migration/LegacyArchive.tsx` | Historical imported-source inspection. Native import commands are implemented in Rust; source list and preview are distinct from the financial authority |
+| `features/recycle-bin/RecycleBin.tsx` | Read-only bin history and eligible audited Sales/Payment move-to-bin actions; Restore/Hard Delete **ON HOLD** |
+| `features/settings/LocalBackup.tsx`, `InvoicePrintSettings.tsx` | Verified local Backup & Restore, saved A5 template options |
+| `features/settings/GoogleDriveConnection.tsx`, `GoogleDriveBackup.tsx` | Source-level integration/UI exists; **do not equate component existence with owner-approved production cloud activation or restore certification** |
+| `design-system/styles.css` and imported style sheets | Actual ordered CSS/print cascade; do not assume every print stylesheet is last |
+| `services/billing-api.ts` | Production native adapter; test-support transport is separate |
+
+The unused `components/SortHeader.tsx` was removed in Phase 2 after build, 32/32 focused React tests and architecture guards passed. Sales retains its own sortable semantic table headers. Subsequently, owner-approved local cleanup `e68bc78` removed the unused old Sales Edit modal, its sole-use helper/CSS and stale guard allowances after 12/12 architecture, 45/45 focused React and build/lint/format PASS. Live shared `InvoiceEditor` remains unchanged. See [Phase 2 audit](archive/PHASE2_CLEANUP_AUDIT_20261116.md) for the prior checkpoint; historical evidence was not edited.
 
 An installed Tauri desktop uses local assets and WebView2; it does not require a production HTTP server or an always-on cloud database for ordinary offline invoices. Browser/Rust test bridge is `test-support` only and must not be mistaken for native installed behavior.
 
