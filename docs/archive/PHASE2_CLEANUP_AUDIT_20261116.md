@@ -14,7 +14,7 @@
 - **67** obsolete acceptance/verification/October handoff/status documents, **664,831 original bytes**, moved from `docs/*.md` to `docs/archive/historical/*.md`, with original names retained. Content is still tracked in Git (renames, not permanent destruction).
 - [Exact 67-file manifest with original sizes/SHA-256](historical/README.md). Pre-move original content: `git show 9169dc7:docs/<original-filename>.md`.
 - **464** relative Markdown links corrected: **38 inbound** from unchanged files and **426 from moved documents**. Source/destination identity comparison **PASS**.
-- Full Markdown link scan: **649 local link occurrences**, **381 resolving**, **268 historically missing artifact-link occurrences** (265 unique targets). **No newly broken links** after move.
+- Full Markdown link scan: **658 local link occurrences**, **390 resolving**, **268 historically missing artifact-link occurrences** (265 unique targets). **No newly broken links** after move.
 - Historical index links: **67/67 PASS**. Existing prior C1 archive covers 149 evidence files via [evidence index](EVIDENCE_INDEX.md), private verified ZIP and Git commit `f97a154`.
 - Core references `ARCHITECTURE.md` / `DECISIONS.md` remain top-level with historical-provenance disclaimer; current authority remains the four primary controls.
 
