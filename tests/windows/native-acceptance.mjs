@@ -1495,12 +1495,7 @@ async function layout(count, width, height, columns = '') {
   );
   return metrics;
 }
-async function pdf(
-  invoice,
-  paper,
-  evidenceLabel,
-  { fixedA5 = process.env.XL_NATIVE_PRINT_A5_ONLY === '1' } = {},
-) {
+async function pdf(invoice, paper, evidenceLabel, { fixedA5 = true } = {}) {
   if (fixedA5) {
     // The current A5-only renderer has no Paper size selector.
     assert.equal(paper, 'A5');
@@ -1980,7 +1975,7 @@ try {
     // In the focused default-template mode check() records these as SKIP.
     // Do not run failed-invoice cleanup (native writes/restarts) for a skipped case.
     if (saved || defaultTemplateOnly)
-      for (const paper of ['A4', 'A5'])
+      for (const paper of ['A5'])
         await check(
           `Windows WebView2 ${count}-item ${paper} print preview and PDF output`,
           () => pdf(saved, paper),
@@ -2629,7 +2624,7 @@ try {
           `Unicode print text changed: ${text}`,
         );
       await screenshot('unicode-compatibility-native');
-      const output = await pdf(invoice, 'A4', 'unicode-compatibility');
+      const output = await pdf(invoice, 'A5', 'unicode-compatibility');
       await stop();
       await start();
       assert.deepEqual(
@@ -2655,7 +2650,7 @@ try {
       assert.equal(selected.length, 2);
       await click(await button('Sales'));
       await click(await button(`Open invoice ${selected[0].invoiceNumber}`));
-      for (const name of ['Amend invoice', 'Cancel invoice']) {
+      for (const name of ['Edit Invoice', 'Cancel invoice']) {
         const element = await button(name);
         assert.equal(
           await command(
@@ -2728,13 +2723,18 @@ try {
       await click(await button('Payment-In'));
       const reverse = await until(
         () =>
-          execute(
-            (id) =>
-              [...document.querySelectorAll('tbody tr')]
-                .find((row) => row.textContent.includes(id))
-                ?.querySelector('button'),
-            receipt.id,
-          ),
+          execute((id) => {
+            const identity = [
+              ...document.querySelectorAll('.receipt-id-tag'),
+            ].find(
+              (node) => node.getAttribute('aria-label') === `Receipt ID ${id}`,
+            );
+            return [
+              ...(identity?.closest('tr')?.querySelectorAll('button') ?? []),
+            ].find(
+              (node) => node.textContent.trim() === 'Reverse' && !node.disabled,
+            );
+          }, receipt.id),
         'Saved receipt did not survive native restart',
       );
       await click(reverse);
@@ -2795,13 +2795,10 @@ try {
       assert.ok(summary);
       const original = await native('get_invoice', { id: summary.id });
       assert.equal(original.totalPaise, '10500');
-      await click(await button('Amend invoice'));
-      await fill('Amend Qty 1', '30');
-      await fill(
-        'Reason for amendment',
-        'Synthetic native quantity correction',
-      );
-      await click(await button('Save revision'));
+      await click(await button('Edit Invoice'));
+      await fill('Qty 1', '30');
+      await fill('Reason for changes', 'Synthetic native quantity correction');
+      await click(await button('Save Changes'));
       await until(
         async () =>
           (await native('get_invoice', { id: summary.id })).revision === 2,
@@ -2810,8 +2807,8 @@ try {
       const amended = await native('get_invoice', { id: summary.id });
       assert.equal(amended.totalPaise, '12600');
       assert.equal(amended.invoiceNumber, original.invoiceNumber);
-      await click(await button('Revision history'));
-      await click(await button('View revision 1'));
+      await click(await button('Invoice History'));
+      await click(await button('View Version 1'));
       await until(
         () =>
           execute(
@@ -2828,8 +2825,8 @@ try {
       assert.ok(historyText.includes('₹105.00'));
       await screenshot('invoice-history-native');
       await press('Escape');
-      await pdf(original, 'A4', 'revision-1');
-      await click(await button('Return to latest revision'));
+      await pdf(original, 'A5', 'revision-1');
+      await click(await button('Back to Latest Invoice'));
       await click(await button('Cancel invoice'));
       await fill('Reason for cancellation', 'Synthetic native cancellation');
       await click(await button('Confirm cancellation'));
@@ -2843,7 +2840,7 @@ try {
       assert.equal(cancelled.invoiceNumber, original.invoiceNumber);
       assert.equal(cancelled.revision, 3);
       await screenshot('invoice-cancelled-native');
-      await pdf(cancelled, 'A4', 'cancelled');
+      await pdf(cancelled, 'A5', 'cancelled');
       const filter = {
         kind: 'RECEIVABLES',
         partyId: null,
@@ -2867,7 +2864,13 @@ try {
       await click(await button('Reports'));
       await click(await button('Run report'));
       await until(
-        () => execute(() => !!document.querySelector('.report-totals')),
+        () =>
+          execute(
+            () =>
+              !!document.querySelector(
+                '[aria-label="Report financial summary"]',
+              ),
+          ),
         'Native report did not render',
       );
       await screenshot('receivables-report-native');
@@ -2960,7 +2963,7 @@ try {
     'Issue 7 native City create/edit, keyboard Name/City lookup, authoritative receipt/reversal balance and draft restart',
     async () => {
       await click(await button('Parties'));
-      await click(await button('+ Add Party'));
+      await click(await button('Add Party'));
       const name = 'Synthetic City QA — શ્રી ट्रेडिंग';
       const city = 'અમદાવાદ — जयपुर';
       const address = '42 Fictional Road — Address is not City';
@@ -3136,13 +3139,18 @@ try {
       assert.ok(receipt);
       const reverse = await until(
         () =>
-          execute(
-            (id) =>
-              [...document.querySelectorAll('tbody tr')]
-                .find((row) => row.textContent.includes(id))
-                ?.querySelector('button'),
-            receipt.id,
-          ),
+          execute((id) => {
+            const identity = [
+              ...document.querySelectorAll('.receipt-id-tag'),
+            ].find(
+              (node) => node.getAttribute('aria-label') === `Receipt ID ${id}`,
+            );
+            return [
+              ...(identity?.closest('tr')?.querySelectorAll('button') ?? []),
+            ].find(
+              (node) => node.textContent.trim() === 'Reverse' && !node.disabled,
+            );
+          }, receipt.id),
         'Native City receipt row unavailable',
       );
       await click(reverse);
@@ -3480,7 +3488,7 @@ try {
           invoice,
         );
       const pdfs = [];
-      for (const paper of ['A4', 'A5'])
+      for (const paper of ['A5'])
         pdfs.push(await pdf(saved, paper, 'quick-create'));
       return {
         partyId: party.id,

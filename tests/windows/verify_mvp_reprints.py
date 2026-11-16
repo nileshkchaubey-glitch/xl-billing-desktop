@@ -13,7 +13,7 @@ source = native_report['sourceRevision']
 assert source != 'unrecorded'
 results = []
 for label, total, balance in [('revision-1', '105.00', '105.00'), ('cancelled', '126.00', '126.00')]:
-    path = root / f'windows-native-{label}-A4.pdf'
+    path = root / f'windows-native-{label}-A5.pdf'
     metadata = json.loads(path.with_suffix('.json').read_text(encoding='utf-8-sig'))
     text = pdf_output('pdftotext', '-layout', str(path), '-')
     info = pdf_output('pdfinfo', str(path))
@@ -22,8 +22,8 @@ for label, total, balance in [('revision-1', '105.00', '105.00'), ('cancelled', 
     assert re.search(r'Grand total\s+₹' + re.escape(total) + r'\b', text), (path, 'total')
     balance_label = 'Original balance' if label == 'cancelled' else 'Balance due'
     assert re.search(balance_label + r'\s+₹' + re.escape(balance) + r'\b', text), (path, 'balance')
-    assert '(A4)' in info
-    assert 'Billing workspace' not in text and 'Return to latest revision' not in text
+    assert '(A5)' in info
+    assert 'Billing workspace' not in text and 'Back to Latest Invoice' not in text
     if label == 'revision-1':
         assert '₹126.00' not in text and 'CANCELLED INVOICE' not in text
     else:
@@ -34,7 +34,7 @@ for label, total, balance in [('revision-1', '105.00', '105.00'), ('cancelled', 
 # exact Rust-authoritative figures and paper geometry without regenerating it.
 # Native DOM assertions preserve complete Unicode labels; physical glyph output
 # remains the existing owner-font/printer acceptance gate.
-for paper in ['A4', 'A5']:
+for paper in ['A5']:
     path = root / f'windows-native-quick-create-{paper}.pdf'
     metadata = json.loads(path.with_suffix('.json').read_text(encoding='utf-8-sig'))
     text = pdf_output('pdftotext', '-layout', str(path), '-')

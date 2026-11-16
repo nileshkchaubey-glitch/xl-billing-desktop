@@ -138,7 +138,7 @@ def main():
         "results": [],
     }
     for count in [1, 5, 40]:
-        for paper in ["A4", "A5"]:
+        for paper in ["A5"]:
             try:
                 result = inspect(args.directory, count, paper)
             except (AssertionError, OSError, KeyError, ValueError, ET.ParseError, subprocess.CalledProcessError) as error:
