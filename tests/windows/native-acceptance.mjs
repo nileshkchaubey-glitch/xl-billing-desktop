@@ -3075,6 +3075,7 @@ try {
       assert.equal(invoice.balancePaise, '8000');
       assert.equal(invoice.partyAddress, address);
       await click(await button('Parties'));
+      await click(await button(`Select Party ${name}`));
       await click(await button(`Edit City for ${name}`));
       await fill('City (optional)', 'વડોદરા — उदयपुर');
       await click(await button('Save City'));

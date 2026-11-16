@@ -265,6 +265,13 @@ for (const display of [
             await expect(page.locator('.line-table tbody tr')).toHaveCount(
               count,
             );
+            // Geometry is sampled only after the async panel and fonts settle.
+            await expect(
+              page
+                .getByRole('region', { name: 'Party recent invoices' })
+                .getByText('No invoice history', { exact: true }),
+            ).toBeVisible();
+            await page.evaluate(() => document.fonts.ready);
             await page.getByLabel('Bill date', { exact: true }).click();
             await page.evaluate(() => window.scrollTo(0, 0));
             const metrics = await page.evaluate(() => {
@@ -345,7 +352,12 @@ for (const display of [
               await qty.focus();
               await expectClearOfActions(page, qty);
               const scroll = await page.evaluate(() => scrollY);
-              await page.getByLabel(`Rate ${row}`, { exact: true }).focus();
+              // Exercise the application's keyboard transition, which deliberately
+              // prevents browser-driven recentering of an already visible row.
+              await qty.press('Enter');
+              await expect(
+                page.getByLabel(`Rate ${row}`, { exact: true }),
+              ).toBeFocused();
               expect(await page.evaluate(() => scrollY)).toBe(scroll);
             }
             if (count >= 15)

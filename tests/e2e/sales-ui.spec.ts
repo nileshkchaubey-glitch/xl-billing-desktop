@@ -156,6 +156,18 @@ for (const viewport of [
         0,
       );
     else expect(await scroll.evaluate((node) => node.scrollLeft)).toBe(0);
+    // Let native arrow-key scrolling reach the original containment threshold.
+    await expect
+      .poll(() =>
+        huge
+          .locator('.sales-balance')
+          .evaluate(
+            (node) =>
+              node.getBoundingClientRect().right -
+              node.closest('.register-scroll')!.getBoundingClientRect().right,
+          ),
+      )
+      .toBeLessThanOrEqual(1);
     const amountBounds = await huge
       .locator('.sales-balance')
       .evaluate((node) => ({
