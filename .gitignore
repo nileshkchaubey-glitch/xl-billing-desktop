@@ -21,3 +21,5 @@ __pycache__/
 
 # Preserve local-only Dell handoff; never publish accidentally.
 /docs/NEW_CHAT_START_20261028.md
+
+repomix-output.*
