@@ -24,10 +24,11 @@ for label, total, balance in [('revision-1', '105.00', '105.00'), ('cancelled', 
     assert re.search(balance_label + r'\s+₹' + re.escape(balance) + r'\b', text), (path, 'balance')
     assert '(A5)' in info
     assert 'Billing workspace' not in text and 'Back to Latest Invoice' not in text
+    cancelled_title = re.search(r'\bC\s*A\s*N\s*C\s*E\s*L\s*L\s*E\s*D\s+I\s*N\s*V\s*O\s*I\s*C\s*E\b', text)
     if label == 'revision-1':
-        assert '₹126.00' not in text and 'CANCELLED INVOICE' not in text
+        assert '₹126.00' not in text and not cancelled_title
     else:
-        assert 'CANCELLED INVOICE' in text and 'no amount is due' in text and 'Revision 3' in text
+        assert cancelled_title and 'no amount is due' in text and 'Revision 3' in text
         assert 'Balance due' not in text
     results.append({'file': path.name, 'sourceRevision': source, 'route': metadata['route'], 'status': 'PASS', 'totalPaise': metadata['expected']['totalPaise'], 'balancePaise': metadata['expected']['balancePaise'], 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
 # The quick-create PDFs come from the actual native saved invoice. Check its
@@ -60,7 +61,7 @@ output = {
     'normalCloseExits': native_report.get('normalCloseExits', []),
     'limitations': native_report['limitations'],
     'csvExports': [check['details']['csvExport'] for check in native_report['checks'] if 'csvExport' in check.get('details', {})],
-    'entryScrollCases': [check['details'] for check in native_report['checks'] if check['name'].startswith('Native 3/7/41-row') and 'details' in check],
+    'entryScrollCases': [check['details'] for check in native_report['checks'] if check['name'].startswith('Native 1/6/8/15/40-row') and 'details' in check],
     'quickCreateCases': [check['details'] for check in native_report['checks'] if check['name'].startswith('Issue 3 native quick-create') and 'details' in check],
     'partyCityCases': [check['details'] for check in native_report['checks'] if check['name'].startswith('Issue 7 native City') and 'details' in check],
 }
