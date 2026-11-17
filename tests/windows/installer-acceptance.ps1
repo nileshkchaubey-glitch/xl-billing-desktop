@@ -13,7 +13,14 @@ if ($env:XL_WINDOWS_ACCEPTANCE_SYNTHETIC -ne '1') { throw 'Synthetic-only opt-in
 $isolation = Assert-InstallerAccount -IdentityName ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -DisposableAccount ([bool]$DisposableAccount) -GithubActions $env:GITHUB_ACTIONS -RunnerEnvironment $env:RUNNER_ENVIRONMENT
 $registrations = @(Get-InstallerRegistrations)
 $localAppData = [Environment]::GetFolderPath('LocalApplicationData')
-Assert-InstallerCleanAccount -ExistingRegistrations $registrations -DefaultProfileExists (Test-Path -LiteralPath (Join-Path $localAppData 'in.xlbilling.desktop.preview'))
+$roamingAppData = [Environment]::GetFolderPath('ApplicationData')
+# Registration refusal remains first; only unregistered disposable accounts
+# need the read-only cache-versus-workspace classification.
+$defaultProfileExists = $false
+if ($registrations.Count -eq 0) {
+    $defaultProfileExists = Test-InstallerDefaultWorkspace -RoamingDirectory (Join-Path $roamingAppData 'in.xlbilling.desktop.preview') -LocalDirectory (Join-Path $localAppData 'in.xlbilling.desktop.preview')
+}
+Assert-InstallerCleanAccount -ExistingRegistrations $registrations -DefaultProfileExists $defaultProfileExists
 $installerPath = Resolve-InstallerRegularPath ([IO.Path]::GetFullPath($Installer)) $false
 $evidencePath = Resolve-InstallerRegularPath ([IO.Path]::GetFullPath($EvidenceDirectory)) $true
 $nativeResults = Read-InstallerNativeEvidence $evidencePath $SourceRevision

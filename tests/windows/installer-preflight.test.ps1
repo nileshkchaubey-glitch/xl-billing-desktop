@@ -51,6 +51,94 @@ try {
     Reject 'existing installation blocks clean-install harness' 'existing XL Billing' { Assert-InstallerCleanAccount @('Synthetic existing registration') $false }
     Reject 'existing default workspace blocks clean-install harness' 'existing XL Billing' { Assert-InstallerCleanAccount @() $true }
     Pass 'empty isolated account prerequisite' { Assert-InstallerCleanAccount @() $false }
+
+    # Every path below belongs to a newly-created synthetic fixture.
+    function New-WorkspaceFixture([string]$Name) {
+        $root = Join-Path $evidence ("workspace-" + $Name)
+        New-Item -ItemType Directory -Path $root | Out-Null
+        return @{ RoamingDirectory = (Join-Path $root 'roaming'); LocalDirectory = (Join-Path $root 'local') }
+    }
+    function Fixture-Folder([string]$Path) { New-Item -ItemType Directory -Force -Path $Path | Out-Null }
+    function Fixture-File([string]$Path) {
+        Fixture-Folder ([IO.Path]::GetDirectoryName($Path))
+        [IO.File]::WriteAllText($Path, 'SYNTHETIC GUARD FIXTURE; NOT BUSINESS DATA')
+    }
+    function Assert-WorkspaceFixture($Roots) {
+        Assert-InstallerCleanAccount @() (Test-InstallerDefaultWorkspace @Roots)
+    }
+
+    $missing = New-WorkspaceFixture 'missing'
+    Pass 'absent Local and Roaming roots accepted' { Assert-WorkspaceFixture $missing }
+    $empty = New-WorkspaceFixture 'empty'
+    Fixture-Folder $empty.RoamingDirectory; Fixture-Folder $empty.LocalDirectory
+    Pass 'empty roots are not a workspace' { Assert-WorkspaceFixture $empty }
+    $cache = New-WorkspaceFixture 'cache'
+    $cacheFile = Join-Path $cache.LocalDirectory 'EBWebView/Default/Cache/synthetic-cache'
+    $printFile = Join-Path $cache.RoamingDirectory 'acceptance-prints/invoice-qa-a5.pdf'
+    Fixture-File $cacheFile; Fixture-File $printFile
+    $cacheHash = (Get-FileHash $cacheFile -Algorithm SHA256).Hash
+    $printHash = (Get-FileHash $printFile -Algorithm SHA256).Hash
+    Pass 'WebView cache plus native QA PDFs do not masquerade as a workspace' { Assert-WorkspaceFixture $cache }
+
+    $roamingDatabase = New-WorkspaceFixture 'roaming-database'
+    $databaseFile = Join-Path $roamingDatabase.RoamingDirectory 'xl-billing-test-profile.sqlite3'
+    Fixture-File $databaseFile
+    $databaseHash = (Get-FileHash $databaseFile -Algorithm SHA256).Hash
+    Reject 'Roaming database blocks even with absent Local root' 'existing XL Billing' { Assert-WorkspaceFixture $roamingDatabase }
+    $pointer = New-WorkspaceFixture 'pointer'
+    Fixture-File (Join-Path $pointer.LocalDirectory 'EBWebView/Default/Cache/data')
+    Fixture-File (Join-Path $pointer.RoamingDirectory 'xl-active-profile.json')
+    Reject 'Roaming active-profile pointer blocks despite browser cache' 'existing XL Billing' { Assert-WorkspaceFixture $pointer }
+    $localDatabase = New-WorkspaceFixture 'local-database'
+    Fixture-File (Join-Path $localDatabase.LocalDirectory 'xl-billing-test-profile.sqlite3')
+    Reject 'legacy Local database remains protected' 'existing XL Billing' { Assert-WorkspaceFixture $localDatabase }
+    $unknownLocal = New-WorkspaceFixture 'unknown-local'
+    Fixture-File (Join-Path $unknownLocal.LocalDirectory 'unknown.txt')
+    Reject 'unknown Local entry is not silently classified as cache' 'existing XL Billing' { Assert-WorkspaceFixture $unknownLocal }
+    $unknownRoaming = New-WorkspaceFixture 'unknown-roaming'
+    Fixture-Folder (Join-Path $unknownRoaming.RoamingDirectory 'backups')
+    Reject 'unknown Roaming backup directory remains protected' 'existing XL Billing' { Assert-WorkspaceFixture $unknownRoaming }
+    $badPrint = New-WorkspaceFixture 'bad-print'
+    Fixture-File (Join-Path $badPrint.RoamingDirectory 'acceptance-prints/private.sqlite3')
+    Reject 'non-PDF content cannot hide in QA print output' 'existing XL Billing' { Assert-WorkspaceFixture $badPrint }
+    $printDirectory = New-WorkspaceFixture 'print-directory'
+    Fixture-Folder (Join-Path $printDirectory.RoamingDirectory 'acceptance-prints/backup')
+    Reject 'nested print-output directories remain blocked' 'existing XL Billing' { Assert-WorkspaceFixture $printDirectory }
+    $hiddenProfile = New-WorkspaceFixture 'profile-in-cache'
+    Fixture-File (Join-Path $hiddenProfile.LocalDirectory 'EBWebView/Default/xl-active-profile.json')
+    Reject 'XL profile files inside a cache tree remain protected' 'existing XL Billing' { Assert-WorkspaceFixture $hiddenProfile }
+    $cacheAsFile = New-WorkspaceFixture 'cache-as-file'
+    Fixture-File (Join-Path $cacheAsFile.LocalDirectory 'EBWebView')
+    Reject 'cache name must be a directory' 'existing XL Billing' { Assert-WorkspaceFixture $cacheAsFile }
+    $rootAsFile = New-WorkspaceFixture 'root-as-file'
+    Fixture-File $rootAsFile.RoamingDirectory
+    Reject 'root file cannot be mistaken for an empty workspace' 'existing XL Billing' { Assert-WorkspaceFixture $rootAsFile }
+
+    $target = Join-Path $evidence 'synthetic-junction-target'
+    Fixture-Folder $target
+    $linkedCache = New-WorkspaceFixture 'cache-junction'
+    Fixture-Folder $linkedCache.LocalDirectory
+    New-Item -ItemType Junction -Path (Join-Path $linkedCache.LocalDirectory 'EBWebView') -Target $target | Out-Null
+    Reject 'cache root junction is refused without following it' 'links or reparse' { Assert-WorkspaceFixture $linkedCache }
+    $nestedLink = New-WorkspaceFixture 'nested-junction'
+    Fixture-Folder (Join-Path $nestedLink.LocalDirectory 'EBWebView')
+    New-Item -ItemType Junction -Path (Join-Path $nestedLink.LocalDirectory 'EBWebView/Default') -Target $target | Out-Null
+    Reject 'nested browser-cache junction is refused' 'links or reparse' { Assert-WorkspaceFixture $nestedLink }
+    $rootLink = New-WorkspaceFixture 'root-junction'
+    New-Item -ItemType Junction -Path $rootLink.RoamingDirectory -Target $target | Out-Null
+    Reject 'default workspace root junction is refused' 'links or reparse' { Assert-WorkspaceFixture $rootLink }
+    $printLink = New-WorkspaceFixture 'print-junction'
+    Fixture-Folder (Join-Path $printLink.RoamingDirectory 'acceptance-prints')
+    New-Item -ItemType Junction -Path (Join-Path $printLink.RoamingDirectory 'acceptance-prints/linked-output') -Target $target | Out-Null
+    Reject 'QA print-output junction is refused' 'links or reparse' { Assert-WorkspaceFixture $printLink }
+    Reject 'relative default workspace root is refused' 'absolute local paths' { Test-InstallerDefaultWorkspace -RoamingDirectory 'relative' -LocalDirectory $missing.LocalDirectory }
+    Reject 'network default workspace root is refused' 'network paths' { Test-InstallerDefaultWorkspace -RoamingDirectory '\\server\share' -LocalDirectory $missing.LocalDirectory }
+    Pass 'metadata classification preserves synthetic cache, PDF and protected database bytes' {
+        if ((Get-FileHash $cacheFile -Algorithm SHA256).Hash -ne $cacheHash -or
+            (Get-FileHash $printFile -Algorithm SHA256).Hash -ne $printHash -or
+            (Get-FileHash $databaseFile -Algorithm SHA256).Hash -ne $databaseHash) { throw 'Fixture bytes changed' }
+    }
+
     Pass 'completed native report and explicitly synthetic profile accepted' { $result = Read-InstallerNativeEvidence $evidence $source; if ($result.restoreExpected.businessName -ne 'Synthetic Installer QA') { throw 'Lost expected identity' } }
     Reject 'source mismatch is rejected before installer execution' 'revisions differ' { Read-InstallerNativeEvidence $evidence ('2' * 40) }
     $bad = Report; $bad.summary.FAIL = 1; Write-Report $bad
@@ -82,16 +170,19 @@ try {
     try {
         $env:XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'; $env:GITHUB_ACTIONS = 'true'; $env:RUNNER_ENVIRONMENT = 'github-hosted'
         $identity = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-        if (($identity -split '\\')[-1] -match '^xl-billing-qa(?:-[a-z0-9]+)?$|^runneradmin$') { throw 'Owner-account refusal regression must run on an ordinary development account' }
-        Reject 'actual installer entry point refuses current account before paths or execution' 'BLOCKED: installer lifecycle' {
-            & (Join-Path $PSScriptRoot 'installer-acceptance.ps1') -Installer (Join-Path $evidence 'nonexistent-setup.exe') -EvidenceDirectory $evidence -SourceRevision $source -DisposableAccount -PreflightOnly
+        if (($identity -split '\\')[-1] -match '^xl-billing-qa(?:-[a-z0-9]+)?$|^runneradmin$') {
+            $script:checks += [ordered]@{ name = 'actual ordinary-account entry-point refusal'; status = 'SKIP'; reason = 'Current account is disposable/hosted; synthetic owner-identity refusals above still execute.' }
+        } else {
+            Reject 'actual installer entry point refuses current account before paths or execution' 'BLOCKED: installer lifecycle' {
+                & (Join-Path $PSScriptRoot 'installer-acceptance.ps1') -Installer (Join-Path $evidence 'nonexistent-setup.exe') -EvidenceDirectory $evidence -SourceRevision $source -DisposableAccount -PreflightOnly
+            }
         }
         if ($script:launchAttempts -ne 0) { throw 'Process launcher was reached' }
     } finally {
         Remove-Item Function:Start-Process
         foreach ($entry in $old.GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, 'Process') }
     }
-    $report = [ordered]@{ status = 'PASS'; platform = [Environment]::OSVersion.VersionString; tests = $script:checks.Count; installerExecuted = $false; applicationLaunched = $false; checks = $script:checks; limitations = @('Guard/path/evidence regressions only. No installer lifecycle, SQLite or native GUI acceptance is established.') }
+    $report = [ordered]@{ status = 'PASS'; platform = [Environment]::OSVersion.VersionString; tests = $script:checks.Count; passed = @($script:checks | Where-Object { $_.status -eq 'PASS' }).Count; skipped = @($script:checks | Where-Object { $_.status -eq 'SKIP' }).Count; installerExecuted = $false; applicationLaunched = $false; checks = $script:checks; limitations = @('Guard/path/evidence regressions only. No installer lifecycle, SQLite or native GUI acceptance is established.') }
     $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $evidence 'preflight-tests.json')
     $report | ConvertTo-Json -Depth 6
 } catch {

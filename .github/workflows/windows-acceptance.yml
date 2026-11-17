@@ -34,6 +34,10 @@ jobs:
           key: mvp-release-installer-v1
       - run: npm ci
       - run: npm run test:architecture
+      - name: Installer prerequisite regressions (no execution)
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          ./tests/windows/installer-preflight.test.ps1 -EvidenceDirectory (Join-Path (Get-Location) 'artifacts/installer-preflight-tests')
       - name: Native Rust formatting and lint
         run: |
           cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check

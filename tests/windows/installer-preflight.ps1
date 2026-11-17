@@ -39,6 +39,50 @@ function Assert-InstallerCleanAccount {
     }
 }
 
+function Test-InstallerDefaultWorkspace {
+    param(
+        [Parameter(Mandatory = $true)][string]$RoamingDirectory,
+        [Parameter(Mandatory = $true)][string]$LocalDirectory
+    )
+    # Rust uses Roaming AppData for its database/selection pointer. WebView2
+    # adds EBWebView under Local AppData; the synthetic PDF command creates
+    # acceptance-prints under Roaming AppData. Classify metadata only.
+    $roots = @(
+        @{ Path = $RoamingDirectory; Allowed = 'acceptance-prints'; PdfOnly = $true },
+        @{ Path = $LocalDirectory; Allowed = 'EBWebView'; PdfOnly = $false }
+    )
+    foreach ($root in $roots) {
+        if (-not [IO.Path]::IsPathFullyQualified($root.Path) -or $root.Path.StartsWith('\\')) {
+            throw 'Installer workspace roots require absolute local paths; network paths are refused'
+        }
+        try { $entry = Get-Item -LiteralPath $root.Path -Force -ErrorAction Stop }
+        catch [System.Management.Automation.ItemNotFoundException] { continue }
+        if (-not $entry.PSIsContainer) { return $true }
+        $directory = Resolve-InstallerRegularPath $entry.FullName $true
+        foreach ($child in Get-ChildItem -LiteralPath $directory -Force -ErrorAction Stop) {
+            if ($child.Name -ne $root.Allowed -or -not $child.PSIsContainer) { return $true }
+            $null = Resolve-InstallerRegularPath $child.FullName $true
+            $pending = [Collections.Generic.Stack[string]]::new()
+            $pending.Push($child.FullName)
+            while ($pending.Count -gt 0) {
+                foreach ($item in Get-ChildItem -LiteralPath ($pending.Pop()) -Force -ErrorAction Stop) {
+                    if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+                        throw 'Installer cache/QA output must not contain links or reparse points'
+                    }
+                    if ($root.PdfOnly) {
+                        if ($item.PSIsContainer -or $item.Name -notmatch '^invoice-[a-zA-Z0-9-]+\.pdf$') { return $true }
+                    } else {
+                        # Never classify an XL profile/backup file as browser cache.
+                        if ($item.Name -like 'xl-*') { return $true }
+                        if ($item.PSIsContainer) { $pending.Push($item.FullName) }
+                    }
+                }
+            }
+        }
+    }
+    return $false
+}
+
 function Get-InstallerRegistrations {
     # Installation metadata only. Never open any business database or profile contents.
     foreach ($root in @(
