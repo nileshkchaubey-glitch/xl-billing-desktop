@@ -282,7 +282,7 @@ async function expectClearOfActions(page: Page, control: Locator) {
   await expect(
     page.getByRole('button', { name: 'Save invoice F8', exact: true }),
   ).toBeInViewport({ ratio: 1 });
-  return bounds.scroll;
+  return bounds;
 }
 
 // Logical viewport + DPR emulation exercises reduced workspace, not Windows DPI.
@@ -410,19 +410,22 @@ for (const display of [
             for (let row = 1; row <= count; row++) {
               const qty = page.getByLabel(`Qty ${row}`, { exact: true });
               await qty.focus();
-              const scroll = await expectClearOfActions(page, qty);
+              const before = await expectClearOfActions(page, qty);
               // Exercise the application's keyboard transition, which deliberately
               // prevents browser-driven recentering of an already visible row.
               await qty.press('Enter');
               await expect(
                 page.getByLabel(`Rate ${row}`, { exact: true }),
               ).toBeFocused();
-              expect(
-                await expectClearOfActions(
-                  page,
-                  page.getByLabel(`Rate ${row}`, { exact: true }),
-                ),
-              ).toBe(scroll);
+              const after = await expectClearOfActions(
+                page,
+                page.getByLabel(`Rate ${row}`, { exact: true }),
+              );
+              // Async content can grow above this row while browser anchoring
+              // increases scrollY by the same amount. Its viewport position must
+              // remain unchanged: test what the operator sees, not document Y.
+              expect(after.top).toBeCloseTo(before.top, 0);
+              expect(after.bottom).toBeCloseTo(before.bottom, 0);
             }
             if (count >= 15)
               expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
