@@ -37,6 +37,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y poppler-utils
+          python3 -m unittest discover -s tests/e2e -p test_verify_pdf_evidence.py
           python3 tests/e2e/verify_pdf_evidence.py
       - name: Audited 10k Item / 5k invoice performance drill
         shell: bash

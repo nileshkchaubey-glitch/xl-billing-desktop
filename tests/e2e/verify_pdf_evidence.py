@@ -18,7 +18,10 @@ def inspect(path: Path, line_count: int, paper: str, total: str, names: list[str
     if len(names) == 1:
         assert text.count(names[0]) == line_count, (path, "line count")
     assert "Billing workspace" not in text and "Keyboard help" not in text, (path, "app chrome")
-    assert "Demo Traders" in text and "SALE INVOICE" in text, (path, "customer/scope")
+    assert "Demo Traders" in text, (path, "customer")
+    # Poppler can insert spaces within the Classic heading's tracked glyphs.
+    # Keep the exact title letters and word boundaries; allow reader whitespace.
+    assert re.search(r"\bS\s*A\s*L\s*E\s+I\s*N\s*V\s*O\s*I\s*C\s*E\b", text), (path, "scope")
     assert not re.search(r"\b(?:GSTIN|CGST|SGST|IGST)\b|\bGST\s+TAX\s+INVOICE\b", text, re.I), (path, "unexpected GST claim")
     if path.name.startswith("keyboard-"):
         assert re.search(r"Received\s+₹50\.00", text), (path, "receipt")
