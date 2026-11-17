@@ -206,23 +206,41 @@ for (const scale of [1.25, 1.5]) {
 
 async function expectClearOfActions(page: Page, control: Locator) {
   await expect(control).toBeFocused();
-  const bounds = await control.evaluate((node) => {
-    const row =
-      node.closest('tr')?.getBoundingClientRect() ??
-      node.getBoundingClientRect();
-    return {
-      top: row.top,
-      bottom: row.bottom,
-      usableBottom: document
-        .querySelector('.invoice-actions')!
-        .getBoundingClientRect().top,
+  // Native focus scrolling and scroll anchoring may finish on a later frame.
+  // Establish a settled row before attributing any movement to the next key.
+  const bounds = await control.evaluate(async (node) => {
+    const measure = () => {
+      const row =
+        node.closest('tr')?.getBoundingClientRect() ??
+        node.getBoundingClientRect();
+      return {
+        top: row.top,
+        bottom: row.bottom,
+        usableBottom: document
+          .querySelector('.invoice-actions')!
+          .getBoundingClientRect().top,
+        scroll: scrollY,
+      };
     };
+    let previous = '';
+    let stableFrames = 0;
+    for (let frame = 0; frame < 120; frame++) {
+      await new Promise(requestAnimationFrame);
+      const sample = measure();
+      const key = JSON.stringify(sample);
+      stableFrames = key === previous ? stableFrames + 1 : 0;
+      if (stableFrames >= 3) return { stable: true, ...sample };
+      previous = key;
+    }
+    return { stable: false, ...measure() };
   });
+  expect(bounds.stable, JSON.stringify(bounds)).toBe(true);
   expect(bounds.top).toBeGreaterThanOrEqual(0);
   expect(bounds.bottom).toBeLessThanOrEqual(bounds.usableBottom);
   await expect(
     page.getByRole('button', { name: 'Save invoice F8', exact: true }),
   ).toBeInViewport({ ratio: 1 });
+  return bounds.scroll;
 }
 
 // Logical viewport + DPR emulation exercises reduced workspace, not Windows DPI.
@@ -350,15 +368,19 @@ for (const display of [
             for (let row = 1; row <= count; row++) {
               const qty = page.getByLabel(`Qty ${row}`, { exact: true });
               await qty.focus();
-              await expectClearOfActions(page, qty);
-              const scroll = await page.evaluate(() => scrollY);
+              const scroll = await expectClearOfActions(page, qty);
               // Exercise the application's keyboard transition, which deliberately
               // prevents browser-driven recentering of an already visible row.
               await qty.press('Enter');
               await expect(
                 page.getByLabel(`Rate ${row}`, { exact: true }),
               ).toBeFocused();
-              expect(await page.evaluate(() => scrollY)).toBe(scroll);
+              expect(
+                await expectClearOfActions(
+                  page,
+                  page.getByLabel(`Rate ${row}`, { exact: true }),
+                ),
+              ).toBe(scroll);
             }
             if (count >= 15)
               expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
