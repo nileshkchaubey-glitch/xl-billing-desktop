@@ -1,52 +1,46 @@
-# Phase 0 / Phase 1A quality gates
+# XL Billing Desktop — QA Plan (current 0.1.12/schema 11)
 
-Use synthetic businesses, parties, Items, invoices, and profiles exclusively. Never open an operator database, import a legacy export, or clear an existing business profile for testing. Only `xl-billing-desktop` is writable; legacy repositories remain read-only.
+**Updated 16 November 2026.** The older Phase 0/1A QA matrix is preserved via `git show f97a154:docs/QA_PLAN.md` and [archive](archive/README.md). Never infer a new release PASS from old source-specific evidence. QA uses **synthetic/disposable data** unless the owner specifically authorizes noncritical Dell test data.
 
-## Independent verification layers
+## Evidence layers (do not conflate)
 
-1. Rust domain/SQLite tests establish authoritative money, quantity, rounding, numbering, replay, transaction, snapshot, allocation, draft, and restart behavior. Inspect persisted rows and rollback effects independently of React previews.
-2. React interaction tests cover input validation, focus, delayed requests, persistence queues, close guards, and failure recovery. Architecture guard tests check source-boundary policy. Neither replaces Rust validation or native acceptance.
-3. Playwright uses an explicit test-only adapter and Rust JSON-line bridge over temporary SQLite. It covers keyboard entry, restart, recovery, hostile text, accessibility, desktop geometry, and print layout. Production has no browser database fallback or test server.
-4. Native Linux smoke exercises an actual Tauri window and business-save IPC. Native Windows acceptance exercises actual Tauri/WebView2, keyboard input, IPC, restart, preview, and native PDF output. Browser rendering alone does not establish either native result.
-5. Owner-device testing covers Windows 10/11, display scaling, system print dialogs, installation, and physical printers. Automated native PDF output does not certify these interactions.
+| Layer                | Typical commands / paths                                                                                               | What it proves                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Frontend static      | `npm run build`, `npm run typecheck`, `npm run lint`, `npm run format:check`                                           | TS/Vite, static lint and formatting; **not** persisted finance                                       |
+| Architecture         | `npm run test:architecture`, `node scripts/check-architecture.mjs`                                                     | Dependency/contract boundaries                                                                       |
+| React unit           | `npm test` or selected `npx vitest run <file>`                                                                         | Focus/keyboard, UI, draft, display and error states                                                  |
+| Rust domain + SQLite | `npm run test:rust` and focused `cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --test <suite>` | Paise, numbering, idempotency, immutable snapshots, transaction rollback, migration, allocation      |
+| Browser E2E          | `npm run test:e2e`, `tests/e2e/`                                                                                       | Synthetic Rust bridge/UI, browser layout and PDF; **not native Windows proof**                       |
+| Windows native       | `tests/windows/`, EdgeDriver W3C and explicit synthetic profiles                                                       | Actual Tauri/WebView2/IPC, restart, install/upgrade and native PDF; requires verified driver/runtime |
+| Owner hardware       | Owner's Windows PC, physical A5 printer, working backup copy                                                           | Device-specific print, data and workflow acceptance; owner report is not assistant observation       |
 
-## Required regression matrix
+Run the smallest test layer affected by a code change. **Do not repeat large already accepted suites** unless a changed code path, new defect or general-release gate requires it. Financial changes need saved SQLite invariants and replay/rollback checks, never only visual snapshots.
 
-| Requirement                                                                              | Appropriate evidence                                               |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Blank Packs: Qty 25 × 420 paise = 10500; Packs 3: final Qty 75 and 31500 paise           | Rust integration and saved browser/native invoice                  |
-| Reject invalid Packs/Qty/precision, half-up ties, checked money overflow and overpayment | Rust boundary tables and relevant UI feedback                      |
-| Identical replay creates one invoice; changed payload with reused key is rejected        | Rust replay tests                                                  |
-| Concurrent connections cannot duplicate FY numbers                                       | Rust concurrent transaction test                                   |
-| Failure leaves no partial rows, consumed number, audit fragments, or cleared draft       | Rust database assertions, including late draft-delete failure      |
-| Immutable snapshots survive master changes/restart; corrupt saved totals are rejected    | Rust snapshot/reload/corruption tests                              |
-| Raw incomplete draft survives restart and clears only after successful issue             | Editor lifecycle, Rust draft, browser and native restart tests     |
-| Busy/dirty close guards await draft flush; failed flush remains recoverable              | Controlled frontend regressions and native close/restart           |
-| Keyboard-only entry with 1, 5 and 40 Items; focus/Enter/F2/F8/F9 behavior                | Browser scenarios plus actual Windows native acceptance            |
-| Persisted and A4/A5 print-view quantities/totals agree                                   | Browser/native preview, native PDFs and independent PDF inspection |
-| Safe customer text and Unicode round trips with English application controls             | Hostile-text tests and isolated compatibility suites               |
-| Core screens have no serious/critical axe issues; Save/totals fit desktop geometry       | Browser accessibility and 1366×768 / 1920×1080 layout checks       |
-| Local production assets, narrow native access, no UI SQL/storage or test transport       | Source review, architecture guard and production build inspection  |
+## Critical finance/UX regression matrix
 
-## Platform evidence and remaining gates
+| Workflow                                              | Required evidence before marking PASS                                                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| New Sale packs/Open Box, integer paise and rounding   | Rust exact amount + saved snapshot; React keyboard entry; fail overflow/negative/invalid            |
+| F2/F8/F9, five and 40-line invoices                   | Focus, no double-submit, save/restart, no missing rows and exact numbering                          |
+| Payment-In receipt, allocations/outstanding/reversal  | Rust transactional receipt/allocations + audit + retry; UI only supplementary                       |
+| Full-page Sales Edit and eligibility                  | Reason, immutable old snapshot, totals/received constraints, audit, restart                         |
+| Eligible Sales/Payment Delete and Recycle Bin         | Idempotent guarded delete, receipt reversal/allocations, deleted reason, no false restore           |
+| 0.1.10→0.1.12 migration / schema11                    | Isolated before/after invoice, receipt, outstanding, audit and Unicode; backup recovery             |
+| Item Trace, search, Party/Items registers             | Business scope, deterministic Unicode search, exact saved rates and pagination                      |
+| A5 Classic/Compact, Packing Summary, 55-line printing | Saved snapshot agrees with PDF; independent native print output; owner physical A5 is separate      |
+| Local backup and restore                              | Hash-verified backup, corrupt-file rejection, isolated restore/restart and no overwrite of original |
+| Installer current-user / close / reopen               | Installer SHA, working user path, exe bundle provenance, startup/restart, safe uninstall            |
 
-[Phase 1A acceptance](PHASE1A_ACCEPTANCE.md) retains historical results at application commit `d3ab8bb`: 14 automated Windows Tauri/WebView2 checks and six independently inspected A4/A5 PDFs. It also links the successful optimized Windows build. These observed results apply to that source, not automatically to a later architecture refactor.
+## Current evidence (latest directly checked, not a fresh full suite)
 
-The strengthened harness exposed a missing native destroy permission, now corrected. [Fresh architecture verification](ARCHITECTURE_VERIFICATION.md) records 15 passing Windows checks at `7e7c1fa`, both clean process exits before cleanup, the isolated Unicode scenario, six independently inspected standard PDFs and the owner artifact. This result remains separate from owner hardware acceptance.
+- **PASS (16 Nov):** `npm run build` (TypeScript/Vite; 259 modules), `node scripts/check-architecture.mjs` (82 TypeScript production modules and Rust domain boundaries). Vite zod PURE and 602.59 kB chunk warnings only.
+- **PASS (prior Dell):** 0.1.12 owner-QA package SHA, reinstall preserving selected DB/pointer, native two normal launches/closes and actual installed WebView2 Sales/Items/Payment-In read-only UI 3/3; see private ignored `artifacts/owner-qa-0112-refresh-20261115/`.
+- **PASS (owner report only):** customer pilot functional/data/physical print checks OK. Actual customer PC binary checksum, receipt/table reconciliation and isolated restore **UNVERIFIED**.
+- **NOT RERUN:** current full Rust/Vitest/Playwright/Windows signed W3C suites and CI; do **not** label fresh PASS. Dell physical A5 paper check historically **SKIPPED**.
+- Code-change approval is separate from owner test-device/release permissions.
 
-| Platform behavior                                                                    | Evidence status / required next evidence                                                        |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Automated Windows GUI, IPC, 1/5/40 keyboard entry, restart, A4/A5 preview/native PDF | PASS at `7e7c1fa`; see architecture verification                                                |
-| Normal dirty-close process exit and added Unicode scenario                           | PASS at `7e7c1fa`; two clean exits and Unicode restart verified                                 |
-| Owner's Windows 10/11 hardware and display scaling                                   | Owner/device access required                                                                    |
-| System Print, Save & Print and Microsoft Print to PDF dialogs                        | Owner interactive Windows check required                                                        |
-| Physical A4/A5 output, margins and printer drivers                                   | Physical printer access required                                                                |
-| Installer installation/upgrade/uninstall                                             | Installer artifact and separate acceptance required; current build commands produce executables |
+## Evidence hygiene
 
-## Evidence and failure discipline
+Every report must name exact source SHA, branch, OS/driver/runtime, test command, synthetic or owner dataset, pass/fail/skip/block reason, hashes and output path. Keep initial FAIL records even if the corrected focused test later PASSes. A build warning is not a test FAIL; a broken native run is not a PASS.
 
-Record commands, date, source SHA, OS/runtime, profile provenance, outcomes, CI links and artifact paths in a report for the actual run. Preserve [original verification](VERIFICATION.md) and historical `docs/evidence/`; do not overwrite them to imply a new pass. Generated E2E output is a run artifact, not proof until inspected. Timings from synthetic automation describe that environment, not an owner usability study.
-
-Diagnose failures before retrying. A failed save must retain recoverable input/draft; retries must not create duplicates. A native close check must distinguish application exit from test cleanup or forced termination. Report failures, blocked checks, skips and unrun checks plainly.
-
-Phase 1A excludes general Payment-In/reversal/edit/cancel workflows, complete backup/restore, import/export, large-scale benchmarks and live-data rollout. Do not merge, deploy, migrate real data, connect AI providers, or advance the milestone as part of QA. Backup/restore cannot pass until its approved workflow and recovery drills exist.
+**One next action:** independently review docs-only cleanup; **no production behavior change or release certification** follows from this documentation update.

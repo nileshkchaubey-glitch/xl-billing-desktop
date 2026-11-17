@@ -4,9 +4,14 @@ param(
     [Parameter(Mandatory = $true)][switch]$SyntheticOnly,
     [Parameter(Mandatory = $true)][string]$ApplicationPath,
     [Parameter(Mandatory = $true)][string]$BridgePath,
+    # Supported imported-records acceptance, seeded only through the test CLI.
     [switch]$MigrationOnly,
+    [switch]$RetiredIpcOnly,
+    [switch]$DefaultTemplateOnly,
     [switch]$WorkspaceToolsOnly,
+    [switch]$Phase1COnly,
     [switch]$InvoiceLayoutOnly,
+    [switch]$KeyboardSaveOnly,
     [switch]$EntryHistoryOnly,
     [switch]$MasterEditingOnly,
     [switch]$PrintFinalOnly,
@@ -16,7 +21,8 @@ param(
     [string]$NodePath = 'C:\dev\tools\node-v24.22.0-win-x64\node.exe'
 )
 $ErrorActionPreference = 'Stop'
-if (@($MigrationOnly,$InvoiceLayoutOnly,$WorkspaceToolsOnly,$EntryHistoryOnly,$MasterEditingOnly,$PrintFinalOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
+if (@($MigrationOnly,$RetiredIpcOnly,$DefaultTemplateOnly,$InvoiceLayoutOnly,$KeyboardSaveOnly,$WorkspaceToolsOnly,$Phase1COnly,$EntryHistoryOnly,$MasterEditingOnly,$PrintFinalOnly).Where({$_}).Count -gt 1) { throw 'Choose one focused acceptance mode' }
+if ($DefaultTemplateOnly -and -not $PSBoundParameters.ContainsKey('EdgeDriverPath')) { throw '-DefaultTemplateOnly requires explicit -EdgeDriverPath' }
 if ($A5Only -and -not $PrintFinalOnly) { throw '-A5Only requires -PrintFinalOnly' }
 if ($A5LongOnly -and (-not $PrintFinalOnly -or -not $A5Only)) { throw '-A5LongOnly requires -PrintFinalOnly -A5Only' }
 if (-not $IsWindows) { throw 'Run with PowerShell 7 on actual Windows' }
@@ -75,7 +81,7 @@ try {
     if ($null -ne $state.business -or $null -ne $state.draft -or $state.parties.Count -ne 0 -or $state.items.Count -ne 0 -or $state.invoices.Count -ne 0) {
         throw 'New profile is not empty; it will never be reset'
     }
-    if ($lines[1].result.schemaVersion -ne 9 -or [IO.Path]::GetFullPath($lines[1].result.databasePath) -ine $database) {
+    if ($lines[1].result.schemaVersion -ne 11 -or [IO.Path]::GetFullPath($lines[1].result.databasePath) -ine $database) {
         throw 'Initializer opened an unexpected database or schema'
     }
     [IO.File]::WriteAllText((Join-Path $profile 'xl-synthetic-profile.json'), '{"formatVersion":1,"syntheticOnly":true}', [Text.UTF8Encoding]::new($false))
@@ -85,14 +91,19 @@ try {
 }
 $environmentValues = @{
     XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
+    XL_WINDOWS_ACCEPTANCE_BRIDGE = [IO.Path]::GetFullPath($BridgePath)
     XL_NATIVE_PRINT_FINAL_ONLY = $(if ($PrintFinalOnly) { '1' } else { '0' })
     XL_NATIVE_PRINT_A5_ONLY = $(if ($A5Only) { '1' } else { '0' })
     XL_NATIVE_A5_LONG_ONLY = $(if ($A5LongOnly) { '1' } else { '0' })
     XL_NATIVE_ENTRY_HISTORY_ONLY = $(if ($EntryHistoryOnly) { '1' } else { '0' })
     XL_NATIVE_MASTER_EDITING_ONLY = $(if ($MasterEditingOnly) { '1' } else { '0' })
     XL_NATIVE_WORKSPACE_TOOLS_ONLY = $(if ($WorkspaceToolsOnly) { '1' } else { '0' })
+    XL_NATIVE_PHASE1C_ONLY = $(if ($Phase1COnly) { '1' } else { '0' })
     XL_NATIVE_MIGRATION_ONLY = $(if ($MigrationOnly) { '1' } else { '0' })
+    XL_NATIVE_RETIRED_IPC_ONLY = $(if ($RetiredIpcOnly) { '1' } else { '0' })
+    XL_NATIVE_DEFAULT_TEMPLATE_ONLY = $(if ($DefaultTemplateOnly) { '1' } else { '0' })
     XL_NATIVE_INVOICE_LAYOUT_ONLY = $(if ($InvoiceLayoutOnly) { '1' } else { '0' })
+    XL_NATIVE_KEYBOARD_SAVE_ONLY = $(if ($KeyboardSaveOnly) { '1' } else { '0' })
     XL_WINDOWS_PROFILE_DIR = $profile
     XL_WINDOWS_EVIDENCE = $evidence
     XL_ACCEPTANCE_NATIVE_PDF = '1'
@@ -139,9 +150,18 @@ try {
     }
     if (-not $ready) { throw 'Owned EdgeDriver did not become ready' }
     @{
+        runId = $runId
         sourceRevision = $revision.Trim(); syntheticProfile = $profile; database = $database
+        initializedSchemaVersion = $lines[1].result.schemaVersion
+        initialDatabaseSha256 = (Get-FileHash -LiteralPath $database -Algorithm SHA256).Hash.ToLowerInvariant()
+        defaultTemplateSelection = $(if ($DefaultTemplateOnly) { 'DEFAULT_TEMPLATE_ONLY' } else { $null })
+        defaultTemplatePrintScope = $(if ($DefaultTemplateOnly) { 'physical printer NOT_RUN; intercepted window.print() call in real native WebView2; no PDF' } else { $null })
         printFinalPapers = @(if ($A5Only) { 'A5' } elseif ($PrintFinalOnly) { 'A4'; 'A5' })
         a5LongOnly = [bool]$A5LongOnly
+        migrationSelection = $(if ($MigrationOnly) { 'SUPPORTED_IMPORTED_RECORDS_ONLY' } else { $null })
+        migrationGuiActivation = 'NOT_RUN: explicit harness profile launch; no pointer write'
+        bridge = [IO.Path]::GetFullPath($BridgePath); bridgeSha256 = (Get-FileHash -LiteralPath $BridgePath -Algorithm SHA256).Hash.ToLowerInvariant()
+        migrationBridgeHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\native-migration-bridge.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         application = $ApplicationPath; applicationSha256 = (Get-FileHash -LiteralPath $ApplicationPath -Algorithm SHA256).Hash.ToLowerInvariant()
         harnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\native-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()
         workspaceToolsHarnessSha256 = (Get-FileHash -LiteralPath (Join-Path $repoRoot 'tests\windows\workspace-tools-acceptance.mjs') -Algorithm SHA256).Hash.ToLowerInvariant()

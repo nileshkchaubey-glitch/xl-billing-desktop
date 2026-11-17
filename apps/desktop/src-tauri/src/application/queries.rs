@@ -74,6 +74,21 @@ impl Backend {
         queries::item_rate_history(&connection, party_id, item_id, 5)
     }
 
+    pub fn item_sales_trace(
+        &self,
+        filter: ItemSalesTraceFilter,
+    ) -> Result<ItemSalesTracePage, String> {
+        if !(1..=100).contains(&filter.limit) || filter.offset < 0 {
+            return Err("Sales trace requires a limit of 1–100 and a non-negative offset".into());
+        }
+        let connection = self.connection()?;
+        let business = queries::business(&connection)?.ok_or("Business is not configured")?;
+        let mut rows = queries::item_sales_trace(&connection, &business.id, &filter)?;
+        let has_more = rows.len() > filter.limit as usize;
+        rows.truncate(filter.limit as usize);
+        Ok(ItemSalesTracePage { rows, has_more })
+    }
+
     pub fn health(&self) -> Result<Health, String> {
         let connection = self.connection()?;
         let queries::DatabaseHealth {

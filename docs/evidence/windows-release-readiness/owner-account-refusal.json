@@ -1,9 +1,0 @@
-{
-  "status": "BLOCKED",
-  "phase": "read-only preflight",
-  "reason": "BLOCKED: installer lifecycle requires a dedicated xl-billing-qa account with -DisposableAccount, or an ephemeral hosted runner. Never use the owner account.",
-  "installerExecuted": false,
-  "applicationLaunched": false,
-  "accountOrVmCreated": false,
-  "newEvidenceDirectoryCreated": false
-}

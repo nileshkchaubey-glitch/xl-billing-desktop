@@ -58,7 +58,7 @@ The old mock's same-elapsed comparison and its unimplemented assistant actions a
 
 Verified: default week/full-prior-week, date presets and leap/year/FY boundaries (unit tests), both custom Apply/Cancel/validation flows, Off, same-year/custom scopes, achieved/matched/exceeded/zero baseline, exact value table, both scoped report links, invoice opening, F2 and Receive Payment navigation. Stale/failed load and API-context protection are covered by React tests.
 
-Browser current-source scenario and both native reports record **zero renderer/console errors**. Native data/report/layout checks retain eight successful cases; the corrected native draft/close/restart case passes separately with the same exact application digest and EXE. Full evidence and honest original failures are in [Dashboard acceptance](docs/DASHBOARD_ACCEPTANCE.md).
+Browser current-source scenario and both native reports record **zero renderer/console errors**. Native data/report/layout checks retain eight successful cases; the corrected native draft/close/restart case passes separately with the same exact application digest and EXE. Full evidence and honest original failures are in [Dashboard acceptance](docs/archive/historical/DASHBOARD_ACCEPTANCE.md).
 
 The monitor changed from 1920×1080 to 1024×768 physical during verification. A later full native rerun could not fit the required client; it is retained as an environment limit. Final restart-only acceptance at 798×581 CSS makes no layout claim and skips eight unrelated cases. Earlier same-source native 1367/1024 captures remain the layout evidence. OS scaling/text settings were not changed. Actual OS125, physical printing, installer/customer release and final owner visual approval remain outside this QA pass.
 

@@ -1113,7 +1113,9 @@
     max-width: none;
   }
   .sales-register .sales-table--resizable th {
-    position: relative;
+    /* Sticky headers also anchor the absolute resize handles. */
+    position: sticky;
+    top: 0;
     box-sizing: border-box;
   }
   .sales-register .sales-table--resizable .sort-header {
@@ -1162,13 +1164,14 @@
   }
   .sales-register .sales-table--resizable .sales-party-cell span {
     max-width: none;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   .sales-register .sales-table--resizable .invoice-link {
     max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     text-align: left;
   }
   .sales-resize-toolbar {
@@ -1298,6 +1301,7 @@
     border-top: 1px solid #dde3ec;
   }
   .payment-summary {
+    min-width: 0;
     position: sticky;
     top: 12px;
     grid-column: 2;
@@ -1314,9 +1318,10 @@
   }
   .payment-summary dl > div {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: 12px;
+    gap: 4px 12px;
     margin: 12px 0;
   }
   .payment-summary dt {
@@ -1324,19 +1329,27 @@
     font-size: 13px;
   }
   .payment-summary dd {
-    margin: 0;
+    display: flex;
+    justify-content: safe flex-end;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0 0 0 auto;
     font-weight: 600;
     text-align: right;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    overflow-x: auto;
     font-variant-numeric: tabular-nums;
   }
   .payment-summary .payment-due {
+    display: block;
     border-top: 1px solid #dde3ec;
     padding-top: 12px;
     margin-bottom: 0;
   }
   .payment-summary .payment-due dd {
-    font-size: 22px;
+    margin-top: 4px;
+    font-size: clamp(18px, 2vw, 22px);
     color: #7a4f00;
   }
   .payment-summary > p {
@@ -1623,18 +1636,65 @@
     max-width: 100%;
   }
   .item-register .register-scroll {
+    overflow: auto;
     max-height: max(300px, calc(100dvh - 210px));
   }
-  .item-table {
-    min-width: 760px;
+  .item-register .item-table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 1022px;
   }
-  .item-table td:first-child {
-    max-width: 360px;
-    overflow-wrap: anywhere;
+  .item-register .item-table--with-actions {
+    min-width: 1218px;
   }
-  .item-table td:nth-child(4) {
-    max-width: 220px;
-    overflow-wrap: anywhere;
+  .item-table .item-column-name {
+    width: 280px;
+  }
+  .item-table .item-column-brand {
+    width: 140px;
+  }
+  .item-table .item-column-unit {
+    width: 90px;
+  }
+  .item-table .item-column-packing {
+    width: 160px;
+  }
+  .item-table .item-column-precision {
+    width: 112px;
+  }
+  .item-table .item-column-rate {
+    width: 240px;
+  }
+  .item-table .item-column-actions {
+    width: 196px;
+  }
+  .item-register .item-table :is(th, td) {
+    max-width: none;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .item-register .item-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .item-table .text-right {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .item-table .item-cell-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .item-table .item-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .item-row-actions .button {
+    flex-shrink: 0;
   }
   .item-edit-button {
     min-height: 30px !important;
@@ -3168,6 +3228,22 @@
       border: 0;
       padding: 0;
     }
+  }
+}
+
+@media screen {
+  /* Preserve small-text contrast against the premium register backgrounds. */
+  .app-shell.premium-workspace .balance-pill--neutral,
+  .app-shell.premium-workspace[data-screen='payments']
+    .receipt-history
+    .receipt-id-tag {
+    color: #475569;
+  }
+  .app-shell.premium-workspace[data-screen='items'] .item-rate,
+  .app-shell.premium-workspace[data-screen='payments']
+    .receipt-history
+    .payment-money {
+    color: #047857;
   }
 }
 /* Weekly historical benchmark: one toolbar, one summary band, one chart. */

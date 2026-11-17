@@ -1,7 +1,26 @@
 $ErrorActionPreference = 'Stop'
 if ($env:XL_WINDOWS_ACCEPTANCE_SYNTHETIC -ne '1') { throw 'Disposable synthetic profile opt-in is required' }
 $evidence = $env:XL_WINDOWS_EVIDENCE
+if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Use the isolated local acceptance wrapper outside disposable GitHub runners' }
+$evidence = [IO.Path]::GetFullPath($evidence)
 New-Item -ItemType Directory -Force $evidence | Out-Null
+$profile = Join-Path $evidence 'synthetic-profile'
+if (Test-Path -LiteralPath $profile) { throw 'Synthetic profile already exists; never reset an existing profile' }
+New-Item -ItemType Directory -Path $profile | Out-Null
+$database = Join-Path $profile 'xl-billing-test-profile.sqlite3'
+$env:XL_WINDOWS_ACCEPTANCE_BRIDGE = (Resolve-Path 'apps/desktop/src-tauri/target/debug/billing-bridge.exe').Path
+$commands = @('{"id":1,"command":"bootstrap","args":{}}', '{"id":2,"command":"health","args":{}}')
+$initialized = @($commands | & $env:XL_WINDOWS_ACCEPTANCE_BRIDGE $database)
+if ($LASTEXITCODE -ne 0 -or $initialized.Count -ne 2) { throw 'Synthetic profile initialization failed' }
+$initial = $initialized[0] | ConvertFrom-Json
+$health = $initialized[1] | ConvertFrom-Json
+if ($initial.error -or $health.error -or $null -eq $initial.result -or $null -eq $health.result) { throw 'Initializer returned an invalid response' }
+$state = $initial.result
+if ($null -ne $state.business -or $null -ne $state.draft -or $state.parties.Count -ne 0 -or $state.items.Count -ne 0 -or $state.invoices.Count -ne 0) { throw 'Synthetic profile must start empty' }
+if ($health.result.schemaVersion -ne 11 -or [IO.Path]::GetFullPath($health.result.databasePath) -ine $database -or $health.result.integrity -ne 'ok' -or $health.result.foreignKeyViolations -ne 0) { throw 'Initializer opened an unexpected or invalid database' }
+[IO.File]::WriteAllText((Join-Path $profile 'xl-synthetic-profile.json'), '{"formatVersion":1,"syntheticOnly":true}', [Text.UTF8Encoding]::new($false))
+$env:XL_WINDOWS_PROFILE_DIR = $profile
+$env:XL_WINDOWS_EVIDENCE = $evidence
 $env:TAURI_APPLICATION = (Resolve-Path 'apps/desktop/src-tauri/target/debug/xl-billing-desktop.exe').Path
 $env:TAURI_WEBVIEW_AUTOMATION = 'true'
 $env:XL_EDGE_DRIVER_DIRECT = '1'

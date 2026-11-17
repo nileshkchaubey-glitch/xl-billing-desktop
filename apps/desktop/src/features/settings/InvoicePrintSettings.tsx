@@ -6,6 +6,7 @@ import type {
   WorkspacePreferences,
 } from '../../../../../packages/contracts';
 import { errorMessage } from '../../lib/money';
+import { Field } from '../../components/ui';
 import { InvoiceDocument } from '../invoices/InvoiceDocument';
 import {
   defaultPrintOptions,
@@ -87,6 +88,22 @@ export function InvoicePrintSettings({
         Invoice number, date, Party, final quantity, Grand Total and Due are
         always printed.
       </p>
+      <Field label="Default print template">
+        <select
+          value={options.defaultTemplate ?? 'classic'}
+          disabled={busy}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (value === 'classic' || value === 'compact-wholesale-a5') {
+              setOptions((current) => ({ ...current, defaultTemplate: value }));
+              setStatus('');
+            }
+          }}
+        >
+          <option value="classic">Classic</option>
+          <option value="compact-wholesale-a5">Compact Wholesale A5</option>
+        </select>
+      </Field>
       <div
         className="print-option-grid"
         role="group"
@@ -141,7 +158,11 @@ export function InvoicePrintSettings({
         {loading && <p role="status">Loading saved invoice…</p>}
         {preview ? (
           <div className="settings-print-paper">
-            <InvoiceDocument invoice={preview} options={options} />
+            <InvoiceDocument
+              invoice={preview}
+              options={options}
+              template={options.defaultTemplate ?? 'classic'}
+            />
           </div>
         ) : !loading ? (
           <p className="muted">

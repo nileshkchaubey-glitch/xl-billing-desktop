@@ -59,7 +59,8 @@ def inspect(directory, count, paper):
     require(metadata["invoiceNumber"] in normalized, "Invoice number missing")
     require("Windows QA Wholesale" in normalized, "Synthetic business missing")
     require("Windows QA" in normalized and "Synthetic" in normalized, "Synthetic customer missing")
-    require("No GST calculated" in normalized, "Non-GST scope statement missing")
+    require(re.search(r"\bS\s*A\s*L\s*E\s+I\s*N\s*V\s*O\s*I\s*C\s*E\b", text), "Sale invoice title missing")
+    require(not re.search(r"\b(?:GSTIN|CGST|SGST|IGST)\b|\bGST\s+TAX\s+INVOICE\b", text, re.I), "Unexpected GST claim")
     for name in expected_names:
         require(normalized.count(name) == 1, f"Expected exactly one complete {name}")
     require(len(re.findall(r"Synthetic Item \d{2}", normalized)) == count, "Unexpected or missing invoice lines")
@@ -138,7 +139,7 @@ def main():
         "results": [],
     }
     for count in [1, 5, 40]:
-        for paper in ["A4", "A5"]:
+        for paper in ["A5"]:
             try:
                 result = inspect(args.directory, count, paper)
             except (AssertionError, OSError, KeyError, ValueError, ET.ParseError, subprocess.CalledProcessError) as error:

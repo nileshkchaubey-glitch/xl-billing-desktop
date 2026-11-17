@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-The following are XL Billing shortcuts proposed by the blueprint, not claims about Vyapar. Platform validation must be recorded in [VERIFICATION.md](VERIFICATION.md). Browser automation cannot establish conflicts with Windows menus, accessibility software or a real printer dialog.
+The following are XL Billing shortcuts proposed by the blueprint, not claims about Vyapar. Platform validation must be recorded in [VERIFICATION.md](archive/historical/VERIFICATION.md). Browser automation cannot establish conflicts with Windows menus, accessibility software or a real printer dialog.
 
 | Action                 | Intended key                 | Constraint                                                                |
 | ---------------------- | ---------------------------- | ------------------------------------------------------------------------- |

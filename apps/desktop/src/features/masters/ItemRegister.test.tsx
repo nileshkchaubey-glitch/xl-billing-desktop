@@ -31,6 +31,7 @@ describe('Item register at scale', () => {
   it('pages all records and searches beyond the visible page by name and brand', async () => {
     const user = userEvent.setup();
     render(<Register />);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(6);
     expect(screen.getAllByRole('row')).toHaveLength(101);
     expect(screen.getByRole('status')).toHaveTextContent(
       'Showing 1–100 of 251',
@@ -64,9 +65,9 @@ describe('Item register at scale', () => {
     const user = userEvent.setup();
     const item = {
       ...items[0],
-      name: 'Synthetic नमूना',
-      brand: 'Sample Brand',
-      packing: '50 per carton',
+      name: 'Synthetic नमूना बहुत लंबा Item name for column visibility',
+      brand: 'Sample Brand लंबा नाम for column visibility',
+      packing: '50 per carton लंबा Packing description for column visibility',
       unit: 'kg',
       qtyPrecision: 3,
       saleRatePaise: '9007199254740993',
@@ -79,16 +80,21 @@ describe('Item register at scale', () => {
         onSearch={vi.fn()}
         onAddItem={vi.fn()}
         onEdit={edit}
+        renderTrace={(selected) => <p>Sales trace: {selected.name}</p>}
       />,
     );
     expect(screen.getByRole('textbox', { name: 'Search Items' })).toHaveFocus();
     for (const heading of ['Brand', 'Unit', 'Packing', 'Qty decimals'])
       expect(screen.getByRole('columnheader', { name: heading })).toBeVisible();
     const row = screen.getAllByRole('row')[1];
+    expect(screen.getAllByRole('columnheader')).toHaveLength(7);
+    for (const value of [item.name, item.brand, item.packing]) {
+      expect(within(row).getByText(value)).toHaveAttribute('title', value);
+    }
     for (const value of [
-      'Sample Brand',
+      item.brand,
       'kg',
-      '50 per carton',
+      item.packing,
       '3',
       '₹9,00,71,99,25,47,409.93',
     ])
@@ -100,6 +106,10 @@ describe('Item register at scale', () => {
       screen.getByRole('button', { name: `Edit Item ${item.name}` }),
     );
     expect(edit).toHaveBeenCalledExactlyOnceWith(item);
+    await user.click(
+      screen.getByRole('button', { name: `Trace sales for ${item.name}` }),
+    );
+    expect(screen.getByText(`Sales trace: ${item.name}`)).toBeVisible();
     expect(screen.queryByRole('button', { name: /Delete|Stock/ })).toBeNull();
   });
 });

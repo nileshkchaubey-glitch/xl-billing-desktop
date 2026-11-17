@@ -16,7 +16,7 @@ const nativeAdapters = new Set([
 const featureOf = (file) =>
   file.match(/^apps\/desktop\/src\/features\/([^/]+)\//)?.[1];
 const featureEdges = new Set(['invoice-entry:masters', 'settings:business']);
-// Read-only saved-document rendering only; do not expose financial detail actions.
+// Cross-feature reuse is limited to the specific reviewed files below.
 const featureFileEdges = new Set([
   // The history panel embeds only the read-only invoice snapshot renderer.
   `${sourceRoot}features/invoice-entry/PartyHistory.tsx:${sourceRoot}features/invoices/InvoiceDocument`,

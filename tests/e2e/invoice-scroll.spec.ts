@@ -1,12 +1,188 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
-import type { Bootstrap, Invoice } from '../../packages/contracts';
+import type { Bootstrap, Invoice, Item } from '../../packages/contracts';
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
   seedMasters,
   syntheticInvoice,
 } from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  if (!process.env.XL_SCROLL_DIAGNOSTICS) return;
+  await page.addInitScript(() => {
+    const events: unknown[] = [];
+    const sample = (kind: string) => {
+      const row = document.activeElement
+        ?.closest('tr')
+        ?.getBoundingClientRect();
+      events.push({
+        kind,
+        time: performance.now(),
+        scroll: scrollY,
+        focus: document.activeElement?.getAttribute('aria-label'),
+        row: row && { top: row.top, bottom: row.bottom, height: row.height },
+        footer: document
+          .querySelector('.invoice-actions')
+          ?.getBoundingClientRect().top,
+        height: document.documentElement.scrollHeight,
+      });
+      if (events.length > 100) events.shift();
+    };
+    Object.assign(window, { __scrollEvents: events });
+    const scrollBy = window.scrollBy.bind(window);
+    window.scrollBy = ((x: number | ScrollToOptions, y?: number) => {
+      sample('scrollBy ' + JSON.stringify([x, y]) + ' ' + new Error().stack);
+      if (typeof x === 'object') scrollBy(x);
+      else scrollBy(x, y ?? 0);
+    }) as typeof window.scrollBy;
+    for (const kind of ['focusin', 'focusout', 'scroll'])
+      document.addEventListener(kind, () => sample(kind), true);
+  });
+});
+test.afterEach(async ({ page }, info) => {
+  if (!process.env.XL_SCROLL_DIAGNOSTICS) return;
+  const events = await page.evaluate(
+    () => (window as unknown as { __scrollEvents: unknown[] }).__scrollEvents,
+  );
+  console.log(
+    'SCROLL_DIAGNOSTIC ' + JSON.stringify({ test: info.title, events }),
+  );
+});
+
+test('long Unit stays fully visible inside its cell through viewport resizing', async ({
+  page,
+  request,
+}) => {
+  expect((await request.post('/__test/reset')).ok()).toBe(true);
+  const { party } = await seedMasters(request);
+  const unit = 'W'.repeat(30);
+  const item = await backendCommand<Item>(request, 'create_item', {
+    input: {
+      name: 'Synthetic Long Unit Item',
+      unit,
+      saleRatePaise: '420',
+      qtyPrecision: 0,
+      brand: '',
+      packing: '',
+    },
+  });
+  expect(item.unit).toBe(unit);
+  await backendCommand(request, 'save_preferences', {
+    input: {
+      density: 'COMFORTABLE',
+      salesColumns: 'STANDARD',
+      entryColumns: 'STANDARD',
+    },
+  });
+  await backendCommand(request, 'save_draft', {
+    input: syntheticInvoice(party, item, 'long-unit'),
+  });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Resume draft', exact: true }).click();
+  await expect(page.locator('.line-table tbody tr')).toHaveCount(1);
+  await expect(page.locator('.unit-badge')).toHaveText(unit);
+  await expect(page.getByLabel('Final Qty 1', { exact: true })).toHaveText(
+    '25',
+  );
+  const received = page.getByLabel('Received now (₹)', { exact: true });
+  await received.focus();
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 1920, height: 1080 },
+    { width: 1366, height: 768 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(received).toBeFocused();
+    // Inspect text ranges, not just the badge box: clipping is not a valid fix.
+    const geometry = await page
+      .locator('.unit-badge')
+      .evaluate(async (badge) => {
+        const cell = badge.closest('td')!;
+        const measure = () => {
+          const bounds = cell.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(badge);
+          const fragments = [...range.getClientRects()];
+          const inside = (r: DOMRect, b: DOMRect) =>
+            r.left >= b.left &&
+            r.right <= b.right &&
+            r.top >= b.top &&
+            r.bottom <= b.bottom;
+          const adjacent = [...cell.parentElement!.querySelectorAll('td')]
+            .filter((node) => node !== cell)
+            .map((node) => node.getBoundingClientRect());
+          let fullTextVisible = fragments.length > 0;
+          for (
+            let node: Element | null = badge;
+            node;
+            node = node.parentElement
+          ) {
+            const css = getComputedStyle(node);
+            const box = node.getBoundingClientRect();
+            const left = box.left + node.clientLeft;
+            const top = box.top + node.clientTop;
+            fullTextVisible &&= fragments.every(
+              (r) =>
+                (!/hidden|clip|scroll|auto/.test(css.overflowX) ||
+                  (r.left >= left && r.right <= left + node!.clientWidth)) &&
+                (!/hidden|clip|scroll|auto/.test(css.overflowY) ||
+                  (r.top >= top && r.bottom <= top + node!.clientHeight)),
+            );
+          }
+          return {
+            text: badge.textContent,
+            fragments: fragments.map((r) => [r.left, r.top, r.right, r.bottom]),
+            insideCell:
+              fragments.length > 0 && fragments.every((r) => inside(r, bounds)),
+            fullTextVisible:
+              fullTextVisible &&
+              fragments.every(
+                (r) =>
+                  r.left >= 0 &&
+                  r.right <= innerWidth &&
+                  r.top >= 0 &&
+                  r.bottom <= innerHeight,
+              ),
+            overlapsAdjacent: fragments.some((r) =>
+              adjacent.some(
+                (b) =>
+                  r.left < b.right &&
+                  r.right > b.left &&
+                  r.top < b.bottom &&
+                  r.bottom > b.top,
+              ),
+            ),
+            pageOverflow: document.documentElement.scrollWidth > innerWidth,
+          };
+        };
+        let previous = '',
+          stableFrames = 0;
+        for (let frame = 0; frame < 120; frame++) {
+          await new Promise(requestAnimationFrame);
+          const sample = measure();
+          const key = JSON.stringify(sample);
+          stableFrames = key === previous ? stableFrames + 1 : 0;
+          if (stableFrames >= 2) return { stable: true, ...sample };
+          previous = key;
+        }
+        return { stable: false, ...measure() };
+      });
+    expect(geometry.stable, JSON.stringify(geometry)).toBe(true);
+    expect(geometry.text).toBe(unit);
+    expect(geometry.insideCell, JSON.stringify(geometry)).toBe(true);
+    expect(geometry.fullTextVisible, JSON.stringify(geometry)).toBe(true);
+    expect(geometry.overlapsAdjacent, JSON.stringify(geometry)).toBe(false);
+    expect(geometry.pageOverflow).toBe(false);
+    await expect(received).toBeFocused();
+  }
+  await page.getByLabel('Qty 1', { exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expectClearOfActions(page, page.getByLabel('Rate 1', { exact: true }));
+});
 
 for (const scale of [1.25, 1.5]) {
   test.describe(`Details horizontal return at ${scale * 100}% simulated scaling`, () => {
@@ -72,23 +248,41 @@ for (const scale of [1.25, 1.5]) {
 
 async function expectClearOfActions(page: Page, control: Locator) {
   await expect(control).toBeFocused();
-  const bounds = await control.evaluate((node) => {
-    const row =
-      node.closest('tr')?.getBoundingClientRect() ??
-      node.getBoundingClientRect();
-    return {
-      top: row.top,
-      bottom: row.bottom,
-      usableBottom: document
-        .querySelector('.invoice-actions')!
-        .getBoundingClientRect().top,
+  // Native focus scrolling and scroll anchoring may finish on a later frame.
+  // Establish a settled row before attributing any movement to the next key.
+  const bounds = await control.evaluate(async (node) => {
+    const measure = () => {
+      const row =
+        node.closest('tr')?.getBoundingClientRect() ??
+        node.getBoundingClientRect();
+      return {
+        top: row.top,
+        bottom: row.bottom,
+        usableBottom: document
+          .querySelector('.invoice-actions')!
+          .getBoundingClientRect().top,
+        scroll: scrollY,
+      };
     };
+    let previous = '';
+    let stableFrames = 0;
+    for (let frame = 0; frame < 120; frame++) {
+      await new Promise(requestAnimationFrame);
+      const sample = measure();
+      const key = JSON.stringify(sample);
+      stableFrames = key === previous ? stableFrames + 1 : 0;
+      if (stableFrames >= 3) return { stable: true, ...sample };
+      previous = key;
+    }
+    return { stable: false, ...measure() };
   });
+  expect(bounds.stable, JSON.stringify(bounds)).toBe(true);
   expect(bounds.top).toBeGreaterThanOrEqual(0);
   expect(bounds.bottom).toBeLessThanOrEqual(bounds.usableBottom);
   await expect(
     page.getByRole('button', { name: 'Save invoice F8', exact: true }),
   ).toBeInViewport({ ratio: 1 });
+  return bounds;
 }
 
 // Logical viewport + DPR emulation exercises reduced workspace, not Windows DPI.
@@ -131,6 +325,13 @@ for (const display of [
             await expect(page.locator('.line-table tbody tr')).toHaveCount(
               count,
             );
+            // Geometry is sampled only after the async panel and fonts settle.
+            await expect(
+              page
+                .getByRole('region', { name: 'Party recent invoices' })
+                .getByText('No invoice history', { exact: true }),
+            ).toBeVisible();
+            await page.evaluate(() => document.fonts.ready);
             await page.getByLabel('Bill date', { exact: true }).click();
             await page.evaluate(() => window.scrollTo(0, 0));
             const metrics = await page.evaluate(() => {
@@ -209,10 +410,22 @@ for (const display of [
             for (let row = 1; row <= count; row++) {
               const qty = page.getByLabel(`Qty ${row}`, { exact: true });
               await qty.focus();
-              await expectClearOfActions(page, qty);
-              const scroll = await page.evaluate(() => scrollY);
-              await page.getByLabel(`Rate ${row}`, { exact: true }).focus();
-              expect(await page.evaluate(() => scrollY)).toBe(scroll);
+              const before = await expectClearOfActions(page, qty);
+              // Exercise the application's keyboard transition, which deliberately
+              // prevents browser-driven recentering of an already visible row.
+              await qty.press('Enter');
+              await expect(
+                page.getByLabel(`Rate ${row}`, { exact: true }),
+              ).toBeFocused();
+              const after = await expectClearOfActions(
+                page,
+                page.getByLabel(`Rate ${row}`, { exact: true }),
+              );
+              // Async content can grow above this row while browser anchoring
+              // increases scrollY by the same amount. Its viewport position must
+              // remain unchanged: test what the operator sees, not document Y.
+              expect(after.top).toBeCloseTo(before.top, 0);
+              expect(after.bottom).toBeCloseTo(before.bottom, 0);
             }
             if (count >= 15)
               expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);

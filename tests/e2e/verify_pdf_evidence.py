@@ -18,7 +18,11 @@ def inspect(path: Path, line_count: int, paper: str, total: str, names: list[str
     if len(names) == 1:
         assert text.count(names[0]) == line_count, (path, "line count")
     assert "Billing workspace" not in text and "Keyboard help" not in text, (path, "app chrome")
-    assert "Demo Traders" in text and "No GST calculated" in text, (path, "customer/scope")
+    assert "Demo Traders" in text, (path, "customer")
+    # Poppler can insert spaces within the Classic heading's tracked glyphs.
+    # Keep the exact title letters and word boundaries; allow reader whitespace.
+    assert re.search(r"\bS\s*A\s*L\s*E\s+I\s*N\s*V\s*O\s*I\s*C\s*E\b", text), (path, "scope")
+    assert not re.search(r"\b(?:GSTIN|CGST|SGST|IGST)\b|\bGST\s+TAX\s+INVOICE\b", text, re.I), (path, "unexpected GST claim")
     if path.name.startswith("keyboard-"):
         assert re.search(r"Received\s+₹50\.00", text), (path, "receipt")
         assert re.search(r"Balance due\s+₹950\.00", text), (path, "balance")
@@ -37,9 +41,11 @@ if __name__ == "__main__":
     root = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("XL_E2E_EVIDENCE", "artifacts/rapid-mvp/e2e"))
     results = []
     for count, expected in [(1, "₹105.00"), (5, "₹525.00"), (40, "₹4,200.00")]:
-        for paper in ["A4", "A5"]:
-            results.append(inspect(root / f"invoice-{count}-lines-{paper}.pdf", count, paper, expected, ["Demo Loose Biscuits"]))
-    results.append(inspect(root / "keyboard-invoice-5-lines-A4.pdf", 5, "A4", "₹1,000.00", ["Demo Loose Biscuits", "Demo Parcel Biscuits", "Demo Rice", "Demo Oil", "Demo Soap"]))
+        for template in ["classic", "compact-wholesale-a5"]:
+            result = inspect(root / f"invoice-{count}-lines-{template}-A5.pdf", count, "A5", expected, ["Demo Loose Biscuits"])
+            result["template"] = template
+            results.append(result)
+    results.append(inspect(root / "keyboard-invoice-5-lines-A5.pdf", 5, "A5", "₹1,000.00", ["Demo Loose Biscuits", "Demo Parcel Biscuits", "Demo Rice", "Demo Oil", "Demo Soap"]))
     report = {"command": "python3 tests/e2e/verify_pdf_evidence.py", "platform": platform.platform(), "method": reader_name(), "limits": "Browser PDF route only; native/physical printing is separate", "results": results}
     (root / "pdf-verification.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for item in results:

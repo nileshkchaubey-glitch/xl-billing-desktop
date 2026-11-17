@@ -164,7 +164,7 @@ export function InvoiceDocument({
                 </td>
                 {options.packs && <td>{line.packs || '—'}</td>}
                 <td>{line.finalQty}</td>
-                {options.unit && <td>{line.unit}</td>}
+                {options.unit && <td className="print-unit">{line.unit}</td>}
                 {options.rate && <td>{money(line.ratePaise)}</td>}
                 <td>{money(line.amountPaise)}</td>
               </tr>

@@ -1,6 +1,0 @@
-{
-  "os": "win32",
-  "node": "v24.22.0",
-  "chromium": "156.0.8078.4",
-  "kind": "Local Windows Chromium with isolated Rust/SQLite test bridge; not native Tauri or actual Windows DPI"
-}

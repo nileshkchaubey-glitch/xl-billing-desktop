@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Item } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
@@ -11,13 +11,16 @@ export function ItemRegister({
   onSearch,
   onAddItem,
   onEdit,
+  renderTrace,
 }: {
   items: Item[];
   search: string;
   onSearch: (search: string) => void;
   onAddItem: () => void;
   onEdit?: (item: Item) => void;
+  renderTrace?: (item: Item) => ReactNode;
 }) {
+  const [traceItem, setTraceItem] = useState<Item | null>(null);
   const [pagination, setPagination] = useState({ search, page: 0 });
   const normalizedSearch = search.toLocaleLowerCase();
   const matchingItems = items.filter((item) =>
@@ -36,7 +39,7 @@ export function ItemRegister({
       <PageHeader
         eyebrow="ITEM MASTER"
         title="Items"
-        description="Selling rates, units and packing for fast invoice entry."
+        description="Search Items by name or brand. Trace saved sales across all parties."
         actions={
           <button className="button primary" onClick={onAddItem}>
             <Icon name="plus" />
@@ -71,42 +74,88 @@ export function ItemRegister({
             aria-label="Items, scroll horizontally for all columns"
             tabIndex={0}
           >
-            <table className="item-table">
+            <table
+              className={`item-table${onEdit || renderTrace ? ' item-table--with-actions' : ''}`}
+            >
+              <colgroup>
+                <col className="item-column-name" />
+                <col className="item-column-brand" />
+                <col className="item-column-unit" />
+                <col className="item-column-packing" />
+                <col className="item-column-precision" />
+                <col className="item-column-rate" />
+                {(onEdit || renderTrace) && (
+                  <col className="item-column-actions" />
+                )}
+              </colgroup>
               <thead>
                 <tr>
-                  <th>Item name</th>
-                  <th>Brand</th>
-                  <th>Unit</th>
-                  <th>Packing</th>
-                  <th>Qty decimals</th>
-                  <th className="text-right">Sale rate</th>
-                  {onEdit && <th>Actions</th>}
+                  <th scope="col">Item name</th>
+                  <th scope="col">Brand</th>
+                  <th scope="col">Unit</th>
+                  <th scope="col">Packing</th>
+                  <th scope="col" className="text-right">
+                    Qty decimals
+                  </th>
+                  <th scope="col" className="text-right">
+                    Sale rate
+                  </th>
+                  {(onEdit || renderTrace) && <th scope="col">Actions</th>}
                 </tr>
               </thead>
               <tbody>
                 {visibleItems.map((item) => (
                   <tr key={item.id}>
                     <td>
-                      <strong>{item.name}</strong>
+                      <strong className="item-cell-text" title={item.name}>
+                        {item.name}
+                      </strong>
                     </td>
-                    <td>{item.brand || '—'}</td>
+                    <td>
+                      <span
+                        className="item-cell-text"
+                        title={item.brand || '—'}
+                      >
+                        {item.brand || '—'}
+                      </span>
+                    </td>
                     <td>
                       <span className="item-unit-pill">{item.unit}</span>
                     </td>
-                    <td>{item.packing || '—'}</td>
-                    <td>{item.qtyPrecision}</td>
+                    <td>
+                      <span
+                        className="item-cell-text"
+                        title={item.packing || '—'}
+                      >
+                        {item.packing || '—'}
+                      </span>
+                    </td>
+                    <td className="text-right">{item.qtyPrecision}</td>
                     <td className="text-right item-rate">
                       {money(item.saleRatePaise)}
                     </td>
-                    {onEdit && (
+                    {(onEdit || renderTrace) && (
                       <td>
-                        <button
-                          className="button item-edit-button"
-                          aria-label={`Edit Item ${item.name}`}
-                          onClick={() => onEdit(item)}
-                        >
-                          Edit
-                        </button>
+                        <div className="item-row-actions">
+                          {renderTrace && (
+                            <button
+                              className="button"
+                              aria-label={`Trace sales for ${item.name}`}
+                              onClick={() => setTraceItem(item)}
+                            >
+                              Trace sales
+                            </button>
+                          )}
+                          {onEdit && (
+                            <button
+                              className="button item-edit-button"
+                              aria-label={`Edit Item ${item.name}`}
+                              onClick={() => onEdit(item)}
+                            >
+                              Edit
+                            </button>
+                          )}
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -152,6 +201,9 @@ export function ItemRegister({
             />
           )}
         </div>
+        {traceItem && renderTrace && (
+          <div key={traceItem.id}>{renderTrace(traceItem)}</div>
+        )}
       </div>
     </>
   );

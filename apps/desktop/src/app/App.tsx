@@ -27,6 +27,7 @@ import { BusinessSetup } from '../features/business/BusinessSetup';
 import { SalesRegister } from '../features/sales/SalesRegister';
 import { PartyRegister } from '../features/masters/PartyRegister';
 import { ItemRegister } from '../features/masters/ItemRegister';
+import { ItemSalesTrace } from '../features/masters/ItemSalesTrace';
 import { Settings } from '../features/settings/Settings';
 import { EncryptedRestore } from '../features/settings/EncryptedRestore';
 import { MANUAL_DRIVE_BACKUP_ENABLED } from '../lib/build-features';
@@ -35,6 +36,7 @@ import { Payments } from '../features/payments/Payments';
 import { Reports } from '../features/reports/Reports';
 import { LegacyArchive } from '../features/migration/LegacyArchive';
 import { OpeningReceivables } from '../features/migration/OpeningReceivables';
+import { RecycleBin } from '../features/recycle-bin/RecycleBin';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 import { Dashboard } from '../features/dashboard/Dashboard';
 import {
@@ -45,10 +47,12 @@ import {
 type View =
   | 'dashboard'
   | 'new'
+  | 'edit'
   | 'sales'
   | 'payments'
   | 'reports'
   | 'archive'
+  | 'recycle-bin'
   | 'openings'
   | 'parties'
   | 'items'
@@ -62,6 +66,7 @@ const navigation: { view: View; label: string; icon: IconName }[] = [
   { view: 'reports', label: 'Reports', icon: 'reports' },
   { view: 'openings', label: 'Opening receivables', icon: 'payments' },
   { view: 'archive', label: 'Old Import Records', icon: 'archive' },
+  { view: 'recycle-bin', label: 'Recycle Bin', icon: 'trash' },
   { view: 'parties', label: 'Parties', icon: 'parties' },
   { view: 'items', label: 'Items', icon: 'items' },
   { view: 'settings', label: 'Settings', icon: 'settings' },
@@ -325,10 +330,11 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           {navigation.map((entry) => (
             <button
               key={entry.view}
-              className={`nav-button ${view === entry.view || (entry.view === 'sales' && view === 'detail') ? 'active' : ''}`}
+              className={`nav-button ${view === entry.view || (entry.view === 'sales' && (view === 'detail' || view === 'edit')) ? 'active' : ''}`}
               aria-current={
                 view === entry.view ||
-                (entry.view === 'sales' && view === 'detail')
+                (entry.view === 'sales' &&
+                  (view === 'detail' || view === 'edit'))
                   ? 'page'
                   : undefined
               }
@@ -361,7 +367,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           <span>
             Billing workspace <span className="topbar-separator">/</span>{' '}
             {navigation.find((entry) => entry.view === view)?.label ??
-              'Invoice detail'}
+              (view === 'edit' ? 'Edit Invoice' : 'Invoice detail')}
           </span>
           <div>
             <span className="local-badge">● Local database</span>
@@ -371,7 +377,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className={`main-content ${view === 'new' ? 'editor-content' : ''}`}
+          className={`main-content ${view === 'new' || view === 'edit' ? 'editor-content' : ''}`}
         >
           <ErrorBanner message={banner} />
           {view === 'dashboard' && (
@@ -423,7 +429,13 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           {view === 'detail' && invoice && (
             <InvoiceDetail
               api={api}
+              onItem={itemCreated}
               onBusy={setBusy}
+              onEdit={() => {
+                if (busy || backupBusy) return;
+                setAutoPrint(false);
+                setView('edit');
+              }}
               invoice={invoice}
               items={data.items}
               printOptions={preferences.printOptions}
@@ -438,6 +450,24 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onPrintDone={printDone}
               onNew={() => navigate('new')}
               onSales={() => navigate('sales')}
+            />
+          )}
+          {view === 'edit' && invoice && (
+            <InvoiceEditor
+              key={`edit-${invoice.id}-${invoice.revision}`}
+              ref={editor}
+              api={api}
+              parties={data.parties}
+              items={data.items}
+              initialDraft={null}
+              editingInvoice={invoice}
+              entryColumns={preferences.entryColumns ?? 'STANDARD'}
+              onParty={partyCreated}
+              onItem={itemCreated}
+              onDirty={setDirty}
+              onBusy={setBusy}
+              onSaved={saved}
+              onCancel={() => navigate('detail')}
             />
           )}
           {view === 'sales' && (
@@ -483,6 +513,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
             />
           )}
           {view === 'archive' && <LegacyArchive api={api} />}
+          {view === 'recycle-bin' && <RecycleBin api={api} />}
           {view === 'openings' && (
             <OpeningReceivables
               api={api}
@@ -520,6 +551,14 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onSearch={setSearch}
               onAddItem={() => setItemDialog(true)}
               onEdit={setEditingItem}
+              renderTrace={(item) => (
+                <ItemSalesTrace
+                  key={item.id}
+                  api={api}
+                  item={item}
+                  onOpenInvoice={openInvoice}
+                />
+              )}
             />
           )}
           {view === 'settings' && (
@@ -671,8 +710,16 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         onOpenChange={(open) => {
           if (!open && !discarding) setPendingNavigation(null);
         }}
-        title="Discard unsaved invoice?"
-        description="This invoice has not been saved. Discarding removes its working draft."
+        title={
+          view === 'edit'
+            ? 'Discard invoice changes?'
+            : 'Discard unsaved invoice?'
+        }
+        description={
+          view === 'edit'
+            ? 'Discard these unsaved changes and keep the saved invoice. Your New Sale draft is preserved.'
+            : 'This invoice has not been saved. Discarding removes its working draft.'
+        }
       >
         <div className="dialog-actions">
           <button
@@ -709,7 +756,11 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               }
             }}
           >
-            {discarding ? 'Discarding…' : 'Discard invoice'}
+            {discarding
+              ? 'Discarding…'
+              : view === 'edit'
+                ? 'Discard changes'
+                : 'Discard invoice'}
           </button>
         </div>
       </Modal>
@@ -721,12 +772,16 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         title={
           backupBusy
             ? 'Backup or recovery in progress'
-            : 'Keep your unfinished invoice?'
+            : view === 'edit'
+              ? 'Discard invoice changes and close?'
+              : 'Keep your unfinished invoice?'
         }
         description={
           backupBusy
             ? 'Keep XL Billing open until verification finishes. You can close it normally afterwards.'
-            : 'Keep a working draft on this device before closing. It does not create a saved sale.'
+            : view === 'edit'
+              ? 'Closing discards unsaved edits. The saved invoice and your New Sale draft are preserved.'
+              : 'Keep a working draft on this device before closing. It does not create a saved sale.'
         }
       >
         <ErrorBanner message={closeError} />
@@ -750,7 +805,13 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
             disabled={busy || backupBusy || closing}
             onClick={keepDraftAndClose}
           >
-            {closing ? 'Saving draft…' : 'Keep draft & close'}
+            {view === 'edit'
+              ? closing
+                ? 'Closing…'
+                : 'Discard changes & close'
+              : closing
+                ? 'Saving draft…'
+                : 'Keep draft & close'}
           </button>
         </div>
       </Modal>

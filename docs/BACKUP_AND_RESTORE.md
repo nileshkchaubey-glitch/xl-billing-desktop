@@ -1,41 +1,42 @@
-# Backup and isolated recovery
+# Backup & Restore — XL Billing Desktop 0.1.12
 
-**CURRENT STATUS (23 OCT 2026):** Local verified backup / isolated restore is implemented in **0.1.9**, with owner-reported successful installed recovery. SQLite source currently supports reviewed migrations **1–9**, not only 1–6. Dell's owner-approved active non-critical dataset passed read-only online backup, integrity/FK and finance checks; that is separate from real customer acceptance. Off-device verified backups remain mandatory for disaster recovery. Current gate/approval details: [START_HERE.md](START_HERE.md) and [OWNER_019_APPROVAL_DELL_DATASET_AUDIT_20261023.md](OWNER_019_APPROVAL_DELL_DATASET_AUDIT_20261023.md). Older synthetic-test constraints in this guide document the original tests and must not be confused with the new limited Dell permission.
+**Current guide (source-checked 16 November 2026):** Tauri app **0.1.12**, SQLite schema **11**. Local Backup & Restore is implemented in `features/settings/LocalBackup.tsx` and Rust `application/backups.rs` / `profile.rs` / `workspace.rs`. The earlier 0.1.9/schema-6/9 text is historical; original wording is recoverable with `git show 1b95420:docs/archive/historical/BACKUP_AND_RESTORE.md`. This guide is **not** permission to access a customer device, replace the only original database or certify disaster recovery.
 
-Settings contains one **Backup & Restore** panel. Development and acceptance use synthetic records only. The owner installation and original business profiles are never reset for testing.
+## Operator workflow: Backup Now
 
-## Backup Now
+1. Open **Settings → Backup & Restore**. Choose **Backup Now**. On first use choose an existing writable location in the Windows folder picker, preferably on **independent removable/external storage**.
+2. Wait for the verification result. Each successful backup receives its own destination directory and manifest. The chosen destination/last success are remembered **only after verification**; errors do not silently replace the last successful record.
+3. On later use, **Backup Now** can reuse the recorded location. Use **Change Folder** to choose another location. A disconnected/readonly/full destination should fail visibly; it must not silently switch to another disk.
+4. Keep multiple original backup generations. A successful same-drive backup is **not** protection against loss of that physical drive.
 
-1. Select **Backup Now**. On first use, choose an existing folder in the Windows picker, preferably on another drive.
-2. Wait for verification. Each backup gets a new dated, unique folder. The location is remembered in the current workspace only after a successful verified snapshot.
-3. Next time, select **Backup Now** once. **Change Folder** selects another destination for the next backup.
+Rust uses a consistent committed SQLite snapshot (`VACUUM INTO`), flushes the snapshot and saves a versioned manifest with database SHA-256 and byte count. The source database and its WAL are **not** copied as mutable live files. The backup validation checks SQLite integrity, foreign keys, migration ledger/source checksums and imported financial snapshot invariants.
 
-The panel displays the last successful manual backup's time, folder and verification at creation. A restored copy contains settings as they stood when its snapshot was taken; the first-ever backup predates saving its own success/location record, so that particular restored copy may need a backup location chosen again. A failed attempt preserves the previous successful details. Removing a drive does not silently choose another location. Reconnect it or choose another folder. This is local storage, without encryption or remote upload.
+**Current schema behavior:** `infrastructure/sqlite.rs` registers migrations **1 through 11**; `backups.rs` validates backup manifest schema versions within reviewed `1..=SCHEMA_VERSION` and the exact corresponding ledger. Corrupt, modified, incomplete, unknown/future schemas or mismatched size/hash are refused. A verified old-schema backup is **never upgraded in place**.
 
-Rust uses SQLite `VACUUM INTO` for a consistent committed snapshot, flushes it, and verifies the manifest, SHA-256, exact migration ledger, SQLite integrity, foreign keys and imported snapshot invariants. It never copies the active WAL files as a backup.
+## Operator workflow: Restore Backup
 
-## Restore Backup
+1. Select **Choose Backup**. Use the Windows picker to select its original backup directory; canceling preserves current selection.
+2. Wait for read-only verification. Inspect business identity, timestamp, counts and location. Confirm **Create a separate restored copy of this business. Keep my current workspace unchanged.**
+3. Select **Restore Backup** only for the intended verified backup. The backend rechecks source identity/checksum and creates a **new unique destination** in the profile's `restored-workspaces` area. It rejects existing destination directories and a destination inside the original backup.
+4. If source schema is older than 11, only the **new verified copy** is migrated transactionally to current schema. The original backup and its original manifest remain intact; upgraded copy records the source manifest separately and is reverified.
+5. **Open Restored Data** is a distinct explicit step. Before switching, the app verifies the restored workspace identity and creates a safety snapshot from the copy; failure leaves the previous active workspace selected.
+6. Compare original and restored invoice numbers/counts, Party/Item Unicode, saved invoice snapshots, receipts/allocations, outstanding, business identity, backups and print settings **before any live use**. Do not convert this isolated verification into a customer data cutover without separate owner authorization.
 
-1. Select **Choose Backup** and choose the backup folder through the Windows picker. Verification runs automatically. Cancellation preserves your selection.
-2. Review the business, backup date, invoice/Party counts and location. Confirm **Create a separate restored copy of this business. Keep my current workspace unchanged.**
-3. Select **Restore Backup**. The app creates a unique workspace under the current profile's `restored-workspaces` folder, verifies it again, and upgrades only the new copy when necessary. Further restores from a verified restored workspace use siblings in that same container, rather than nesting containers repeatedly. The preview hash must still match; a different or changed backup must be selected again.
-4. Select **Open Restored Data** when ready. The same application window opens that workspace. Its verified identity is selected for the next normal shortcut launch. No shell, shortcut editing or manual profile argument is required.
-5. Check records and reconciliation before using the copy. Keep the original backup as evidence; a working restored database changes as you use it and is no longer the untouched backup. Create another backup of the working copy when needed.
+The live workspace is not overwritten by clicking Restore. When opening a validated copy, `workspace.rs` coordinates identity-checked selection and rejects queued commands from the previous generation. The selector file (`xl-active-profile.json`) and restored marker (`xl-restored-profile.json`) support safe restart without editing Windows shortcuts. A restored workspace used for billing becomes **mutable working data** and is not the pristine original backup; keep the source package separately.
 
-Until step 4, the active backend, records and draft stay unchanged. The switch excludes in-flight database operations, rejects queued commands from the previous workspace generation and reloads the UI. Failed verification or selection publication keeps the current workspace active. Original database and backup files are never overwritten. Imported provenance is retained and never relabelled synthetic.
+## Automatic backups, upgrade and failure policy
 
-Before opening a restored business, the app verifies its restored identity and creates a verified safety snapshot from the copy read-only. If that snapshot fails, the current workspace and pristine restored copy remain unchanged; resolve the reported local-folder problem and retry **Open Restored Data**. An original backup is never opened as a working workspace. Windows SQLite paths preserve the canonical extended form, including snapshot destinations; no Windows security or long-path setting changes are required.
+- On native startup with a saved business, automatic verified backups are attempted. Failed automatic backup status is shown in the Backup & Restore UI; an earlier successful manual backup result does **not** mean the latest automatic attempt passed.
+- Upgrade safety snapshots protect source profiles before additive schema changes when needed. Applied migrations and their original checksums remain immutable.
+- **No automatic pruning** of old startup or upgrade backups is approved. Monitor local free space and verify copies off-device. Do not use Git, browser localStorage, a cloud sync folder or the only internal drive as sole recovery.
+- No app-wide periodic off-device scheduler or fully certified power-loss/drive-failure recovery is implied by these features.
+- Source verification failure, full disk, failed snapshot, altered manifest or permission error means **stop**, preserve all originals, and use an isolated disposable copy. Never disable source checks or rename an incompatible manifest to force a restore.
+- Some Google Drive source/UI modules exist in Settings, but **cloud storage, account access, automatic upload and customer-data transfer require specific current owner authorization and separate recovery verification**. This document covers the local verified workflow only.
 
-A versioned `xl-restored-profile.json` identifies the restored workspace independently of later billing writes. `xl-active-profile.json` atomically selects it, including business/workspace identity checks on restart. Explicit disposable-profile launch arguments continue to override normal selection for isolated testing; they do not modify the owner's default selection. Missing or invalid selection fails visibly instead of silently opening another business.
+## Verification and release boundary
 
-## Automatic safeguards and diagnostics
+Relevant source and focused tests: `src-tauri/src/application/backups.rs`, `src-tauri/src/infrastructure/sqlite.rs`, `src-tauri/src/profile.rs`, `src-tauri/src/workspace.rs`, `src-tauri/tests/`, `features/settings/LocalBackup.test.tsx` and [Windows owner acceptance checklist](../tests/windows/OWNER_TEST.md). Historical QA is indexed in [archive](archive/historical/README.md).
 
-Automatic startup backups and verified pre-upgrade snapshots remain enabled. They are stored beside the relevant database and are never pruned automatically. Same-disk backups do not protect against loss of the disk. Prefer another drive for manual backups.
+Current 0.1.12 pilot data/print success is **owner-reported**. Exact customer-device backup/restore, hardware failure, external drive disconnect and independent data/financial reconciliation have **not** been newly certified by this docs update. Use [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md) for customer upgrade gates and [KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md) for open restrictions.
 
-**Technical Details** contains paths, schema/checksum and automatic backup details. **Database diagnostics** retains read-only integrity checks. Older exact-path APIs and explicit profile arguments remain available for diagnostics/test tooling, but are unnecessary in the normal GUI workflow.
-
-A failed automatic backup is shown as a visible error in Backup & Restore even when **Technical Details** is closed. Last successful manual-backup details remain visible; they do not imply that a later automatic backup succeeded.
-
-Supported backups have an exact reviewed schema-1 through schema-6 history. Verification never upgrades the source. Restore preserves its original manifest when upgrading the new clone. Future/modified/incomplete ledgers, corruption, sidecars, broken references, links and existing destinations are refused. Recovery does not schedule backups, prune versions, overwrite the active database or authorize live cutover.
-
-Focused coverage: `workspace_tools.rs`, `backups.rs`, `profile.rs`, `opening_receivables_qa.rs`, `unified_legacy.rs`, `LocalBackup.test.tsx`, and the Windows `-WorkspaceToolsOnly` acceptance mode. Actual clean-account installed shortcut behavior, removable-drive failures, security prompts and power-loss durability require owner/platform acceptance. Never run installer upgrade/uninstall tests against the owner's installation.
+**One next action:** test any new recovery process only with synthetic disposable profiles and an approved test scope; do not touch customer/owner originals.

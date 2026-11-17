@@ -119,6 +119,125 @@ fn master_corrections_preserve_imported_documents_receipts_and_verified_rate_lin
         .is_empty());
 }
 
+#[test]
+fn item_sales_trace_preserves_imported_snapshots_and_requires_verified_item_links() {
+    let root = tempfile::tempdir().unwrap();
+    let mut source = records();
+    source["invoices"][0]["partyName"] = json!("Saved नमूना 客户");
+    source["invoices"][0]["items"][0]["itemId"] = json!("master1");
+    let linked = source["invoices"][0]["items"][0].clone();
+    let mut unresolved = linked.clone();
+    unresolved["itemId"] = json!("unresolved-item");
+    unresolved["id"] = json!("unresolved-line");
+    let mut repeated = linked.clone();
+    repeated["id"] = json!("repeated-line");
+    source["invoices"][0]["items"] = json!([linked, repeated, unresolved]);
+    source["invoices"][0]["subtotal"] = json!(3000);
+    source["invoices"][0]["total"] = json!(3000);
+    source["invoices"][0]["balance"] = json!(2600);
+    // An actual linked cancelled imported line must still be excluded.
+    let mut cancelled_line = source["invoices"][0]["items"][0].clone();
+    cancelled_line["qty"] = json!(2);
+    cancelled_line["packCount"] = json!(1);
+    cancelled_line["qtyPerPack"] = json!(2);
+    cancelled_line["amt"] = json!(200);
+    source["invoices"][2]["items"] = json!([cancelled_line]);
+    let (db, result, source_path) = imported_records(root.path(), &source);
+    let original_bytes = fs::read(&source_path).unwrap();
+    let boot = db.bootstrap().unwrap();
+    let documents: Vec<_> = boot
+        .invoices
+        .iter()
+        .map(|i| db.get_invoice(&i.id).unwrap())
+        .collect();
+    let database = Path::new(&result.directory).join(DATABASE);
+    let c = Connection::open(&database).unwrap();
+    let provenance = || {
+        c.query_row("SELECT group_concat(snapshot_json,'|') FROM (SELECT snapshot_json FROM imported_invoice_snapshots ORDER BY invoice_id)", [], |r| r.get::<_, String>(0)).unwrap()
+    };
+    let before = provenance();
+    let filter = |offset, limit| ItemSalesTraceFilter {
+        item_id: boot.items[0].id.clone(),
+        offset,
+        limit,
+    };
+    let page = db.item_sales_trace(filter(0, 25)).unwrap();
+    assert_eq!(
+        page.rows.len(),
+        2,
+        "unresolved and cancelled lines must not match"
+    );
+    assert!(!page.has_more);
+    assert_eq!(page.rows[0].position, 1);
+    assert_eq!(page.rows[1].position, 0);
+    for row in &page.rows {
+        assert!(row.imported);
+        assert_eq!(row.party_name, "Saved नमूना 客户");
+        assert_eq!(row.quantity, "10");
+        assert_eq!(row.unit, "Pcs");
+        assert_eq!(row.rate_paise, "10000");
+        assert_eq!(row.amount_paise, "100000");
+        let invoice = db.get_invoice(&row.invoice_id).unwrap();
+        assert!(invoice.imported.is_some());
+        assert_eq!(
+            invoice.lines[row.position as usize].amount_paise,
+            row.amount_paise
+        );
+    }
+    assert_eq!(
+        db.item_sales_trace(filter(0, 1)).unwrap().rows,
+        page.rows[..1]
+    );
+    assert!(db.item_sales_trace(filter(0, 1)).unwrap().has_more);
+    assert_eq!(
+        db.item_sales_trace(filter(1, 1)).unwrap().rows,
+        page.rows[1..]
+    );
+    assert_eq!(db.bootstrap().unwrap(), boot);
+    for invoice in documents {
+        assert_eq!(db.get_invoice(&invoice.id).unwrap(), invoice);
+    }
+    assert_eq!(provenance(), before);
+    assert_eq!(fs::read(source_path).unwrap(), original_bytes);
+    let native = db
+        .create_invoice(InvoiceInput {
+            idempotency_key: "synthetic-mixed-trace".into(),
+            party_id: boot.parties[0].id.clone(),
+            invoice_date: "2026-10-15".into(),
+            due_date: None,
+            notes: "".into(),
+            lines: vec![LineInput {
+                item_id: boot.items[0].id.clone(),
+                packs: "".into(),
+                qty: "1".into(),
+                rate_paise: "12345".into(),
+            }],
+            discount: DiscountInput {
+                kind: "AMOUNT".into(),
+                value: "0".into(),
+            },
+            received_paise: "0".into(),
+            payment_method: "Cash".into(),
+            editor_state: None,
+        })
+        .unwrap();
+    let mixed = db.item_sales_trace(filter(0, 25)).unwrap();
+    assert_eq!(mixed.rows.len(), 3);
+    assert_eq!(mixed.rows[0].invoice_id, native.id);
+    assert!(!mixed.rows[0].imported);
+    assert_eq!(mixed.rows[1..], page.rows);
+    assert_eq!(db.item_sales_trace(filter(1, 2)).unwrap().rows, page.rows);
+    assert_eq!(provenance(), before);
+    drop(db);
+    assert_eq!(
+        Backend::open(database)
+            .unwrap()
+            .item_sales_trace(filter(0, 25))
+            .unwrap(),
+        mixed
+    );
+}
+
 fn records() -> Value {
     json!({
         "settings":{"shopName":"Unified Synthetic Wholesale","address":"Fictional Road","phone":"","prefix":"INV-","invNo":1001,"cloudApiKey":"EXCLUDE-SYNTHETIC-SECRET","deletePin":"EXCLUDE-SYNTHETIC-PIN"},

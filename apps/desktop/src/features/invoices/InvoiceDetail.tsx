@@ -7,8 +7,8 @@ import type {
   Item,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
+import { MoveToBinDialog } from '../../components/MoveToBinDialog';
 import { displayDate, errorMessage, money } from '../../lib/money';
-import { InvoiceAmendment } from './InvoiceAmendment';
 import { InvoiceDocument } from './InvoiceDocument';
 import type { PrintTemplate } from './printOptions';
 import {
@@ -24,7 +24,6 @@ import {
 export function InvoiceDetail({
   api,
   invoice,
-  items,
   printOptions,
   onChanged,
   onBusy,
@@ -32,6 +31,7 @@ export function InvoiceDetail({
   onNew,
   onSales,
   onPrintDone,
+  onEdit,
 }: {
   api: BillingApi;
   invoice: Invoice;
@@ -43,9 +43,11 @@ export function InvoiceDetail({
   onNew: () => void;
   onSales: () => void;
   onPrintDone: () => void;
+  onItem?: (item: Item) => void;
+  onEdit?: (invoice: Invoice) => void;
 }) {
-  const [amending, setAmending] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<InvoiceRevision[]>([]);
   const [historicInvoice, setHistoricInvoice] = useState<Invoice | null>(null);
@@ -54,12 +56,17 @@ export function InvoiceDetail({
   const [busy, setBusy] = useState(false);
   const [templateSelection, setTemplateSelection] = useState<{
     invoiceId: string;
-    template: PrintTemplate;
-  }>({ invoiceId: invoice.id, template: 'classic' });
+    template: PrintTemplate | null;
+  }>({ invoiceId: invoice.id, template: null });
+  // Discard the one-off override on navigation, including a return to this invoice.
+  if (templateSelection.invoiceId !== invoice.id) {
+    setTemplateSelection({ invoiceId: invoice.id, template: null });
+  }
+  const defaultTemplate = printOptions?.defaultTemplate ?? 'classic';
   const template =
     templateSelection.invoiceId === invoice.id && !autoPrint
-      ? templateSelection.template
-      : 'classic';
+      ? (templateSelection.template ?? defaultTemplate)
+      : defaultTemplate;
   useEffect(() => {
     onBusy?.(busy);
     return () => onBusy?.(false);
@@ -70,6 +77,15 @@ export function InvoiceDetail({
     !invoice.imported &&
     invoice.status === 'ISSUED' &&
     BigInt(invoice.receivedPaise) === 0n;
+  const binRestriction = invoice.imported
+    ? 'Imported Sales preserve source history and cannot be deleted.'
+    : invoice.status !== 'ISSUED'
+      ? 'Only issued Sales can be deleted.'
+      : BigInt(invoice.receivedPaise) !== 0n
+        ? 'Paid Sales cannot be deleted. No payments will be reversed automatically.'
+        : BigInt(invoice.totalPaise) <= 0n
+          ? 'Deleting zero-total Sales is not yet supported'
+          : undefined;
   const selectedRevision =
     historicInvoice?.id === invoice.id ? historicInvoice : null;
   const shownInvoice = selectedRevision ?? invoice;
@@ -82,7 +98,7 @@ export function InvoiceDetail({
       }, 200);
       return () => clearTimeout(timer);
     }
-  }, [autoPrint, onPrintDone]);
+  }, [autoPrint, invoice.id, template, onPrintDone]);
   return (
     <div className="invoice-detail">
       <div className="page-heading no-print">
@@ -117,8 +133,8 @@ export function InvoiceDetail({
         <div className="action-buttons">
           <button
             className="button"
-            disabled={!mutable || busy}
-            onClick={() => setAmending(true)}
+            disabled={!mutable || busy || !onEdit}
+            onClick={() => onEdit?.(invoice)}
           >
             Edit Invoice
           </button>
@@ -133,6 +149,18 @@ export function InvoiceDetail({
             }}
           >
             Cancel invoice
+          </button>
+          <button
+            className="button danger-button"
+            disabled={busy || !!binRestriction}
+            title={binRestriction}
+            onClick={() => {
+              if (cancelLock.current || binRestriction) return;
+              setError(null);
+              setMoving(true);
+            }}
+          >
+            Delete
           </button>
           <button
             className="button"
@@ -233,29 +261,6 @@ export function InvoiceDetail({
         </aside>
       )}
       <Modal
-        open={amending}
-        onOpenChange={(open) => {
-          if (!busy) setAmending(open);
-        }}
-        title="Edit Invoice"
-        description="Update an unpaid invoice. The earlier version stays saved."
-        contentClassName="invoice-amend-dialog"
-        wide
-      >
-        <InvoiceAmendment
-          api={api}
-          invoice={invoice}
-          items={items}
-          onSaved={(record) => {
-            setHistoricInvoice(null);
-            onChanged(record);
-            setAmending(false);
-          }}
-          onBusy={setBusy}
-          onCancel={() => setAmending(false)}
-        />
-      </Modal>
-      <Modal
         open={cancelling}
         onOpenChange={(open) => {
           if (!busy) setCancelling(open);
@@ -310,6 +315,34 @@ export function InvoiceDetail({
           </button>
         </div>
       </Modal>
+      {moving && (
+        <MoveToBinDialog
+          key={invoice.id}
+          description={`The unpaid Sale ${invoice.invoiceNumber} will be cancelled. Paid amount: ${money(invoice.receivedPaise)}. ${money(invoice.totalPaise)} will no longer be due. Party outstanding, ledgers and reports will be recalculated. No payments will be reversed. The original record, ID, number and earlier versions are retained in Recycle Bin. Restore is not yet supported.`}
+          onClose={() => setMoving(false)}
+          onBusy={setBusy}
+          onConfirm={async (moveReason, idempotencyKey) => {
+            await api.moveInvoiceToBin({
+              invoiceId: invoice.id,
+              expectedRevision: invoice.revision,
+              idempotencyKey,
+              reason: moveReason,
+            });
+            let record: Invoice;
+            try {
+              record = await api.getInvoice(invoice.id);
+            } catch (cause) {
+              throw new Error(
+                `Deleted. Saved in Recycle Bin. The invoice was cancelled and ${money(invoice.totalPaise)} is no longer due. Invoice refresh failed. Retry to reload the saved result: ${errorMessage(cause)}`,
+                { cause },
+              );
+            }
+            setHistoricInvoice(null);
+            onChanged(record);
+            setMoving(false);
+          }}
+        />
+      )}
       <Modal
         open={historyOpen}
         onOpenChange={setHistoryOpen}

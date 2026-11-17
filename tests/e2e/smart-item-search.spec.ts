@@ -7,7 +7,8 @@ test('offline ranked Item search preserves explicit selection, Party, manual rat
   page,
   request,
 }) => {
-  // Playwright owns a new temporary synthetic bridge profile for this run.
+  // Reset the disposable synthetic bridge profile before seeding shared fixtures.
+  expect((await request.post('/__test/reset')).ok()).toBe(true);
   const { party } = await seedMasters(request);
   const items: Item[] = [];
   for (const name of [

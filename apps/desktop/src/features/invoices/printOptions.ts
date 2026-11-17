@@ -1,9 +1,10 @@
 import type { InvoicePrintOptions } from '../../../../../packages/contracts';
 
-export type PrintTemplate = 'classic' | 'compact-wholesale-a5';
+export type PrintTemplate = NonNullable<InvoicePrintOptions['defaultTemplate']>;
 
 /** A5 Portrait is fixed; mandatory invoice identity, Party, Grand Total and Due never hide. */
 export const defaultPrintOptions: InvoicePrintOptions = {
+  defaultTemplate: 'classic',
   businessContact: true,
   partyContact: true,
   dueDate: true,
@@ -22,7 +23,7 @@ export const defaultPrintOptions: InvoicePrintOptions = {
 };
 
 export const printOptionLabels: {
-  key: keyof InvoicePrintOptions;
+  key: Exclude<keyof InvoicePrintOptions, 'defaultTemplate'>;
   label: string;
 }[] = [
   { key: 'businessContact', label: 'Business address & phone' },

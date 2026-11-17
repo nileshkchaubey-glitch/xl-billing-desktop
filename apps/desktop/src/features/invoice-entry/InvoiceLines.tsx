@@ -14,6 +14,7 @@ import type { InvoicePreview } from './invoiceSnapshot';
 import { createLocalItemSearch } from './localItemSearch';
 
 interface Props {
+  manualRateHistory?: boolean;
   lines: EditorLine[];
   items: Item[];
   preview: InvoicePreview | null;
@@ -21,7 +22,12 @@ interface Props {
   entryColumns?: 'STANDARD' | 'DETAILS';
   rateHistory: Record<
     number,
-    { itemId: string; rates: ItemRateHistory[]; error?: string }
+    {
+      itemId: string;
+      rates: ItemRateHistory[];
+      error?: string;
+      loading?: boolean;
+    }
   >;
   historyKey: string;
   onLoadRateHistory: (index: number, itemId: string) => Promise<void>;
@@ -86,6 +92,7 @@ function advanceEntryField(
 }
 
 export function InvoiceLines({
+  manualRateHistory = false,
   lines,
   items,
   preview,
@@ -267,6 +274,16 @@ export function InvoiceLines({
                   </td>
                   <td>
                     <RateHistory
+                      loading={
+                        manualRateHistory &&
+                        rateHistory[index]?.itemId === line.itemId &&
+                        rateHistory[index]?.loading
+                      }
+                      onRetry={
+                        manualRateHistory
+                          ? () => void onLoadRateHistory(index, line.itemId)
+                          : undefined
+                      }
                       key={`${historyKey}-${line.itemId}`}
                       row={index}
                       rates={

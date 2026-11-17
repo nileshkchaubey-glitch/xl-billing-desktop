@@ -130,9 +130,6 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
         nextNumber:
           mode === 'INV_CONTINUOUS' ? 'INV-1096' : 'XL/2026-27/000001',
       })),
-    selectLegacyBackup: vi.fn(),
-    previewLegacyImport: vi.fn(),
-    importLegacy: vi.fn(),
     legacyArchive: vi.fn().mockResolvedValue({ rows: [], totalRows: 0 }),
     listOpeningReceivables: vi.fn().mockResolvedValue([]),
     correctOpeningReceivable: vi.fn(),
@@ -147,6 +144,7 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
       .fn()
       .mockResolvedValue({ invoices: [], latestEligibleInvoiceId: null }),
     itemRateHistory: vi.fn().mockResolvedValue([]),
+    itemSalesTrace: vi.fn().mockResolvedValue({ rows: [], hasMore: false }),
     lastRate: vi.fn().mockResolvedValue(null),
     previewInvoice: vi.fn().mockResolvedValue(totals),
     createInvoice: vi.fn().mockResolvedValue(record),
@@ -185,6 +183,9 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
       .fn()
       .mockResolvedValue({ rows: [], totalRows: 0, activeTotalPaise: '0' }),
     reversePayment: vi.fn(),
+    moveInvoiceToBin: vi.fn(),
+    movePaymentToBin: vi.fn(),
+    listRecycleBinEntries: vi.fn().mockResolvedValue([]),
     amendInvoice: vi.fn(),
     cancelInvoice: vi.fn(),
     invoiceHistory: vi.fn().mockResolvedValue([]),

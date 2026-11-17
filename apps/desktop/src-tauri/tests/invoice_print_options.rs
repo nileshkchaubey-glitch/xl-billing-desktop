@@ -8,11 +8,153 @@ fn preferences(json: serde_json::Value) -> WorkspacePreferences {
 }
 
 #[test]
+fn schema_nine_legacy_options_accept_template_defaults_and_persist_across_restart() {
+    // Model both schema-9 documents written by 0.1.11: {} and customized fields.
+    let mut customized = serde_json::to_value(InvoicePrintOptions::default()).unwrap();
+    customized
+        .as_object_mut()
+        .unwrap()
+        .remove("defaultTemplate");
+    customized["packingSummary"] = serde_json::json!(true);
+    for field in [
+        "businessContact",
+        "partyContact",
+        "dueDate",
+        "packs",
+        "qty",
+        "unit",
+        "rate",
+        "brandPacking",
+        "subtotalDiscount",
+        "received",
+        "notes",
+        "footer",
+        "signature",
+    ] {
+        customized[field] = serde_json::json!(false);
+    }
+    for legacy in [serde_json::json!({}), customized] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("synthetic-0111-schema-nine.sqlite3");
+        schema_two::fixture(&path);
+        let backend = Backend::open(&path).unwrap();
+        let base = serde_json::json!({
+            "density":"COMPACT", "salesColumns":"DETAILED", "entryColumns":"DETAILS",
+            "salesColumnWidths":{"party":340,"total":150}
+        });
+        backend.save_preferences(preferences(base.clone())).unwrap();
+        drop(backend);
+        let c = Connection::open(&path).unwrap();
+        c.execute(
+            "UPDATE workspace_preferences SET print_options_json=?1 WHERE singleton=1",
+            [legacy.to_string()],
+        )
+        .unwrap();
+        let migrations: i64 = c
+            .query_row("SELECT COUNT(*) FROM schema_migrations", [], |r| r.get(0))
+            .unwrap();
+        drop(c);
+        let mut historical = schema_two::records(&path);
+        historical.remove("workspace_preferences");
+        let mut backend = Backend::open(&path).unwrap();
+        assert_eq!(
+            backend.health().unwrap().schema_version,
+            xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+        );
+        let before = backend.get_preferences().unwrap();
+        let old_options = before.print_options.unwrap_or_default();
+        assert_eq!(old_options.default_template, InvoicePrintTemplate::Classic);
+        let mut expected = serde_json::to_value(&old_options).unwrap();
+        for template in [
+            InvoicePrintTemplate::CompactWholesaleA5,
+            InvoicePrintTemplate::Classic,
+        ] {
+            let mut options = old_options.clone();
+            options.default_template = template;
+            let json = serde_json::to_value(&options).unwrap();
+            assert!(matches!(
+                json["defaultTemplate"].as_str(),
+                Some("classic" | "compact-wholesale-a5")
+            ));
+            expected["defaultTemplate"] = json["defaultTemplate"].clone();
+            assert_eq!(json, expected);
+            let mut input = base.clone();
+            input["printOptions"] = json;
+            let saved = backend.save_preferences(preferences(input)).unwrap();
+            assert_eq!(saved.print_options.clone().unwrap_or_default(), options);
+            // A layout-only save must preserve the template and all field choices.
+            assert_eq!(
+                backend.save_preferences(preferences(base.clone())).unwrap(),
+                saved
+            );
+            drop(backend);
+            backend = Backend::open(&path).unwrap();
+            assert_eq!(
+                backend.health().unwrap().schema_version,
+                xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+            );
+            assert_eq!(backend.get_preferences().unwrap(), saved);
+            let c = Connection::open(&path).unwrap();
+            let stored: String = c
+                .query_row(
+                    "SELECT print_options_json FROM workspace_preferences WHERE singleton=1",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(
+                serde_json::from_str::<InvoicePrintOptions>(&stored).unwrap(),
+                options
+            );
+            assert_eq!(
+                c.query_row("SELECT COUNT(*) FROM schema_migrations", [], |r| r
+                    .get::<_, i64>(0))
+                    .unwrap(),
+                migrations
+            );
+            let mut after = schema_two::records(&path);
+            after.remove("workspace_preferences");
+            assert_eq!(after, historical);
+        }
+    }
+}
+
+#[test]
+fn template_validation_rejects_invalid_values_without_weakening_strict_options() {
+    for invalid in [
+        serde_json::json!("compact"),
+        serde_json::json!("Classic"),
+        serde_json::json!("a4"),
+        serde_json::json!(""),
+        serde_json::json!(true),
+        serde_json::json!(1),
+        serde_json::json!(null),
+    ] {
+        assert!(
+            serde_json::from_value::<WorkspacePreferences>(serde_json::json!({
+                "density":"COMPACT", "salesColumns":"STANDARD",
+                "printOptions":{"defaultTemplate":invalid}
+            }))
+            .is_err()
+        );
+    }
+    for invalid in [
+        serde_json::json!({"defaultTemplate":"classic","packingSummary":"on"}),
+        serde_json::json!({"defaultTemplate":"compact-wholesale-a5","badOption":true}),
+    ] {
+        assert!(serde_json::from_value::<InvoicePrintOptions>(invalid).is_err());
+    }
+}
+
+#[test]
 fn print_fields_persist_and_older_layout_saves_preserve_them() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("synthetic-print-settings.sqlite3");
     let backend = Backend::open(&path).unwrap();
-    assert_eq!(backend.health().unwrap().schema_version, 9);
+    assert_eq!(
+        backend.health().unwrap().schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     assert!(backend.get_preferences().unwrap().print_options.is_none());
     let base = serde_json::json!({"density":"COMPACT", "salesColumns":"STANDARD"});
     let defaults = InvoicePrintOptions::default();
@@ -88,7 +230,10 @@ fn schema_eight_to_nine_preserves_history_and_preupgrade_backup() {
     let historical = schema_two::records(&path);
     drop(c);
     let backend = Backend::open(&path).unwrap();
-    assert_eq!(backend.health().unwrap().schema_version, 9);
+    assert_eq!(
+        backend.health().unwrap().schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     assert_eq!(backend.get_preferences().unwrap().print_options, None);
     let mut updated = schema_two::records(&path);
     for row in updated.get_mut("workspace_preferences").unwrap() {

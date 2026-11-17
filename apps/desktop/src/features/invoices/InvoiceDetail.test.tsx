@@ -8,12 +8,18 @@ import {
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { item, makeApi, record } from '../invoice-entry/InvoiceEditor.fixtures';
-import { InvoiceDetail } from './InvoiceDetail';
+import { InvoiceDetailEditorFixture as InvoiceDetail } from './InvoiceEdit.fixtures';
 import { InvoiceDocument } from './InvoiceDocument';
+import { defaultPrintOptions } from './printOptions';
 
-it.each([false, true])(
-  'defaults saved preview and print to A5 portrait (F9 auto-print: %s)',
-  async (autoPrint) => {
+it.each(
+  ([undefined, 'classic', 'compact-wholesale-a5'] as const).flatMap(
+    (defaultTemplate) =>
+      [false, true].map((autoPrint) => ({ defaultTemplate, autoPrint })),
+  ),
+)(
+  'uses saved default $defaultTemplate in A5 preview and print (F9 auto-print: $autoPrint)',
+  async ({ autoPrint, defaultTemplate }) => {
     const user = userEvent.setup();
     const printDone = vi.fn();
     const assertSavedA5 = () => {
@@ -23,10 +29,12 @@ it.each([false, true])(
       ).not.toBeInTheDocument();
       const preview = screen.getByTestId('invoice-print');
       expect(preview).toHaveClass('paper-a5');
-      expect(preview).not.toHaveClass('print-compact-wholesale');
+      expect(preview.classList.contains('print-compact-wholesale')).toBe(
+        defaultTemplate === 'compact-wholesale-a5',
+      );
       expect(
         screen.getByRole('combobox', { name: 'Print template' }),
-      ).toHaveValue('classic');
+      ).toHaveValue(defaultTemplate ?? 'classic');
       expect(preview).toHaveTextContent(record.invoiceNumber);
       expect(preview).toHaveTextContent(record.partyName);
       expect(within(preview).getByText('SALE INVOICE')).toBeInTheDocument();
@@ -47,6 +55,11 @@ it.each([false, true])(
           items={[
             { ...item, name: 'Edited master Item', saleRatePaise: '999' },
           ]}
+          printOptions={
+            defaultTemplate === undefined
+              ? undefined
+              : { ...defaultPrintOptions, defaultTemplate }
+          }
           onChanged={vi.fn()}
           autoPrint={autoPrint}
           onNew={vi.fn()}
@@ -62,6 +75,75 @@ it.each([false, true])(
         await user.click(screen.getByRole('button', { name: 'Print invoice' }));
       }
       expect(print).toHaveBeenCalledOnce();
+    } finally {
+      print.mockRestore();
+    }
+  },
+);
+
+it.each(['classic', 'compact-wholesale-a5'] as const)(
+  'keeps overrides local to the current invoice and F9 honors saved %s',
+  async (defaultTemplate) => {
+    const user = userEvent.setup();
+    const override =
+      defaultTemplate === 'classic' ? 'compact-wholesale-a5' : 'classic';
+    const api = makeApi();
+    const printDone = vi.fn();
+    const props = {
+      api,
+      invoice: record,
+      items: [item],
+      printOptions: { ...defaultPrintOptions, defaultTemplate },
+      onChanged: vi.fn(),
+      autoPrint: false,
+      onNew: vi.fn(),
+      onSales: vi.fn(),
+      onPrintDone: printDone,
+    };
+    const view = render(<InvoiceDetail {...props} />);
+    const selection = () =>
+      screen.getByRole('combobox', { name: 'Print template' });
+    const assertTemplate = (template: string) => {
+      expect(selection()).toHaveValue(template);
+      const preview = screen.getByTestId('invoice-print');
+      expect(preview).toHaveClass('paper-a5');
+      expect(preview.classList.contains('print-compact-wholesale')).toBe(
+        template === 'compact-wholesale-a5',
+      );
+      expect(preview).toHaveTextContent('₹105.00');
+    };
+    await user.selectOptions(selection(), override);
+    assertTemplate(override);
+    const print = vi
+      .spyOn(window, 'print')
+      .mockImplementation(() => assertTemplate(override));
+    try {
+      await user.click(screen.getByRole('button', { name: 'Print invoice' }));
+      expect(print).toHaveBeenCalledOnce();
+      await user.click(screen.getByRole('button', { name: 'Save PDF…' }));
+      expect(api.exportVisiblePdf).toHaveBeenCalledWith(
+        'INVOICE',
+        'XL-Invoice-XL-2026-27-0001-R1.pdf',
+      );
+      assertTemplate(override);
+      view.rerender(
+        <InvoiceDetail
+          {...props}
+          invoice={{ ...record, id: 'another-invoice' }}
+        />,
+      );
+      assertTemplate(defaultTemplate);
+      view.rerender(<InvoiceDetail {...props} />);
+      assertTemplate(defaultTemplate);
+      await user.selectOptions(selection(), override);
+      print.mockImplementation(() => assertTemplate(defaultTemplate));
+      view.rerender(<InvoiceDetail {...props} autoPrint />);
+      expect(selection()).toBeDisabled();
+      assertTemplate(defaultTemplate);
+      await waitFor(() => expect(printDone).toHaveBeenCalledOnce());
+      expect(print).toHaveBeenCalledTimes(2);
+      expect(api.savePreferences).not.toHaveBeenCalled();
+      expect(props.printOptions.defaultTemplate).toBe(defaultTemplate);
     } finally {
       print.mockRestore();
     }
@@ -119,23 +201,23 @@ it('preserves amendment input after failure and retries the same revision and re
     />,
   );
   await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
-  const dialog = screen.getByRole('dialog');
-  fireEvent.change(within(dialog).getByLabelText('Edit Qty 1'), {
+  const dialog = screen.getByRole('region', { name: 'Edit Invoice' });
+  fireEvent.change(within(dialog).getByLabelText('Qty 1'), {
     target: { value: '30' },
   });
   await user.type(
-    within(dialog).getByLabelText('Reason for Change'),
+    within(dialog).getByLabelText('Reason for changes'),
     'Synthetic correction',
   );
   await user.click(
-    within(dialog).getByRole('button', { name: 'Save Changes' }),
+    within(dialog).getByRole('button', { name: /^Save Changes/ }),
   );
   expect(await within(dialog).findByRole('alert')).toHaveTextContent(
     'Synthetic amendment failure',
   );
-  expect(within(dialog).getByLabelText('Edit Qty 1')).toHaveValue('30');
+  expect(within(dialog).getByLabelText('Qty 1')).toHaveValue('30');
   await user.click(
-    within(dialog).getByRole('button', { name: 'Save Changes' }),
+    within(dialog).getByRole('button', { name: /^Save Changes/ }),
   );
   await waitFor(() => expect(changed).toHaveBeenCalledOnce());
   expect(amendInvoice.mock.calls[0][0]).toEqual(amendInvoice.mock.calls[1][0]);
@@ -148,116 +230,131 @@ it('preserves amendment input after failure and retries the same revision and re
   });
 });
 
-it('keeps the selected historical snapshot as the print target until returning to latest', async () => {
-  const user = userEvent.setup();
-  const latest = { ...record, revision: 2, totalPaise: '12600' };
-  const assertCompact = () => {
-    expect(screen.getByTestId('invoice-print')).toHaveClass(
-      'print-compact-wholesale',
+it.each([false, true])(
+  'keeps the selected historical snapshot as the print target (saved compact default: %s)',
+  async (savedCompact) => {
+    const user = userEvent.setup();
+    const latest = { ...record, revision: 2, totalPaise: '12600' };
+    const assertCompact = () => {
+      expect(screen.getByTestId('invoice-print')).toHaveClass(
+        'print-compact-wholesale',
+      );
+      expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹105.00');
+      expect(screen.getByTestId('invoice-print')).not.toHaveTextContent(
+        '₹126.00',
+      );
+    };
+    const exportVisiblePdf = vi.fn().mockImplementation(async () => {
+      assertCompact();
+      return null;
+    });
+    render(
+      <InvoiceDetail
+        api={makeApi({
+          exportVisiblePdf,
+          invoiceHistory: vi.fn().mockResolvedValue([
+            {
+              revision: 1,
+              action: 'ISSUED',
+              reason: 'Original',
+              createdAt: '2026-10-16T00:00:00Z',
+              invoice: record,
+            },
+          ]),
+        })}
+        invoice={latest}
+        printOptions={
+          savedCompact
+            ? {
+                ...defaultPrintOptions,
+                defaultTemplate: 'compact-wholesale-a5',
+              }
+            : undefined
+        }
+        items={[item]}
+        onChanged={vi.fn()}
+        autoPrint={false}
+        onNew={vi.fn()}
+        onSales={vi.fn()}
+        onPrintDone={vi.fn()}
+      />,
     );
+    if (!savedCompact) {
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'Print template' }),
+        'compact-wholesale-a5',
+      );
+    }
+    await user.click(screen.getByRole('button', { name: 'Invoice History' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'View Version 1' }),
+    );
+    const historyPreview = within(screen.getByRole('dialog')).getByTestId(
+      'invoice-print',
+    );
+    expect(historyPreview).toHaveClass('paper-a5');
+    expect(historyPreview).toHaveClass('print-compact-wholesale');
+    expect(historyPreview).toHaveTextContent('₹105.00');
+    expect(historyPreview).not.toHaveTextContent('₹126.00');
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Print old version 1' }),
+    ).toBeVisible();
     expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹105.00');
     expect(screen.getByTestId('invoice-print')).not.toHaveTextContent(
       '₹126.00',
     );
-  };
-  const exportVisiblePdf = vi.fn().mockImplementation(async () => {
-    assertCompact();
-    return null;
-  });
-  render(
-    <InvoiceDetail
-      api={makeApi({
-        exportVisiblePdf,
-        invoiceHistory: vi.fn().mockResolvedValue([
-          {
-            revision: 1,
-            action: 'ISSUED',
-            reason: 'Original',
-            createdAt: '2026-10-16T00:00:00Z',
-            invoice: record,
-          },
-        ]),
-      })}
-      invoice={latest}
-      items={[item]}
-      onChanged={vi.fn()}
-      autoPrint={false}
-      onNew={vi.fn()}
-      onSales={vi.fn()}
-      onPrintDone={vi.fn()}
-    />,
-  );
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Print template' }),
-    'compact-wholesale-a5',
-  );
-  await user.click(screen.getByRole('button', { name: 'Invoice History' }));
-  await user.click(
-    await screen.findByRole('button', { name: 'View Version 1' }),
-  );
-  const historyPreview = within(screen.getByRole('dialog')).getByTestId(
-    'invoice-print',
-  );
-  expect(historyPreview).toHaveClass('paper-a5');
-  expect(historyPreview).toHaveClass('print-compact-wholesale');
-  expect(historyPreview).toHaveTextContent('₹105.00');
-  expect(historyPreview).not.toHaveTextContent('₹126.00');
-  await user.keyboard('{Escape}');
-  await waitFor(() =>
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-  );
-  expect(
-    screen.getByRole('button', { name: 'Print old version 1' }),
-  ).toBeVisible();
-  expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹105.00');
-  expect(screen.getByTestId('invoice-print')).not.toHaveTextContent('₹126.00');
-  expect(screen.getByTestId('invoice-print')).toHaveClass('paper-a5');
-  expect(screen.getByText('A5 Portrait · 148 × 210 mm')).toBeVisible();
-  const print = vi.spyOn(window, 'print').mockImplementation(assertCompact);
-  try {
-    await user.click(
-      screen.getByRole('button', { name: 'Print old version 1' }),
+    expect(screen.getByTestId('invoice-print')).toHaveClass('paper-a5');
+    expect(screen.getByText('A5 Portrait · 148 × 210 mm')).toBeVisible();
+    const print = vi.spyOn(window, 'print').mockImplementation(assertCompact);
+    try {
+      await user.click(
+        screen.getByRole('button', { name: 'Print old version 1' }),
+      );
+      expect(print).toHaveBeenCalledOnce();
+    } finally {
+      print.mockRestore();
+    }
+    await user.click(screen.getByRole('button', { name: 'Save PDF…' }));
+    expect(exportVisiblePdf).toHaveBeenCalledWith(
+      'INVOICE',
+      'XL-Invoice-XL-2026-27-0001-R1.pdf',
     );
-    expect(print).toHaveBeenCalledOnce();
-  } finally {
-    print.mockRestore();
-  }
-  await user.click(screen.getByRole('button', { name: 'Save PDF…' }));
-  expect(exportVisiblePdf).toHaveBeenCalledWith(
-    'INVOICE',
-    'XL-Invoice-XL-2026-27-0001-R1.pdf',
-  );
-  expect(
-    screen.queryByRole('combobox', { name: 'Paper size' }),
-  ).not.toBeInTheDocument();
-  await user.click(
-    screen.getByRole('button', { name: 'Back to Latest Invoice' }),
-  );
-  expect(screen.getByRole('button', { name: 'Print invoice' })).toBeVisible();
-  expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹126.00');
-  expect(screen.getByTestId('invoice-print')).toHaveClass(
-    'print-compact-wholesale',
-  );
-  exportVisiblePdf.mockImplementation(async () => {
+    expect(
+      screen.queryByRole('combobox', { name: 'Paper size' }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Back to Latest Invoice' }),
+    );
+    expect(screen.getByRole('button', { name: 'Print invoice' })).toBeVisible();
+    expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹126.00');
     expect(screen.getByTestId('invoice-print')).toHaveClass(
       'print-compact-wholesale',
     );
-    expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹126.00');
-    return null;
-  });
-  await user.click(screen.getByRole('button', { name: 'Save PDF…' }));
-  expect(exportVisiblePdf).toHaveBeenLastCalledWith(
-    'INVOICE',
-    'XL-Invoice-XL-2026-27-0001-R2.pdf',
-  );
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Print template' }),
-    'classic',
-  );
-  expect(screen.getByTestId('invoice-print')).not.toHaveClass(
-    'print-compact-wholesale',
-  );
-});
+    exportVisiblePdf.mockImplementation(async () => {
+      expect(screen.getByTestId('invoice-print')).toHaveClass(
+        'print-compact-wholesale',
+      );
+      expect(screen.getByTestId('invoice-print')).toHaveTextContent('₹126.00');
+      return null;
+    });
+    await user.click(screen.getByRole('button', { name: 'Save PDF…' }));
+    expect(exportVisiblePdf).toHaveBeenLastCalledWith(
+      'INVOICE',
+      'XL-Invoice-XL-2026-27-0001-R2.pdf',
+    );
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Print template' }),
+      'classic',
+    );
+    expect(screen.getByTestId('invoice-print')).not.toHaveClass(
+      'print-compact-wholesale',
+    );
+  },
+);
 
 it('preserves imported financial snapshots and restricts mutations even before cash is received', () => {
   const imported = {
@@ -376,47 +473,43 @@ it('U01 renders a clearly sectioned amendment without changing audit controls', 
     />,
   );
   await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
-  const dialog = screen.getByRole('dialog', { name: 'Edit Invoice' });
-  expect(dialog).toHaveClass('invoice-amend-dialog');
-  expect(within(dialog).getByRole('note')).toHaveTextContent(
-    'Invoice number and Party cannot change',
-  );
-  expect(within(dialog).getByLabelText('Invoice date')).toHaveAttribute(
+  const dialog = screen.getByRole('region', { name: 'Edit Invoice' });
+  expect(dialog).toHaveClass('invoice-workspace');
+  expect(
+    within(dialog).getByText(/Invoice number and Party cannot change/),
+  ).toBeVisible();
+  expect(within(dialog).getByLabelText('Bill date')).toHaveAttribute(
     'type',
-    'date',
+    'text',
   );
-  expect(within(dialog).getByLabelText('Due date')).toHaveAttribute(
+  expect(within(dialog).getByLabelText('Due date (optional)')).toHaveAttribute(
     'type',
-    'date',
+    'text',
   );
+  expect(within(dialog).getByRole('table')).toHaveClass('line-table');
+  expect(within(dialog).getByLabelText('Reason for changes')).toBeRequired();
   expect(
-    within(dialog).getByRole('region', { name: 'Invoice item lines' }),
-  ).toHaveClass('amend-item-scroll');
-  expect(within(dialog).getByLabelText('Reason for Change')).toBeRequired();
+    within(dialog).getByRole('button', { name: /^Save Changes/ }),
+  ).toHaveClass('invoice-save-primary');
+  await user.click(within(dialog).getByRole('button', { name: '+ Add row' }));
+  expect(within(dialog).getByLabelText('Qty 2')).toHaveValue('1');
   expect(
-    within(dialog).getByRole('button', { name: 'Save Changes' }),
-  ).toHaveClass('amend-save-button');
-  await user.click(
-    within(dialog).getByRole('button', { name: 'Add Item Line' }),
-  );
-  expect(within(dialog).getByLabelText('Edit Qty 2')).toHaveValue('1');
-  expect(
-    within(dialog).getByRole('button', { name: 'Remove Item Line 2' }),
+    within(dialog).getByRole('button', { name: 'Remove row 2' }),
   ).toBeEnabled();
   await user.click(
-    within(dialog).getByRole('button', { name: 'Remove Item Line 2' }),
+    within(dialog).getByRole('button', { name: 'Remove row 2' }),
   );
-  expect(within(dialog).queryByLabelText('Edit Qty 2')).not.toBeInTheDocument();
+  expect(within(dialog).queryByLabelText('Qty 2')).not.toBeInTheDocument();
   await user.click(
-    within(dialog).getByRole('button', { name: 'Cancel Editing' }),
+    within(dialog).getByRole('button', { name: 'Cancel / Back' }),
   );
   await waitFor(() =>
     expect(
-      screen.queryByRole('dialog', { name: 'Edit Invoice' }),
+      screen.queryByRole('region', { name: 'Edit Invoice' }),
     ).not.toBeInTheDocument(),
   );
   expect(amendInvoice).not.toHaveBeenCalled();
-  expect(screen.getByRole('button', { name: 'Edit Invoice' })).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Edit Invoice' })).toBeEnabled();
 });
 
 it('U01 keeps multi-line invoice controls editable and Cancel non-destructive', async () => {
@@ -442,20 +535,22 @@ it('U01 keeps multi-line invoice controls editable and Cancel non-destructive', 
     />,
   );
   await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
-  const dialog = screen.getByRole('dialog', { name: 'Edit Invoice' });
-  const lines = within(dialog).getByRole('region', {
-    name: 'Invoice item lines',
-  });
+  const dialog = screen.getByRole('region', { name: 'Edit Invoice' });
+  const lines = within(dialog).getByRole('table');
   expect(within(lines).getAllByRole('row')).toHaveLength(3);
-  expect(within(dialog).getByLabelText('Edit Qty 2')).toHaveValue('2');
-  await user.clear(within(dialog).getByLabelText('Edit Qty 2'));
-  await user.type(within(dialog).getByLabelText('Edit Qty 2'), '17');
-  expect(within(dialog).getByLabelText('Edit Qty 1')).toHaveValue(
+  expect(within(dialog).getByLabelText('Qty 2')).toHaveValue('2');
+  await user.clear(within(dialog).getByLabelText('Qty 2'));
+  await user.type(within(dialog).getByLabelText('Qty 2'), '17');
+  expect(within(dialog).getByLabelText('Qty 1')).toHaveValue(
     record.lines[0].qty,
   );
-  await user.keyboard('{Escape}');
+  await user.click(
+    within(dialog).getByRole('button', { name: 'Cancel / Back' }),
+  );
   await waitFor(() =>
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    expect(
+      screen.queryByRole('region', { name: 'Edit Invoice' }),
+    ).not.toBeInTheDocument(),
   );
   expect(amendInvoice).not.toHaveBeenCalled();
 });

@@ -7,6 +7,7 @@ import type {
 import { rupees, type EditorLine } from '../../lib/money';
 
 interface Options {
+  automaticRate?: boolean;
   api: BillingApi;
   items: Item[];
   partyId: string;
@@ -15,6 +16,7 @@ interface Options {
 }
 
 export function useLastRate({
+  automaticRate = true,
   api,
   items,
   partyId,
@@ -28,13 +30,26 @@ export function useLastRate({
   const lastRateSequence = useRef(0);
   const historyRequests = useRef<Record<number, number>>({});
   const [rateHistory, setRateHistory] = useState<
-    Record<number, { itemId: string; rates: ItemRateHistory[]; error?: string }>
+    Record<
+      number,
+      {
+        itemId: string;
+        rates: ItemRateHistory[];
+        error?: string;
+        loading?: boolean;
+      }
+    >
   >({});
 
   async function loadRateHistory(index: number, itemId: string) {
     const request = ++lastRateSequence.current;
     historyRequests.current[index] = request;
     if (!partyId || !itemId) return;
+    if (!automaticRate)
+      setRateHistory((current) => ({
+        ...current,
+        [index]: { itemId, rates: [], loading: true },
+      }));
     try {
       const rates = await api.itemRateHistory(partyId, itemId);
       if (historyRequests.current[index] === request)
@@ -56,6 +71,12 @@ export function useLastRate({
   }
   async function chooseItem(index: number, itemId: string) {
     const item = items.find((candidate) => candidate.id === itemId);
+    if (!automaticRate) {
+      historyRequests.current[index] = ++lastRateSequence.current;
+      lastRateRequests.current[index] = ++lastRateSequence.current;
+      updateLine(index, { itemId });
+      return;
+    }
     void loadRateHistory(index, itemId);
     updateLine(index, {
       itemId,

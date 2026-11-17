@@ -33,6 +33,7 @@ it('keeps backup recovery and CSV masters reachable from the App without exposin
     screen.queryByRole('button', { name: 'Backup Now' }),
   ).not.toBeInTheDocument();
   expect(screen.queryByText(/Import Existing Data/i)).not.toBeInTheDocument();
-  expect(api.previewLegacyImport).not.toHaveBeenCalled();
-  expect(api.importLegacy).not.toHaveBeenCalled();
+  expect(api).not.toHaveProperty('selectLegacyBackup');
+  expect(api).not.toHaveProperty('previewLegacyImport');
+  expect(api).not.toHaveProperty('importLegacy');
 });

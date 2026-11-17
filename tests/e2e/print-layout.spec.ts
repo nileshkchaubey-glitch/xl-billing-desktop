@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Invoice, Item } from '../../packages/contracts';
 import { backendCommand, seedMasters, syntheticInvoice } from './helpers';
 
-test('valid long units and large quantities stay inside A4 and A5 printable width', async ({
+test('valid long units and large quantities stay inside both A5 template printable widths', async ({
   page,
   request,
 }, testInfo) => {
@@ -34,20 +34,18 @@ test('valid long units and large quantities stay inside A4 and A5 printable widt
     })
     .click();
 
-  for (const [paper, widthMm] of [
-    ['A4', 210],
-    ['A5', 148],
-  ] as const) {
+  await expect(page.getByLabel('Paper size')).toHaveCount(0);
+  for (const template of ['classic', 'compact-wholesale-a5']) {
     await page.emulateMedia({ media: 'screen' });
     await page.setViewportSize({ width: 1366, height: 768 });
     await page
-      .getByRole('combobox', { name: /Paper size/ })
-      .selectOption(paper);
+      .getByRole('combobox', { name: 'Print template', exact: true })
+      .selectOption(template);
     await page.emulateMedia({ media: 'print' });
     // CSS @page reserves 10 mm at both sides. Measure at that actual content
     // width: a desktop-width screenshot would miss this print-only overflow.
     await page.setViewportSize({
-      width: Math.floor(((widthMm - 20) * 96) / 25.4),
+      width: Math.floor(((148 - 20) * 96) / 25.4),
       height: 1000,
     });
     const preview = page.getByTestId('invoice-print');
@@ -72,7 +70,7 @@ test('valid long units and large quantities stay inside A4 and A5 printable widt
     await expect(preview).toContainText(unit);
     await expect(preview).toContainText('₹41,99,95,75,80,004.20');
     await page.pdf({
-      path: testInfo.outputPath(`long-unit-${paper}.pdf`),
+      path: testInfo.outputPath(`long-unit-${template}-A5.pdf`),
       preferCSSPageSize: true,
       printBackground: true,
     });

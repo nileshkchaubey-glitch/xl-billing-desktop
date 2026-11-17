@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Bootstrap, Invoice, Item, Party } from '../../packages/contracts';
@@ -27,6 +28,34 @@ test.beforeEach(async ({ request, page }) => {
   expect(reset.ok()).toBe(true);
   await page.clock.setFixedTime(new Date('2026-10-15T03:00:00Z'));
   await mkdir(evidence, { recursive: true });
+});
+
+test('Save & Print text contrast survives keyboard focus and hover', async ({
+  page,
+  request,
+}) => {
+  await seedMasters(request);
+  await page.goto('/');
+  const savePrint = page.getByRole('button', { name: 'Save & Print F9' });
+  await expect(savePrint).toBeVisible();
+
+  for (const state of ['rest', 'keyboard', 'hover']) {
+    if (state === 'keyboard') {
+      await page.getByRole('button', { name: 'Cancel / Back' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(savePrint).toBeFocused();
+      await expect(savePrint).toHaveCSS('outline-style', 'solid');
+      await expect(savePrint).toHaveCSS('outline-width', '2px');
+    }
+    if (state === 'hover') await savePrint.hover();
+
+    // Axe checks both the label and its inherited F9 hint against the real cascade.
+    const result = await new AxeBuilder({ page })
+      .include('.invoice-save-print')
+      .withRules(['color-contrast'])
+      .analyze();
+    expect(result.violations, `Save & Print contrast at ${state}`).toEqual([]);
+  }
 });
 
 test('business setup and quick-create masters keep the working invoice', async ({
@@ -218,8 +247,8 @@ test('five-line keyboard sale persists through Rust restart and matches print to
     fullPage: true,
   });
   await page.pdf({
-    path: resolve(evidence, 'keyboard-invoice-5-lines-A4.pdf'),
-    format: 'A4',
+    path: resolve(evidence, 'keyboard-invoice-5-lines-A5.pdf'),
+    preferCSSPageSize: true,
     printBackground: true,
   });
   await writeFile(
@@ -316,7 +345,7 @@ test('customer and item markup stays plain text in saved and printed invoices', 
   ).toHaveCount(0);
 });
 
-test('synthetic one, five and forty-line invoices produce A4 and A5 PDF samples', async ({
+test('synthetic one, five and forty-line invoices produce both A5 template PDF samples', async ({
   page,
   request,
 }) => {
@@ -338,20 +367,21 @@ test('synthetic one, five and forty-line invoices produce A4 and A5 PDF samples'
         exact: true,
       })
       .click();
-    await expect(
-      page.getByTestId('invoice-print').locator('tbody tr'),
-    ).toHaveCount(invoice.lines.length);
-    for (const paper of ['A4', 'A5']) {
+    await expect(page.getByLabel('Paper size')).toHaveCount(0);
+    for (const template of ['classic', 'compact-wholesale-a5']) {
       await page
-        .getByRole('combobox', { name: /Paper size/ })
-        .selectOption(paper);
+        .getByRole('combobox', { name: 'Print template', exact: true })
+        .selectOption(template);
       await expect(page.getByTestId('invoice-print')).toHaveClass(
-        `print-document paper-${paper.toLowerCase()}`,
+        `print-document paper-a5${template === 'classic' ? '' : ' print-compact-wholesale'}`,
       );
+      await expect(
+        page.getByTestId('invoice-print').locator('tbody tr'),
+      ).toHaveCount(invoice.lines.length);
       const pdf = await page.pdf({
         path: resolve(
           evidence,
-          `invoice-${invoice.lines.length}-lines-${paper}.pdf`,
+          `invoice-${invoice.lines.length}-lines-${template}-A5.pdf`,
         ),
         preferCSSPageSize: true,
         printBackground: true,

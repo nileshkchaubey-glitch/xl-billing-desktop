@@ -14,18 +14,18 @@ Retain visible focus, semantic labels, a main-content skip link, keyboard-access
 
 ## Component inventory
 
-| Responsibility   | Reuse / current implementation                  | Gap or next change                                                      |
-| ---------------- | ----------------------------------------------- | ----------------------------------------------------------------------- |
-| Shell/navigation | `App.tsx`, `Icon`, screen tokens                | Stable destinations and guards preserved; no new routing system         |
-| Headers/actions  | `PageHeader`, existing `.button` conventions    | Sales and invoice heading now share structure                           |
-| Forms/errors     | `Field`, `ErrorBanner`, native inputs/selects   | Adopt consistent field-level remediation in later screens               |
-| Lookup           | `Autocomplete`, `useAutocompletePopup`          | Existing portal/keyboard behavior preserved; shared search presentation |
-| Registers        | `SortHeader`, `.sales-table`, pagination        | Use current Sales as reference; avoid a speculative table framework     |
-| Row/column menus | `ActionMenu`                                    | Reuse for supported actions only; no invented exports/cancellations     |
-| Status/amounts   | `StatusBadge`, `money`, `.sales-money`          | Display existing results; no parallel accounting logic                  |
-| Dialogs          | Existing Radix `Modal`                          | Keep its focus/confirmation behavior; no second dialog framework        |
-| Feedback         | `EmptyState`, error/status regions              | Reuse real workflow states rather than decorative dashboards            |
-| Sticky summaries | `InvoiceSummary`, `InvoiceActions`, `revealRow` | Keep content clearance and page scroll; never cap item-list height      |
+| Responsibility   | Reuse / current implementation                                  | Gap or next change                                                                                                    |
+| ---------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Shell/navigation | `App.tsx`, `Icon`, screen tokens                                | Stable destinations and guards preserved; no new routing system                                                       |
+| Headers/actions  | `PageHeader`, existing `.button` conventions                    | Sales and invoice heading now share structure                                                                         |
+| Forms/errors     | `Field`, `ErrorBanner`, native inputs/selects                   | Adopt consistent field-level remediation in later screens                                                             |
+| Lookup           | `Autocomplete`, `useAutocompletePopup`                          | Existing portal/keyboard behavior preserved; shared search presentation                                               |
+| Registers        | `SalesRegister.tsx` semantic table headers and built-in sorting | Preserve actual accessible header buttons, `aria-sort`, stable sorting and pagination; no dead `SortHeader` component |
+| Row/column menus | `ActionMenu`                                                    | Reuse for supported actions only; no invented exports/cancellations                                                   |
+| Status/amounts   | `StatusBadge`, `money`, `.sales-money`                          | Display existing results; no parallel accounting logic                                                                |
+| Dialogs          | Existing Radix `Modal`                                          | Keep its focus/confirmation behavior; no second dialog framework                                                      |
+| Feedback         | `EmptyState`, error/status regions                              | Reuse real workflow states rather than decorative dashboards                                                          |
+| Sticky summaries | `InvoiceSummary`, `InvoiceActions`, `revealRow`                 | Keep content clearance and page scroll; never cap item-list height                                                    |
 
 ## Module blueprint and separate follow-on tasks
 
@@ -42,4 +42,4 @@ Retain visible focus, semantic labels, a main-content skip link, keyboard-access
 
 Each stage reuses this foundation, adds focused synthetic tests and screenshots, and avoids financial/schema/contract changes for presentation work. No global theme switch, mobile redesign or new runtime dependency is part of this stage.
 
-Project skill: [xl-billing-ux](../.agents/skills/xl-billing-ux/SKILL.md). Skill provenance and security review: [UI skill review](UI_SKILL_REVIEW.md). Validation and limitations: [UI acceptance](UI_MODERNIZATION_ACCEPTANCE.md).
+Project skill: [xl-billing-ux](../.agents/skills/xl-billing-ux/SKILL.md). Skill provenance and security review: [UI skill review](archive/historical/UI_SKILL_REVIEW.md). Validation and limitations: [UI acceptance](archive/historical/UI_MODERNIZATION_ACCEPTANCE.md).

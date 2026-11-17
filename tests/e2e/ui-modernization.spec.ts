@@ -76,7 +76,9 @@ for (const viewport of [
       page.getByRole('menuitemcheckbox', { name: 'Received', exact: true }),
     ).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.getByLabel('Invoice status')).toBeFocused();
+    await expect(
+      page.getByLabel('Column width', { exact: true }),
+    ).toBeFocused();
     await expect(page.getByRole('menu')).toHaveCount(0);
     await page.getByRole('button', { name: 'Columns', exact: true }).click();
     await page
@@ -185,6 +187,17 @@ test('narrow Sales retains long names, large amounts and keyboard horizontal acc
   for (let key = 0; key < 15; key++) await page.keyboard.press('ArrowRight');
   const balance = page.locator('.sales-balance');
   await expect(balance).toContainText('₹41,99,95,75,80,004.20');
+  // Keyboard scrolling animates on some Chromium platforms. Keep the exact
+  // containment requirement, allowing the dispatched arrows to finish first.
+  await expect
+    .poll(() =>
+      balance.evaluate(
+        (node) =>
+          node.getBoundingClientRect().right -
+          node.closest('.register-scroll')!.getBoundingClientRect().right,
+      ),
+    )
+    .toBeLessThanOrEqual(0);
   const bounds = await balance.evaluate((node) => {
     const rect = node.getBoundingClientRect();
     const following = node.nextElementSibling!.getBoundingClientRect();

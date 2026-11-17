@@ -15,6 +15,10 @@ export function RateHistory({
   onNextItem,
   onLoad,
   onUse,
+  label = `Rate ${row + 1}`,
+  required,
+  loading = false,
+  onRetry,
 }: {
   row: number;
   rates: ItemRateHistory[] | undefined;
@@ -26,6 +30,10 @@ export function RateHistory({
   onNextItem: () => void;
   onLoad: () => void;
   onUse: (rate: string) => void;
+  label?: string;
+  required?: boolean;
+  loading?: boolean;
+  onRetry?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLDivElement>(null);
@@ -34,7 +42,13 @@ export function RateHistory({
   const enterPopup = useRef(false);
   const id = useId();
   const visible =
-    open && !disabled && historyEnabled && (!!error || !!rates?.length);
+    open &&
+    !disabled &&
+    historyEnabled &&
+    (loading ||
+      !!error ||
+      !!rates?.length ||
+      (!!onRetry && rates !== undefined));
   const { popup, style } = useAutocompletePopup(
     anchor,
     visible,
@@ -53,15 +67,16 @@ export function RateHistory({
   }
 
   useLayoutEffect(() => {
-    if (visible && enterPopup.current) {
+    if (visible && style.visibility === 'visible' && enterPopup.current) {
       enterPopup.current = false;
       popup.current?.focus({ preventScroll: true });
     }
-  }, [visible, popup]);
+  }, [visible, popup, style.visibility]);
 
   return (
     <div
       ref={anchor}
+      data-escape-layer={open && historyEnabled ? '' : undefined}
       onBlur={(event) => {
         const next = event.relatedTarget;
         if (
@@ -80,7 +95,8 @@ export function RateHistory({
     >
       <input
         ref={input}
-        aria-label={`Rate ${row + 1}`}
+        aria-label={label}
+        required={required}
         aria-haspopup={historyEnabled ? 'dialog' : undefined}
         aria-controls={visible ? `${id}-prices` : undefined}
         aria-keyshortcuts={historyEnabled ? 'Alt+ArrowDown' : undefined}
@@ -99,7 +115,7 @@ export function RateHistory({
             event.preventDefault();
             enterPopup.current = true;
             setOpen(true);
-            if (visible) {
+            if (visible && style.visibility === 'visible') {
               enterPopup.current = false;
               popup.current?.focus({ preventScroll: true });
             } else onLoad();
@@ -123,6 +139,7 @@ export function RateHistory({
             id={`${id}-prices`}
             style={style}
             className="rate-history-popup"
+            data-escape-layer=""
             role="dialog"
             aria-modal="false"
             aria-labelledby={`${id}-title`}
@@ -163,8 +180,19 @@ export function RateHistory({
               Latest five saved prices for this Party and Item only. Use changes
               this row only.
             </p>
-            {error ? (
-              <p role="alert">{error}</p>
+            {loading ? (
+              <p role="status">Loading recent prices…</p>
+            ) : error ? (
+              <>
+                <p role="alert">{error}</p>
+                {onRetry && (
+                  <button type="button" className="button" onClick={onRetry}>
+                    Retry prices
+                  </button>
+                )}
+              </>
+            ) : !rates?.length ? (
+              <p role="status">No saved prices for this Party and Item.</p>
             ) : (
               <div className="history-table-wrap">
                 <table className="history-table">
@@ -212,7 +240,7 @@ export function RateHistory({
               </div>
             )}
           </div>,
-          document.body,
+          anchor.current?.closest('[role="dialog"]') ?? document.body,
         )}
     </div>
   );

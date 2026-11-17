@@ -172,6 +172,19 @@ export interface ItemRateHistory {
   unit: string;
   ratePaise: Paise;
 }
+export interface ItemSalesTraceRow extends ItemRateHistory {
+  partyName: string;
+  amountPaise: Paise;
+}
+export interface ItemSalesTraceFilter {
+  itemId: string;
+  offset: number;
+  limit: number;
+}
+export interface ItemSalesTracePage {
+  rows: ItemSalesTraceRow[];
+  hasMore: boolean;
+}
 export interface Health {
   integrity: string;
   foreignKeyViolations: number;
@@ -221,6 +234,31 @@ export interface ReversePaymentInput {
   paymentId: string;
   idempotencyKey: string;
   reason: string;
+}
+export interface MoveInvoiceToBinInput {
+  invoiceId: string;
+  expectedRevision: number;
+  idempotencyKey: string;
+  reason: string;
+}
+export interface MovePaymentToBinInput {
+  paymentId: string;
+  idempotencyKey: string;
+  reason: string;
+}
+export interface RecycleBinEntry {
+  id: string;
+  transactionDate: string;
+  reference: string;
+  partyName: string;
+  transactionType: 'Sale' | 'Payment-In';
+  paymentMethod: string | null;
+  amountPaise: Paise;
+  deletedOn: string;
+}
+export interface RecycleBinFilter extends ListFilter {
+  transactionType?: RecycleBinEntry['transactionType'] | null;
+  search?: string | null;
 }
 export interface AmendInvoiceInput {
   invoiceId: string;
@@ -321,7 +359,10 @@ export type SalesColumnKey =
   | 'actions';
 export type SalesColumnWidths = Partial<Record<SalesColumnKey, number>>;
 
+export type InvoicePrintTemplate = 'classic' | 'compact-wholesale-a5';
 export interface InvoicePrintOptions {
+  /** Missing in older profiles means Classic. */
+  defaultTemplate?: InvoicePrintTemplate;
   businessContact: boolean;
   partyContact: boolean;
   dueDate: boolean;
@@ -502,9 +543,6 @@ export interface BillingApi {
     confirmed: boolean,
   ): Promise<BackupResult>;
   openRestoredCopy(directory: string): Promise<void>;
-  selectLegacyBackup(): Promise<string | null>;
-  previewLegacyImport(input: LegacyPreviewInput): Promise<LegacyImportPreview>;
-  importLegacy(input: LegacyImportInput): Promise<LegacyImportResult>;
   legacyArchive(filter: LegacyArchiveFilter): Promise<LegacyArchivePage>;
   listOpeningReceivables(partyId: string | null): Promise<OpeningReceivable[]>;
   correctOpeningReceivable(
@@ -520,6 +558,7 @@ export interface BillingApi {
   lastRate(partyId: string, itemId: string): Promise<Paise | null>;
   partyInvoiceHistory(partyId: string): Promise<PartyInvoiceHistory>;
   itemRateHistory(partyId: string, itemId: string): Promise<ItemRateHistory[]>;
+  itemSalesTrace(filter: ItemSalesTraceFilter): Promise<ItemSalesTracePage>;
   previewInvoice(input: InvoiceInput): Promise<Totals>;
   createInvoice(input: InvoiceInput): Promise<Invoice>;
   getInvoice(id: string): Promise<Invoice>;
@@ -545,6 +584,9 @@ export interface BillingApi {
   createPayment(input: PaymentInput): Promise<Payment>;
   listPayments(filter: ListFilter): Promise<PaymentPage>;
   reversePayment(input: ReversePaymentInput): Promise<Payment>;
+  moveInvoiceToBin(input: MoveInvoiceToBinInput): Promise<RecycleBinEntry>;
+  movePaymentToBin(input: MovePaymentToBinInput): Promise<RecycleBinEntry>;
+  listRecycleBinEntries(filter: RecycleBinFilter): Promise<RecycleBinEntry[]>;
   amendInvoice(input: AmendInvoiceInput): Promise<Invoice>;
   cancelInvoice(input: CancelInvoiceInput): Promise<Invoice>;
   invoiceHistory(id: string): Promise<InvoiceRevision[]>;

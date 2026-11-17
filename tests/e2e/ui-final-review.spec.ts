@@ -485,6 +485,7 @@ test('final review Settings keeps verified backup entry and section navigation i
   const backup = page.getByRole('region', {
     name: 'Backup & Restore',
     exact: true,
+    includeHidden: true,
   });
   await expect(
     backup.getByRole('button', { name: 'Backup Now', exact: true }),
@@ -498,10 +499,11 @@ test('final review Settings keeps verified backup entry and section navigation i
   await captureScreen(page, 'settings');
   await page
     .getByRole('navigation', { name: 'Settings sections', exact: true })
-    .getByRole('link', { name: 'Business details', exact: true })
+    .getByRole('link', { name: 'Business & Layout', exact: true })
     .click();
   await expect(page.getByLabel('Business name', { exact: true })).toBeVisible();
   await expect(backup).toHaveCount(1);
+  await expect(backup).toBeHidden();
   await page
     .getByRole('navigation', { name: 'Settings sections', exact: true })
     .getByRole('link', { name: 'Backup & Restore', exact: true })
@@ -519,7 +521,7 @@ test('final review Settings keeps verified backup entry and section navigation i
   // This browser test neither invokes a Windows picker nor invents a verified-backup status.
 });
 
-test('shared shell preserves supporting recovery and migration navigation', async ({
+test('shared shell preserves supporting recovery and retained history navigation', async ({
   page,
   request,
 }) => {
@@ -527,10 +529,13 @@ test('shared shell preserves supporting recovery and migration navigation', asyn
   await page.goto('/');
   await page.setViewportSize({ width: 1366, height: 768 });
   await mkdir(evidence, { recursive: true });
+  await expect(
+    page.getByRole('button', { name: 'Import Existing Data', exact: true }),
+  ).toHaveCount(0);
   for (const [label, screen] of [
     ['Opening receivables', 'openings'],
     ['Old Import Records', 'archive'],
-    ['Import Existing Data', 'import'],
+    ['Recycle Bin', 'recycle-bin'],
   ]) {
     await page.getByRole('button', { name: label, exact: true }).click();
     await expect(page.locator('.app-shell')).toHaveAttribute(

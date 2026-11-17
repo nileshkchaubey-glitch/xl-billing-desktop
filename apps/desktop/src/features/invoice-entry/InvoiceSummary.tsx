@@ -4,6 +4,7 @@ import { money } from '../../lib/money';
 import type { InvoicePreview } from './invoiceSnapshot';
 
 interface Props {
+  editing?: boolean;
   discountKind: 'AMOUNT' | 'PERCENT';
   discount: string;
   received: string;
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function InvoiceSummary({
+  editing = false,
   discountKind,
   discount,
   received,
@@ -50,10 +52,10 @@ export function InvoiceSummary({
                   event.target.value as 'AMOUNT' | 'PERCENT',
                 );
               }}
-              disabled={saving}
+              disabled={saving || editing}
             >
               <option value="AMOUNT">₹ amount</option>
-              <option value="PERCENT">% percent</option>
+              {!editing && <option value="PERCENT">% percent</option>}
             </select>
             <input
               id="discount-value"
@@ -72,20 +74,22 @@ export function InvoiceSummary({
             {preview ? money(preview.total) : '—'}
           </strong>
         </div>
-        <div className="summary-row">
-          <label htmlFor="received-value">Received now (₹)</label>
-          <input
-            id="received-value"
-            className="received-input"
-            inputMode="decimal"
-            value={received}
-            onChange={(event) => {
-              onReceivedChange(event.target.value);
-            }}
-            disabled={saving}
-          />
-        </div>
-        {received !== '0.00' && received !== '0' && (
+        {!editing && (
+          <div className="summary-row">
+            <label htmlFor="received-value">Received now (₹)</label>
+            <input
+              id="received-value"
+              className="received-input"
+              inputMode="decimal"
+              value={received}
+              onChange={(event) => {
+                onReceivedChange(event.target.value);
+              }}
+              disabled={saving}
+            />
+          </div>
+        )}
+        {!editing && received !== '0.00' && received !== '0' && (
           <div className="summary-row">
             <label htmlFor="payment-method">Payment method</label>
             <select

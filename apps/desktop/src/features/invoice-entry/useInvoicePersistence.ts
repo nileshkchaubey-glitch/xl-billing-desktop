@@ -13,6 +13,7 @@ import type {
 import { errorMessage, invoiceSchema } from '../../lib/money';
 
 interface Options {
+  enabled?: boolean;
   api: BillingApi;
   restored: boolean;
   inputSnapshot: (includeEmpty?: boolean) => InvoiceInput;
@@ -27,6 +28,7 @@ interface Options {
 // One queue orders background drafts, explicit flush/discard, and invoice save.
 // Successful invoice creation clears its draft atomically in the backend.
 export function useInvoicePersistence({
+  enabled = true,
   api,
   restored,
   inputSnapshot,
@@ -55,11 +57,11 @@ export function useInvoicePersistence({
     setDirty(true);
   }, []);
   useEffect(() => {
-    onDirty(dirty);
-  }, [dirty, onDirty]);
+    if (enabled) onDirty(dirty);
+  }, [enabled, dirty, onDirty]);
   useEffect(() => {
-    onBusy(saving);
-  }, [saving, onBusy]);
+    if (enabled) onBusy(saving);
+  }, [enabled, saving, onBusy]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -69,7 +71,7 @@ export function useInvoicePersistence({
   }, []);
   useEffect(() => {
     clearTimeout(draftTimer.current);
-    if (!dirty || saving || discarded.current) return;
+    if (!enabled || !dirty || saving || discarded.current) return;
     setDraftStatus('Saving draft…');
     draftTimer.current = setTimeout(() => {
       let snapshot: InvoiceInput;
@@ -92,8 +94,9 @@ export function useInvoicePersistence({
         });
     }, 550);
     return () => clearTimeout(draftTimer.current);
-  }, [api, inputSnapshot, dirty, saving]);
+  }, [enabled, api, inputSnapshot, dirty, saving]);
   const discard = useCallback(async () => {
+    if (!enabled) return;
     discarded.current = true;
     clearTimeout(draftTimer.current);
     await draftQueue.current;
@@ -104,26 +107,27 @@ export function useInvoicePersistence({
       discarded.current = false;
       throw cause;
     }
-  }, [api]);
+  }, [enabled, api]);
   const flushDraft = useCallback(async () => {
+    if (!enabled) return;
     clearTimeout(draftTimer.current);
     const snapshot = inputSnapshot(true);
     await draftQueue.current;
     await api.saveDraft(snapshot);
-  }, [api, inputSnapshot]);
+  }, [enabled, api, inputSnapshot]);
   useEffect(() => {
     const handler = (event: BeforeUnloadEvent) => {
-      if (dirty && !discarded.current) {
+      if (enabled && dirty && !discarded.current) {
         event.preventDefault();
         event.returnValue = '';
       }
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [dirty]);
+  }, [enabled, dirty]);
   const save = useCallback(
     async (print: boolean) => {
-      if (saveLock.current) return;
+      if (!enabled || saveLock.current) return;
       setError(null);
       let input: InvoiceInput;
       try {
@@ -153,7 +157,16 @@ export function useInvoicePersistence({
         setSaving(false);
       }
     },
-    [api, partyId, partyInput, inputSnapshot, previewError, onDirty, onSaved],
+    [
+      enabled,
+      api,
+      partyId,
+      partyInput,
+      inputSnapshot,
+      previewError,
+      onDirty,
+      onSaved,
+    ],
   );
 
   return {

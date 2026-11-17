@@ -15,6 +15,7 @@ mod numbering;
 mod openings;
 mod payments;
 mod queries;
+mod recycle_bin;
 mod reports;
 mod revisions;
 #[cfg(test)]

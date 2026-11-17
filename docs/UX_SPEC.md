@@ -1,6 +1,6 @@
 # Invoice workflow and UX
 
-This specification defines the Phase 1A design and later acceptance gates. Actual verified behavior is recorded in [VERIFICATION.md](VERIFICATION.md); an intended behavior is not evidence of its implementation.
+This specification defines the Phase 1A design and later acceptance gates. Actual verified behavior is recorded in [VERIFICATION.md](archive/historical/VERIFICATION.md); an intended behavior is not evidence of its implementation.
 
 ## New Sale
 
@@ -33,7 +33,7 @@ Phase 1C must validate A4/A5 templates for 1, 5 and 40 lines, repeated table hea
 
 ## Approved beta workflows
 
-Phase 1B adds Payment-In/allocation/reversal, unpaid amendments/cancellation/history, Party statements, receivables/aging/sales reports and CSV. Phase 1C adds persisted entry and sales column presets, density, verified snapshots, startup backups and isolated restore. New Sale retains its original keyboard order; Details adds read-only Brand/packing. [The sprint record](RAPID_MVP_SPRINT.md) records executed acceptance and open owner gates. See [SHORTCUTS.md](SHORTCUTS.md) for keyboard intent/platform limits. Quick-create search-name prefill remains deferred until core gates pass; free column reordering is not implemented.
+Phase 1B adds Payment-In/allocation/reversal, unpaid amendments/cancellation/history, Party statements, receivables/aging/sales reports and CSV. Phase 1C adds persisted entry and sales column presets, density, verified snapshots, startup backups and isolated restore. New Sale retains its original keyboard order; Details adds read-only Brand/packing. [The sprint record](archive/historical/RAPID_MVP_SPRINT.md) records executed acceptance and open owner gates. See [SHORTCUTS.md](SHORTCUTS.md) for keyboard intent/platform limits. Quick-create search-name prefill remains deferred until core gates pass; free column reordering is not implemented.
 
 ## Measurable acceptance
 

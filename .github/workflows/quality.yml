@@ -2,10 +2,16 @@ name: Quality (no deployment)
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      scope:
+        type: choice
+        default: full
+        options: [full, invoice-scroll]
 permissions:
   contents: read
 concurrency:
-  group: quality-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: quality-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ inputs.scope || 'full' }}
   cancel-in-progress: true
 jobs:
   core-and-web:
@@ -21,39 +27,71 @@ jobs:
           toolchain: 1.96.0
           components: rustfmt, clippy
       - run: npm ci
-      - run: npm run test:architecture
-      - run: npm run format:check
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
-      - run: npm run test:rust
-      - run: cargo clippy --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
-      - run: npm run build
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm run test:architecture
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm run format:check
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm run typecheck
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm run lint
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm test
+      - if: inputs.scope != 'invoice-scroll'
+        run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm run test:rust
+      - if: inputs.scope != 'invoice-scroll'
+        run: cargo clippy --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm run build
       - run: npm run build:bridge
       - run: npx playwright install --with-deps chromium
-      - run: XL_SCALE_ACCEPTANCE=1 PLAYWRIGHT_CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())") npm run test:e2e
+      - name: Browser acceptance
+        env:
+          XL_SCALE_ACCEPTANCE: '1'
+          XL_VALIDATION_SCOPE: ${{ inputs.scope }}
+        run: |
+          export PLAYWRIGHT_CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          if [ "$XL_VALIDATION_SCOPE" = "invoice-scroll" ]; then
+            XL_SCROLL_DIAGNOSTICS=1 npm run test:e2e -- tests/e2e/invoice-scroll.spec.ts --grep '1366x768 at 150% simulated scaling.*(STANDARD (1|8)|DETAILS 1) rows'
+          else
+            npm run test:e2e
+          fi
       - name: Independent browser PDF inspection
+        if: inputs.scope != 'invoice-scroll'
         run: |
           sudo apt-get update
           sudo apt-get install -y poppler-utils
+          python3 -m unittest discover -s tests/e2e -p test_verify_pdf_evidence.py
           python3 tests/e2e/verify_pdf_evidence.py
       - name: Audited 10k Item / 5k invoice performance drill
+        if: inputs.scope != 'invoice-scroll'
         shell: bash
         run: |
           set -o pipefail
           mkdir -p artifacts/rapid-mvp/performance
           cargo test --locked --release --manifest-path apps/desktop/src-tauri/Cargo.toml --test performance -- --ignored --nocapture | tee artifacts/rapid-mvp/performance/backend-scale.log
           echo "Source: $GITHUB_SHA; OS: $RUNNER_OS; architecture: $RUNNER_ARCH; build: release; synthetic-only" > artifacts/rapid-mvp/performance/identity.txt
+      # Publishing is optional; every test/PDF/performance check above remains mandatory.
       - uses: actions/upload-artifact@v4
+        id: evidence-upload
+        continue-on-error: true
         if: always()
         with:
           name: synthetic-test-evidence
+          retention-days: 3
           path: |
             playwright-report
             test-results
             artifacts/rapid-mvp
+      - name: Record evidence publication
+        if: always() && steps.evidence-upload.outcome == 'failure'
+        run: |
+          echo '::warning::Test evidence could not be published; see upload step. Validation results above remain authoritative.'
+          echo 'Evidence publication unavailable; validation is independent of artifact storage.' >> "$GITHUB_STEP_SUMMARY"
   windows-build:
+    if: inputs.scope != 'invoice-scroll'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

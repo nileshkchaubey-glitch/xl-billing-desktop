@@ -110,7 +110,7 @@ fn encrypted_recovery_rejects_authenticated_bad_manifest_schema_and_sqlite() {
         let mut m = manifest.clone();
         let mut db = database.clone();
         match variant {
-            0 => m.schema_version = 10,
+            0 => m.schema_version = xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION + 1,
             1 => m.database_sha256 = "0".repeat(64),
             2 => m.database_bytes += 1,
             _ => {

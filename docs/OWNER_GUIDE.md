@@ -1,8 +1,19 @@
-# Owner guide — synthetic MVP beta evaluation
+# Owner guide — XL Billing 0.1.12 controlled pilot
 
-**CURRENT OPERATOR NOTE (23 OCT 2026):** This guide's original synthetic beta wording is historical. The owner has approved XL Billing **0.1.9 for a controlled customer pilot** after their own legacy import, printer, backup/recovery and financial reconciliation checks. During pilot keep verified daily off-device backups, reconcile invoices/receipts/outstanding, do not duplicate entries in old/new apps, and stop affected financial workflow if a discrepancy arises. This is _not_ full release certification. Start with [START_HERE.md](START_HERE.md) and [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md).
+**Current operator boundaries (source-reviewed 16 November 2026):** Refer to [START_HERE](START_HERE.md), [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md), [KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md) and [BACKUP_AND_RESTORE](BACKUP_AND_RESTORE.md) for current source, permissions and recovery. The one-customer 0.1.12/schema-11 pilot's functionality, data and physical printing are **owner-reported OK**, not independently certified general release.
 
-This candidate uses a separate test profile for owner acceptance. Enter fictional records only. [Legacy JSON import support](LEGACY_MIGRATION.md) now places verified historical invoices/receipts in regular Sales/Payments and Party statements in a new profile, with separately approved independent opening debt; actual business import/cutover requires fresh owner authorization. It does not replace either older billing application automatically. GST, inventory, merging, deployment and live billing remain outside this local task. Earlier [sprint evidence](RAPID_MVP_SPRINT.md) identifies its own source, not this changed candidate.
+- **Sale / Payment-In:** existing workflows use Rust for persisted amounts, numbering and receipt allocations. Imported original invoices/receipts remain immutable.
+- **Eligible Sales Edit and Recycle Bin:** full-page audited Sales Edit and guarded Sales/Payment Delete exist. Paid Sales with active allocations cannot undergo ordinary edit; ₹0 Sales Delete is blocked; Restore and Hard Delete are on hold.
+- **Backup / Restore:** Settings → Backup & Restore → Backup Now verifies a snapshot. Restore Backup makes a **separate validated copy**; Open Restored Data is an explicit additional step. Keep independent off-device backups; never overwrite the only original.
+- **Unimplemented or not authorized:** Payment-In Edit as reversal + replacement, purchases/stock/margin, live cloud sync and further customer rollout require separate approval. An unsigned pilot installer is not general production certification.
+
+## Historical 0.1.9 synthetic beta instructions (23 October 2026)
+
+The dated instructions below are retained for source-specific historical reference. Some screen labels, print and restore steps differ in 0.1.12. **Do not treat these as current installation, migration or release instructions.**
+
+**HISTORICAL OPERATOR NOTE (23 OCT 2026):** This guide's original synthetic beta wording is historical. The owner has approved XL Billing **0.1.9 for a controlled customer pilot** after their own legacy import, printer, backup/recovery and financial reconciliation checks. During pilot keep verified daily off-device backups, reconcile invoices/receipts/outstanding, do not duplicate entries in old/new apps, and stop affected financial workflow if a discrepancy arises. This is _not_ full release certification. Start with [START_HERE.md](START_HERE.md) and [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md).
+
+This candidate uses a separate test profile for owner acceptance. Enter fictional records only. [Legacy JSON import support](LEGACY_MIGRATION.md) now places verified historical invoices/receipts in regular Sales/Payments and Party statements in a new profile, with separately approved independent opening debt; actual business import/cutover requires fresh owner authorization. It does not replace either older billing application automatically. GST, inventory, merging, deployment and live billing remain outside this local task. Earlier [sprint evidence](archive/historical/RAPID_MVP_SPRINT.md) identifies its own source, not this changed candidate.
 
 ## Start and business setup
 
@@ -28,7 +39,7 @@ F2 focuses Party. Keyboard help lists the implemented shortcuts. Actual Windows 
 
 ## Reopen and print
 
-Open Sales, search by invoice number or Party, and choose Open. The printable document uses the saved company, Party and item snapshots and authoritative stored totals. Select A4 or A5 and Print invoice. Save as PDF is offered by a compatible operating-system print dialog. Six PDFs generated from the actual Windows application WebView2 passed independent inspection; the Windows system dialog, Microsoft Print to PDF printer selection and physical printers still need owner testing. See [acceptance report and executable](PHASE1A_ACCEPTANCE.md).
+Open Sales, search by invoice number or Party, and choose Open. The printable document uses the saved company, Party and item snapshots and authoritative stored totals. Select A4 or A5 and Print invoice. Save as PDF is offered by a compatible operating-system print dialog. Six PDFs generated from the actual Windows application WebView2 passed independent inspection; the Windows system dialog, Microsoft Print to PDF printer selection and physical printers still need owner testing. See [acceptance report and executable](archive/historical/PHASE1A_ACCEPTANCE.md).
 
 This document shows no GST calculation and is not represented as a legally compliant GST tax invoice. Where tax invoicing is legally required, a separately validated future tax phase is necessary.
 

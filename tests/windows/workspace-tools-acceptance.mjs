@@ -102,14 +102,22 @@ export async function workspaceToolsAcceptance({
     );
     assert.ok(receipt);
     assert.equal(receipt.openingAllocations.length, 1);
-    const reverse = await execute(
-      (id) =>
-        [...document.querySelectorAll('tbody tr')]
-          .find((row) => row.textContent.includes(id))
-          ?.querySelector('button'),
-      receipt.id,
+    const reverse = await until(
+      () =>
+        execute((id) => {
+          const identity = [
+            ...document.querySelectorAll('.receipt-id-tag'),
+          ].find(
+            (node) => node.getAttribute('aria-label') === `Receipt ID ${id}`,
+          );
+          return [
+            ...(identity?.closest('tr')?.querySelectorAll('button') ?? []),
+          ].find(
+            (node) => node.textContent.trim() === 'Reverse' && !node.disabled,
+          );
+        }, receipt.id),
+      'Eligible receipt reversal action not found',
     );
-    assert.ok(reverse);
     await click(reverse);
     await fill('Reason for reversal', 'Synthetic manual opening reversal');
     await click(await button('Reverse receipt'));
@@ -205,11 +213,16 @@ export async function workspaceToolsAcceptance({
     const restore = await button('Restore Backup');
     assert.equal(await execute((node) => node.disabled, restore), true);
     assert.ok(
-      await execute(() =>
-        document
-          .querySelector('.backup-verified')
-          ?.textContent.includes('Verified'),
-      ),
+      await execute((directory) => {
+        const details = document.querySelector(
+          '[aria-label="Verified backup details"]',
+        );
+        return (
+          details?.textContent.includes('Backup is ready to restore') &&
+          details.textContent.includes(directory)
+        );
+      }, second.directory),
+      'Verified restore preview must show the selected backup directory',
     );
     const sourceState = await native('bootstrap');
     await click(
