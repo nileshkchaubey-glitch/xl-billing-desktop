@@ -2,10 +2,16 @@ name: Quality (no deployment)
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      scope:
+        type: choice
+        default: full
+        options: [full, invoice-scroll]
 permissions:
   contents: read
 concurrency:
-  group: quality-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: quality-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ inputs.scope || 'full' }}
   cancel-in-progress: true
 jobs:
   core-and-web:
@@ -21,25 +27,45 @@ jobs:
           toolchain: 1.96.0
           components: rustfmt, clippy
       - run: npm ci
-      - run: npm run test:architecture
-      - run: npm run format:check
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
-      - run: npm run test:rust
-      - run: cargo clippy --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
-      - run: npm run build
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm run test:architecture
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm run format:check
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm run typecheck
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm run lint
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm test
+      - if: inputs.scope != 'invoice-scroll'
+        run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm run test:rust
+      - if: inputs.scope != 'invoice-scroll'
+        run: cargo clippy --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
+      - if: inputs.scope != 'invoice-scroll'
+        run: npm run build
       - run: npm run build:bridge
       - run: npx playwright install --with-deps chromium
-      - run: XL_SCALE_ACCEPTANCE=1 PLAYWRIGHT_CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())") npm run test:e2e
+      - name: Browser acceptance
+        env:
+          XL_SCALE_ACCEPTANCE: '1'
+        run: |
+          export PLAYWRIGHT_CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          if [ "${{ inputs.scope }}" = "invoice-scroll" ]; then
+            XL_SCROLL_DIAGNOSTICS=1 npm run test:e2e -- tests/e2e/invoice-scroll.spec.ts --grep '1366x768 at 150% simulated scaling.*(STANDARD (1|8)|DETAILS 1) rows'
+          else
+            npm run test:e2e
+          fi
       - name: Independent browser PDF inspection
+        if: inputs.scope != 'invoice-scroll'
         run: |
           sudo apt-get update
           sudo apt-get install -y poppler-utils
           python3 -m unittest discover -s tests/e2e -p test_verify_pdf_evidence.py
           python3 tests/e2e/verify_pdf_evidence.py
       - name: Audited 10k Item / 5k invoice performance drill
+        if: inputs.scope != 'invoice-scroll'
         shell: bash
         run: |
           set -o pipefail
@@ -55,6 +81,7 @@ jobs:
             test-results
             artifacts/rapid-mvp
   windows-build:
+    if: inputs.scope != 'invoice-scroll'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

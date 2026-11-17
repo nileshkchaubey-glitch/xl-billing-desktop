@@ -8,6 +8,48 @@ import {
   syntheticInvoice,
 } from './helpers';
 
+test.beforeEach(async ({ page }) => {
+  if (!process.env.XL_SCROLL_DIAGNOSTICS) return;
+  await page.addInitScript(() => {
+    const events: unknown[] = [];
+    const sample = (kind: string) => {
+      const row = document.activeElement
+        ?.closest('tr')
+        ?.getBoundingClientRect();
+      events.push({
+        kind,
+        time: performance.now(),
+        scroll: scrollY,
+        focus: document.activeElement?.getAttribute('aria-label'),
+        row: row && { top: row.top, bottom: row.bottom, height: row.height },
+        footer: document
+          .querySelector('.invoice-actions')
+          ?.getBoundingClientRect().top,
+        height: document.documentElement.scrollHeight,
+      });
+      if (events.length > 100) events.shift();
+    };
+    Object.assign(window, { __scrollEvents: events });
+    const scrollBy = window.scrollBy.bind(window);
+    window.scrollBy = ((x: number | ScrollToOptions, y?: number) => {
+      sample('scrollBy ' + JSON.stringify([x, y]) + ' ' + new Error().stack);
+      if (typeof x === 'object') scrollBy(x);
+      else scrollBy(x, y ?? 0);
+    }) as typeof window.scrollBy;
+    for (const kind of ['focusin', 'focusout', 'scroll'])
+      document.addEventListener(kind, () => sample(kind), true);
+  });
+});
+test.afterEach(async ({ page }, info) => {
+  if (!process.env.XL_SCROLL_DIAGNOSTICS) return;
+  const events = await page.evaluate(
+    () => (window as unknown as { __scrollEvents: unknown[] }).__scrollEvents,
+  );
+  console.log(
+    'SCROLL_DIAGNOSTIC ' + JSON.stringify({ test: info.title, events }),
+  );
+});
+
 test('long Unit stays fully visible inside its cell through viewport resizing', async ({
   page,
   request,
