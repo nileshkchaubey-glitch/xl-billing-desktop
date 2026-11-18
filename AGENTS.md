@@ -5,8 +5,8 @@ Work in `nileshkchaubey-glitch/xl-billing-desktop`. Build an offline, keyboard-f
 ## Before editing
 
 1. Read [START_HERE](docs/START_HERE.md), [TASKS](docs/TASKS.md) and [RELEASE_PLAYBOOK](docs/RELEASE_PLAYBOOK.md). Read [architecture](docs/ARCHITECTURE.md) and other guides when relevant.
-2. Verify the actual remote, branch, exact HEAD, working tree, other worktrees and ongoing Codex/build work. For Dell work verify the live Dell checkout. Preserve existing edits and locked archives.
-3. Inspect source, tests and history. Classify the task as **DONE**, **IN PROGRESS**, **MISSING**, **BROKEN** or **UNVERIFIED** with evidence. Avoid duplicating completed or ongoing work. Treat old handoffs and uploaded snapshots as historical references.
+2. Resolve GitHub main to an exact SHA for published code and docs. Check live Issues, pull requests and Actions for their current state. For Dell work, verify the live remote, branch, HEAD, status, worktrees and ongoing Codex/build work in the canonical checkout. Preserve existing edits and locked archives.
+3. Inspect source, tests and history. Classify the task as **DONE**, **IN PROGRESS**, **MISSING**, **BROKEN** or **UNVERIFIED** with evidence. Avoid duplicating completed or ongoing work. Treat Project uploads and old handoffs as historical snapshots. See [live project context](docs/PROJECT_CONTEXT_SYNC.md).
 4. Make one bounded change. Reuse existing structure. Keep the existing stack and use verified current practices for version-sensitive work.
 
 ## Confirmation boundaries
@@ -21,4 +21,4 @@ Get explicit owner confirmation before implementing a new feature or changing ar
 
 ## Verification and handoff
 
-Run the existing checks appropriate to changed paths. Finance or schema changes need Rust/SQLite regressions. Keep automated, native Windows, physical device and owner-reported results distinct. Do not weaken assertions to pass. Report the task, exact branch/SHA, changes, evidence, material limits and next action. Keep current facts in START_HERE and work status in TASKS.
+Run the existing checks appropriate to changed paths. Finance or schema changes need Rust/SQLite regressions. Keep automated, native Windows, physical device and owner-reported results distinct. Do not weaken assertions to pass. Report the task, exact branch/SHA, changes, evidence, material limits and next action. Update the relevant [status](docs/START_HERE.md), [tasks](docs/TASKS.md) and [changelog](CHANGELOG.md) in the task's own change. Add meaningful user-visible changes under Unreleased.

@@ -9,7 +9,7 @@ Verify current state in [START_HERE](START_HERE.md) and the linked GitHub issues
 | [#14](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/14) | Repository guidance and status reconciliation. This documentation change addresses it. Use GitHub for the final delivery state.                             |
 | [#15](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/15) | Investigate workspace binding across Drive snapshot creation, validation and packaging. Isolate evidence before proposing any fix.                          |
 | [#16](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/16) | Design audited Payment-In edit as reversal and replacement of an eligible receipt. Owner approval of financial semantics is required before implementation. |
-| [#17](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17) | Persist the selected Sales sort column and direction, preserving current sorting, filters and pages.                                                        |
+| [#17](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17) | **ON HOLD** pending owner review. Revisit Sales sort persistence before approving any schema change.                                                        |
 
 ## Future backlog
 
