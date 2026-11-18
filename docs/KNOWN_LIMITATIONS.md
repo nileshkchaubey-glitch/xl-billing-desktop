@@ -1,48 +1,40 @@
-# XL Billing Desktop 0.1.12 — Known limitations and owner gates
+# XL Billing Desktop — Limitations and Risk Controls
 
-**Current source review: 16 November 2026 — version 0.1.12, SQLite schema 11.** This is a **controlled customer pilot**, with business operation, existing data and physical printing marked **PASS by owner report**. The customer's installed binary hash, full financial reconciliation, independent restore, signing and general Windows rollout are **NOT independently certified**. The prior 23 October 0.1.9 limitations and old baseline remain in Git (`git show 1b95420:docs/archive/historical/KNOWN_LIMITATIONS.md`); do not use those superseded dates/statuses.
+Current acceptance is in [Start Here](START_HERE.md). For approved work and holds, see [Tasks](TASKS.md).
 
-Primary authority: [START_HERE](START_HERE.md), [TASKS](TASKS.md), [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md), [DECISIONS](DECISIONS.md). Distinguish **implemented** from **approved for wider deployment**.
+## Product and verification limits
 
-## Product and finance restrictions
+- This is an offline billing application, not an implemented complete GST, purchases, expenses, stock or general-ledger system. Keep proposed accounting expansion in the future backlog.
+- Eligible Sales Edit exists; imported originals and ordinary paid Sales edits with active allocations remain guarded. Payment-In reversal exists; do not assume receipt replacement/Edit exists.
+- Recycle Bin history and eligible audited deletion exist. Zero-value Sales restrictions and Restore/Permanent Delete holds must not be bypassed.
+- Initial invoice receipts and protected imported receipts cannot be independently rewritten/reversed as ordinary receipts. Independent Payment-In must satisfy the existing full-allocation policy.
+- Import cannot manufacture missing Item/Party mappings, cash dates, cancellation times or financial settlements. Restrict/reject unsupported evidence rather than fabricate history or outstanding.
+- A debounced draft can lose the latest unsaved keystrokes on sudden shutdown. An unsaved draft is not an issued invoice.
+- Same-disk automatic backup is not independent disaster recovery. Original generations are not automatically approved for pruning.
+- Browser simulations, native hosted runs, screenshots and synthetic PDFs establish different facts. Customer installed-binary identity, financial reconciliation and independent recovery need their own evidence.
+- Existing cloud source modules do not grant consent for account access, live sync, automatic upload or app-connected AI. The historical pilot installer is unsigned.
 
-| Area                      | Current implemented behavior / limitation                                                                                                                                                                                                                                                                                               |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Invoice corrections       | Current eligible Sales Edit is implemented using `features/invoice-entry/InvoiceEditor.tsx` and `useInvoiceAmendment.ts`. **Paid Sales with active allocations** are blocked from ordinary amendment/cancellation; imported-original invoices also remain immutable. The proposed imported date/edit correction was cancelled by owner. |
-| Receipts                  | Independent Payment-In may be audited/reversed if eligible; **initial invoice receipts** and imported-source receipts cannot be independently rewritten/reversed. Receipts must be allocated to same business/Party without invented advances/refunds. **Payment-In Edit** as reversal + replacement is not implemented.                |
-| Recycle Bin               | Audited eligible Sales/Payment move-to-bin exists. **₹0 Sales deletion is blocked** (`application/recycle_bin.rs`); imported-source receipts are protected. **Restore/Hard Delete are on HOLD**, not active full recovery/delete functions.                                                                                             |
-| Historical import         | Bounded original private-v1 import with explicit Party mapping, source checksum, original-date invoice and cash/adjustment provenance; source inconsistencies must block. Never invent Item masters, receipt dates/amounts or outstanding. Imported invoice/receipt originals stay immutable.                                           |
-| Business/stock/accounting | The current product is not a complete GST, purchase, expense, inventory/stock or general-ledger package. Purchase-rate snapshots, supplier purchase flows, Payment-Out, stock tracking and margin are future owner-decision milestones, not presently implemented features.                                                             |
-| Reporting and quantities  | Exact integer-paise finances with guarded `i64` outstanding/aggregate bounds. Client report/preview must not become finance authority. Entered Qty supports reviewed precision `0..3`; Packs positive integer or blank Open Box.                                                                                                        |
-| Data protection           | Verified local snapshots, append-only historical evidence and isolated restored copies. Original databases/backup packages must not be overwritten. Same-disk automatic backups can be lost with the machine/disk; off-device verified copies remain necessary.                                                                         |
-| Printing                  | Saved A5 Classic/Compact default and snapshot-based invoice print exist. Additional A5 template proposal was cancelled. Physical customer print **owner-reported PASS** only; source-matched independent hardware/driver/OS125 acceptance is separate.                                                                                  |
-| Network/security          | Ordinary billing is offline/local. Some Drive account and backup UI/source integration exists, but neither that nor an older roadmap grants authorization to activate customer cloud transfer, paid integrations, automatic sync or app AI. The verified customer installer remains **unsigned**; do not disable SmartScreen.           |
+## Consolidated risks and controls
 
-## Explicit verification boundaries
+| Prior ID | Risk / required control                                                                                                                       | Owning detail               |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| R01      | Upgrade/import corrupts original records: preserve immutable source, pre/post evidence and compare finance before writes resume.              | RELEASE_PLAYBOOK; DECISIONS |
+| R02      | Wrong totals, overpayment or duplicate Save: checked Rust paise, atomic transactions, idempotency and focused rollback/replay/overflow tests. | DECISIONS; QA_PLAN          |
+| R03      | Unsafe downgrade/restore: never point an older app at newer-schema working data; recover into a separate verified workspace.                  | BACKUP_AND_RESTORE          |
+| R04      | Delete/reversal changes history or outstanding incorrectly: enforce eligibility, allocations, reason and audit; preserve holds.               | DECISIONS; TASKS            |
+| R05      | Unapproved customer/cloud/data operation: require explicit scoped consent and protect secrets/originals.                                      | AGENTS                      |
+| R06      | Unsigned installer or driver trust: verify provenance and agree trust/signing scope; never bypass Windows security controls.                  | RELEASE_PLAYBOOK            |
+| R07      | Actual printer differs from PDF: owner/device-specific A5 size, margins and paper acceptance remain separate.                                 | QA_PLAN                     |
+| R08      | False PASS: keep source/run identity, skip/block reasons and automated/device evidence separate.                                              | START_HERE; QA_PLAN         |
+| R09      | Parallel work overwritten: inspect worktrees/active Codex ownership; never reset someone else's changes.                                      | AGENTS                      |
+| R10      | Cleanup deletes backups/installers/evidence: exact target approval and verified recovery before destructive action.                           | AGENTS; RELEASE_PLAYBOOK    |
+| R11      | Stale docs override reality: live source and current owner decisions outrank an old status snapshot for their respective roles.               | START_HERE; AGENTS          |
+| R12      | Speculative features cause regressions: separate roadmap ideas from approved work; one bounded task.                                          | TASKS                       |
+| R13      | Large files impede review: use the map and focused ownership; split only for an approved demonstrated need.                                   | REPOSITORY_MAP              |
+| R14      | Build outputs/backups exhaust disk: inspect current space; retain required toolchains/caches and protected evidence; no bulk deletion.        | BACKUP_AND_RESTORE; AGENTS  |
+| R15      | Unicode corruption: retain UTF-8 and test exact Gujarati/Hindi round-trip/printing where affected.                                            | QA_PLAN                     |
+| R16      | A backup exists but cannot recover: hash/integrity/ledger checks plus isolated restoration and reconciliation; preserve untouched source.     | BACKUP_AND_RESTORE          |
 
-| Check                                                                                                                    | Status and meaning                                                                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dell verified installer source/SHA, native WebView2 read-only 3-screen QA, reinstall and profile byte checks             | **PASS** in earlier directly verified local evidence; not rerun in docs-only Phase 3                                                                                               |
-| Customer 0.1.12 billing/data/physical print                                                                              | **OWNER-REPORTED PASS**, not agent-audited data/log/device proof                                                                                                                   |
-| Customer installed EXE SHA and receipts/allocations/outstanding versus pre-upgrade evidence                              | **UNVERIFIED**                                                                                                                                                                     |
-| Customer fully verified backup/isolated restore and separate-drive disaster recovery                                     | **UNVERIFIED**                                                                                                                                                                     |
-| General clean-user Windows installer, current signed publisher, full W3C CI/OS scaling and source-matched release matrix | **NOT CERTIFIED**; older acceptance documents apply only to their recorded version and hardware                                                                                    |
-| Historical Windows 125% visual-review document                                                                           | **7 cases BLOCKED / not run in that old record**; remains archived at [WINDOWS_125_OWNER_ACCEPTANCE](archive/historical/WINDOWS_125_OWNER_ACCEPTANCE.md), not a fresh OS125 result |
-| Phase 2 docs/dead-component cleanup                                                                                      | **PASS local only:** 67 moves, links preserved, frontend/focused tests, Rust Clippy exit 0 with one style warning; no general release result                                       |
+## Operational caveats
 
-## Data, import and filesystem caveats
-
-- SQLite uses reviewed WAL, FULL synchronous policy, foreign keys, 5-second busy timeout and checksum-validated versioned migrations through schema **11**. These safeguards reduce risk but cannot prove every power-loss, filesystem permissions or disk-full edge case on every PC.
-- New invoice numbers and completed issue retries are idempotent. An unsaved draft is not an issued invoice; a sudden shutdown may still lose the most recent keystrokes before debounce.
-- Imported snapshots may contain missing source Item IDs, absent original Party mappings, unknown cancellation timestamps or unproven aggregate settlements. The importer must reject/restrict unsupported evidence instead of fabricating a payment or historical business date.
-- Monetary receipt/outstanding history is derived from active allocations, noncash source adjustments and **explicit** independent openings, not an editable Party balance. Report aggregates outside signed `i64` must fail rather than overflow.
-- Automatic startup backups are not automatically pruned. Monitor local disk space and independent backups; do not delete old backup originals without explicit approval.
-- Historical source-specific test reports and artifact links may no longer be present on this Dell checkout. The Phase 2 audit recorded **268 preexisting missing local Markdown link occurrences**, not new app defects; do not claim an archived screenshot or old QA test is current proof.
-
-## Not-yet-approved features and decisions
-
-See [TASKS](TASKS.md) for the single authoritative current backlog. Payment-In Edit, eligible paid Sales Edit, ₹0 Delete, purchase-rate/stock/margin, supplier purchasing and expenses require reviewed financial rules and separate permission. Original imported-invoice date/edit correction and the proposed extra multi-page A5 templates were **cancelled**, not silently deferred for implementation.
-
-The 0.1.10 rollback worktree/branch, protected Dell backup originals, customer installer, other dirty worktrees and staged C2 old EXEs are preserved. Never convert docs cleanup into release, customer-device, code refactor, deletion or push authority.
-
-**One next action:** retain these gates and source-check each future task before any Code/QA/release request. This Phase 3 refresh is documentation only.
+SQLite WAL/FULL, foreign keys, busy timeout and checked migration ledgers reduce risk but do not certify every disk-full, permission, sudden-power-loss or hardware case. Validate changes against the affected failure modes.

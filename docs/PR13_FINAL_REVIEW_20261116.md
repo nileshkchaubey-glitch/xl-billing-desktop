@@ -1,5 +1,7 @@
 # PR #13 final source review — 16 November 2026
 
+> Historical candidate review. PR #13 merged at `a9867b9`. See [Start Here](START_HERE.md) for post-merge verification.
+
 Owner scope: normal push, comprehensive review, necessary targeted corrections, then normal merge after verification. Repository: nileshkchaubey-glitch/xl-billing-desktop. Customer installation and deployment are separate.
 
 ## Identity and classification

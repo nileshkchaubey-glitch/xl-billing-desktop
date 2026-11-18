@@ -1,16 +1,15 @@
 # Keyboard shortcuts
 
-The following are XL Billing shortcuts proposed by the blueprint, not claims about Vyapar. Platform validation must be recorded in [VERIFICATION.md](archive/historical/VERIFICATION.md). Browser automation cannot establish conflicts with Windows menus, accessibility software or a real printer dialog.
+| Action                                                      | Key             |
+| ----------------------------------------------------------- | --------------- |
+| Focus Party without losing draft                            | F2              |
+| Save with existing validation/idempotency                   | F8              |
+| Save & Print after successful save                          | F9              |
+| Open focused autocomplete's add flow where available        | Alt+N           |
+| Open Item rate history where available                      | Alt+Down        |
+| Move within a lookup and select                             | Up/Down, Enter  |
+| Advance editable invoice cells or add a row where supported | Enter           |
+| Close lookup or dialog and return focus                     | Escape          |
+| Traverse controls in visible order                          | Tab / Shift+Tab |
 
-| Action                 | Intended key                 | Constraint                                                                |
-| ---------------------- | ---------------------------- | ------------------------------------------------------------------------- |
-| Focus Party            | F2                           | Retain the current draft                                                  |
-| Save                   | F8                           | Do not repeat while saving; backend request key also prevents duplication |
-| Save & Print           | F9                           | Save first; print only confirmed persisted detail                         |
-| Choose a lookup result | Up/Down, Enter               | Keep focus in the combobox; announce selected result                      |
-| Advance/add item row   | Enter on last editable field | Do not submit the whole form unexpectedly                                 |
-| Close lookup/dialog    | Escape                       | Do not silently discard a draft                                           |
-| New Sale               | Alt+S, proposed only         | Adopt only after checking native-menu conflicts                           |
-| Help                   | ?, proposed only             | Do not intercept ordinary text input                                      |
-
-Tab/Shift+Tab must follow visible field order. Enter behavior must preserve normal text editing where applicable. Do not override browser/OS reserved combinations. Visible labels and a discoverable help control remain available without memorizing shortcuts. Check the actual UI and automated keyboard scenario before treating any proposed key as implemented.
+Source owners include `useInvoiceShortcuts.ts`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UX_SPEC.md).

@@ -1,15 +1,10 @@
 # Changelog
 
-**Status (16 November 2026):** Current verified source is **0.1.12 / SQLite schema 11**. Older entries describe their own checkpoints; documentation/CI-format commits do not create a new app version or installer.
-
 ## 0.1.12 — Controlled customer pilot (November 2026)
 
-- Source-reviewed implementation baseline `c15c8457e4fe6264342c3e82404d47d53f439b44`, Tauri 0.1.12, checked SQLite migrations through schema 11.
-- Implemented workflows include eligible audited full-page Sales Edit, guarded Sales/Payment move-to-bin, Item Sales Trace, saved A5 Classic/Compact defaults, unified historical import and local verified backup/isolated restore. Imported originals remain immutable.
-- Protected unsigned customer candidate: `artifacts/customer-0112-candidate-20261115/XL-Billing-0.1.12-Customer-Pilot-CANDIDATE-UNSIGNED-x64-setup.exe`, SHA-256 `ED0292616E7D5B70680E8A5B79C58A4968F87B91D4D0A40F24910E9810C9D182`. Local hash proves file identity, not signing or the installed customer binary.
-- One controlled customer pilot's data, functionality and physical print were **owner-reported OK**. Independent customer financial reconciliation, restore, signing and general Windows release certification remain unverified.
-- Payment-In Edit, eligible paid Sales Edit, ₹0 Sales Delete, Restore/Hard Delete, purchases, stock and margin remain missing, blocked or on hold; see [TASKS](docs/TASKS.md).
-- **Subsequent local maintenance, not a new app release:** `3f85cba` archived historical docs and removed unused `SortHeader.tsx`; `22ed14c` formatted twelve Markdown files and moved the bridge test module. Focused formatting, architecture, strict Rust Clippy and one bridge test passed locally; the owner withheld its push. Draft PR #13 remains unmerged.
+- Tauri 0.1.12 with SQLite schema 11. PR #13 merged the pilot-era changes. See [current source and CI](docs/START_HERE.md).
+- Eligible audited Sales Edit, Sales/Payment move-to-bin, Item Sales Trace, saved Classic/Compact A5, retained imported history and verified local recovery.
+- The owner reports one successful customer pilot. Unsigned package identity, recovery and wider acceptance are tracked in the [release playbook](docs/RELEASE_PLAYBOOK.md).
 
 ## 0.1.11 — Intermediate development/QA (November 2026)
 
