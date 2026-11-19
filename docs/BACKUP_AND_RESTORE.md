@@ -8,6 +8,10 @@ Use **Settings → Backup & Restore** on an approved workspace. Store verified c
 2. A successful backup creates a unique directory containing a consistent SQLite snapshot and a versioned manifest. The app checks identity, SHA-256, byte count, migration history, integrity and foreign keys before remembering the result and path.
 3. Repeat backups may reuse the remembered location and preserve previous copies. Use a verified backup for recovery and keep the original backup intact.
 
+## Restore an encrypted backup on Windows
+
+The unreleased WP1 candidate can recover a downloaded .xlbenc archive for the current database schema (11). Use **Restore from encrypted file** in Business Setup before creating a business, or open **Settings → Backup & Restore → Cloud → Restore an old encrypted backup (.xlbenc)**. Enter the original passphrase and confirm creation of a separate copy. **Open verified restored data** is a separate, explicit step.
+
 ## Restore Backup
 
 1. Choose the backup directory and confirm its business, date and counts. Recheck the selected identity after moving between workspaces.

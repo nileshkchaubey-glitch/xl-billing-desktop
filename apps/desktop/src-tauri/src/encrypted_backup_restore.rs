@@ -1,5 +1,5 @@
 //! Offline encrypted recovery. The archive supplies bytes, never destination paths.
-use crate::{application::backups::BackupResult, drive_backup, drive_crypto, Backend};
+use crate::{application::backups::BackupResult, backup_crypto, encrypted_backup_format, Backend};
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
@@ -52,7 +52,7 @@ pub fn restore(
     let metadata = file
         .metadata()
         .map_err(|_| "Cannot inspect encrypted backup")?;
-    let limit = drive_crypto::MAX_PLAINTEXT as u64 + 128;
+    let limit = backup_crypto::MAX_PLAINTEXT as u64 + 128;
     if !metadata.is_file() || metadata.len() > limit {
         return Err("Encrypted backup is not a regular file within the 128 MiB limit".into());
     }
@@ -63,11 +63,11 @@ pub fn restore(
     if encrypted.len() as u64 > limit {
         return Err("Encrypted backup exceeds the size limit".into());
     }
-    let plain = drive_crypto::decrypt(&encrypted, passphrase)?;
-    let (manifest, database) = drive_backup::unpack_snapshot(&plain)?;
+    let plain = backup_crypto::decrypt(&encrypted, passphrase)?;
+    let (manifest, database) = encrypted_backup_format::unpack_snapshot(&plain)?;
     if manifest.schema_version != crate::infrastructure::sqlite::SCHEMA_VERSION {
         return Err(
-            "Encrypted recovery requires schema 9; use the matching application for other versions"
+            "Encrypted recovery requires the current database schema. Use the matching app version for this backup."
                 .into(),
         );
     }

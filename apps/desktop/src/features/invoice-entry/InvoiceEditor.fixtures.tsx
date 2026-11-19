@@ -91,28 +91,6 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     draft: null,
   };
   return {
-    googleDriveBackup: vi
-      .fn()
-      .mockRejectedValue(
-        new Error('Synthetic tests never upload real Google backups'),
-      ),
-    googleDriveStatus: vi.fn().mockResolvedValue({
-      connected: false,
-      email: null,
-      name: null,
-      scope: 'https://www.googleapis.com/auth/drive.file',
-      onlineVerified: false,
-      clientConfigured: false,
-    }),
-    googleDriveConnect: vi
-      .fn()
-      .mockRejectedValue(new Error('Synthetic tests do not connect Google')),
-    googleDriveCheck: vi
-      .fn()
-      .mockRejectedValue(new Error('Synthetic tests do not connect Google')),
-    googleDriveDisconnect: vi
-      .fn()
-      .mockResolvedValue({ locallyRemoved: true, remoteRevoked: false }),
     topSellingItems: vi
       .fn()
       .mockResolvedValue({ items: [], excludedUnresolvedLines: 0 }),

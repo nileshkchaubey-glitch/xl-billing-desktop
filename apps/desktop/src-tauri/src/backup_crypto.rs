@@ -1,5 +1,5 @@
 //! Portable authenticated backup container: AES-256-GCM, PBKDF2-HMAC-SHA256.
-//! Recovery requires the owner's passphrase; it is NOT stored on this PC or Google Drive.
+//! Recovery requires the owner's passphrase. The app does not store it.
 #![cfg(windows)]
 use sha2::{Digest, Sha256};
 use windows::{core::PCWSTR, Win32::Security::Cryptography::*};

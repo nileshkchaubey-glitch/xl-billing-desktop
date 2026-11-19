@@ -13,6 +13,12 @@ Verified repository baseline on 18 November 2026. Check the live remote, branch 
 
 At merged SHA `a9867b9`, [Quality](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/44093994973) and [Windows native acceptance](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/44093995167) passed. Windows artifact reinspection was skipped. The [PR #13 review](PR13_FINAL_REVIEW_20261116.md) preserves the earlier candidate investigation. Check GitHub for results on newer SHAs.
 
+## Unreleased local WP1 candidate
+
+The local WP1 branch removes the retired upload and sign-in flow. It retains schema 11 encrypted recovery on Windows in Business Setup and under Settings → Backup & Restore → Cloud. The first-run screen offers encrypted-file recovery. Folder-based Local Backup remains under Settings after business setup.
+
+Candidate checks use the [offline release guard](../tests/architecture/offline-release.test.mjs) and [Windows encrypted recovery suite](../apps/desktop/src-tauri/tests/encrypted_restore.rs), including the synthetic archive made from the published baseline. The branch handoff records the tested commit and results. Release acceptance remains scoped to the published baseline.
+
 ## Delivered capabilities
 
 Invoice entry and numbering, Payment-In and eligible reversals, full-page eligible Sales Edit, guarded Sales/Payment Recycle Bin, Item Trace, City and outstanding in Party lookup, quick-create, Classic/Compact A5 templates, and verified local backup with isolated restore. Sales sorting currently works in-session. See [tasks](TASKS.md) for restart persistence and other follow-ups.

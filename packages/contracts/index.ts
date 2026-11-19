@@ -475,40 +475,7 @@ export interface PdfExportResult {
   path: string;
   fileName: string;
 }
-export interface GoogleDriveBackupResult {
-  fileId: string;
-  fileName: string;
-  googleAccount: string;
-  encryptedBytes: number;
-  ciphertextSha256: string;
-  databaseSha256: string;
-  verified: boolean;
-}
-export interface GoogleDriveStatus {
-  connected: boolean;
-  email: string | null;
-  name: string | null;
-  scope: string;
-  onlineVerified: boolean;
-  clientConfigured: boolean;
-}
-export interface GoogleDriveDisconnect {
-  locallyRemoved: boolean;
-  remoteRevoked: boolean;
-}
-
 export interface BillingApi {
-  googleDriveBackup(
-    passphrase: string,
-    confirmed: boolean,
-  ): Promise<GoogleDriveBackupResult>;
-  googleDriveStatus(): Promise<GoogleDriveStatus>;
-  googleDriveConnect(
-    clientId: string,
-    clientSecret: string,
-  ): Promise<GoogleDriveStatus>;
-  googleDriveCheck(): Promise<GoogleDriveStatus>;
-  googleDriveDisconnect(): Promise<GoogleDriveDisconnect>;
   topSellingItems(through: string): Promise<ItemSalesRanking>;
   exportVisiblePdf(
     kind: PdfExportKind,

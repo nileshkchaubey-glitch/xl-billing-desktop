@@ -4,8 +4,6 @@ import { expect, it, vi } from 'vitest';
 import { makeApi } from '../features/invoice-entry/InvoiceEditor.fixtures';
 import App from './App';
 
-vi.mock('../lib/build-features', () => ({ MANUAL_DRIVE_BACKUP_ENABLED: true }));
-
 it('offers encrypted recovery without legacy JSON import before creating a business and cancels without saving business data', async () => {
   let cancelPicker!: (path: null) => void;
   const api = makeApi({
@@ -76,6 +74,9 @@ it('keeps archive, receivables, CSV masters and backup recovery accessible witho
   expect(
     within(backup).getByRole('button', { name: 'Choose Backup' }),
   ).toBeVisible();
+  await user.click(
+    screen.getByText('Restore an old encrypted backup (.xlbenc)'),
+  );
   expect(
     screen.getByRole('button', { name: 'Restore from encrypted file…' }),
   ).toBeVisible();

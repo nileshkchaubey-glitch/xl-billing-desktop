@@ -7,32 +7,16 @@ pub mod workspace;
 pub use application::dto::*;
 pub use application::Backend;
 
+#[cfg(all(feature = "desktop", windows))]
+pub mod backup_crypto;
 #[cfg(feature = "desktop")]
 pub mod commands;
-#[cfg(all(
-    feature = "desktop",
-    windows,
-    any(feature = "test-support", feature = "manual-drive-backup")
-))]
-pub mod drive_backup;
-#[cfg(all(
-    feature = "desktop",
-    windows,
-    any(feature = "test-support", feature = "manual-drive-backup")
-))]
-pub mod drive_crypto;
-#[cfg(all(
-    feature = "desktop",
-    windows,
-    any(feature = "test-support", feature = "manual-drive-backup")
-))]
-pub mod drive_restore;
-#[cfg(all(
-    feature = "desktop",
-    windows,
-    any(feature = "test-support", feature = "manual-drive-backup")
-))]
-pub mod google_drive_auth;
+#[cfg(all(feature = "desktop", windows))]
+pub mod encrypted_backup_format;
+#[cfg(all(feature = "desktop", windows))]
+pub mod encrypted_backup_restore;
+#[cfg(all(feature = "desktop", windows))]
+mod legacy_credential_cleanup;
 #[cfg(feature = "desktop")]
 pub mod pdf_export;
 #[cfg(feature = "desktop")]

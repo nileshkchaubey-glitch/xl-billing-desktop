@@ -4,12 +4,17 @@ Verify current state in [START_HERE](START_HERE.md) and the linked GitHub issues
 
 ## Tracked work
 
-| Issue                                                                        | Scope                                                                                                                                                       |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [#14](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/14) | Repository guidance and status reconciliation. This documentation change addresses it. Use GitHub for the final delivery state.                             |
-| [#15](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/15) | Investigate workspace binding across Drive snapshot creation, validation and packaging. Isolate evidence before proposing any fix.                          |
-| [#16](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/16) | Design audited Payment-In edit as reversal and replacement of an eligible receipt. Owner approval of financial semantics is required before implementation. |
-| [#17](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17) | **ON HOLD** pending owner review. Revisit Sales sort persistence before approving any schema change.                                                        |
+| Issue                                                                        | Scope                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#14](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/14) | Repository guidance and status reconciliation. This documentation change addresses it. Use GitHub for the final delivery state.                                                           |
+| [#15](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/15) | Open historical workspace-binding investigation. WP1 removes the affected staging path. Read the issue when reviewing OneDrive workspace binding. Any issue closure needs owner approval. |
+| [#16](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/16) | Design audited Payment-In edit as reversal and replacement of an eligible receipt. Owner approval of financial semantics is required before implementation.                               |
+| [#17](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17) | **ON HOLD** pending owner review. Revisit Sales sort persistence before approving any schema change.                                                                                      |
+
+## OneDrive work
+
+- WP1 local candidate removes the retired provider and retains schema 11 encrypted recovery before business setup and in Settings. Verify the candidate using the source-matched [recovery suite](../apps/desktop/src-tauri/tests/encrypted_restore.rs).
+- WP2 still requires the reviewed WP0 sync evidence and an approved WP1 merge. Older-schema encrypted recovery requires a separate decision and task.
 
 ## Future backlog
 

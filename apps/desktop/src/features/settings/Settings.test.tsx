@@ -218,7 +218,8 @@ it('highlights the selected Settings section instead of always highlighting Back
   ).toHaveFocus();
 });
 
-it('does not show or initialize Google Drive in offline-first Settings', async () => {
+it('exposes offline encrypted restore under Cloud alongside local backup', async () => {
+  const user = userEvent.setup();
   const api = makeApi();
   render(
     <Settings
@@ -233,17 +234,26 @@ it('does not show or initialize Google Drive in offline-first Settings', async (
     />,
   );
   expect(
-    screen.queryByRole('link', { name: /Cloud|Google Drive|Backup to Drive/i }),
-  ).not.toBeInTheDocument();
-  expect(
-    screen.queryByText(/Encrypted Google Drive Backup/i),
-  ).not.toBeInTheDocument();
-  expect(
     screen.getByRole('region', { name: 'Backup & Restore' }),
   ).toBeVisible();
-  expect(api.googleDriveStatus).not.toHaveBeenCalled();
-  expect(api.googleDriveConnect).not.toHaveBeenCalled();
-  expect(api.googleDriveBackup).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Choose Backup' })).toBeVisible();
+  const cloud = screen.getByRole('region', { name: 'Cloud' });
+  expect(
+    screen.queryByRole('button', { name: 'Restore from encrypted file…' }),
+  ).not.toBeInTheDocument();
+  const expand = within(cloud).getByRole('button', {
+    name: 'Restore an old encrypted backup (.xlbenc)',
+  });
+  expect(expand).toHaveAttribute('aria-expanded', 'false');
+  expand.focus();
+  await user.keyboard('{Enter}');
+  expect(expand).toHaveAttribute('aria-expanded', 'true');
+  const restore = within(cloud).getByRole('button', {
+    name: 'Restore from encrypted file…',
+  });
+  expect(restore).toBeVisible();
+  await user.click(restore);
+  expect(api.selectEncryptedBackup).toHaveBeenCalledOnce();
 });
 
 it('offers keyboard local restore navigation and opens diagnostics from its link', async () => {

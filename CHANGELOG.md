@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- Removed Google Drive backup uploads and account connection. Windows customers can still restore a schema 11 .xlbenc file offline from Business Setup or Settings → Backup & Restore → Cloud.
+
 ## 0.1.12 — Controlled customer pilot (November 2026)
 
 - Tauri 0.1.12 with SQLite schema 11. PR #13 merged the pilot-era changes. See [current source and CI](docs/START_HERE.md).

@@ -19,15 +19,15 @@
 
 ## Persistence, recovery and user interaction decisions
 
-| ID     | Rule                                                                                                                                               |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SYS-01 | Tauri 2, React/TypeScript, Rust and SQLite in this repo. Rust owns saved money.                                                                    |
-| SYS-02 | Schema 11. Keep applied migrations 0001–0011 immutable. Approve and verify any additive upgrade.                                                   |
-| SYS-03 | Verify hash, ledger and integrity. Restore to a new copy, upgrade verified older schema only in that copy, then switch explicitly.                 |
-| SYS-04 | Preserve Unicode, keyboard focus and drafts. Saved print uses immutable snapshots and the chosen A5 Classic/Compact default.                       |
-| SYS-05 | Source OAuth/backup capabilities require separate live-account and customer upload approval. Cloud sync and app-connected AI remain outside scope. |
-| SYS-06 | Use disposable synthetic profiles for verification. Keep browser, native and owner/device evidence distinct.                                       |
-| SYS-07 | Preserve protected installers, backups, old binaries and rollback worktree. Verify other worktree ownership before changes.                        |
+| ID     | Rule                                                                                                                                                                                                        |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SYS-01 | Tauri 2, React/TypeScript, Rust and SQLite in this repo. Rust owns saved money.                                                                                                                             |
+| SYS-02 | Schema 11. Keep applied migrations 0001–0011 immutable. Approve and verify any additive upgrade.                                                                                                            |
+| SYS-03 | Verify hash, ledger and integrity. Restore to a new copy, upgrade verified older schema only in that copy, then switch explicitly.                                                                          |
+| SYS-04 | Preserve Unicode, keyboard focus and drafts. Saved print uses immutable snapshots and the chosen A5 Classic/Compact default.                                                                                |
+| SYS-05 | Live-account testing and customer uploads require separate approval. Encrypted local recovery remains available for the current schema. Any new cloud provider or app-connected AI requires separate scope. |
+| SYS-06 | Use disposable synthetic profiles for verification. Keep browser, native and owner/device evidence distinct.                                                                                                |
+| SYS-07 | Preserve protected installers, backups, old binaries and rollback worktree. Verify other worktree ownership before changes.                                                                                 |
 
 ## Current owner scope and explicit holds
 
