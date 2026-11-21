@@ -519,6 +519,21 @@ export interface CloudBackupStatus {
   userConfirmedAt: string | null;
 }
 
+export type CloudRestoreCandidateState =
+  'ready' | 'onlineOnly' | 'stillSyncing' | 'unavailable';
+export interface CloudRestoreCandidate {
+  name: string;
+  directory: string;
+  accountLabel: string;
+  createdAt: string;
+  databaseBytes: number | null;
+  state: CloudRestoreCandidateState;
+}
+export interface CloudRestoreListing {
+  signedIn: boolean;
+  candidates: CloudRestoreCandidate[];
+}
+
 export interface BillingApi {
   topSellingItems(through: string): Promise<ItemSalesRanking>;
   exportVisiblePdf(
@@ -546,6 +561,17 @@ export interface BillingApi {
     confirmed: boolean,
   ): Promise<BackupResult>;
   backupStatus(): Promise<BackupStatus>;
+  cloudRestoreList(): Promise<CloudRestoreListing>;
+  cloudRestorePreview(
+    directory: string,
+    requestId: string,
+  ): Promise<BackupPreview>;
+  cloudRestoreCancel(requestId: string): Promise<void>;
+  cloudRestoreCopy(
+    directory: string,
+    expectedSha256: string,
+    confirmed: boolean,
+  ): Promise<BackupResult>;
   cloudBackupDetect(): Promise<CloudRoot[]>;
   cloudBackupSetup(
     rootId: string,

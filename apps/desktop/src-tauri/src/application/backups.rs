@@ -137,6 +137,16 @@ impl Backend {
         expected_sha256: String,
         confirmed: bool,
     ) -> Result<BackupResult, String> {
+        self.restore_backup_copy_to(backup_directory, expected_sha256, confirmed, None)
+    }
+
+    pub(crate) fn restore_backup_copy_to(
+        &self,
+        backup_directory: String,
+        expected_sha256: String,
+        confirmed: bool,
+        output: Option<&Path>,
+    ) -> Result<BackupResult, String> {
         if !confirmed {
             return Err("Confirm that you want a separate restored workspace".into());
         }
@@ -146,10 +156,14 @@ impl Backend {
                 "Backup changed after preview. Select and verify it again before restoring.".into(),
             );
         }
-        let active = absolute_path(&self.database_path)?;
-        let parent = active.parent().ok_or("Workspace location unavailable")?;
-        let copies = crate::profile::restored_container(parent)?
-            .unwrap_or_else(|| parent.join("restored-workspaces"));
+        let copies = if let Some(output) = output {
+            output.to_path_buf()
+        } else {
+            let active = absolute_path(&self.database_path)?;
+            let parent = active.parent().ok_or("Workspace location unavailable")?;
+            crate::profile::restored_container(parent)?
+                .unwrap_or_else(|| parent.join("restored-workspaces"))
+        };
         match fs::create_dir(&copies) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}

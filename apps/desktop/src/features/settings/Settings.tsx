@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CloudBackup } from './CloudBackup';
+import { CloudRestore } from './CloudRestore';
 import type { CloudBackupModel } from './useCloudBackupStatus';
 import { Icon, type IconName } from '../../components/Icon';
 import type {
@@ -134,6 +135,9 @@ export function Settings({
   const operationBusy = Object.values(operations).some(Boolean);
   const activeCategory = categoryFor(selectedSection);
   const pendingFocus = useRef(initialSection() === 'settings-cloud');
+  const [cloudRestore, setCloudRestore] = useState<{
+    preferred?: string;
+  } | null>(null);
   const [encryptedRestoreOpen, setEncryptedRestoreOpen] = useState(
     () => window.location.hash === '#settings-encrypted-restore',
   );
@@ -221,7 +225,7 @@ export function Settings({
           >
             <fieldset
               className="workflow-fieldset"
-              disabled={operations.restore}
+              disabled={operations.restore || operations.cloudRestore}
             >
               <LocalBackup
                 api={api}
@@ -241,11 +245,27 @@ export function Settings({
                   api={api}
                   model={cloud}
                   onLocal={() => selectSection('settings-backup')}
+                  onRestore={
+                    operations.local || operations.restore
+                      ? undefined
+                      : (entry) => {
+                          setCloudRestore({ preferred: entry?.directory });
+                        }
+                  }
+                />
+              )}
+              {cloudRestore && (
+                <CloudRestore
+                  api={api}
+                  preferred={cloudRestore.preferred}
+                  onClose={() => setCloudRestore(null)}
+                  onBusy={(value) => reportBusy('cloudRestore', value)}
+                  onWorkspaceOpened={onWorkspaceOpened}
                 />
               )}
               <fieldset
                 className="workflow-fieldset"
-                disabled={operations.local}
+                disabled={operations.local || operations.cloudRestore}
               >
                 <button
                   type="button"

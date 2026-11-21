@@ -13,8 +13,9 @@ Verify current state in [START_HERE](START_HERE.md) and the linked GitHub issues
 
 ## OneDrive work
 
-- WP1 local candidate removes the retired provider and retains schema 11 encrypted recovery before business setup and in Settings. Verify the candidate using the source-matched [recovery suite](../apps/desktop/src-tauri/tests/encrypted_restore.rs).
-- WP2 still requires the reviewed WP0 sync evidence and an approved WP1 merge. Older-schema encrypted recovery requires a separate decision and task.
+- WP1 merged in [PR #18](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/18). Schema 11 encrypted recovery remains available on Windows. Older-schema encrypted recovery requires a separate decision and task.
+- The WP2–WP5 feature branch implements OneDrive backup, scheduling, the cloud dashboard, and isolated recovery. Review the draft PR and its source-matched checks before considering merge.
+- WP6 is pending owner acceptance. Use a synthetic workspace on the Dell to verify setup, real OneDrive sync, one scheduled run, and first-run recovery. Confirm that a partly synced backup is unavailable, an online-only backup can be downloaded on request, and the verified copy is local and remains selected after restart.
 
 ## Future backlog
 

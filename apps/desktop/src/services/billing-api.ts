@@ -28,6 +28,13 @@ export const nativeBillingApi: BillingApi = {
   previewInvoiceNumber: (invoiceDate, mode = null) =>
     command('preview_invoice_number', { invoiceDate, mode }),
   backupStatus: () => command('backup_status'),
+  cloudRestoreList: () => command('cloud_restore_list'),
+  cloudRestorePreview: (directory, requestId) =>
+    command('cloud_restore_preview', { directory, requestId }),
+  cloudRestoreCancel: (requestId) =>
+    command('cloud_restore_cancel', { requestId }),
+  cloudRestoreCopy: (directory, expectedSha256, confirmed) =>
+    command('cloud_restore_copy', { directory, expectedSha256, confirmed }),
   cloudBackupDetect: () => command('cloud_backup_detect'),
   cloudBackupSetup: (rootId, folder, acknowledged) =>
     command('cloud_backup_setup', { rootId, folder, acknowledged }),

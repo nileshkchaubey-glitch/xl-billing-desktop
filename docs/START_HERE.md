@@ -13,11 +13,11 @@ Verified repository baseline on 18 November 2026. Check the live remote, branch 
 
 At merged SHA `a9867b9`, [Quality](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/44093994973) and [Windows native acceptance](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/44093995167) passed. Windows artifact reinspection was skipped. The [PR #13 review](PR13_FINAL_REVIEW_20261116.md) preserves the earlier candidate investigation. Check GitHub for results on newer SHAs.
 
-## Unreleased local WP1 candidate
+## Unreleased OneDrive candidate
 
-The local WP1 branch removes the retired upload and sign-in flow. It retains schema 11 encrypted recovery on Windows in Business Setup and under Settings → Backup & Restore → Cloud. The first-run screen offers encrypted-file recovery. Folder-based Local Backup remains under Settings after business setup.
+Published `main` merged WP1 in [PR #18](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/18) at [`58ec10f`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/58ec10fb082c23c0728c93d033cc89036b6439b2). [Quality](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/44926081041) passed on the merge commit. Windows still offers schema 11 encrypted-file recovery before business setup and in Settings. Local Backup remains available in Settings.
 
-Candidate checks use the [offline release guard](../tests/architecture/offline-release.test.mjs) and [Windows encrypted recovery suite](../apps/desktop/src-tauri/tests/encrypted_restore.rs), including the synthetic archive made from the published baseline. The branch handoff records the tested commit and results. Release acceptance remains scoped to the published baseline.
+The WP2–WP5 candidate adds profile-bound OneDrive backup through the local sync folder, automatic scheduling, a cloud status dashboard, and restore as a separate verified local copy. OneDrive restore is available before business setup and in Settings. See the [backend integration suite](../apps/desktop/src-tauri/tests/cloud_backup.rs), the [dashboard tests](../apps/desktop/src/features/settings/CloudBackup.test.tsx) and the [restore tests](../apps/desktop/src/features/settings/CloudRestore.test.tsx). The candidate handoff records the exact tested SHA. WP6 owner acceptance on a signed-in Windows device remains pending.
 
 ## Delivered capabilities
 

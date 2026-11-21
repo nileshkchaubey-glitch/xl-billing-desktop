@@ -167,6 +167,16 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
         )
         .map_err(|e| e.to_string()),
         "backup_status" => ser(db.backup_status()?),
+        "cloud_backup_status" | "cloud_backup_recheck" => Ok(json!({
+            "state": "notSetUp", "provider": "onedrive", "folder": null,
+            "accountLabel": null, "lastSafeAt": null, "lastAttemptAt": null,
+            "newest": null, "problem": null, "schedule": "daily", "nextDueAt": null,
+            "syncSignal": "unavailable", "history": [], "totalBytes": 0,
+            "attention": false, "progress": null, "userConfirmedAt": null
+        })),
+        "cloud_backup_detect" => Ok(json!([])),
+        "cloud_restore_list" => Ok(json!({"signedIn": false, "candidates": []})),
+        "cloud_backup_on_close" | "cloud_restore_cancel" => Ok(Value::Null),
         "create_manual_backup" => {
             ser(db.create_manual_backup(args["destination"].as_str().map(str::to_owned))?)
         }

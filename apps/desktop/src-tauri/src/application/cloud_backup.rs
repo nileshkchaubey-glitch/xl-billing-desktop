@@ -222,6 +222,35 @@ impl<'a> CloudService<'a> {
         Self { probe, ctx }
     }
 
+    pub fn restore_sources(&self, roots: &[CloudRoot]) -> Vec<super::cloud_restore::SourceFolder> {
+        let configured = self
+            .read_state(false)
+            .ok()
+            .flatten()
+            .map(|state| state.binding);
+        let defaults = roots.iter().map(|root| Binding {
+            root_id: root.id.clone(),
+            folder: root.folder.join(DEFAULT_FOLDER),
+        });
+        let mut sources = Vec::new();
+        for binding in configured.into_iter().chain(defaults) {
+            if let Ok(root) = self.validate_folder(&binding, roots) {
+                if !sources
+                    .iter()
+                    .any(|source: &super::cloud_restore::SourceFolder| {
+                        source.folder == binding.folder
+                    })
+                {
+                    sources.push(super::cloud_restore::SourceFolder {
+                        folder: binding.folder,
+                        root: root.clone(),
+                    });
+                }
+            }
+        }
+        sources
+    }
+
     pub fn setup(
         &self,
         root_id: &str,

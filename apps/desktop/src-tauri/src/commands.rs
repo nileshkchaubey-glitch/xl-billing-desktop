@@ -6,6 +6,7 @@ use crate::{
     application::{
         backups::{BackupManifest, BackupPreview, BackupResult, BackupStatus},
         cloud_backup::{CloudBackupStatus, CloudRoot, CloudSchedule, CloudService, SyncProbe},
+        cloud_restore::{self, CloudRestoreRequests, Listing},
         item_sales::ItemSalesRanking,
         master_batch::{MasterBatchApplied, MasterBatchPlan, MasterBatchRequest},
         Backend,
@@ -554,6 +555,83 @@ async fn cloud_task<T: Send + 'static>(
 }
 
 #[tauri::command]
+async fn cloud_restore_list(workspace: State<'_, Arc<Workspace>>) -> Result<Listing, String> {
+    cloud_task(Arc::clone(workspace.inner()), |cloud| {
+        let roots = NativeSyncProbe.roots();
+        Ok(cloud_restore::list(
+            &NativeSyncProbe,
+            &roots,
+            &cloud.restore_sources(&roots),
+        ))
+    })
+    .await
+}
+
+#[tauri::command]
+async fn cloud_restore_preview(
+    workspace: State<'_, Arc<Workspace>>,
+    requests: State<'_, Arc<CloudRestoreRequests>>,
+    directory: PathBuf,
+    request_id: String,
+) -> Result<BackupPreview, String> {
+    let id = uuid::Uuid::parse_str(&request_id).map_err(|_| "Invalid restore request.")?;
+    let request = requests.inner().start(id)?;
+    let workspace = Arc::clone(workspace.inner());
+    let generation = workspace.generation();
+    tauri::async_runtime::spawn_blocking(move || {
+        let context = workspace.cloud_context(generation)?;
+        let roots = NativeSyncProbe.roots();
+        let sources = CloudService::new(&NativeSyncProbe, &context).restore_sources(&roots);
+        let directory =
+            cloud_restore::prepare_preview(&NativeSyncProbe, &sources, &directory, || {
+                request.check()
+            })?;
+        let preview =
+            workspace.with_backend_at(generation, |backend| backend.preview_backup(directory))?;
+        request.check()?;
+        Ok(preview)
+    })
+    .await
+    .map_err(|_| "OneDrive backup verification was interrupted.".to_string())?
+}
+
+#[tauri::command]
+fn cloud_restore_cancel(requests: State<'_, Arc<CloudRestoreRequests>>, request_id: String) {
+    if let Ok(id) = uuid::Uuid::parse_str(&request_id) {
+        requests.cancel(id);
+    }
+}
+
+#[tauri::command]
+async fn cloud_restore_copy(
+    app: tauri::AppHandle,
+    workspace: State<'_, Arc<Workspace>>,
+    directory: PathBuf,
+    expected_sha256: String,
+    confirmed: bool,
+) -> Result<BackupResult, String> {
+    let app_data = app
+        .path()
+        .app_data_dir()
+        .map_err(|_| "The local AppData folder is unavailable.")?;
+    database_task(Arc::clone(workspace.inner()), move |backend| {
+        let context = crate::application::cloud_backup::CloudContext::capture(backend)?;
+        let roots = NativeSyncProbe.roots();
+        let sources = CloudService::new(&NativeSyncProbe, &context).restore_sources(&roots);
+        cloud_restore::create_copy(
+            backend,
+            &NativeSyncProbe,
+            &sources,
+            &directory,
+            &app_data,
+            expected_sha256,
+            confirmed,
+        )
+    })
+    .await
+}
+
+#[tauri::command]
 async fn cloud_backup_detect() -> Result<Vec<CloudRoot>, String> {
     tauri::async_runtime::spawn_blocking(|| NativeSyncProbe.roots())
         .await
@@ -709,6 +787,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             app.manage(PdfExportState::default());
+            app.manage(Arc::new(CloudRestoreRequests::default()));
             let path = crate::profile::database_path(
                 app.path().app_data_dir()?,
                 std::env::args_os().skip(1),
@@ -787,6 +866,10 @@ pub fn run() {
         save_preferences,
         select_backup_folder,
         backup_status,
+        cloud_restore_list,
+        cloud_restore_preview,
+        cloud_restore_cancel,
+        cloud_restore_copy,
         cloud_backup_detect,
         cloud_backup_setup,
         cloud_backup_run,

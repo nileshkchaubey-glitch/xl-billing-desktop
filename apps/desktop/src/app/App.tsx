@@ -32,6 +32,7 @@ import { Settings } from '../features/settings/Settings';
 import { CloudBackupChip } from '../features/settings/CloudBackup';
 import { useCloudBackupStatus } from '../features/settings/useCloudBackupStatus';
 import { EncryptedRestore } from '../features/settings/EncryptedRestore';
+import { CloudRestoreEntry } from '../features/settings/CloudRestore';
 import { NewSaleSettingsDialog } from '../features/settings/NewSaleSettingsDialog';
 import { Payments } from '../features/payments/Payments';
 import { Reports } from '../features/reports/Reports';
@@ -292,6 +293,14 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         busy={backupBusy}
         onSaved={(business) =>
           setData((current) => (current ? { ...current, business } : current))
+        }
+        cloudRecovery={
+          <CloudRestoreEntry
+            api={api}
+            disabled={backupBusy}
+            onBusy={setBackupBusy}
+            onWorkspaceOpened={() => window.location.reload()}
+          />
         }
         recovery={
           <EncryptedRestore
