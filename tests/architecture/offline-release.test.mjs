@@ -122,3 +122,18 @@ test('provider integration stays removed and the retained credential operation o
   const features = readFileSync('apps/desktop/src-tauri/Cargo.toml', 'utf8');
   assert.doesNotMatch(features, retiredIntegration);
 });
+
+test('OneDrive backup stays in the native file and metadata boundary', () => {
+  const files = [
+    'apps/desktop/src-tauri/src/application/cloud_backup.rs',
+    'apps/desktop/src-tauri/src/infrastructure/cloud_sync_windows.rs',
+  ].map((path) => readFileSync(path, 'utf8'));
+  for (const source of files) {
+    assert.doesNotMatch(
+      source,
+      /https?:\/\/|WinHttp|graph\.microsoft|reqwest|CredRead/i,
+    );
+  }
+  assert.match(files[1], /CfGetPlaceholderStateFromAttributeTag/);
+  assert.match(files[1], /FILE_FLAG_OPEN_REPARSE_POINT/);
+});

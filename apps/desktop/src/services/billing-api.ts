@@ -27,6 +27,12 @@ export const nativeBillingApi: BillingApi = {
   previewInvoiceNumber: (invoiceDate, mode = null) =>
     command('preview_invoice_number', { invoiceDate, mode }),
   backupStatus: () => command('backup_status'),
+  cloudBackupDetect: () => command('cloud_backup_detect'),
+  cloudBackupSetup: (rootId, folder, acknowledged) =>
+    command('cloud_backup_setup', { rootId, folder, acknowledged }),
+  cloudBackupRun: (requestId) => command('cloud_backup_run', { requestId }),
+  cloudBackupStatus: () => command('cloud_backup_status'),
+  cloudBackupRecheck: () => command('cloud_backup_recheck'),
   createManualBackup: (destination) =>
     command('create_manual_backup', { destination }),
   previewBackup: (backupDirectory) =>

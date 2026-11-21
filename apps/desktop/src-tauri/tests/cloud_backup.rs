@@ -1,0 +1,230 @@
+use std::{cell::Cell, fs, path::Path};
+use xl_billing_core::{
+    application::cloud_backup::{
+        CloudBackupState, CloudContext, CloudProgress, CloudRoot, CloudService, SyncProbe,
+        DEFAULT_FOLDER,
+    },
+    Backend, BusinessInput,
+};
+
+#[derive(Clone, Copy)]
+enum Flags {
+    Pending,
+    ManifestOnly,
+    Synced,
+    Unavailable,
+    Invalid,
+}
+
+struct FakeProbe {
+    root: CloudRoot,
+    flags: Cell<Flags>,
+    signed_in: Cell<bool>,
+    writable: Cell<bool>,
+    free: Cell<u64>,
+}
+
+impl SyncProbe for FakeProbe {
+    fn roots(&self) -> Vec<CloudRoot> {
+        if self.signed_in.get() {
+            vec![self.root.clone()]
+        } else {
+            vec![]
+        }
+    }
+
+    fn registered(&self, root: &Path, path: &Path) -> bool {
+        root == self.root.folder && path.starts_with(root)
+    }
+
+    fn flags(&self, path: &Path) -> Option<u32> {
+        match self.flags.get() {
+            Flags::Unavailable => None,
+            _ if path == self.root.folder => Some(3),
+            Flags::Pending => Some(0),
+            Flags::ManifestOnly if path.ends_with("manifest.json") => Some(9),
+            Flags::ManifestOnly => Some(0),
+            Flags::Synced => Some(9),
+            Flags::Invalid => Some(u32::MAX),
+        }
+    }
+
+    fn online_only(&self, _path: &Path) -> bool {
+        false
+    }
+    fn free_bytes(&self, _path: &Path) -> Option<u64> {
+        Some(self.free.get())
+    }
+    fn folder_writable(&self, _path: &Path) -> bool {
+        self.writable.get()
+    }
+}
+
+const DB: &str = "xl-billing-test-profile.sqlite3";
+const STATE: &str = "cloud-sync-state.json";
+
+fn fixture(parent: &Path) -> (FakeProbe, Backend, CloudContext) {
+    let cloud = parent.join("OneDrive synthetic");
+    fs::create_dir(&cloud).unwrap();
+    let backend = open_profile(&parent.join("profile"));
+    let ctx = CloudContext::capture(&backend).unwrap();
+    let probe = FakeProbe {
+        root: CloudRoot {
+            id: "synthetic".into(),
+            folder: cloud.canonicalize().unwrap(),
+            label: "Personal · fixture".into(),
+        },
+        flags: Cell::new(Flags::Pending),
+        signed_in: Cell::new(true),
+        writable: Cell::new(true),
+        free: Cell::new(u64::MAX),
+    };
+    (probe, backend, ctx)
+}
+
+fn open_profile(folder: &Path) -> Backend {
+    let backend = Backend::open(folder.join(DB)).unwrap();
+    backend
+        .save_business(BusinessInput {
+            name: "Synthetic आशा ગુજરાતી".into(),
+            address: "".into(),
+            phone: "".into(),
+        })
+        .unwrap();
+    backend
+}
+
+#[test]
+fn publication_and_safe_require_both_flags_and_matching_disk_bytes() {
+    let temp = tempfile::tempdir().unwrap();
+    let (probe, _backend, ctx) = fixture(temp.path());
+    let service = CloudService::new(&probe, &ctx);
+    assert_eq!(service.status().unwrap().state, CloudBackupState::NotSetUp);
+    assert!(service.setup("synthetic", None, false).is_err());
+    service.setup("synthetic", None, true).unwrap();
+    let stage = Cell::new(false);
+    let view = service
+        .run_with("run-one", |step| {
+            if step == CloudProgress::Saving {
+                stage.set(true);
+                assert_eq!(service.status().unwrap().state, CloudBackupState::BackingUp);
+                assert!(service
+                    .run("duplicate")
+                    .unwrap_err()
+                    .contains("already running"));
+            }
+        })
+        .unwrap();
+    assert!(stage.get());
+    assert_eq!(view.state, CloudBackupState::Uploading);
+    let generation = view.newest.unwrap();
+    assert!(!generation.name.ends_with(".partial"));
+    assert!(generation.directory.join(DB).is_file());
+    assert!(generation.directory.join("manifest.json").is_file());
+    for (flags, expected) in [
+        (Flags::ManifestOnly, CloudBackupState::Uploading),
+        (Flags::Invalid, CloudBackupState::SavedUnconfirmed),
+        (Flags::Unavailable, CloudBackupState::SavedUnconfirmed),
+        (Flags::Synced, CloudBackupState::Safe),
+    ] {
+        probe.flags.set(flags);
+        let view = service.status().unwrap();
+        assert_eq!(view.state, expected);
+        assert_eq!(
+            view.last_safe_at.is_some(),
+            expected == CloudBackupState::Safe
+        );
+    }
+    assert_eq!(service.run("run-one").unwrap().history.len(), 1);
+    let before = fs::read(generation.directory.join("manifest.json")).unwrap();
+    let unrelated = generation.directory.with_file_name("orphan.partial");
+    fs::create_dir(&unrelated).unwrap();
+    fs::write(generation.directory.join(DB), "corrupted synthetic bytes").unwrap();
+    let result = service.status().unwrap();
+    assert_eq!(result.state, CloudBackupState::Problem);
+    assert!(result.last_safe_at.is_none());
+    assert!(unrelated.exists());
+    assert_eq!(
+        before,
+        fs::read(generation.directory.join("manifest.json")).unwrap()
+    );
+}
+
+#[test]
+fn interrupted_state_can_be_rebuilt_and_invalid_destinations_remain_ineligible() {
+    let temp = tempfile::tempdir().unwrap();
+    let (probe, _backend, ctx) = fixture(temp.path());
+    let service = CloudService::new(&probe, &ctx);
+    assert!(service
+        .setup("synthetic", Some(temp.path().to_owned()), true)
+        .is_err());
+    service.setup("synthetic", None, true).unwrap();
+    probe.free.set(0);
+    let failed = service.run("disk-full").unwrap();
+    assert_eq!(failed.problem.unwrap().code, "diskSpace");
+    assert!(failed.newest.is_none());
+    probe.free.set(u64::MAX);
+    service.run("publish-now").unwrap();
+    fs::write(temp.path().join("profile").join(STATE), "malformed").unwrap();
+    probe.flags.set(Flags::Unavailable);
+    let after_crash = service.status().unwrap();
+    assert_eq!(after_crash.state, CloudBackupState::SavedUnconfirmed);
+    assert!(after_crash.newest.is_some());
+    assert!(fs::read_dir(temp.path().join("profile"))
+        .unwrap()
+        .flatten()
+        .any(|entry| entry.file_name().to_string_lossy().ends_with(".bad")));
+    probe.writable.set(false);
+    assert_eq!(
+        service.status().unwrap().problem.unwrap().code,
+        "folderUnwritable"
+    );
+    probe.writable.set(true);
+    probe.signed_in.set(false);
+    probe.flags.set(Flags::Synced);
+    assert_eq!(
+        service.status().unwrap().state,
+        CloudBackupState::OneDriveMissing
+    );
+    probe.signed_in.set(true);
+    fs::rename(
+        probe.root.folder.join(DEFAULT_FOLDER),
+        probe.root.folder.join("moved"),
+    )
+    .unwrap();
+    assert_eq!(
+        service.status().unwrap().problem.unwrap().code,
+        "folderMissing"
+    );
+}
+
+#[test]
+fn source_binding_does_not_follow_the_other_workspace_or_write_in_onedrive() {
+    let temp = tempfile::tempdir().unwrap();
+    let (probe, _backend, ctx) = fixture(temp.path());
+    let service = CloudService::new(&probe, &ctx);
+    service.setup("synthetic", None, true).unwrap();
+    let different = open_profile(&temp.path().join("different"));
+    let second = CloudContext::capture(&different).unwrap();
+    let second_service = CloudService::new(&probe, &second);
+    service
+        .run_with("bound", |_| {
+            assert_eq!(
+                second_service.status().unwrap().state,
+                CloudBackupState::NotSetUp
+            )
+        })
+        .unwrap();
+    assert!(second_service.status().unwrap().newest.is_none());
+    let forbidden_folder = probe.root.folder.join("live");
+    let live = open_profile(&forbidden_folder);
+    let third = CloudContext::capture(&live).unwrap();
+    let forbidden = CloudService::new(&probe, &third);
+    assert_eq!(
+        forbidden.status().unwrap().problem.unwrap().code,
+        "profileInOneDrive"
+    );
+    assert!(forbidden.setup("synthetic", None, true).is_err());
+    assert!(!forbidden_folder.join(STATE).exists());
+    assert!(!forbidden_folder.join("xl-backup.lock").exists());
+}

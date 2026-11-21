@@ -475,6 +475,50 @@ export interface PdfExportResult {
   path: string;
   fileName: string;
 }
+export type CloudBackupState =
+  | 'notSetUp'
+  | 'oneDriveMissing'
+  | 'backingUp'
+  | 'uploading'
+  | 'safe'
+  | 'savedUnconfirmed'
+  | 'old'
+  | 'problem';
+export type CloudSchedule =
+  'manual' | 'daily' | 'every7Days' | 'every15Days' | 'monthly';
+export type CloudProgress = 'saving' | 'checking' | 'copying';
+export interface CloudRoot {
+  id: string;
+  folder: string;
+  label: string;
+}
+export interface CloudGeneration {
+  name: string;
+  directory: string;
+  createdAt: string;
+  publishedAt: string;
+  databaseBytes: number;
+  state: CloudBackupState;
+}
+export interface CloudBackupStatus {
+  state: CloudBackupState;
+  provider: 'onedrive';
+  folder: string | null;
+  accountLabel: string | null;
+  lastSafeAt: string | null;
+  lastAttemptAt: string | null;
+  newest: CloudGeneration | null;
+  problem: { code: string; message: string; action: string } | null;
+  schedule: CloudSchedule;
+  nextDueAt: string | null;
+  syncSignal: 'available' | 'unavailable';
+  history: CloudGeneration[];
+  totalBytes: number;
+  attention: boolean;
+  progress: CloudProgress | null;
+  userConfirmedAt: string | null;
+}
+
 export interface BillingApi {
   topSellingItems(through: string): Promise<ItemSalesRanking>;
   exportVisiblePdf(
@@ -502,6 +546,15 @@ export interface BillingApi {
     confirmed: boolean,
   ): Promise<BackupResult>;
   backupStatus(): Promise<BackupStatus>;
+  cloudBackupDetect(): Promise<CloudRoot[]>;
+  cloudBackupSetup(
+    rootId: string,
+    folder: string | null,
+    acknowledged: boolean,
+  ): Promise<CloudBackupStatus>;
+  cloudBackupRun(requestId: string): Promise<CloudBackupStatus>;
+  cloudBackupStatus(): Promise<CloudBackupStatus>;
+  cloudBackupRecheck(): Promise<CloudBackupStatus>;
   createManualBackup(destination: string | null): Promise<BackupResult>;
   previewBackup(backupDirectory: string): Promise<BackupPreview>;
   restoreBackupCopy(

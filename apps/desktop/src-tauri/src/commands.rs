@@ -5,13 +5,15 @@ use crate::workspace::Workspace;
 use crate::{
     application::{
         backups::{BackupManifest, BackupPreview, BackupResult, BackupStatus},
+        cloud_backup::{CloudBackupStatus, CloudRoot, CloudService, SyncProbe},
         item_sales::ItemSalesRanking,
         master_batch::{MasterBatchApplied, MasterBatchPlan, MasterBatchRequest},
         Backend,
     },
     contracts::*,
+    infrastructure::cloud_sync_windows::NativeSyncProbe,
 };
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -534,6 +536,68 @@ async fn acceptance_print_to_pdf(
     crate::printing_acceptance::print_to_pdf(window, paper, file_name).await
 }
 
+async fn cloud_task<T: Send + 'static>(
+    workspace: Arc<Workspace>,
+    action: impl FnOnce(CloudService<'_>) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let generation = workspace.generation();
+    tauri::async_runtime::spawn_blocking(move || {
+        let context = workspace.cloud_context(generation)?;
+        let result = action(CloudService::new(&NativeSyncProbe, &context))?;
+        if workspace.generation() != generation {
+            return Err("Workspace changed. Reload before retrying this operation.".into());
+        }
+        Ok(result)
+    })
+    .await
+    .map_err(|_| "Cloud backup task was interrupted.".to_string())?
+}
+
+#[tauri::command]
+async fn cloud_backup_detect() -> Result<Vec<CloudRoot>, String> {
+    tauri::async_runtime::spawn_blocking(|| NativeSyncProbe.roots())
+        .await
+        .map_err(|_| "OneDrive detection was interrupted.".to_string())
+}
+
+#[tauri::command]
+async fn cloud_backup_setup(
+    workspace: State<'_, Arc<Workspace>>,
+    root_id: String,
+    folder: Option<PathBuf>,
+    acknowledged: bool,
+) -> Result<CloudBackupStatus, String> {
+    cloud_task(Arc::clone(workspace.inner()), move |cloud| {
+        cloud.setup(&root_id, folder, acknowledged)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn cloud_backup_run(
+    workspace: State<'_, Arc<Workspace>>,
+    request_id: String,
+) -> Result<CloudBackupStatus, String> {
+    cloud_task(Arc::clone(workspace.inner()), move |cloud| {
+        cloud.run(&request_id)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn cloud_backup_status(
+    workspace: State<'_, Arc<Workspace>>,
+) -> Result<CloudBackupStatus, String> {
+    cloud_task(Arc::clone(workspace.inner()), |cloud| cloud.status()).await
+}
+
+#[tauri::command]
+async fn cloud_backup_recheck(
+    workspace: State<'_, Arc<Workspace>>,
+) -> Result<CloudBackupStatus, String> {
+    cloud_backup_status(workspace).await
+}
+
 #[tauri::command]
 async fn backup_status(db: State<'_, Arc<Workspace>>) -> Result<BackupStatus, String> {
     database_task(Arc::clone(db.inner()), |db| db.backup_status()).await
@@ -676,6 +740,11 @@ pub fn run() {
         save_preferences,
         select_backup_folder,
         backup_status,
+        cloud_backup_detect,
+        cloud_backup_setup,
+        cloud_backup_run,
+        cloud_backup_status,
+        cloud_backup_recheck,
         create_manual_backup,
         preview_backup,
         restore_backup_copy,

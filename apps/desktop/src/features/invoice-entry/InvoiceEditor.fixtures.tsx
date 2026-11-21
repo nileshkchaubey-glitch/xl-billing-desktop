@@ -142,6 +142,11 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     selectEncryptedBackup: vi.fn().mockResolvedValue(null),
     restoreEncryptedBackup: vi.fn(),
     selectBackupFolder: vi.fn().mockResolvedValue(null),
+    cloudBackupDetect: vi.fn(),
+    cloudBackupSetup: vi.fn(),
+    cloudBackupRun: vi.fn(),
+    cloudBackupStatus: vi.fn(),
+    cloudBackupRecheck: vi.fn(),
     backupStatus: vi.fn().mockResolvedValue({
       destination: null,
       lastBackup: null,

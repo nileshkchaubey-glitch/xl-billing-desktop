@@ -4,6 +4,7 @@
 pub mod dto;
 
 pub mod backups;
+pub mod cloud_backup;
 mod dashboard;
 mod drafts;
 mod invoices;

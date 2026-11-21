@@ -12,8 +12,8 @@ use std::{
 };
 
 const FORMAT_VERSION: u32 = 1;
-const DATABASE_FILE: &str = "xl-billing-test-profile.sqlite3";
-const MANIFEST_FILE: &str = "manifest.json";
+pub(crate) const DATABASE_FILE: &str = "xl-billing-test-profile.sqlite3";
+pub(crate) const MANIFEST_FILE: &str = "manifest.json";
 const PROFILE_MARKER: &str = "xl-synthetic-profile.json";
 pub(crate) const RESTORE_CONFIRMATION: &str = "RESTORE TO NEW TEST PROFILE";
 
@@ -430,6 +430,15 @@ fn startup_destination(parent: &Path) -> Result<String, String> {
         .into_owned())
 }
 
+/// Cloud work holds a captured database path, not the active workspace lock.
+pub(crate) fn snapshot_existing(
+    database: &Path,
+    destination: &Path,
+) -> Result<BackupResult, String> {
+    let connection = sqlite::open_file(database, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    snapshot(&connection, destination.to_string_lossy().into_owned())
+}
+
 fn snapshot(
     connection: &Connection,
     destination_directory: String,
@@ -561,7 +570,7 @@ fn regular_file(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn hash_file(path: &Path) -> Result<(String, u64), String> {
+pub(crate) fn hash_file(path: &Path) -> Result<(String, u64), String> {
     regular_file(path)?;
     let mut file = File::open(path).map_err(|_| "Cannot read backup data".to_string())?;
     let mut digest = Sha256::new();
@@ -582,7 +591,7 @@ fn hash_file(path: &Path) -> Result<(String, u64), String> {
     Ok((format!("{:x}", digest.finalize()), length))
 }
 
-fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
+pub(crate) fn read_manifest(directory: &Path) -> Result<BackupManifest, String> {
     let manifest_path = directory.join(MANIFEST_FILE);
     regular_file(&manifest_path)?;
     if fs::metadata(&manifest_path)
@@ -605,6 +614,20 @@ fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
     if chrono::DateTime::parse_from_rfc3339(&manifest.created_at).is_err() {
         return Err("Backup creation timestamp is invalid".into());
     }
+    if manifest.database_sha256.len() != 64
+        || !manifest
+            .database_sha256
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit())
+        || manifest.database_bytes == 0
+    {
+        return Err("Backup checksum or size is invalid".into());
+    }
+    Ok(manifest)
+}
+
+fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
+    let manifest = read_manifest(directory)?;
     let database = directory.join(DATABASE_FILE);
     for suffix in ["-wal", "-shm", "-journal"] {
         if directory.join(format!("{DATABASE_FILE}{suffix}")).exists() {
