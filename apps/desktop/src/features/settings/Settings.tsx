@@ -15,10 +15,7 @@ import { BusinessForm } from '../business/BusinessForm';
 import { EntryColumnPreset } from '../../components/EntryColumnPreset';
 import { InvoiceNumberingSettings } from './InvoiceNumberingSettings';
 import { InvoicePrintSettings } from './InvoicePrintSettings';
-import { GoogleDriveConnection } from './GoogleDriveConnection';
-import { GoogleDriveBackup } from './GoogleDriveBackup';
 import { EncryptedRestore } from './EncryptedRestore';
-import { MANUAL_DRIVE_BACKUP_ENABLED } from '../../lib/build-features';
 
 const categories: {
   id: string;
@@ -32,16 +29,6 @@ const categories: {
     hint: 'Protect and recover records',
     icon: 'archive',
   },
-  ...(MANUAL_DRIVE_BACKUP_ENABLED
-    ? [
-        {
-          id: 'settings-manual-drive',
-          label: 'Google Drive',
-          hint: 'Manual encrypted backups',
-          icon: 'arrow-up' as const,
-        },
-      ]
-    : []),
   {
     id: 'settings-master-csv',
     label: 'Data / Excel & CSV',
@@ -73,11 +60,6 @@ function categoryFor(section: string) {
     section === 'settings-encrypted-restore'
   )
     return 'settings-backup';
-  if (
-    section === 'settings-google-drive' ||
-    section === 'settings-drive-backup'
-  )
-    return 'settings-manual-drive';
   if (section === 'settings-layout') return 'settings-business';
   if (section === 'settings-print') return 'settings-numbering';
   return section;
@@ -147,6 +129,9 @@ export function Settings({
   const operationBusy = Object.values(operations).some(Boolean);
   const activeCategory = categoryFor(selectedSection);
   const pendingFocus = useRef(false);
+  const [encryptedRestoreOpen, setEncryptedRestoreOpen] = useState(
+    () => window.location.hash === '#settings-encrypted-restore',
+  );
   function reportBusy(key: string, value: boolean) {
     setOperations((current) => ({ ...current, [key]: value }));
   }
@@ -185,7 +170,6 @@ export function Settings({
     pendingFocus.current = false;
     focusSection(selectedSection);
   }, [selectedSection]);
-  const [driveConnectionVersion, setDriveConnectionVersion] = useState(0);
   return (
     <>
       <PageHeader
@@ -226,78 +210,54 @@ export function Settings({
           </p>
         </nav>
         <div className="settings-content">
-          <fieldset
-            className="workflow-fieldset"
+          <div
             hidden={activeCategory !== 'settings-backup'}
-            disabled={operations.restore}
+            className="settings-category-stack"
           >
-            <LocalBackup
-              api={api}
-              onBusy={(value) => reportBusy('local', value)}
-              onWorkspaceOpened={onWorkspaceOpened}
-              onDriveBackup={
-                MANUAL_DRIVE_BACKUP_ENABLED
-                  ? () => selectSection('settings-manual-drive')
-                  : undefined
-              }
-              onRestoreBackup={() => selectSection('settings-local-restore')}
-              restoreContent={
-                MANUAL_DRIVE_BACKUP_ENABLED ? (
-                  <fieldset
-                    className="workflow-fieldset"
-                    id="settings-encrypted-restore"
-                    tabIndex={-1}
-                    disabled={operations.local}
-                  >
-                    <EncryptedRestore
-                      api={api}
-                      onBusy={(value) => reportBusy('restore', value)}
-                      onWorkspaceOpened={onWorkspaceOpened}
-                    />
-                  </fieldset>
-                ) : undefined
-              }
-            />
-          </fieldset>
-          {MANUAL_DRIVE_BACKUP_ENABLED && (
-            <section
-              hidden={activeCategory !== 'settings-manual-drive'}
-              id="settings-manual-drive"
-              className="settings-backup-group"
-              tabIndex={-1}
-              aria-labelledby="settings-manual-drive-heading"
+            <fieldset
+              className="workflow-fieldset"
+              disabled={operations.restore}
             >
-              <h2 id="settings-manual-drive-heading">Backup to Drive</h2>
-              <p className="muted">
-                Connect your own Google account. Approve each encrypted upload.
-                Keep a local copy too.
-              </p>
-              <div className="settings-drive-columns">
-                <fieldset
-                  className="workflow-fieldset"
-                  disabled={operations.drive}
+              <LocalBackup
+                api={api}
+                onBusy={(value) => reportBusy('local', value)}
+                onWorkspaceOpened={onWorkspaceOpened}
+                onRestoreBackup={() => selectSection('settings-local-restore')}
+              />
+            </fieldset>
+            <section
+              className="settings-backup-group"
+              aria-labelledby="settings-cloud-heading"
+            >
+              <h2 id="settings-cloud-heading">Cloud</h2>
+              <fieldset
+                className="workflow-fieldset"
+                disabled={operations.local}
+              >
+                <button
+                  type="button"
+                  id="settings-encrypted-restore"
+                  className="button"
+                  aria-expanded={encryptedRestoreOpen}
+                  aria-controls="settings-encrypted-restore-panel"
+                  disabled={operations.restore}
+                  onClick={() => setEncryptedRestoreOpen((open) => !open)}
                 >
-                  <GoogleDriveConnection
-                    api={api}
-                    onBusy={(value) => reportBusy('connection', value)}
-                    onChanged={() =>
-                      setDriveConnectionVersion((value) => value + 1)
-                    }
-                  />
-                </fieldset>
-                <fieldset
-                  className="workflow-fieldset"
-                  disabled={operations.connection}
+                  Restore an old encrypted backup (.xlbenc)
+                </button>
+                <div
+                  id="settings-encrypted-restore-panel"
+                  hidden={!encryptedRestoreOpen}
                 >
-                  <GoogleDriveBackup
-                    key={driveConnectionVersion}
+                  <EncryptedRestore
                     api={api}
-                    onBusy={(value) => reportBusy('drive', value)}
+                    onBusy={(value) => reportBusy('restore', value)}
+                    onWorkspaceOpened={onWorkspaceOpened}
                   />
-                </fieldset>
-              </div>
+                </div>
+              </fieldset>
             </section>
-          )}
+          </div>
           <div hidden={activeCategory !== 'settings-master-csv'}>
             <MasterCsvExchange api={api} onApplied={onMastersUpdated} />
           </div>

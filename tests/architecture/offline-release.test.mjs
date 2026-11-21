@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 
 test('retired JSON import has no production IPC or frontend API while historical reads remain registered', () => {
@@ -57,45 +58,27 @@ test('retired JSON import has no production IPC or frontend API while historical
     );
 });
 
-test('manual Drive Settings is opt-in while local backup and CSV remain available', () => {
-  const source = readFileSync(
+test('offline Settings retains local backup, encrypted restore and CSV', () => {
+  const settings = readFileSync(
     'apps/desktop/src/features/settings/Settings.tsx',
     'utf8',
   );
-  const flags = readFileSync('apps/desktop/src/lib/build-features.ts', 'utf8');
-  assert.match(flags, /VITE_ENABLE_MANUAL_DRIVE_BACKUP === 'true'/);
-  assert.match(source, /MANUAL_DRIVE_BACKUP_ENABLED/);
-  assert.match(source, /\{MANUAL_DRIVE_BACKUP_ENABLED && \(/);
-  assert.match(source, /<GoogleDriveConnection/);
-  assert.match(source, /<GoogleDriveBackup/);
-  assert.match(source, /<LocalBackup/);
-  assert.match(source, /<MasterCsvExchange/);
+  assert.match(settings, /<LocalBackup/);
+  assert.match(settings, /<EncryptedRestore/);
+  assert.match(settings, /<MasterCsvExchange/);
+  assert.match(
+    readFileSync('apps/desktop/src/app/App.tsx', 'utf8'),
+    /<BusinessSetup[\s\S]*?recovery=\{\s*<EncryptedRestore/,
+  );
 });
 
-test('encrypted Drive IPC is feature-gated and acceptance printing remains test-only', () => {
+test('encrypted recovery is registered on Windows while acceptance printing remains test-only', () => {
   const source = readFileSync('apps/desktop/src-tauri/src/commands.rs', 'utf8');
   const start = source.indexOf('let builder = builder.invoke_handler');
   assert.ok(start >= 0, 'explicit Tauri IPC registration is required');
   const handler = source.slice(start);
-  const conditional =
-    /#\[cfg\(all\(\s*windows,\s*any\(feature = "test-support", feature = "manual-drive-backup"\)\s*\)\)\]\s*$/;
-  for (const name of [
-    'select_encrypted_backup',
-    'restore_encrypted_backup',
-    'google_drive_backup',
-    'google_drive_status',
-    'google_drive_connect',
-    'google_drive_check',
-    'google_drive_disconnect',
-  ]) {
-    const index = handler.indexOf('\n        ' + name + ',');
-    assert.ok(index >= 0, name + ' must be explicitly registered');
-    assert.match(
-      handler.slice(Math.max(0, index - 160), index),
-      conditional,
-      name,
-    );
-  }
+  assert.match(handler, /#\[cfg\(windows\)\]\s*select_encrypted_backup,/);
+  assert.match(handler, /#\[cfg\(windows\)\]\s*restore_encrypted_backup,/);
   assert.match(
     handler,
     /#\[cfg\(all\(windows, feature = "test-support"\)\)\]\s*acceptance_print_to_pdf/,
@@ -103,4 +86,39 @@ test('encrypted Drive IPC is feature-gated and acceptance printing remains test-
   assert.match(handler, /export_visible_pdf/);
   assert.match(handler, /create_manual_backup/);
   assert.match(handler, /restore_backup_copy/);
+});
+
+test('provider integration stays removed and the retained credential operation only deletes the legacy entry', () => {
+  const roots = [
+    'apps/desktop/src',
+    'apps/desktop/src-tauri/src',
+    'packages/contracts',
+  ];
+  const retiredIntegration =
+    /google[_ -]?drive|googleapis|manual[_ -]drive|drive[_-]backup|oauth|winhttp|CredReadW|CredWriteW/i;
+  const cleanupPath = 'apps/desktop/src-tauri/src/legacy_credential_cleanup.rs';
+  const target = 'XL-Billing-Desktop.Google-Drive.OAuth.v1';
+  for (const root of roots) {
+    for (const entry of readdirSync(root, {
+      recursive: true,
+      withFileTypes: true,
+    })) {
+      if (!entry.isFile() || !/\.(?:css|rs|tsx?)$/.test(entry.name)) continue;
+      const path = join(entry.parentPath, entry.name).replaceAll('\\', '/');
+      let source = readFileSync(path, 'utf8');
+      if (path === cleanupPath) {
+        assert.ok(source.includes(target), 'the legacy target must stay exact');
+        assert.match(
+          source,
+          /CredDeleteW\(\s*w!\("[^"]+"\),\s*CRED_TYPE_GENERIC,/,
+        );
+        source = source.replace(target, '');
+      } else {
+        assert.doesNotMatch(source, /CredDeleteW/);
+      }
+      assert.doesNotMatch(source, retiredIntegration, path);
+    }
+  }
+  const features = readFileSync('apps/desktop/src-tauri/Cargo.toml', 'utf8');
+  assert.doesNotMatch(features, retiredIntegration);
 });

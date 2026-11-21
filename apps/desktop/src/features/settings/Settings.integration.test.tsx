@@ -1,12 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import App from '../../app/App';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
-
-vi.mock('../../lib/build-features', () => ({
-  MANUAL_DRIVE_BACKUP_ENABLED: true,
-}));
 
 it('keeps backup recovery and CSV masters reachable from the App without exposing legacy JSON import', async () => {
   window.history.replaceState(null, '', '/');
@@ -23,6 +19,9 @@ it('keeps backup recovery and CSV masters reachable from the App without exposin
   await user.click(screen.getByRole('button', { name: 'Settings' }));
   expect(screen.getByRole('button', { name: 'Backup Now' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Choose Backup' })).toBeVisible();
+  await user.click(
+    screen.getByText('Restore an old encrypted backup (.xlbenc)'),
+  );
   expect(
     screen.getByRole('button', { name: /Restore from encrypted file/ }),
   ).toBeVisible();

@@ -2030,21 +2030,7 @@
   .settings-hub .settings-backup-group > h2 {
     font-size: 18px;
   }
-  .settings-hub .settings-drive-columns {
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    gap: 12px;
-    align-items: start;
-  }
-  .settings-hub :is(.google-drive-heading, .drive-backup-heading) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 8px 12px;
-    justify-content: space-between;
-    margin-bottom: 12px;
-  }
-  .settings-hub .settings-card :is(.backup-option, .drive-backup-consent) {
+  .settings-hub .settings-card .backup-option {
     display: grid;
     grid-template-columns: 18px minmax(0, 1fr);
     align-items: start;
@@ -2146,8 +2132,7 @@
     gap: 12px;
     padding: 16px;
   }
-  .settings-hub .backup-create,
-  .settings-hub .settings-drive-shortcut {
+  .settings-hub .backup-create {
     padding: 16px;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -2197,14 +2182,6 @@
   }
   .settings-hub .backup-last-success p {
     margin: 4px 0;
-  }
-  .settings-hub .settings-drive-shortcut p {
-    font-size: 13px;
-  }
-  .settings-hub .settings-safety-note {
-    margin-top: 12px;
-    color: var(--text-secondary);
-    font-size: 12px;
   }
   .settings-hub .settings-restore-heading {
     padding: 0 16px;
@@ -2286,8 +2263,7 @@
       grid-template-columns: 164px minmax(0, 1fr);
       gap: 12px;
     }
-    .settings-hub
-      :is(.settings-drive-columns, .settings-preferences .form-stack) {
+    .settings-hub .settings-preferences .form-stack {
       grid-template-columns: minmax(0, 1fr);
     }
   }

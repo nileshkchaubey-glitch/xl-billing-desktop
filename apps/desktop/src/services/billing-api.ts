@@ -15,13 +15,6 @@ export const nativeBillingApi: BillingApi = {
   selectEncryptedBackup: () => command('select_encrypted_backup'),
   restoreEncryptedBackup: (archive, passphrase, confirmed) =>
     command('restore_encrypted_backup', { archive, passphrase, confirmed }),
-  googleDriveBackup: (passphrase, confirmed) =>
-    command('google_drive_backup', { passphrase, confirmed }),
-  googleDriveStatus: () => command('google_drive_status'),
-  googleDriveConnect: (clientId, clientSecret) =>
-    command('google_drive_connect', { clientId, clientSecret }),
-  googleDriveCheck: () => command('google_drive_check'),
-  googleDriveDisconnect: () => command('google_drive_disconnect'),
   topSellingItems: (through) => command('top_selling_items', { through }),
   exportVisiblePdf: (kind, fileName) =>
     command('export_visible_pdf', { kind, fileName }),

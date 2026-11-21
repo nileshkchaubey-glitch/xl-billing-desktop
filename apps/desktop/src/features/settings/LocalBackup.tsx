@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import type {
   BackupPreview,
@@ -14,16 +14,12 @@ export function LocalBackup({
   api,
   onBusy,
   onWorkspaceOpened,
-  onDriveBackup,
   onRestoreBackup,
-  restoreContent,
 }: {
   api: BillingApi;
   onBusy?: (busy: boolean) => void;
   onWorkspaceOpened?: () => void;
-  onDriveBackup?: () => void;
   onRestoreBackup?: () => void;
-  restoreContent?: ReactNode;
 }) {
   const [status, setStatus] = useState<BackupStatus | null>(null);
   const [destination, setDestination] = useState('');
@@ -190,39 +186,10 @@ export function LocalBackup({
             </div>
           </div>
         </fieldset>
-        {onDriveBackup && (
-          <section
-            className="settings-drive-shortcut"
-            aria-label="Back up to Drive"
-          >
-            <h3>
-              <Icon name="arrow-up" /> Back up to Drive
-            </h3>
-            <p className="muted">
-              Keep an encrypted copy off this computer, in your own Google
-              Drive.
-            </p>
-            <p className="muted">
-              Manual upload · Recovery passphrase required
-            </p>
-            <button
-              className="button primary"
-              disabled={busy}
-              onClick={onDriveBackup}
-            >
-              Back up to Drive
-            </button>
-            <p className="settings-safety-note">
-              Connecting an account does not create a backup.
-            </p>
-          </section>
-        )}
       </div>
       <div className="settings-restore-heading">
         <h3>Restore a saved backup</h3>
-        <p className="muted">
-          Choose the format you have. Both create a separate copy.
-        </p>
+        <p className="muted">Restoring creates a separate copy.</p>
       </div>
       <div className="settings-restore-options">
         <fieldset
@@ -340,7 +307,6 @@ export function LocalBackup({
             </aside>
           )}
         </fieldset>
-        {restoreContent}
       </div>
       <details className="backup-diagnostics">
         <summary>Technical Details</summary>

@@ -248,27 +248,6 @@
   }
 }
 
-.settings-cloud-later {
-  background: #f8fafc;
-  border: 1px dashed #b9c8d9;
-}
-.settings-cloud-later > summary {
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 760;
-  color: #304c72;
-}
-.settings-cloud-later > .muted {
-  margin: 12px 0 16px;
-}
-.settings-cloud-later > .google-drive-connect,
-.settings-cloud-later > .drive-backup-card {
-  margin-top: 12px;
-}
-.settings-cloud-later:not([open]) {
-  padding-block: 15px;
-}
-
 /* Highlight the section the user chose, not always the first link. */
 .app-shell[data-screen='settings']
   .settings-section-nav

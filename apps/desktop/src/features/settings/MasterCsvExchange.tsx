@@ -231,7 +231,7 @@ export function MasterCsvExchange({
       <div className="csv-footnote">
         <span>✓ Invoices and payments stay unchanged.</span>
         <span>
-          Sales: <strong>Reports</strong> · Google sync: Later
+          Sales: <strong>Reports</strong>
         </span>
       </div>
       <details className="csv-help">
