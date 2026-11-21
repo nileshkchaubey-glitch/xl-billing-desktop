@@ -1,5 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
-import type { BillingApi } from '../../../../packages/contracts';
+import { listen } from '@tauri-apps/api/event';
+import type { BillingApi, CloudProgress } from '../../../../packages/contracts';
 
 async function command<T>(
   name: string,
@@ -36,6 +37,11 @@ export const nativeBillingApi: BillingApi = {
   cloudBackupSetSchedule: (schedule) =>
     command('cloud_backup_set_schedule', { schedule }),
   cloudBackupOnClose: () => command('cloud_backup_on_close'),
+  cloudBackupConfirm: (name) => command('cloud_backup_confirm', { name }),
+  cloudBackupSubscribe: (listener) =>
+    listen<[string, CloudProgress]>('cloud-backup-progress', ({ payload }) =>
+      listener(...payload),
+    ),
   createManualBackup: (destination) =>
     command('create_manual_backup', { destination }),
   previewBackup: (backupDirectory) =>

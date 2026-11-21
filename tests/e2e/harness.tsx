@@ -62,6 +62,7 @@ const api: SyntheticBillingApi = {
   cloudBackupSetSchedule: (schedule) =>
     command('cloud_backup_set_schedule', { schedule }),
   cloudBackupOnClose: () => command('cloud_backup_on_close'),
+  cloudBackupConfirm: (name) => command('cloud_backup_confirm', { name }),
   createManualBackup: (destination) =>
     command('create_manual_backup', { destination }),
   previewBackup: (backupDirectory) =>

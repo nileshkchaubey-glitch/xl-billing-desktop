@@ -76,6 +76,7 @@ pub enum CloudProgress {
     Saving,
     Checking,
     Copying,
+    Uploading,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -374,6 +375,31 @@ impl<'a> CloudService<'a> {
         Ok(view)
     }
 
+    pub fn confirm_seen(&self, name: &str) -> Result<CloudBackupStatus, String> {
+        let roots = self.probe.roots();
+        self.check_profile(&roots)
+            .map_err(|problem| problem.message)?;
+        let Some(lock) = BackupLock::acquire(&self.ctx.profile, "confirm")? else {
+            return Err("A backup is already running".into());
+        };
+        let Some(mut state) = self.read_or_recover(&roots)? else {
+            return Err("Set up cloud backup first.".into());
+        };
+        self.validate_folder(&state.binding, &roots)
+            .map_err(|problem| problem.message)?;
+        let Some(newest) = state
+            .generations
+            .last_mut()
+            .filter(|entry| entry.name == name)
+        else {
+            return Err("A newer backup is available. Check that copy instead.".into());
+        };
+        newest.user_confirmed_at = Some(Utc::now().timestamp());
+        self.save(&state)?;
+        drop(lock);
+        self.status()
+    }
+
     pub fn set_schedule(&self, schedule: CloudSchedule) -> Result<CloudBackupStatus, String> {
         let roots = self.probe.roots();
         self.check_profile(&roots)
@@ -449,8 +475,11 @@ impl<'a> CloudService<'a> {
             &roots,
             request_id,
             Utc::now().timestamp(),
-            update,
+            &update,
         )?;
+        if state.problem.is_none() {
+            update(CloudProgress::Uploading);
+        }
         drop(lock);
         self.status()
     }

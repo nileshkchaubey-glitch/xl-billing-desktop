@@ -3391,3 +3391,137 @@
   color: CanvasText;
   box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
 }
+
+.cloud-backup {
+  display: grid;
+  gap: 1rem;
+  margin-block-end: 1rem;
+}
+.cloud-backup-chip,
+.cloud-banner,
+.cloud-history [data-tone] {
+  --cloud-ink: #334155;
+  --cloud-paper: #f1f5f9;
+  --cloud-border: #cbd5e1;
+  color: var(--cloud-ink);
+  background: var(--cloud-paper);
+}
+[data-tone='safe'] {
+  --cloud-ink: #14532d;
+  --cloud-paper: #eefaf1;
+  --cloud-border: #a4cfae;
+}
+[data-tone='warning'] {
+  --cloud-ink: #78350f;
+  --cloud-paper: #fff8e5;
+  --cloud-border: #e7cf8e;
+}
+[data-tone='working'] {
+  --cloud-ink: #1e3a8a;
+  --cloud-paper: #eef4ff;
+  --cloud-border: #afc6f1;
+}
+[data-tone='problem'] {
+  --cloud-ink: #881337;
+  --cloud-paper: #fff0f2;
+  --cloud-border: #ebb2be;
+}
+.cloud-backup-chip {
+  border: 1px solid var(--cloud-border);
+  border-radius: 999px;
+  padding: 0.3rem 0.65rem;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  margin-inline-end: 0.5rem;
+}
+.cloud-banner,
+.cloud-setup,
+.cloud-check {
+  border: 1px solid var(--cloud-border, var(--border, #cbd5e1));
+  border-radius: 0.55rem;
+  padding: 0.9rem 1rem;
+}
+.cloud-backup h3,
+.cloud-backup h4,
+.cloud-backup p,
+.cloud-facts,
+.cloud-history ul {
+  margin: 0;
+}
+.cloud-banner p,
+.cloud-setup > * + *,
+.cloud-check > * + * {
+  margin-block-start: 0.55rem;
+}
+.cloud-actions,
+.cloud-privacy,
+.cloud-schedule,
+.cloud-account-list label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.cloud-account-list {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border, #cbd5e1);
+}
+.cloud-schedule select {
+  font: inherit;
+  min-height: 2.25rem;
+  padding-inline: 0.45rem;
+}
+.cloud-facts {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(14rem, 2fr) minmax(8rem, 1fr);
+  gap: 0.75rem;
+}
+.cloud-facts dd {
+  margin: 0.3rem 0 0;
+  overflow-wrap: anywhere;
+}
+.cloud-facts dt {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.cloud-progress,
+.cloud-history li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+}
+.cloud-progress {
+  padding-inline: 1.35rem 0;
+}
+.cloud-progress li {
+  padding-inline-end: 0.6rem;
+}
+.cloud-progress li[aria-current='step'] {
+  color: #1e3a8a;
+  font-weight: 700;
+}
+.cloud-history ul {
+  padding: 0;
+  list-style: none;
+}
+.cloud-history li {
+  justify-content: space-between;
+  align-items: center;
+  border-block-end: 1px solid var(--border, #cbd5e1);
+  padding-block: 0.35rem;
+}
+.cloud-history [data-tone] {
+  padding: 0.15rem 0.42rem;
+  border-radius: 0.35rem;
+}
+.cloud-backup .cloud-text-button {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+}
+@media (max-width: 800px) {
+  .cloud-facts {
+    grid-template-columns: 1fr;
+  }
+}

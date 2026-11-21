@@ -149,6 +149,7 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     cloudBackupRecheck: vi.fn(),
     cloudBackupSetSchedule: vi.fn(),
     cloudBackupOnClose: vi.fn().mockResolvedValue(undefined),
+    cloudBackupConfirm: vi.fn(),
     backupStatus: vi.fn().mockResolvedValue({
       destination: null,
       lastBackup: null,

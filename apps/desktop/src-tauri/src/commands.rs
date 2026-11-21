@@ -14,7 +14,7 @@ use crate::{
     infrastructure::cloud_sync_windows::NativeSyncProbe,
 };
 use std::{path::PathBuf, sync::Arc};
-use tauri::{Manager, State};
+use tauri::{Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 #[cfg(windows)]
@@ -577,9 +577,23 @@ async fn cloud_backup_setup(
 async fn cloud_backup_run(
     workspace: State<'_, Arc<Workspace>>,
     request_id: String,
+    window: tauri::WebviewWindow,
 ) -> Result<CloudBackupStatus, String> {
     cloud_task(Arc::clone(workspace.inner()), move |cloud| {
-        cloud.run(&request_id)
+        cloud.run_with(&request_id, |stage| {
+            let _ = window.emit("cloud-backup-progress", (&request_id, stage));
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+async fn cloud_backup_confirm(
+    workspace: State<'_, Arc<Workspace>>,
+    name: String,
+) -> Result<CloudBackupStatus, String> {
+    cloud_task(Arc::clone(workspace.inner()), move |cloud| {
+        cloud.confirm_seen(&name)
     })
     .await
 }
@@ -776,6 +790,7 @@ pub fn run() {
         cloud_backup_detect,
         cloud_backup_setup,
         cloud_backup_run,
+        cloud_backup_confirm,
         cloud_backup_status,
         cloud_backup_recheck,
         cloud_backup_set_schedule,

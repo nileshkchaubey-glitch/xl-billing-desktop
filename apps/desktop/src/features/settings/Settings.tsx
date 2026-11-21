@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { CloudBackup } from './CloudBackup';
+import type { CloudBackupModel } from './useCloudBackupStatus';
 import { Icon, type IconName } from '../../components/Icon';
 import type {
   BillingApi,
@@ -57,7 +59,8 @@ const categories: {
 function categoryFor(section: string) {
   if (
     section === 'settings-local-restore' ||
-    section === 'settings-encrypted-restore'
+    section === 'settings-encrypted-restore' ||
+    section === 'settings-cloud'
   )
     return 'settings-backup';
   if (section === 'settings-layout') return 'settings-business';
@@ -93,7 +96,9 @@ export function Settings({
   onMastersUpdated,
   onNumberingBusy,
   previewInvoiceId,
+  cloud,
 }: {
+  cloud?: CloudBackupModel;
   onBackupBusy?: (busy: boolean) => void;
   onWorkspaceOpened?: () => void;
   onMastersUpdated?: () => void;
@@ -128,7 +133,7 @@ export function Settings({
   const [operations, setOperations] = useState<Record<string, boolean>>({});
   const operationBusy = Object.values(operations).some(Boolean);
   const activeCategory = categoryFor(selectedSection);
-  const pendingFocus = useRef(false);
+  const pendingFocus = useRef(initialSection() === 'settings-cloud');
   const [encryptedRestoreOpen, setEncryptedRestoreOpen] = useState(
     () => window.location.hash === '#settings-encrypted-restore',
   );
@@ -226,10 +231,18 @@ export function Settings({
               />
             </fieldset>
             <section
+              id="settings-cloud"
               className="settings-backup-group"
               aria-labelledby="settings-cloud-heading"
             >
               <h2 id="settings-cloud-heading">Cloud</h2>
+              {cloud && (
+                <CloudBackup
+                  api={api}
+                  model={cloud}
+                  onLocal={() => selectSection('settings-backup')}
+                />
+              )}
               <fieldset
                 className="workflow-fieldset"
                 disabled={operations.local}

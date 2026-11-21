@@ -267,3 +267,33 @@ fn due_checks_publish_once_failures_are_throttled_and_manual_never_runs() {
     service.run_due(retry + 60 * 24 * 60 * 60).unwrap();
     assert_eq!(service.status().unwrap().history.len(), 2);
 }
+
+#[test]
+fn manual_confirmation_persists_without_upgrading_the_sync_state() {
+    let temp = tempfile::tempdir().unwrap();
+    let (probe, _backend, ctx) = fixture(temp.path());
+    let service = CloudService::new(&probe, &ctx);
+    service.setup("synthetic", None, true).unwrap();
+    probe.flags.set(Flags::Unavailable);
+    let stages = std::cell::RefCell::new(Vec::new());
+    let result = service
+        .run_with("confirm", |stage| stages.borrow_mut().push(stage))
+        .unwrap();
+    assert_eq!(
+        stages.into_inner(),
+        [
+            CloudProgress::Saving,
+            CloudProgress::Checking,
+            CloudProgress::Copying,
+            CloudProgress::Uploading,
+        ]
+    );
+    assert_eq!(result.state, CloudBackupState::SavedUnconfirmed);
+    assert!(service.confirm_seen("old-generation").is_err());
+    let confirmed = service.confirm_seen(&result.newest.unwrap().name).unwrap();
+    assert!(confirmed.last_safe_at.is_none());
+    assert!(confirmed.user_confirmed_at.is_some());
+    let reopened = CloudService::new(&probe, &ctx).status().unwrap();
+    assert_eq!(reopened.state, CloudBackupState::SavedUnconfirmed);
+    assert_eq!(reopened.user_confirmed_at, confirmed.user_confirmed_at);
+}

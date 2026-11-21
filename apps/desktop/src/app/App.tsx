@@ -29,6 +29,8 @@ import { PartyRegister } from '../features/masters/PartyRegister';
 import { ItemRegister } from '../features/masters/ItemRegister';
 import { ItemSalesTrace } from '../features/masters/ItemSalesTrace';
 import { Settings } from '../features/settings/Settings';
+import { CloudBackupChip } from '../features/settings/CloudBackup';
+import { useCloudBackupStatus } from '../features/settings/useCloudBackupStatus';
 import { EncryptedRestore } from '../features/settings/EncryptedRestore';
 import { NewSaleSettingsDialog } from '../features/settings/NewSaleSettingsDialog';
 import { Payments } from '../features/payments/Payments';
@@ -80,6 +82,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [view, setView] = useState<View>('new');
+  const cloud = useCloudBackupStatus(api, !!data?.business);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
@@ -374,6 +377,21 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               (view === 'edit' ? 'Edit Invoice' : 'Invoice detail')}
           </span>
           <div>
+            <CloudBackupChip
+              model={cloud}
+              disabled={busy || backupBusy}
+              onOpen={() => {
+                if (
+                  view === 'settings' &&
+                  window.location.hash === '#settings-cloud'
+                ) {
+                  document.getElementById('settings-cloud')?.focus();
+                } else {
+                  window.location.hash = 'settings-cloud';
+                  navigate('settings');
+                }
+              }}
+            />
             <span className="local-badge">● Local database</span>
             <span className="phase-badge">XL Billing</span>
           </div>
@@ -567,6 +585,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           )}
           {view === 'settings' && (
             <Settings
+              cloud={cloud}
               api={api}
               business={data.business}
               onBackupBusy={setBackupBusy}

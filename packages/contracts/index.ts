@@ -486,7 +486,7 @@ export type CloudBackupState =
   | 'problem';
 export type CloudSchedule =
   'manual' | 'daily' | 'every7Days' | 'every15Days' | 'monthly';
-export type CloudProgress = 'saving' | 'checking' | 'copying';
+export type CloudProgress = 'saving' | 'checking' | 'copying' | 'uploading';
 export interface CloudRoot {
   id: string;
   folder: string;
@@ -557,6 +557,10 @@ export interface BillingApi {
   cloudBackupRecheck(): Promise<CloudBackupStatus>;
   cloudBackupSetSchedule(schedule: CloudSchedule): Promise<CloudBackupStatus>;
   cloudBackupOnClose(): Promise<void>;
+  cloudBackupConfirm(name: string): Promise<CloudBackupStatus>;
+  cloudBackupSubscribe?(
+    listener: (requestId: string, stage: CloudProgress) => void,
+  ): Promise<() => void>;
   createManualBackup(destination: string | null): Promise<BackupResult>;
   previewBackup(backupDirectory: string): Promise<BackupPreview>;
   restoreBackupCopy(
