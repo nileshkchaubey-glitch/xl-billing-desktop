@@ -555,6 +555,8 @@ export interface BillingApi {
   cloudBackupRun(requestId: string): Promise<CloudBackupStatus>;
   cloudBackupStatus(): Promise<CloudBackupStatus>;
   cloudBackupRecheck(): Promise<CloudBackupStatus>;
+  cloudBackupSetSchedule(schedule: CloudSchedule): Promise<CloudBackupStatus>;
+  cloudBackupOnClose(): Promise<void>;
   createManualBackup(destination: string | null): Promise<BackupResult>;
   previewBackup(backupDirectory: string): Promise<BackupPreview>;
   restoreBackupCopy(

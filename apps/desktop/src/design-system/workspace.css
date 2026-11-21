@@ -3377,3 +3377,17 @@
     }
   }
 }
+
+.cloud-close-notice {
+  position: fixed;
+  z-index: 100;
+  right: 1rem;
+  bottom: 1rem;
+  margin: 0;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+}

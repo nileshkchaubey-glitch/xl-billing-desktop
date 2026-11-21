@@ -1,6 +1,6 @@
 //! Consistent, self-verifying snapshots. Restore only creates a new test profile;
 //! it never replaces an open database or an existing directory.
-use super::Backend;
+use super::{cloud_backup::BackupLock, Backend};
 use crate::infrastructure::sqlite;
 use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
@@ -98,6 +98,7 @@ impl Backend {
         let destination = destination
             .or(self.backup_status()?.destination)
             .ok_or("Choose a backup location first")?;
+        let _lock = self.local_backup_lock("manual")?;
         // Remember a destination only after the complete snapshot passes verification.
         let result = self.create_backup_in(destination.clone())?;
         let manifest =
@@ -193,7 +194,10 @@ impl Backend {
     /// native shell decides how to present a failure; no retention deletion occurs.
     pub fn create_startup_backup(&self) -> Result<Option<BackupResult>, String> {
         self.set_startup_backup_status("Automatic startup backup is running".into())?;
-        let result = self.create_startup_backup_inner();
+        let result = (|| {
+            let _lock = self.local_backup_lock("startup")?;
+            self.create_startup_backup_inner()
+        })();
         let status = match &result {
             Ok(Some(backup)) => format!("Automatic startup backup verified: {}", backup.directory),
             Ok(None) => "Automatic startup backup skipped: no saved synthetic business yet".into(),
@@ -201,6 +205,17 @@ impl Backend {
         };
         self.set_startup_backup_status(status)?;
         result
+    }
+
+    fn local_backup_lock(&self, request: &str) -> Result<Option<BackupLock>, String> {
+        if self.database_path == ":memory:" {
+            return Ok(None);
+        }
+        let database = absolute_path(&self.database_path)?;
+        let profile = database.parent().ok_or("Workspace location unavailable")?;
+        BackupLock::acquire(profile, request)?
+            .map(Some)
+            .ok_or_else(|| "A backup is already running".into())
     }
 
     fn set_startup_backup_status(&self, status: String) -> Result<(), String> {

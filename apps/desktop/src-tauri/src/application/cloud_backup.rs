@@ -3,7 +3,6 @@ use super::{
     backups::{self, BackupManifest, DATABASE_FILE, MANIFEST_FILE},
     Backend,
 };
-use crate::infrastructure::sqlite;
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -348,12 +347,75 @@ impl<'a> CloudService<'a> {
                 generation(&state, entry, status)
             })
             .collect();
+        let now = Utc::now().timestamp();
+        view.next_due_at = next_due(&state, now).and_then(iso);
+        let age_anchor = state
+            .generations
+            .iter()
+            .filter_map(|record| record.safe_at)
+            .max()
+            .or_else(|| {
+                (view.sync_signal == SyncSignal::Unavailable)
+                    .then(|| state.generations.last().map(|record| record.published_at))
+                    .flatten()
+            });
+        if let Some(anchor) = age_anchor {
+            let (old, attention) = freshness(state.schedule, now.saturating_sub(anchor));
+            view.attention = attention;
+            if old && view.state == CloudBackupState::Safe {
+                view.state = CloudBackupState::Old;
+            }
+        }
         view.total_bytes = folder_bytes(&state.binding.folder);
         if let Some(problem) = &state.problem {
             view.state = CloudBackupState::Problem;
             view.problem = Some(problem.clone());
         }
         Ok(view)
+    }
+
+    pub fn set_schedule(&self, schedule: CloudSchedule) -> Result<CloudBackupStatus, String> {
+        let roots = self.probe.roots();
+        self.check_profile(&roots)
+            .map_err(|problem| problem.message)?;
+        let Some(lock) = BackupLock::acquire(&self.ctx.profile, "schedule")? else {
+            return Err("A backup is already running".into());
+        };
+        let Some(mut state) = self.read_or_recover(&roots)? else {
+            return Err("Set up cloud backup first.".into());
+        };
+        self.validate_folder(&state.binding, &roots)
+            .map_err(|problem| problem.message)?;
+        state.schedule = schedule;
+        self.save(&state)?;
+        drop(lock);
+        self.status()
+    }
+
+    /// Check and claim due work in one lock so simultaneous triggers cannot publish twice.
+    pub fn run_due(&self, now: i64) -> Result<(), String> {
+        if self.ctx.business_key.is_none() {
+            return Ok(());
+        }
+        let roots = self.probe.roots();
+        if self.check_profile(&roots).is_err() {
+            return Ok(());
+        }
+        let request_id = uuid::Uuid::new_v4().to_string();
+        let Some(_lock) = BackupLock::acquire(&self.ctx.profile, &request_id)? else {
+            return Ok(());
+        };
+        let Some(mut state) = self.read_or_recover(&roots)? else {
+            return Ok(());
+        };
+        if self.validate_folder(&state.binding, &roots).is_err() {
+            return Ok(());
+        }
+        self.reconcile(&mut state)?;
+        if next_due(&state, now).is_some_and(|due| due <= now) {
+            self.run_locked(&mut state, &roots, &request_id, now, |_| {})?;
+        }
+        Ok(())
     }
 
     pub fn run(&self, request_id: &str) -> Result<CloudBackupStatus, String> {
@@ -382,24 +444,40 @@ impl<'a> CloudService<'a> {
             drop(lock);
             return self.status();
         }
-        let now = Utc::now().timestamp();
+        self.run_locked(
+            &mut state,
+            &roots,
+            request_id,
+            Utc::now().timestamp(),
+            update,
+        )?;
+        drop(lock);
+        self.status()
+    }
+
+    fn run_locked(
+        &self,
+        state: &mut Sidecar,
+        roots: &[CloudRoot],
+        request_id: &str,
+        now: i64,
+        update: impl Fn(CloudProgress),
+    ) -> Result<(), String> {
         state.last_attempt_at = Some(now);
         state.request_id = Some(request_id.into());
-        self.save(&state)?;
-        match self.publish(&state, &roots, update) {
+        self.save(state)?;
+        match self.publish(state, roots, update) {
             Ok(published) => {
                 state.generations.push(published);
                 state.problem = None;
                 state.last_failure_at = None;
             }
             Err(problem) => {
-                state.last_failure_at = Some(now);
+                state.last_failure_at = Some(now.max(Utc::now().timestamp()));
                 state.problem = Some(problem);
             }
         }
-        self.save(&state)?;
-        drop(lock);
-        self.status()
+        self.save(state)
     }
 
     fn check_profile(&self, roots: &[CloudRoot]) -> Result<(), CloudProblem> {
@@ -765,6 +843,35 @@ impl<'a> CloudService<'a> {
     }
 }
 
+const DAY: i64 = 24 * 60 * 60;
+const RETRY_INTERVAL: i64 = 60 * 60;
+
+fn timing(schedule: CloudSchedule) -> (Option<i64>, i64, i64) {
+    match schedule {
+        CloudSchedule::Daily => (Some(1), 2, 4),
+        CloudSchedule::Every7Days => (Some(7), 9, 14),
+        CloudSchedule::Every15Days => (Some(15), 18, 30),
+        CloudSchedule::Monthly => (Some(30), 35, 60),
+        CloudSchedule::Manual => (None, 7, 15),
+    }
+}
+
+fn next_due(state: &Sidecar, now: i64) -> Option<i64> {
+    let days = timing(state.schedule).0?;
+    let published = state.generations.last().map(|record| record.published_at);
+    let due = published.map_or(now, |time| time.saturating_add(days * DAY));
+    Some(
+        state
+            .last_failure_at
+            .map_or(due, |time| due.max(time.saturating_add(RETRY_INTERVAL))),
+    )
+}
+
+fn freshness(schedule: CloudSchedule, age: i64) -> (bool, bool) {
+    let (_, amber, red) = timing(schedule);
+    (age >= amber * DAY, age >= red * DAY)
+}
+
 fn iso(timestamp: i64) -> Option<String> {
     DateTime::from_timestamp(timestamp, 0)
         .map(|time| time.to_rfc3339_opts(SecondsFormat::Secs, true))
@@ -1030,6 +1137,53 @@ mod tests {
         for flag in [None, Some(0), Some(1), Some(8), Some(u32::MAX)] {
             assert!(!in_sync(flag));
         }
+    }
+
+    #[test]
+    fn schedule_uses_elapsed_time_and_publication_with_a_persisted_retry_floor() {
+        let now = 2_000_000_000;
+        let mut state = Sidecar::new(
+            "fixture",
+            Binding {
+                root_id: "fixture".into(),
+                folder: PathBuf::new(),
+            },
+        );
+        state.generations.push(Published {
+            name: "2026-11-21_100000_s11_aabbccdd".into(),
+            manifest: BackupManifest {
+                format_version: 1,
+                schema_version: 11,
+                created_at: iso(now).unwrap(),
+                database_sha256: "a".repeat(64),
+                database_bytes: 1,
+            },
+            published_at: now,
+            safe_at: None,
+            user_confirmed_at: None,
+        });
+        for (schedule, delay, amber, red) in [
+            (CloudSchedule::Daily, Some(1), 2, 4),
+            (CloudSchedule::Every7Days, Some(7), 9, 14),
+            (CloudSchedule::Every15Days, Some(15), 18, 30),
+            (CloudSchedule::Monthly, Some(30), 35, 60),
+            (CloudSchedule::Manual, None, 7, 15),
+        ] {
+            state.schedule = schedule;
+            assert_eq!(next_due(&state, now), delay.map(|days| now + days * DAY));
+            assert_eq!(freshness(schedule, amber * DAY - 1), (false, false));
+            assert_eq!(freshness(schedule, amber * DAY), (true, false));
+            assert_eq!(freshness(schedule, red * DAY), (true, true));
+        }
+        state.schedule = CloudSchedule::Daily;
+        let failed_at = now + DAY;
+        state.last_failure_at = Some(failed_at);
+        let restored: Sidecar =
+            serde_json::from_slice(&serde_json::to_vec(&state).unwrap()).unwrap();
+        assert_eq!(
+            next_due(&restored, failed_at + 1),
+            Some(failed_at + RETRY_INTERVAL)
+        );
     }
 
     #[test]

@@ -5,7 +5,7 @@ use crate::workspace::Workspace;
 use crate::{
     application::{
         backups::{BackupManifest, BackupPreview, BackupResult, BackupStatus},
-        cloud_backup::{CloudBackupStatus, CloudRoot, CloudService, SyncProbe},
+        cloud_backup::{CloudBackupStatus, CloudRoot, CloudSchedule, CloudService, SyncProbe},
         item_sales::ItemSalesRanking,
         master_batch::{MasterBatchApplied, MasterBatchPlan, MasterBatchRequest},
         Backend,
@@ -599,6 +599,34 @@ async fn cloud_backup_recheck(
 }
 
 #[tauri::command]
+async fn cloud_backup_set_schedule(
+    workspace: State<'_, Arc<Workspace>>,
+    schedule: CloudSchedule,
+) -> Result<CloudBackupStatus, String> {
+    cloud_task(Arc::clone(workspace.inner()), move |cloud| {
+        cloud.set_schedule(schedule)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn cloud_backup_on_close(workspace: State<'_, Arc<Workspace>>) -> Result<(), String> {
+    cloud_task(Arc::clone(workspace.inner()), |cloud| {
+        cloud.run_due(chrono::Utc::now().timestamp())
+    })
+    .await
+}
+
+#[cfg(windows)]
+fn check_cloud_schedule(workspace: &Workspace) {
+    if let Ok(context) = workspace.cloud_context(workspace.generation()) {
+        let cloud = CloudService::new(&NativeSyncProbe, &context);
+        let _ = cloud.run_due(chrono::Utc::now().timestamp());
+        let _ = cloud.status();
+    }
+}
+
+#[tauri::command]
 async fn backup_status(db: State<'_, Arc<Workspace>>) -> Result<BackupStatus, String> {
     database_task(Arc::clone(db.inner()), |db| db.backup_status()).await
 }
@@ -689,6 +717,11 @@ pub fn run() {
             // The service records its outcome for the Settings health display.
             std::thread::spawn(move || {
                 let _ = startup_db.with_backend(|db| db.create_startup_backup());
+                #[cfg(windows)]
+                loop {
+                    check_cloud_schedule(&startup_db);
+                    std::thread::sleep(std::time::Duration::from_secs(60 * 60));
+                }
             });
             Ok(())
         });
@@ -745,6 +778,8 @@ pub fn run() {
         cloud_backup_run,
         cloud_backup_status,
         cloud_backup_recheck,
+        cloud_backup_set_schedule,
+        cloud_backup_on_close,
         create_manual_backup,
         preview_backup,
         restore_backup_copy,

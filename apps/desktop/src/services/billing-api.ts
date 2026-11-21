@@ -33,6 +33,9 @@ export const nativeBillingApi: BillingApi = {
   cloudBackupRun: (requestId) => command('cloud_backup_run', { requestId }),
   cloudBackupStatus: () => command('cloud_backup_status'),
   cloudBackupRecheck: () => command('cloud_backup_recheck'),
+  cloudBackupSetSchedule: (schedule) =>
+    command('cloud_backup_set_schedule', { schedule }),
+  cloudBackupOnClose: () => command('cloud_backup_on_close'),
   createManualBackup: (destination) =>
     command('create_manual_backup', { destination }),
   previewBackup: (backupDirectory) =>

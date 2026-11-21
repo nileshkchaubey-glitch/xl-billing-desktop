@@ -120,6 +120,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     closeDialog,
     setCloseDialog,
     closing,
+    savingCloud,
     closeError,
     keepDraftAndClose,
   } = useWindowCloseProtection({
@@ -127,6 +128,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     busy: busy || backupBusy,
     flushDraft,
     onUnavailable: setBanner,
+    beforeClose: data?.business ? () => api.cloudBackupOnClose() : undefined,
   });
   const load = useCallback(async () => {
     setLoading(true);
@@ -303,6 +305,11 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
       data-screen={view}
       data-density={preferences.density}
     >
+      {savingCloud && (
+        <p className="cloud-close-notice no-print" role="status">
+          Saving your backup before closing…
+        </p>
+      )}
       <a className="skip-link no-print" href="#main-content">
         Skip to main content
       </a>

@@ -228,3 +228,42 @@ fn source_binding_does_not_follow_the_other_workspace_or_write_in_onedrive() {
     assert!(!forbidden_folder.join(STATE).exists());
     assert!(!forbidden_folder.join("xl-backup.lock").exists());
 }
+
+#[test]
+fn due_checks_publish_once_failures_are_throttled_and_manual_never_runs() {
+    use xl_billing_core::application::cloud_backup::CloudSchedule;
+
+    let temp = tempfile::tempdir().unwrap();
+    let (probe, _backend, ctx) = fixture(temp.path());
+    let service = CloudService::new(&probe, &ctx);
+    service.setup("synthetic", None, true).unwrap();
+    let now = chrono::Utc::now().timestamp();
+    service.run_due(now).unwrap();
+    service.run_due(now).unwrap();
+    let ready = service.status().unwrap();
+    assert_eq!(ready.history.len(), 1);
+    let due = chrono::DateTime::parse_from_rfc3339(&ready.next_due_at.unwrap())
+        .unwrap()
+        .timestamp();
+    assert!(due > now);
+
+    probe.free.set(0);
+    service.run_due(due).unwrap();
+    let failed = service.status().unwrap();
+    assert_eq!(failed.problem.unwrap().code, "diskSpace");
+    let retry = chrono::DateTime::parse_from_rfc3339(&failed.next_due_at.unwrap())
+        .unwrap()
+        .timestamp();
+    assert!(retry >= due + 60 * 60);
+
+    probe.free.set(u64::MAX);
+    service.run_due(retry - 1).unwrap();
+    assert_eq!(service.status().unwrap().history.len(), 1);
+    assert!(service.status().unwrap().problem.is_some());
+    service.run_due(retry).unwrap();
+    assert_eq!(service.status().unwrap().history.len(), 2);
+    let manual = service.set_schedule(CloudSchedule::Manual).unwrap();
+    assert!(manual.next_due_at.is_none());
+    service.run_due(retry + 60 * 24 * 60 * 60).unwrap();
+    assert_eq!(service.status().unwrap().history.len(), 2);
+}
