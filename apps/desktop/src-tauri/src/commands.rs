@@ -788,22 +788,19 @@ pub fn run() {
         .setup(|app| {
             app.manage(PdfExportState::default());
             app.manage(Arc::new(CloudRestoreRequests::default()));
-            let path = crate::profile::database_path(
+            let (path, selection, _synthetic) = crate::profile::startup_profile(
                 app.path().app_data_dir()?,
                 std::env::args_os().skip(1),
             )
             .map_err(std::io::Error::other)?;
             let db = Backend::open(path).map_err(std::io::Error::other)?;
-            let selection = crate::profile::selection_directory(
-                app.path().app_data_dir()?,
-                std::env::args_os().skip(1),
-            )
-            .map_err(std::io::Error::other)?;
             let db = Arc::new(Workspace::new(db, selection));
             let startup_db = Arc::clone(&db);
             app.manage(db);
+            // Synthetic sessions must not change the Windows user's credentials
+            // or write a migration marker in the normal app-data directory.
             #[cfg(windows)]
-            if let Ok(local_data) = app.path().app_local_data_dir() {
+            if let Some(local_data) = app.path().app_local_data_dir().ok().filter(|_| !_synthetic) {
                 std::thread::spawn(move || crate::legacy_credential_cleanup::run(&local_data));
             }
             // Startup snapshots can wait for SQLite or disk; keep the event loop free.

@@ -16,6 +16,8 @@ Verify current state in [START_HERE](START_HERE.md) and the linked GitHub issues
 - WP1 merged in [PR #18](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/18). Schema 11 encrypted recovery remains available on Windows. Older-schema encrypted recovery requires a separate decision and task.
 - The WP2–WP5 feature branch implements OneDrive backup, scheduling, the cloud dashboard, and isolated recovery. Review the draft PR and its source-matched checks before considering merge.
 
+- Windows acceptance follow-up for [PR #20](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/20) checks the installed synthetic restore and restart without a signed-in OneDrive account. Require a passing Windows acceptance run on the fix before any owner installer or customer build.
+
 ### WP6 owner checklist
 
 Use a test workspace and a test folder on the Dell.

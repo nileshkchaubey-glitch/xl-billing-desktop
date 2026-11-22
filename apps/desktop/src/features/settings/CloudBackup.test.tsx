@@ -129,6 +129,25 @@ it('returns keyboard focus when setup closes and requires an account and privacy
   expect(cloudBackupSetup).toHaveBeenCalledExactlyOnceWith('work', null, true);
 });
 
+it('shows the sign-in message when Windows finds no OneDrive account', async () => {
+  const user = userEvent.setup();
+  const cloudBackupDetect = vi.fn().mockResolvedValue([]);
+  renderCloud(
+    makeApi({
+      cloudBackupStatus: vi.fn().mockResolvedValue(view('notSetUp')),
+      cloudBackupDetect,
+    }),
+  );
+
+  await user.click(await screen.findByRole('button', { name: 'Set up' }));
+  await user.click(screen.getByRole('button', { name: 'Start' }));
+  expect(
+    await screen.findByText('OneDrive is not signed in on this PC'),
+  ).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Check again' })).toBeEnabled();
+  expect(cloudBackupDetect).toHaveBeenCalledOnce();
+});
+
 it('marks only native stages and credits manual confirmation separately from Safe', async () => {
   const user = userEvent.setup();
   const folder = 'C:\\Cloud\\XL Billing Backups';

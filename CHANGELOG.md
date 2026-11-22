@@ -9,6 +9,8 @@
 
 ### Fixed
 
+- Synthetic Windows sessions leave the normal user's retired credentials and migration marker alone.
+
 - Show Safe for a verified OneDrive backup when Windows confirms that both files are in sync. Windows can hide this sync information from desktop apps by default.
 
 ### Removed
