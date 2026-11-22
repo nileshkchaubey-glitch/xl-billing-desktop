@@ -28,7 +28,7 @@ type RestoreProps = {
 
 type ActivePreview = {
   id: string;
-  timer: ReturnType<typeof window.setTimeout>;
+  timer: number;
 };
 
 export function CloudRestoreEntry({

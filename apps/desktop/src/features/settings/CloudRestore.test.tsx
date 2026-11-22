@@ -127,12 +127,10 @@ it('cancels an online-only download and discards a late preview result', async (
       }),
   );
   const api = makeApi({
-    cloudRestoreList: vi
-      .fn()
-      .mockResolvedValue({
-        signedIn: true,
-        candidates: [{ ...complete, state: 'onlineOnly' }],
-      }),
+    cloudRestoreList: vi.fn().mockResolvedValue({
+      signedIn: true,
+      candidates: [{ ...complete, state: 'onlineOnly' }],
+    }),
     cloudRestorePreview,
   });
   render(<CloudRestoreEntry api={api} onBusy={vi.fn()} />);
@@ -159,14 +157,12 @@ it('cancels an online-only download and discards a late preview result', async (
 it('offers OneDrive and encrypted-file recovery before business setup', async () => {
   const user = userEvent.setup();
   const api = makeApi({
-    bootstrap: vi
-      .fn()
-      .mockResolvedValue({
-        business: null,
-        parties: [],
-        items: [],
-        invoices: [],
-      }),
+    bootstrap: vi.fn().mockResolvedValue({
+      business: null,
+      parties: [],
+      items: [],
+      invoices: [],
+    }),
   });
   render(<App api={api} />);
   expect(

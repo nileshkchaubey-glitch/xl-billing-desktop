@@ -117,6 +117,14 @@ test('five-line keyboard sale persists through Rust restart and matches print to
   request,
 }) => {
   const { party } = await seedMasters(request);
+  // Record the app's print request without starting a second browser print job.
+  await page.addInitScript(() => {
+    window.print = () => {
+      const root = document.documentElement;
+      const requests = Number(root.dataset.printRequests ?? 0);
+      root.dataset.printRequests = String(requests + 1);
+    };
+  });
   const errors: string[] = [];
   const externalRequests: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -203,6 +211,7 @@ test('five-line keyboard sale persists through Rust restart and matches print to
   await expect(
     page.getByRole('button', { name: 'Print invoice', exact: true }),
   ).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-print-requests');
   const saveMilliseconds = Date.now() - saveStarted;
   const before = await backendCommand<Bootstrap>(request, 'bootstrap');
   expect(before.invoices).toHaveLength(1);
@@ -235,6 +244,10 @@ test('five-line keyboard sale persists through Rust restart and matches print to
   await page
     .getByRole('button', { name: 'Print invoice', exact: true })
     .click();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-print-requests',
+    '1',
+  );
   const print = page.getByTestId('invoice-print');
   await expect(print).toContainText(stored.invoiceNumber);
   await expect(print).toContainText('₹1,000.00');

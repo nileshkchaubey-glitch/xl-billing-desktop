@@ -15,7 +15,17 @@ Verify current state in [START_HERE](START_HERE.md) and the linked GitHub issues
 
 - WP1 merged in [PR #18](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/18). Schema 11 encrypted recovery remains available on Windows. Older-schema encrypted recovery requires a separate decision and task.
 - The WP2–WP5 feature branch implements OneDrive backup, scheduling, the cloud dashboard, and isolated recovery. Review the draft PR and its source-matched checks before considering merge.
-- WP6 is pending owner acceptance. Use a synthetic workspace on the Dell to verify setup, real OneDrive sync, one scheduled run, and first-run recovery. Confirm that a partly synced backup is unavailable, an online-only backup can be downloaded on request, and the verified copy is local and remains selected after restart.
+
+### WP6 owner checklist
+
+Use a test workspace and a test folder on the Dell.
+
+1. Open Settings > Backup & Restore > Cloud. Set up OneDrive and choose a schedule.
+2. Pause OneDrive and select Back up now. Check that the backup stays out of Safe while billing still works.
+3. Resume OneDrive. Check that the database and manifest appear in OneDrive, then select Check again. Check one scheduled backup too.
+4. Rename only the test folder. Check that the app shows the problem and offers Choose folder. Put the folder back.
+5. Run Restore from OneDrive before business setup. Check that a partly synced backup cannot be picked and that an online-only backup downloads on request.
+6. Restore a separate local copy and open it. Restart the app and check that the same copy opens. Compare invoice counts, totals, receipts, allocations, outstanding balances, and party and item names with the original.
 
 ## Future backlog
 

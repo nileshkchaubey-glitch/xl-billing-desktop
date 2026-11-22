@@ -32,7 +32,7 @@ Current acceptance is in [Start Here](START_HERE.md). For approved work and hold
 | R12      | Speculative features cause regressions: separate roadmap ideas from approved work; one bounded task.                                          | TASKS                       |
 | R13      | Large files impede review: use the map and focused ownership; split only for an approved demonstrated need.                                   | REPOSITORY_MAP              |
 | R14      | Build outputs/backups exhaust disk: inspect current space; retain required toolchains/caches and protected evidence; no bulk deletion.        | BACKUP_AND_RESTORE; AGENTS  |
-| R15      | Unicode corruption: retain UTF-8 and test exact Gujarati/Hindi round-trip/printing where affected.                                            | QA_PLAN                     |
+| R15      | Keep UTF-8 and check that party and item names are saved, restored and printed exactly as entered.                                            | QA_PLAN                     |
 | R16      | A backup exists but cannot recover: hash/integrity/ledger checks plus isolated restoration and reconciliation; preserve untouched source.     | BACKUP_AND_RESTORE          |
 
 ## Operational caveats

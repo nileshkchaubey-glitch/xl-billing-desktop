@@ -20,10 +20,11 @@ export function useCloudBackupStatus(api: BillingApi, enabled: boolean) {
   const active = useRef(false);
   const running = useRef<string | null>(null);
   const revision = useRef(0);
+  const advanceRevision = useCallback(() => ++revision.current, []);
 
   const refresh = useCallback(async () => {
     if (!enabled || active.current) return;
-    const current = ++revision.current;
+    const current = advanceRevision();
     try {
       const next = await api.cloudBackupStatus();
       if (revision.current === current && next) setStatus(next);
@@ -33,17 +34,17 @@ export function useCloudBackupStatus(api: BillingApi, enabled: boolean) {
         setError(errorMessage(cause));
       }
     }
-  }, [api, enabled]);
+  }, [advanceRevision, api, enabled]);
 
   useEffect(() => {
     if (!enabled) return;
     void refresh();
     window.addEventListener('focus', refresh);
     return () => {
-      revision.current++;
+      advanceRevision();
       window.removeEventListener('focus', refresh);
     };
-  }, [enabled, refresh]);
+  }, [advanceRevision, enabled, refresh]);
 
   useEffect(() => {
     if (!enabled || busy || !status) return;
@@ -82,7 +83,7 @@ export function useCloudBackupStatus(api: BillingApi, enabled: boolean) {
   async function perform(action: () => Promise<CloudBackupStatus>) {
     if (active.current) return null;
     active.current = true;
-    revision.current++;
+    advanceRevision();
     setBusy(true);
     setError(null);
     try {

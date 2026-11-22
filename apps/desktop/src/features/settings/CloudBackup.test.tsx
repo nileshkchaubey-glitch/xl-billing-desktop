@@ -177,6 +177,11 @@ it('marks only native stages and credits manual confirmation separately from Saf
     ),
   ).toHaveAttribute('aria-current', 'step');
   await act(async () => complete(saved));
+  expect(
+    screen.getByText(
+      'Open onedrive.com and check that both files of the newest backup are there.',
+    ),
+  ).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'How to check' }));
   await user.click(screen.getByRole('button', { name: 'I checked it' }));
   expect(await screen.findByText(/You checked this backup on/)).toBeVisible();

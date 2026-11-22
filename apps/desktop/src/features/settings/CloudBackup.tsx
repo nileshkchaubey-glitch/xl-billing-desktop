@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import type {
   BillingApi,
   CloudBackupState,
-  CloudBackupStatus,
   CloudGeneration,
   CloudRoot,
   CloudSchedule,
@@ -46,8 +45,8 @@ const progressSteps = [
   ['uploading', 'Uploading'],
   ['safe', 'Safe'],
 ] as const;
-const verifiable =
-  'Saved in your OneDrive folder. We cannot confirm the upload on this PC. Open onedrive.com and check that both files of the newest backup are there.';
+const uploadCheckHint =
+  'Open onedrive.com and check that both files of the newest backup are there.';
 const slowUpload =
   'Still uploading. OneDrive may be paused, offline or full. Open OneDrive and check.';
 
@@ -205,7 +204,7 @@ export function CloudBackup({
     (state === 'uploading' && status && uploadAge(status) >= 15 * 60_000
       ? slowUpload
       : state === 'savedUnconfirmed'
-        ? verifiable
+        ? uploadCheckHint
         : state === 'uploading'
           ? 'Keep this PC on and connected to the internet.'
           : null);
