@@ -82,7 +82,49 @@ mod native {
         Some(info.SyncRootFileId)
     }
 
+    const EXPOSE_PLACEHOLDERS: i8 = 2;
+
+    #[link(name = "ntdll")]
+    extern "system" {
+        fn RtlSetThreadPlaceholderCompatibilityMode(mode: i8) -> i8;
+    }
+
+    struct PlaceholderMode(i8);
+
+    impl PlaceholderMode {
+        fn expose() -> Option<Self> {
+            // Windows can hide cloud placeholder attributes from desktop apps.
+            let previous = unsafe { RtlSetThreadPlaceholderCompatibilityMode(EXPOSE_PLACEHOLDERS) };
+            (previous >= 0).then(|| Self(previous))
+        }
+    }
+
+    impl Drop for PlaceholderMode {
+        fn drop(&mut self) {
+            // This guard is used only within the synchronous metadata read.
+            let _ = unsafe { RtlSetThreadPlaceholderCompatibilityMode(self.0) };
+        }
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn metadata_read_restores_placeholder_compatibility_mode() {
+        const DISGUISE_PLACEHOLDERS: i8 = 1;
+        let _original = PlaceholderMode::expose().expect("Windows should expose placeholders");
+        assert_eq!(
+            unsafe { RtlSetThreadPlaceholderCompatibilityMode(DISGUISE_PLACEHOLDERS) },
+            EXPOSE_PLACEHOLDERS
+        );
+        let folder = tempfile::tempdir().unwrap();
+        assert!(tag_info(&folder.path().join("missing")).is_none());
+        assert_eq!(
+            unsafe { RtlSetThreadPlaceholderCompatibilityMode(EXPOSE_PLACEHOLDERS) },
+            DISGUISE_PLACEHOLDERS
+        );
+    }
+
     fn tag_info(path: &Path) -> Option<FILE_ATTRIBUTE_TAG_INFO> {
+        let _mode = PlaceholderMode::expose()?;
         let file = OpenOptions::new()
             .access_mode(FILE_READ_ATTRIBUTES.0)
             .share_mode(7)

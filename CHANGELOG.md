@@ -7,6 +7,10 @@
 - Back up to a signed-in OneDrive folder through Backup & Restore. Choose a schedule, check sync status and see recent backups.
 - Restore a OneDrive backup into a separate verified local workspace from Settings or Business Setup. Opening the new copy requires a separate confirmation.
 
+### Fixed
+
+- Show Safe for a verified OneDrive backup when Windows confirms that both files are in sync. Windows can hide this sync information from desktop apps by default.
+
 ### Removed
 
 - Removed Google Drive backup uploads and account connection. Windows customers can still restore a schema 11 .xlbenc file offline from Business Setup or Settings → Backup & Restore → Cloud.

@@ -27,6 +27,8 @@ Use a test workspace and a test folder on the Dell.
 5. Run Restore from OneDrive before business setup. Check that a partly synced backup cannot be picked and that an online-only backup downloads on request.
 6. Restore a separate local copy and open it. Restart the app and check that the same copy opens. Compare invoice counts, totals, receipts, allocations, outstanding balances, and party and item names with the original.
 
+The Dell owner run on `19620cd` confirmed upload, manual confirmation, restore and restart, schedule persistence, backup on close, and continued billing while OneDrive was paused. Automatic Safe stayed yellow after both files were in sync. The follow-up fixes how Windows exposes the metadata used for this check. Track verification in [PR #20](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/20).
+
 ## Future backlog
 
 - Purchase-cost snapshots and labelled estimated margin. Preserve unknown historical costs as unknown.
