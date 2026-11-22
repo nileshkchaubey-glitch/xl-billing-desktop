@@ -1,6 +1,6 @@
 //! Consistent, self-verifying snapshots. Restore only creates a new test profile;
 //! it never replaces an open database or an existing directory.
-use super::Backend;
+use super::{cloud_backup::BackupLock, Backend};
 use crate::infrastructure::sqlite;
 use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
@@ -12,8 +12,8 @@ use std::{
 };
 
 const FORMAT_VERSION: u32 = 1;
-const DATABASE_FILE: &str = "xl-billing-test-profile.sqlite3";
-const MANIFEST_FILE: &str = "manifest.json";
+pub(crate) const DATABASE_FILE: &str = "xl-billing-test-profile.sqlite3";
+pub(crate) const MANIFEST_FILE: &str = "manifest.json";
 const PROFILE_MARKER: &str = "xl-synthetic-profile.json";
 pub(crate) const RESTORE_CONFIRMATION: &str = "RESTORE TO NEW TEST PROFILE";
 
@@ -98,6 +98,7 @@ impl Backend {
         let destination = destination
             .or(self.backup_status()?.destination)
             .ok_or("Choose a backup location first")?;
+        let _lock = self.local_backup_lock("manual")?;
         // Remember a destination only after the complete snapshot passes verification.
         let result = self.create_backup_in(destination.clone())?;
         let manifest =
@@ -136,6 +137,16 @@ impl Backend {
         expected_sha256: String,
         confirmed: bool,
     ) -> Result<BackupResult, String> {
+        self.restore_backup_copy_to(backup_directory, expected_sha256, confirmed, None)
+    }
+
+    pub(crate) fn restore_backup_copy_to(
+        &self,
+        backup_directory: String,
+        expected_sha256: String,
+        confirmed: bool,
+        output: Option<&Path>,
+    ) -> Result<BackupResult, String> {
         if !confirmed {
             return Err("Confirm that you want a separate restored workspace".into());
         }
@@ -145,10 +156,14 @@ impl Backend {
                 "Backup changed after preview. Select and verify it again before restoring.".into(),
             );
         }
-        let active = absolute_path(&self.database_path)?;
-        let parent = active.parent().ok_or("Workspace location unavailable")?;
-        let copies = crate::profile::restored_container(parent)?
-            .unwrap_or_else(|| parent.join("restored-workspaces"));
+        let copies = if let Some(output) = output {
+            output.to_path_buf()
+        } else {
+            let active = absolute_path(&self.database_path)?;
+            let parent = active.parent().ok_or("Workspace location unavailable")?;
+            crate::profile::restored_container(parent)?
+                .unwrap_or_else(|| parent.join("restored-workspaces"))
+        };
         match fs::create_dir(&copies) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
@@ -193,7 +208,10 @@ impl Backend {
     /// native shell decides how to present a failure; no retention deletion occurs.
     pub fn create_startup_backup(&self) -> Result<Option<BackupResult>, String> {
         self.set_startup_backup_status("Automatic startup backup is running".into())?;
-        let result = self.create_startup_backup_inner();
+        let result = (|| {
+            let _lock = self.local_backup_lock("startup")?;
+            self.create_startup_backup_inner()
+        })();
         let status = match &result {
             Ok(Some(backup)) => format!("Automatic startup backup verified: {}", backup.directory),
             Ok(None) => "Automatic startup backup skipped: no saved synthetic business yet".into(),
@@ -201,6 +219,17 @@ impl Backend {
         };
         self.set_startup_backup_status(status)?;
         result
+    }
+
+    fn local_backup_lock(&self, request: &str) -> Result<Option<BackupLock>, String> {
+        if self.database_path == ":memory:" {
+            return Ok(None);
+        }
+        let database = absolute_path(&self.database_path)?;
+        let profile = database.parent().ok_or("Workspace location unavailable")?;
+        BackupLock::acquire(profile, request)?
+            .map(Some)
+            .ok_or_else(|| "A backup is already running".into())
     }
 
     fn set_startup_backup_status(&self, status: String) -> Result<(), String> {
@@ -430,6 +459,15 @@ fn startup_destination(parent: &Path) -> Result<String, String> {
         .into_owned())
 }
 
+/// Cloud work holds a captured database path, not the active workspace lock.
+pub(crate) fn snapshot_existing(
+    database: &Path,
+    destination: &Path,
+) -> Result<BackupResult, String> {
+    let connection = sqlite::open_file(database, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    snapshot(&connection, destination.to_string_lossy().into_owned())
+}
+
 fn snapshot(
     connection: &Connection,
     destination_directory: String,
@@ -561,7 +599,7 @@ fn regular_file(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn hash_file(path: &Path) -> Result<(String, u64), String> {
+pub(crate) fn hash_file(path: &Path) -> Result<(String, u64), String> {
     regular_file(path)?;
     let mut file = File::open(path).map_err(|_| "Cannot read backup data".to_string())?;
     let mut digest = Sha256::new();
@@ -582,7 +620,7 @@ fn hash_file(path: &Path) -> Result<(String, u64), String> {
     Ok((format!("{:x}", digest.finalize()), length))
 }
 
-fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
+pub(crate) fn read_manifest(directory: &Path) -> Result<BackupManifest, String> {
     let manifest_path = directory.join(MANIFEST_FILE);
     regular_file(&manifest_path)?;
     if fs::metadata(&manifest_path)
@@ -605,6 +643,20 @@ fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
     if chrono::DateTime::parse_from_rfc3339(&manifest.created_at).is_err() {
         return Err("Backup creation timestamp is invalid".into());
     }
+    if manifest.database_sha256.len() != 64
+        || !manifest
+            .database_sha256
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit())
+        || manifest.database_bytes == 0
+    {
+        return Err("Backup checksum or size is invalid".into());
+    }
+    Ok(manifest)
+}
+
+fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
+    let manifest = read_manifest(directory)?;
     let database = directory.join(DATABASE_FILE);
     for suffix in ["-wal", "-shm", "-journal"] {
         if directory.join(format!("{DATABASE_FILE}{suffix}")).exists() {

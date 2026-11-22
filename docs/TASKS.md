@@ -13,8 +13,21 @@ Verify current state in [START_HERE](START_HERE.md) and the linked GitHub issues
 
 ## OneDrive work
 
-- WP1 local candidate removes the retired provider and retains schema 11 encrypted recovery before business setup and in Settings. Verify the candidate using the source-matched [recovery suite](../apps/desktop/src-tauri/tests/encrypted_restore.rs).
-- WP2 still requires the reviewed WP0 sync evidence and an approved WP1 merge. Older-schema encrypted recovery requires a separate decision and task.
+- WP1 merged in [PR #18](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/18). Schema 11 encrypted recovery remains available on Windows. Older-schema encrypted recovery requires a separate decision and task.
+- The WP2–WP5 feature branch implements OneDrive backup, scheduling, the cloud dashboard, and isolated recovery. Review the draft PR and its source-matched checks before considering merge.
+
+### WP6 owner checklist
+
+Use a test workspace and a test folder on the Dell.
+
+1. Open Settings > Backup & Restore > Cloud. Set up OneDrive and choose a schedule.
+2. Pause OneDrive and select Back up now. Check that the backup stays out of Safe while billing still works.
+3. Resume OneDrive. Check that the database and manifest appear in OneDrive, then select Check again. Check one scheduled backup too.
+4. Rename only the test folder. Check that the app shows the problem and offers Choose folder. Put the folder back.
+5. Run Restore from OneDrive before business setup. Check that a partly synced backup cannot be picked and that an online-only backup downloads on request.
+6. Restore a separate local copy and open it. Restart the app and check that the same copy opens. Compare invoice counts, totals, receipts, allocations, outstanding balances, and party and item names with the original.
+
+The Dell owner run on `19620cd` confirmed upload, manual confirmation, restore and restart, schedule persistence, backup on close, and continued billing while OneDrive was paused. Automatic Safe stayed yellow after both files were in sync. The follow-up fixes how Windows exposes the metadata used for this check. Track verification in [PR #20](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/20).
 
 ## Future backlog
 

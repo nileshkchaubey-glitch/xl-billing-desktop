@@ -29,7 +29,10 @@ import { PartyRegister } from '../features/masters/PartyRegister';
 import { ItemRegister } from '../features/masters/ItemRegister';
 import { ItemSalesTrace } from '../features/masters/ItemSalesTrace';
 import { Settings } from '../features/settings/Settings';
+import { CloudBackupChip } from '../features/settings/CloudBackup';
+import { useCloudBackupStatus } from '../features/settings/useCloudBackupStatus';
 import { EncryptedRestore } from '../features/settings/EncryptedRestore';
+import { CloudRestoreEntry } from '../features/settings/CloudRestore';
 import { NewSaleSettingsDialog } from '../features/settings/NewSaleSettingsDialog';
 import { Payments } from '../features/payments/Payments';
 import { Reports } from '../features/reports/Reports';
@@ -80,6 +83,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [view, setView] = useState<View>('new');
+  const cloud = useCloudBackupStatus(api, !!data?.business);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
@@ -120,6 +124,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     closeDialog,
     setCloseDialog,
     closing,
+    savingCloud,
     closeError,
     keepDraftAndClose,
   } = useWindowCloseProtection({
@@ -127,6 +132,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     busy: busy || backupBusy,
     flushDraft,
     onUnavailable: setBanner,
+    beforeClose: data?.business ? () => api.cloudBackupOnClose() : undefined,
   });
   const load = useCallback(async () => {
     setLoading(true);
@@ -288,6 +294,14 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         onSaved={(business) =>
           setData((current) => (current ? { ...current, business } : current))
         }
+        cloudRecovery={
+          <CloudRestoreEntry
+            api={api}
+            disabled={backupBusy}
+            onBusy={setBackupBusy}
+            onWorkspaceOpened={() => window.location.reload()}
+          />
+        }
         recovery={
           <EncryptedRestore
             api={api}
@@ -303,6 +317,11 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
       data-screen={view}
       data-density={preferences.density}
     >
+      {savingCloud && (
+        <p className="cloud-close-notice no-print" role="status">
+          Saving your backup before closing…
+        </p>
+      )}
       <a className="skip-link no-print" href="#main-content">
         Skip to main content
       </a>
@@ -367,6 +386,21 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               (view === 'edit' ? 'Edit Invoice' : 'Invoice detail')}
           </span>
           <div>
+            <CloudBackupChip
+              model={cloud}
+              disabled={busy || backupBusy}
+              onOpen={() => {
+                if (
+                  view === 'settings' &&
+                  window.location.hash === '#settings-cloud'
+                ) {
+                  document.getElementById('settings-cloud')?.focus();
+                } else {
+                  window.location.hash = 'settings-cloud';
+                  navigate('settings');
+                }
+              }}
+            />
             <span className="local-badge">● Local database</span>
             <span className="phase-badge">XL Billing</span>
           </div>
@@ -560,6 +594,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           )}
           {view === 'settings' && (
             <Settings
+              cloud={cloud}
               api={api}
               business={data.business}
               onBackupBusy={setBackupBusy}

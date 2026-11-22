@@ -475,6 +475,65 @@ export interface PdfExportResult {
   path: string;
   fileName: string;
 }
+export type CloudBackupState =
+  | 'notSetUp'
+  | 'oneDriveMissing'
+  | 'backingUp'
+  | 'uploading'
+  | 'safe'
+  | 'savedUnconfirmed'
+  | 'old'
+  | 'problem';
+export type CloudSchedule =
+  'manual' | 'daily' | 'every7Days' | 'every15Days' | 'monthly';
+export type CloudProgress = 'saving' | 'checking' | 'copying' | 'uploading';
+export interface CloudRoot {
+  id: string;
+  folder: string;
+  label: string;
+}
+export interface CloudGeneration {
+  name: string;
+  directory: string;
+  createdAt: string;
+  publishedAt: string;
+  databaseBytes: number;
+  state: CloudBackupState;
+}
+export interface CloudBackupStatus {
+  state: CloudBackupState;
+  provider: 'onedrive';
+  folder: string | null;
+  accountLabel: string | null;
+  lastSafeAt: string | null;
+  lastAttemptAt: string | null;
+  newest: CloudGeneration | null;
+  problem: { code: string; message: string; action: string } | null;
+  schedule: CloudSchedule;
+  nextDueAt: string | null;
+  syncSignal: 'available' | 'unavailable';
+  history: CloudGeneration[];
+  totalBytes: number;
+  attention: boolean;
+  progress: CloudProgress | null;
+  userConfirmedAt: string | null;
+}
+
+export type CloudRestoreCandidateState =
+  'ready' | 'onlineOnly' | 'stillSyncing' | 'unavailable';
+export interface CloudRestoreCandidate {
+  name: string;
+  directory: string;
+  accountLabel: string;
+  createdAt: string;
+  databaseBytes: number | null;
+  state: CloudRestoreCandidateState;
+}
+export interface CloudRestoreListing {
+  signedIn: boolean;
+  candidates: CloudRestoreCandidate[];
+}
+
 export interface BillingApi {
   topSellingItems(through: string): Promise<ItemSalesRanking>;
   exportVisiblePdf(
@@ -502,6 +561,32 @@ export interface BillingApi {
     confirmed: boolean,
   ): Promise<BackupResult>;
   backupStatus(): Promise<BackupStatus>;
+  cloudRestoreList(): Promise<CloudRestoreListing>;
+  cloudRestorePreview(
+    directory: string,
+    requestId: string,
+  ): Promise<BackupPreview>;
+  cloudRestoreCancel(requestId: string): Promise<void>;
+  cloudRestoreCopy(
+    directory: string,
+    expectedSha256: string,
+    confirmed: boolean,
+  ): Promise<BackupResult>;
+  cloudBackupDetect(): Promise<CloudRoot[]>;
+  cloudBackupSetup(
+    rootId: string,
+    folder: string | null,
+    acknowledged: boolean,
+  ): Promise<CloudBackupStatus>;
+  cloudBackupRun(requestId: string): Promise<CloudBackupStatus>;
+  cloudBackupStatus(): Promise<CloudBackupStatus>;
+  cloudBackupRecheck(): Promise<CloudBackupStatus>;
+  cloudBackupSetSchedule(schedule: CloudSchedule): Promise<CloudBackupStatus>;
+  cloudBackupOnClose(): Promise<void>;
+  cloudBackupConfirm(name: string): Promise<CloudBackupStatus>;
+  cloudBackupSubscribe?(
+    listener: (requestId: string, stage: CloudProgress) => void,
+  ): Promise<() => void>;
   createManualBackup(destination: string | null): Promise<BackupResult>;
   previewBackup(backupDirectory: string): Promise<BackupPreview>;
   restoreBackupCopy(

@@ -6,11 +6,13 @@ export function BusinessSetup({
   api,
   onSaved,
   recovery,
+  cloudRecovery,
   busy = false,
 }: {
   api: BillingApi;
   onSaved: (business: Business) => void;
   recovery?: ReactNode;
+  cloudRecovery?: ReactNode;
   busy?: boolean;
 }) {
   return (
@@ -27,6 +29,7 @@ export function BusinessSetup({
           Everything stays on this device.
         </p>
         {recovery}
+        {cloudRecovery}
         <fieldset className="workflow-fieldset" disabled={busy}>
           <BusinessForm api={api} onSaved={onSaved} />
         </fieldset>

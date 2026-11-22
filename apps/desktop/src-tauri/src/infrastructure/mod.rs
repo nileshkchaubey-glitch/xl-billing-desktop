@@ -15,3 +15,5 @@ pub(crate) mod openings;
 mod upgrade_snapshot;
 
 pub(crate) mod unified_legacy;
+
+pub mod cloud_sync_windows;

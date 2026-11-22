@@ -160,3 +160,36 @@ describe('native invoice close protection', () => {
     expect(native.onCloseRequested).toHaveBeenCalledOnce();
   });
 });
+
+describe('scheduled backup at close', () => {
+  it('waits at most 20 seconds and prevents duplicate close requests', async () => {
+    vi.useFakeTimers();
+    try {
+      const beforeClose = vi.fn().mockReturnValue(new Promise<void>(() => {}));
+      const { result } = renderHook(() =>
+        useWindowCloseProtection({
+          dirty: false,
+          busy: false,
+          flushDraft: vi.fn(),
+          onUnavailable: vi.fn(),
+          beforeClose,
+        }),
+      );
+      const preventDefault = vi.fn();
+      await act(async () => {
+        requestClose({ preventDefault });
+        requestClose({ preventDefault });
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(preventDefault).toHaveBeenCalledTimes(2);
+      expect(beforeClose).toHaveBeenCalledOnce();
+      expect(result.current.savingCloud).toBe(true);
+      expect(native.close).not.toHaveBeenCalled();
+      await act(async () => vi.advanceTimersByTimeAsync(19_800));
+      expect(native.close).toHaveBeenCalledOnce();
+      expect(result.current.savingCloud).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

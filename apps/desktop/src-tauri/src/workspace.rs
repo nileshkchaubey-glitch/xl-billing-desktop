@@ -1,6 +1,9 @@
 //! Native workspace owner. Switching excludes every in-flight command; old
 //! connections and drafts remain intact until a verified replacement is selected.
-use crate::{application::Backend, profile};
+use crate::{
+    application::{cloud_backup::CloudContext, Backend},
+    profile,
+};
 use std::{
     path::{Path, PathBuf},
     sync::{
@@ -27,6 +30,10 @@ impl Workspace {
     ) -> Result<T, String> {
         self.with_backend_at(self.generation(), action)
     }
+    pub fn cloud_context(&self, generation: u64) -> Result<CloudContext, String> {
+        self.with_backend_at(generation, CloudContext::capture)
+    }
+
     pub fn generation(&self) -> u64 {
         self.generation.load(Ordering::SeqCst)
     }
