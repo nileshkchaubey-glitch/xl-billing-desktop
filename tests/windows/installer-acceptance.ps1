@@ -6,6 +6,18 @@ param(
   [switch]$DisposableAccount,
   [switch]$PreflightOnly
 )
+function Wait-InstallerAutomationName($Root, [string]$Name, [switch]$RequireEnabled) {
+  $condition = [System.Windows.Automation.PropertyCondition]::new(
+    [System.Windows.Automation.AutomationElement]::NameProperty, $Name
+  )
+  $deadline = [DateTime]::UtcNow.AddSeconds(15)
+  do {
+    $element = $Root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+    if ($null -ne $element -and (-not $RequireEnabled -or $element.Current.IsEnabled)) { return $element }
+    Start-Sleep -Milliseconds 200
+  } while ([DateTime]::UtcNow -lt $deadline)
+  throw "Installed application did not show: $Name"
+}
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) { throw 'Use PowerShell 7 on actual Windows' }
 if ($env:XL_WINDOWS_ACCEPTANCE_SYNTHETIC -ne '1') { throw 'Synthetic-only opt-in is required' }
@@ -112,6 +124,14 @@ try {
       $settings = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $settingsCondition)
       if ($null -eq $settings) { throw 'Installed Settings navigation is not accessible' }
       $settings.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+      if ($isolation -eq 'EPHEMERAL_HOSTED_RUNNER') {
+        $setupButton = Wait-InstallerAutomationName $root 'Set up' -RequireEnabled
+        $setupButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        $startButton = Wait-InstallerAutomationName $root 'Start' -RequireEnabled
+        $startButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        $null = Wait-InstallerAutomationName $root 'OneDrive is not signed in on this PC'
+        $result.checks += "PASS: restored workspace shows the signed-out OneDrive message on launch $attempt"
+      }
       # Health is in the current Diagnostics category, not the default Backup page.
       $diagnosticsCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Diagnostics')
       $deadline = [DateTime]::UtcNow.AddSeconds(15)

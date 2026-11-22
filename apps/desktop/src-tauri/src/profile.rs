@@ -159,9 +159,23 @@ pub fn database_path(
     default_data_directory: PathBuf,
     arguments: impl IntoIterator<Item = OsString>,
 ) -> Result<PathBuf, String> {
+    startup_profile(default_data_directory, arguments).map(|(database, _, _)| database)
+}
+
+/// Resolve the database, selection directory and verified synthetic status together.
+pub(crate) fn startup_profile(
+    default_data_directory: PathBuf,
+    arguments: impl IntoIterator<Item = OsString>,
+) -> Result<(PathBuf, PathBuf, bool), String> {
     if let Some(profile) = explicit_profile(arguments)? {
-        return verify_explicit_profile(&profile);
+        let (database, synthetic) = verify_explicit_profile(&profile)?;
+        return Ok((database, profile.directory, synthetic));
     }
+    let database = default_database_path(&default_data_directory)?;
+    Ok((database, default_data_directory, false))
+}
+
+fn default_database_path(default_data_directory: &Path) -> Result<PathBuf, String> {
     let path = default_data_directory.join(ACTIVE_PROFILE);
     let metadata = match fs::symlink_metadata(&path) {
         Ok(metadata) => metadata,
@@ -239,10 +253,11 @@ fn verify_imported_profile(
     Ok((database, marker))
 }
 
-fn verify_explicit_profile(profile: &ExplicitProfile) -> Result<PathBuf, String> {
+fn verify_explicit_profile(profile: &ExplicitProfile) -> Result<(PathBuf, bool), String> {
     let directory = &profile.directory;
     if profile.imported {
-        return verify_imported_profile(directory).map(|(database, _)| database);
+        let (database, marker) = verify_imported_profile(directory)?;
+        return Ok((database, marker.synthetic_only));
     }
     if !directory.is_absolute() || !directory.is_dir() {
         return Err("The restored test-profile directory must exist and be absolute".into());
@@ -284,7 +299,7 @@ fn verify_explicit_profile(profile: &ExplicitProfile) -> Result<PathBuf, String>
             return Err("A business import cannot be opened as a synthetic profile. Use its imported-profile shortcut.".into());
         }
     }
-    Ok(database)
+    Ok((database, true))
 }
 
 const RESTORED_MARKER: &str = "xl-restored-profile.json";

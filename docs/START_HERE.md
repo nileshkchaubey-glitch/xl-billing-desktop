@@ -13,6 +13,8 @@ Verified repository baseline on 18 November 2026. Check the live remote, branch 
 
 At merged SHA `a9867b9`, [Quality](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/44093994973) and [Windows native acceptance](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/44093995167) passed. Windows artifact reinspection was skipped. The [PR #13 review](PR13_FINAL_REVIEW_20261116.md) preserves the earlier candidate investigation. Check GitHub for results on newer SHAs.
 
+On `main` at `b09d85a`, [Windows acceptance failed at installer preflight](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45041282148). A WP1 credential-cleanup marker in normal Windows app data makes the synthetic test account look used. The [WP1 comparison run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45053685408) uses unchanged WP1 application and test files. The proposed fix keeps that cleanup out of synthetic launches and adds a signed-out OneDrive check to both restored-profile launches.
+
 ## Unreleased OneDrive candidate
 
 Published `main` merged WP1 in [PR #18](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/18) at [`58ec10f`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/58ec10fb082c23c0728c93d033cc89036b6439b2). [Quality](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/44926081041) passed on the merge commit. Windows still offers schema 11 encrypted-file recovery before business setup and in Settings. Local Backup remains available in Settings.
