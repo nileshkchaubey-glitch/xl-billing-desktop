@@ -14,9 +14,9 @@ Verify current state in [START_HERE](START_HERE.md) and the linked GitHub issues
 ## OneDrive work
 
 - WP1 merged in [PR #18](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/18). Schema 11 encrypted recovery remains available on Windows. Older-schema encrypted recovery requires a separate decision and task.
-- The WP2–WP5 feature branch implements OneDrive backup, scheduling, the cloud dashboard, and isolated recovery. Review the draft PR and its source-matched checks before considering merge.
+- WP2–WP5 merged in [PR #20](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/20) at `b09d85a`. The current main includes OneDrive backup, scheduling, dashboard and isolated restore. Source-matched Quality passed; later Windows acceptance and its [PR #21](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/21) follow-up passed.
 
-- Windows acceptance follow-up for [PR #20](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/20) checks the installed synthetic restore and restart without a signed-in OneDrive account. Require a passing Windows acceptance run on the fix before any owner installer or customer build.
+- Windows acceptance follow-up in merged [PR #21](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/21) checks synthetic restore/restart without a signed-in OneDrive account. The [passing Windows run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45059740351) applies to `123def3`; a future release candidate still needs its own exact-SHA gate.
 
 ### WP6 owner checklist
 
@@ -30,6 +30,17 @@ Use a test workspace and a test folder on the Dell.
 6. Restore a separate local copy and open it. Restart the app and check that the same copy opens. Compare invoice counts, totals, receipts, allocations, outstanding balances, and party and item names with the original.
 
 The Dell owner run on `19620cd` confirmed upload, manual confirmation, restore and restart, schedule persistence, backup on close, and continued billing while OneDrive was paused. Automatic Safe stayed yellow after both files were in sync. The follow-up fixes how Windows exposes the metadata used for this check. Track verification in [PR #20](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/20).
+
+## Bounded Windows QA bootstrap (local branch only)
+
+- `chore/qa-isolation-bootstrap` prepares a reusable doctor, locked-dependency,
+  focused-test entrypoint and offline read-only Windows Sandbox configuration.
+  Existing GitHub hosted Windows acceptance is already isolated and passing.
+- Dell has 8 GB RAM, limited free resources and Windows Sandbox is not enabled.
+  Enable/reboot/launch only after a separate resource and device approval;
+  this task must not install a customer app or change production data.
+- No CI, installer, schema or financial behavior changes. Local checks and
+  constraints are documented in [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md).
 
 ## Future backlog
 
