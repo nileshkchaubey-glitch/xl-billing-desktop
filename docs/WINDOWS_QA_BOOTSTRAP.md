@@ -17,7 +17,8 @@ Use it on an independent Git worktree and never on a customer profile.
 
 ## One-time setup and repeat use (PowerShell)
 
-In a disposable worktree such as C:\dev\xl-billing-qa-setup:
+Run `doctor` from any checkout. Use a separate linked worktree such as
+C:\dev\xl-billing-qa-setup for the other modes:
 
     .\scripts\qa-bootstrap.ps1 -Mode doctor
     .\scripts\qa-bootstrap.ps1 -Mode deps

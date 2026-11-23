@@ -14,7 +14,7 @@ npm ci
 npm run desktop:dev
 ```
 
-Reuse installed dependencies when the lockfile matches. The Dell script selects the existing local toolchain and limited Cargo settings. Use an explicitly isolated synthetic profile for acceptance.
+Reuse installed dependencies when the lockfile matches. The Dell script selects the existing local toolchain and limited Cargo settings. Use an explicitly isolated synthetic profile for acceptance. For focused checks on the Dell, use the [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md) in a separate linked worktree.
 
 On supported non-root Debian 13 x86_64:
 

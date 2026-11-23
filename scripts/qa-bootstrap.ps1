@@ -7,6 +7,12 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if ($Mode -ne 'doctor') {
+    $gitPaths = @(& git -C $root rev-parse --path-format=absolute --git-dir --git-common-dir)
+    if ($LASTEXITCODE -ne 0 -or $gitPaths.Count -ne 2 -or $gitPaths[0] -ieq $gitPaths[1]) {
+        throw 'Run this QA mode in a separate linked Git worktree. Doctor is available in the primary checkout.'
+    }
+}
 $expectedNode = 'C:\dev\tools\node-v24.22.0-win-x64'
 $nodeExe = Join-Path $expectedNode 'node.exe'
 $npmExe = Join-Path $expectedNode 'npm.cmd'
@@ -98,8 +104,10 @@ if ($Mode -eq 'sandbox') {
     $config = Join-Path $qa 'xl-billing-offline-qa.wsb'
     Set-Content -LiteralPath $config -Value $xml -Encoding utf8
     [xml]$verify = Get-Content -LiteralPath $config -Raw
-    if ($verify.Configuration.MappedFolders.MappedFolder.ReadOnly -ne 'true' -or
-        $verify.Configuration.Networking -ne 'Disable') {
+    $settings = $verify.Configuration
+    if ($settings.MappedFolders.MappedFolder.ReadOnly -ne 'true' -or
+        $settings.Networking -ne 'Disable' -or $settings.ClipboardRedirection -ne 'Disable' -or
+        $settings.PrinterRedirection -ne 'Disable' -or $settings.VGpu -ne 'Disable') {
         throw 'Unsafe Windows Sandbox configuration generated.'
     }
     Write-Host "Prepared offline, read-only Windows Sandbox config: $config"
