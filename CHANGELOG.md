@@ -4,6 +4,10 @@
 
 ### Engineering
 
+- Share Linux Quality checks with an isolated Cloud PC runner. Record per-suite
+  outcomes against the tested source and compile the synthetic browser bridge
+  once per run.
+
 - Prepare a reusable low-memory Windows QA bootstrap with pinned tools,
   focused tests and an offline read-only Sandbox configuration. This changes
   development tooling only; it does not change the installed app or release gates.

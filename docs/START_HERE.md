@@ -15,6 +15,8 @@ Published baseline verified on 23 November 2026. Resolve the current branch and 
 
 [Windows acceptance](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45059740351) also passed on merge `123def3` after [PR #21](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/21) isolated synthetic launches from normal app data. Earlier acceptance and the PR #13 investigation are preserved in [the final review](PR13_FINAL_REVIEW_20261116.md).
 
+The [QA plan](QA_PLAN.md) describes the shared Quality and Linux Cloud PC runner. Use the exact checkout SHA in its receipts and the run links for evidence. Native Windows and physical-device acceptance have separate gates.
+
 ## OneDrive merged functionality
 
 Published `main` merged WP1 in [PR #18](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/18) at [`58ec10f`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/58ec10fb082c23c0728c93d033cc89036b6439b2). [Quality](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/44926081041) passed on the merge commit. Windows still offers schema 11 encrypted-file recovery before business setup and in Settings. Local Backup remains available in Settings.

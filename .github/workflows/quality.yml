@@ -30,52 +30,25 @@ jobs:
           toolchain: 1.96.0
           components: rustfmt, clippy
       - run: npm ci
-      - if: inputs.scope != 'invoice-scroll'
-        run: npm run test:architecture
-      - if: inputs.scope != 'invoice-scroll'
-        run: npm run format:check
-      - if: inputs.scope != 'invoice-scroll'
-        run: npm run typecheck
-      - if: inputs.scope != 'invoice-scroll'
-        run: npm run lint
-      - if: inputs.scope != 'invoice-scroll'
-        run: npm test
-      - if: inputs.scope != 'invoice-scroll'
-        run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
-      - if: inputs.scope != 'invoice-scroll'
-        run: npm run test:rust
-      - if: inputs.scope != 'invoice-scroll'
-        run: cargo clippy --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
-      - if: inputs.scope != 'invoice-scroll'
-        run: npm run build
-      - run: npm run build:bridge
+      - name: Core QA checks
+        if: inputs.scope != 'invoice-scroll'
+        run: node scripts/qa-check.mjs core
       - run: npx playwright install --with-deps chromium
       - name: Browser acceptance
-        env:
-          XL_SCALE_ACCEPTANCE: '1'
-          XL_VALIDATION_SCOPE: ${{ inputs.scope }}
-        run: |
-          export PLAYWRIGHT_CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
-          if [ "$XL_VALIDATION_SCOPE" = "invoice-scroll" ]; then
-            XL_SCROLL_DIAGNOSTICS=1 npm run test:e2e -- tests/e2e/invoice-scroll.spec.ts --grep '1366x768 at 150% simulated scaling.*(STANDARD (1|8)|DETAILS 1) rows'
-          else
-            npm run test:e2e
-          fi
+        if: inputs.scope != 'invoice-scroll'
+        run: node scripts/qa-check.mjs browser
+      - name: Invoice-scroll diagnostics
+        if: inputs.scope == 'invoice-scroll'
+        run: node scripts/qa-check.mjs invoice-scroll
       - name: Independent browser PDF inspection
         if: inputs.scope != 'invoice-scroll'
         run: |
           sudo apt-get update
           sudo apt-get install -y poppler-utils
-          python3 -m unittest discover -s tests/e2e -p test_verify_pdf_evidence.py
-          python3 tests/e2e/verify_pdf_evidence.py
+          node scripts/qa-check.mjs pdf
       - name: Audited 10k Item / 5k invoice performance drill
         if: inputs.scope != 'invoice-scroll'
-        shell: bash
-        run: |
-          set -o pipefail
-          mkdir -p artifacts/rapid-mvp/performance
-          cargo test --locked --release --manifest-path apps/desktop/src-tauri/Cargo.toml --test performance -- --ignored --nocapture | tee artifacts/rapid-mvp/performance/backend-scale.log
-          echo "Source: $GITHUB_SHA; OS: $RUNNER_OS; architecture: $RUNNER_ARCH; build: release; synthetic-only" > artifacts/rapid-mvp/performance/identity.txt
+        run: node scripts/qa-check.mjs scale
       # Publishing is optional; every test/PDF/performance check above remains mandatory.
       - uses: actions/upload-artifact@v4
         id: evidence-upload

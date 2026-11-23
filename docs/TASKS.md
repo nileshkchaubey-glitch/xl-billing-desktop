@@ -52,6 +52,10 @@ These capabilities are present in the repository. The release section records cu
 
 The [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md) documents the pinned tools and isolated test entry point. Sandbox configuration was verified. Running Windows Sandbox on Dell remains optional and requires a separate device decision.
 
+## Automated QA
+
+The [QA plan](QA_PLAN.md) tracks the shared Linux validation pipeline, exact-source evidence and isolated EC2 runner. Use the existing CI evidence first. Track Linux EC2 activation and native Windows acceptance independently.
+
 ## Future backlog
 
 The tracked proposals are [Pending Payment & Dispatch](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/24) and [Automatic updates](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25). The ideas below are still in planning.
