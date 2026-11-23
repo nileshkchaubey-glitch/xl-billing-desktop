@@ -27,6 +27,10 @@ Published `main` merged WP1 in [PR #18](https://github.com/nileshkchaubey-glitch
 - **WP6 close and restart passed.** A due backup published into a dedicated OneDrive test folder before the app restarted. The local snapshot SHA-256 matched its manifest and the seven-day schedule and next due date persisted. Close took about 0.8 seconds. Sync still showed Uploading at the restart check. The first-run record reconciliation remains pending.
 - The [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md) is available from the development guide. The setup uses pinned tools and prepares an offline, read-only Sandbox configuration. Actual Sandbox execution was not run.
 
+## Selected UI direction
+
+The Option 3 navigation and Sales worktree is based on main `21255af733b4e34fd8d0dd251f22ffed67bca275`. It adds grouped screen search, visible Sales view controls, common register styling and a Pending Payments view over issued invoices with a saved balance. The view opens existing Payment-In and Aging. See [Tasks](TASKS.md) for the remaining installer scope.
+
 ## Delivered capabilities
 
 Invoice entry and numbering, Payment-In and eligible reversals, full-page eligible Sales Edit, guarded Sales/Payment Recycle Bin, Item Trace, City and outstanding in Party lookup, quick-create, Classic/Compact A5 templates, and verified local backup with isolated restore. Sales sorting currently works in-session. See [tasks](TASKS.md) for restart persistence and other follow-ups.

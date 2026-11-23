@@ -56,6 +56,8 @@ export function SalesRegister({
   onNewSale,
   onOpenInvoice,
   onQuickPayInvoice,
+  pendingPayments = false,
+  onViewAging,
 }: {
   api?: SalesPreferencesApi;
   invoices: InvoiceSummary[];
@@ -65,6 +67,8 @@ export function SalesRegister({
   onNewSale: () => void;
   onOpenInvoice: (id: string) => void;
   onQuickPayInvoice?: (id: string) => void;
+  pendingPayments?: boolean;
+  onViewAging?: () => void;
 }) {
   const [status, setStatus] = useState('ALL');
   const [source, setSource] = useState('ALL');
@@ -324,14 +328,25 @@ export function SalesRegister({
   return (
     <>
       <PageHeader
-        eyebrow="SALES REGISTER"
-        title="Sales"
-        description="Invoices & balances"
+        eyebrow={pendingPayments ? 'COLLECTIONS' : 'SALES REGISTER'}
+        title={pendingPayments ? 'Pending Payments' : 'Sales'}
+        description={
+          pendingPayments
+            ? 'Issued invoices with a remaining balance'
+            : 'Invoices & balances'
+        }
         actions={
-          <button className="button primary" onClick={onNewSale}>
-            <Icon name="plus" />
-            New Sale
-          </button>
+          pendingPayments ? (
+            <button className="button" onClick={onViewAging}>
+              <Icon name="reports" />
+              Aging report
+            </button>
+          ) : (
+            <button className="button primary" onClick={onNewSale}>
+              <Icon name="plus" />
+              New Sale
+            </button>
+          )
         }
       />
       <div className="sales-register" data-table-density={density}>
@@ -379,29 +394,26 @@ export function SalesRegister({
               Choose dates
             </button>
           </div>
-          <div
-            className="segmented-control"
-            role="group"
-            aria-label="Payment state shortcuts"
-          >
-            {[
-              ['All', 'ALL'],
-              ['Due', 'DUE'],
-              ['Paid', 'Paid'],
-            ].map(([label, value]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={status === value}
-                onClick={() => {
-                  setStatus(value);
-                  setPage(0);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <ActionMenu
+            label="Columns"
+            text="Columns"
+            icon="columns"
+            items={[
+              {
+                label: 'Received',
+                checked: showReceived,
+                onSelect: () =>
+                  setColumnOverrides({
+                    ...columnOverrides,
+                    received: !showReceived,
+                  }),
+              },
+              {
+                label: 'Reset visible columns',
+                onSelect: () => setColumnOverrides({}),
+              },
+            ]}
+          />
           <button
             className="button sales-more-filters"
             type="button"
@@ -409,8 +421,34 @@ export function SalesRegister({
             aria-controls="sales-detailed-filters"
             onClick={() => setAdvanced(!advanced)}
           >
-            Filters & view
+            Filters &amp; view
           </button>
+        </div>
+        <div
+          className="sales-status-filters"
+          role="group"
+          aria-label="Payment state shortcuts"
+        >
+          {[
+            ['All', 'ALL'],
+            ...(!pendingPayments ? [['Due', 'DUE']] : []),
+            ['Unpaid', 'Unpaid'],
+            ['Part paid', 'Partially paid'],
+            ...(!pendingPayments ? [['Paid', 'Paid']] : []),
+          ].map(([label, value]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={status === value}
+              data-payment-state={value}
+              onClick={() => {
+                setStatus(value);
+                setPage(0);
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
         <div className="sales-range-line">
           <span className="muted sales-match-count" role="status">
@@ -440,22 +478,6 @@ export function SalesRegister({
               <option value="COMPACT">Compact rows</option>
               <option value="COMFORTABLE">Comfortable rows</option>
             </select>
-            <ActionMenu
-              label="Columns"
-              text="Columns"
-              icon="columns"
-              items={[
-                {
-                  label: 'Received',
-                  checked: showReceived,
-                  onSelect: () =>
-                    setColumnOverrides({
-                      ...columnOverrides,
-                      received: !showReceived,
-                    }),
-                },
-              ]}
-            />
             <label htmlFor="sales-width-column">Column width</label>
             <select
               id="sales-width-column"
@@ -521,14 +543,17 @@ export function SalesRegister({
                 }}
               >
                 <option value="ALL">All statuses</option>
-                <option value="DUE">Due (active invoices)</option>
-                {['Paid', 'Partially paid', 'Unpaid', 'Cancelled'].map(
-                  (value) => (
-                    <option key={value} value={value}>
-                      {value === 'Partially paid' ? 'Part paid' : value}
-                    </option>
-                  ),
+                {!pendingPayments && (
+                  <option value="DUE">Due (active invoices)</option>
                 )}
+                {(pendingPayments
+                  ? ['Partially paid', 'Unpaid']
+                  : ['Paid', 'Partially paid', 'Unpaid', 'Cancelled']
+                ).map((value) => (
+                  <option key={value} value={value}>
+                    {value === 'Partially paid' ? 'Part paid' : value}
+                  </option>
+                ))}
               </select>
             </label>
             <label>
@@ -618,7 +643,14 @@ export function SalesRegister({
           aria-label="Filtered invoice totals"
           className="invoice-totals-section"
         >
-          <span className="register-count-pill">{totals.count} Active</span>
+          <span className="register-count-pill">
+            {totals.count}{' '}
+            {pendingPayments
+              ? totals.count === 1
+                ? 'pending bill'
+                : 'pending bills'
+              : 'Active'}
+          </span>
           <div className="invoice-total-cards">
             <div className="card">
               <span>Sales</span>
@@ -629,7 +661,9 @@ export function SalesRegister({
               <strong>{money(totals.received)}</strong>
             </div>
             <div className="card">
-              <span>Invoice due</span>
+              <span>
+                {pendingPayments ? 'Remaining balance' : 'Invoice due'}
+              </span>
               <strong>{money(totals.due)}</strong>
             </div>
           </div>
@@ -731,7 +765,11 @@ export function SalesRegister({
                   .map((record, rowIndex) => {
                     const state = invoicePaymentStatus(record);
                     return (
-                      <tr key={record.id} data-invoice-state={record.status}>
+                      <tr
+                        key={record.id}
+                        data-invoice-state={record.status}
+                        data-payment-state={state}
+                      >
                         <td className="sales-ordinal-cell">
                           {currentPage * 25 + rowIndex + 1}
                         </td>
@@ -846,7 +884,15 @@ export function SalesRegister({
               </div>
             </div>
           )}
-          {!invoices.length && (
+          {!invoices.length && pendingPayments && (
+            <div className="empty-state">
+              <h2>No pending invoice payments</h2>
+              <p className="muted">
+                Issued invoices with a remaining balance appear here.
+              </p>
+            </div>
+          )}
+          {!invoices.length && !pendingPayments && (
             <EmptyState
               title="Your first sale starts here"
               description="Create a Party, add Items, and save an invoice. No sample business data is added."

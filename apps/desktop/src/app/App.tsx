@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   BillingApi,
   Bootstrap,
@@ -21,7 +21,7 @@ import {
   PartyCityDialog,
   PartyDialog,
 } from '../features/masters/MasterDialogs';
-import { errorMessage } from '../lib/money';
+import { errorMessage, todayInIndia } from '../lib/money';
 import { nativeBillingApi } from '../services/billing-api';
 import { BusinessSetup } from '../features/business/BusinessSetup';
 import { SalesRegister } from '../features/sales/SalesRegister';
@@ -51,6 +51,7 @@ type View =
   | 'new'
   | 'edit'
   | 'sales'
+  | 'pending-payments'
   | 'payments'
   | 'reports'
   | 'archive'
@@ -60,19 +61,38 @@ type View =
   | 'items'
   | 'settings'
   | 'detail';
-const navigation: { view: View; label: string; icon: IconName }[] = [
-  { view: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-  { view: 'new', label: 'New Sale', icon: 'plus' },
-  { view: 'sales', label: 'Sales', icon: 'sales' },
-  { view: 'payments', label: 'Payment-In', icon: 'payments' },
-  { view: 'reports', label: 'Reports', icon: 'reports' },
-  { view: 'openings', label: 'Opening receivables', icon: 'payments' },
-  { view: 'archive', label: 'Old Import Records', icon: 'archive' },
-  { view: 'recycle-bin', label: 'Recycle Bin', icon: 'trash' },
-  { view: 'parties', label: 'Parties', icon: 'parties' },
-  { view: 'items', label: 'Items', icon: 'items' },
-  { view: 'settings', label: 'Settings', icon: 'settings' },
+type NavigationEntry = { view: View; label: string; icon: IconName };
+
+const navigationGroups: { label: string; entries: NavigationEntry[] }[] = [
+  {
+    label: 'Daily work',
+    entries: [
+      { view: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+      { view: 'new', label: 'New Sale', icon: 'plus' },
+      { view: 'sales', label: 'Sales', icon: 'sales' },
+      { view: 'payments', label: 'Payment-In', icon: 'payments' },
+      { view: 'pending-payments', label: 'Pending Payments', icon: 'payments' },
+    ],
+  },
+  {
+    label: 'Records',
+    entries: [
+      { view: 'parties', label: 'Parties', icon: 'parties' },
+      { view: 'items', label: 'Items', icon: 'items' },
+      { view: 'openings', label: 'Opening receivables', icon: 'payments' },
+      { view: 'archive', label: 'Old Import Records', icon: 'archive' },
+      { view: 'recycle-bin', label: 'Recycle Bin', icon: 'trash' },
+    ],
+  },
+  {
+    label: 'Workspace',
+    entries: [
+      { view: 'reports', label: 'Reports', icon: 'reports' },
+      { view: 'settings', label: 'Settings', icon: 'settings' },
+    ],
+  },
 ];
+const navigation = navigationGroups.flatMap((group) => group.entries);
 
 export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [preferences, setPreferences] = useState<WorkspacePreferences>({
@@ -102,6 +122,40 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
   const [autoPrint, setAutoPrint] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const pendingInvoices = useMemo(
+    () =>
+      data?.invoices.filter(
+        (record) =>
+          record.status === 'ISSUED' && BigInt(record.balancePaise) > 0n,
+      ) ?? [],
+    [data?.invoices],
+  );
+  const [screenQuery, setScreenQuery] = useState('');
+  const screenSearchRef = useRef<HTMLInputElement>(null);
+  const screenListRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    function focusScreenSearch(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        !event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.key.toLowerCase() !== 'k' ||
+        screenSearchRef.current?.disabled !== false ||
+        document.querySelector('[role="dialog"], [role="alertdialog"]')
+      ) {
+        return;
+      }
+      event.preventDefault();
+      screenSearchRef.current.focus();
+      screenSearchRef.current.select();
+    }
+    window.addEventListener('keydown', focusScreenSearch);
+    return () => window.removeEventListener('keydown', focusScreenSearch);
+  }, []);
+
   const [reportPartyId, setReportPartyId] = useState('');
   const [dashboardPeriod, setDashboardPeriod] = useState(() =>
     presetPeriod('This week'),
@@ -311,10 +365,19 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         }
       />
     );
+  const normalizedScreenQuery = screenQuery.trim().toLocaleLowerCase();
+  const matchesScreen = (entry: NavigationEntry) =>
+    entry.label.toLocaleLowerCase().includes(normalizedScreenQuery);
+  const hasScreenMatch = navigation.some(matchesScreen);
+  function selectScreen(next: View) {
+    setScreenQuery('');
+    navigate(next);
+  }
+
   return (
     <div
       className="app-shell premium-workspace"
-      data-screen={view}
+      data-screen={view === 'pending-payments' ? 'sales' : view}
       data-density={preferences.density}
     >
       {savingCloud && (
@@ -342,34 +405,81 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
             <small>Local business</small>
           </div>
         </div>
-        <nav aria-label="Main navigation">
-          {navigation.map((entry) => (
-            <button
-              key={entry.view}
-              className={`nav-button ${view === entry.view || (entry.view === 'sales' && (view === 'detail' || view === 'edit')) ? 'active' : ''}`}
-              aria-current={
-                view === entry.view ||
-                (entry.view === 'sales' &&
-                  (view === 'detail' || view === 'edit'))
-                  ? 'page'
-                  : undefined
+        <div className="sidebar-search">
+          <Icon name="search" />
+          <input
+            ref={screenSearchRef}
+            aria-label="Search screens"
+            aria-keyshortcuts="Control+K"
+            placeholder="Search screens"
+            autoComplete="off"
+            disabled={busy || backupBusy}
+            value={screenQuery}
+            onChange={(event) => setScreenQuery(event.target.value)}
+            onKeyDown={(event) => {
+              const first = navigation.find(matchesScreen);
+              if (event.key === 'Escape' && screenQuery) {
+                event.preventDefault();
+                setScreenQuery('');
+              } else if (
+                event.key === 'Enter' &&
+                normalizedScreenQuery &&
+                first
+              ) {
+                event.preventDefault();
+                selectScreen(first.view);
+              } else if (event.key === 'ArrowDown' && hasScreenMatch) {
+                event.preventDefault();
+                screenListRef.current
+                  ?.querySelector<HTMLButtonElement>('button:not(:disabled)')
+                  ?.focus();
               }
-              onClick={() => navigate(entry.view)}
-              disabled={busy || backupBusy}
-            >
-              <span className="nav-icon" aria-hidden="true">
-                <Icon name={entry.icon} />
-              </span>
-              {entry.label}
-              {entry.view === 'new' && <kbd>F2</kbd>}
-            </button>
-          ))}
-        </nav>
-        <div className="roadmap-note">
-          <span className="eyebrow">XL Billing</span>
-          <p>Offline billing & receivables</p>
-          <small>Your billing data stays on this computer.</small>
+            }}
+          />
+          <kbd aria-hidden="true">Ctrl+K</kbd>
         </div>
+        <nav ref={screenListRef} aria-label="Main navigation">
+          {navigationGroups.map((group) => {
+            const entries = group.entries.filter(matchesScreen);
+            if (!entries.length) return null;
+            return (
+              <div className="sidebar-group" key={group.label}>
+                <div className="sidebar-group-label">{group.label}</div>
+                {entries.map((entry) => {
+                  const active =
+                    view === entry.view ||
+                    (entry.view === 'sales' &&
+                      (view === 'detail' || view === 'edit'));
+                  return (
+                    <button
+                      key={entry.view}
+                      className={`nav-button${active ? ' active' : ''}`}
+                      aria-current={active ? 'page' : undefined}
+                      onClick={() => selectScreen(entry.view)}
+                      disabled={busy || backupBusy}
+                    >
+                      <span className="nav-icon" aria-hidden="true">
+                        <Icon name={entry.icon} />
+                      </span>
+                      {entry.label}
+                      {entry.view === 'pending-payments' && (
+                        <span className="sidebar-count" aria-hidden="true">
+                          {pendingInvoices.length}
+                        </span>
+                      )}
+                      {entry.view === 'new' && <kbd>F2</kbd>}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+          {!hasScreenMatch && (
+            <p className="sidebar-empty" role="status">
+              No matching screens
+            </p>
+          )}
+        </nav>
         <div className="sidebar-status">
           <span className="status-dot" />
           <div>
@@ -501,11 +611,27 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onCancel={() => navigate('detail')}
             />
           )}
-          {view === 'sales' && (
+          {(view === 'sales' || view === 'pending-payments') && (
             <SalesRegister
+              key={view}
               api={api}
               columns={preferences.salesColumns}
-              invoices={data.invoices}
+              invoices={
+                view === 'pending-payments' ? pendingInvoices : data.invoices
+              }
+              pendingPayments={view === 'pending-payments'}
+              onViewAging={() => {
+                navigate('reports');
+                setReportFilter({
+                  kind: 'AGING',
+                  partyId: null,
+                  fromDate: null,
+                  toDate: null,
+                  asOfDate: todayInIndia(),
+                  offset: 0,
+                  limit: 50,
+                });
+              }}
               search={search}
               onSearch={setSearch}
               onNewSale={() => navigate('new')}

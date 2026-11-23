@@ -18,6 +18,68 @@ import {
 import App from './App';
 
 describe('workspace coordination', () => {
+  it('finds Pending Payments by keyboard and shows only issued bills with a balance', async () => {
+    const user = userEvent.setup();
+    const partial = {
+      ...record,
+      id: 'partial',
+      invoiceNumber: 'SYN/PARTIAL',
+      totalPaise: '5000',
+      receivedPaise: '2000',
+      balancePaise: '3000',
+      status: 'ISSUED' as const,
+    };
+    const paid = {
+      ...partial,
+      id: 'paid',
+      invoiceNumber: 'SYN/PAID',
+      balancePaise: '0',
+    };
+    const cancelled = {
+      ...partial,
+      id: 'cancelled',
+      invoiceNumber: 'SYN/CANCELLED',
+      status: 'CANCELLED' as const,
+    };
+    const api = makeApi({
+      bootstrap: vi.fn().mockResolvedValue({
+        business,
+        parties: [party],
+        items: [item],
+        invoices: [partial, paid, cancelled],
+        draft: null,
+      }),
+    });
+    render(<App api={api} />);
+    await screen.findByRole('heading', { name: 'New Sale' });
+    const search = screen.getByRole('textbox', { name: 'Search screens' });
+    await user.keyboard('{Control>}k{/Control}');
+    expect(search).toHaveFocus();
+    await user.type(search, 'pending');
+    expect(screen.queryByRole('button', { name: 'Sales' })).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(
+      await screen.findByRole('heading', { name: 'Pending Payments' }),
+    ).toBeVisible();
+    expect(screen.getByText('1 pending bill')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Open invoice SYN/PARTIAL' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Open invoice SYN/PAID' }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Open invoice SYN/CANCELLED' }),
+    ).toBeNull();
+    expect(search).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Aging report' }));
+    await waitFor(() =>
+      expect(api.financialReport).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'AGING' }),
+      ),
+    );
+  });
+
   it('searches an Item, traces saved sales and opens existing Invoice Detail', async () => {
     const user = userEvent.setup();
     const api = makeApi({

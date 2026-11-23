@@ -13,6 +13,15 @@ Start with [Roadmap issue #26](https://github.com/nileshkchaubey-glitch/xl-billi
 | [#17 Sales sort persistence](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17) | **On hold**          | Sales sorting works in-session. Wait for owner review before revisiting restart persistence.                                                                                                                                                        |
 | [#15 Retired Drive staging](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/15)  | **Historical, open** | WP1 removed the staging path. Preserve the investigation history. Closure requires owner approval.                                                                                                                                                  |
 
+## Option 3 desktop UI
+
+The owner selected the Searchable Sales Register direction. Reuse the [UI foundation](UI_UX_BLUEPRINT.md) and [existing dashboard comparison](archive/historical/DASHBOARD_ACCEPTANCE.md).
+
+- First implementation slice: grouped searchable navigation, visible Sales filters and column controls, shared register styling and Pending Payments with saved invoice balances, invoice-specific Payment-In and direct Aging access.
+- Remaining installer scope: configurable dashboard sections and Line/Bar/Table chart formats, due-date follow-up in Pending Payments, and a review of the reusable table pattern on Items, Parties, Payment-In and Reports. Reuse Daily Collections, Party Outstanding, Aging and Smart Insights for report improvements.
+- [Dispatch and handover](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/24) remains a draft workflow. Use the existing collection ledger and avoid duplicating payment records.
+- Complete the agreed UI scope and verify Windows on the exact candidate revision before building its installer. See [Release Playbook](RELEASE_PLAYBOOK.md).
+
 ## Release and acceptance
 
 | Work                                          | Status                       | Next step                                                                                                                                             |

@@ -3565,3 +3565,181 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+/* Searchable navigation and the shared screen register treatment. */
+@media screen {
+  .premium-workspace .sidebar-search {
+    flex: none;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    min-height: 36px;
+    margin: 0 0 12px;
+    padding-inline: 8px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #fff;
+    color: #43388b;
+  }
+
+  .premium-workspace .sidebar-search:focus-within {
+    outline: 2px solid #2459c4;
+    outline-offset: 2px;
+  }
+
+  .premium-workspace .sidebar-search input {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #202632;
+    font-size: 12px;
+  }
+
+  .premium-workspace .sidebar-search :is(svg, kbd) {
+    flex: none;
+  }
+
+  .premium-workspace .sidebar-search kbd {
+    padding: 1px 4px;
+    background: #eeebfa;
+    color: #443872;
+    white-space: nowrap;
+    font-size: 9px;
+  }
+
+  .premium-workspace .sidebar-group + .sidebar-group {
+    margin-top: 8px;
+  }
+
+  .premium-workspace .sidebar-group-label {
+    padding: 5px 8px 3px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+  }
+
+  .premium-workspace .sidebar-empty {
+    margin: 4px 8px;
+    font-size: 12px;
+  }
+
+  .premium-workspace .sidebar-count {
+    margin-left: auto;
+    padding: 2px 5px;
+    border-radius: 6px;
+    background: #fbe1e8;
+    color: #852441;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .premium-workspace .sidebar-status {
+    margin-top: auto;
+  }
+
+  .premium-workspace:not([data-screen='new'], [data-screen='edit']) .sidebar {
+    background: #f2effc;
+    color: #4b4275;
+    border-left: 5px solid #2d1b69;
+    border-right: 1px solid #ded7f2;
+  }
+
+  .premium-workspace:not([data-screen='new'], [data-screen='edit'])
+    .sidebar
+    :is(.brand strong, .business-switch strong, .nav-button) {
+    color: #342a5b;
+  }
+
+  .premium-workspace:not([data-screen='new'], [data-screen='edit'])
+    .sidebar
+    .nav-button:hover {
+    background: #e7e0f8;
+  }
+
+  .premium-workspace:not([data-screen='new'], [data-screen='edit'])
+    .sidebar
+    .nav-button.active {
+    background: #ddd9fb;
+    color: #31217e;
+    box-shadow: inset 3px 0 #4c36bc;
+  }
+
+  .premium-workspace:not([data-screen='new'], [data-screen='edit'])
+    .sidebar-status {
+    background: #e7e0f6;
+  }
+
+  .premium-workspace:not([data-screen='new'], [data-screen='edit'])
+    .sidebar-status
+    :is(strong, small) {
+    color: #453971;
+  }
+
+  .premium-workspace .sales-status-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: 10px;
+  }
+
+  .premium-workspace .sales-status-filters button {
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: #eeebfa;
+    color: #36266b;
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  .premium-workspace .sales-status-filters [data-payment-state='Unpaid'],
+  .premium-workspace .sales-table [data-payment-state='Unpaid'] .status-badge {
+    background: #fbe2e7;
+    color: #87243e;
+  }
+
+  .premium-workspace
+    .sales-status-filters
+    [data-payment-state='Partially paid'] {
+    background: #fff0ca;
+    color: #75450b;
+  }
+
+  .premium-workspace .sales-status-filters [data-payment-state='Paid'] {
+    background: #dff3eb;
+    color: #135c44;
+  }
+
+  .premium-workspace .sales-status-filters [aria-pressed='true'] {
+    border-color: currentColor;
+    box-shadow: inset 0 -2px currentColor;
+  }
+
+  .premium-workspace
+    .sales-status-filters
+    [data-payment-state='ALL'][aria-pressed='true'] {
+    background: #284cbe;
+    color: #fff;
+    border-color: #284cbe;
+  }
+
+  .premium-workspace[data-screen] .register-scroll thead th {
+    background: #eeebfa;
+    color: #292048;
+  }
+
+  .premium-workspace[data-screen] .register-scroll tbody tr:focus-within td {
+    background-color: #f0edfc;
+  }
+
+  .premium-workspace
+    .sales-search-toolbar
+    > :is(.menu-trigger, .sales-more-filters) {
+    flex: none;
+  }
+}

@@ -10,6 +10,9 @@
 
 ### Added
 
+- Find screens from the grouped sidebar with Ctrl+K. Open Pending Payments to see the count and remaining balance of issued invoices and access Aging or invoice-specific Payment-In.
+- Access Sales column options and payment-state filters directly from the register toolbar.
+
 - Back up to a signed-in OneDrive folder through Backup & Restore. Choose a schedule, check sync status and see recent backups.
 - Restore a OneDrive backup into a separate verified local workspace from Settings or Business Setup. Opening the new copy requires a separate confirmation.
 
