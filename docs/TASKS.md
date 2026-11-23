@@ -4,12 +4,13 @@ Verify current state in [START_HERE](START_HERE.md) and the linked GitHub issues
 
 ## Tracked work
 
-| Issue                                                                        | Scope                                                                                                                                                                                     |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [#14](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/14) | Repository guidance and status reconciliation. This documentation change addresses it. Use GitHub for the final delivery state.                                                           |
-| [#15](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/15) | Open historical workspace-binding investigation. WP1 removes the affected staging path. Read the issue when reviewing OneDrive workspace binding. Any issue closure needs owner approval. |
-| [#16](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/16) | Design audited Payment-In edit as reversal and replacement of an eligible receipt. Owner approval of financial semantics is required before implementation.                               |
-| [#17](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17) | **ON HOLD** pending owner review. Revisit Sales sort persistence before approving any schema change.                                                                                      |
+| Issue                                                                        | Verified state                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [#14](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/14) | **DONE.** The guidance cleanup was published and the issue is closed.                                                                                                                                                                                                                                  |
+| [#15](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/15) | **OPEN, historical.** WP1 retired the Drive staging path. Preserve the workspace-binding investigation history. Closure requires owner approval.                                                                                                                                                       |
+| [#16](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/16) | **APPROVAL REQUIRED.** Confirm the financial policy for audited reversal and replacement before any implementation.                                                                                                                                                                                    |
+| [#17](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17) | **ON HOLD** pending owner review. Sales sorting works in-session.                                                                                                                                                                                                                                      |
+| [#19](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/19) | **IN PROGRESS.** Dell focused tracing is complete. Intermittent Party-to-Item failure cause and the customer keyboard outage remain unverified. The trace summary is in `C:\dev\xl-billing-issue19-trace\artifacts\issue-19-trace` on Dell. Capture a failing transition before changing app behavior. |
 
 ## OneDrive work
 
@@ -18,29 +19,15 @@ Verify current state in [START_HERE](START_HERE.md) and the linked GitHub issues
 
 - Windows acceptance follow-up in merged [PR #21](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/21) checks synthetic restore/restart without a signed-in OneDrive account. The [passing Windows run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45059740351) applies to `123def3`; a future release candidate still needs its own exact-SHA gate.
 
-### WP6 owner checklist
+### WP6 acceptance
 
-Use a test workspace and a test folder on the Dell.
+- Earlier owner and Dell checks covered upload, paused-sync handling, automatic Safe after the metadata follow-up, online-only and incomplete backup handling, the missing-folder prompt, and opening a separate restored workspace. Preserve that evidence in [PR #20](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/20).
+- **PASS on Dell.** The 23 November close/restart check reused the synthetic Windows binary built at `98b8633f6ab7aca957bd2dadb45a6f47dd48e0ec`. Its app, contracts and native harness sources match main `f55b82f`. A due backup published before restart in about 0.8 seconds, its snapshot hash matched the manifest, and the seven-day schedule and future due date persisted. The backup showed Uploading at the restart check. Dell evidence is retained in the `C:\dev\xl-billing-wp6-acceptance` worktree.
+- **PENDING at owner request.** In the dedicated `XLBillingWP6` Windows test session, restore from OneDrive before business setup into a separate copy. Reconcile invoice numbers, counts and totals, receipts, allocations, outstanding balances, and Party and Item names with the verified synthetic source. Check that reopening keeps the same restored copy. The prior first-run restore did not establish this full reconciliation.
 
-1. Open Settings > Backup & Restore > Cloud. Set up OneDrive and choose a schedule.
-2. Pause OneDrive and select Back up now. Check that the backup stays out of Safe while billing still works.
-3. Resume OneDrive. Check that the database and manifest appear in OneDrive, then select Check again. Check one scheduled backup too.
-4. Rename only the test folder. Check that the app shows the problem and offers Choose folder. Put the folder back.
-5. Run Restore from OneDrive before business setup. Check that a partly synced backup cannot be picked and that an online-only backup downloads on request.
-6. Restore a separate local copy and open it. Restart the app and check that the same copy opens. Compare invoice counts, totals, receipts, allocations, outstanding balances, and party and item names with the original.
+## Windows QA bootstrap
 
-The Dell owner run on `19620cd` confirmed upload, manual confirmation, restore and restart, schedule persistence, backup on close, and continued billing while OneDrive was paused. Automatic Safe stayed yellow after both files were in sync. The follow-up fixes how Windows exposes the metadata used for this check. Track verification in [PR #20](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/20).
-
-## Bounded Windows QA bootstrap (local branch only)
-
-- `chore/qa-isolation-bootstrap` prepares a reusable doctor, locked-dependency,
-  focused-test entrypoint and offline read-only Windows Sandbox configuration.
-  Existing GitHub hosted Windows acceptance is already isolated and passing.
-- Dell has 8 GB RAM, limited free resources and Windows Sandbox is not enabled.
-  Enable/reboot/launch only after a separate resource and device approval;
-  this task must not install a customer app or change production data.
-- No CI, installer, schema or financial behavior changes. Local checks and
-  constraints are documented in [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md).
+The existing bootstrap is integrated on local `chore/qa-isolation-bootstrap`. [Local setup](WINDOWS_QA_BOOTSTRAP.md) records the pinned tools and isolated test entry point. Actual Sandbox execution and publishing are pending their separate scope.
 
 ## Future backlog
 
