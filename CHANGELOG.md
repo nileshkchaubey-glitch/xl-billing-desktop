@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Engineering
+
+- Prepare a reusable low-memory Windows QA bootstrap with pinned tools,
+  focused tests and an offline read-only Sandbox configuration. This changes
+  development tooling only; it does not change the installed app or release gates.
+
 ### Added
 
 - Back up to a signed-in OneDrive folder through Backup & Restore. Choose a schedule, check sync status and see recent backups.
