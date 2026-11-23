@@ -31,6 +31,8 @@ Published `main` merged WP1 in [PR #18](https://github.com/nileshkchaubey-glitch
 
 The Option 3 navigation and Sales worktree is based on main `21255af733b4e34fd8d0dd251f22ffed67bca275`. It adds grouped screen search, visible Sales view controls, common register styling and a Pending Payments view over issued invoices with a saved balance. The view opens existing Payment-In and Aging. See [Tasks](TASKS.md) for the remaining installer scope.
 
+At the tested local commit `81d5551`, the frontend build and 438 tests passed on Linux. Dell passed 14 architecture tests, TypeScript and 28 focused UI tests. Visual preview was unavailable and native Windows screen verification is pending.
+
 ## Delivered capabilities
 
 Invoice entry and numbering, Payment-In and eligible reversals, full-page eligible Sales Edit, guarded Sales/Payment Recycle Bin, Item Trace, City and outstanding in Party lookup, quick-create, Classic/Compact A5 templates, and verified local backup with isolated restore. Sales sorting currently works in-session. See [tasks](TASKS.md) for restart persistence and other follow-ups.
