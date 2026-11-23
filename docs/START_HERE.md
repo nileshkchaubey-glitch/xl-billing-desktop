@@ -25,7 +25,7 @@ Published `main` merged WP1 in [PR #18](https://github.com/nileshkchaubey-glitch
 
 - **Keyboard incident [#19](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/19) remains open.** The earlier desktop loops passed 9/10 on `58ec10f` and 7/10 on `123def3` (application built at tree-identical `98b8633`). Four runs left focus in Party. The focused follow-up captured five successful transitions, with trusted Enter on Party followed by focus on Item 1. EdgeDriver acknowledged dispatch on earlier failures. The cause of the Dell failure and any link to the reported customer outage remain unverified. Keep local traces free of typed text and business data.
 - **WP6 close and restart passed.** A due backup published into a dedicated OneDrive test folder before the app restarted. The local snapshot SHA-256 matched its manifest and the seven-day schedule and next due date persisted. Close took about 0.8 seconds. Sync still showed Uploading at the restart check. The first-run record reconciliation remains pending.
-- The [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md) is integrated on local `chore/qa-isolation-bootstrap`. The setup uses pinned tools and prepares an offline, read-only Sandbox configuration. Actual Sandbox execution was not run.
+- The [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md) is available from the development guide. The setup uses pinned tools and prepares an offline, read-only Sandbox configuration. Actual Sandbox execution was not run.
 
 ## Delivered capabilities
 

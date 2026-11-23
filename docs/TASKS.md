@@ -27,7 +27,7 @@ Verify current state in [START_HERE](START_HERE.md) and the linked GitHub issues
 
 ## Windows QA bootstrap
 
-The existing bootstrap is integrated on local `chore/qa-isolation-bootstrap`. [Local setup](WINDOWS_QA_BOOTSTRAP.md) records the pinned tools and isolated test entry point. Actual Sandbox execution and publishing are pending their separate scope.
+The [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md) documents the pinned tools and isolated test entry point. Sandbox configuration was verified. Running Windows Sandbox on Dell remains optional and requires a separate device decision.
 
 ## Future backlog
 
