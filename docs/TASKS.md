@@ -31,8 +31,8 @@ The [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md) documents the pinned tools a
 
 ## Future backlog
 
-- **Pending Payment & Dispatch — DRAFT, substantial revision required.** Capture the proposed Cash/Credit invoice choice, bulk dispatch, unpaid cash invoices and employee delivery/collection reconciliation. Review the daily workflow and the handover rules before approving scope. Use the existing Party Ledger and Payment-In as the financial source of truth.
-- **Automatic updates — DESIGN ONLY.** Plan this as a separate release after the proposed manual v0.1.13 stability release. Review signed distribution, explicit install consent, idle-only installation, verified pre-update backup and rollback, an emergency pause, and spare PC → Dell → approved customer acceptance. Follow the [Windows update safety plan](WINDOWS_UPDATE_SAFETY_PLAN.md).
+- **Pending Payment & Dispatch — DRAFT, substantial revision required.** [#24](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/24) Capture the proposed Cash/Credit invoice choice, bulk dispatch, unpaid cash invoices and employee delivery/collection reconciliation. Review the daily workflow and the handover rules before approving scope. Use the existing Party Ledger and Payment-In as the financial source of truth.
+- **Automatic updates — DESIGN ONLY.** [#25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25) Plan this as a separate release after the proposed manual v0.1.13 stability release. Review signed distribution, explicit install consent, idle-only installation, verified pre-update backup and rollback, an emergency pause, and spare PC → Dell → approved customer acceptance. Follow the [Windows update safety plan](WINDOWS_UPDATE_SAFETY_PLAN.md).
 - Purchase-cost snapshots and labelled estimated margin. Preserve unknown historical costs as unknown.
 - Supplier purchases, Payment-Out and expense register. Decide numbering, openings, tax treatment and corrections first.
 - Optional stock ledger, weighted-average costing and accurate margin. Decide openings, adjustments, tracking defaults and negative-stock behavior.
