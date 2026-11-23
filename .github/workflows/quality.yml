@@ -1,7 +1,9 @@
 name: Quality (no deployment)
 on:
   push:
+    branches: [main]
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
     inputs:
       scope:
@@ -11,10 +13,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: quality-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ inputs.scope || 'full' }}
+  group: quality-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   core-and-web:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -91,7 +94,9 @@ jobs:
           echo '::warning::Test evidence could not be published; see upload step. Validation results above remain authoritative.'
           echo 'Evidence publication unavailable; validation is independent of artifact storage.' >> "$GITHUB_STEP_SUMMARY"
   windows-build:
-    if: inputs.scope != 'invoice-scroll'
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+      && inputs.scope != 'invoice-scroll'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

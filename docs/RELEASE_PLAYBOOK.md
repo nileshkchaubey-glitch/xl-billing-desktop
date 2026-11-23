@@ -23,4 +23,6 @@ The hash verifies bytes. Check publisher authenticity separately and preserve pl
 
 ## General-release gate
 
+Before building a release candidate, require a passing Windows acceptance run on its exact source SHA. Reuse an existing pass or wait for an active run. If no run exists, dispatch Windows acceptance once on the candidate ref and verify the run SHA.
+
 Use source-matched [QA](QA_PLAN.md), representative clean-user/default-profile Windows lifecycle, verified backup and restore, owner hardware checks, publisher/signing decision and explicit rollout approval. Hosted synthetic acceptance and owner-reported pilot checks provide distinct evidence. See the [owner checklist](../tests/windows/OWNER_TEST.md).
