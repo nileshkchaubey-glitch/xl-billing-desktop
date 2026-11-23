@@ -1,5 +1,7 @@
 # XL Billing Desktop
 
+**[Roadmap and issue index #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26)** · [Open issues](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues) · [Implemented](docs/TASKS.md#implemented) · [Future backlog](docs/TASKS.md#future-backlog)
+
 XL Billing is an offline Windows billing app for small businesses. It uses Tauri 2, React, TypeScript, Rust and SQLite. It supports keyboard-first invoice entry, Sales history and eligible corrections, allocated receipts, statements, A5 printing and local backup and restore.
 
 Start with [engineering rules](AGENTS.md), [verified status](docs/START_HERE.md) and [current work](docs/TASKS.md).
