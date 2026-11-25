@@ -20,6 +20,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
+import { waitForOwnedWebView } from './native-webview-startup.mjs';
 import { buildLegacySyntheticBackup } from '../fixtures/legacy-synthetic.ts';
 import { defaultPrintOptions } from '../../apps/desktop/src/features/invoices/printOptions.ts';
 
@@ -458,23 +459,7 @@ async function start({
     application.stderr.on('data', (data) =>
       appendFileSync(resolve(output, 'native-stderr.log'), data),
     );
-    let startupError;
-    application.on('error', (error) => {
-      startupError = error;
-    });
-    await until(
-      async () => {
-        if (startupError) throw startupError;
-        if (application.exitCode !== null)
-          throw new Error(`Native app exited: ${application.exitCode}`);
-        const response = await fetch('http://127.0.0.1:9222/json/version', {
-          signal: AbortSignal.timeout(2000),
-        });
-        return response.ok;
-      },
-      'Acceptance WebView2 did not expose its loopback-only debug endpoint',
-      30_000,
-    );
+    await waitForOwnedWebView(application);
   }
   const capabilities = {
     ...(process.env.XL_EDGE_DRIVER_DIRECT === '1'

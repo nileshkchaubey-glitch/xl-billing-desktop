@@ -11,6 +11,8 @@ Published baseline verified on 25 November 2026. Resolve the current branch and 
 
 ## Verified CI
 
+The 25 November 0.1.13 candidate Windows [run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45591054046) on `14f478e` compiled successfully but could not reach the WebView2 startup endpoint; artifact publication also failed because of quota. The preceding [run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45587736010) reached the UI (11 passed, 9 failed). The test-only diagnostic follow-up uses a fresh per-run WebView2 folder and reports process exits and connection errors. Root cause and native acceptance remain unverified. No installer gate has passed.
+
 [Quality](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45110931536) passed on `f55b82f`. [Windows PR acceptance](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45106985326) passed on `ece1fcc`, which has the same Git tree. PR artifact reinspection was skipped. A release candidate still needs a passing Windows run on its exact source SHA.
 
 [Windows acceptance](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45059740351) also passed on merge `123def3` after [PR #21](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/21) isolated synthetic launches from normal app data. Earlier acceptance and the PR #13 investigation are preserved in [the final review](PR13_FINAL_REVIEW_20261116.md).

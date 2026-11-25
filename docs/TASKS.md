@@ -32,6 +32,8 @@ The owner selected the Searchable Sales Register direction. Reuse the [UI founda
 
 ## Release and acceptance
 
+- **0.1.13 Windows startup — in progress.** Investigate the [failed native run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45591054046). Validate isolated WebView2 startup and diagnostics on a disposable Windows runner, preserve startup evidence, resolve artifact quota, and pass exact-candidate native acceptance before installer finalization.
+
 | Work                                          | Status                     | Next step                                                                                                                                   |
 | --------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0.1.12 · controlled pilot                     | **Customer baseline**      | Schema 11. The protected installer identity and recovery gates are in the [release playbook](RELEASE_PLAYBOOK.md).                          |

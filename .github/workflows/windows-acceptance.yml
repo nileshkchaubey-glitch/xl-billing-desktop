@@ -44,6 +44,8 @@ jobs:
           key: mvp-release-installer-v1
       - run: npm ci
       - run: npm run test:architecture
+      - name: WebView2 startup diagnostics regressions
+        run: node --test tests/windows/native-webview-startup.test.mjs
       - name: Installer prerequisite regressions (no execution)
         run: |
           New-Item -ItemType Directory -Force artifacts | Out-Null
