@@ -104,14 +104,20 @@ test('Unicode quick create captures live search, retries and cancels safely, and
   const second = page.getByRole('combobox', { name: 'Item 2', exact: true });
   await page.keyboard.press('F2');
   await expect(partyInput).toBeFocused();
-  for (const label of [
-    'Bill date',
-    'Due date (optional)',
-    'Item 1',
-    'Packs 1',
-    'Qty 1',
-    'Rate 1',
-  ]) {
+  for (const label of ['Bill date', 'Due date (optional)']) {
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel(label, { exact: true })).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  const historyControl = page.locator(
+    'details.billing-party-history > summary',
+  );
+  await expect(historyControl).toHaveText('Recent Party invoices');
+  await expect(historyControl).toBeFocused();
+  await expect(
+    page.locator('details.billing-party-history'),
+  ).not.toHaveAttribute('open', '');
+  for (const label of ['Item 1', 'Packs 1', 'Qty 1', 'Rate 1']) {
     await page.keyboard.press('Tab');
     await expect(page.getByLabel(label, { exact: true })).toBeFocused();
   }

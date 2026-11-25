@@ -32,6 +32,8 @@ The owner selected the Searchable Sales Register direction. Reuse the [UI founda
 
 ## Release and acceptance
 
+- **Quick-create acceptance — in progress.** Correct the outdated keyboard sequence identified in [run 45607483407](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45607483407). Corrected browser scenario passed on Dell using the previous synthetic bridge. Verify the full native scenario and remaining backup/import scenarios on the exact candidate. Do not remove the keyboard-accessible history control or weaken financial assertions.
+
 - **0.1.13 Windows startup — in progress.** Investigate the [failed native run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45591054046). Validate isolated WebView2 startup and diagnostics on a disposable Windows runner, preserve startup evidence, resolve artifact quota, and pass exact-candidate native acceptance before installer finalization.
 
 | Work                                          | Status                     | Next step                                                                                                                                   |

@@ -3362,14 +3362,28 @@ try {
       // WebDriver's automatic click-scroll alone can place it under sticky ths.
       await press('F2');
       await expectActive('Party');
-      for (const label of [
-        'Bill date',
-        'Due date (optional)',
-        'Item 1',
-        'Packs 1',
-        'Qty 1',
-        'Rate 1',
-      ]) {
+      for (const label of ['Bill date', 'Due date (optional)']) {
+        await press('Tab');
+        await expectActive(label);
+      }
+      // Focus Mode keeps the collapsed Party history keyboard-accessible.
+      await press('Tab');
+      await until(
+        () =>
+          execute(() => {
+            const summary = document.querySelector(
+              'details.billing-party-history > summary',
+            );
+            return (
+              summary !== null &&
+              document.activeElement === summary &&
+              summary.textContent.trim() === 'Recent Party invoices' &&
+              !summary.parentElement.open
+            );
+          }),
+        'Keyboard focus did not reach the collapsed Recent Party invoices control',
+      );
+      for (const label of ['Item 1', 'Packs 1', 'Qty 1', 'Rate 1']) {
         await press('Tab');
         await expectActive(label);
       }
