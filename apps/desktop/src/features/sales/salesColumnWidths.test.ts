@@ -22,6 +22,6 @@ it('uses defaults and clamps each column to its bounds', () => {
   expect(resolveSalesColumnWidths({ party: 300.4, date: 1 })).toMatchObject({
     party: 300,
     date: 120,
-    invoice: 180,
+    invoice: salesColumnSpecs.invoice.default,
   });
 });

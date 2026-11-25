@@ -10,6 +10,34 @@
 
 ### Added
 
+- Keep the row actions inside the item grid to remove the extra horizontal scrollbar at normal billing widths.
+- Use Ctrl+S to save, Ctrl+Shift+S to save and print, and Ctrl+P to print the saved invoice. New invoices and pending edits ask for confirmation before printing with Ctrl+P.
+
+- Automatically open New Sale and Edit Invoice in Focus Mode with the icon
+  rail. Expand navigation or switch to full width without leaving the invoice.
+  Compact billing keeps totals and save actions visible while editing.
+
+- Apply the Option 3 palette, typography and controls across the workspace.
+  The purple icon rail complements searchable navigation. Sales adds visible
+  payment counts, compact totals, a date range dropdown and staged column
+  choices. Status and actions remain readable while scrolling.
+
+- Keep Edit Invoice totals, Save Changes and Cancel accessible on smaller
+  windows. Fit more item rows, make the reason field compact, and hide Recent
+  Party Invoices on Edit Invoice.
+
+- Keep keyboard focus at the report results heading when moving between report
+  pages. Tab continues into the new results controls and records.
+- Tab to Payment-In receipt history and use the arrow keys to scroll its
+  records. Visible focus marks the table when it receives keyboard input.
+- Search Parties by name, city or phone, including combined terms. Clear or
+  Escape returns focus to search and keeps the current balance filter.
+- Search Items by name, brand, unit or packing. Clear the search with Escape
+  or Clear, and read full labels in the table.
+- See saved due dates in Pending Payments and filter overdue, due today,
+  upcoming or missing dates.
+- Choose Line, Bar or Table for the Dashboard sales trend. Show or hide the sales
+  trend, Smart Insights and Recent invoices sections during the current session.
 - Find screens from the grouped sidebar with Ctrl+K. Open Pending Payments to see the count and remaining balance of issued invoices and access Aging or invoice-specific Payment-In.
 - Access Sales column options and payment-state filters directly from the register toolbar.
 

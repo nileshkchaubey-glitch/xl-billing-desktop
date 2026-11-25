@@ -1,8 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { Party } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
+import {
+  filterRegisterRows,
+  RegisterSearch,
+} from '../../components/RegisterSearch';
 import { money } from '../../lib/money';
 
 export function PartyRegister({
@@ -28,14 +32,15 @@ export function PartyRegister({
 }) {
   const [selectedId, setSelectedId] = useState(parties[0]?.id ?? '');
   const [onlyDue, setOnlyDue] = useState(false);
-  const query = search.toLocaleLowerCase();
-  const matchingParties = parties.filter(
-    (party) =>
-      `${party.name} ${party.city} ${party.phone}`
-        .toLocaleLowerCase()
-        .includes(query) &&
-      (!onlyDue || BigInt(party.outstandingPaise) > 0n),
-  );
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchMatches = filterRegisterRows(parties, search, (party) => [
+    party.name,
+    party.city,
+    party.phone,
+  ]);
+  const matchingParties = onlyDue
+    ? searchMatches.filter((party) => BigInt(party.outstandingPaise) > 0n)
+    : searchMatches;
   const selectedParty =
     matchingParties.find((party) => party.id === selectedId) ??
     matchingParties[0];
@@ -55,18 +60,14 @@ export function PartyRegister({
       <div className="parties-workspace">
         <section className="card party-list-panel" aria-label="Party directory">
           <div className="party-list-toolbar">
-            <div className="search-control">
-              <Icon name="search" />
-              <input
-                className="search-input"
-                aria-label="Search Parties"
-                placeholder="Search Party, City or phone…"
-                autoFocus
-                autoComplete="off"
-                value={search}
-                onChange={(event) => onSearch(event.target.value)}
-              />
-            </div>
+            <RegisterSearch
+              inputRef={searchInput}
+              label="Search Parties"
+              placeholder="Search name, city or phone…"
+              clearLabel="Clear Party search"
+              value={search}
+              onChange={onSearch}
+            />
             <div
               className="segmented-control"
               role="group"
@@ -151,6 +152,7 @@ export function PartyRegister({
                 onClick={() => {
                   onSearch('');
                   setOnlyDue(false);
+                  searchInput.current?.focus();
                 }}
               >
                 Clear Party filters

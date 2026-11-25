@@ -1,0 +1,593 @@
+@media screen {
+  .app-shell.premium-workspace {
+    --rail-width: 54px;
+    --nav-width: 196px;
+    --navigation-width: calc(var(--rail-width) + var(--nav-width));
+  }
+
+  .app-shell.premium-workspace .sidebar {
+    width: var(--navigation-width);
+    padding: 18px 8px 8px calc(var(--rail-width) + 8px);
+    border: 0;
+    border-right: 1px solid var(--ui-outline);
+    background: var(--ui-nav-panel);
+    color: var(--ui-ink);
+  }
+
+  .app-shell.premium-workspace .sidebar .brand {
+    padding: 0 5px;
+    margin: 0 0 7px;
+  }
+
+  .app-shell.premium-workspace .sidebar .brand strong {
+    color: var(--ui-ink);
+    font-size: 17px;
+    letter-spacing: -0.04em;
+    font-weight: 750;
+  }
+
+  .app-shell.premium-workspace .sidebar .brand small {
+    display: block;
+    color: var(--ui-secondary);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: normal;
+  }
+
+  .app-shell.premium-workspace .sidebar .business-switch {
+    display: flex;
+    padding: 0 5px 10px;
+  }
+
+  .app-shell.premium-workspace .sidebar .business-switch strong {
+    color: var(--ui-secondary);
+    font-size: 11px;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-search {
+    min-height: 34px;
+    margin-bottom: 8px;
+    border-color: var(--ui-outline);
+    border-radius: var(--ui-control-radius);
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-search input {
+    font-size: 11px;
+  }
+
+  .app-shell.premium-workspace .sidebar .nav-button {
+    min-height: 34px;
+    padding: 4px 7px;
+    gap: 7px;
+    color: var(--ui-ink);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .sidebar .nav-label {
+    min-width: 0;
+  }
+
+  .app-shell.premium-workspace .sidebar .nav-button:hover {
+    background: var(--ui-nav-hover);
+  }
+
+  .app-shell.premium-workspace .sidebar .nav-button.active {
+    box-shadow: inset 3px 0 var(--ui-accent);
+    border-color: transparent;
+    background: var(--ui-nav-active);
+    color: var(--ui-accent-hover);
+    font-weight: 700;
+  }
+
+  .app-shell.premium-workspace .sidebar :is(kbd, .sidebar-count) {
+    flex: none;
+    box-shadow: none;
+  }
+
+  .app-shell.premium-workspace .sidebar .nav-button kbd {
+    color: var(--ui-secondary);
+    background: var(--ui-panel);
+    border-color: var(--ui-outline);
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group-label {
+    padding: 4px 7px 2px;
+    color: var(--ui-secondary);
+    font-size: 9px;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group + .sidebar-group {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px solid var(--ui-outline);
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-status {
+    padding: 8px;
+    margin: auto 0 0;
+    background: var(--ui-nav-hover);
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-status :is(strong, small) {
+    color: var(--ui-secondary);
+  }
+
+  .app-shell.premium-workspace .sidebar .workspace-rail {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--rail-width);
+    padding: 16px 5px 10px;
+    align-items: center;
+    gap: 4px;
+    background: var(--ui-nav-rail);
+    color: var(--ui-nav-rail-text);
+    scrollbar-width: thin;
+  }
+
+  .rail-brand {
+    width: 100%;
+    padding-bottom: 14px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #ffffff59;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .rail-brand strong {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 25px;
+    font-weight: 750;
+  }
+
+  .rail-brand span {
+    font-size: 10px;
+  }
+
+  .rail-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 100%;
+    min-height: 39px;
+    border: 0;
+    border-radius: var(--ui-control-radius);
+    background: transparent;
+    color: inherit;
+  }
+
+  .rail-button:is(:hover, [aria-current='page']) {
+    background: var(--ui-nav-rail-active);
+  }
+
+  .app-shell.premium-workspace .rail-button:focus-visible {
+    outline: 2px solid var(--ui-nav-rail-text);
+    outline-offset: -3px;
+  }
+
+  .rail-button .ui-icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] {
+    --text-primary: var(--ui-ink);
+    --text-secondary: var(--ui-secondary);
+    --surface: var(--ui-panel);
+    --border: var(--ui-outline);
+    --primary: var(--ui-accent);
+    --ring: var(--ui-accent);
+    background: var(--ui-canvas);
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .main-content {
+    padding: 14px 16px 18px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .page-heading {
+    margin: 0 0 14px;
+    padding: 0;
+    min-height: 47px;
+    border: 0;
+    background: transparent;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .page-heading h1 {
+    font-size: clamp(25px, 3vw, 37px);
+    font-weight: 750;
+    letter-spacing: -0.045em;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .page-heading .primary {
+    border-color: var(--ui-accent);
+    border-radius: var(--ui-panel-radius);
+    background: var(--ui-accent);
+    padding-inline: 18px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .page-heading
+    .primary:hover {
+    background: var(--ui-accent-hover);
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .sales-search-toolbar {
+    display: grid;
+    grid-template-columns:
+      minmax(120px, 1fr) minmax(118px, 0.5fr)
+      minmax(104px, 0.4fr) auto auto;
+    gap: 7px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .sales-search-toolbar
+    .search-control {
+    max-width: none;
+  }
+
+  .sales-date-control,
+  .sales-status-control {
+    position: relative;
+    min-width: 0;
+  }
+
+  .sales-date-control > .ui-icon {
+    position: absolute;
+    inset: 50% auto auto 9px;
+    transform: translateY(-50%);
+    color: var(--ui-secondary);
+    pointer-events: none;
+  }
+
+  .app-shell[data-screen='sales'] .sales-date-control select {
+    padding-left: 31px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .sales-search-toolbar
+    :is(input, select, button) {
+    height: 38px;
+    min-height: 38px;
+    border-radius: var(--ui-control-radius);
+    border-color: var(--ui-outline);
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .sales-status-filters {
+    margin-block: 10px 6px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .sales-status-filters
+    button {
+    min-height: 30px;
+    padding-inline: 10px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .sales-status-filters
+    [data-payment-state='ALL'][aria-pressed='true'] {
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    :is(
+      .sales-status-filters [data-payment-state='Paid'],
+      tr[data-payment-state='Paid'] .status-badge
+    ) {
+    background: var(--ui-paid-surface);
+    color: var(--ui-paid-text);
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    :is(
+      .sales-status-filters [data-payment-state='Partially paid'],
+      tr[data-payment-state='Partially paid'] .status-badge
+    ) {
+    background: var(--ui-partial-surface);
+    color: var(--ui-partial-text);
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    :is(
+      .sales-status-filters [data-payment-state='Unpaid'],
+      tr[data-payment-state='Unpaid'] .status-badge
+    ) {
+    background: var(--ui-unpaid-surface);
+    color: var(--ui-unpaid-text);
+  }
+
+  .sales-range-line {
+    gap: 4px 10px;
+    margin-block: 5px 8px;
+    font-size: 12px;
+  }
+
+  .app-shell[data-screen='sales'] .invoice-totals-section {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    margin-bottom: 10px;
+  }
+
+  .app-shell[data-screen='sales'] .invoice-total-cards {
+    flex: 1 1 510px;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .app-shell[data-screen='sales'] .invoice-total-cards > .card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 7px;
+    min-height: 0;
+    padding: 5px 8px;
+    border: 1px solid var(--ui-outline);
+    border-radius: var(--ui-control-radius);
+    box-shadow: none;
+  }
+
+  .app-shell[data-screen='sales'] .invoice-total-cards span {
+    font-size: 11px;
+  }
+
+  .app-shell[data-screen='sales'] .invoice-total-cards strong {
+    font-size: 15px;
+    color: var(--ui-ink);
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .sales-table-card {
+    border: 1px solid var(--ui-outline);
+    border-radius: var(--ui-panel-radius);
+    box-shadow: none;
+  }
+
+  .sales-resize-toolbar {
+    padding: 5px 8px;
+    gap: 4px 10px;
+    font-size: 11px;
+  }
+
+  .sales-resize-toolbar .button {
+    min-height: 27px;
+    padding: 4px 8px;
+    font-size: inherit;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .register-scroll {
+    max-height: max(178px, calc(100dvh - 285px));
+    border-block: 1px solid var(--ui-outline);
+    overscroll-behavior-x: contain;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .sales-table th {
+    background: var(--ui-nav-panel);
+    color: var(--ui-ink);
+    font-size: 13px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .sales-table .sort-header {
+    padding-block: 8px;
+  }
+
+  .sales-table .sort-header .ui-icon {
+    color: var(--ui-secondary);
+  }
+
+  .sales-table [aria-sort]:not([aria-sort='none']) .sort-header .ui-icon {
+    color: var(--ui-accent);
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .sales-table
+    th.sales-actions-cell {
+    right: auto;
+    z-index: 2;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .sales-table
+    td.sales-actions-cell {
+    position: static;
+    padding-inline: 2px;
+  }
+
+  .sales-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .sales-row-actions
+    .menu-trigger {
+    min-width: 23px;
+    width: 23px;
+    min-height: 25px;
+    padding: 0;
+  }
+
+  .sales-open-invoice {
+    color: var(--ui-accent-hover);
+    min-height: 26px;
+    padding-inline: 3px;
+    font-weight: 700;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'][data-density='COMFORTABLE']
+    .sales-register[data-table-density='DEFAULT']
+    .sales-table
+    td,
+  .app-shell.premium-workspace[data-screen='sales'] .sales-table td {
+    padding-block: 4px;
+    border-color: var(--ui-outline);
+    height: 36px;
+    font-size: 13px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .sales-register[data-table-density='COMFORTABLE']
+    .sales-table
+    td {
+    padding-block: 7px;
+    height: 43px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .sales-register[data-table-density='COMPACT']
+    .sales-table
+    td {
+    padding-block: 2px;
+    height: 31px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .sales-table
+    tbody
+    tr:focus-within
+    td {
+    background: var(--ui-accent-soft);
+    box-shadow:
+      inset 0 1px var(--ui-accent),
+      inset 0 -1px var(--ui-accent);
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .sales-table
+    tbody
+    tr:focus-within
+    td:first-child {
+    box-shadow:
+      inset 1px 0 var(--ui-accent),
+      inset 0 1px var(--ui-accent),
+      inset 0 -1px var(--ui-accent);
+  }
+
+  .app-shell.premium-workspace[data-screen='sales']
+    .sales-table
+    tbody
+    tr:focus-within
+    td:last-child {
+    box-shadow:
+      inset -1px 0 var(--ui-accent),
+      inset 0 1px var(--ui-accent),
+      inset 0 -1px var(--ui-accent);
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .sales-table .status-badge {
+    border-radius: 999px;
+    padding: 3px 8px;
+    line-height: 1.2;
+    font-size: 12px;
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .sales-table .sales-total {
+    color: var(--ui-ink);
+  }
+
+  .app-shell.premium-workspace[data-screen='sales'] .sales-pagination {
+    background: var(--ui-panel);
+    padding: 6px 9px;
+  }
+
+  .action-menu--form {
+    min-width: 214px;
+    border-color: var(--ui-outline);
+    border-radius: var(--ui-panel-radius);
+    padding: 7px;
+  }
+
+  .action-menu--form .menu-check {
+    display: grid;
+    place-items: center;
+    flex: none;
+    border: 1px solid var(--ui-outline);
+    border-radius: 3px;
+  }
+
+  .action-menu--form [aria-checked='true'] .menu-check {
+    border-color: var(--ui-accent);
+    background: var(--ui-accent);
+    color: #fff;
+  }
+
+  .action-menu--form .menu-check .ui-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .action-menu-footer {
+    display: flex;
+    gap: 6px;
+    margin-top: 3px;
+    padding-top: 6px;
+    border-top: 1px solid var(--ui-outline);
+  }
+
+  .action-menu--form .action-menu-footer button {
+    justify-content: center;
+    border: 1px solid var(--ui-outline);
+    white-space: nowrap;
+  }
+
+  .action-menu--form .action-menu-footer .menu-primary {
+    width: auto;
+    color: #fff;
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
+  }
+
+  .action-menu--form .action-menu-footer .menu-primary:hover {
+    background: var(--ui-accent-hover);
+  }
+
+  @media (max-width: 1150px) {
+    .app-shell.premium-workspace {
+      --rail-width: 42px;
+      --nav-width: 172px;
+    }
+
+    .app-shell.premium-workspace .sidebar {
+      padding-inline: calc(var(--rail-width) + 5px) 5px;
+    }
+
+    .app-shell.premium-workspace .sidebar .brand strong {
+      font-size: 15px;
+    }
+
+    .app-shell.premium-workspace .sidebar .workspace-rail {
+      padding-inline: 3px;
+    }
+
+    .rail-button {
+      min-height: 34px;
+    }
+  }
+
+  @media (max-width: 1000px) {
+    .app-shell.premium-workspace .sidebar .nav-label {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .app-shell.premium-workspace .sidebar nav[aria-label='Main navigation'] {
+      overflow-x: hidden;
+    }
+
+    .app-shell[data-screen='sales'] .invoice-totals-section {
+      margin-bottom: 6px;
+    }
+
+    .app-shell.premium-workspace[data-screen='sales'] .sales-search-toolbar {
+      grid-template-columns: minmax(125px, 1fr) minmax(113px, auto) minmax(
+          102px,
+          auto
+        );
+    }
+  }
+}

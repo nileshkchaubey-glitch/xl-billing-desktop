@@ -109,12 +109,11 @@ it('opens the shared full-page editor with saved Unicode content, fixed Party/nu
   expect(screen.getByLabelText('Reason for changes')).toBeRequired();
   expect(screen.queryByLabelText(/Received now/)).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Payment method')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Save & Print' })).toBeVisible();
   expect(
-    screen.queryByRole('button', { name: /Save & Print|New Sale settings/ }),
+    screen.queryByRole('button', { name: 'New Sale settings' }),
   ).not.toBeInTheDocument();
-  await waitFor(() =>
-    expect(api.partyInvoiceHistory).toHaveBeenCalledWith(record.partyId),
-  );
+  expect(api.partyInvoiceHistory).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText('Bill date'), {
     target: { value: '19/10/2026' },
   });
@@ -124,7 +123,44 @@ it('opens the shared full-page editor with saved Unicode content, fixed Party/nu
   expect(api.lastRate).not.toHaveBeenCalled();
 });
 
-it('requires a reason, F8 amends once with expectedRevision and returns the saved detail after refresh', async () => {
+it('prints the existing revision from a clean editor and can save and print a validated revision', async () => {
+  const api = editApi();
+  vi.mocked(api.amendInvoice).mockResolvedValue({ ...record, revision: 2 });
+  const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+  try {
+    const user = await enterEdit(api);
+    fireEvent.keyDown(screen.getByLabelText('Reason for changes'), {
+      key: 'p',
+      ctrlKey: true,
+    });
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
+    expect(api.amendInvoice).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Print invoice' }), {
+      key: 'p',
+      ctrlKey: true,
+    });
+    expect(print).toHaveBeenCalledTimes(2);
+
+    await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
+    const reason = screen.getByLabelText('Reason for changes');
+    await user.type(reason, 'Update requested for printing');
+    fireEvent.keyDown(reason, { key: 'p', ctrlKey: true });
+    expect(
+      screen.getByRole('dialog', { name: 'Save before printing?' }),
+    ).toBeVisible();
+    expect(api.amendInvoice).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(reason).toHaveValue('Update requested for printing');
+    fireEvent.keyDown(reason, { key: 'S', ctrlKey: true, shiftKey: true });
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(3));
+    expect(api.amendInvoice).toHaveBeenCalledOnce();
+    expectNoNewSaleWrites(api);
+  } finally {
+    print.mockRestore();
+  }
+});
+
+it('requires a reason and saves once with Ctrl+S and the expected revision', async () => {
   const api = editApi();
   let finish!: (invoice: Invoice) => void;
   vi.mocked(api.amendInvoice).mockImplementation(
@@ -144,7 +180,10 @@ it('requires a reason, F8 amends once with expectedRevision and returns the save
   fireEvent.change(screen.getByLabelText('Qty 1'), { target: { value: '30' } });
   fireEvent.keyDown(window, { key: 'F9' });
   expect(api.amendInvoice).not.toHaveBeenCalled();
-  fireEvent.keyDown(window, { key: 'F8' });
+  fireEvent.keyDown(screen.getByLabelText('Reason for changes'), {
+    key: 's',
+    ctrlKey: true,
+  });
   fireEvent.keyDown(window, { key: 'F8' });
   await waitFor(() => expect(api.amendInvoice).toHaveBeenCalledOnce());
   expect(screen.getByRole('button', { name: 'Sales' })).toBeDisabled();

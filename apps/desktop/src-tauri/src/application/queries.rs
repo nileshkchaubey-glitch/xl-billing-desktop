@@ -133,6 +133,7 @@ fn invoice_summary(stored: queries::StoredInvoiceSummary) -> Result<InvoiceSumma
         id: stored.id,
         invoice_number: stored.invoice_number,
         invoice_date: stored.invoice_date,
+        due_date: stored.due_date,
         party_name: stored.party_name,
         status: stored.status,
         total_paise: stored.total.to_string(),

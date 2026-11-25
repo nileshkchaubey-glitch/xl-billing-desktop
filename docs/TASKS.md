@@ -4,32 +4,39 @@ Start with [Roadmap issue #26](https://github.com/nileshkchaubey-glitch/xl-billi
 
 ## Tracked work
 
-| Open issue                                                                                          | Status               | Next step                                                                                                                                                                                                                                           |
-| --------------------------------------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [#19 Keyboard incident](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/19)      | **Investigation**    | Capture a failing Party-to-Item transition on Dell with synthetic data. Customer root cause is unverified. Dell evidence is in `C:\dev\xl-billing-issue19-trace\artifacts\issue-19-trace`.                                                          |
-| [#24 Payment & Dispatch](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/24)     | **Draft revision**   | Review the real dispatch, collection and handover workflow before approving scope. Use Party Ledger and Payment-In for balances and receipts.                                                                                                       |
-| [#25 Automatic updates](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25)      | **Design only**      | Review signed distribution, consent, idle install, verified backup, rollback, emergency pause and spare PC → Dell → approved customer testing. Proposed as a separate release. See the [Windows update safety plan](WINDOWS_UPDATE_SAFETY_PLAN.md). |
-| [#16 Payment-In Edit](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/16)        | **Approval needed**  | Approve the audited reversal and replacement policy before implementation.                                                                                                                                                                          |
-| [#17 Sales sort persistence](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17) | **On hold**          | Sales sorting works in-session. Wait for owner review before revisiting restart persistence.                                                                                                                                                        |
-| [#15 Retired Drive staging](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/15)  | **Historical, open** | WP1 removed the staging path. Preserve the investigation history. Closure requires owner approval.                                                                                                                                                  |
+| Open issue                                                                                          | Status               | Next step                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [#19 Keyboard incident](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/19)      | **Investigation**    | The owner verified all four physical keys in a synthetic Dell profile on installed 0.1.12. Verify the exact release candidate on Windows. Pilot build equivalence and the customer cause are unverified. Earlier Dell evidence is in `C:\dev\xl-billing-issue19-trace\artifacts\issue-19-trace`. |
+| [#24 Payment & Dispatch](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/24)     | **Draft revision**   | Review the real dispatch, collection and handover workflow before approving scope. Use Party Ledger and Payment-In for balances and receipts.                                                                                                                                                    |
+| [#25 Automatic updates](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25)      | **Deferred**         | Signed automatic updates stay in the separate development workstream. See the [update safety plan](WINDOWS_UPDATE_SAFETY_PLAN.md).                                                                                                                                                               |
+| [#16 Payment-In Edit](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/16)        | **Approval needed**  | Approve the audited reversal and replacement policy before implementation.                                                                                                                                                                                                                       |
+| [#17 Sales sort persistence](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17) | **On hold**          | Dell confirmed the selected sort resets on Sales reopen and app restart. Persistence remains on hold pending owner review.                                                                                                                                                                       |
+| [#15 Retired Drive staging](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/15)  | **Historical, open** | WP1 removed the staging path. Preserve the investigation history. Closure requires owner approval.                                                                                                                                                                                               |
 
 ## Option 3 desktop UI
 
 The owner selected the Searchable Sales Register direction. Reuse the [UI foundation](UI_UX_BLUEPRINT.md) and [existing dashboard comparison](archive/historical/DASHBOARD_ACCEPTANCE.md).
 
 - First implementation slice: grouped searchable navigation, visible Sales filters and column controls, shared register styling and Pending Payments with saved invoice balances, invoice-specific Payment-In and direct Aging access.
-- Remaining installer scope: configurable dashboard sections and Line/Bar/Table chart formats, due-date follow-up in Pending Payments, and a review of the reusable table pattern on Items, Parties, Payment-In and Reports. Reuse Daily Collections, Party Outstanding, Aging and Smart Insights for report improvements.
+- Dashboard customization adds Line, Bar and Table views and optional Sales trend, Smart Insights and Recent invoices sections. The app keeps these choices for the current session.
+- Due-date follow-up in Pending Payments shows saved dates and lets users filter overdue, due today, upcoming and missing dates.
+- Items register review completed on Dell. Search covers name, brand, unit and packing, with Clear and Escape focus recovery and full wrapping for long labels.
+- Parties register review completed on Dell. The shared search matches name, city and phone with keyboard clearing and focus recovery.
+- Payment-In receipt history keyboard scrolling completed on Dell. Tab enters the visible focus region and continues to the receipt allocation controls.
+- Reports pagination keyboard focus completed on Dell. Next and Previous keep the results heading focused through loading and after the page arrives. Reuse Daily Collections, Party Outstanding, Aging and Smart Insights for future report improvements.
 - [Dispatch and handover](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/24) remains a draft workflow. Use the existing collection ledger and avoid duplicating payment records.
-- Complete the agreed UI scope and verify Windows on the exact candidate revision before building its installer. See [Release Playbook](RELEASE_PLAYBOOK.md).
+- Edit Invoice passed Dell layout and revision checks in two native window sizes.
+- Billing Focus Mode starts with the purple rail in New Sale and Edit Invoice. The owner approved the native normal and compact screenshots.
+- Billing entry fixes fit the remove control inside the grid and add consistent save and print keyboard shortcuts. The owner approved the matching Windows screenshots on 25 November 2026.
 
 ## Release and acceptance
 
-| Work                                          | Status                       | Next step                                                                                                                                             |
-| --------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.1.12 · controlled pilot                     | **Customer baseline**        | Schema 11. The protected installer identity and recovery gates are in the [release playbook](RELEASE_PLAYBOOK.md).                                    |
-| 0.1.13 · manual stability and backup release  | **Proposed**                 | Freeze the scope and source SHA. Pass exact-candidate Windows acceptance and verified recovery, agree publisher signing, and obtain rollout approval. |
-| OneDrive WP6 first-run restore                | **Pending at owner request** | Reconcile restored records against a verified synthetic source, then reopen the same restored copy.                                                   |
-| Wider Windows rollout and off-device recovery | **Pending**                  | Require representative device evidence and approved release scope.                                                                                    |
+| Work                                          | Status                     | Next step                                                                                                                                   |
+| --------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1.12 · controlled pilot                     | **Customer baseline**      | Schema 11. The protected installer identity and recovery gates are in the [release playbook](RELEASE_PLAYBOOK.md).                          |
+| 0.1.13 · manual stability and backup release  | **Candidate scope frozen** | Run Windows acceptance for the exact candidate SHA. Verify recovery, hardware checks and publisher signing before finalizing the installer. |
+| OneDrive WP6 first-run restore                | **Awaiting test session**  | Reconcile restored records against a verified synthetic source, then reopen the same restored copy.                                         |
+| Wider Windows rollout and off-device recovery | **Pending**                | Require representative device evidence and approved release scope.                                                                          |
 
 ## Implemented
 
@@ -55,13 +62,15 @@ These capabilities are present in the repository. The release section records cu
 
 - Earlier owner and Dell checks covered upload, paused-sync handling, automatic Safe after the metadata follow-up, online-only and incomplete backup handling, the missing-folder prompt, and opening a separate restored workspace. Preserve that evidence in [PR #20](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/20).
 - **PASS on Dell.** The 23 November close/restart check reused the synthetic Windows binary built at `98b8633f6ab7aca957bd2dadb45a6f47dd48e0ec`. Its app, contracts and native harness sources match main `f55b82f`. A due backup published before restart in about 0.8 seconds, its snapshot hash matched the manifest, and the seven-day schedule and future due date persisted. The backup showed Uploading at the restart check. Dell evidence is retained in the `C:\dev\xl-billing-wp6-acceptance` worktree.
-- **PENDING at owner request.** In the dedicated `XLBillingWP6` Windows test session, restore from OneDrive before business setup into a separate copy. Reconcile invoice numbers, counts and totals, receipts, allocations, outstanding balances, and Party and Item names with the verified synthetic source. Check that reopening keeps the same restored copy. The prior first-run restore did not establish this full reconciliation.
+- **AWAITING ACTIVE SESSION.** In the dedicated `XLBillingWP6` Windows test session, restore from OneDrive before business setup into a separate copy. Reconcile invoice numbers, counts and totals, receipts, allocations, outstanding balances, and Party and Item names with the verified synthetic source. Check that reopening keeps the same restored copy. The prior first-run restore did not establish this full reconciliation.
 
 ## Windows QA bootstrap
 
 The [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md) documents the pinned tools and isolated test entry point. Sandbox configuration was verified. Running Windows Sandbox on Dell remains optional and requires a separate device decision.
 
 ## Future backlog
+
+- [#28 Appearance themes](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/28) is deferred until after v0.1.13. Keep Option 3 as the sole appearance for this release.
 
 The tracked proposals are [Pending Payment & Dispatch](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/24) and [Automatic updates](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25). The ideas below are still in planning.
 

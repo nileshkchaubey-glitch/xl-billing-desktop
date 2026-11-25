@@ -73,13 +73,14 @@ pub(crate) struct StoredInvoiceSummary {
     pub(crate) id: String,
     pub(crate) invoice_number: String,
     pub(crate) invoice_date: String,
+    pub(crate) due_date: Option<String>,
     pub(crate) party_name: String,
     pub(crate) status: String,
     pub(crate) total: i64,
     pub(crate) received: i64,
 }
 
-const SUMMARY_SELECT: &str = "SELECT i.id, i.invoice_number, i.invoice_date, i.party_name_snapshot, i.total_paise, COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id = a.payment_id WHERE a.invoice_id = i.id AND p.status = 'ACTIVE'), 0), i.status, EXISTS(SELECT 1 FROM imported_invoice_snapshots s WHERE s.invoice_id=i.id), COALESCE((SELECT sum(a.amount_paise) FROM invoice_adjustments a WHERE a.invoice_id=i.id),0) FROM invoices i";
+const SUMMARY_SELECT: &str = "SELECT i.id, i.invoice_number, i.invoice_date, i.party_name_snapshot, i.total_paise, COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id = a.payment_id WHERE a.invoice_id = i.id AND p.status = 'ACTIVE'), 0), i.status, EXISTS(SELECT 1 FROM imported_invoice_snapshots s WHERE s.invoice_id=i.id), COALESCE((SELECT sum(a.amount_paise) FROM invoice_adjustments a WHERE a.invoice_id=i.id),0), i.due_date FROM invoices i";
 
 fn map_summary(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredInvoiceSummary> {
     Ok(StoredInvoiceSummary {
@@ -88,6 +89,7 @@ fn map_summary(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredInvoiceSummary
         id: row.get(0)?,
         invoice_number: row.get(1)?,
         invoice_date: row.get(2)?,
+        due_date: row.get(9)?,
         party_name: row.get(3)?,
         status: row.get(6)?,
         total: row.get(4)?,

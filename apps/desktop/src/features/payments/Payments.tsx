@@ -508,17 +508,24 @@ export function Payments({
             </button>
           </div>
           {loading && <p role="status">Loading receipts…</p>}
-          <div className="register-scroll">
+          <div
+            className="register-scroll"
+            role="region"
+            aria-label="Receipt history records"
+            tabIndex={0}
+          >
             <table>
               <thead>
                 <tr>
-                  <th>Receipt date</th>
-                  <th>Party / receipt</th>
-                  <th className="text-right">Amount</th>
-                  <th>Method / reference</th>
-                  <th>Status</th>
-                  <th>Allocations</th>
-                  <th>Action</th>
+                  <th scope="col">Receipt date</th>
+                  <th scope="col">Party / receipt</th>
+                  <th scope="col" className="text-right">
+                    Amount
+                  </th>
+                  <th scope="col">Method / reference</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Allocations</th>
+                  <th scope="col">Action</th>
                 </tr>
               </thead>
               <tbody>

@@ -454,3 +454,37 @@
     }
   }
 }
+
+@media screen {
+  .dashboard-view-options {
+    position: relative;
+  }
+
+  .dashboard-view-options summary {
+    cursor: pointer;
+  }
+
+  .dashboard-view-controls {
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: 0;
+    min-width: 13rem;
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.75rem;
+    border: 1px solid var(--line, #dbe4f1);
+    border-radius: 0.5rem;
+    background: var(--surface, #fff);
+    box-shadow: 0 8px 24px rgb(15 23 42 / 12%);
+  }
+
+  .dashboard-view-controls > label:has(input) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .dashboard-workspace .dashboard-support--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

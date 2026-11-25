@@ -1,0 +1,324 @@
+@media screen {
+  .workspace-navigation {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .app-shell.premium-workspace
+    :is(.sidebar, .workspace-navigation, .workspace-rail)[hidden] {
+    display: none;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout='focus'] {
+    --navigation-width: var(--rail-width);
+  }
+
+  .app-shell.premium-workspace[data-billing-layout='wide'] {
+    --navigation-width: 0px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout='focus'] .sidebar {
+    padding: 0;
+    border-right: 0;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .editor-content {
+    container: billing / inline-size;
+    padding: 0 14px 126px;
+  }
+
+  :root:has(.app-shell[data-billing-layout]) {
+    scroll-padding-bottom: 120px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .new-sale-heading {
+    margin-inline: -14px;
+    margin-bottom: 8px;
+    padding: 7px 14px;
+    gap: 6px 12px;
+    flex-wrap: wrap;
+  }
+
+  .app-shell[data-billing-layout] .new-sale-heading-actions,
+  .billing-view-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .billing-view-controls .button {
+    min-height: 30px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .billing-view-controls [aria-pressed='true'] {
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent-hover);
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .invoice-entry-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .invoice-meta {
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    gap: 7px 10px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .line-card {
+    margin-bottom: 8px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout]
+    .line-card
+    .section-heading {
+    padding: 6px 10px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .line-table-wrap {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .line-table {
+    min-width: 670px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .line-table--details {
+    min-width: 810px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .line-table :is(th, td) {
+    padding: 3px 5px;
+    vertical-align: middle;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .line-table th {
+    height: 29px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .line-table th.item-column {
+    width: auto;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .line-table th:nth-child(3),
+  .app-shell.premium-workspace[data-billing-layout]
+    .line-table
+    th:nth-child(4) {
+    width: 64px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout]
+    .line-table
+    th:nth-child(5) {
+    width: 72px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout]
+    .line-table
+    th:nth-child(6) {
+    width: 48px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout]
+    .line-table
+    th:nth-child(7) {
+    width: 106px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout]
+    .line-table
+    th.amount-column {
+    width: 124px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout]
+    .line-table
+    td.amount-column {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout]
+    .line-table
+    th.brand-packing-column {
+    width: 126px;
+  }
+
+  /* The shared 30px row button must fit inside the fixed table column. */
+  .app-shell.premium-workspace[data-billing-layout] .line-table th:last-child {
+    width: 38px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .line-table td:last-child {
+    padding-inline: 0;
+    text-align: center;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .line-table input {
+    min-height: 29px;
+    height: 29px;
+    padding-block: 3px;
+  }
+
+  /* Keep item text clear of the search icon after applying compact padding. */
+  .app-shell.premium-workspace[data-billing-layout]
+    .line-table
+    .autocomplete
+    > input {
+    padding-inline-end: 30px;
+    text-overflow: ellipsis;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .table-footer {
+    padding: 4px 10px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .invoice-bottom {
+    position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .invoice-bottom .summary {
+    width: 100%;
+    padding: 8px 10px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout]
+    .invoice-bottom
+    .summary-row {
+    min-height: 0;
+    padding-block: 5px;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout]
+    .invoice-bottom
+    .summary-row
+    strong {
+    min-width: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .invoice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    inset: auto 0 0 var(--navigation-width);
+    width: auto;
+    min-height: 0;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 6px 14px;
+    border: 0;
+    border-top: 1px solid var(--ui-outline);
+    background: var(--ui-panel);
+  }
+
+  .app-shell.premium-workspace[data-billing-layout]
+    .invoice-actions
+    .action-buttons {
+    flex-flow: row wrap;
+    justify-content: flex-end;
+    margin-inline-start: auto;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout] .invoice-actions .button {
+    min-height: 32px;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+
+  .invoice-action-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    min-width: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .app-shell.premium-workspace[data-billing-layout]
+    .party-history:has(> .billing-party-history) {
+    padding: 0;
+    margin-bottom: 6px;
+  }
+
+  @container billing (max-width: 969px) {
+    .app-shell.premium-workspace[data-billing-layout] .invoice-meta input {
+      min-height: 35px;
+      height: 35px;
+      padding-block: 4px;
+    }
+  }
+
+  .billing-party-history > summary {
+    cursor: pointer;
+    min-height: 29px;
+    padding: 5px 10px;
+    color: var(--ui-ink);
+    font-weight: 600;
+  }
+
+  .billing-history-note {
+    padding: 0 10px 6px;
+    font-size: 11px;
+  }
+
+  @container billing (min-width: 730px) {
+    .app-shell.premium-workspace[data-billing-layout] .invoice-meta {
+      grid-template-columns: minmax(0, 1fr) 135px 135px;
+    }
+
+    .app-shell.premium-workspace[data-billing-layout]
+      .invoice-meta
+      .party-field {
+      grid-column: auto;
+    }
+  }
+
+  @container billing (min-width: 970px) {
+    .app-shell.premium-workspace[data-billing-layout] .invoice-entry-layout {
+      grid-template-columns: minmax(0, 1fr) 254px;
+    }
+
+    .app-shell.premium-workspace[data-billing-layout] .invoice-bottom {
+      position: sticky;
+      top: 10px;
+      max-height: calc(100dvh - 132px);
+      overflow-y: auto;
+    }
+
+    .app-shell[data-billing-layout]
+      .invoice-entry-layout:not(:has(.line-table--details))
+      ~ .invoice-actions
+      .invoice-action-totals {
+      display: none;
+    }
+
+    .app-shell.premium-workspace[data-billing-layout]
+      .invoice-entry-layout:has(.line-table--details) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @container billing (min-width: 1084px) {
+    .app-shell.premium-workspace[data-billing-layout]
+      .invoice-entry-layout:has(.line-table--details) {
+      grid-template-columns: minmax(0, 1fr) 254px;
+    }
+
+    .app-shell[data-billing-layout] .invoice-action-totals {
+      display: none;
+    }
+  }
+}

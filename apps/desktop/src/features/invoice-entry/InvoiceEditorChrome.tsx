@@ -1,5 +1,8 @@
 import { Modal } from '../../components/ui';
+import type { ReactNode } from 'react';
 import { Icon } from '../../components/Icon';
+import { money } from '../../lib/money';
+import type { InvoicePreview } from './invoiceSnapshot';
 
 export function InvoiceHeading({
   editing = false,
@@ -8,6 +11,7 @@ export function InvoiceHeading({
   saving,
   onSettings,
   numberPreview,
+  workspaceControls,
 }: {
   editing?: boolean;
   onHelp: () => void;
@@ -15,6 +19,7 @@ export function InvoiceHeading({
   saving: boolean;
   onSettings?: () => void;
   numberPreview: string;
+  workspaceControls?: ReactNode;
 }) {
   return (
     <header className="page-heading new-sale-heading">
@@ -28,6 +33,7 @@ export function InvoiceHeading({
         </span>
       </div>
       <div className="new-sale-heading-actions">
+        {workspaceControls}
         <div role="status">
           <span className="muted">{numberPreview}</span>
         </div>
@@ -58,6 +64,7 @@ interface ActionsProps {
   saving: boolean;
   onCancel: () => void;
   onSave: (print: boolean) => Promise<void>;
+  compactTotals?: InvoicePreview | null;
 }
 
 export function InvoiceActions({
@@ -67,6 +74,7 @@ export function InvoiceActions({
   saving,
   onCancel,
   onSave,
+  compactTotals,
 }: ActionsProps) {
   return (
     <footer className="invoice-actions">
@@ -83,23 +91,41 @@ export function InvoiceActions({
           </span>
         )}
       </div>
+      {compactTotals !== undefined && (
+        <div
+          className="invoice-action-totals"
+          role="group"
+          aria-label="Billing totals"
+        >
+          <span>
+            Total{' '}
+            <strong>{compactTotals ? money(compactTotals.total) : '—'}</strong>
+          </span>
+          <span>
+            Due{' '}
+            <strong>
+              {compactTotals ? money(compactTotals.balance) : '—'}
+            </strong>
+          </span>
+        </div>
+      )}
       <div className="action-buttons">
         <button className="button" onClick={onCancel} disabled={saving}>
           Cancel / Back
         </button>
-        {!editing && (
-          <button
-            className="button invoice-save-print"
-            onClick={() => {
-              void onSave(true);
-            }}
-            disabled={saving}
-          >
-            Save & Print <kbd>F9</kbd>
-          </button>
-        )}
+        <button
+          className="button invoice-save-print"
+          aria-keyshortcuts={editing ? 'Control+Shift+S' : 'Control+Shift+S F9'}
+          onClick={() => {
+            void onSave(true);
+          }}
+          disabled={saving}
+        >
+          Save &amp; Print {!editing && <kbd>F9</kbd>}
+        </button>
         <button
           className="button primary invoice-save-primary"
+          aria-keyshortcuts="Control+S F8"
           onClick={() => {
             void onSave(false);
           }}
@@ -110,6 +136,40 @@ export function InvoiceActions({
         </button>
       </div>
     </footer>
+  );
+}
+
+export function InvoicePrintConfirmation({
+  editing,
+  open,
+  onOpenChange,
+  onConfirm,
+}: {
+  editing: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Save before printing?"
+      description={
+        editing
+          ? 'Save these changes to print the new invoice revision.'
+          : 'Save the invoice to assign its number and open the print flow.'
+      }
+    >
+      <div className="dialog-actions">
+        <button className="button" onClick={() => onOpenChange(false)}>
+          Keep editing
+        </button>
+        <button className="button primary" onClick={onConfirm}>
+          Save &amp; Print
+        </button>
+      </div>
+    </Modal>
   );
 }
 
@@ -179,17 +239,21 @@ export function InvoiceKeyboardHelp({
         <div>
           <dt>{editing ? 'Save Changes' : 'Save invoice'}</dt>
           <dd>
-            <kbd>F8</kbd>
+            <kbd>Ctrl+S</kbd> <kbd>F8</kbd>
           </dd>
         </div>
-        {!editing && (
-          <div>
-            <dt>Save & Print</dt>
-            <dd>
-              <kbd>F9</kbd>
-            </dd>
-          </div>
-        )}
+        <div>
+          <dt>Save &amp; Print</dt>
+          <dd>
+            <kbd>Ctrl+Shift+S</kbd> {!editing && <kbd>F9</kbd>}
+          </dd>
+        </div>
+        <div>
+          <dt>Print invoice (asks to save pending changes)</dt>
+          <dd>
+            <kbd>Ctrl+P</kbd>
+          </dd>
+        </div>
         <div>
           <dt>Close dialog</dt>
           <dd>

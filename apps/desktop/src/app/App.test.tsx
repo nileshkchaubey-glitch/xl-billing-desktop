@@ -52,8 +52,8 @@ describe('workspace coordination', () => {
     });
     render(<App api={api} />);
     await screen.findByRole('heading', { name: 'New Sale' });
-    const search = screen.getByRole('textbox', { name: 'Search screens' });
     await user.keyboard('{Control>}k{/Control}');
+    const search = screen.getByRole('textbox', { name: 'Search screens' });
     expect(search).toHaveFocus();
     await user.type(search, 'pending');
     expect(screen.queryByRole('button', { name: 'Sales' })).toBeNull();
@@ -448,4 +448,41 @@ it('keeps workspace navigation disabled during backup verification and unlocks a
     'Synthetic disk failure',
   );
   expect(screen.getByRole('button', { name: /New Sale/ })).toBeEnabled();
+});
+
+it('keeps dashboard presentation choices when moving between workspace screens', async () => {
+  const user = userEvent.setup();
+  render(<App api={makeApi()} />);
+  await screen.findByRole('heading', { name: 'New Sale' });
+  const openDashboard = () =>
+    user.click(screen.getByRole('button', { name: /^Dashboard$/ }));
+  const openCustomization = () =>
+    user.click(screen.getByText('Customize dashboard', { exact: true }));
+  await openDashboard();
+  await openCustomization();
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Sales trend format' }),
+    'Table',
+  );
+  expect(
+    await screen.findByRole('region', { name: 'Exact sales chart values' }),
+  ).toBeVisible();
+  await user.click(
+    screen.getByRole('checkbox', { name: 'Show Recent invoices' }),
+  );
+  expect(screen.queryByRole('heading', { name: 'Recent invoices' })).toBeNull();
+  expect(screen.getByRole('region', { name: 'Period summary' })).toBeVisible();
+
+  await user.click(screen.getByRole('button', { name: /^Sales$/ }));
+  await openDashboard();
+  await openCustomization();
+  expect(
+    screen.getByRole('combobox', { name: 'Sales trend format' }),
+  ).toHaveValue('Table');
+  expect(
+    screen.getByRole('checkbox', { name: 'Show Recent invoices' }),
+  ).not.toBeChecked();
+  expect(
+    await screen.findByRole('region', { name: 'Exact sales chart values' }),
+  ).toBeVisible();
 });

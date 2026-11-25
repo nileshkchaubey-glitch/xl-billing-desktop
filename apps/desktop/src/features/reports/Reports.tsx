@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   BillingApi,
   FinancialReport,
@@ -62,6 +62,7 @@ export function Reports({
         : null),
   );
   const [report, setReport] = useState<FinancialReport | null>(null);
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -121,6 +122,15 @@ export function Reports({
       active = false;
     };
   }, [api, filter, report]);
+
+  function changePage(offset: number) {
+    if (!filter) return;
+    resultsHeading.current?.focus();
+    setReport(null);
+    setLoading(true);
+    setFilter({ ...filter, offset });
+  }
+
   return (
     <>
       {!embedded && (
@@ -322,186 +332,197 @@ export function Reports({
             balance before From date. Choose filters, then run the report.
           </p>
         </form>
-        {report && filter && (
+        {filter && (
           <section
             className="card register workflow-section report-results"
             aria-busy={loading}
           >
             <div className="register-toolbar report-results-heading">
-              <h2>
+              <h2 ref={resultsHeading} tabIndex={-1}>
                 {filter.kind === 'STATEMENT'
                   ? 'Party statement'
                   : filter.kind.charAt(0) + filter.kind.slice(1).toLowerCase()}
               </h2>
-              <button
-                className="button"
-                disabled={exporting}
-                onClick={async () => {
-                  setExporting(true);
-                  setError(null);
-                  try {
-                    const csv = await reportCsv(
-                      api,
-                      filter,
-                      report.datasetToken,
-                      parties.find((party) => party.id === filter.partyId)
-                        ?.name,
-                    );
-                    const url = URL.createObjectURL(
-                      new Blob([csv], { type: 'text/csv;charset=utf-8' }),
-                    );
-                    const anchor = document.createElement('a');
-                    anchor.href = url;
-                    anchor.download = `xl-billing-${filter.kind.toLowerCase()}-${filter.asOfDate}.csv`;
-                    anchor.click();
-                    setTimeout(() => URL.revokeObjectURL(url), 1000);
-                  } catch (cause) {
-                    setError(errorMessage(cause));
-                  } finally {
-                    setExporting(false);
-                  }
-                }}
-              >
-                {exporting ? 'Exporting…' : 'Export all rows (CSV)'}
-              </button>
-              {filter.kind === 'STATEMENT' && filter.partyId && (
-                <button
-                  type="button"
-                  className="button"
-                  disabled={preparingPrint || exporting || loading}
-                  onClick={async () => {
-                    setPreparingPrint(true);
-                    setError(null);
-                    try {
-                      const { summary, rows } = await completeReport(
-                        api,
-                        filter,
-                        report.datasetToken,
-                      );
-                      setPrintData({
-                        summary,
-                        rows,
-                        filter,
-                        partyName:
+              {loading && <span role="status">Loading report…</span>}
+              {report && (
+                <>
+                  <button
+                    className="button"
+                    disabled={exporting}
+                    onClick={async () => {
+                      setExporting(true);
+                      setError(null);
+                      try {
+                        const csv = await reportCsv(
+                          api,
+                          filter,
+                          report.datasetToken,
                           parties.find((party) => party.id === filter.partyId)
-                            ?.name ?? 'Selected Party',
-                      });
-                    } catch (cause) {
-                      setError(errorMessage(cause));
-                    } finally {
-                      setPreparingPrint(false);
-                    }
-                  }}
-                >
-                  {preparingPrint
-                    ? 'Preparing statement…'
-                    : 'Preview / print statement'}
-                </button>
+                            ?.name,
+                        );
+                        const url = URL.createObjectURL(
+                          new Blob([csv], { type: 'text/csv;charset=utf-8' }),
+                        );
+                        const anchor = document.createElement('a');
+                        anchor.href = url;
+                        anchor.download = `xl-billing-${filter.kind.toLowerCase()}-${filter.asOfDate}.csv`;
+                        anchor.click();
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                      } catch (cause) {
+                        setError(errorMessage(cause));
+                      } finally {
+                        setExporting(false);
+                      }
+                    }}
+                  >
+                    {exporting ? 'Exporting…' : 'Export all rows (CSV)'}
+                  </button>
+                  {filter.kind === 'STATEMENT' && filter.partyId && (
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={preparingPrint || exporting || loading}
+                      onClick={async () => {
+                        setPreparingPrint(true);
+                        setError(null);
+                        try {
+                          const { summary, rows } = await completeReport(
+                            api,
+                            filter,
+                            report.datasetToken,
+                          );
+                          setPrintData({
+                            summary,
+                            rows,
+                            filter,
+                            partyName:
+                              parties.find(
+                                (party) => party.id === filter.partyId,
+                              )?.name ?? 'Selected Party',
+                          });
+                        } catch (cause) {
+                          setError(errorMessage(cause));
+                        } finally {
+                          setPreparingPrint(false);
+                        }
+                      }}
+                    >
+                      {preparingPrint
+                        ? 'Preparing statement…'
+                        : 'Preview / print statement'}
+                    </button>
+                  )}
+                </>
               )}
             </div>
-            <div
-              className="register-scroll report-scroll"
-              role="region"
-              aria-label="Report records"
-              tabIndex={0}
-            >
-              <table className="report-table">
-                <caption className="sr-only">
-                  Saved financial report records
-                </caption>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Reference</th>
-                    <th>Party</th>
-                    <th>Type</th>
-                    <th className="financial-number">Debit</th>
-                    <th className="financial-number">Credit</th>
-                    <th className="financial-number">Balance</th>
-                    <th>Due date / aging</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.rows.map((row) => (
-                    <tr key={`${row.kind}-${row.id}`}>
-                      <td>{row.date}</td>
-                      <td className="report-reference">
-                        {row.kind === 'RECEIPT' || row.kind === 'REVERSAL' ? (
-                          <details className="statement-reference">
-                            <summary>
-                              {receiptLabel(row, receipts, invoiceSummaries)}
-                            </summary>
-                            <dl>
-                              <dt>Record ID</dt>
-                              <dd>{row.id}</dd>
-                              <dt>Source reference</dt>
-                              <dd>{row.reference}</dd>
-                            </dl>
-                          </details>
-                        ) : (
-                          row.reference
-                        )}
-                      </td>
-                      <td className="report-party">{row.partyName}</td>
-                      <td>
-                        {row.kind.charAt(0) +
-                          row.kind.slice(1).toLowerCase().replaceAll('_', ' ')}
-                      </td>
-                      <td className="financial-number">
-                        {money(row.debitPaise)}
-                      </td>
-                      <td className="financial-number">
-                        {money(row.creditPaise)}
-                      </td>
-                      <td className="financial-number report-balance">
-                        {money(row.balancePaise)}
-                      </td>
-                      <td>
-                        {row.dueDate ?? '—'}
-                        <small className="record-subtitle">
-                          {agingLabels[row.agingBucket] ?? row.agingBucket}
-                        </small>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {!report.rows.length && (
-              <p className="settings-card muted">
-                No records match these filters.
-              </p>
+            {report && (
+              <>
+                <div
+                  className="register-scroll report-scroll"
+                  role="region"
+                  aria-label="Report records"
+                  tabIndex={0}
+                >
+                  <table className="report-table">
+                    <caption className="sr-only">
+                      Saved financial report records
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Reference</th>
+                        <th>Party</th>
+                        <th>Type</th>
+                        <th className="financial-number">Debit</th>
+                        <th className="financial-number">Credit</th>
+                        <th className="financial-number">Balance</th>
+                        <th>Due date / aging</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.rows.map((row) => (
+                        <tr key={`${row.kind}-${row.id}`}>
+                          <td>{row.date}</td>
+                          <td className="report-reference">
+                            {row.kind === 'RECEIPT' ||
+                            row.kind === 'REVERSAL' ? (
+                              <details className="statement-reference">
+                                <summary>
+                                  {receiptLabel(
+                                    row,
+                                    receipts,
+                                    invoiceSummaries,
+                                  )}
+                                </summary>
+                                <dl>
+                                  <dt>Record ID</dt>
+                                  <dd>{row.id}</dd>
+                                  <dt>Source reference</dt>
+                                  <dd>{row.reference}</dd>
+                                </dl>
+                              </details>
+                            ) : (
+                              row.reference
+                            )}
+                          </td>
+                          <td className="report-party">{row.partyName}</td>
+                          <td>
+                            {row.kind.charAt(0) +
+                              row.kind
+                                .slice(1)
+                                .toLowerCase()
+                                .replaceAll('_', ' ')}
+                          </td>
+                          <td className="financial-number">
+                            {money(row.debitPaise)}
+                          </td>
+                          <td className="financial-number">
+                            {money(row.creditPaise)}
+                          </td>
+                          <td className="financial-number report-balance">
+                            {money(row.balancePaise)}
+                          </td>
+                          <td>
+                            {row.dueDate ?? '—'}
+                            <small className="record-subtitle">
+                              {agingLabels[row.agingBucket] ?? row.agingBucket}
+                            </small>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {!report.rows.length && (
+                  <p className="settings-card muted">
+                    No records match these filters.
+                  </p>
+                )}
+                <div className="register-toolbar report-pagination">
+                  <button
+                    className="button"
+                    disabled={loading || !filter.offset}
+                    onClick={() => changePage(Math.max(0, filter.offset - 50))}
+                  >
+                    Previous
+                  </button>
+                  <span>
+                    {report.totalRows} rows · Page{' '}
+                    {Math.floor(filter.offset / 50) + 1}
+                  </span>
+                  <button
+                    className="button"
+                    disabled={
+                      loading ||
+                      filter.offset + report.rows.length >= report.totalRows
+                    }
+                    onClick={() => changePage(filter.offset + 50)}
+                  >
+                    Next
+                  </button>
+                </div>
+              </>
             )}
-            <div className="register-toolbar report-pagination">
-              <button
-                className="button"
-                disabled={loading || !filter.offset}
-                onClick={() =>
-                  setFilter({
-                    ...filter,
-                    offset: Math.max(0, filter.offset - 50),
-                  })
-                }
-              >
-                Previous
-              </button>
-              <span>
-                {report.totalRows} rows · Page{' '}
-                {Math.floor(filter.offset / 50) + 1}
-              </span>
-              <button
-                className="button"
-                disabled={
-                  loading ||
-                  filter.offset + report.rows.length >= report.totalRows
-                }
-                onClick={() =>
-                  setFilter({ ...filter, offset: filter.offset + 50 })
-                }
-              >
-                Next
-              </button>
-            </div>
           </section>
         )}
         {!filter && (

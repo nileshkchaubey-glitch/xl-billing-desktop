@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import type {
+  FinancialReport,
   Payment,
   PaymentPage,
   ReportRow,
@@ -87,6 +88,73 @@ it('selects supported report families by keyboard and runs the selected filters 
   expect(
     await screen.findByText('No records match these filters.'),
   ).toBeVisible();
+});
+
+it('keeps keyboard focus at report results when a page loads or fails', async () => {
+  const user = userEvent.setup();
+  const rows: ReportRow[] = Array.from({ length: 51 }, (_, index) => ({
+    id: 'report-page-row-' + index,
+    kind: 'INVOICE',
+    partyId: party.id,
+    partyName: party.name,
+    date: '2026-10-20',
+    reference: 'PAGE-ROW-' + (index + 1),
+    debitPaise: '1200',
+    creditPaise: '0',
+    balancePaise: '1200',
+    dueDate: null,
+    agingBucket: '',
+  }));
+  let completePage!: (page: FinancialReport) => void;
+  const financialReport = vi
+    .fn()
+    .mockResolvedValueOnce({ ...empty, rows: rows.slice(0, 50), totalRows: 51 })
+    .mockImplementationOnce(
+      () =>
+        new Promise<FinancialReport>((resolve) => {
+          completePage = resolve;
+        }),
+    )
+    .mockRejectedValueOnce(new Error('Synthetic page unavailable'));
+  render(<Reports api={makeApi({ financialReport })} parties={[party]} />);
+  await user.click(screen.getByRole('button', { name: 'Run report' }));
+  const heading = await screen.findByRole('heading', {
+    name: /^Receivables$/,
+  });
+  const next = await screen.findByRole('button', { name: 'Next' });
+  next.focus();
+  await user.keyboard('{Enter}');
+  expect(heading).toHaveFocus();
+  expect(screen.getByRole('status')).toHaveTextContent('Loading report…');
+  expect(
+    screen.queryByRole('region', { name: 'Report records' }),
+  ).not.toBeInTheDocument();
+  expect(financialReport).toHaveBeenNthCalledWith(
+    2,
+    expect.objectContaining({ offset: 50, limit: 50 }),
+  );
+  completePage({ ...empty, rows: rows.slice(50), totalRows: 51 });
+  expect(await screen.findByText('PAGE-ROW-51')).toBeVisible();
+  expect(screen.getByText(/51 rows · Page 2/)).toBeVisible();
+  expect(heading).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await user.tab();
+  expect(
+    screen.getByRole('button', { name: 'Export all rows (CSV)' }),
+  ).toHaveFocus();
+  screen.getByRole('button', { name: 'Previous' }).focus();
+  await user.keyboard('{Enter}');
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Synthetic page unavailable',
+  );
+  expect(heading).toHaveFocus();
+  expect(
+    screen.queryByRole('region', { name: 'Report records' }),
+  ).not.toBeInTheDocument();
+  expect(financialReport).toHaveBeenNthCalledWith(
+    3,
+    expect.objectContaining({ offset: 0, limit: 50 }),
+  );
 });
 
 it('opens the existing receipt ledger without inventing a Payments report or Print action', async () => {

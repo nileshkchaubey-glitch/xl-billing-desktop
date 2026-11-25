@@ -143,7 +143,7 @@ it('searches all Parties by phone, City and Unicode, and keeps Due filtering exa
     1,
   );
   expect(screen.getByText('Statement for unicode-party')).toBeVisible();
-  for (const query of ['000123', 'SURAT', 'नमूना']) {
+  for (const query of ['000123', 'SURAT', 'नमूना', '  surat   नमूना  ']) {
     await user.clear(search);
     await user.type(search, query);
     expect(
@@ -153,13 +153,32 @@ it('searches all Parties by phone, City and Unicode, and keeps Due filtering exa
       1,
     );
   }
-  await user.clear(search);
+  await user.keyboard('{Escape}');
+  expect(search).toHaveValue('');
+  expect(search).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Due' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await user.type(search, 'surat 000123');
+  await user.tab();
+  expect(
+    screen.getByRole('button', { name: 'Clear Party search' }),
+  ).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(search).toHaveValue('');
+  expect(search).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Due' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await user.type(search, 'no matching Party');
   expect(screen.getByText('No Parties match these filters.')).toBeVisible();
   expect(screen.queryByRole('region', { name: 'Selected Party' })).toBeNull();
   expect(screen.queryByText('Statement for unicode-party')).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Clear Party filters' }));
   expect(search).toHaveValue('');
+  expect(search).toHaveFocus();
   expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute(
     'aria-pressed',
     'true',

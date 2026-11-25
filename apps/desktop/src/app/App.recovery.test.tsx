@@ -55,6 +55,7 @@ it('keeps archive, receivables, CSV masters and backup recovery accessible witho
   await screen.findByRole('heading', { name: 'New Sale' });
   expect(screen.queryByText(/Import Existing Data/i)).not.toBeInTheDocument();
 
+  await user.click(screen.getByRole('button', { name: 'Show navigation' }));
   await user.click(screen.getByRole('button', { name: 'Old Import Records' }));
   expect(
     await screen.findByRole('heading', { name: 'Old Import Records' }),

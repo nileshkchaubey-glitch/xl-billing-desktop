@@ -1,8 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { Item } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
+import {
+  filterRegisterRows,
+  RegisterSearch,
+} from '../../components/RegisterSearch';
 import { money } from '../../lib/money';
 
 export function ItemRegister({
@@ -22,10 +26,13 @@ export function ItemRegister({
 }) {
   const [traceItem, setTraceItem] = useState<Item | null>(null);
   const [pagination, setPagination] = useState({ search, page: 0 });
-  const normalizedSearch = search.toLocaleLowerCase();
-  const matchingItems = items.filter((item) =>
-    `${item.name} ${item.brand}`.toLocaleLowerCase().includes(normalizedSearch),
-  );
+  const searchInput = useRef<HTMLInputElement>(null);
+  const matchingItems = filterRegisterRows(items, search, (item) => [
+    item.name,
+    item.brand,
+    item.unit,
+    item.packing,
+  ]);
   const pageSize = 100;
   const lastPage = Math.max(0, Math.ceil(matchingItems.length / pageSize) - 1);
   const page =
@@ -34,12 +41,16 @@ export function ItemRegister({
     page * pageSize,
     (page + 1) * pageSize,
   );
+  function updateSearch(next: string) {
+    setPagination({ search: next, page: 0 });
+    onSearch(next);
+  }
   return (
     <>
       <PageHeader
         eyebrow="ITEM MASTER"
         title="Items"
-        description="Search Items by name or brand. Trace saved sales across all parties."
+        description="Find Items and trace saved sales across all parties."
         actions={
           <button className="button primary" onClick={onAddItem}>
             <Icon name="plus" />
@@ -49,22 +60,14 @@ export function ItemRegister({
       />
       <div className="items-workspace">
         <div className="item-search-toolbar">
-          <div className="search-control">
-            <Icon name="search" />
-            <input
-              className="search-input"
-              aria-label="Search Items"
-              placeholder="Search Item name or brand…"
-              autoFocus
-              autoComplete="off"
-              value={search}
-              onChange={(event) => {
-                const next = event.target.value;
-                setPagination({ search: next, page: 0 });
-                onSearch(next);
-              }}
-            />
-          </div>
+          <RegisterSearch
+            inputRef={searchInput}
+            label="Search Items"
+            placeholder="Search name, brand, unit or packing…"
+            clearLabel="Clear Item search"
+            value={search}
+            onChange={updateSearch}
+          />
           <span className="item-count-pill">{items.length} Items</span>
         </div>
         <div className="card register item-register">

@@ -23,6 +23,12 @@ import {
 } from './dashboardPeriod';
 import { OfflineSmartInsights } from './OfflineSmartInsights';
 import { SalesTrend } from './SalesTrend';
+import {
+  defaultPresentation,
+  optionalSections,
+  trendFormats,
+  type DashboardPresentation,
+} from './dashboardView';
 import { BenchmarkBar, SummaryComparison, TrendPill } from './DashboardMetrics';
 
 export function Dashboard({
@@ -39,8 +45,12 @@ export function Dashboard({
   onPartyPayment,
   onViewStatement,
   onQuickPayInvoice,
+  presentation = defaultPresentation,
+  onPresentation,
 }: {
   api: BillingApi;
+  presentation?: DashboardPresentation;
+  onPresentation?: (presentation: DashboardPresentation) => void;
   parties: Party[];
   onPartyPayment: (partyId: string) => void;
   onViewStatement: (partyId: string) => void;
@@ -176,6 +186,43 @@ export function Dashboard({
           </p>
         </div>
         <div className="dashboard-header-actions">
+          {onPresentation && (
+            <details className="dashboard-view-options">
+              <summary className="button">Customize dashboard</summary>
+              <div className="dashboard-view-controls">
+                <Field label="Sales trend format">
+                  <select
+                    value={presentation.format}
+                    onChange={(event) => {
+                      const format = trendFormats.find(
+                        (value) => value === event.target.value,
+                      );
+                      if (format) onPresentation({ ...presentation, format });
+                    }}
+                  >
+                    {trendFormats.map((format) => (
+                      <option key={format}>{format}</option>
+                    ))}
+                  </select>
+                </Field>
+                {optionalSections.map(({ key, label }) => (
+                  <label key={key}>
+                    <input
+                      type="checkbox"
+                      checked={presentation[key]}
+                      onChange={(event) =>
+                        onPresentation({
+                          ...presentation,
+                          [key]: event.target.checked,
+                        })
+                      }
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </details>
+          )}
           <button className="button" onClick={onReceivePayment}>
             <Icon name="payments" />
             Receive Payment
@@ -456,134 +503,151 @@ export function Dashboard({
               </div>
             </div>
           </section>
-          <div className="dashboard-support">
-            <SalesTrend
-              data={data}
-              caption={appliedCaption}
-              onViewBaseline={() =>
-                appliedBaseline && onViewInvoices(appliedBaseline.period)
-              }
-            />
-            <aside
-              className="dashboard-insights"
-              aria-label="Offline Smart Insights"
-            >
-              <OfflineSmartInsights
-                api={api}
-                parties={parties}
-                data={data}
-                onReceivePayment={onPartyPayment}
-                onViewStatement={onViewStatement}
-                onNewSale={onNewSale}
-              />
-              <button
-                className="button dashboard-explain-button"
-                disabled={loading}
-                onClick={() => setExplain(true)}
-              >
-                Compare periods
-              </button>
-            </aside>
-          </div>
-          <section
-            className="dashboard-recent"
-            aria-labelledby="dashboard-recent-title"
-          >
-            <div className="dashboard-section-heading">
-              <h2 id="dashboard-recent-title">Recent invoices</h2>
-              <button
-                className="dashboard-text-button"
-                disabled={loading}
-                onClick={() => onViewInvoices(data.period)}
-              >
-                View invoices →
-              </button>
-            </div>
+          {(presentation.trend || presentation.insights) && (
             <div
-              className="dashboard-invoice-scroll"
-              role="region"
-              aria-label="Recent invoices in selected period"
-              tabIndex={0}
+              className={
+                presentation.trend && presentation.insights
+                  ? 'dashboard-support'
+                  : 'dashboard-support dashboard-support--single'
+              }
             >
-              <table>
-                <caption className="sr-only">
-                  Latest five invoices · {periodLabel(data.period)} · amounts as
-                  of period end
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Invoice</th>
-                    <th scope="col">Date</th>
-                    <th scope="col">Party</th>
-                    <th scope="col" className="dashboard-money">
-                      Amount
-                    </th>
-                    <th scope="col" className="dashboard-money">
-                      Balance
-                    </th>
-                    <th scope="col">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.recentInvoices.map((row) => (
-                    <tr key={row.id}>
-                      <td>
-                        <button
-                          className="dashboard-text-button"
-                          title="Open saved invoice · latest revision"
-                          onClick={() => onOpenInvoice(row.id)}
-                        >
-                          {row.reference}
-                        </button>
-                      </td>
-                      <td>{row.date}</td>
-                      <td className="dashboard-party-name">{row.partyName}</td>
-                      <td className="dashboard-money">
-                        {money(row.debitPaise)}
-                      </td>
-                      <td className="dashboard-money">
-                        <span
-                          className={`dashboard-balance-pill ${BigInt(row.balancePaise) === 0n ? 'dashboard-balance-pill--paid' : 'dashboard-balance-pill--due'}`}
-                        >
-                          <span className="dashboard-balance-status">
-                            {BigInt(row.balancePaise) === 0n ? 'Paid' : 'Due'}
-                          </span>
-                          <span>{money(row.balancePaise)}</span>
-                        </span>
-                      </td>
-                      <td>
-                        <div className="dashboard-row-actions">
-                          <button
-                            className="button"
-                            aria-label={`View invoice ${row.reference}`}
-                            onClick={() => onOpenInvoice(row.id)}
-                          >
-                            View
-                          </button>
-                          {row.kind === 'INVOICE' &&
-                            BigInt(row.balancePaise) > 0n && (
-                              <button
-                                className="button"
-                                aria-label={`Receive payment for invoice ${row.reference}`}
-                                disabled={loading || !!error || paying}
-                                onClick={() => void receiveInvoice(row.id)}
-                              >
-                                Receive
-                              </button>
-                            )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {data.recentInvoices.length === 0 && (
-                <p className="dashboard-empty">
-                  No invoices in the selected period
-                </p>
+              {presentation.trend && (
+                <SalesTrend
+                  format={presentation.format}
+                  data={data}
+                  caption={appliedCaption}
+                  onViewBaseline={() =>
+                    appliedBaseline && onViewInvoices(appliedBaseline.period)
+                  }
+                />
+              )}
+              {presentation.insights && (
+                <aside
+                  className="dashboard-insights"
+                  aria-label="Offline Smart Insights"
+                >
+                  <OfflineSmartInsights
+                    api={api}
+                    parties={parties}
+                    data={data}
+                    onReceivePayment={onPartyPayment}
+                    onViewStatement={onViewStatement}
+                    onNewSale={onNewSale}
+                  />
+                  <button
+                    className="button dashboard-explain-button"
+                    disabled={loading}
+                    onClick={() => setExplain(true)}
+                  >
+                    Compare periods
+                  </button>
+                </aside>
               )}
             </div>
-          </section>
+          )}
+          {presentation.recent && (
+            <section
+              className="dashboard-recent"
+              aria-labelledby="dashboard-recent-title"
+            >
+              <div className="dashboard-section-heading">
+                <h2 id="dashboard-recent-title">Recent invoices</h2>
+                <button
+                  className="dashboard-text-button"
+                  disabled={loading}
+                  onClick={() => onViewInvoices(data.period)}
+                >
+                  View invoices →
+                </button>
+              </div>
+              <div
+                className="dashboard-invoice-scroll"
+                role="region"
+                aria-label="Recent invoices in selected period"
+                tabIndex={0}
+              >
+                <table>
+                  <caption className="sr-only">
+                    Latest five invoices · {periodLabel(data.period)} · amounts
+                    as of period end
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Invoice</th>
+                      <th scope="col">Date</th>
+                      <th scope="col">Party</th>
+                      <th scope="col" className="dashboard-money">
+                        Amount
+                      </th>
+                      <th scope="col" className="dashboard-money">
+                        Balance
+                      </th>
+                      <th scope="col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.recentInvoices.map((row) => (
+                      <tr key={row.id}>
+                        <td>
+                          <button
+                            className="dashboard-text-button"
+                            title="Open saved invoice · latest revision"
+                            onClick={() => onOpenInvoice(row.id)}
+                          >
+                            {row.reference}
+                          </button>
+                        </td>
+                        <td>{row.date}</td>
+                        <td className="dashboard-party-name">
+                          {row.partyName}
+                        </td>
+                        <td className="dashboard-money">
+                          {money(row.debitPaise)}
+                        </td>
+                        <td className="dashboard-money">
+                          <span
+                            className={`dashboard-balance-pill ${BigInt(row.balancePaise) === 0n ? 'dashboard-balance-pill--paid' : 'dashboard-balance-pill--due'}`}
+                          >
+                            <span className="dashboard-balance-status">
+                              {BigInt(row.balancePaise) === 0n ? 'Paid' : 'Due'}
+                            </span>
+                            <span>{money(row.balancePaise)}</span>
+                          </span>
+                        </td>
+                        <td>
+                          <div className="dashboard-row-actions">
+                            <button
+                              className="button"
+                              aria-label={`View invoice ${row.reference}`}
+                              onClick={() => onOpenInvoice(row.id)}
+                            >
+                              View
+                            </button>
+                            {row.kind === 'INVOICE' &&
+                              BigInt(row.balancePaise) > 0n && (
+                                <button
+                                  className="button"
+                                  aria-label={`Receive payment for invoice ${row.reference}`}
+                                  disabled={loading || !!error || paying}
+                                  onClick={() => void receiveInvoice(row.id)}
+                                >
+                                  Receive
+                                </button>
+                              )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {data.recentInvoices.length === 0 && (
+                  <p className="dashboard-empty">
+                    No invoices in the selected period
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
           <Modal
             open={explain}
             onOpenChange={setExplain}

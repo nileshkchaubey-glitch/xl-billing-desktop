@@ -13,9 +13,11 @@ import { InvoiceDocument } from '../invoices/InvoiceDocument';
 export function PartyHistory({
   api,
   partyId,
+  collapsible = false,
 }: {
   api: BillingApi;
   partyId: string;
+  collapsible?: boolean;
 }) {
   const [data, setData] = useState<{
     history: PartyInvoiceHistory;
@@ -67,14 +69,8 @@ export function PartyHistory({
       active = false;
     };
   }, [api, detailId]);
-  return (
-    <section className="card party-history" aria-label="Party recent invoices">
-      <div className="section-heading">
-        <h2>Recent Party invoices</h2>
-        <span className="muted">
-          Latest 5 · Cancelled invoices excluded from rates
-        </span>
-      </div>
+  const content = (
+    <>
       <ErrorBanner message={error} />
       {error && (
         <button
@@ -215,6 +211,30 @@ export function PartyHistory({
           <p role="status">{error || 'Loading saved invoice…'}</p>
         )}
       </Modal>
+    </>
+  );
+
+  return (
+    <section className="card party-history" aria-label="Party recent invoices">
+      {collapsible ? (
+        <details className="billing-party-history">
+          <summary>Recent Party invoices</summary>
+          <div className="muted billing-history-note">
+            Latest 5 · Cancelled invoices excluded from rates
+          </div>
+          {content}
+        </details>
+      ) : (
+        <>
+          <div className="section-heading">
+            <h2>Recent Party invoices</h2>
+            <span className="muted">
+              Latest 5 · Cancelled invoices excluded from rates
+            </span>
+          </div>
+          {content}
+        </>
+      )}
     </section>
   );
 }

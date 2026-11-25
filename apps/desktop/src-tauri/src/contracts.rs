@@ -192,6 +192,7 @@ dto!(InvoiceSummary {
     id: String,
     invoice_number: String,
     invoice_date: String,
+    due_date: Option<String>,
     party_name: String,
     status: String,
     total_paise: String,

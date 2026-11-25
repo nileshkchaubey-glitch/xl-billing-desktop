@@ -1,13 +1,13 @@
 # XL Billing Desktop status
 
-Published baseline verified on 23 November 2026. Resolve the current branch and exact SHA before working.
+Published baseline verified on 25 November 2026. Resolve the current branch and exact SHA before working.
 
-| Item             | Verified state                                                                                                                                                                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Source           | GitHub main [`f55b82f3be1687623d7b3a5669b8316c038dc22f`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/f55b82f3be1687623d7b3a5669b8316c038dc22f) includes [PR #22](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/22). |
-| Development      | Canonical Dell checkout is `C:\dev\xl-billing-desktop`. The isolated QA worktree is `C:\dev\xl-billing-qa-setup`. Five older worktrees are locked under `C:\dev\_archive\worktrees`.                                                                          |
-| App and database | App 0.1.12, SQLite schema 11. See [Tauri config](../apps/desktop/src-tauri/tauri.conf.json) and [migration registry](../apps/desktop/src-tauri/src/infrastructure/sqlite.rs).                                                                                 |
-| Customer scope   | Limited 0.1.12 pilot. Working app, data and physical printing were owner-reported. See the open keyboard incident in [#19](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/19).                                                            |
+| Item             | Verified state                                                                                                                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source           | GitHub main [21255af](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/21255af733b4e34fd8d0dd251f22ffed67bca275) is the published base of the 0.1.13 candidate.                                           |
+| Development      | Canonical Dell checkout is `C:\dev\xl-billing-desktop`. The isolated QA worktree is `C:\dev\xl-billing-qa-setup`. Five older worktrees are locked under `C:\dev\_archive\worktrees`.                                        |
+| App and database | Candidate app 0.1.13, SQLite schema 11. The installed pilot remains 0.1.12. See [Tauri config](../apps/desktop/src-tauri/tauri.conf.json) and [migration registry](../apps/desktop/src-tauri/src/infrastructure/sqlite.rs). |
+| Customer scope   | Limited 0.1.12 pilot. Working app, data and physical printing were owner-reported. See the open keyboard incident in [#19](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/19).                          |
 
 ## Verified CI
 
@@ -24,14 +24,51 @@ Published `main` merged WP1 in [PR #18](https://github.com/nileshkchaubey-glitch
 ## Dell verification
 
 - **Keyboard incident [#19](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/19) remains open.** The earlier desktop loops passed 9/10 on `58ec10f` and 7/10 on `123def3` (application built at tree-identical `98b8633`). Four runs left focus in Party. The focused follow-up captured five successful transitions, with trusted Enter on Party followed by focus on Item 1. EdgeDriver acknowledged dispatch on earlier failures. The cause of the Dell failure and any link to the reported customer outage remain unverified. Keep local traces free of typed text and business data.
-- **WP6 close and restart passed.** A due backup published into a dedicated OneDrive test folder before the app restarted. The local snapshot SHA-256 matched its manifest and the seven-day schedule and next due date persisted. Close took about 0.8 seconds. Sync still showed Uploading at the restart check. The first-run record reconciliation remains pending.
+
+On 24 November, Dell WebView2 152.0.4191.53 captured the first input failure after renderer reload on both the earlier executable at 98b8633 and the current development executable at d452c659e2f81e22469db0e45e8ab4a8dd10a197. Playwright CDP passed 9/10 and 5/6. Each first failure had DOM focus on Party with no recorded keyboard or input events. The same-renderer retry reached Item 1. Current EdgeDriver W3C passed 6/6 with its separate setup timing. Search and exact synthetic invoice and receipt readback passed in all three completed checks. A separate preliminary current attempt also showed the first failure and later hit a reload timeout before producing a trace. The installed customer path is still unverified. Dell traces and runner details are in artifacts/issue-19-20261124-first-input.
+
+The owner then tested a physical keyboard in an isolated Dell profile on installed 0.1.12. Enter, Tab, Escape and Backspace were recorded in New Sale and Items search, and Party-to-Item focus worked. See artifacts/issue-19-physical-1124. Exact pilot build equivalence and the reported customer failure remain unverified.
+
+- **WP6 close and restart passed.** A due backup published into a dedicated OneDrive test folder before the app restarted. The local snapshot SHA-256 matched its manifest and the seven-day schedule and next due date persisted. Close took about 0.8 seconds. Sync still showed Uploading at the restart check. The first-run record reconciliation is awaiting an active dedicated XLBillingWP6 session.
 - The [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md) is available from the development guide. The setup uses pinned tools and prepares an offline, read-only Sandbox configuration. Actual Sandbox execution was not run.
 
 ## Selected UI direction
 
 The Option 3 navigation and Sales worktree is based on main `21255af733b4e34fd8d0dd251f22ffed67bca275`. It adds grouped screen search, visible Sales view controls, common register styling and a Pending Payments view over issued invoices with a saved balance. The view opens existing Payment-In and Aging. See [Tasks](TASKS.md) for the remaining installer scope.
 
-At the tested local commit `81d5551`, the frontend build and 438 tests passed on Linux. Dell passed 14 architecture tests, TypeScript and 28 focused UI tests. Visual preview was unavailable and native Windows screen verification is pending.
+Dashboard customization adds Line, Bar and Table choices and session controls for Sales trend, Smart Insights and Recent invoices. The synthetic Dell UI checkpoint verified these choices and Pending Payments. See the [chart tests](../apps/desktop/src/features/dashboard/SalesTrend.test.tsx) and [workspace tests](../apps/desktop/src/app/App.test.tsx).
+
+At the tested local commit `81d5551`, the frontend build and 438 tests passed on Linux. Dell passed 14 architecture tests, TypeScript and 28 focused UI tests. Later native Windows evidence is listed below.
+
+Pending Payments now shows stored due dates alongside each balance and filters Overdue, Due today, Upcoming and No due date using the India business date. On Dell, app tree 294fee8076961f7a07935e2d324217cde3aad368 and contracts tree 96f6c87c91d7103a9b02af328ebe75db4ae4907b passed 31 frontend tests, five Rust history tests, 14 architecture checks and the Windows build. See the [register tests](../apps/desktop/src/features/sales/SalesRegister.test.tsx) and [native summary tests](../apps/desktop/src-tauri/tests/invoice_entry_history.rs). The same synthetic Windows run confirmed due-date filters, exact balances and date readback after a normal restart. It also reproduced [#17](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17): sorting works while Sales is open, and resets on reopening the screen or restarting the app.
+
+Items search now matches case-insensitive terms across name, brand, unit and packing. Clear or Escape resets the search and returns focus to the field. Long Item labels wrap in the table. Dell app tree dd992fabd39f41b6440d52d850ebc8f7163d8e7f passed 16 focused frontend tests, 14 architecture checks, the frontend build and a synthetic Windows WebView2 run at 1,060 CSS pixels. The native run also verified the exact sale rate and opened existing sales trace from the keyboard. See the [Items register tests](../apps/desktop/src/features/masters/ItemRegister.test.tsx).
+
+Parties shares the Items search control. Name, city and phone terms can be combined. Escape and Clear return focus to search and keep the selected balance filter. Clear Party filters resets the balance filter too. Dell application tree dcef9b964173e907d3b90de8798de43fb53bf65c passed 20 focused frontend tests, 14 architecture checks and the Windows build. A single isolated Windows WebView2 run verified the Party search, keyboard focus, selection and exact native outstanding values, then checked Items search, Pending Payments overdue filtering and the Dashboard formats. See [Party register tests](../apps/desktop/src/features/masters/PartyRegister.test.tsx) and [Item register tests](../apps/desktop/src/features/masters/ItemRegister.test.tsx).
+
+Payment-In receipt history is a labeled scroll region with visible keyboard focus and scoped table headers. Dell application tree 38d1b491cb82908ade2327e8721d192a9ddf6667 passed 22 focused frontend tests, 14 architecture checks and the Windows build. On native WebView2 at 1,060 CSS pixels, Tab entered the history, arrows scrolled both axes, and the next Tab and Enter opened allocation details. Native readback matched all 14 synthetic receipts and the invoice balance before and after navigation. See the [Payment-In tests](../apps/desktop/src/features/payments/Payments.test.tsx).
+
+Reports moves keyboard focus to the results heading when Next or Previous is activated and keeps it there while the new page loads. Dell application tree b3fd5046e07339daa807a0fd6d1fac3c1b0da3dc passed 33 focused frontend tests, 14 architecture checks and both builds. The frontend test covers a pending request and a failed page. Native WebView2 with 51 synthetic invoices verified both directions, visible focus, tab order, page boundaries and exact report readback. See the [Reports tests](../apps/desktop/src/features/reports/Reports.test.tsx).
+
+Edit Invoice confines horizontal scrolling to the item grid, fits totals to the page, hides Recent Party Invoices on this screen, and uses a compact reason field. Dell native validation on apps tree 4098c55d77766c021c344a03d9718ad37cacee36 covered 1060x596 and 915x551 CSS viewports at 100% display scale and 129% text scale. It verified visible actions, unchanged records after Cancel, exact totals after saving, and the original revision. See artifacts/edit-invoice-rc-1124 for screenshots and results.
+
+The local Option 3 Sales update adds a separate navigation rail, searchable lavender sidebar, compact financial totals, and payment-state counts scoped by search, dates, and source. The date range still defaults to All dates. The Columns popover stages changes until Apply and retains the saved Standard or Detailed preset on reset. The shared Option 3 theme styles screen surfaces, typography, controls, table headers, focus, and dialog chrome across the application. Its semantic tokens are defined centrally and the print styles remain independent. On Dell, the native build from apps tree `974e34675831b6b819687614989c791035d32d2a` passed Sales geometry and keyboard checks at 1458 × 760 and 915 × 591 CSS pixels, Edit Invoice action visibility, and navigation through all existing destinations. The six synthetic invoices retained an exact ₹53,000 outstanding balance. Evidence is in `artifacts/sales-option3-approved-20261124`. The owner approved the native UI checkpoint on 25 November 2026.
+
+## Billing Focus Mode
+
+- New Sale and Edit Invoice default to the Option 3 icon rail. Users can expand navigation or use full width. Leaving the editor restores normal navigation.
+- Dell native WebView2 verification used a synthetic 14-line invoice at 100% Windows display scale and 129% text size. Both editors showed nine complete item rows at 1458 x 760 and four at 915 x 551 CSS pixels. Amount and the fixed actions stayed visible. The compact footer showed Total and Due.
+- Dell evidence is under `artifacts/billing-focus-20261125/` in the development worktree. The screenshots and `review.json` match application tree `ad9805c168affa58a13919143f768a763bb1a3d7`. The local check passed 150 focused tests and 14 architecture checks. The owner approved the visual checkpoint. Exact release-candidate acceptance is pending.
+
+## Billing workflow verification
+
+- New Sale and Edit Invoice reserve space for the row action to prevent a small item-grid overflow at normal window widths.
+- Ctrl+S saves, Ctrl+Shift+S saves and prints, and Ctrl+P opens the saved invoice print flow. An unsaved New Sale or pending amendment asks for confirmation before saving to print.
+- Dell passed 154 focused billing tests, 14 architecture checks, and lint on the edited TypeScript. The focused run includes draft safety, revision validation and both existing A5 templates. Native Dell WebView2 passed at 1366 × 768 and 1180 × 710 window sizes with 129% Windows text scaling. Both billing screens fit the item grid without horizontal scrolling and retained Amount, totals and actions. The item lookup keeps the search icon clear of clipped names. The synthetic shortcut run preserved the exact total across three invoice revisions and exercised print dispatch and A5 output. Screenshots and the source manifest are under `artifacts/billing-workflow-20261125/`. They match application tree `16b20b29bae5660dbbdd49fdef6d100e3d17440c`. The release candidate still requires its own Windows acceptance.
+
+## 0.1.13 candidate
+
+The owner approved the Dell billing screenshots on 25 November 2026. The isolated candidate combines the approved Option 3 and billing changes from the development checkpoint with the published OneDrive and schema 11 baseline. The exact candidate needs its own Windows acceptance, device and recovery checks, and a publisher signing decision. See [Release Playbook](RELEASE_PLAYBOOK.md) and [Tasks](TASKS.md).
 
 ## Delivered capabilities
 

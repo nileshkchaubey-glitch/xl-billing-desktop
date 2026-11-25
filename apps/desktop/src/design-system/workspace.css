@@ -432,6 +432,15 @@
   .sales-register .sales-table .sales-balance {
     font-weight: 650;
   }
+  .sales-register .sales-table .sales-due-date {
+    white-space: normal;
+  }
+  .sales-register .sales-table .sales-due-date time {
+    white-space: nowrap;
+  }
+  .sales-register .sales-table .sales-due-date[data-overdue='true'] {
+    color: #87243e;
+  }
   .sales-register .sales-table .sales-actions-cell {
     position: sticky;
     right: 0;
@@ -822,7 +831,7 @@
     color: #c9d2e4;
   }
   .premium-workspace .app-main {
-    margin-left: 176px;
+    margin-left: var(--navigation-width, 176px);
   }
   .premium-workspace .topbar {
     display: none;
@@ -1371,6 +1380,10 @@
   .receipt-history .register-scroll {
     max-height: 360px;
   }
+  .receipt-history .register-scroll:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
   .receipt-history table {
     min-width: 730px;
   }
@@ -1417,7 +1430,7 @@
     .payment-save-bar {
       position: fixed;
       z-index: 20;
-      left: 176px;
+      left: var(--navigation-width, 176px);
       right: 0;
       bottom: 0;
       display: flex;
@@ -1626,6 +1639,7 @@
   }
   .item-search-toolbar {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     align-items: center;
     margin: 0 0 12px;
@@ -1684,9 +1698,8 @@
   }
   .item-table .item-cell-text {
     display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
   .item-table .item-row-actions {
     display: flex;
@@ -1794,6 +1807,10 @@
   }
   .report-results-heading h2 {
     margin: 0;
+  }
+  .report-results-heading h2:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
   }
   .report-totals {
     display: flex;
@@ -2420,7 +2437,7 @@
     color: #c9d2e4;
   }
   .app-shell[data-screen='new'] .app-main {
-    margin-left: 176px;
+    margin-left: var(--navigation-width, 176px);
   }
   .app-shell[data-screen='new'] .topbar {
     display: none;
@@ -2789,7 +2806,7 @@
   }
   @media (max-height: 700px), (max-width: 1150px) {
     .app-shell[data-screen='new'] .invoice-actions {
-      left: 176px;
+      left: var(--navigation-width, 176px);
       right: 0;
       bottom: 0;
       width: auto;
@@ -3741,5 +3758,174 @@
     .sales-search-toolbar
     > :is(.menu-trigger, .sales-more-filters) {
     flex: none;
+  }
+}
+
+/* Edit Invoice uses the existing editor with a compact, responsive layout. */
+@media screen {
+  .app-shell[data-screen='edit'] .main-content.editor-content {
+    padding-bottom: 92px;
+  }
+
+  .app-shell[data-screen='edit'] .new-sale-heading {
+    min-height: 50px;
+    margin-bottom: 8px;
+    padding-block: 6px;
+  }
+
+  .invoice-edit-reason {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+  }
+
+  .invoice-edit-reason p {
+    margin: 0 0 4px;
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+
+  .invoice-edit-reason .field {
+    gap: 4px;
+  }
+
+  @media (min-width: 800px) {
+    .invoice-edit-reason {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      align-items: center;
+      gap: 12px;
+    }
+
+    .invoice-edit-reason p {
+      margin: 0;
+    }
+
+    .invoice-edit-reason .field {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+    }
+  }
+
+  .invoice-edit-reason textarea {
+    width: 100%;
+    min-height: 32px;
+    padding: 6px 8px;
+    resize: vertical;
+  }
+
+  .app-shell[data-screen='edit'] .invoice-meta {
+    grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 132px));
+    gap: 8px 12px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+  }
+
+  .app-shell[data-screen='edit'] .invoice-meta .field {
+    min-width: 0;
+  }
+
+  .app-shell[data-screen='edit'] .invoice-entry-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .app-shell[data-screen='edit'] .line-card {
+    margin-bottom: 8px;
+  }
+
+  .app-shell[data-screen='edit'] .section-heading {
+    padding: 6px 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .app-shell[data-screen='edit'] .line-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .app-shell[data-screen='edit'] .line-table td {
+    padding-block: 2px;
+  }
+
+  .app-shell[data-screen='edit'] .line-table input {
+    min-height: 32px;
+  }
+
+  .app-shell[data-screen='edit'] .line-meta[title=''],
+  .app-shell[data-screen='edit'] .line-table--details .line-meta {
+    display: none;
+  }
+
+  .app-shell[data-screen='edit'] .line-table:not(.line-table--details) {
+    min-width: 620px;
+  }
+
+  .app-shell[data-screen='edit'] .invoice-bottom {
+    display: block;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .app-shell[data-screen='edit'] .summary {
+    width: 100%;
+    padding: 8px 12px;
+  }
+
+  .app-shell[data-screen='edit'] .summary-row {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .app-shell[data-screen='edit'] .summary-row > strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .app-shell[data-screen='edit'] .inline-money {
+    display: grid;
+    grid-template-columns: minmax(0, 88px) minmax(0, 78px);
+    max-width: 100%;
+  }
+
+  .app-shell[data-screen='edit'] .inline-money :is(input, select) {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .app-shell[data-screen='edit'] .invoice-notes textarea {
+    min-height: 44px;
+  }
+
+  .app-shell[data-screen='edit'] .invoice-actions {
+    left: var(--navigation-width, 176px);
+    min-height: 0;
+    padding: 8px 20px;
+    flex-wrap: wrap;
+  }
+
+  .app-shell[data-screen='edit'] .invoice-actions .action-buttons {
+    flex-wrap: wrap;
+  }
+
+  @media (min-width: 1050px) {
+    .app-shell[data-screen='edit'] .invoice-entry-layout {
+      grid-template-columns: minmax(0, 1fr) 248px;
+    }
+
+    .app-shell[data-screen='edit'] .invoice-bottom {
+      position: sticky;
+      top: 12px;
+    }
+  }
+
+  @media (max-width: 790px) {
+    .app-shell[data-screen='edit'] .invoice-meta .party-field {
+      grid-column: 1 / -1;
+    }
   }
 }
