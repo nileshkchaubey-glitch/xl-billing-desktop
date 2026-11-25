@@ -29,6 +29,7 @@ it('opens an empty Bin without reading payments or reclassifying cancelled/impor
   });
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
+  await user.click(screen.getByRole('button', { name: 'Show navigation' }));
   const navigation = screen.getByRole('button', { name: 'Recycle Bin' });
   await user.click(navigation);
   expect(screen.getByRole('heading', { name: 'Recycle Bin' })).toBeVisible();
@@ -75,6 +76,7 @@ it('keeps the existing unsaved draft guard, cancel, failure and retry when navig
   });
   render(<App api={api} />);
   await user.click(await screen.findByRole('button', { name: 'Resume draft' }));
+  await user.click(screen.getByRole('button', { name: 'Show navigation' }));
   await user.click(screen.getByRole('button', { name: 'Recycle Bin' }));
   expect(
     screen.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
@@ -147,7 +149,9 @@ it('reloads the real Bin after a successful Payment-In move and refreshes bootst
     movePaymentToBin: vi.fn().mockResolvedValue(entry),
   });
   render(<App api={api} />);
-  await user.click(await screen.findByRole('button', { name: 'Recycle Bin' }));
+  await screen.findByRole('heading', { name: 'New Sale' });
+  await user.click(screen.getByRole('button', { name: 'Show navigation' }));
+  await user.click(screen.getByRole('button', { name: 'Recycle Bin' }));
   await screen.findByText('No deleted transactions yet');
   await user.click(screen.getByRole('button', { name: 'Payment-In' }));
   await user.click(await screen.findByRole('button', { name: 'Delete' }));

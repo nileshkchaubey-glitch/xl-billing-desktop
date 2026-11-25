@@ -113,8 +113,8 @@ test('master correction preserves identity/history and refreshes invoice lookup 
   expect(rates[0].ratePaise).toBe('420');
   await page.reload();
   await page
-    .getByRole('navigation', { name: 'Main navigation', exact: true })
-    .getByRole('button', { name: 'New Sale F2', exact: true })
+    .getByRole('navigation', { name: 'Quick navigation', exact: true })
+    .getByRole('button', { name: /^(New Sale|Create invoice)$/ })
     .click();
   await page
     .getByRole('combobox', { name: 'Party', exact: true })

@@ -22,6 +22,7 @@ The owner selected the Searchable Sales Register direction. Reuse the [UI founda
 - Due-date follow-up in Pending Payments shows saved dates and lets users filter overdue, due today, upcoming and missing dates.
 - Items register review completed on Dell. Search covers name, brand, unit and packing, with Clear and Escape focus recovery and full wrapping for long labels.
 - Parties register review completed on Dell. The shared search matches name, city and phone with keyboard clearing and focus recovery.
+- Selected Party row subtitles now use the shared readable text color. The browser check covers contrast, history and Payment-In preselection.
 - Payment-In receipt history keyboard scrolling completed on Dell. Tab enters the visible focus region and continues to the receipt allocation controls.
 - Reports pagination keyboard focus completed on Dell. Next and Previous keep the results heading focused through loading and after the page arrives. Reuse Daily Collections, Party Outstanding, Aging and Smart Insights for future report improvements.
 - [Dispatch and handover](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/24) remains a draft workflow. Use the existing collection ledger and avoid duplicating payment records.

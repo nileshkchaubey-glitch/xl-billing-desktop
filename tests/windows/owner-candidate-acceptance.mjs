@@ -413,6 +413,7 @@ try {
         .getByRole('combobox', { name: 'Party', exact: true })
         .fill(party.name);
       await page.keyboard.press('Enter');
+      await page.getByText('Recent Party invoices', { exact: true }).click();
       await expect(
         page.getByRole('region', { name: 'Party recent invoices' }),
       ).toBeVisible();

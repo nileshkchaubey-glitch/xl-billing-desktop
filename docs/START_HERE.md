@@ -70,6 +70,8 @@ The local Option 3 Sales update adds a separate navigation rail, searchable lave
 
 The owner approved the Dell billing screenshots on 25 November 2026. The isolated candidate combines the approved Option 3 and billing changes from the development checkpoint with the published OneDrive and schema 11 baseline. The exact candidate needs its own Windows acceptance, device and recovery checks, and a publisher signing decision. See [Release Playbook](RELEASE_PLAYBOOK.md) and [Tasks](TASKS.md).
 
+The first candidate passed local build, lint, architecture and Rust-format checks. The full frontend suite passed 444 cases. Four stale navigation checks passed after following the approved Focus Mode controls. Targeted browser validation passed eight flows and caught low contrast on the selected Party subtitle. The Party flow also passed after the color correction, including accessibility and receipt preselection. The initial hosted run exposed hidden navigation selectors. Its W3C harness now uses visible controls and dismisses the recent-price popup before continuing date validation. The final source needs its own native run.
+
 ## Delivered capabilities
 
 Invoice entry and numbering, Payment-In and eligible reversals, full-page eligible Sales Edit, guarded Sales/Payment Recycle Bin, Item Trace, City and outstanding in Party lookup, quick-create, Classic/Compact A5 templates, and verified local backup with isolated restore. Sales sorting currently works in-session. See [tasks](TASKS.md) for restart persistence and other follow-ups.

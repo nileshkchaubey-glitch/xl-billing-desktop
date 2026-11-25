@@ -10,6 +10,7 @@
 
 ### Added
 
+- Improve subtitle contrast in the selected Party row.
 - Keep the row actions inside the item grid to remove the extra horizontal scrollbar at normal billing widths.
 - Use Ctrl+S to save, Ctrl+Shift+S to save and print, and Ctrl+P to print the saved invoice. New invoices and pending edits ask for confirmation before printing with Ctrl+P.
 

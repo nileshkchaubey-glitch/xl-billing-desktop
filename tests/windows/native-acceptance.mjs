@@ -767,7 +767,16 @@ async function button(name) {
       execute(
         (text) =>
           [...document.querySelectorAll('button')].find((node) => {
-            if (node.getAttribute('aria-label') === text) return true;
+            if (!node.getClientRects().length || node.closest('[hidden]'))
+              return false;
+            const accessibleName = node.getAttribute('aria-label');
+            if (accessibleName === text) return true;
+            if (
+              text === '+ New Sale' &&
+              node.closest('nav') &&
+              accessibleName === 'New Sale'
+            )
+              return true;
             const label = node.cloneNode(true);
             label
               .querySelectorAll('[aria-hidden="true"], kbd')
@@ -2319,6 +2328,7 @@ try {
           'Failed save must preserve entered data',
         );
         await fill(entry.label, entry.restore);
+        if (entry.label === 'Rate 1') await press('Escape');
       }
       await screenshot('validation-native');
       await until(async () => {
@@ -3983,6 +3993,7 @@ try {
             historicalReceipts.rows[0],
           );
         };
+        await click(await button('Show navigation'));
         await click(await button('Old Import Records'));
         for (const number of [
           'LEGACY-ACTIVE-1',

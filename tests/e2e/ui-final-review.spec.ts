@@ -140,19 +140,23 @@ async function seedReview(request: APIRequestContext) {
 
 async function captureScreen(page: Page, name: string) {
   await mkdir(evidence, { recursive: true });
+  await page.setViewportSize({ width: 1366, height: 768 });
   const foundation = await page.locator('.app-shell').evaluate((shell) => ({
     family: getComputedStyle(shell).fontFamily,
     primary: getComputedStyle(shell).getPropertyValue('--primary').trim(),
-    heading: getComputedStyle(shell.querySelector('h1')!).fontSize,
+    heading: parseFloat(getComputedStyle(shell.querySelector('h1')!).fontSize),
     sidebar: shell.querySelector('.sidebar')!.getBoundingClientRect().width,
     navigation: getComputedStyle(shell.querySelector('.sidebar')!)
       .backgroundColor,
+    rail: getComputedStyle(shell.querySelector('.workspace-rail')!)
+      .backgroundColor,
   }));
   expect(foundation.family).toContain('Segoe UI');
-  expect(foundation.primary).toBe('#1f4fb8');
-  expect(foundation.heading).toBe('20px');
-  expect(foundation.sidebar).toBe(176);
-  expect(foundation.navigation).toBe('rgb(22, 33, 58)');
+  expect(foundation.primary).toBe('#1545e8');
+  expect(foundation.heading).toBeGreaterThanOrEqual(23);
+  expect(foundation.sidebar).toBe(name === 'new-sale' ? 54 : 250);
+  expect(foundation.navigation).toBe('rgb(235, 231, 251)');
+  expect(foundation.rail).toBe('rgb(33, 16, 97)');
   for (const viewport of viewports) {
     await page.setViewportSize({
       width: viewport.width,
@@ -208,11 +212,13 @@ test('final review New Sale preserves draft, five-invoice history and focused re
   await backendCommand(request, 'save_draft', { input: draft });
   await page.goto('/');
   await page.getByRole('button', { name: 'Resume draft', exact: true }).click();
+  await page.getByText('Recent Party invoices', { exact: true }).click();
   await expect(
     page
       .getByRole('region', { name: 'Party recent invoices' })
       .getByRole('row'),
   ).toHaveCount(6);
+  await page.getByText('Recent Party invoices', { exact: true }).click();
   await expect(page.locator('.line-table tbody tr')).toHaveCount(6);
   await page.getByLabel('Bill date', { exact: true }).click();
   await captureScreen(page, 'new-sale');
@@ -266,7 +272,7 @@ test('final review Sales V2 keeps exact saved records and keyboard invoice actio
   ).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
-  await page.getByRole('button', { name: 'Due', exact: true }).click();
+  await page.getByRole('button', { name: /^Unpaid \(\d+\)$/ }).click();
   await expect(
     page.getByRole('button', {
       name: `Open invoice ${fixture.invoices[3].invoiceNumber}`,
@@ -532,6 +538,9 @@ test('shared shell preserves supporting recovery and retained history navigation
   await expect(
     page.getByRole('button', { name: 'Import Existing Data', exact: true }),
   ).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Show navigation', exact: true })
+    .click();
   for (const [label, screen] of [
     ['Opening receivables', 'openings'],
     ['Old Import Records', 'archive'],
@@ -546,7 +555,7 @@ test('shared shell preserves supporting recovery and retained history navigation
       width: node.getBoundingClientRect().width,
       color: getComputedStyle(node).backgroundColor,
     }));
-    expect(shell).toEqual({ width: 176, color: 'rgb(22, 33, 58)' });
+    expect(shell).toEqual({ width: 250, color: 'rgb(235, 231, 251)' });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(1366);

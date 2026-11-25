@@ -49,6 +49,13 @@
     color: var(--ui-ink);
   }
 
+  .app-shell.premium-workspace[data-screen='parties']
+    tr[data-selected='true']
+    .party-select-button
+    .record-subtitle {
+    color: var(--ui-secondary);
+  }
+
   :is(.page-header-actions, .dialog-heading, .dialog-actions) .ui-icon {
     inline-size: var(--ui-icon-size);
     block-size: var(--ui-icon-size);
