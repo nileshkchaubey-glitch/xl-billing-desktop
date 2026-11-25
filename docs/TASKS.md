@@ -32,9 +32,10 @@ The owner selected the Searchable Sales Register direction. Reuse the [UI founda
 
 ## Release and acceptance
 
-- **Quick-create acceptance — in progress.** Correct the outdated keyboard sequence identified in [run 45607483407](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45607483407). Corrected browser scenario passed on Dell using the previous synthetic bridge. The recovered [AWS seven-row regression correction](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/5427045812337fead441f7cec0f6c4d4f6291ef4) was independently reviewed and integrated; its original focused Playwright report records 1/1 PASS. No full Linux rerun is required for these test-only changes. Verify the full native scenario and remaining backup/import scenarios on the exact candidate. Do not remove the keyboard-accessible history control or weaken financial assertions.
+- **Quick-create and backup/import native acceptance — PASS on 49c3388.** The [25 November Windows run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45617812400) passed all 20 native GUI/IPC scenarios after the Dell and AWS test corrections. Preserve exact financial and recovery assertions.
 
-- **0.1.13 Windows startup — in progress.** Investigate the [failed native run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45591054046). Validate isolated WebView2 startup and diagnostics on a disposable Windows runner, preserve startup evidence, resolve artifact quota, and pass exact-candidate native acceptance before installer finalization.
+- **0.1.13 Windows startup — PASS on 49c3388.** The hosted native suite started and completed after the WebView2 isolation follow-up.
+- **Installed lifecycle — in progress.** Verify exact restored business identity with Focus Mode navigation expanded when needed, then retain the database-path, two clean launches, signed-out OneDrive and uninstall-preservation assertions. Independent PDF/owner-byte validation and artifact publication remain pending.
 
 | Work                                          | Status                     | Next step                                                                                                                                   |
 | --------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
