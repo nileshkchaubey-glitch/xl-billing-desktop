@@ -76,6 +76,8 @@ The owner approved the Dell billing screenshots on 25 November 2026. The isolate
 
 The first candidate passed local build, lint, architecture and Rust-format checks. The full frontend suite passed 444 cases. Four stale navigation checks passed after following the approved Focus Mode controls. Targeted browser validation passed eight flows and caught low contrast on the selected Party subtitle. The Party flow also passed after the color correction, including accessibility and receipt preselection. The initial hosted run exposed hidden navigation selectors. Its W3C harness now uses visible controls and dismisses the recent-price popup before continuing date validation. The final source needs its own native run.
 
+AWS Linux verified the application at candidate `14f478efdcc4423dd048455322f04caa8ea82283` with 448 frontend tests, 14 architecture checks and 209 Rust tests. A short, private temporary path kept the synthetic cloud fixture within the production path limit. Six focused browser checks passed on the candidate. The follow-up updates the seven-row browser check to wait for the default New Sale screen, then retains the row and dropdown assertions. The focused rerun passed. Native Windows, physical devices and live OneDrive reconciliation remain separate.
+
 ## Delivered capabilities
 
 Invoice entry and numbering, Payment-In and eligible reversals, full-page eligible Sales Edit, guarded Sales/Payment Recycle Bin, Item Trace, City and outstanding in Party lookup, quick-create, Classic/Compact A5 templates, and verified local backup with isolated restore. Sales sorting currently works in-session. See [tasks](TASKS.md) for restart persistence and other follow-ups.
