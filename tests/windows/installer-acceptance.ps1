@@ -117,11 +117,13 @@ try {
         $currentRoot = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
         $condition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, [string]$Name)
         foreach ($node in $currentRoot.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)) {
-          if (-not $node.Current.IsOffscreen -and (-not $RequireEnabled -or $node.Current.IsEnabled)) { return $node }
+          if ($node.Current.IsOffscreen) { continue }
+          if ($RequireEnabled -and (-not $node.Current.IsEnabled -or $node.Current.ControlType -ne [System.Windows.Automation.ControlType]::Button)) { continue }
+          return $node
         }
       } -InvokeNavigation {
         param($Control)
-        $Control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        Expand-InstallerNavigationControl -Control $Control
       }
       $restoredBusinessVisible = $true
       $root = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)

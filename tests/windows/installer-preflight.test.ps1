@@ -183,6 +183,26 @@ try {
         Wait-InstallerRestoredBusiness 'Synthetic QA' { param($name, $enabled) } { throw 'Unexpected navigation invoke' } -TimeoutSeconds 0
     }
 
+    Pass 'Show navigation uses collapsed ExpandCollapse instead of Invoke' {
+        $script:expandCount = 0
+        $pattern = [pscustomobject]@{ Current = [pscustomobject]@{ ExpandCollapseState = 'Collapsed' } }
+        $pattern | Add-Member ScriptMethod Expand { $script:expandCount++ }
+        Expand-InstallerNavigationControl -Control 'show-button' -GetExpansionPattern {
+            param($node)
+            if ($node -cne 'show-button') { throw 'Wrong navigation control' }
+            $pattern
+        }
+        if ($script:expandCount -ne 1) { throw 'Navigation was not expanded exactly once' }
+    }
+    Reject 'missing expansion pattern cannot satisfy navigation' 'must be a collapsed ExpandCollapse control' {
+        Expand-InstallerNavigationControl -Control 'show-button' -GetExpansionPattern { $null }
+    }
+    Reject 'expanded control cannot be expanded again' 'must be a collapsed ExpandCollapse control' {
+        $pattern = [pscustomobject]@{ Current = [pscustomobject]@{ ExpandCollapseState = 'Expanded' } }
+        $pattern | Add-Member ScriptMethod Expand { throw 'Unexpected expansion' }
+        Expand-InstallerNavigationControl -Control 'show-button' -GetExpansionPattern { $pattern }
+    }
+
     # Exercise the actual entry point on the current owner account. Even forged
     # hosted-runner variables and explicit opt-in must stop before Start-Process.
     $old = @{}

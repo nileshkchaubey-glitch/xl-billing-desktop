@@ -4,6 +4,10 @@
 
 ### Engineering
 
+- Correct installed acceptance navigation to use WebView2's actual
+  ExpandCollapse pattern for Show navigation; retain exact restored-business
+  and database assertions. Test harness only, no application behavior change.
+
 - Record the scoped Dell 0.1.13 acceptance evidence for installation, recovery,
   display scaling and storage faults. This is documentation only; hosted
   exact-candidate acceptance and release approval remain pending.
