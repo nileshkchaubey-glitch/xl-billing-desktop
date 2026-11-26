@@ -1,0 +1,43 @@
+# 0.1.13 Dell acceptance checkpoint
+
+Verified 26 November 2026. This is a documentation-only checkpoint, not authorization to distribute the candidate.
+
+## Immutable identity
+
+- Published base: `21255af733b4e34fd8d0dd251f22ffed67bca275`.
+- Tested source: `3e4a37b0ae71a4f3b0db6bf25c4cdfa952cee94c`, branch `release/0.1.13-candidate`; GitHub branch verified at that SHA. Schema 11.
+- Unsigned NSIS candidate: 3,881,047 bytes, SHA-256 `098364C3306CA91011CFFBD6BDEAA37966166E5A805D2B502D08C7E369CFCE09`.
+- Installed executable SHA-256: `F6B92BC076BF627882DE0B99BBC62136BF30603077E0BCBCF9A448ABD860CB8E`.
+- Protected 0.1.12 baseline installer: SHA-256 `ED0292616E7D5B70680E8A5B79C58A4968F87B91D4D0A40F24910E9810C9D182`.
+
+## Native installed evidence
+
+| Check                             | Result and boundary                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dedicated standard-user lifecycle | PASS: fresh 0.1.12, upgrade to 0.1.13, preserve-data uninstall, reinstall, ordinary shortcut, draft recovery. Eight tables match; schema/integrity/foreign keys verified. Standalone clean 0.1.13 first-run and non-default workspace upgrade not covered by this lifecycle.                                                                                                                                       |
+| Offline local recovery            | PASS: two verified generations, corrupt-copy and mismatched schema-manifest refusal, picker cancel, separate restore, explicit switch and normal restart. Eight tables and original backups preserved. No OneDrive configured in this account.                                                                                                                                                                     |
+| Display scaling                   | PASS in scoped review: actual 100/125/150% (96/120/144 DPI), maximized 1920 x 1080, New Sale/Edit Invoice/Sales. Ten screenshots; invoice totals and actions visible. Sales actions at 150% require horizontal scrolling; mouse scrollbar worked, UI Automation scroll call did not. Original 100% restored. One-row editors and two invoices only; long-row scale stress and other resolutions remain unverified. |
+| Storage fault handling            | PASS for missing remembered folder and actual NTFS create-directory denial. Last verified backup metadata unchanged; ordinary retry succeeded. Original ACL and destination restored, five backup hashes and both ledgers verified. Actual full volume, physical removal during backup and power-loss/write interruption remain untested. First busy-lock response cleared on normal retry without bypass.         |
+| OneDrive restore and scheduling   | PASS for locally staged verified generation before setup, explicit separate copy/restart and nine-table comparison; first due close and not-due restart, automatic Safe. Recorded in regular Dell synthetic profile, not new-account lifecycle or cross-device download. Custom-folder-only first-run discovery and elapsed daily/weekly interval/startup/hourly triggers remain unverified.                       |
+| A5 PDF                            | PASS for installed Save PDF, Classic and Compact, 23 and 40 rows, independent row/total/dimension/margin checks and nine rendered pages. Not the full hosted print matrix.                                                                                                                                                                                                                                         |
+| Physical hardware                 | Owner-reported PASS for candidate keyboard and A5 printer, no independent physical trace. Customer keyboard incident [#19](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/19) remains open; customer cause not established.                                                                                                                                                                    |
+
+## Local evidence index
+
+Raw QA files remain in the disposable account's `XL-Billing-QA-0113-Evidence` directory; not committed or uploaded. Report digests were re-read from that account when preparing this checkpoint.
+
+| Report                      | SHA-256                                                            |
+| --------------------------- | ------------------------------------------------------------------ |
+| LIFECYCLE_RESULT.json       | `F69334EE5E082D526EF4102CDC332B1C177135094E4384C7D2DABD981B736395` |
+| LOCAL_RECOVERY_RESULT.json  | `02EC6708381F20A5E6D0F7A117ADDD4CD462287A0B2E44DB094CD088F2721B31` |
+| DISPLAY_SCALING_RESULT.json | `88AE2DDA4AAF41EEE4C88655B9581219719C3FA7EE66ABE9A3EB67D2D418BFC3` |
+| STORAGE_FAULT_RESULT.json   | `1678D1640181177AA484196AB6C9E390C61D5BF34329C532168D7DF00A494C71` |
+
+Earlier regular-account synthetic evidence is retained in the candidate worktree under `artifacts/owner-test-acceptance-20261126/OWNER_ACCEPTANCE.md`, `first-run-restore/`, `scheduled-backup/` and `owner-pdf-matrix-summary.json`. The disposable lifecycle supersedes the earlier blocked preflight, not the historical record. QA account Git ownership and script execution guards were not changed.
+
+## Remaining release gates
+
+- Exact-source hosted Windows acceptance: zero runs on the tested SHA at live check. The earlier [run on 49c3388](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45617812400) completed with overall failure despite 20 native GUI/IPC scenarios passing. Local manual lifecycle does not replace hosted harness or independent installer extraction.
+- Complete safe bounded full-volume/removable-media and interruption testing, and representative long-invoice display coverage; do not fill the shared system disk. No disposable USB available.
+- Review remaining clean first-run/non-default lifecycle, independent package identity/extraction and signing. Separate owner approval for release, customer devices and updater.
+- Preserve the frozen tested SHA. Documentation-only follow-up does not retest a new source revision. See [release playbook](RELEASE_PLAYBOOK.md) and [tasks](TASKS.md).

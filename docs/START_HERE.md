@@ -1,6 +1,6 @@
 # XL Billing Desktop status
 
-Published baseline verified on 25 November 2026. Resolve the current branch and exact SHA before working.
+Published baseline verified on 26 November 2026. Resolve the current branch and exact SHA before working.
 
 | Item             | Verified state                                                                                                                                                                                                              |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -8,6 +8,10 @@ Published baseline verified on 25 November 2026. Resolve the current branch and 
 | Development      | Canonical Dell checkout is `C:\dev\xl-billing-desktop`. The isolated QA worktree is `C:\dev\xl-billing-qa-setup`. Five older worktrees are locked under `C:\dev\_archive\worktrees`.                                        |
 | App and database | Candidate app 0.1.13, SQLite schema 11. The installed pilot remains 0.1.12. See [Tauri config](../apps/desktop/src-tauri/tauri.conf.json) and [migration registry](../apps/desktop/src-tauri/src/infrastructure/sqlite.rs). |
 | Customer scope   | Limited 0.1.12 pilot. Working app, data and physical printing were owner-reported. See the open keyboard incident in [#19](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/19).                          |
+
+## 26 November installed candidate acceptance
+
+The frozen candidate `3e4a37b0ae71a4f3b0db6bf25c4cdfa952cee94c` passed the scoped disposable-user lifecycle, financial preservation, offline local recovery, display scaling and missing-destination/permission fault tests. The regular Dell synthetic profile separately passed first-run OneDrive restore, due-close backup and installed A5 PDF checks. Physical keyboard and printer were owner-reported. See the [source-matched acceptance checkpoint and evidence hashes](RELEASE_0113_ACCEPTANCE.md). Full-volume/removable-media interruption, long-invoice display stress, hosted exact-SHA acceptance, signing and release approval remain pending.
 
 ## Verified CI
 
@@ -35,7 +39,7 @@ On 24 November, Dell WebView2 152.0.4191.53 captured the first input failure aft
 
 The owner then tested a physical keyboard in an isolated Dell profile on installed 0.1.12. Enter, Tab, Escape and Backspace were recorded in New Sale and Items search, and Party-to-Item focus worked. See artifacts/issue-19-physical-1124. Exact pilot build equivalence and the reported customer failure remain unverified.
 
-- **WP6 close and restart passed.** A due backup published into a dedicated OneDrive test folder before the app restarted. The local snapshot SHA-256 matched its manifest and the seven-day schedule and next due date persisted. Close took about 0.8 seconds. Sync still showed Uploading at the restart check. The first-run record reconciliation is awaiting an active dedicated XLBillingWP6 session.
+- **WP6 close and restart passed.** A due backup published into a dedicated OneDrive test folder before the app restarted. The local snapshot SHA-256 matched its manifest and the seven-day schedule and next due date persisted. Close took about 0.8 seconds. Sync still showed Uploading at the restart check. The earlier dedicated XLBillingWP6 session was pending; the 26 November exact-candidate regular-account synthetic first-run reconciliation now passed within the scope recorded in [candidate acceptance](RELEASE_0113_ACCEPTANCE.md).
 - The [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md) is available from the development guide. The setup uses pinned tools and prepares an offline, read-only Sandbox configuration. Actual Sandbox execution was not run.
 
 ## Selected UI direction

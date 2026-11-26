@@ -35,14 +35,14 @@ The owner selected the Searchable Sales Register direction. Reuse the [UI founda
 - **Quick-create and backup/import native acceptance — PASS on 49c3388.** The [25 November Windows run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45617812400) passed all 20 native GUI/IPC scenarios after the Dell and AWS test corrections. Preserve exact financial and recovery assertions.
 
 - **0.1.13 Windows startup — PASS on 49c3388.** The hosted native suite started and completed after the WebView2 isolation follow-up.
-- **Installed lifecycle — in progress.** Verify exact restored business identity with Focus Mode navigation expanded when needed, then retain the database-path, two clean launches, signed-out OneDrive and uninstall-preservation assertions. Independent PDF/owner-byte validation and artifact publication remain pending.
+- **Installed lifecycle - scoped Dell PASS on 3e4a37b.** Dedicated standard-user baseline install, upgrade, preserve-data uninstall and reinstall passed; local recovery, scaling and missing-folder/permission faults also passed. See [source-matched acceptance](RELEASE_0113_ACCEPTANCE.md). Hosted lifecycle, full-volume/removable disconnect, clean standalone 0.1.13 and non-default upgrade coverage remain separate pending gates.
 
-| Work                                          | Status                     | Next step                                                                                                                                   |
-| --------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.1.12 · controlled pilot                     | **Customer baseline**      | Schema 11. The protected installer identity and recovery gates are in the [release playbook](RELEASE_PLAYBOOK.md).                          |
-| 0.1.13 · manual stability and backup release  | **Candidate scope frozen** | Run Windows acceptance for the exact candidate SHA. Verify recovery, hardware checks and publisher signing before finalizing the installer. |
-| OneDrive WP6 first-run restore                | **Awaiting test session**  | Reconcile restored records against a verified synthetic source, then reopen the same restored copy.                                         |
-| Wider Windows rollout and off-device recovery | **Pending**                | Require representative device evidence and approved release scope.                                                                          |
+| Work                                          | Status                     | Next step                                                                                                                                                      |
+| --------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1.12 · controlled pilot                     | **Customer baseline**      | Schema 11. The protected installer identity and recovery gates are in the [release playbook](RELEASE_PLAYBOOK.md).                                             |
+| 0.1.13 · manual stability and backup release  | **Candidate scope frozen** | Run Windows acceptance for the frozen exact SHA after approval. Finish remaining bounded recovery/display checks, package review and signing before rollout.   |
+| OneDrive WP6 first-run restore                | **Scoped Dell PASS**       | Exact-candidate locally staged first-run restore and nine-table restart reconciliation passed; cross-device and custom-folder-only recovery remain unverified. |
+| Wider Windows rollout and off-device recovery | **Pending**                | Require representative device evidence and approved release scope.                                                                                             |
 
 ## Implemented
 
@@ -68,7 +68,7 @@ These capabilities are present in the repository. The release section records cu
 
 - Earlier owner and Dell checks covered upload, paused-sync handling, automatic Safe after the metadata follow-up, online-only and incomplete backup handling, the missing-folder prompt, and opening a separate restored workspace. Preserve that evidence in [PR #20](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/20).
 - **PASS on Dell.** The 23 November close/restart check reused the synthetic Windows binary built at `98b8633f6ab7aca957bd2dadb45a6f47dd48e0ec`. Its app, contracts and native harness sources match main `f55b82f`. A due backup published before restart in about 0.8 seconds, its snapshot hash matched the manifest, and the seven-day schedule and future due date persisted. The backup showed Uploading at the restart check. Dell evidence is retained in the `C:\dev\xl-billing-wp6-acceptance` worktree.
-- **AWAITING ACTIVE SESSION.** In the dedicated `XLBillingWP6` Windows test session, restore from OneDrive before business setup into a separate copy. Reconcile invoice numbers, counts and totals, receipts, allocations, outstanding balances, and Party and Item names with the verified synthetic source. Check that reopening keeps the same restored copy. The prior first-run restore did not establish this full reconciliation.
+- **Scoped PASS on 26 November.** Installed candidate `3e4a37b` restored a locally staged, verified synthetic OneDrive generation before business setup in the regular Dell synthetic profile, then reopened the same selected copy with nine matching tables. The earlier dedicated-session request and cross-device/custom-folder-only recovery were not independently exercised. See [candidate acceptance](RELEASE_0113_ACCEPTANCE.md).
 
 ## Windows QA bootstrap
 

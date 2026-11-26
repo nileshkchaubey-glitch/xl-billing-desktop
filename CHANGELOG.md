@@ -4,6 +4,10 @@
 
 ### Engineering
 
+- Record the scoped Dell 0.1.13 acceptance evidence for installation, recovery,
+  display scaling and storage faults. This is documentation only; hosted
+  exact-candidate acceptance and release approval remain pending.
+
 - Prepare a reusable low-memory Windows QA bootstrap with pinned tools,
   focused tests and an offline read-only Sandbox configuration. This changes
   development tooling only; it does not change the installed app or release gates.

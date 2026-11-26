@@ -21,6 +21,10 @@ The hash verifies bytes. Check publisher authenticity separately and preserve pl
 4. Restart normally and compare recorded values, selection, drafts and originals. Check Save, eligible Edit/Delete, Payment-In, backup and actual A5 printing using the agreed acceptance checklist.
 5. If a check differs, stop writes and preserve both profiles. Recover via an isolated verified copy.
 
+## 0.1.13 candidate evidence
+
+The [26 November installed candidate checkpoint](RELEASE_0113_ACCEPTANCE.md) records tested source, unsigned installer and installed executable identities, native and owner-reported checks, evidence hashes and unresolved release gates. It is not a signed or authorized customer release. Keep the tested candidate ref unchanged until the exact-SHA gate is resolved.
+
 ## General-release gate
 
 Before building a release candidate, require a passing Windows acceptance run on its exact source SHA. Reuse an existing pass or wait for an active run. If no run exists, dispatch Windows acceptance once on the candidate ref and verify the run SHA.
