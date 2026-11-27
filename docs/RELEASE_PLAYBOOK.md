@@ -23,7 +23,7 @@ The hash verifies bytes. Check publisher authenticity separately and preserve pl
 
 ## 0.1.13 candidate evidence
 
-The [26 November installed candidate checkpoint](RELEASE_0113_ACCEPTANCE.md) records tested source, unsigned installer and installed executable identities, native and owner-reported checks, evidence hashes and unresolved release gates. It is not a signed or authorized customer release. Keep the tested candidate ref unchanged until the exact-SHA gate is resolved.
+The [26 November installed candidate checkpoint](RELEASE_0113_ACCEPTANCE.md) records tested source, unsigned installer and installed executable identities, native and owner-reported checks, evidence hashes and unresolved release gates. It is not a signed or authorized customer release. Keep the tested candidate ref unchanged until the exact-SHA gate is resolved. The owner deferred physical pendrive full/disconnect testing on 27 November; record this as deferred, not passed. Any later urgent customer update must follow the same device approval, verified backup and recovery gates. Automatic updates remain deferred.
 
 ## General-release gate
 

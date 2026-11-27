@@ -11,11 +11,11 @@ Published baseline verified on 26 November 2026. Resolve the current branch and 
 
 ## 26 November installed candidate acceptance
 
-The frozen candidate `3e4a37b0ae71a4f3b0db6bf25c4cdfa952cee94c` passed the scoped disposable-user lifecycle, financial preservation, offline local recovery, display scaling and missing-destination/permission fault tests. The regular Dell synthetic profile separately passed first-run OneDrive restore, due-close backup and installed A5 PDF checks. Physical keyboard and printer were owner-reported. See the [source-matched acceptance checkpoint and evidence hashes](RELEASE_0113_ACCEPTANCE.md). Full-volume/removable-media interruption, long-invoice display stress, hosted exact-SHA acceptance, signing and release approval remain pending.
+The frozen candidate `3e4a37b0ae71a4f3b0db6bf25c4cdfa952cee94c` passed the scoped disposable-user lifecycle, financial preservation, offline local recovery, display scaling and missing-destination/permission fault tests. The regular Dell synthetic profile separately passed first-run OneDrive restore, due-close backup and installed A5 PDF checks. Physical keyboard and printer were owner-reported. See the [source-matched acceptance checkpoint and evidence hashes](RELEASE_0113_ACCEPTANCE.md). The 27 November installed 40-row Edit Invoice at 150% passed. The owner deferred physical pendrive testing; abrupt interruption remains unverified. Hosted exact-SHA acceptance, signing and release approval remain pending.
 
 ## Verified CI
 
-Evidence reconciled on 27 November: exact-source hosted 1/6/8/15/40-row scrolling and logical interrupted-backup regressions passed; separate installed Dell 100/125/150% display checks passed. Do not repeat these completed checks. Combined long-invoice/high-DPI and actual removable-media faults remain unverified; see [acceptance checkpoint](RELEASE_0113_ACCEPTANCE.md).
+Evidence reconciled on 27 November: exact-source hosted 1/6/8/15/40-row scrolling and logical interrupted-backup regressions passed; separate installed Dell 100/125/150% display checks passed. Do not repeat these completed checks. The focused 40-row Edit Invoice at actual 150% also passed with fixed Total/Due and actions visible, normal close and eight matching financial tables. Physical pendrive tests are owner-deferred; see [acceptance checkpoint](RELEASE_0113_ACCEPTANCE.md).
 
 Independent Dell NSIS payload extraction passed on the frozen `3e4a37b` installer: exact extracted EXE SHA-256 matches the previously verified and directly re-read dedicated QA installed EXE; acceptance markers absent. No rebuild or application launch. Unsigned package; hosted acceptance and signing remain pending. See [acceptance checkpoint](RELEASE_0113_ACCEPTANCE.md).
 

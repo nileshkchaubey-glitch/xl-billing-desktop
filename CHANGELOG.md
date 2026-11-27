@@ -4,6 +4,9 @@
 
 ### Engineering
 
+- Record installed 40-row Edit Invoice verification at 150% Windows scaling,
+  with preserved financial data; physical pendrive checks deferred by owner.
+
 - Record independent extraction and installed-payload SHA-256 equality for the
   frozen Dell 0.1.13 installer; no runtime changes or new installation.
 
