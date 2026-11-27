@@ -4,6 +4,9 @@
 
 ### Engineering
 
+- Record installed future-schema refusal on an isolated synthetic fixture;
+  database bytes and financial data preserved. No runtime or schema change.
+
 - Record installed 40-row Edit Invoice verification at 150% Windows scaling,
   with preserved financial data; physical pendrive checks deferred by owner.
 

@@ -15,6 +15,8 @@ The frozen candidate `3e4a37b0ae71a4f3b0db6bf25c4cdfa952cee94c` passed the scope
 
 ## Verified CI
 
+Installed newer-schema refusal: the frozen Dell production executable rejected a disposable synthetic database with a future migration-ledger sentinel; exact DB bytes and logical content, original schema-11 synthetic source and active selector were preserved. The diagnostic was captured in stderr; friendly startup error UX remains unverified. See [acceptance checkpoint](RELEASE_0113_ACCEPTANCE.md). No schema changes or hosted CI.
+
 Evidence reconciled on 27 November: exact-source hosted 1/6/8/15/40-row scrolling and logical interrupted-backup regressions passed; separate installed Dell 100/125/150% display checks passed. Do not repeat these completed checks. The focused 40-row Edit Invoice at actual 150% also passed with fixed Total/Due and actions visible, normal close and eight matching financial tables. Physical pendrive tests are owner-deferred; see [acceptance checkpoint](RELEASE_0113_ACCEPTANCE.md).
 
 Independent Dell NSIS payload extraction passed on the frozen `3e4a37b` installer: exact extracted EXE SHA-256 matches the previously verified and directly re-read dedicated QA installed EXE; acceptance markers absent. No rebuild or application launch. Unsigned package; hosted acceptance and signing remain pending. See [acceptance checkpoint](RELEASE_0113_ACCEPTANCE.md).
