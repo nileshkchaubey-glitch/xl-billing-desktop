@@ -4,6 +4,9 @@
 
 ### Engineering
 
+- Record independent extraction and installed-payload SHA-256 equality for the
+  frozen Dell 0.1.13 installer; no runtime changes or new installation.
+
 - Correct installed acceptance navigation to use WebView2's actual
   ExpandCollapse pattern for Show navigation; retain exact restored-business
   and database assertions. Test harness only, no application behavior change.
