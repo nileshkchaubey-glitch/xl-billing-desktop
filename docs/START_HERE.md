@@ -15,6 +15,8 @@ The frozen candidate `3e4a37b0ae71a4f3b0db6bf25c4cdfa952cee94c` passed the scope
 
 ## Verified CI
 
+Evidence reconciled on 27 November: exact-source hosted 1/6/8/15/40-row scrolling and logical interrupted-backup regressions passed; separate installed Dell 100/125/150% display checks passed. Do not repeat these completed checks. Combined long-invoice/high-DPI and actual removable-media faults remain unverified; see [acceptance checkpoint](RELEASE_0113_ACCEPTANCE.md).
+
 Independent Dell NSIS payload extraction passed on the frozen `3e4a37b` installer: exact extracted EXE SHA-256 matches the previously verified and directly re-read dedicated QA installed EXE; acceptance markers absent. No rebuild or application launch. Unsigned package; hosted acceptance and signing remain pending. See [acceptance checkpoint](RELEASE_0113_ACCEPTANCE.md).
 
 The [26 November exact-candidate run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45879535688) on `3e4a37b` passed 20/20 native GUI/IPC scenarios, native regressions, production build and hosted NSIS payload equality, but failed restored-business navigation with Unsupported Pattern. Dell reproduced the actual Show navigation ExpandCollapse-only button and verified its expansion and downstream signed-out/health checks on the frozen installed binary. Test-only correction passed 49/49 installer prerequisite regressions; hosted lifecycle and independent PDF/owner-byte inspection remain unverified. Artifact upload failed because of quota. See [acceptance checkpoint](RELEASE_0113_ACCEPTANCE.md).
