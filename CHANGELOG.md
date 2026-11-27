@@ -4,6 +4,10 @@
 
 ### Engineering
 
+- Prepare the local internal staging package from the existing verified
+  unsigned installer with checksums and controlled upgrade checklist.
+  No customer distribution or runtime change.
+
 - Record installed future-schema refusal on an isolated synthetic fixture;
   database bytes and financial data preserved. No runtime or schema change.
 
