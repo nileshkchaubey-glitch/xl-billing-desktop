@@ -13,12 +13,19 @@ Start with [Roadmap issue #26](https://github.com/nileshkchaubey-glitch/xl-billi
 | [#17 Sales sort persistence](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17) | **On hold**          | Sales sorting works in-session. Wait for owner review before revisiting restart persistence.                                                                                                                                                        |
 | [#15 Retired Drive staging](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/15)  | **Historical, open** | WP1 removed the staging path. Preserve the investigation history. Closure requires owner approval.                                                                                                                                                  |
 
+## Operating policy (owner approved 30 November 2026)
+
+- Autonomous completion of approved related-work batches; consolidate affected tests/builds and documentation. Do not require repeated routine approvals. Protect live billing, financial rules, schema and other active work.
+- Internal use: local verified acceptance first, hosted CI once when allowance permits; explicit owner risk acceptance and exact-device approval before any live rollout with deferred CI or unsigned package. Commercial release retains full gates.
+- HOLD: trusted publisher signing for current owner-only use, physical pendrive fault tests and automatic updater activation. No deferred check is a PASS.
+- Dell offline: current local branch/evidence UNVERIFIED; reconcile this separate policy branch with the live local release work before integration. No CI run or application change in this batch.
+
 ## Release and acceptance
 
 | Work                                          | Status                       | Next step                                                                                                                                             |
 | --------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0.1.12 · controlled pilot                     | **Customer baseline**        | Schema 11. The protected installer identity and recovery gates are in the [release playbook](RELEASE_PLAYBOOK.md).                                    |
-| 0.1.13 · manual stability and backup release  | **Proposed**                 | Freeze the scope and source SHA. Pass exact-candidate Windows acceptance and verified recovery, agree publisher signing, and obtain rollout approval. |
+| 0.1.13 · manual stability and backup release  | **Proposed**                 | Reuse the verified local candidate; follow internal release gates, preserve pending hosted acceptance, and obtain exact-device rollout/risk approval. |
 | OneDrive WP6 first-run restore                | **Pending at owner request** | Reconcile restored records against a verified synthetic source, then reopen the same restored copy.                                                   |
 | Wider Windows rollout and off-device recovery | **Pending**                  | Require representative device evidence and approved release scope.                                                                                    |
 

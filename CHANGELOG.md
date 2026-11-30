@@ -4,6 +4,8 @@
 
 ### Engineering
 
+- Adopt owner-only internal release rules, autonomous approved work batches and risk-based consolidated QA. Keep financial/data protection and commercial release gates. No application or workflow changes.
+
 - Prepare a reusable low-memory Windows QA bootstrap with pinned tools,
   focused tests and an offline read-only Sandbox configuration. This changes
   development tooling only; it does not change the installed app or release gates.

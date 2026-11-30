@@ -1,6 +1,8 @@
 # XL Billing Desktop status
 
-Published baseline verified on 23 November 2026. Resolve the current branch and exact SHA before working.
+Published baseline evidence below is historical. GitHub main observed 30 November 2026: `21255af733b4e34fd8d0dd251f22ffed67bca275`. [Draft PR #29](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/29) was open at `3afb45dce970124a5a20122dd44e4d2f752fbf78`; its draft runs were skipped. Dell is offline; current local state is UNVERIFIED. Do not overwrite local release work. Resolve current refs before integrating.
+
+Owner-approved policy: internal business use, autonomous related-work batches, risk-based deduplicated QA, local-first development when hosted quota is insufficient. See [AGENTS](../AGENTS.md), [QA plan](QA_PLAN.md) and [release gates](RELEASE_PLAYBOOK.md). This documentation branch does not change application code, tested installer or release authorization.
 
 | Item             | Verified state                                                                                                                                                                                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,7 +13,7 @@ Published baseline verified on 23 November 2026. Resolve the current branch and 
 
 ## Verified CI
 
-[Quality](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45110931536) passed on `f55b82f`. [Windows PR acceptance](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45106985326) passed on `ece1fcc`, which has the same Git tree. PR artifact reinspection was skipped. A release candidate still needs a passing Windows run on its exact source SHA.
+[Quality](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45110931536) passed on `f55b82f`. [Windows PR acceptance](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45106985326) passed on `ece1fcc`, which has the same Git tree. PR artifact reinspection was skipped. Commercial/general release still needs a passing Windows run on its exact source SHA. Internal release follows the separate safety and risk-acceptance gates.
 
 [Windows acceptance](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45059740351) also passed on merge `123def3` after [PR #21](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/21) isolated synthetic launches from normal app data. Earlier acceptance and the PR #13 investigation are preserved in [the final review](PR13_FINAL_REVIEW_20261116.md).
 
