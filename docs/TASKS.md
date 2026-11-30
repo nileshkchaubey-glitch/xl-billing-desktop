@@ -2,6 +2,10 @@
 
 Start with [Roadmap issue #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26) and the [live Issues list](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues). Verify the current source and evidence in [START_HERE](START_HERE.md). Before taking work, check the linked issue, related pull requests and approval scope under [AGENTS](../AGENTS.md).
 
+## Operating policy
+
+Finish approved work in related batches, not per-step approval cycles. Use [QA plan](QA_PLAN.md) for combined affected testing and [release playbook](RELEASE_PLAYBOOK.md) for internal/commercial gates. Signing, actual pendrive testing and updater activation are on hold. Continue independent local work when GitHub CI is unavailable; do not claim unrun checks passed. Current 0.1.13 integration is draft [PR #29](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/29); preserve its frozen artifact and reconcile local evidence before integration.
+
 ## Tracked work
 
 | Open issue                                                                                          | Status               | Next step                                                                                                                                                                                                                                           |
@@ -18,7 +22,7 @@ Start with [Roadmap issue #26](https://github.com/nileshkchaubey-glitch/xl-billi
 | Work                                          | Status                       | Next step                                                                                                                                             |
 | --------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0.1.12 · controlled pilot                     | **Customer baseline**        | Schema 11. The protected installer identity and recovery gates are in the [release playbook](RELEASE_PLAYBOOK.md).                                    |
-| 0.1.13 · manual stability and backup release  | **Proposed**                 | Freeze the scope and source SHA. Pass exact-candidate Windows acceptance and verified recovery, agree publisher signing, and obtain rollout approval. |
+| 0.1.13 · manual stability and backup release  | **Proposed**                 | Use the frozen source and verified local evidence in PR #29. Apply internal release gates; hosted acceptance remains pending and any exception needs explicit live-device approval and accepted residual risk. |
 | OneDrive WP6 first-run restore                | **Pending at owner request** | Reconcile restored records against a verified synthetic source, then reopen the same restored copy.                                                   |
 | Wider Windows rollout and off-device recovery | **Pending**                  | Require representative device evidence and approved release scope.                                                                                    |
 
@@ -40,7 +44,7 @@ These capabilities are present in the repository. The release section records cu
 - WP1 merged in [PR #18](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/18). Schema 11 encrypted recovery remains available on Windows. Older-schema encrypted recovery requires a separate decision and task.
 - WP2–WP5 merged in [PR #20](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/20) at `b09d85a`. The current main includes OneDrive backup, scheduling, dashboard and isolated restore. Source-matched Quality passed; later Windows acceptance and its [PR #21](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/21) follow-up passed.
 
-- Windows acceptance follow-up in merged [PR #21](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/21) checks synthetic restore/restart without a signed-in OneDrive account. The [passing Windows run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45059740351) applies to `123def3`; a future release candidate still needs its own exact-SHA gate.
+- Windows acceptance follow-up in merged [PR #21](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/21) checks synthetic restore/restart without a signed-in OneDrive account. The [passing Windows run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/45059740351) applies to `123def3`; a future commercial release needs its own exact-SHA hosted gate; internal release follows the separate policy.
 
 ### WP6 acceptance
 

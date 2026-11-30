@@ -1,6 +1,6 @@
 # Development guide
 
-Read [AGENTS](../AGENTS.md) and [Start Here](START_HERE.md). Check branch, status, worktrees and active owner before editing. Use synthetic profiles.
+Read [AGENTS](../AGENTS.md) and [Start Here](START_HERE.md) at the start of a coherent work batch. Check branch, status, worktrees and active owner before editing. Use synthetic profiles. Group related fixes and choose combined verification using [QA plan](QA_PLAN.md); the commands below are a menu, not a mandatory suite after every edit.
 
 ## Tools and installation
 

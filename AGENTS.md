@@ -1,24 +1,25 @@
 # XL Billing Desktop engineering rules
 
-Work in `nileshkchaubey-glitch/xl-billing-desktop`. Build an offline, keyboard-first Windows app using Tauri 2, Rust, SQLite and React/TypeScript. Use concise Hinglish with the owner and English in code, UI and technical docs.
+Work only in `nileshkchaubey-glitch/xl-billing-desktop`. Keep the offline, keyboard-first Windows app and Tauri 2, Rust, SQLite, React and TypeScript stack. The current product is for the owner's internal business use. Use concise Hinglish with the owner and English for code, UI and docs.
 
-## Before editing
+## Autonomous development
 
-1. Read [START_HERE](docs/START_HERE.md), [TASKS](docs/TASKS.md) and [RELEASE_PLAYBOOK](docs/RELEASE_PLAYBOOK.md). Read [architecture](docs/ARCHITECTURE.md) and other guides when relevant.
-2. Resolve GitHub main to an exact SHA for published code and docs. Check live Issues, pull requests and Actions for their current state. For Dell work, verify the live remote, branch, HEAD, status, worktrees and ongoing Codex/build work in the canonical checkout. Preserve existing edits and locked archives.
-3. Inspect source, tests and history. Classify the task as **DONE**, **IN PROGRESS**, **MISSING**, **BROKEN** or **UNVERIFIED** with evidence. Avoid duplicating completed or ongoing work. Treat Project uploads and old handoffs as historical snapshots. See [live project context](docs/PROJECT_CONTEXT_SYNC.md).
-4. Make one bounded change. Reuse existing structure. Keep the existing stack and use verified current practices for version-sensitive work.
+- Treat an approved objective as permission to plan, implement related fixes, review, run relevant tests, update docs and make routine Git commits, branch pushes and PR updates without repeated confirmations. Finish the coherent batch rather than stopping after every small step. Keep unrelated features and held tasks out of scope.
+- Seek approval for material new scope or architecture, financial-policy or schema changes, destructive cleanup, production data or live installation, paid/cloud service activation, updater activation, external distribution, release tags or publication. Routine integration of an approved batch is allowed only after its applicable gates pass and without extra spending or bypassing protected checks. Do not assume a deployment approval from a development approval.
+- Resolve published GitHub main to an exact SHA and check relevant live issue/PR/Actions state when online. For local work, verify Dell remote, HEAD, branch, status, worktrees and active agents. Read AGENTS and START_HERE once per work batch; use TASKS, RELEASE_PLAYBOOK and other guides when relevant. Recheck only when the source or task changes. If a source is unavailable, mark it UNVERIFIED and continue independent safe work. Do not overwrite or duplicate parallel edits.
 
-## Confirmation boundaries
+## Data and operational safety
 
-Get explicit owner confirmation before implementing a new feature or changing architecture. Get scoped authorization for financial rules, customer devices/data, destructive cleanup, installers, push, merge, tags, releases, updater and cloud or paid service activation. Creating or closing issues or pull requests also requires task authorization. Current approval covers its agreed scope and routine steps. Surface conflicts and keep proposed ideas separate from approved work.
+- Rust owns checked integer-paise calculations, quantity precision, Packs × Qty/Open Box, numbering, replay safety, allocations, outstanding and audit. Exact money crosses typed IPC as decimal-string paise. React owns form, focus and preview.
+- Use atomic SQLite transactions and additive approved migrations; preserve applied migrations, historical snapshots, issued/imported originals and receipt history. No invented financial values or silent downgrade.
+- Use disposable synthetic data for tests. Preserve databases, backups, installers, evidence and existing worktrees. Restore only into a separate verified copy. Keep private data, credentials and evidence out of Git. Do not interrupt active billing or weaken OS security.
 
-## Finance and data
+## Batch verification and release
 
-- Rust owns integer-paise calculations, quantity precision, Packs × Qty/Open Box, invoice numbers, replay safety, allocations, outstanding and audit. Exact money crosses typed IPC as decimal-string paise. React owns the form, focus and preview.
-- Use atomic SQLite transactions and additive migrations. Applied migrations, historical snapshots, issued/imported originals and receipt history are immutable. Never invent historical amounts or silently downgrade profiles.
-- Preserve original databases, backups, installers, evidence and parallel worktrees. Restore only into a separate verified copy. Use synthetic fixtures. Keep customer data, credentials and private evidence out of Git and Project Knowledge.
+- Follow [QA plan](docs/QA_PLAN.md): group related low-risk fixes, use cheap focused checks during development, and run the combined affected regression suite once at the batch checkpoint. Test finance, migration, recovery and other high-risk boundaries before proceeding. Never waive a relevant safety check, weaken assertions or hide failures. Reuse compatible evidence for unchanged code/artifacts; do not rebuild or repeat completed checks without a reason.
+- Dell-first for development and internal acceptance; hosted CI is supplementary when available and mandatory for commercial release as defined in [release playbook](docs/RELEASE_PLAYBOOK.md). Never spend money without approval. Keep CI-blocked tasks pending without blocking unrelated safe work.
+- Internal releases may be unsigned and may use sufficient source-matched local evidence with the owner's explicit acceptance of outstanding hosted/device risk. Verify backup, separate recovery, artifact identity and live-device approval before installation. Commercial distribution retains stricter gates. Signing, removable-media tests and automatic updater remain held until approved.
 
-## Verification and handoff
+## Closeout
 
-Run the existing checks appropriate to changed paths. Finance or schema changes need Rust/SQLite regressions. Keep automated, native Windows, physical device and owner-reported results distinct. Do not weaken assertions to pass. Report the task, exact branch/SHA, changes, evidence, material limits and next action. Update the relevant [status](docs/START_HERE.md), [tasks](docs/TASKS.md) and [changelog](CHANGELOG.md) in the task's own change. Add meaningful user-visible changes under Unreleased.
+Update relevant START_HERE, TASKS and CHANGELOG entries once per meaningful batch. Keep source-matched evidence and status clear (DONE, IN PROGRESS, MISSING, BROKEN, UNVERIFIED or DEFERRED). Separate automated, native, physical and owner-reported evidence. Report outcome, branch/SHA, checks, important limitations and next action briefly. Do not pause for routine sub-step approval or treat a skipped check as passed.

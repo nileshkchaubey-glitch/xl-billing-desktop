@@ -2,6 +2,15 @@
 
 Run existing checks appropriate to the change. Identify commit, profile/fixture, toolchain and outcome. Use only disposable synthetic data for development and automated acceptance.
 
+## Batch testing workflow
+
+1. Group related approved fixes into one bounded batch; identify impacted modules, shared dependencies, risks and required checks before implementation.
+2. During development, use quick focused feedback for changed behavior. Do not rerun the entire suite for each edit. For financial calculations, schema/migrations, recovery or security boundaries, verify relevant invariants promptly before building further work on them.
+3. At the batch checkpoint run one combined affected regression suite, type/build checks and required native tests. Reuse matching existing artifacts; rebuild only when changed inputs or missing evidence require it. If a failure occurs, investigate and rerun the failed/affected checks; expand coverage if shared dependencies or risk require it.
+4. Record each check's tested revision, result, scope and limitations. Reuse previous evidence only when the relevant source, dependencies, configuration, artifact and environment remain compatible. Do not call pending, blocked or deferred checks PASS. Stop promotion when material data-safety or relevant regression checks fail.
+
+For documentation-only changes, validate wording, links/anchors, formatting and scope; no application rebuild or runtime suite unless the change actually affects executable behavior. Use Dell first, then consolidated hosted runs within the verified free allowance. Follow the [internal and commercial release gates](RELEASE_PLAYBOOK.md).
+
 | Layer                 | Existing check                                                                                                                                                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend/architecture | `npm run typecheck`, `npm run lint`, `npm run test:architecture`, `npm test` and `npm run build`.                                                                                                     |

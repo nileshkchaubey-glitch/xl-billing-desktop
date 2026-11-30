@@ -4,6 +4,9 @@
 
 ### Engineering
 
+- Adopt owner-approved autonomous development batches, risk-based combined
+  testing and separate internal/commercial release gates. No runtime change.
+
 - Prepare a reusable low-memory Windows QA bootstrap with pinned tools,
   focused tests and an offline read-only Sandbox configuration. This changes
   development tooling only; it does not change the installed app or release gates.
