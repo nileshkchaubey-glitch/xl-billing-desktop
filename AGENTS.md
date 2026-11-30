@@ -1,24 +1,31 @@
 # XL Billing Desktop engineering rules
 
-Work in `nileshkchaubey-glitch/xl-billing-desktop`. Build an offline, keyboard-first Windows app using Tauri 2, Rust, SQLite and React/TypeScript. Use concise Hinglish with the owner and English in code, UI and technical docs.
+Work only in `nileshkchaubey-glitch/xl-billing-desktop`. This is owner-operated internal business software, not a commercial product at present. Keep the offline, keyboard-first Windows app and Tauri 2, Rust, SQLite and React/TypeScript stack. Communicate concisely in Hinglish with the owner; code, UI and technical docs in English.
 
-## Before editing
+## Autonomous delivery
 
-1. Read [START_HERE](docs/START_HERE.md), [TASKS](docs/TASKS.md) and [RELEASE_PLAYBOOK](docs/RELEASE_PLAYBOOK.md). Read [architecture](docs/ARCHITECTURE.md) and other guides when relevant.
-2. Resolve GitHub main to an exact SHA for published code and docs. Check live Issues, pull requests and Actions for their current state. For Dell work, verify the live remote, branch, HEAD, status, worktrees and ongoing Codex/build work in the canonical checkout. Preserve existing edits and locked archives.
-3. Inspect source, tests and history. Classify the task as **DONE**, **IN PROGRESS**, **MISSING**, **BROKEN** or **UNVERIFIED** with evidence. Avoid duplicating completed or ongoing work. Treat Project uploads and old handoffs as historical snapshots. See [live project context](docs/PROJECT_CONTEXT_SYNC.md).
-4. Make one bounded change. Reuse existing structure. Keep the existing stack and use verified current practices for version-sensitive work.
+- Treat an approved objective as authority to plan, implement, fix related defects, run appropriate tests, document and commit a coherent batch. Continue independently through the approved scope; do not stop for routine decisions or ask for repeated "continue" messages.
+- Group related fixes by risk and dependency. Use small reviewable commits, but consolidate shared checks, builds and acceptance at batch boundaries. Stop a batch for a material safety failure, conflicting work or an approval boundary; proceed with independent safe work where possible.
+- Ask only for material decisions: financial/business rules, database schema, major features or architecture, irreversible actions, live billing/device operations, paid services, new external data access, commercial release or updater activation. Report assumptions and unresolved risks. Do not interpret routine autonomy as permission for unrelated work.
+- Within approved publishing scope, handle branch commits, pushes, PR maintenance and integration without repeated confirmation; verify expected refs, preserve other work, respect existing gates and never force-push, close unrelated issues or spend CI quota unnecessarily. Use draft PRs while batching. Do not change live billing, interrupt active sessions or take over another agent's work. No background bot or scheduled work unless separately authorized.
 
-## Confirmation boundaries
+## Source of truth
 
-Get explicit owner confirmation before implementing a new feature or changing architecture. Get scoped authorization for financial rules, customer devices/data, destructive cleanup, installers, push, merge, tags, releases, updater and cloud or paid service activation. Creating or closing issues or pull requests also requires task authorization. Current approval covers its agreed scope and routine steps. Surface conflicts and keep proposed ideas separate from approved work.
+Resolve GitHub main to its exact SHA before reporting current published status or changing the repo. Read [START_HERE](docs/START_HERE.md), [TASKS](docs/TASKS.md) and [RELEASE_PLAYBOOK](docs/RELEASE_PLAYBOOK.md) at the relevant revision; use [QA_PLAN](docs/QA_PLAN.md) for test selection and other docs as needed. Reuse verified reads within a batch while refs and scope are unchanged. Check live Issues/PRs/Actions when relevant. Verify remote, HEAD, status, worktrees and active work before touching Dell (`C:\dev\xl-billing-desktop`). Preserve existing edits and locked worktrees. If a source is unavailable, mark it UNVERIFIED; continue independent work without guessing. Historical uploads are not current truth.
 
-## Finance and data
+## Non-negotiable data safety
 
-- Rust owns integer-paise calculations, quantity precision, Packs × Qty/Open Box, invoice numbers, replay safety, allocations, outstanding and audit. Exact money crosses typed IPC as decimal-string paise. React owns the form, focus and preview.
-- Use atomic SQLite transactions and additive migrations. Applied migrations, historical snapshots, issued/imported originals and receipt history are immutable. Never invent historical amounts or silently downgrade profiles.
-- Preserve original databases, backups, installers, evidence and parallel worktrees. Restore only into a separate verified copy. Use synthetic fixtures. Keep customer data, credentials and private evidence out of Git and Project Knowledge.
+- Rust owns checked integer-paise arithmetic, precision, Packs × Qty/Open Box, numbering, allocations, outstanding and audit. Exact money crosses typed IPC as decimal-string paise. React owns form, focus and preview.
+- Preserve atomic SQLite transactions, applied migrations, historical snapshots and receipt/import history. No invented amounts, unapproved schema changes or silent downgrades.
+- Use synthetic data for development. Preserve original databases, backups, installers and evidence. Restore into a separate verified copy. Never expose business data, credentials or private evidence in Git or Project Knowledge.
+- Live installation requires exact-device approval, verified backup and separate recovery copy, financial reconciliation and a maintenance window. Stop writes on discrepancies; preserve both copies. Never bypass Windows security or app isolation guards.
 
-## Verification and handoff
+## Testing and releases
 
-Run the existing checks appropriate to changed paths. Finance or schema changes need Rust/SQLite regressions. Keep automated, native Windows, physical device and owner-reported results distinct. Do not weaken assertions to pass. Report the task, exact branch/SHA, changes, evidence, material limits and next action. Update the relevant [status](docs/START_HERE.md), [tasks](docs/TASKS.md) and [changelog](CHANGELOG.md) in the task's own change. Add meaningful user-visible changes under Unreleased.
+Follow [risk-based batch QA](docs/QA_PLAN.md). Run focused checks when they provide necessary feedback, then one deduplicated affected-scope suite at the batch checkpoint. Reuse source-matched evidence where relevant paths and validation scope are unchanged. Never weaken assertions, skip a required safety regression or claim a deferred check passed. Keep native, automated and owner evidence separate.
+
+Internal use may proceed with verified local acceptance and a documented owner-approved exception for deferred hosted CI or unsigned installer, subject to [release gates](docs/RELEASE_PLAYBOOK.md). Commercial/general release requires full exact-source hosted acceptance and trusted publisher signing. Signing, pendrive fault checks and updater activation are on hold for the current internal scope; do not convert holds into passes. Continue local work when Actions allowance is insufficient. Do not activate paid CI.
+
+## Closeout
+
+Update relevant status/tasks and meaningful changelog entries once per coherent batch. Record tested SHA, evidence, risks, deferred checks and the next action. Use DONE, IN PROGRESS, MISSING, BROKEN or UNVERIFIED, with explicit HOLD where applicable. Keep updates brief and actionable. Do not rebuild or retest merely to update documentation.

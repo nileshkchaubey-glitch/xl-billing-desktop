@@ -1,7 +1,7 @@
 # Fast, isolated Windows QA setup
 
 This is a development-only convenience layer. It does not change production binaries,
-financial rules, schema 11, OneDrive behavior or existing CI release gates.
+financial rules, schema 11 or OneDrive behavior. Follow the current internal/commercial release gates in [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md).
 Use it on an independent Git worktree and never on a customer profile.
 
 ## Tested baseline / ownership
@@ -42,10 +42,7 @@ C:\dev\xl-billing-qa-setup for the other modes:
    C:\dev\xl-billing-desktop, archived worktrees or customer files.
 2. **Application data:** every automated test must create a synthetic profile.
    A worktree or folder alone is not an isolated Windows installation.
-3. **Real native/installer verification:** use the existing
-   .github/workflows/windows-acceptance.yml on relevant, non-draft PRs, and
-   require a PASS on the exact release candidate SHA. It executes in an ephemeral
-   hosted Windows environment. Do not duplicate it with a Dell installer.
+3. **Real native/installer verification:** choose affected checks under [QA_PLAN](QA_PLAN.md). Reuse verified local native/installer evidence for internal use; use the existing .github/workflows/windows-acceptance.yml at a consolidated integration checkpoint when allowance permits. Exact-source hosted acceptance is required for commercial/general release. Do not duplicate already covered scenarios.
 4. **Optional local OS isolation:** generated .wsb disables networking,
    clipboard, printer redirection and virtual GPU, and maps only a read-only input
    folder. Windows Sandbox is not currently enabled on Dell; enabling it requires
@@ -70,8 +67,7 @@ C:\dev\xl-billing-qa-setup for the other modes:
 Do not weaken a failing assertion or call a skipped test PASS. Source SHA,
 platform, scope, pass/fail and risks must be reported separately.
 Reuse a prior successful native test only for an identical source tree and
-compatible validation scope; a release candidate still requires its own
-exact-SHA Windows run per docs/RELEASE_PLAYBOOK.md.
+compatible validation scope. Internal and commercial release decisions follow [RELEASE_PLAYBOOK](RELEASE_PLAYBOOK.md); do not repeat a native suite for documentation edits.
 
 ## Verified local checks (23 November 2026)
 

@@ -1,6 +1,6 @@
 # Controlled Windows release
 
-Use [START_HERE](START_HERE.md) for version, merged source and CI status. The limited customer pilot and any wider rollout are separate acceptance scopes.
+Use [START_HERE](START_HERE.md) for version, merged source and CI status. The owner is the only current user. Internal business use and future commercial/general distribution have separate release gates. Historical customer-pilot labels identify earlier evidence, not a separate current customer.
 
 ## Protected release identity
 
@@ -13,20 +13,26 @@ Use [START_HERE](START_HERE.md) for version, merged source and CI status. The li
 
 The hash verifies bytes. Check publisher authenticity separately and preserve platform security controls. Retain the candidate, protected backups and rollback lineage.
 
-## Gate before any customer-device upgrade
+## Gate before any live business-device upgrade
 
 1. Get approval for the exact device, account, operation and release candidate. Verify source, version, publisher state and received SHA-256.
-2. Close the app. Verify an immutable pre-upgrade backup and a separate recovery copy. Record selected profile, version, invoice numbers/counts/totals, Party and Item Unicode, receipts, allocations, outstanding and last transaction.
+2. Close the app. Verify an immutable pre-upgrade backup and a separate recovery copy. Record selected profile, version, invoice numbers/counts/totals, Party and Item records, receipts, allocations, outstanding and last transaction.
 3. Upgrade only in the approved scope. Applied migrations are immutable. An older binary must not open a newer-schema workspace.
 4. Restart normally and compare recorded values, selection, drafts and originals. Check Save, eligible Edit/Delete, Payment-In, backup and actual A5 printing using the agreed acceptance checklist.
 5. If a check differs, stop writes and preserve both profiles. Recover via an isolated verified copy.
 
 ## 0.1.13 candidate evidence
 
-The [26 November installed candidate checkpoint](RELEASE_0113_ACCEPTANCE.md) records tested source, unsigned installer and installed executable identities, native and owner-reported checks, evidence hashes and unresolved release gates. It is not a signed or authorized customer release. Keep the tested candidate ref unchanged until the exact-SHA gate is resolved. The owner deferred physical pendrive full/disconnect testing on 27 November; record this as deferred, not passed. Any later urgent customer update must follow the same device approval, verified backup and recovery gates. Automatic updates remain deferred.
+The [installed candidate checkpoint](RELEASE_0113_ACCEPTANCE.md) records the frozen source, installer and installed executable identities, native and owner evidence, and outstanding coverage. Preserve the tested candidate and existing staging ZIP unchanged. Policy approval is not live-device authorization. See the internal-use gate below for deferred hosted CI and signing; preserve historical evidence and do not relabel failures or holds as PASS.
 
-## General-release gate
+## Internal business release
 
-Before building a release candidate, require a passing Windows acceptance run on its exact source SHA. Reuse an existing pass or wait for an active run. If no run exists, dispatch Windows acceptance once on the candidate ref and verify the run SHA.
+- Freeze source and installer identity; reuse matching verified installer bytes. Apply [risk-based QA](QA_PLAN.md), native Windows checks for affected behavior, verified backup and recovery, representative installer/upgrade checks and relevant owner hardware acceptance.
+- A hosted CI shortage must not block development, local QA or preparation of an internal package. Record hosted results honestly and complete the consolidated hosted run when allowance is verified. An internal live rollout before hosted acceptance requires the owner's explicit acceptance of the specific outstanding risks, the exact device/account/installer and the live-device gate above. A demonstrated material product/data-safety failure blocks rollout.
+- Trusted publisher signing is deferred for owner-only use. An unsigned package may be considered only with explicit publisher-risk acceptance, verified bytes/provenance and intact Windows security policy. Hash verification is not publisher authentication.
+- Physical pendrive full/disconnect testing is HOLD at owner request. Preserve the unverified physical fault scope; logical fault checks remain required when affected. Automatic updater remains HOLD. No customer deployment or commercial release is implied by policy approval.
+- No redundant clean-install or full-suite testing where source-matched evidence covers the required scenario. Document genuinely missing coverage and its disposition.
 
-Use source-matched [QA](QA_PLAN.md), representative clean-user/default-profile Windows lifecycle, verified backup and restore, owner hardware checks, publisher/signing decision and explicit rollout approval. Hosted synthetic acceptance and owner-reported pilot checks provide distinct evidence. See the [owner checklist](../tests/windows/OWNER_TEST.md).
+## Commercial/general-release gate
+
+Require passing exact-source hosted Windows acceptance, source-matched QA, representative clean-user/default-profile lifecycle, verified off-device backup/recovery, relevant physical checks, trusted publisher signing and explicit rollout authorization. Reuse an existing exact-source pass or active run; otherwise dispatch once on the frozen candidate ref when allowance permits. Hosted synthetic and physical owner evidence remain distinct. See [owner checklist](../tests/windows/OWNER_TEST.md).

@@ -4,6 +4,8 @@
 
 ### Engineering
 
+- Adopt owner-only internal release rules, autonomous approved batches and risk-based consolidated QA. Keep financial/data protection and commercial release gates. No application or workflow changes.
+
 - Prepare the local internal staging package from the existing verified
   unsigned installer with checksums and controlled upgrade checklist.
   No customer distribution or runtime change.
