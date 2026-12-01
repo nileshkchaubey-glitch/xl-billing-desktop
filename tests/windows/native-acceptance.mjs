@@ -21,6 +21,7 @@ import { appendFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
 import { waitForOwnedWebView } from './native-webview-startup.mjs';
+import { modalDismissedWithRestoredFocus } from './native-modal-focus.mjs';
 import { buildLegacySyntheticBackup } from '../fixtures/legacy-synthetic.ts';
 import { defaultPrintOptions } from '../../apps/desktop/src/features/invoices/printOptions.ts';
 
@@ -2344,6 +2345,8 @@ try {
         'Prior UI validation scenario must leave a real draft',
       );
       assert.equal(before.draft.lines[0].qty, '25');
+      await expectActive('Received now (₹)');
+      const closeOpener = await active();
       await native('plugin:window|close', { label: 'main' });
       await until(
         () =>
@@ -2356,6 +2359,12 @@ try {
       );
       await screenshot('keep-draft-close-native');
       await click(await button('Continue editing'));
+      // Radix restores the opener focus asynchronously after dialog unmount.
+      // Wait for that user-visible transition, not just the click response.
+      await until(
+        () => execute(modalDismissedWithRestoredFocus, closeOpener),
+        'Continue editing did not dismiss the modal and restore its originating focus',
+      );
       await press('F2');
       await expectActive('Party');
       await native('plugin:window|close', { label: 'main' });

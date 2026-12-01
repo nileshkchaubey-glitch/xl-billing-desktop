@@ -4,6 +4,8 @@
 
 ### Engineering
 
+- Synchronize the native draft-close acceptance harness with actual modal dismissal and opener-focus restoration before the existing F2 assertion. Add readiness regression coverage and accurate reporting of skipped artifact validation. No application, financial, schema or CI-trigger changes.
+
 - Adopt owner-only internal release rules, autonomous approved batches and risk-based consolidated QA. Keep financial/data protection and commercial release gates. No application or workflow changes.
 
 - Prepare the local internal staging package from the existing verified

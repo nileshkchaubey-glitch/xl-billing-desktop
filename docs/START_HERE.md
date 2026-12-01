@@ -1,6 +1,6 @@
 # XL Billing Desktop status
 
-Published main verified on 30 November 2026: `21255af733b4e34fd8d0dd251f22ffed67bca275`. Draft PR #29 remains at `3afb45d`. Dell release correction branch was clean at `e4ff6ca`; owner-approved policy `9a74f5c` is reconciled in a separate worktree to preserve active Codex sessions. Resolve current refs before further work.
+Published main verified on 1 December 2026: `21255af733b4e34fd8d0dd251f22ffed67bca275`. Draft PR #29 was tested at `f09cdb6`. Dell release correction branch was clean at `e4ff6ca`; owner-approved policy `9a74f5c` is reconciled in a separate worktree to preserve active Codex sessions. Resolve current refs before further work.
 
 Owner-only internal business use: autonomous approved batches, risk-based combined QA and local-first development. See [AGENTS](../AGENTS.md), [QA plan](QA_PLAN.md) and [release gates](RELEASE_PLAYBOOK.md). No new app build or live installation authorized.
 
@@ -16,6 +16,8 @@ Owner-only internal business use: autonomous approved batches, risk-based combin
 The frozen candidate `3e4a37b0ae71a4f3b0db6bf25c4cdfa952cee94c` passed the scoped disposable-user lifecycle, financial preservation, offline local recovery, display scaling and missing-destination/permission fault tests. The regular Dell synthetic profile separately passed first-run OneDrive restore, due-close backup and installed A5 PDF checks. Physical keyboard and printer were owner-reported. See the [source-matched acceptance checkpoint and evidence hashes](RELEASE_0113_ACCEPTANCE.md). The 27 November installed 40-row Edit Invoice at 150% passed. The owner deferred physical pendrive testing; abrupt interruption remains unverified. Corrected hosted acceptance remains pending; trusted signing and physical pendrive tests are HOLD for internal use. Live rollout still requires specific approval and recovery gates.
 
 ## Verified CI
+
+The [1 December corrected hosted run](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/46570708138) failed at the Continue editing -> F2 focus transition before draft restart (10 scenario passes; one scenario failure plus dependent-execution failure). Architecture, native Rust checks, installer preflight and embedded GUI build passed; installer lifecycle and independent PDF/owner inspection were skipped. The driver sent F2 2 ms after the dismiss click response, before guaranteed asynchronous Radix focus restoration. The test-only follow-up waits for actual modal absence and exact opener restoration; the unchanged F2 and persisted-draft assertions remain. Focused browser component probe reproduced premature F2 leaving the received field focused and passed 3/3 synchronized transitions; Node startup/readiness tests passed 5/5. Native confirmation remains pending. See [candidate acceptance](RELEASE_0113_ACCEPTANCE.md).
 
 Local internal staging ZIP prepared and verified on 27 November using the original frozen installer; checksum, manifest and customer-upgrade checklist included. No customer data, no new build, no distribution approval. See [acceptance checkpoint](RELEASE_0113_ACCEPTANCE.md) for location and hash.
 
