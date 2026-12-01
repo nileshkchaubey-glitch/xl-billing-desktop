@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep the compact billing heading stable during background draft saves, and make the scrollable quick-navigation rail keyboard accessible. Align browser acceptance with the approved collapsed history and responsive billing layout; full corrected release verification remains pending.
+
 ### Engineering
 
 - Complete v0.1.13 hosted Windows acceptance on f7f07fb: all 20 native scenarios, scoped NSIS lifecycle and independent PDF/owner-byte checks passed. Preserve source-matched Dell evidence, exact installer identities and approved internal-use holds; no runtime change or live-device release.

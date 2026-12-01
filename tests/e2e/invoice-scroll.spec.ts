@@ -285,6 +285,76 @@ async function expectClearOfActions(page: Page, control: Locator) {
   return bounds;
 }
 
+test.describe('Draft autosave layout stability at 150% simulated scaling', () => {
+  test.use({ viewport: { width: 911, height: 512 }, deviceScaleFactor: 1.5 });
+  test('keeps the focused row stable when the autosave label changes', async ({
+    page,
+    request,
+  }) => {
+    expect((await request.post('/__test/reset')).ok()).toBe(true);
+    const { party, items } = await seedMasters(request);
+    await backendCommand(request, 'save_preferences', {
+      input: {
+        density: 'COMFORTABLE',
+        salesColumns: 'STANDARD',
+        entryColumns: 'DETAILS',
+      },
+    });
+    await backendCommand(request, 'save_draft', {
+      input: syntheticInvoice(party, items[0], 'autosave-layout', 8),
+    });
+    let releaseSave = () => {};
+    const saveGate = new Promise<void>((resolve) => {
+      releaseSave = resolve;
+    });
+    await page.route('**/__test/command', async (route) => {
+      if (route.request().postDataJSON().command === 'save_draft')
+        await saveGate;
+      await route.continue();
+    });
+    try {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Resume draft' }).click();
+      await expect(page.locator('.line-table tbody tr')).toHaveCount(8);
+      await expect(page.locator('.draft-chip')).toHaveText(/Saving draft/);
+      await expect(
+        page
+          .getByRole('region', { name: 'Party recent invoices' })
+          .getByText('No invoice history', { exact: true }),
+      ).toHaveCount(1);
+      await page.evaluate(() => document.fonts.ready);
+      const qty = page.getByLabel('Qty 1', { exact: true });
+      await qty.focus();
+      const before = await expectClearOfActions(page, qty);
+      const headingBefore = await page
+        .locator('.new-sale-heading')
+        .boundingBox();
+      releaseSave();
+      await expect(page.locator('.draft-chip')).toHaveText(
+        'Draft saved on this device',
+      );
+      await expect(qty).toBeFocused();
+      await qty.press('Enter');
+      const after = await expectClearOfActions(
+        page,
+        page.getByLabel('Rate 1', { exact: true }),
+      );
+      const headingAfter = await page
+        .locator('.new-sale-heading')
+        .boundingBox();
+      expect(headingAfter!.height).toBeCloseTo(headingBefore!.height, 0);
+      expect(after.top).toBeCloseTo(before.top, 0);
+      expect(after.bottom).toBeCloseTo(before.bottom, 0);
+      const state = await backendCommand<Bootstrap>(request, 'bootstrap');
+      expect(state.invoices).toHaveLength(0);
+      expect(state.draft?.lines).toHaveLength(8);
+      expect(state.draft?.lines[0].qty).toBe('25');
+    } finally {
+      releaseSave();
+    }
+  });
+});
+
 // Logical viewport + DPR emulation exercises reduced workspace, not Windows DPI.
 for (const display of [
   { width: 1366, height: 768 },
@@ -325,12 +395,21 @@ for (const display of [
             await expect(page.locator('.line-table tbody tr')).toHaveCount(
               count,
             );
-            // Geometry is sampled only after the async panel and fonts settle.
+            // The approved Focus Mode defaults to a collapsed history disclosure.
+            // Wait for its real async response without expanding or changing the layout.
+            const history = page.getByRole('region', {
+              name: 'Party recent invoices',
+            });
+            await expect(history.locator('details')).toHaveJSProperty(
+              'open',
+              false,
+            );
             await expect(
-              page
-                .getByRole('region', { name: 'Party recent invoices' })
-                .getByText('No invoice history', { exact: true }),
-            ).toBeVisible();
+              history.getByText('No invoice history', { exact: true }),
+            ).toHaveCount(1);
+            await expect(
+              history.getByText('No invoice history', { exact: true }),
+            ).toBeHidden();
             await page.evaluate(() => document.fonts.ready);
             await page.getByLabel('Bill date', { exact: true }).click();
             await page.evaluate(() => window.scrollTo(0, 0));
@@ -354,6 +433,15 @@ for (const display of [
                   scrollHeight: grid.scrollHeight,
                   scrollTop: grid.scrollTop,
                 },
+                editorInlineSize: (() => {
+                  const editor = document.querySelector('.editor-content')!;
+                  const style = getComputedStyle(editor);
+                  return (
+                    editor.clientWidth -
+                    parseFloat(style.paddingLeft) -
+                    parseFloat(style.paddingRight)
+                  );
+                })(),
                 summaryTop: document
                   .querySelector('.summary')!
                   .getBoundingClientRect().top,
@@ -372,7 +460,11 @@ for (const display of [
               metrics.grid.height + 1,
             );
             expect(metrics.grid.scrollTop).toBe(0);
-            if (viewport.width > 1150) {
+            // Billing Focus Mode uses container width, with separate STANDARD/DETAILS breakpoints.
+            if (
+              metrics.editorInlineSize >=
+              (entryColumns === 'DETAILS' ? 1084 : 970)
+            ) {
               expect(metrics.summaryLeft).toBeGreaterThanOrEqual(
                 metrics.grid.right,
               );

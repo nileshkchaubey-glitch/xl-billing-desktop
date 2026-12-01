@@ -76,9 +76,13 @@ for (const viewport of [
       name: 'Item 1',
       exact: true,
     });
+    const region = page.getByRole('region', { name: 'Party recent invoices' });
+    const disclosure = region.locator('details');
+    await expect(disclosure).toHaveJSProperty('open', false);
+    await region.getByText('Recent Party invoices', { exact: true }).click();
+    await expect(disclosure).toHaveJSProperty('open', true);
     await firstItem.focus();
     releaseHistory();
-    const region = page.getByRole('region', { name: 'Party recent invoices' });
     await expect(region.getByText('Cancelled', { exact: true })).toHaveCount(2);
     await expect(region.getByRole('row')).toHaveCount(6);
     await expect(firstItem).toBeInViewport({ ratio: 1 });
@@ -170,10 +174,8 @@ for (const viewport of [
     await expect(page.getByLabel('Rate 2', { exact: true })).toHaveValue(
       '123.45',
     );
-    await expect(
-      page
-        .getByRole('region', { name: 'Party recent invoices' })
-        .getByRole('row'),
-    ).toHaveCount(6);
+    await expect(disclosure).toHaveJSProperty('open', false);
+    await region.getByText('Recent Party invoices', { exact: true }).click();
+    await expect(region.getByRole('row')).toHaveCount(6);
   });
 }
