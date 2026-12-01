@@ -95,9 +95,7 @@ $result = [ordered]@{
 try {
     Add-Type -AssemblyName UIAutomationClient
     Add-Type -AssemblyName UIAutomationTypes
-    $businessCondition = [System.Windows.Automation.PropertyCondition]::new(
-        [System.Windows.Automation.AutomationElement]::NameProperty, $ExpectedBusinessName
-    )
+    . (Join-Path $PSScriptRoot '../tests/windows/installer-navigation.ps1')
     $settingsCondition = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::NameProperty, 'Settings'
     )
@@ -155,19 +153,29 @@ try {
             if ($root.Current.ProcessId -ne $app.Id) { throw 'Native window belongs to a different process' }
             if ($app.MainWindowTitle -notlike '*XL Billing*') { throw 'Unexpected native application title' }
             $launch.title = $app.MainWindowTitle
-            $deadline = [DateTime]::UtcNow.AddSeconds(30)
-            do {
+            $launch.businessNavigation = Wait-InstallerRestoredBusiness -ExpectedBusiness $ExpectedBusinessName -FindVisible {
+                param($Name, $RequireEnabled)
+                $app.Refresh()
                 if ($app.HasExited) { throw 'Owned application exited before rendering restored records' }
-                $businessNode = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $businessCondition)
-                if ($null -eq $businessNode) { Start-Sleep -Milliseconds 200 }
-            } while ($null -eq $businessNode -and [DateTime]::UtcNow -lt $deadline)
-            if ($null -eq $businessNode) { throw 'Native accessibility did not expose the expected restored synthetic business' }
+                $currentRoot = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+                if ($currentRoot.Current.ProcessId -ne $app.Id) { throw 'Native window belongs to a different process' }
+                $condition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, [string]$Name)
+                foreach ($node in $currentRoot.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)) {
+                    if ($node.Current.IsOffscreen) { continue }
+                    if ($RequireEnabled -and (-not $node.Current.IsEnabled -or $node.Current.ControlType -ne [System.Windows.Automation.ControlType]::Button)) { continue }
+                    return $node
+                }
+            } -InvokeNavigation {
+                param($Control)
+                Expand-InstallerNavigationControl -Control $Control
+            }
+            $root = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
             $launch.restoredBusinessVisible = $true
             $settings = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $settingsCondition)
             if ($null -eq $settings) { throw 'Owned Settings navigation is not accessible' }
             $settings.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
             $diagnosticCondition = [System.Windows.Automation.PropertyCondition]::new(
-                [System.Windows.Automation.AutomationElement]::NameProperty, 'Database diagnostics'
+                [System.Windows.Automation.AutomationElement]::NameProperty, 'Diagnostics'
             )
             $deadline = [DateTime]::UtcNow.AddSeconds(15)
             do {
@@ -175,12 +183,7 @@ try {
                 if ($null -eq $diagnostics) { Start-Sleep -Milliseconds 200 }
             } while ($null -eq $diagnostics -and [DateTime]::UtcNow -lt $deadline)
             if ($null -eq $diagnostics) { throw 'Owned database diagnostics are not accessible' }
-            $diagnosticPattern = $null
-            if ($diagnostics.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$diagnosticPattern)) {
-                $diagnosticPattern.Expand()
-            } else {
-                $diagnostics.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-            }
+            $diagnostics.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
             $deadline = [DateTime]::UtcNow.AddSeconds(15)
             do {
                 $healthButton = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $healthCondition)

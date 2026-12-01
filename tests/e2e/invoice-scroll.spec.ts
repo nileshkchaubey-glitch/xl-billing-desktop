@@ -285,6 +285,76 @@ async function expectClearOfActions(page: Page, control: Locator) {
   return bounds;
 }
 
+test.describe('Draft autosave layout stability at 150% simulated scaling', () => {
+  test.use({ viewport: { width: 911, height: 512 }, deviceScaleFactor: 1.5 });
+  test('keeps the focused row stable when the autosave label changes', async ({
+    page,
+    request,
+  }) => {
+    expect((await request.post('/__test/reset')).ok()).toBe(true);
+    const { party, items } = await seedMasters(request);
+    await backendCommand(request, 'save_preferences', {
+      input: {
+        density: 'COMFORTABLE',
+        salesColumns: 'STANDARD',
+        entryColumns: 'DETAILS',
+      },
+    });
+    await backendCommand(request, 'save_draft', {
+      input: syntheticInvoice(party, items[0], 'autosave-layout', 8),
+    });
+    let releaseSave = () => {};
+    const saveGate = new Promise<void>((resolve) => {
+      releaseSave = resolve;
+    });
+    await page.route('**/__test/command', async (route) => {
+      if (route.request().postDataJSON().command === 'save_draft')
+        await saveGate;
+      await route.continue();
+    });
+    try {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Resume draft' }).click();
+      await expect(page.locator('.line-table tbody tr')).toHaveCount(8);
+      await expect(page.locator('.draft-chip')).toHaveText(/Saving draft/);
+      await expect(
+        page
+          .getByRole('region', { name: 'Party recent invoices' })
+          .getByText('No invoice history', { exact: true }),
+      ).toHaveCount(1);
+      await page.evaluate(() => document.fonts.ready);
+      const qty = page.getByLabel('Qty 1', { exact: true });
+      await qty.focus();
+      const before = await expectClearOfActions(page, qty);
+      const headingBefore = await page
+        .locator('.new-sale-heading')
+        .boundingBox();
+      releaseSave();
+      await expect(page.locator('.draft-chip')).toHaveText(
+        'Draft saved on this device',
+      );
+      await expect(qty).toBeFocused();
+      await qty.press('Enter');
+      const after = await expectClearOfActions(
+        page,
+        page.getByLabel('Rate 1', { exact: true }),
+      );
+      const headingAfter = await page
+        .locator('.new-sale-heading')
+        .boundingBox();
+      expect(headingAfter!.height).toBeCloseTo(headingBefore!.height, 0);
+      expect(after.top).toBeCloseTo(before.top, 0);
+      expect(after.bottom).toBeCloseTo(before.bottom, 0);
+      const state = await backendCommand<Bootstrap>(request, 'bootstrap');
+      expect(state.invoices).toHaveLength(0);
+      expect(state.draft?.lines).toHaveLength(8);
+      expect(state.draft?.lines[0].qty).toBe('25');
+    } finally {
+      releaseSave();
+    }
+  });
+});
+
 // Logical viewport + DPR emulation exercises reduced workspace, not Windows DPI.
 for (const display of [
   { width: 1366, height: 768 },
@@ -325,15 +395,25 @@ for (const display of [
             await expect(page.locator('.line-table tbody tr')).toHaveCount(
               count,
             );
-            // Geometry is sampled only after the async panel and fonts settle.
+            // The approved Focus Mode defaults to a collapsed history disclosure.
+            // Wait for its real async response without expanding or changing the layout.
+            const history = page.getByRole('region', {
+              name: 'Party recent invoices',
+            });
+            await expect(history.locator('details')).toHaveJSProperty(
+              'open',
+              false,
+            );
             await expect(
-              page
-                .getByRole('region', { name: 'Party recent invoices' })
-                .getByText('No invoice history', { exact: true }),
-            ).toBeVisible();
+              history.getByText('No invoice history', { exact: true }),
+            ).toHaveCount(1);
+            await expect(
+              history.getByText('No invoice history', { exact: true }),
+            ).toBeHidden();
             await page.evaluate(() => document.fonts.ready);
             await page.getByLabel('Bill date', { exact: true }).click();
             await page.evaluate(() => window.scrollTo(0, 0));
+            await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
             const metrics = await page.evaluate(() => {
               const grid = document.querySelector('.line-table-wrap')!;
               const rows = [...grid.querySelectorAll('tbody tr')].map((row) => {
@@ -354,6 +434,15 @@ for (const display of [
                   scrollHeight: grid.scrollHeight,
                   scrollTop: grid.scrollTop,
                 },
+                editorInlineSize: (() => {
+                  const editor = document.querySelector('.editor-content')!;
+                  const style = getComputedStyle(editor);
+                  return (
+                    editor.clientWidth -
+                    parseFloat(style.paddingLeft) -
+                    parseFloat(style.paddingRight)
+                  );
+                })(),
                 summaryTop: document
                   .querySelector('.summary')!
                   .getBoundingClientRect().top,
@@ -372,7 +461,11 @@ for (const display of [
               metrics.grid.height + 1,
             );
             expect(metrics.grid.scrollTop).toBe(0);
-            if (viewport.width > 1150) {
+            // Billing Focus Mode uses container width, with separate STANDARD/DETAILS breakpoints.
+            if (
+              metrics.editorInlineSize >=
+              (entryColumns === 'DETAILS' ? 1084 : 970)
+            ) {
               expect(metrics.summaryLeft).toBeGreaterThanOrEqual(
                 metrics.grid.right,
               );
@@ -407,6 +500,7 @@ for (const display of [
             );
             await page.screenshot({ path: testInfo.outputPath('rows.png') });
             // Every row must be reachable. Moving within a visible row must not recenter the page.
+            let greatestRowScroll = 0;
             for (let row = 1; row <= count; row++) {
               const qty = page.getByLabel(`Qty ${row}`, { exact: true });
               await qty.focus();
@@ -426,9 +520,29 @@ for (const display of [
               // remain unchanged: test what the operator sees, not document Y.
               expect(after.top).toBeCloseTo(before.top, 0);
               expect(after.bottom).toBeCloseTo(before.bottom, 0);
+              greatestRowScroll = Math.max(
+                greatestRowScroll,
+                before.scroll,
+                after.scroll,
+              );
             }
-            if (count >= 15)
-              expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+            // A compact layout may fit all 15 rows in a 1080px viewport even when
+            // the page has extra content below. Require actual page movement only
+            // when keyboard entry must reveal a row outside the initial usable area.
+            if (metrics.visibleRows < count)
+              expect(greatestRowScroll).toBeGreaterThan(0);
+            await writeFile(
+              testInfo.outputPath('row-scroll.json'),
+              JSON.stringify(
+                {
+                  initiallyVisibleRows: metrics.visibleRows,
+                  count,
+                  greatestRowScroll,
+                },
+                null,
+                2,
+              ),
+            );
             const input = page.getByRole('combobox', {
               name: `Item ${count}`,
               exact: true,
@@ -457,8 +571,21 @@ for (const display of [
                 return Math.abs(anchor!.x - popup!.x);
               })
               .toBeLessThanOrEqual(1);
-            // Popup tracks page scrolling, including a row near the save bar.
-            await page.evaluate(() => window.scrollBy(0, -12));
+            // Popup tracks real page scrolling, including when all rows initially fit.
+            // Move toward available scroll space rather than scrolling up from zero.
+            const popupScroll = await page.evaluate(() => {
+              const before = scrollY;
+              const maximum =
+                document.documentElement.scrollHeight - innerHeight;
+              const delta =
+                before > 0 ? -Math.min(before, 12) : Math.min(maximum, 12);
+              window.scrollBy(0, delta);
+              return { before, delta };
+            });
+            if (popupScroll.delta !== 0)
+              await expect
+                .poll(() => page.evaluate(() => scrollY))
+                .not.toBe(popupScroll.before);
             for (let index = 0; index < 3; index++)
               await page.keyboard.press('ArrowDown');
             const option = page.locator(
@@ -522,6 +649,18 @@ for (const display of [
             await page.evaluate(() =>
               window.scrollTo(0, document.documentElement.scrollHeight),
             );
+            // The document can scroll even when every entry row initially fits.
+            // Verify the page reaches its scroll end rather than inferring movement from row count.
+            if (metrics.documentHeight > viewport.height)
+              await expect
+                .poll(() =>
+                  page.evaluate(() => {
+                    const maximum =
+                      document.documentElement.scrollHeight - innerHeight;
+                    return maximum > 0 && Math.abs(scrollY - maximum) <= 1;
+                  }),
+                )
+                .toBe(true);
             const summary = await page.locator('.summary').boundingBox();
             expect(summary!.y + summary!.height).toBeLessThanOrEqual(footer!.y);
             if (count === 8 || count === 40) {

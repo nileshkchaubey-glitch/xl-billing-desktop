@@ -606,6 +606,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
         <nav
           className="workspace-rail"
           aria-label="Quick navigation"
+          tabIndex={sidebarVisible || busy || backupBusy ? 0 : undefined}
           hidden={!railVisible}
         >
           <div className="rail-brand" aria-hidden="true">

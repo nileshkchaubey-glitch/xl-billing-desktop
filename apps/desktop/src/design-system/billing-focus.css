@@ -37,8 +37,16 @@
     margin-inline: -14px;
     margin-bottom: 8px;
     padding: 7px 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
     gap: 6px 12px;
-    flex-wrap: wrap;
+  }
+
+  @container billing (min-width: 1100px) {
+    .app-shell.premium-workspace[data-billing-layout] .new-sale-heading {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
   }
 
   .app-shell[data-billing-layout] .new-sale-heading-actions,
@@ -47,6 +55,15 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
+  }
+
+  /* Ordinary autosave status transitions must not rewrap the heading while
+     keyboard entry is in progress. Longer error messages remain readable. */
+  .app-shell[data-billing-layout] .new-sale-title .draft-chip {
+    min-inline-size: min(100%, 190px);
+    max-inline-size: 100%;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 
   .billing-view-controls .button {

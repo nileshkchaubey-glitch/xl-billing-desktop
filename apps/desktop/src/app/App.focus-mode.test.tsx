@@ -31,9 +31,16 @@ it('keeps the billing form while switching between Focus, expanded and full-widt
   ).toBeVisible();
   expect(input).toHaveFocus();
   expect(input).toHaveValue('Synthetic search');
+  // The redundant icon rail can scroll even when its buttons are outside the tab order.
+  expect(
+    screen.getByRole('navigation', { name: 'Quick navigation' }),
+  ).toHaveAttribute('tabindex', '0');
   await user.click(screen.getByRole('button', { name: 'Hide navigation' }));
   expect(shell).toHaveAttribute('data-billing-layout', 'focus');
   expect(input).toHaveFocus();
+  expect(
+    screen.getByRole('navigation', { name: 'Quick navigation' }),
+  ).not.toHaveAttribute('tabindex');
 
   const wide = screen.getByRole('button', { name: 'Full width' });
   act(() => wide.focus());
