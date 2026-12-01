@@ -413,6 +413,7 @@ for (const display of [
             await page.evaluate(() => document.fonts.ready);
             await page.getByLabel('Bill date', { exact: true }).click();
             await page.evaluate(() => window.scrollTo(0, 0));
+            await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
             const metrics = await page.evaluate(() => {
               const grid = document.querySelector('.line-table-wrap')!;
               const rows = [...grid.querySelectorAll('tbody tr')].map((row) => {
@@ -499,6 +500,7 @@ for (const display of [
             );
             await page.screenshot({ path: testInfo.outputPath('rows.png') });
             // Every row must be reachable. Moving within a visible row must not recenter the page.
+            let greatestRowScroll = 0;
             for (let row = 1; row <= count; row++) {
               const qty = page.getByLabel(`Qty ${row}`, { exact: true });
               await qty.focus();
@@ -518,9 +520,29 @@ for (const display of [
               // remain unchanged: test what the operator sees, not document Y.
               expect(after.top).toBeCloseTo(before.top, 0);
               expect(after.bottom).toBeCloseTo(before.bottom, 0);
+              greatestRowScroll = Math.max(
+                greatestRowScroll,
+                before.scroll,
+                after.scroll,
+              );
             }
-            if (count >= 15)
-              expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+            // A compact layout may fit all 15 rows in a 1080px viewport even when
+            // the page has extra content below. Require actual page movement only
+            // when keyboard entry must reveal a row outside the initial usable area.
+            if (metrics.visibleRows < count)
+              expect(greatestRowScroll).toBeGreaterThan(0);
+            await writeFile(
+              testInfo.outputPath('row-scroll.json'),
+              JSON.stringify(
+                {
+                  initiallyVisibleRows: metrics.visibleRows,
+                  count,
+                  greatestRowScroll,
+                },
+                null,
+                2,
+              ),
+            );
             const input = page.getByRole('combobox', {
               name: `Item ${count}`,
               exact: true,
@@ -549,8 +571,21 @@ for (const display of [
                 return Math.abs(anchor!.x - popup!.x);
               })
               .toBeLessThanOrEqual(1);
-            // Popup tracks page scrolling, including a row near the save bar.
-            await page.evaluate(() => window.scrollBy(0, -12));
+            // Popup tracks real page scrolling, including when all rows initially fit.
+            // Move toward available scroll space rather than scrolling up from zero.
+            const popupScroll = await page.evaluate(() => {
+              const before = scrollY;
+              const maximum =
+                document.documentElement.scrollHeight - innerHeight;
+              const delta =
+                before > 0 ? -Math.min(before, 12) : Math.min(maximum, 12);
+              window.scrollBy(0, delta);
+              return { before, delta };
+            });
+            if (popupScroll.delta !== 0)
+              await expect
+                .poll(() => page.evaluate(() => scrollY))
+                .not.toBe(popupScroll.before);
             for (let index = 0; index < 3; index++)
               await page.keyboard.press('ArrowDown');
             const option = page.locator(
@@ -614,6 +649,18 @@ for (const display of [
             await page.evaluate(() =>
               window.scrollTo(0, document.documentElement.scrollHeight),
             );
+            // The document can scroll even when every entry row initially fits.
+            // Verify the page reaches its scroll end rather than inferring movement from row count.
+            if (metrics.documentHeight > viewport.height)
+              await expect
+                .poll(() =>
+                  page.evaluate(() => {
+                    const maximum =
+                      document.documentElement.scrollHeight - innerHeight;
+                    return maximum > 0 && Math.abs(scrollY - maximum) <= 1;
+                  }),
+                )
+                .toBe(true);
             const summary = await page.locator('.summary').boundingBox();
             expect(summary!.y + summary!.height).toBeLessThanOrEqual(footer!.y);
             if (count === 8 || count === 40) {
