@@ -2,13 +2,21 @@
 
 Start with [Roadmap issue #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26) and the [live Issues list](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues). Verify the current source and evidence in [START_HERE](START_HERE.md). Before taking work, check the linked issue, related pull requests and approval scope under [AGENTS](../AGENTS.md).
 
+## v0.1.14 owner priorities (2 December 2026)
+
+- P0: optimize CI, then safely consolidate Dell/GitHub worktrees and branches and audit documentation. No app or schema changes in P0.
+- P1: integrate the existing Dell updater foundation and useful Claude safety policy rules; development only, with activation, signing, hosting and live installation HOLD pending separate approval. Preserve both source branches.
+- P2: redesign the Item register using the existing data model and keyboard-first behavior.
+- P3: improve the reporting system using authoritative existing financial data; new financial rules and schema changes need approval.
+- HOLD: Classic/Modern Purple switching [#28](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/28); keep Modern Purple unchanged. Pending Payment & Dispatch [#24](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/24) remains a draft outside this release.
+
 ## Tracked work
 
 | Open issue                                                                                          | Status               | Next step                                                                                                                                                                                                                                                                                        |
 | --------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [#19 Keyboard incident](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/19)      | **Investigation**    | The owner verified all four physical keys in a synthetic Dell profile on installed 0.1.12. Verify the exact release candidate on Windows. Pilot build equivalence and the customer cause are unverified. Earlier Dell evidence is in `C:\dev\xl-billing-issue19-trace\artifacts\issue-19-trace`. |
 | [#24 Payment & Dispatch](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/24)     | **Draft revision**   | Review the real dispatch, collection and handover workflow before approving scope. Use Party Ledger and Payment-In for balances and receipts.                                                                                                                                                    |
-| [#25 Automatic updates](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25)      | **Deferred**         | Signed automatic updates stay in the separate development workstream. See the [update safety plan](WINDOWS_UPDATE_SAFETY_PLAN.md).                                                                                                                                                               |
+| [#25 Automatic updates](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25)      | **Development only** | Compare and selectively integrate Dell preflight and the Claude safety core; production activation remains HOLD. See the [update safety plan](WINDOWS_UPDATE_SAFETY_PLAN.md).                                                                                                                    |
 | [#16 Payment-In Edit](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/16)        | **Approval needed**  | Approve the audited reversal and replacement policy before implementation.                                                                                                                                                                                                                       |
 | [#17 Sales sort persistence](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17) | **On hold**          | Dell confirmed the selected sort resets on Sales reopen and app restart. Persistence remains on hold pending owner review.                                                                                                                                                                       |
 | [#15 Retired Drive staging](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/15)  | **Historical, open** | WP1 removed the staging path. Preserve the investigation history. Closure requires owner approval.                                                                                                                                                                                               |
@@ -34,7 +42,7 @@ The owner selected the Searchable Sales Register direction. Reuse the [UI founda
 
 - Complete related approved fixes autonomously, consolidate affected tests/builds and update docs once per batch. Do not repeat completed checks or interrupt active billing/Codex work.
 - Internal release: verified local evidence first; consolidate hosted CI when quota permits. Require explicit exact-device and outstanding-risk acceptance before live rollout. Commercial/general distribution retains full gates.
-- HOLD: trusted publisher signing for owner-only use, physical pendrive fault tests and automatic updater. Preserve all unverified scope.
+- HOLD: trusted publisher signing for owner-only use, physical pendrive fault tests and production updater activation. Development-only updater comparison/integration is in the v0.1.14 scope. Preserve all unverified scope.
 - Policy reconciled with Dell release evidence in an isolated worktree; no app, schema or workflow changes. See [AGENTS](../AGENTS.md), [QA plan](QA_PLAN.md) and [release gates](RELEASE_PLAYBOOK.md).
 
 ## Release and acceptance
@@ -83,13 +91,13 @@ The [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md) documents the pinned tools a
 
 ## Automated QA
 
-[PR #27](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/27) preserves the verified shared Linux QA runner and receipt tooling from 83ab990. Current-main integration: Dell focused architecture 16/16, syntax, formatting and scope PASS; the five tooling files exactly match the historically tested 83ab990. Application and Windows acceptance source unchanged. Initial local check required matching cached dependencies and a separate Bash syntax check. The new main-push Quality run is a separate gate; no duplicate manual dispatch. Use the on-demand EC2 runner for appropriate future Linux batches; no always-on runner or paid CI. Exact current-source EC2 execution remains a separate check when needed. See [QA plan](QA_PLAN.md).
+[PR #27](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/27) preserves the verified shared Linux QA runner and receipt tooling from 83ab990. Current-main integration: Dell focused architecture 16/16, syntax, formatting and scope PASS; the five tooling files exactly match the historically tested 83ab990. Application and Windows acceptance source unchanged. Initial local check required matching cached dependencies and a separate Bash syntax check. [Main-push Quality 46822879270](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/46822879270) passed on 3f5c34c; no duplicate manual dispatch. Use the on-demand EC2 runner for appropriate future Linux batches; no always-on runner or paid CI. Exact current-source EC2 execution remains a separate check when needed. See [QA plan](QA_PLAN.md).
 
 ## Future backlog
 
 - Propose a friendly startup recovery message for database schema incompatibility, retaining fail-closed behavior and untouched data. The installed 0.1.13 diagnostic currently appears in a setup panic; no friendly dialog was verified. Separate approval required; not a frozen-candidate change.
 
-- [#28 Appearance themes](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/28) is deferred until after v0.1.13. Keep Option 3 as the sole appearance for this release.
+- [#28 Appearance themes](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/28) remains HOLD at owner request on 2 December 2026. Keep Option 3 as the sole appearance for v0.1.14.
 
 The tracked proposals are [Pending Payment & Dispatch](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/24) and [Automatic updates](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25). The ideas below are still in planning.
 

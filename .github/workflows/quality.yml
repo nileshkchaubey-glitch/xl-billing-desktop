@@ -16,8 +16,31 @@ concurrency:
   group: quality-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  core-and-web:
+  plan:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Select affected QA scope
+        id: scope
+        env:
+          XL_QA_REQUESTED_SCOPE: ${{ inputs.scope }}
+          XL_QA_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          scope=$(node scripts/qa-check.mjs hosted-plan)
+          case "$scope" in docs|full|invoice-scroll) ;; *) exit 1 ;; esac
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Planned QA scope: $scope" >> "$GITHUB_STEP_SUMMARY"
+
+  core-and-web:
+    needs: plan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,28 +49,33 @@ jobs:
           node-version: 24
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
+        if: needs.plan.outputs.scope != 'docs'
         with:
           toolchain: 1.96.0
           components: rustfmt, clippy
       - run: npm ci
+      - name: Documentation formatting
+        if: needs.plan.outputs.scope == 'docs'
+        run: node scripts/qa-check.mjs docs
       - name: Core QA checks
-        if: inputs.scope != 'invoice-scroll'
+        if: needs.plan.outputs.scope == 'full'
         run: node scripts/qa-check.mjs core
       - run: npx playwright install --with-deps chromium
+        if: needs.plan.outputs.scope != 'docs'
       - name: Browser acceptance
-        if: inputs.scope != 'invoice-scroll'
+        if: needs.plan.outputs.scope == 'full'
         run: node scripts/qa-check.mjs browser
       - name: Invoice-scroll diagnostics
-        if: inputs.scope == 'invoice-scroll'
+        if: needs.plan.outputs.scope == 'invoice-scroll'
         run: node scripts/qa-check.mjs invoice-scroll
       - name: Independent browser PDF inspection
-        if: inputs.scope != 'invoice-scroll'
+        if: needs.plan.outputs.scope == 'full'
         run: |
           sudo apt-get update
           sudo apt-get install -y poppler-utils
           node scripts/qa-check.mjs pdf
       - name: Audited 10k Item / 5k invoice performance drill
-        if: inputs.scope != 'invoice-scroll'
+        if: needs.plan.outputs.scope == 'full'
         run: node scripts/qa-check.mjs scale
       # Publishing is optional; every test/PDF/performance check above remains mandatory.
       - uses: actions/upload-artifact@v4
@@ -67,9 +95,8 @@ jobs:
           echo '::warning::Test evidence could not be published; see upload step. Validation results above remain authoritative.'
           echo 'Evidence publication unavailable; validation is independent of artifact storage.' >> "$GITHUB_STEP_SUMMARY"
   windows-build:
-    if: >-
-      (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-      && inputs.scope != 'invoice-scroll'
+    needs: plan
+    if: needs.plan.outputs.scope == 'full'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
