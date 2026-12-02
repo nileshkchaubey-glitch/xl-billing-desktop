@@ -6,6 +6,8 @@
 
 ### Engineering
 
+- Integrate the opt-in signed updater verifier with canonical HTTPS origin and release-path validation, bounded signature input and exact signed release identity. Preserve synthetic fixture bytes and current UI and billing source; no runtime activation.
+
 - Add disabled-by-default pure updater handoff safety policy and conservative disk budget. No updater UI/runtime activation, dependency or schema changes.
 
 - Consolidate current status, approved tasks and documentation navigation. Preserve historical source-specific evidence; no runtime or schema changes.

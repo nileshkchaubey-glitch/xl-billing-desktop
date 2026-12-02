@@ -11,6 +11,10 @@ Development approved; activation HOLD. See [source comparison](UPDATE_SYSTEM_COM
 5. Use additive schema changes. Preserve financial data, snapshots and ledger. After migration, recover via a compatible verified copy or higher-version repair. Keep original data intact and reconcile intervening writes.
 6. Verify interrupted download, invalid signature, disk/runtime failure, concurrency, migration rollback and restart in a disposable Windows VM. Retain reproducible compatible offline artifacts.
 
+## Current development boundary
+
+The opt-in `update-preflight` verifier is integrated and locally tested on the current source baseline. Only synthetic signed bytes and trusted configuration inputs are accepted in tests. No transport, native consent, production key or installer is enabled. The [comparison](UPDATE_SYSTEM_COMPARISON.md) records exact source and test evidence. Native coordination and recovery remain separate implementation gates.
+
 ## Activation gate
 
 Require independently verified candidate signing and clean install, normal shortcut, restart, separate recovery, higher-version upgrade, uninstall/reinstall and owner DPI/printer/storage acceptance. See the [original proposal](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/blob/a9867b9332181ab6003214385e8e83a397036810/docs/WINDOWS_UPDATE_SAFETY_PLAN.md).

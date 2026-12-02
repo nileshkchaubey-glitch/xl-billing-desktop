@@ -24,9 +24,13 @@ The new pure policy defaults to disabled and refuses unknown evidence, schema ch
 
 Dell, Rust 1.96.0, locked offline cargo: code commit `30af72d28f956797313d8869e251bf505a800071` (tested working-tree source identical to commit). Focused update-policy tests 8/8, Rustfmt, Clippy -D warnings, architecture tests 19/19 and 81 TypeScript module/Rust domain boundary checks PASS. No installer build, Windows native preview, hosted CI or owner acceptance run on this integration. Existing prototype evidence is historical only.
 
+## Signed verifier integration (2 December 2026)
+
+Code commit `d4b6fe5f1ced633d266cb7294ae84e7fb16282cf` tested on Dell, pinned Rust 1.96.0: two verifier unit tests and seven signed-fixture integration tests PASS; Clippy -D warnings, no-default-feature compilation, default dependency isolation, architecture 19/19 and 81 module/domain boundaries PASS. All six synthetic fixture Git blob hashes match the original prototype exactly. Source-level checks against main confirm all React, migrations, application, infrastructure, workspace, commands, contracts and Tauri app configuration paths are unchanged. Optional `minisign-verify` 0.2.5 and already-locked `semver` 1.0.28 only; no unrelated lockfile updates. The missing cached Minisign crate was retrieved through the normal Cargo registry with the locked checksum. No production key, endpoint, HTTP transport, installer execution or app wiring. Dependency advisory audit, native UI and installer acceptance, hosted CI and owner acceptance were not performed. The verifier authenticates signed metadata and bytes, not Windows publisher identity or installation readiness.
+
 ## Remaining development gates
 
-1. Selectively port Dell signed verification and synthetic fixtures against the current app baseline, after dependency/configuration approval; keep transport and preview opt-in. Verify signature and version mismatch, origin, replay and revoked offers.
+1. Signed verifier and fixtures selectively ported; strict DNS HTTPS origin, canonical versioned filename, signature bounds and exact descriptor identity. Next implement bounded transport and consent against current source; verify replay and revoked offers.
 2. Wire consent, draft/backup ownership, real disk budgets and release recheck into one native coordinator. Verify separate-copy recovery, no writes after snapshot and durable restart checkpoint.
 3. Implement and test installer handoff/restart reconciliation in a disposable Windows environment only after the applicable approvals. No success based on process exit alone.
 4. Separate signing, hosting and activation decisions. No production network, keys, installer launch, schema changes or live billing in this batch.
