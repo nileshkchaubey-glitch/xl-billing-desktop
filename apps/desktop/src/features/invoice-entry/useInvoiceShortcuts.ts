@@ -2,6 +2,9 @@ import { useEffect, type RefObject } from 'react';
 
 interface Options {
   save: (print: boolean) => Promise<void>;
+  onPrint: () => void;
+  editing: boolean;
+  saving: boolean;
   partyInput: RefObject<HTMLInputElement | null>;
   partyDialog: boolean;
   itemDialog: boolean;
@@ -11,6 +14,9 @@ interface Options {
 
 export function useInvoiceShortcuts({
   save,
+  onPrint,
+  editing,
+  saving,
   partyInput,
   partyDialog,
   itemDialog,
@@ -19,6 +25,15 @@ export function useInvoiceShortcuts({
 }: Options) {
   useEffect(() => {
     function keyboard(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing) return;
+
+      const key = event.key.toLowerCase();
+      const control = event.ctrlKey && !event.altKey && !event.metaKey;
+      const saveShortcut = control && key === 's';
+      const printShortcut = control && key === 'p' && !event.shiftKey;
+      // Consume the browser accelerators even when the current field owns focus.
+      if (saveShortcut || printShortcut) event.preventDefault();
+
       if (
         partyDialog ||
         itemDialog ||
@@ -26,12 +41,27 @@ export function useInvoiceShortcuts({
         document.querySelector('[role=dialog]:not([aria-modal="false"])')
       )
         return;
-      if (event.key === 'F2') {
+
+      if (saveShortcut || printShortcut) {
+        const target = event.target;
+        if (
+          saving ||
+          event.repeat ||
+          (target instanceof Element &&
+            target !== document.body &&
+            (!target.closest('.invoice-workspace') ||
+              target.closest('[role=combobox][aria-expanded=true]')))
+        )
+          return;
+        if (printShortcut) onPrint();
+        else void save(event.shiftKey);
+      } else if (event.key === 'F2') {
         event.preventDefault();
         partyInput.current?.focus();
       } else if (event.key === 'F8' || event.key === 'F9') {
         event.preventDefault();
-        void save(event.key === 'F9');
+        if (!event.repeat && (event.key === 'F8' || !editing))
+          void save(event.key === 'F9');
       } else if (
         event.key === '?' &&
         !(event.target instanceof HTMLInputElement) &&
@@ -43,5 +73,15 @@ export function useInvoiceShortcuts({
     }
     window.addEventListener('keydown', keyboard);
     return () => window.removeEventListener('keydown', keyboard);
-  }, [save, partyInput, partyDialog, itemDialog, help, setHelp]);
+  }, [
+    save,
+    onPrint,
+    editing,
+    saving,
+    partyInput,
+    partyDialog,
+    itemDialog,
+    help,
+    setHelp,
+  ]);
 }

@@ -73,11 +73,11 @@ for (const viewport of [
     await page.getByRole('button', { name: 'Columns', exact: true }).click();
     await page.keyboard.press('End');
     await expect(
-      page.getByRole('menuitemcheckbox', { name: 'Received', exact: true }),
+      page.getByRole('menuitem', { name: 'Apply', exact: true }),
     ).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(
-      page.getByLabel('Column width', { exact: true }),
+      page.getByRole('button', { name: 'Filters & view' }),
     ).toBeFocused();
     await expect(page.getByRole('menu')).toHaveCount(0);
     await page.getByRole('button', { name: 'Columns', exact: true }).click();
@@ -85,14 +85,20 @@ for (const viewport of [
       .getByRole('menuitemcheckbox', { name: 'Received', exact: true })
       .click();
     await expect(
-      page.getByRole('columnheader', { name: /Received/ }),
+      page.getByRole('columnheader', { name: 'Received', exact: true }),
+    ).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Apply', exact: true }).click();
+    await expect(
+      page.getByRole('columnheader', { name: 'Received', exact: true }),
     ).toHaveCount(0);
-    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Columns', exact: true }).click();
     await page
-      .getByRole('menuitemcheckbox', { name: 'Received', exact: true })
+      .getByRole('menuitem', { name: 'Reset columns', exact: true })
       .click();
-    await page.keyboard.press('Escape');
+    await page.getByRole('menuitem', { name: 'Apply', exact: true }).click();
+    await expect(
+      page.getByRole('columnheader', { name: 'Received', exact: true }),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.getByText('Page 2 of 2', { exact: true })).toBeVisible();
     await page

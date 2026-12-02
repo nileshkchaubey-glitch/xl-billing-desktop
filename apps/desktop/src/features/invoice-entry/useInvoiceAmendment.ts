@@ -58,7 +58,7 @@ export function useInvoiceAmendment({
   const flushDraft = useCallback(async () => undefined, []);
   const save = useCallback(
     async (print: boolean) => {
-      if (!invoice || print || lock.current || completed.current) return;
+      if (!invoice || lock.current || completed.current) return;
       setError(null);
       try {
         if (!reason.trim()) throw new Error('Enter a reason for this change');
@@ -89,7 +89,7 @@ export function useInvoiceAmendment({
         completed.current = true;
         setDirty(false);
         onDirty(false);
-        onSaved(saved, false);
+        onSaved(saved, print);
       } catch (cause) {
         setError(errorMessage(cause));
       } finally {

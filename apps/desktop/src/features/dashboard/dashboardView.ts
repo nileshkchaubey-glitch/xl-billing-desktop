@@ -1,0 +1,19 @@
+export const trendFormats = ['Line', 'Bar', 'Table'] as const;
+export type TrendFormat = (typeof trendFormats)[number];
+
+export const optionalSections = [
+  { key: 'trend', label: 'Show Sales trend' },
+  { key: 'insights', label: 'Show Smart Insights' },
+  { key: 'recent', label: 'Show Recent invoices' },
+] as const;
+
+export type DashboardPresentation = {
+  format: TrendFormat;
+} & Record<(typeof optionalSections)[number]['key'], boolean>;
+
+export const defaultPresentation: DashboardPresentation = {
+  format: 'Line',
+  trend: true,
+  insights: true,
+  recent: true,
+};

@@ -16,6 +16,10 @@ export type IconName =
   | 'arrow-up'
   | 'arrow-down'
   | 'sort'
+  | 'calendar'
+  | 'chevron-down'
+  | 'sidebar'
+  | 'expand'
   | 'check';
 
 const paths: Record<IconName, string> = {
@@ -37,6 +41,10 @@ const paths: Record<IconName, string> = {
   'arrow-up': 'm7 10 5-5 5 5M12 5v14',
   'arrow-down': 'm7 14 5 5 5-5M12 5v14',
   sort: 'm8 9 4-4 4 4m-8 6 4 4 4-4',
+  calendar: 'M4 6h16v14H4V6Zm0 4h16M8 3v6m8-6v6',
+  'chevron-down': 'm6 9 6 6 6-6',
+  sidebar: 'M3 4h18v16H3V4Zm6 0v16',
+  expand: 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
   check: 'm5 12 4 4L19 6',
 };
 

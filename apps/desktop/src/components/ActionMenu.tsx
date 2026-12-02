@@ -12,6 +12,8 @@ interface MenuItem {
   label: string;
   checked?: boolean;
   onSelect: () => void;
+  keepOpen?: boolean;
+  primary?: boolean;
 }
 
 /** Small action/column menus. Dialogs continue to use the existing Radix Modal. */
@@ -20,11 +22,17 @@ export function ActionMenu({
   icon = 'more',
   text,
   items,
+  footerItems = [],
+  showChevron = false,
+  onOpen,
 }: {
   label: string;
   icon?: IconName;
   text?: string;
   items: MenuItem[];
+  footerItems?: MenuItem[];
+  showChevron?: boolean;
+  onOpen?: () => void;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -35,6 +43,34 @@ export function ActionMenu({
   function close(restoreFocus: boolean) {
     setOpen(false);
     if (restoreFocus) trigger.current?.focus({ preventScroll: true });
+  }
+  function openMenu(index: number) {
+    initial.current = index;
+    if (!open) onOpen?.();
+    setOpen(true);
+  }
+  function renderItem(item: MenuItem) {
+    return (
+      <button
+        type="button"
+        key={item.label}
+        role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+        aria-checked={item.checked}
+        tabIndex={-1}
+        className={item.primary ? 'menu-primary' : undefined}
+        onClick={() => {
+          item.onSelect();
+          if (item.checked === undefined && !item.keepOpen) close(true);
+        }}
+      >
+        {item.checked !== undefined && (
+          <span className="menu-check">
+            {item.checked && <Icon name="check" />}
+          </span>
+        )}
+        {item.label}
+      </button>
+    );
   }
   useLayoutEffect(() => {
     if (!open) return;
@@ -85,19 +121,23 @@ export function ActionMenu({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => {
-          initial.current = 0;
-          setOpen(!open);
+          if (open) close(false);
+          else openMenu(0);
         }}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
-            initial.current = event.key === 'ArrowUp' ? items.length - 1 : 0;
-            setOpen(true);
+            openMenu(
+              event.key === 'ArrowUp'
+                ? items.length + footerItems.length - 1
+                : 0,
+            );
           }
         }}
       >
         <Icon name={icon} />
         {text}
+        {showChevron && <Icon name="chevron-down" />}
       </button>
       {open &&
         createPortal(
@@ -106,7 +146,11 @@ export function ActionMenu({
             id={id}
             role="menu"
             aria-label={label}
-            className="action-menu"
+            className={
+              footerItems.length
+                ? 'action-menu action-menu--form'
+                : 'action-menu'
+            }
             style={style}
             onKeyDown={(event) => {
               const controls = [
@@ -175,26 +219,12 @@ export function ActionMenu({
               }
             }}
           >
-            {items.map((item) => (
-              <button
-                type="button"
-                key={item.label}
-                role={
-                  item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'
-                }
-                aria-checked={item.checked}
-                tabIndex={-1}
-                onClick={() => {
-                  item.onSelect();
-                  if (item.checked === undefined) close(true);
-                }}
-              >
-                <span className="menu-check">
-                  {item.checked && <Icon name="check" />}
-                </span>
-                {item.label}
-              </button>
-            ))}
+            {items.map(renderItem)}
+            {footerItems.length > 0 && (
+              <div className="action-menu-footer">
+                {footerItems.map(renderItem)}
+              </div>
+            )}
           </div>,
           document.body,
         )}

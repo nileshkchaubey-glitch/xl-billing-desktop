@@ -99,6 +99,34 @@ export function InvoiceDetail({
       return () => clearTimeout(timer);
     }
   }, [autoPrint, invoice.id, template, onPrintDone]);
+  useEffect(() => {
+    function printShortcut(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        !event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.key.toLowerCase() !== 'p'
+      )
+        return;
+      event.preventDefault();
+      if (
+        busy ||
+        autoPrint ||
+        event.repeat ||
+        document.querySelector('[role=dialog]:not([aria-modal="false"])') ||
+        (event.target instanceof Element &&
+          event.target !== document.body &&
+          !event.target.closest('.invoice-detail'))
+      )
+        return;
+      window.print();
+    }
+    window.addEventListener('keydown', printShortcut);
+    return () => window.removeEventListener('keydown', printShortcut);
+  }, [autoPrint, busy]);
   return (
     <div className="invoice-detail">
       <div className="page-heading no-print">
@@ -217,7 +245,8 @@ export function InvoiceDetail({
           <button
             className="button"
             onClick={() => window.print()}
-            disabled={busy}
+            aria-keyshortcuts="Control+P"
+            disabled={busy || autoPrint}
           >
             {selectedRevision
               ? `Print old version ${selectedRevision.revision}`

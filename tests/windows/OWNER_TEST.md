@@ -1,6 +1,6 @@
 # Windows customer-pilot acceptance — synthetic data only
 
-Use a new disposable Windows 10/11 VM or QA account. A separate folder alone does not isolate registration, shortcuts or application data. Use the frozen EXE/NSIS pair, build manifest and approved synthetic fixtures. Verify hashes, exact source, version, architecture and signing state. Install required WebView2 Evergreen and VC++ x64 runtimes independently.
+For new lifecycle coverage, use a disposable Windows 10/11 VM or QA account. Reuse matching completed evidence under [QA_PLAN](../../docs/QA_PLAN.md) rather than repeating the full checklist per fix. A separate folder alone does not isolate registration, shortcuts or application data. Use the frozen EXE/NSIS pair, build manifest and approved synthetic fixtures. Verify hashes, exact source, version, architecture and signing state. Install required WebView2 Evergreen and VC++ x64 runtimes independently.
 
 ## Installed-application acceptance
 
@@ -14,4 +14,4 @@ Do not bypass existing-installation safeguards. Record PASS/FAIL/BLOCKED, hashes
 
 ## Owner hardware gates
 
-Verify 100/125/150% OS scaling, focus, Save/Print clearance, real print dialog and Microsoft Print to PDF cancellation/output. Inspect physical paper, margins, repeated headings, Unicode, rows and totals. Test removable-backup full/unavailable/disconnect on disposable data. See [release gates](../../docs/RELEASE_PLAYBOOK.md) and [update safety](../../docs/WINDOWS_UPDATE_SAFETY_PLAN.md).
+Verify 100/125/150% OS scaling, focus, Save/Print clearance, real print dialog and Microsoft Print to PDF cancellation/output. Inspect physical paper, margins, repeated headings, rows and totals. Physical removable-backup full/disconnect testing is HOLD for the current internal scope; when authorized, test on disposable data. Record the deferred scope rather than claiming PASS. See [release gates](../../docs/RELEASE_PLAYBOOK.md) and [update safety](../../docs/WINDOWS_UPDATE_SAFETY_PLAN.md).

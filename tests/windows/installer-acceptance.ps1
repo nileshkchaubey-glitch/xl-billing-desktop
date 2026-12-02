@@ -92,10 +92,7 @@ try {
   $result.restoredProfileDirectory = $restoredProfile
   Add-Type -AssemblyName UIAutomationClient
   Add-Type -AssemblyName UIAutomationTypes
-  $businessCondition = [System.Windows.Automation.PropertyCondition]::new(
-    [System.Windows.Automation.AutomationElement]::NameProperty,
-    [string]$nativeResults.restoreExpected.businessName
-  )
+  . (Join-Path $PSScriptRoot 'installer-navigation.ps1')
   for ($attempt = 1; $attempt -le 2; $attempt++) {
     $startedAt = [DateTime]::UtcNow.ToString('o')
     $app = Start-Process -FilePath $exe -ArgumentList @('--synthetic-profile', "`"$restoredProfile`"") -PassThru
@@ -111,15 +108,26 @@ try {
       if ($title -notlike '*XL Billing*') { throw "Unexpected installed application title: $title" }
       # Require actual rendered restored data through Windows accessibility,
       # without adding an owner-build debug endpoint or using a browser bridge.
-      $deadline = [DateTime]::UtcNow.AddSeconds(30)
-      $restoredBusinessVisible = $false
-      do {
-        $root = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
-        $businessNode = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $businessCondition)
-        $restoredBusinessVisible = $null -ne $businessNode
-        if (-not $restoredBusinessVisible) { Start-Sleep -Milliseconds 200 }
-      } while (-not $restoredBusinessVisible -and [DateTime]::UtcNow -lt $deadline)
-      if (-not $restoredBusinessVisible) { throw 'Installed owner executable did not render the restored business through Windows accessibility' }
+      # New Sale defaults to Focus Mode; expand its ordinary navigation
+      # through UI Automation before checking the exact restored business.
+      $businessNavigation = Wait-InstallerRestoredBusiness -ExpectedBusiness ([string]$nativeResults.restoreExpected.businessName) -FindVisible {
+        param($Name, $RequireEnabled)
+        $app.Refresh()
+        if ($app.HasExited) { throw "Installed application exited during launch: $($app.ExitCode)" }
+        $currentRoot = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+        $condition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, [string]$Name)
+        foreach ($node in $currentRoot.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)) {
+          if ($node.Current.IsOffscreen) { continue }
+          if ($RequireEnabled -and (-not $node.Current.IsEnabled -or $node.Current.ControlType -ne [System.Windows.Automation.ControlType]::Button)) { continue }
+          return $node
+        }
+      } -InvokeNavigation {
+        param($Control)
+        Expand-InstallerNavigationControl -Control $Control
+      }
+      $restoredBusinessVisible = $true
+      $root = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+      $result.checks += "PASS: exact restored business visible on launch $attempt ($businessNavigation)"
       $settingsCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Settings')
       $settings = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $settingsCondition)
       if ($null -eq $settings) { throw 'Installed Settings navigation is not accessible' }

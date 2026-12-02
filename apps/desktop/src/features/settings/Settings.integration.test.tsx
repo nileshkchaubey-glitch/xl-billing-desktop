@@ -10,6 +10,7 @@ it('keeps backup recovery and CSV masters reachable from the App without exposin
   const api = makeApi();
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
+  await user.click(screen.getByRole('button', { name: 'Show navigation' }));
   await user.click(screen.getByRole('button', { name: 'Old Import Records' }));
   await screen.findByRole('heading', { name: 'Old Import Records' });
   expect(api.legacyArchive).toHaveBeenCalled();

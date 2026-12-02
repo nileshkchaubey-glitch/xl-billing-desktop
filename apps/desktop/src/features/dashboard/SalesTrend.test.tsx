@@ -125,3 +125,31 @@ describe('SalesTrend interactive exact values', () => {
     expect(screen.getByRole('tooltip')).not.toHaveTextContent('Thursday');
   });
 });
+
+it('uses the same exact sales data in the bar chart and the table', async () => {
+  const data = await projection();
+  const view = render(
+    <SalesTrend data={data} caption="" onViewBaseline={vi.fn()} format="Bar" />,
+  );
+  const bar = screen.getByRole('button', { name: /Current 2026-10-28:/ });
+  expect(bar.tagName.toLowerCase()).toBe('rect');
+  act(() => bar.focus());
+  expect(screen.getByRole('tooltip')).toHaveTextContent('₹1,72,507.20');
+  view.rerender(
+    <SalesTrend
+      data={data}
+      caption=""
+      onViewBaseline={vi.fn()}
+      format="Table"
+    />,
+  );
+  expect(
+    screen.queryByRole('button', { name: /Current 2026-10-28:/ }),
+  ).toBeNull();
+  const values = screen.getByRole('region', {
+    name: 'Exact sales chart values',
+  });
+  expect(within(values).getByText('₹1,72,507.20')).toBeVisible();
+  expect(within(values).getByText('₹0.00')).toBeVisible();
+  expect(screen.queryByRole('tooltip')).toBeNull();
+});

@@ -214,15 +214,22 @@ test('Sales view preferences and invoice actions preserve keyboard access', asyn
     .getByRole('button', { name: 'Filters & view', exact: true })
     .click();
   await page.getByRole('button', { name: 'Columns', exact: true }).click();
-  await page.keyboard.press('End');
+  await page.keyboard.press('r');
   await expect(
     page.getByRole('menuitemcheckbox', { name: 'Received', exact: true }),
   ).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(
+    page.getByRole('columnheader', { name: 'Received', exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press('End');
+  await expect(
+    page.getByRole('menuitem', { name: 'Apply', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
     page.getByRole('columnheader', { name: /Received/ }),
   ).toHaveCount(0);
-  await page.keyboard.press('Escape');
   await expect(
     page.getByRole('button', { name: 'Columns', exact: true }),
   ).toBeFocused();

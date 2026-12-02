@@ -150,6 +150,9 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    // Locator screenshots can scroll the page; inspect the header in its normal top-of-page position.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     for (const control of await page
       .locator('.dashboard-header button, .dashboard-period-toolbar select')
       .all())

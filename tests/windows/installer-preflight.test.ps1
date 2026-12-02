@@ -161,6 +161,48 @@ try {
     Reject 'real imported provenance cannot be relabelled with a synthetic marker' 'Real imported profiles' { Read-InstallerNativeEvidence $evidence $source }
     Reject 'UNC paths rejected' 'network paths are refused' { Resolve-InstallerRegularPath '\\server\profile' $true }
 
+    # Test the restored-business navigation rule using synthetic callbacks only.
+    . (Join-Path $PSScriptRoot 'installer-navigation.ps1')
+    Pass 'visible restored business requires no navigation change' {
+        $actual = Wait-InstallerRestoredBusiness 'Synthetic QA' { param($name, $enabled) if ($name -ceq 'Synthetic QA') { 'business' } } { throw 'Unexpected navigation invoke' } -TimeoutSeconds 0
+        if ($actual -ne 'ALREADY_VISIBLE') { throw 'Wrong visibility result' }
+    }
+    Pass 'Focus Mode opens navigation once and checks exact restored identity' {
+        $script:opened = 0
+        $actual = Wait-InstallerRestoredBusiness 'Synthetic QA' {
+            param($name, $enabled)
+            if ($name -ceq 'Show navigation' -and $enabled) { return 'show-control' }
+            if ($name -ceq 'Synthetic QA' -and $script:opened -eq 1) { return 'business' }
+        } { param($control) if ($control -ne 'show-control') { throw 'Wrong control' }; $script:opened++ } -TimeoutSeconds 0
+        if ($actual -ne 'EXPANDED_NAVIGATION' -or $script:opened -ne 1) { throw 'Navigation was not invoked exactly once' }
+    }
+    Reject 'expanding navigation without the expected business still fails' 'did not render the restored business' {
+        Wait-InstallerRestoredBusiness 'Synthetic QA' { param($name, $enabled) if ($name -ceq 'Show navigation' -and $enabled) { 'show-control' } } { param($control) } -TimeoutSeconds 0
+    }
+    Reject 'missing or disabled navigation cannot satisfy restored identity' 'did not render the restored business' {
+        Wait-InstallerRestoredBusiness 'Synthetic QA' { param($name, $enabled) } { throw 'Unexpected navigation invoke' } -TimeoutSeconds 0
+    }
+
+    Pass 'Show navigation uses collapsed ExpandCollapse instead of Invoke' {
+        $script:expandCount = 0
+        $pattern = [pscustomobject]@{ Current = [pscustomobject]@{ ExpandCollapseState = 'Collapsed' } }
+        $pattern | Add-Member ScriptMethod Expand { $script:expandCount++ }
+        Expand-InstallerNavigationControl -Control 'show-button' -GetExpansionPattern {
+            param($node)
+            if ($node -cne 'show-button') { throw 'Wrong navigation control' }
+            $pattern
+        }
+        if ($script:expandCount -ne 1) { throw 'Navigation was not expanded exactly once' }
+    }
+    Reject 'missing expansion pattern cannot satisfy navigation' 'must be a collapsed ExpandCollapse control' {
+        Expand-InstallerNavigationControl -Control 'show-button' -GetExpansionPattern { $null }
+    }
+    Reject 'expanded control cannot be expanded again' 'must be a collapsed ExpandCollapse control' {
+        $pattern = [pscustomobject]@{ Current = [pscustomobject]@{ ExpandCollapseState = 'Expanded' } }
+        $pattern | Add-Member ScriptMethod Expand { throw 'Unexpected expansion' }
+        Expand-InstallerNavigationControl -Control 'show-button' -GetExpansionPattern { $pattern }
+    }
+
     # Exercise the actual entry point on the current owner account. Even forged
     # hosted-runner variables and explicit opt-in must stop before Start-Process.
     $old = @{}

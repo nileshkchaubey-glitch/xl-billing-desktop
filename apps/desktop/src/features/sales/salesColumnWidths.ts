@@ -8,14 +8,14 @@ export const salesColumnSpecs: Record<
   SalesColumnKey,
   { label: string; min: number; max: number; default: number }
 > = {
-  srNo: { label: 'Sr. No.', min: 72, max: 140, default: 80 },
-  invoice: { label: 'Invoice', min: 140, max: 420, default: 180 },
-  date: { label: 'Date', min: 120, max: 240, default: 128 },
-  party: { label: 'Party', min: 140, max: 640, default: 240 },
+  srNo: { label: 'Sr. No.', min: 72, max: 140, default: 72 },
+  invoice: { label: 'Invoice', min: 140, max: 420, default: 158 },
+  date: { label: 'Date', min: 120, max: 240, default: 120 },
+  party: { label: 'Party', min: 140, max: 640, default: 196 },
   total: { label: 'Total', min: 160, max: 480, default: 160 },
   received: { label: 'Received', min: 160, max: 480, default: 160 },
   due: { label: 'Due', min: 160, max: 480, default: 160 },
-  status: { label: 'Status', min: 140, max: 280, default: 156 },
+  status: { label: 'Status', min: 140, max: 280, default: 140 },
   actions: { label: 'Actions', min: 64, max: 120, default: 64 },
 };
 export const salesColumnKeys: SalesColumnKey[] = [
@@ -39,14 +39,14 @@ export function clampSalesColumnWidth(key: SalesColumnKey, value: number) {
 
 export function resolveSalesColumnWidths(widths: SalesColumnWidths = {}) {
   const resolved: Record<SalesColumnKey, number> = {
-    srNo: 80,
-    invoice: 180,
-    date: 128,
-    party: 240,
+    srNo: 72,
+    invoice: 158,
+    date: 120,
+    party: 196,
     total: 160,
     received: 160,
     due: 160,
-    status: 156,
+    status: 140,
     actions: 64,
   };
   for (const key of salesColumnKeys) {

@@ -20,6 +20,8 @@ import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
+import { waitForOwnedWebView } from './native-webview-startup.mjs';
+import { modalDismissedWithRestoredFocus } from './native-modal-focus.mjs';
 import { buildLegacySyntheticBackup } from '../fixtures/legacy-synthetic.ts';
 import { defaultPrintOptions } from '../../apps/desktop/src/features/invoices/printOptions.ts';
 
@@ -458,23 +460,7 @@ async function start({
     application.stderr.on('data', (data) =>
       appendFileSync(resolve(output, 'native-stderr.log'), data),
     );
-    let startupError;
-    application.on('error', (error) => {
-      startupError = error;
-    });
-    await until(
-      async () => {
-        if (startupError) throw startupError;
-        if (application.exitCode !== null)
-          throw new Error(`Native app exited: ${application.exitCode}`);
-        const response = await fetch('http://127.0.0.1:9222/json/version', {
-          signal: AbortSignal.timeout(2000),
-        });
-        return response.ok;
-      },
-      'Acceptance WebView2 did not expose its loopback-only debug endpoint',
-      30_000,
-    );
+    await waitForOwnedWebView(application);
   }
   const capabilities = {
     ...(process.env.XL_EDGE_DRIVER_DIRECT === '1'
@@ -767,7 +753,16 @@ async function button(name) {
       execute(
         (text) =>
           [...document.querySelectorAll('button')].find((node) => {
-            if (node.getAttribute('aria-label') === text) return true;
+            if (!node.getClientRects().length || node.closest('[hidden]'))
+              return false;
+            const accessibleName = node.getAttribute('aria-label');
+            if (accessibleName === text) return true;
+            if (
+              text === '+ New Sale' &&
+              node.closest('nav') &&
+              accessibleName === 'New Sale'
+            )
+              return true;
             const label = node.cloneNode(true);
             label
               .querySelectorAll('[aria-hidden="true"], kbd')
@@ -2319,6 +2314,7 @@ try {
           'Failed save must preserve entered data',
         );
         await fill(entry.label, entry.restore);
+        if (entry.label === 'Rate 1') await press('Escape');
       }
       await screenshot('validation-native');
       await until(async () => {
@@ -2349,6 +2345,8 @@ try {
         'Prior UI validation scenario must leave a real draft',
       );
       assert.equal(before.draft.lines[0].qty, '25');
+      await expectActive('Received now (₹)');
+      const closeOpener = await active();
       await native('plugin:window|close', { label: 'main' });
       await until(
         () =>
@@ -2361,6 +2359,12 @@ try {
       );
       await screenshot('keep-draft-close-native');
       await click(await button('Continue editing'));
+      // Radix restores the opener focus asynchronously after dialog unmount.
+      // Wait for that user-visible transition, not just the click response.
+      await until(
+        () => execute(modalDismissedWithRestoredFocus, closeOpener),
+        'Continue editing did not dismiss the modal and restore its originating focus',
+      );
       await press('F2');
       await expectActive('Party');
       await native('plugin:window|close', { label: 'main' });
@@ -3367,14 +3371,28 @@ try {
       // WebDriver's automatic click-scroll alone can place it under sticky ths.
       await press('F2');
       await expectActive('Party');
-      for (const label of [
-        'Bill date',
-        'Due date (optional)',
-        'Item 1',
-        'Packs 1',
-        'Qty 1',
-        'Rate 1',
-      ]) {
+      for (const label of ['Bill date', 'Due date (optional)']) {
+        await press('Tab');
+        await expectActive(label);
+      }
+      // Focus Mode keeps the collapsed Party history keyboard-accessible.
+      await press('Tab');
+      await until(
+        () =>
+          execute(() => {
+            const summary = document.querySelector(
+              'details.billing-party-history > summary',
+            );
+            return (
+              summary !== null &&
+              document.activeElement === summary &&
+              summary.textContent.trim() === 'Recent Party invoices' &&
+              !summary.parentElement.open
+            );
+          }),
+        'Keyboard focus did not reach the collapsed Recent Party invoices control',
+      );
+      for (const label of ['Item 1', 'Packs 1', 'Qty 1', 'Rate 1']) {
         await press('Tab');
         await expectActive(label);
       }
@@ -3983,6 +4001,7 @@ try {
             historicalReceipts.rows[0],
           );
         };
+        await click(await button('Show navigation'));
         await click(await button('Old Import Records'));
         for (const number of [
           'LEGACY-ACTIVE-1',

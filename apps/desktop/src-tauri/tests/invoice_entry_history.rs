@@ -185,6 +185,7 @@ fn bounded_party_and_item_history_is_exact_deterministic_and_survives_restart() 
         };
         // Repeated occurrences must not be collapsed into a DISTINCT rate list.
         if day == 8 {
+            input.due_date = Some("2026-10-22".into());
             input.lines[0].qty = "0.001".into();
             input.lines.push(input.lines[0].clone());
         }
@@ -210,6 +211,13 @@ fn bounded_party_and_item_history_is_exact_deterministic_and_survives_restart() 
     assert_eq!(history.invoices.len(), 5);
     assert_eq!(history.invoices[0].id, cancelled.id);
     assert_eq!(history.invoices[0].balance_paise, "0");
+    let dated = &history.invoices[1];
+    assert_eq!(dated.due_date.as_deref(), Some("2026-10-22"));
+    assert_eq!(history.invoices[2].due_date, None);
+    assert_eq!(
+        before.invoices.iter().find(|row| row.id == dated.id),
+        Some(dated)
+    );
     assert_eq!(history.invoices.last().unwrap().invoice_date, "2026-10-05");
     assert_eq!(
         history.latest_eligible_invoice_id.as_deref(),
@@ -239,6 +247,7 @@ fn bounded_party_and_item_history_is_exact_deterministic_and_survives_restart() 
     let reopened = Backend::open(&path).unwrap();
     assert_eq!(reopened.party_invoice_history(&party).unwrap(), history);
     assert_eq!(reopened.item_rate_history(&party, &item).unwrap(), rates);
+    assert_eq!(reopened.bootstrap().unwrap().invoices, before.invoices);
 }
 
 #[test]

@@ -5,6 +5,7 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
 import type {
   BillingApi,
@@ -31,6 +32,7 @@ import {
   InvoiceActions,
   InvoiceHeading,
   InvoiceKeyboardHelp,
+  InvoicePrintConfirmation,
 } from './InvoiceEditorChrome';
 import { InvoiceMetadata } from './InvoiceMetadata';
 import { InvoiceLines } from './InvoiceLines';
@@ -51,6 +53,7 @@ interface Props {
   items: Item[];
   initialDraft: InvoiceInput | null;
   editingInvoice?: Invoice;
+  workspaceControls?: ReactNode;
   entryColumns?: 'STANDARD' | 'DETAILS';
   numberingRevision?: number;
   onSettings?: (invoiceDate: string) => void;
@@ -60,6 +63,7 @@ interface Props {
   onBusy: (busy: boolean) => void;
   onSaved: (invoice: Invoice, print: boolean, warning?: string) => void;
   onCancel: () => void;
+  onPrintSaved?: () => void;
 }
 type CreateIntent =
   | { kind: 'party'; initialName: string }
@@ -72,6 +76,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       items,
       initialDraft,
       editingInvoice,
+      workspaceControls,
       entryColumns,
       numberingRevision = 0,
       onSettings,
@@ -81,6 +86,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       onBusy,
       onSaved,
       onCancel,
+      onPrintSaved,
     },
     ref,
   ) {
@@ -143,6 +149,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     const [createIntent, setCreateIntent] = useState<CreateIntent | null>(null);
     const createFocus = useRef<HTMLElement | null>(null);
     const [help, setHelp] = useState(false);
+    const [confirmPrint, setConfirmPrint] = useState(false);
     const [numberPreview, setNumberPreview] = useState('Number on save');
     useEffect(() => {
       if (editingInvoice) return;
@@ -317,6 +324,12 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     }
     useInvoiceShortcuts({
       save,
+      onPrint: () => {
+        if (editingInvoice && !dirty && onPrintSaved) onPrintSaved();
+        else setConfirmPrint(true);
+      },
+      editing: !!editingInvoice,
+      saving,
       partyInput,
       partyDialog: createIntent?.kind === 'party',
       itemDialog: createIntent?.kind === 'item',
@@ -332,6 +345,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
         <InvoiceHeading
           editing={!!editingInvoice}
           onHelp={() => setHelp(true)}
+          workspaceControls={workspaceControls}
           draftStatus={draftStatus}
           saving={saving}
           numberPreview={
@@ -355,7 +369,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
         />
         <ErrorBanner message={error} />
         {editingInvoice && (
-          <div className="invoice-notes card">
+          <div className="invoice-edit-reason card">
             <p>
               Invoice number and Party cannot change. The earlier version stays
               saved.
@@ -363,6 +377,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
             <Field label="Reason for changes">
               <textarea
                 ref={reasonInput}
+                rows={1}
                 required
                 maxLength={1000}
                 value={reason}
@@ -402,8 +417,13 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
                 setDueDate(value);
               }}
             />
-            {partyId && (
-              <PartyHistory key={partyId} api={api} partyId={partyId} />
+            {partyId && !editingInvoice && (
+              <PartyHistory
+                key={partyId}
+                api={api}
+                partyId={partyId}
+                collapsible={!!workspaceControls}
+              />
             )}
             <InvoiceLines
               manualRateHistory={!!editingInvoice}
@@ -473,6 +493,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           saving={saving}
           onCancel={onCancel}
           onSave={save}
+          compactTotals={workspaceControls ? preview : undefined}
         />
         <PartyDialog
           open={createIntent?.kind === 'party'}
@@ -502,6 +523,15 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
               rate: rupees(created.saleRatePaise),
             });
             createFocus.current = packsInputs.current[createIntent.row];
+          }}
+        />
+        <InvoicePrintConfirmation
+          editing={!!editingInvoice}
+          open={confirmPrint}
+          onOpenChange={setConfirmPrint}
+          onConfirm={() => {
+            setConfirmPrint(false);
+            void save(true);
           }}
         />
         <InvoiceKeyboardHelp

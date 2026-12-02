@@ -12,7 +12,7 @@ const items: Item[] = Array.from({ length: 251 }, (_, index) => ({
   saleRatePaise: '100',
   qtyPrecision: 0,
   brand: index === 250 ? 'Last Brand' : '',
-  packing: '',
+  packing: index === 250 ? 'Wrapped carton' : '',
 }));
 
 function Register() {
@@ -54,7 +54,19 @@ describe('Item register at scale', () => {
     expect(screen.getByText('Synthetic Item 250')).toBeVisible();
     expect(screen.getAllByRole('row')).toHaveLength(2);
     expect(screen.getByRole('status')).toHaveTextContent('Showing 1–1 of 1');
-    await user.clear(search);
+    await user.keyboard('{Escape}');
+    expect(search).toHaveValue('');
+    expect(search).toHaveFocus();
+    expect(screen.getByText('Synthetic Item 000')).toBeVisible();
+    await user.type(search, '  wrapped   PCS 250  ');
+    expect(screen.getByText('Synthetic Item 250')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Showing 1–1 of 1');
+    await user.tab();
+    expect(
+      screen.getByRole('button', { name: 'Clear Item search' }),
+    ).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(search).toHaveFocus();
     expect(screen.getByText('Synthetic Item 000')).toBeVisible();
     await user.type(search, 'unmatched');
     expect(screen.getByRole('status')).toHaveTextContent('No matching Items');

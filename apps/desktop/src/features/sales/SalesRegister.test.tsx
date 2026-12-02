@@ -13,6 +13,7 @@ import type {
   WorkspacePreferences,
 } from '../../../../../packages/contracts';
 import { record } from '../invoice-entry/InvoiceEditor.fixtures';
+import { displayDate, todayInIndia } from '../../lib/money';
 import { SalesRegister } from './SalesRegister';
 import { type SalesPreferencesApi } from './salesColumnWidths';
 
@@ -71,6 +72,64 @@ async function readyHandle(label = 'Party') {
   await waitFor(() => expect(handle).toHaveAttribute('aria-disabled', 'false'));
   return handle;
 }
+
+it('follows stored due dates alongside payment state and keeps missing dates separate', async () => {
+  const user = userEvent.setup();
+  const today = todayInIndia();
+  const invoices = ['2000-01-01', today, '2999-01-01', null].map(
+    (dueDate, index) => ({
+      ...summaryRecord,
+      id: 'due-' + index,
+      invoiceNumber: 'DUE-' + index,
+      dueDate,
+      receivedPaise: index === 0 ? '500' : '0',
+      balancePaise: index === 0 ? '10000' : '10500',
+    }),
+  );
+  render(
+    <SalesRegister
+      api={widthPreferences()}
+      invoices={invoices}
+      search=""
+      onSearch={vi.fn()}
+      onOpenInvoice={vi.fn()}
+      onNewSale={vi.fn()}
+      pendingPayments
+    />,
+  );
+  const controls = within(
+    screen.getByRole('group', { name: 'Due date follow-up' }),
+  );
+  const table = within(screen.getByRole('table'));
+  expect(
+    table.getByText(displayDate(today), { selector: 'time' }),
+  ).toHaveAttribute('datetime', today);
+  expect(table.getByText('No due date')).toBeVisible();
+  await user.click(controls.getByRole('button', { name: 'Overdue' }));
+  expect(
+    table.getByRole('button', { name: 'Open invoice DUE-0' }),
+  ).toBeVisible();
+  expect(screen.getByText('1 pending bill')).toBeVisible();
+  const payment = within(
+    screen.getByRole('group', { name: 'Payment state shortcuts' }),
+  );
+  await user.click(payment.getByRole('button', { name: /^Unpaid \(/ }));
+  expect(screen.getByText('0 pending bills')).toBeVisible();
+  await user.click(controls.getByRole('button', { name: 'Due today' }));
+  expect(
+    table.getByRole('button', { name: 'Open invoice DUE-1' }),
+  ).toBeVisible();
+  await user.click(controls.getByRole('button', { name: 'Upcoming' }));
+  expect(
+    table.getByRole('button', { name: 'Open invoice DUE-2' }),
+  ).toBeVisible();
+  await user.click(controls.getByRole('button', { name: 'No due date' }));
+  expect(
+    table.getByRole('button', { name: 'Open invoice DUE-3' }),
+  ).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(screen.getByText('4 pending bills')).toBeVisible();
+});
 
 it('searches, filters, sorts and paginates historical and Desktop invoices together', async () => {
   const user = userEvent.setup();
@@ -295,7 +354,7 @@ it('sorts paise exactly, toggles headers and preserves input records', async () 
 });
 
 it.each(['STANDARD', 'DETAILED'] as const)(
-  'always shows Date and allows Received to be toggled in the %s preset',
+  'applies, dismisses and resets column visibility in the %s preset',
   async (columns) => {
     const user = userEvent.setup();
     render(
@@ -339,26 +398,45 @@ it.each(['STANDARD', 'DETAILED'] as const)(
     await user.click(screen.getByRole('button', { name: 'Filters & view' }));
     await user.click(screen.getByRole('button', { name: 'Columns' }));
     const menu = within(screen.getByRole('menu', { name: 'Columns' }));
-    expect(menu.queryByRole('menuitemcheckbox', { name: /Date/ })).toBeNull();
-    expect(menu.queryByRole('menuitem', { name: /Date/ })).toBeNull();
-    expect(menu.getAllByRole('menuitemcheckbox')).toHaveLength(1);
+    expect(menu.getAllByRole('menuitemcheckbox')).toHaveLength(7);
+    const date = menu.getByRole('menuitemcheckbox', { name: 'Invoice date' });
     const received = menu.getByRole('menuitemcheckbox', { name: 'Received' });
+    const receivedHeader = () =>
+      screen.queryByRole('columnheader', { name: 'Received' });
     expect(received).toHaveAttribute(
       'aria-checked',
       String(receivedInitiallyShown),
     );
     await user.click(received);
-    expect(
-      screen.queryByRole('columnheader', { name: /Received/ }) !== null,
-    ).toBe(!receivedInitiallyShown);
-    expect(
-      screen.getByRole('cell', { name: '18/10/2026' }),
-    ).toBeInTheDocument();
-    await user.click(received);
-    expect(
-      screen.queryByRole('columnheader', { name: /Received/ }) !== null,
-    ).toBe(receivedInitiallyShown);
+    await user.click(date);
+    expect(Boolean(receivedHeader())).toBe(receivedInitiallyShown);
+    expect(screen.getByRole('cell', { name: '18/10/2026' })).toBeVisible();
     await user.keyboard('{Escape}');
+    const trigger = screen.getByRole('button', { name: 'Columns' });
+    expect(trigger).toHaveFocus();
+    await user.keyboard('{Enter}');
+    const reopened = within(screen.getByRole('menu', { name: 'Columns' }));
+    expect(
+      reopened.getByRole('menuitemcheckbox', { name: 'Invoice date' }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await user.click(
+      reopened.getByRole('menuitemcheckbox', { name: 'Invoice date' }),
+    );
+    await user.click(
+      reopened.getByRole('menuitemcheckbox', { name: 'Received' }),
+    );
+    await user.click(reopened.getByRole('menuitem', { name: 'Apply' }));
+    expect(trigger).toHaveFocus();
+    expect(Boolean(receivedHeader())).toBe(!receivedInitiallyShown);
+    expect(screen.queryByRole('columnheader', { name: 'Date' })).toBeNull();
+    expect(screen.getByRole('columnheader', { name: 'Invoice' })).toBeVisible();
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeVisible();
+    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('menuitem', { name: 'Reset columns' }));
+    expect(screen.queryByRole('columnheader', { name: 'Date' })).toBeNull();
+    await user.click(screen.getByRole('menuitem', { name: 'Apply' }));
+    expect(Boolean(receivedHeader())).toBe(receivedInitiallyShown);
+    expect(screen.getByRole('cell', { name: '18/10/2026' })).toBeVisible();
     await user.selectOptions(
       screen.getByLabelText('Sales row density'),
       'COMPACT',
@@ -392,7 +470,7 @@ it('keeps authoritative imported cash and due amounts distinct from non-cash set
   expect(screen.getByLabelText('Search invoices')).toHaveFocus();
   const row = within(screen.getByRole('table')).getAllByRole('row')[1];
   expect(within(row).getByText('Imported')).toBeVisible();
-  expect(within(row).getByText('Part paid')).toBeVisible();
+  expect(within(row).getByText('Partially paid')).toBeVisible();
   expect(within(row).getByText('₹25.00')).toBeVisible();
   expect(within(row).getByText('₹65.00')).toBeVisible();
   expect(screen.queryByText('₹35.00')).not.toBeInTheDocument();
@@ -463,7 +541,7 @@ it('filters all payment states and finds the displayed short partial-payment lab
     expect(rows[1]).toHaveTextContent(number);
   }
   await user.selectOptions(screen.getByLabelText('Invoice status'), 'ALL');
-  await user.click(screen.getByRole('button', { name: 'Due' }));
+  await user.click(screen.getByRole('button', { name: 'Due (2)' }));
   expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3);
   expect(
     screen.queryByRole('button', { name: 'Open invoice CANCELLED-1' }),
@@ -471,8 +549,15 @@ it('filters all payment states and finds the displayed short partial-payment lab
   expect(
     screen.queryByRole('button', { name: 'Open invoice PAID-1' }),
   ).toBeNull();
-  await user.click(screen.getByRole('button', { name: 'All' }));
+  await user.click(screen.getByRole('button', { name: 'All (4)' }));
   await user.type(screen.getByLabelText('Search invoices'), 'Part paid');
+  expect(screen.getByRole('button', { name: 'All (1)' })).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: 'Partially paid (1)' }),
+  ).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Unpaid (0)' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Paid (0)' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Due (1)' })).toBeVisible();
   expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
   expect(
     screen.getByRole('button', { name: 'Open invoice PART-1' }),
@@ -534,11 +619,11 @@ it.each([
       ['Yesterday', dates.yesterday, dates.yesterday],
       ['This month', dates.monthStart, dates.today],
     ]) {
-      await user.click(screen.getByRole('button', { name: label }));
-      expect(screen.getByRole('button', { name: label })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
+      const range = screen.getByRole('combobox', {
+        name: 'Invoice date range',
+      });
+      await user.selectOptions(range, label);
+      expect(range).toHaveValue(label);
       const expected = invoices.filter(
         (invoice) => invoice.invoiceDate >= from && invoice.invoiceDate <= to,
       );
@@ -557,7 +642,10 @@ it.each([
         }),
       ).toBeNull();
     }
-    await user.click(screen.getByRole('button', { name: 'Choose dates' }));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Invoice date range' }),
+      'Custom dates',
+    );
     expect(screen.getByLabelText('Invoice from date')).toHaveValue(
       dates.monthStart,
     );
@@ -640,10 +728,10 @@ it('resizes by keyboard and buttons, clamps widths, and persists reset defaults'
   const api = widthPreferences();
   renderWidths(api);
   const party = await readyHandle();
-  expect(party).toHaveAttribute('aria-valuenow', '240');
+  expect(party).toHaveAttribute('aria-valuenow', '196');
   party.focus();
   await user.keyboard('{ArrowRight}');
-  expect(party).toHaveAttribute('aria-valuenow', '256');
+  expect(party).toHaveAttribute('aria-valuenow', '212');
   await user.keyboard('{End}');
   expect(party).toHaveAttribute('aria-valuenow', '640');
   await user.keyboard('{ArrowRight}');
@@ -667,7 +755,7 @@ it('resizes by keyboard and buttons, clamps widths, and persists reset defaults'
   );
   expect((await api.getPreferences()).salesColumnWidths?.party).toBe(156);
   await user.click(screen.getByRole('button', { name: 'Reset column widths' }));
-  expect(party).toHaveAttribute('aria-valuenow', '240');
+  expect(party).toHaveAttribute('aria-valuenow', '196');
   await waitFor(() =>
     expect(screen.getByText('Column widths saved.')).toBeInTheDocument(),
   );
@@ -694,13 +782,13 @@ it('drags captured pointers without sorting and rolls back cancelled gestures', 
     });
     fireEvent.pointerDown(party, { pointerId: 1, button: 0, clientX: 300 });
     fireEvent.pointerMove(party, { pointerId: 2, clientX: 1000 });
-    expect(party).toHaveAttribute('aria-valuenow', '240');
+    expect(party).toHaveAttribute('aria-valuenow', '196');
     fireEvent.pointerMove(party, { pointerId: 1, clientX: 380 });
-    expect(party).toHaveAttribute('aria-valuenow', '320');
+    expect(party).toHaveAttribute('aria-valuenow', '276');
     expect(api.savePreferences).not.toHaveBeenCalled();
     fireEvent.pointerUp(party, { pointerId: 1, clientX: 380 });
     await waitFor(() => expect(api.savePreferences).toHaveBeenCalledOnce());
-    expect((await api.getPreferences()).salesColumnWidths?.party).toBe(320);
+    expect((await api.getPreferences()).salesColumnWidths?.party).toBe(276);
     expect(screen.getByRole('columnheader', { name: 'Party' })).toHaveAttribute(
       'aria-sort',
       'none',
@@ -709,13 +797,13 @@ it('drags captured pointers without sorting and rolls back cancelled gestures', 
     fireEvent.pointerMove(party, { pointerId: 3, clientX: -1000 });
     expect(party).toHaveAttribute('aria-valuenow', '140');
     fireEvent.pointerCancel(party, { pointerId: 3 });
-    expect(party).toHaveAttribute('aria-valuenow', '320');
+    expect(party).toHaveAttribute('aria-valuenow', '276');
     expect(api.savePreferences).toHaveBeenCalledOnce();
     fireEvent.pointerDown(party, { pointerId: 4, button: 0, clientX: 380 });
     fireEvent.pointerMove(party, { pointerId: 4, clientX: 10000 });
     expect(party).toHaveAttribute('aria-valuenow', '640');
     fireEvent.keyDown(party, { key: 'Escape' });
-    expect(party).toHaveAttribute('aria-valuenow', '320');
+    expect(party).toHaveAttribute('aria-valuenow', '276');
   } finally {
     vi.unstubAllGlobals();
   }
@@ -745,10 +833,13 @@ it('loads native widths on remount and leaves hidden Received widths intact', as
   await user.click(screen.getByRole('button', { name: 'Filters & view' }));
   await user.click(screen.getByRole('button', { name: 'Columns' }));
   await user.click(screen.getByRole('menuitemcheckbox', { name: 'Received' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Apply' }));
   expect(
     screen.queryByRole('separator', { name: 'Resize Received column' }),
   ).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Columns' }));
   await user.click(screen.getByRole('menuitemcheckbox', { name: 'Received' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Apply' }));
   expect(
     screen.getByRole('separator', { name: 'Resize Received column' }),
   ).toHaveAttribute('aria-valuenow', '280');
@@ -767,12 +858,12 @@ it('retains unsaved widths on failure and retries the current choice', async () 
       'Synthetic disk busy',
     ),
   );
-  expect(party).toHaveAttribute('aria-valuenow', '256');
+  expect(party).toHaveAttribute('aria-valuenow', '212');
   await user.click(screen.getByRole('button', { name: 'Retry column widths' }));
   await waitFor(() =>
     expect(screen.getByText('Column widths saved.')).toBeInTheDocument(),
   );
-  expect((await api.getPreferences()).salesColumnWidths?.party).toBe(256);
+  expect((await api.getPreferences()).salesColumnWidths?.party).toBe(212);
 });
 
 it('retries a failed preference load before enabling resize controls', async () => {

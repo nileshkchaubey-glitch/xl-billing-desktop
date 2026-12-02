@@ -171,6 +171,7 @@ it('requires an audited reversal reason and keeps the dialog available after fai
 });
 
 it('shows imported receipts with source mode and notes, and prevents rewriting their history', async () => {
+  const user = userEvent.setup();
   const payment: Payment = {
     id: 'legacy-payment',
     partyId: party.id,
@@ -204,7 +205,18 @@ it('shows imported receipts with source mode and notes, and prevents rewriting t
       onChanged={vi.fn().mockResolvedValue(undefined)}
     />,
   );
-  expect(await screen.findByText('Imported')).toBeVisible();
+  const history = screen.getByRole('region', {
+    name: 'Receipt history records',
+  });
+  expect(await within(history).findByText('Imported')).toBeVisible();
+  expect(
+    within(history).getByRole('columnheader', { name: 'Receipt date' }),
+  ).toHaveAttribute('scope', 'col');
+  screen.getByRole('button', { name: 'Export receipts (CSV)' }).focus();
+  await user.tab();
+  expect(history).toHaveFocus();
+  await user.tab();
+  expect(within(history).getByText('1 receivables')).toHaveFocus();
   expect(screen.getByText('Cheque')).toBeInTheDocument();
   expect(screen.getByText('Original source note')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Reverse' })).toBeDisabled();

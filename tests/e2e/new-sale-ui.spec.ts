@@ -40,6 +40,10 @@ test('New Sale visual checkpoint retains Party history, opening due and real pay
   await backendCommand(request, 'save_draft', { input });
   await page.goto('/');
   await page.getByRole('button', { name: 'Resume draft' }).click();
+  const history = page.getByRole('region', { name: 'Party recent invoices' });
+  await expect(history.locator('details')).toHaveJSProperty('open', false);
+  await history.getByText('Recent Party invoices', { exact: true }).click();
+  await expect(history.locator('details')).toHaveJSProperty('open', true);
   await expect(
     page
       .getByRole('region', { name: 'Party recent invoices' })

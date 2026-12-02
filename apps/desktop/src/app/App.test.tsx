@@ -18,6 +18,68 @@ import {
 import App from './App';
 
 describe('workspace coordination', () => {
+  it('finds Pending Payments by keyboard and shows only issued bills with a balance', async () => {
+    const user = userEvent.setup();
+    const partial = {
+      ...record,
+      id: 'partial',
+      invoiceNumber: 'SYN/PARTIAL',
+      totalPaise: '5000',
+      receivedPaise: '2000',
+      balancePaise: '3000',
+      status: 'ISSUED' as const,
+    };
+    const paid = {
+      ...partial,
+      id: 'paid',
+      invoiceNumber: 'SYN/PAID',
+      balancePaise: '0',
+    };
+    const cancelled = {
+      ...partial,
+      id: 'cancelled',
+      invoiceNumber: 'SYN/CANCELLED',
+      status: 'CANCELLED' as const,
+    };
+    const api = makeApi({
+      bootstrap: vi.fn().mockResolvedValue({
+        business,
+        parties: [party],
+        items: [item],
+        invoices: [partial, paid, cancelled],
+        draft: null,
+      }),
+    });
+    render(<App api={api} />);
+    await screen.findByRole('heading', { name: 'New Sale' });
+    await user.keyboard('{Control>}k{/Control}');
+    const search = screen.getByRole('textbox', { name: 'Search screens' });
+    expect(search).toHaveFocus();
+    await user.type(search, 'pending');
+    expect(screen.queryByRole('button', { name: 'Sales' })).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(
+      await screen.findByRole('heading', { name: 'Pending Payments' }),
+    ).toBeVisible();
+    expect(screen.getByText('1 pending bill')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Open invoice SYN/PARTIAL' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Open invoice SYN/PAID' }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Open invoice SYN/CANCELLED' }),
+    ).toBeNull();
+    expect(search).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Aging report' }));
+    await waitFor(() =>
+      expect(api.financialReport).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'AGING' }),
+      ),
+    );
+  });
+
   it('searches an Item, traces saved sales and opens existing Invoice Detail', async () => {
     const user = userEvent.setup();
     const api = makeApi({
@@ -386,4 +448,41 @@ it('keeps workspace navigation disabled during backup verification and unlocks a
     'Synthetic disk failure',
   );
   expect(screen.getByRole('button', { name: /New Sale/ })).toBeEnabled();
+});
+
+it('keeps dashboard presentation choices when moving between workspace screens', async () => {
+  const user = userEvent.setup();
+  render(<App api={makeApi()} />);
+  await screen.findByRole('heading', { name: 'New Sale' });
+  const openDashboard = () =>
+    user.click(screen.getByRole('button', { name: /^Dashboard$/ }));
+  const openCustomization = () =>
+    user.click(screen.getByText('Customize dashboard', { exact: true }));
+  await openDashboard();
+  await openCustomization();
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Sales trend format' }),
+    'Table',
+  );
+  expect(
+    await screen.findByRole('region', { name: 'Exact sales chart values' }),
+  ).toBeVisible();
+  await user.click(
+    screen.getByRole('checkbox', { name: 'Show Recent invoices' }),
+  );
+  expect(screen.queryByRole('heading', { name: 'Recent invoices' })).toBeNull();
+  expect(screen.getByRole('region', { name: 'Period summary' })).toBeVisible();
+
+  await user.click(screen.getByRole('button', { name: /^Sales$/ }));
+  await openDashboard();
+  await openCustomization();
+  expect(
+    screen.getByRole('combobox', { name: 'Sales trend format' }),
+  ).toHaveValue('Table');
+  expect(
+    screen.getByRole('checkbox', { name: 'Show Recent invoices' }),
+  ).not.toBeChecked();
+  expect(
+    await screen.findByRole('region', { name: 'Exact sales chart values' }),
+  ).toBeVisible();
 });

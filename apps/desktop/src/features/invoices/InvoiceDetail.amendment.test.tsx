@@ -84,6 +84,13 @@ it('searches existing Items with New Sale token matching and preserves saved rat
   const { user } = await openEdit(api);
   expect(rateInput()).toHaveValue('4.20');
   expect(api.itemRateHistory).not.toHaveBeenCalled();
+  expect(
+    screen.getByRole('textbox', { name: 'Reason for changes' }),
+  ).toHaveAttribute('rows', '1');
+  expect(
+    screen.queryByRole('heading', { name: 'Recent Party invoices' }),
+  ).not.toBeInTheDocument();
+  expect(api.partyInvoiceHistory).not.toHaveBeenCalled();
   await user.click(itemInput());
   await user.type(itemInput(), 'soap blue 100 g');
   expect(

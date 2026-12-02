@@ -2,17 +2,76 @@
 
 ## Unreleased
 
+- Keep the compact billing heading stable during background draft saves, and make the scrollable quick-navigation rail keyboard accessible. Align browser acceptance with the approved collapsed history and responsive billing layout; full corrected release verification remains pending.
+
 ### Engineering
 
-- Share Linux Quality checks with an isolated Cloud PC runner. Record per-suite
-  outcomes against the tested source and compile the synthetic browser bridge
-  once per run.
+- Share Linux Quality checks with an isolated, on-demand Cloud PC runner. Record exact-source suite outcomes and compile the synthetic browser bridge once per run. Retain current risk-based QA, focused invoice-scroll diagnostics and Windows release gates; no application or schema changes.
+
+- Complete v0.1.13 hosted Windows acceptance on f7f07fb: all 20 native scenarios, scoped NSIS lifecycle and independent PDF/owner-byte checks passed. Preserve source-matched Dell evidence, exact installer identities and approved internal-use holds; no runtime change or live-device release.
+
+- Synchronize the native draft-close acceptance harness with actual modal dismissal and opener-focus restoration before the existing F2 assertion. Add readiness regression coverage and accurate reporting of skipped artifact validation. No application, financial, schema or CI-trigger changes.
+
+- Adopt owner-only internal release rules, autonomous approved batches and risk-based consolidated QA. Keep financial/data protection and commercial release gates. No application or workflow changes.
+
+- Prepare the local internal staging package from the existing verified
+  unsigned installer with checksums and controlled upgrade checklist.
+  No customer distribution or runtime change.
+
+- Record installed future-schema refusal on an isolated synthetic fixture;
+  database bytes and financial data preserved. No runtime or schema change.
+
+- Record installed 40-row Edit Invoice verification at 150% Windows scaling,
+  with preserved financial data; physical pendrive checks deferred by owner.
+
+- Record independent extraction and installed-payload SHA-256 equality for the
+  frozen Dell 0.1.13 installer; no runtime changes or new installation.
+
+- Correct installed acceptance navigation to use WebView2's actual
+  ExpandCollapse pattern for Show navigation; retain exact restored-business
+  and database assertions. Test harness only, no application behavior change.
+
+- Record the scoped Dell 0.1.13 acceptance evidence for installation, recovery,
+  display scaling and storage faults. This is documentation only; hosted
+  exact-candidate acceptance and release approval remain pending.
 
 - Prepare a reusable low-memory Windows QA bootstrap with pinned tools,
   focused tests and an offline read-only Sandbox configuration. This changes
   development tooling only; it does not change the installed app or release gates.
 
 ### Added
+
+- Improve subtitle contrast in the selected Party row.
+- Keep the row actions inside the item grid to remove the extra horizontal scrollbar at normal billing widths.
+- Use Ctrl+S to save, Ctrl+Shift+S to save and print, and Ctrl+P to print the saved invoice. New invoices and pending edits ask for confirmation before printing with Ctrl+P.
+
+- Automatically open New Sale and Edit Invoice in Focus Mode with the icon
+  rail. Expand navigation or switch to full width without leaving the invoice.
+  Compact billing keeps totals and save actions visible while editing.
+
+- Apply the Option 3 palette, typography and controls across the workspace.
+  The purple icon rail complements searchable navigation. Sales adds visible
+  payment counts, compact totals, a date range dropdown and staged column
+  choices. Status and actions remain readable while scrolling.
+
+- Keep Edit Invoice totals, Save Changes and Cancel accessible on smaller
+  windows. Fit more item rows, make the reason field compact, and hide Recent
+  Party Invoices on Edit Invoice.
+
+- Keep keyboard focus at the report results heading when moving between report
+  pages. Tab continues into the new results controls and records.
+- Tab to Payment-In receipt history and use the arrow keys to scroll its
+  records. Visible focus marks the table when it receives keyboard input.
+- Search Parties by name, city or phone, including combined terms. Clear or
+  Escape returns focus to search and keeps the current balance filter.
+- Search Items by name, brand, unit or packing. Clear the search with Escape
+  or Clear, and read full labels in the table.
+- See saved due dates in Pending Payments and filter overdue, due today,
+  upcoming or missing dates.
+- Choose Line, Bar or Table for the Dashboard sales trend. Show or hide the sales
+  trend, Smart Insights and Recent invoices sections during the current session.
+- Find screens from the grouped sidebar with Ctrl+K. Open Pending Payments to see the count and remaining balance of issued invoices and access Aging or invoice-specific Payment-In.
+- Access Sales column options and payment-state filters directly from the register toolbar.
 
 - Back up to a signed-in OneDrive folder through Backup & Restore. Choose a schedule, check sync status and see recent backups.
 - Restore a OneDrive backup into a separate verified local workspace from Settings or Business Setup. Opening the new copy requires a separate confirmation.

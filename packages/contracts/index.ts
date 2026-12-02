@@ -144,6 +144,7 @@ export interface InvoiceSummary {
   id: string;
   invoiceNumber: string;
   invoiceDate: string;
+  dueDate?: string | null;
   partyName: string;
   status: 'ISSUED' | 'CANCELLED';
   totalPaise: Paise;

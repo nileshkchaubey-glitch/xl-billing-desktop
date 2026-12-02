@@ -7,6 +7,15 @@ New-Item -ItemType Directory -Force $evidence | Out-Null
 $profile = Join-Path $evidence 'synthetic-profile'
 if (Test-Path -LiteralPath $profile) { throw 'Synthetic profile already exists; never reset an existing profile' }
 New-Item -ItemType Directory -Path $profile | Out-Null
+# Keep the browser runtime separate from any other WebView2 application.
+# This folder is new for the run, like the synthetic SQLite profile.
+# Browser caches are not test evidence; keep them out of artifact uploads.
+if (-not $env:RUNNER_TEMP -or -not (Test-Path -LiteralPath $env:RUNNER_TEMP -PathType Container)) { throw 'GitHub runner temp folder is unavailable' }
+$webview = Join-Path $env:RUNNER_TEMP ('xl-webview-' + [guid]::NewGuid().ToString('N'))
+if (Test-Path -LiteralPath $webview) { throw 'WebView2 test folder already exists; never reuse an existing folder' }
+New-Item -ItemType Directory -Path $webview | Out-Null
+$env:WEBVIEW2_USER_DATA_FOLDER = $webview
+Write-Host 'Native acceptance: using a dedicated WebView2 user-data folder.'
 $database = Join-Path $profile 'xl-billing-test-profile.sqlite3'
 $env:XL_WINDOWS_ACCEPTANCE_BRIDGE = (Resolve-Path 'apps/desktop/src-tauri/target/debug/billing-bridge.exe').Path
 $commands = @('{"id":1,"command":"bootstrap","args":{}}', '{"id":2,"command":"health","args":{}}')

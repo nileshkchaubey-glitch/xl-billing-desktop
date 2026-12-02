@@ -1,0 +1,195 @@
+/* Semantic screen roles shared by the shell, forms, tables and portalled controls. */
+@media screen {
+  :root {
+    --ui-font: 'Segoe UI', system-ui, sans-serif;
+    --ui-icon-size: 18px;
+    --ui-space-2: 8px;
+    --ui-space-4: 16px;
+    --ui-title-size: clamp(23px, 2.4vw, 33px);
+    --ui-dialog-size: 20px;
+    --ui-shadow-popover: 0 12px 32px #21106126;
+    --ui-overlay: #21154266;
+    --ui-subtle: #f5f2fc;
+
+    --background: var(--ui-canvas);
+    --foreground: var(--ui-ink);
+    --primary: var(--ui-accent);
+    --ring: var(--ui-accent);
+    --muted: var(--ui-secondary);
+    --border: var(--ui-outline);
+    --surface: var(--ui-panel);
+    --surface-subtle: var(--ui-subtle);
+    --text-primary: var(--ui-ink);
+    --text-secondary: var(--ui-secondary);
+    --accent-soft: var(--ui-accent-soft);
+    --shadow-popup: var(--ui-shadow-popover);
+    --radius-control: var(--ui-control-radius);
+    --radius-panel: var(--ui-panel-radius);
+  }
+
+  body,
+  .app-shell.premium-workspace[data-screen],
+  :is(.dialog-content, .action-menu) {
+    font-family: var(--ui-font);
+  }
+
+  .app-shell.premium-workspace[data-screen] {
+    --background: var(--ui-canvas);
+    --primary: var(--ui-accent);
+    --ring: var(--ui-accent);
+    --border: var(--ui-outline);
+    --text-primary: var(--ui-ink);
+    --text-secondary: var(--ui-secondary);
+    --radius-panel: var(--ui-panel-radius);
+    --success-text: var(--ui-paid-text);
+    --success-surface: var(--ui-paid-surface);
+    --warning-text: var(--ui-partial-text);
+    --warning-surface: var(--ui-partial-surface);
+    background: var(--ui-canvas);
+    color: var(--ui-ink);
+  }
+
+  .app-shell.premium-workspace[data-screen='parties']
+    tr[data-selected='true']
+    .party-select-button
+    .record-subtitle {
+    color: var(--ui-secondary);
+  }
+
+  :is(.page-header-actions, .dialog-heading, .dialog-actions) .ui-icon {
+    inline-size: var(--ui-icon-size);
+    block-size: var(--ui-icon-size);
+  }
+
+  .app-shell.premium-workspace[data-screen]:not([data-screen='sales'])
+    :is(.page-heading, .new-sale-heading) {
+    background: var(--ui-canvas);
+    border-color: var(--ui-outline);
+  }
+
+  .app-shell.premium-workspace[data-screen]:not([data-screen='sales'])
+    :is(.page-heading, .new-sale-heading)
+    h1 {
+    color: var(--ui-ink);
+    font-size: var(--ui-title-size);
+    letter-spacing: -0.04em;
+    font-weight: 750;
+  }
+
+  :is(.app-shell.premium-workspace[data-screen], .dialog-content)
+    .button:not(.danger-button, .subtle, .text-button) {
+    border-radius: var(--ui-control-radius);
+  }
+
+  :is(.app-shell.premium-workspace[data-screen], .dialog-content)
+    .button.primary:not(.danger-button) {
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
+    color: var(--primary-foreground);
+  }
+
+  :is(.app-shell.premium-workspace[data-screen], .dialog-content)
+    .button.primary:not(.danger-button, :disabled):hover {
+    background: var(--ui-accent-hover);
+    border-color: var(--ui-accent-hover);
+  }
+
+  :is(.app-shell.premium-workspace[data-screen], .dialog-content)
+    :is(input, select, textarea):not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range']
+    ) {
+    color: var(--ui-ink);
+    border-color: var(--ui-outline);
+    border-radius: var(--ui-control-radius);
+  }
+
+  :is(.app-shell.premium-workspace[data-screen], .dialog-content)
+    :is(input, select, textarea):not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='range']
+    ):focus-visible {
+    outline-color: var(--ui-accent);
+  }
+
+  :is(.app-shell.premium-workspace[data-screen], .dialog-content)
+    :is(input[type='checkbox'], input[type='radio']) {
+    accent-color: var(--ui-accent);
+  }
+
+  .app-shell.premium-workspace[data-screen]
+    :is(.register-scroll, .line-table-wrap, .receipt-history, .party-history)
+    thead
+    th {
+    color: var(--ui-ink);
+    background: var(--ui-nav-panel);
+  }
+
+  .app-shell.premium-workspace[data-screen]
+    :is(.register-scroll, .line-table-wrap, .receipt-history)
+    tbody
+    tr:focus-within
+    td {
+    background-color: var(--ui-accent-soft);
+  }
+
+  .app-shell.premium-workspace[data-screen='settings']
+    .settings-hub
+    :is(
+      .settings-section-nav,
+      .settings-content > section,
+      .settings-content > details
+    ) {
+    border-color: var(--ui-outline);
+    border-radius: var(--ui-panel-radius);
+  }
+
+  .app-shell.premium-workspace[data-screen='settings']
+    .settings-hub
+    .settings-section-nav
+    a:hover {
+    color: var(--ui-accent-hover);
+    background: var(--ui-accent-soft);
+    border-radius: var(--ui-control-radius);
+  }
+
+  .dialog-overlay {
+    background: var(--ui-overlay);
+  }
+
+  .dialog-content {
+    padding: var(--ui-space-4);
+    color: var(--ui-ink);
+    background: var(--ui-panel);
+    border-color: var(--ui-outline);
+    border-radius: var(--ui-panel-radius);
+    box-shadow: var(--ui-shadow-popover);
+  }
+
+  .dialog-content .dialog-heading h2 {
+    font-size: var(--ui-dialog-size);
+    font-weight: 720;
+  }
+
+  .dialog-content .dialog-actions {
+    gap: var(--ui-space-2);
+    margin-top: var(--ui-space-4);
+  }
+
+  .action-menu {
+    border-color: var(--ui-outline);
+    border-radius: var(--ui-panel-radius);
+  }
+
+  .action-menu button:hover,
+  .action-menu button:focus-visible {
+    color: var(--ui-accent-hover);
+  }
+
+  .action-menu .menu-primary:is(:hover, :focus-visible) {
+    color: var(--primary-foreground);
+    background: var(--ui-accent-hover);
+  }
+}

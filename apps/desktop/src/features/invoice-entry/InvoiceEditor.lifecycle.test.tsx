@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BillingApi } from '../../../../../packages/contracts';
 import {
@@ -12,23 +12,73 @@ describe('invoice editor persistence ordering', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it.each(['F8', 'F9'])(
+  it.each([
+    ['F8', {}, false],
+    ['F9', {}, true],
+    ['s', { ctrlKey: true }, false],
+    ['S', { ctrlKey: true, shiftKey: true }, true],
+  ] as const)(
     'keeps New Sale %s issuing with its original print intent',
-    async (key) => {
+    async (key, modifiers, print) => {
       const api = makeApi();
       const { saved } = renderEditor(api);
       await act(async () => {
-        fireEvent.keyDown(window, { key });
+        fireEvent.keyDown(window, { key, ...modifiers });
       });
       expect(api.previewInvoice).toHaveBeenCalledOnce();
       expect(api.createInvoice).toHaveBeenCalledOnce();
-      expect(saved).toHaveBeenCalledWith(record, key === 'F9');
+      expect(saved).toHaveBeenCalledWith(record, print);
       expect(api.amendInvoice).not.toHaveBeenCalled();
       expect(api.clearDraft).not.toHaveBeenCalled();
       await act(async () => vi.advanceTimersByTime(1100));
       expect(api.saveDraft).not.toHaveBeenCalled();
     },
   );
+
+  it('keeps lookup and composition input local and prompts before printing a draft', async () => {
+    const api = makeApi();
+    const { saved } = renderEditor(api);
+    const party = screen.getByRole('combobox', { name: 'Party' });
+    fireEvent.keyDown(party, { key: 'ArrowDown' });
+    expect(party).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(party, { key: 's', ctrlKey: true });
+    fireEvent.keyDown(party, { key: 'p', ctrlKey: true });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.keyDown(party, { key: 'Escape' });
+
+    const notes = screen.getByRole('textbox', { name: 'Notes (optional)' });
+    fireEvent.keyDown(notes, { key: 's' });
+    fireEvent.keyDown(notes, { key: 's', ctrlKey: true, isComposing: true });
+    fireEvent.keyDown(notes, { key: 's', ctrlKey: true, repeat: true });
+    fireEvent.keyDown(notes, { key: 's', ctrlKey: true, altKey: true });
+    expect(api.createInvoice).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(notes, { key: 'p', ctrlKey: true });
+    expect(
+      screen.getByRole('dialog', { name: 'Save before printing?' }),
+    ).toBeVisible();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Keep editing' }), {
+      key: 's',
+      ctrlKey: true,
+    });
+    expect(api.createInvoice).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.createInvoice).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(notes, { key: 'p', ctrlKey: true });
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', {
+          name: 'Save & Print',
+        }),
+      );
+    });
+    expect(api.createInvoice).toHaveBeenCalledOnce();
+    expect(saved).toHaveBeenCalledWith(record, true);
+  });
 
   it('finishes an in-flight draft before previewing and issuing the invoice', async () => {
     const operations: string[] = [];
