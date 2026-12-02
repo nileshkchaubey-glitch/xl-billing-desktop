@@ -1,0 +1,34 @@
+# Automatic update system comparison
+
+Source review: 2 December 2026. Main baseline 3f5c34c30ff1c5307540244e724a053b0a6b299e. Development only, not release or activation authority.
+
+| Capability            | Dell prototype 0f16b8b                                                                                                           | Claude policy 05f6089                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Trust                 | Detached descriptor and installer Minisign verification, app/channel/platform identity, HTTPS origin, version-bound signed bytes | Requires signature text; no cryptographic verification |
+| Schema                | Same schema 11 bridge only                                                                                                       | Permits higher schema; rejects downgrade               |
+| Transport             | Opt-in bounded HTTPS feed and fresh nonce-bound release approval; no production endpoint                                         | Host allowlist and manifest parser, no network         |
+| Consent               | Expiring one-time native offer ID, synthetic Settings preview                                                                    | Not implemented                                        |
+| Backup                | Exclusive workspace guard, verified snapshot, durable pending restart checkpoint in prototype                                    | Pure backup-age and idle policy                        |
+| Disk and ordering     | No standalone disk-budget gate or full ordered handoff model                                                                     | Conservative size budget and stage ordering            |
+| Installation/recovery | Production coordinator, installer handoff and completed recovery remain missing                                                  | No actual installer or durable journal                 |
+
+The Dell prototype is based on cadf3bfb46466d7a8503e73af6355dd97402717c and mixes updater work with older app/UI changes. Do not merge wholesale. Preserve both source refs. Claude historical evidence: 23 policy tests and Clippy on Rust 1.97.0 (not pinned); no Windows/hosted verification. Dell historical source documents signed fixture, native consent, backup and checkpoint tests; these results apply only to the old prototype, not the integration branch.
+
+## Selected integration
+
+Use the Dell signed descriptor, strict version/schema checks, offer identity, live release control and verified snapshot as the intended architecture. Do not import Claude's competing unsigned manifest parser or loosen the schema rule. Port the complementary disk and handoff ordering policy into domain/update_policy.rs using existing dependencies only.
+
+The new pure policy defaults to disabled and refuses unknown evidence, schema changes, unverified artifacts, mismatched consent, missing fresh approval, busy workspace, unsaved drafts, missing fresh backup or separate recovery copy, zero sizes and arithmetic overflow. Budget is two installer copies plus three database copies on a single volume; native per-volume checks are still needed. The handoff-ready transition requires all facts again after verification and backup. It is an in-memory model, not a durable journal or installation authority. Native code must collect facts under exclusive ownership; do not trust UI booleans or timestamps alone.
+
+## Verified integration evidence
+
+Dell, Rust 1.96.0, locked offline cargo: code commit `30af72d28f956797313d8869e251bf505a800071` (tested working-tree source identical to commit). Focused update-policy tests 8/8, Rustfmt, Clippy -D warnings, architecture tests 19/19 and 81 TypeScript module/Rust domain boundary checks PASS. No installer build, Windows native preview, hosted CI or owner acceptance run on this integration. Existing prototype evidence is historical only.
+
+## Remaining development gates
+
+1. Selectively port Dell signed verification and synthetic fixtures against the current app baseline, after dependency/configuration approval; keep transport and preview opt-in. Verify signature and version mismatch, origin, replay and revoked offers.
+2. Wire consent, draft/backup ownership, real disk budgets and release recheck into one native coordinator. Verify separate-copy recovery, no writes after snapshot and durable restart checkpoint.
+3. Implement and test installer handoff/restart reconciliation in a disposable Windows environment only after the applicable approvals. No success based on process exit alone.
+4. Separate signing, hosting and activation decisions. No production network, keys, installer launch, schema changes or live billing in this batch.
+
+See [Windows update safety plan](WINDOWS_UPDATE_SAFETY_PLAN.md), [issue #25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25), [Claude source](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/05f6089e86faaf0b3a3563e8b53372a6a49ddd1d) and [QA plan](QA_PLAN.md).

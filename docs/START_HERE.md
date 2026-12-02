@@ -33,6 +33,8 @@ Full installer identity, prior failures, physical versus simulated scope and rec
 - Dell Git metadata recovery: corrupt 46-byte all-zero packed-refs quarantined outside repo on 2 December; loose refs, main, worktrees and CI branch readable; git fsck --connectivity-only PASS. Cause of corruption UNVERIFIED. Four optional local merged branch labels still retained.
 - P0-C: compact live status and task queue; immutable prior full documentation linked rather than duplicated. See [documentation index](DOCUMENTATION_INDEX.md). No application/schema changes, rebuild, live installation or new CI dispatch.
 
+- P1 updater: source comparison complete; selective pure handoff policy added. Both foundations retained; no network/runtime wiring, dependency changes, installation or activation. See [comparison](UPDATE_SYSTEM_COMPARISON.md). Dell pinned Rust 1.96.0: 8/8 focused Rust tests, scoped Clippy, Rustfmt and 19/19 architecture checks PASS on code commit `30af72d28f956797313d8869e251bf505a800071`. Native coordinator and signed verifier port remain pending. Hosted CI, native installer and owner acceptance not run.
+
 ## Safety and navigation
 
 Updater development only; activation, hosting, signing and physical removable-media fault testing HOLD. No schema 12 or new financial rules approved. [QA plan](QA_PLAN.md) and [release playbook](RELEASE_PLAYBOOK.md) govern testing and release. [Repository map](REPOSITORY_MAP.md) and [documentation index](DOCUMENTATION_INDEX.md) locate relevant code and specialist docs.

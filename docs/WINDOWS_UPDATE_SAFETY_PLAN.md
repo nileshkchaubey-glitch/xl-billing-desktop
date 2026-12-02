@@ -1,6 +1,6 @@
 # Windows update safety plan
 
-Future design. Current release authority is in the [release playbook](RELEASE_PLAYBOOK.md). Owner approval is required for version changes, signing, dependency/configuration, hosting and activation.
+Development approved; activation HOLD. See [source comparison](UPDATE_SYSTEM_COMPARISON.md). Current release authority is in the [release playbook](RELEASE_PLAYBOOK.md). Owner approval is required for version changes, signing, dependency/configuration, hosting and activation.
 
 ## Implementation stages requiring later authorization
 

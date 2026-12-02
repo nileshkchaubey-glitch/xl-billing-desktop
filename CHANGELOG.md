@@ -6,6 +6,8 @@
 
 ### Engineering
 
+- Add disabled-by-default pure updater handoff safety policy and conservative disk budget. No updater UI/runtime activation, dependency or schema changes.
+
 - Consolidate current status, approved tasks and documentation navigation. Preserve historical source-specific evidence; no runtime or schema changes.
 
 - Classify proven documentation-only hosted Quality runs before starting Rust, browser or Windows build work. Preserve full fallback, manual diagnostics and the existing Windows acceptance trigger. No runtime or database changes.
