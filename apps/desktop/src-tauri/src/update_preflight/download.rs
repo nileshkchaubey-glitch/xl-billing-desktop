@@ -57,13 +57,22 @@ impl<'a> VerifiedDownload<'a> {
 
 /// Only call from an explicit, native-authorized update request. The approval
 /// here is for download only; recheck it immediately before future handoff.
-pub async fn download(release: &VerifiedRelease) -> Result<VerifiedDownload<'_>, DownloadError> {
+pub async fn download<'a>(
+    consent: &'a super::offer_session::Consent<'_>,
+) -> Result<VerifiedDownload<'a>, DownloadError> {
+    consent
+        .claim_download()
+        .map_err(|_| DownloadError::Unavailable)?;
+    let release = consent.release();
     release_control::check_release_approval(release)
         .await
         .map_err(DownloadError::Approval)?;
     let response = http::get(release.installer_url().clone(), Duration::from_secs(120)).await?;
     let limit = response_limit(response.status(), response.content_length(), release)?;
     let bytes = http::read_no_store(response, limit).await?;
+    consent
+        .ensure_current()
+        .map_err(|_| DownloadError::Unavailable)?;
     verify_bytes(release, bytes)
 }
 
@@ -82,7 +91,7 @@ fn response_limit(
     usize::try_from(size).map_err(|_| DownloadError::InvalidResponse)
 }
 
-fn verify_bytes(
+pub(crate) fn verify_bytes(
     release: &VerifiedRelease,
     bytes: Vec<u8>,
 ) -> Result<VerifiedDownload<'_>, DownloadError> {

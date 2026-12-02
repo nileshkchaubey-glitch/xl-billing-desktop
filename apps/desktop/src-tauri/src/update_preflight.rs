@@ -9,6 +9,8 @@ pub mod download;
 #[cfg(feature = "update-transport")]
 mod http;
 #[cfg(feature = "update-transport")]
+pub mod offer_session;
+#[cfg(feature = "update-transport")]
 pub mod release_control;
 #[cfg(feature = "update-transport")]
 pub mod release_feed;

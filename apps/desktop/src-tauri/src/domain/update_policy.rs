@@ -211,7 +211,8 @@ mod tests {
 
     #[test]
     fn every_native_fact_is_required() {
-        let cases: [(fn(&mut InstallFacts), GateBlock); 9] = [
+        type GateCase = (fn(&mut InstallFacts), GateBlock);
+        let cases: [GateCase; 9] = [
             (|f| f.enabled = false, GateBlock::Disabled),
             (
                 |f| f.consent_matches_verified_offer = false,

@@ -51,6 +51,15 @@ impl Backend {
         })
     }
 
+    #[cfg(feature = "update-transport")]
+    pub(crate) fn update_preview_database_path(&self) -> &Path {
+        Path::new(&self.database_path)
+    }
+    #[cfg(feature = "update-transport")]
+    pub(crate) fn update_preview_has_draft(&self) -> Result<bool, String> {
+        let connection = self.connection()?;
+        Ok(crate::infrastructure::queries::working_draft(&connection)?.is_some())
+    }
     fn connection(&self) -> Result<MutexGuard<'_, Connection>, String> {
         self.connection.lock().map_err(|_| {
             "Database service was interrupted. Restart the application before retrying.".into()

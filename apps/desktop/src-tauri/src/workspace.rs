@@ -11,6 +11,9 @@ use std::{
         RwLock,
     },
 };
+#[cfg(feature = "update-transport")]
+pub mod update_preview;
+
 pub struct Workspace {
     backend: RwLock<Backend>,
     selection_directory: PathBuf,
