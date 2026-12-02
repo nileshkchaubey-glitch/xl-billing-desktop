@@ -15,3 +15,6 @@ docs/reference/
 # Owner-supplied read-only reference folders; preserve their original bytes.
 XL_Billing_Legacy_JSON_Codex_Reference/
 xl-billing-ui-reference/
+
+# Signed fixture bytes must never be formatted.
+apps/desktop/src-tauri/tests/fixtures/update_preflight/
