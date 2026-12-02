@@ -81,6 +81,10 @@ These capabilities are present in the repository. The release section records cu
 
 The [Windows QA bootstrap](WINDOWS_QA_BOOTSTRAP.md) documents the pinned tools and isolated test entry point. Sandbox configuration was verified. Running Windows Sandbox on Dell remains optional and requires a separate device decision.
 
+## Automated QA
+
+[PR #27](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/27) preserves the verified shared Linux QA runner and receipt tooling from 83ab990. Current-main integration: Dell focused architecture 16/16, syntax, formatting and scope PASS; the five tooling files exactly match the historically tested 83ab990. Application and Windows acceptance source unchanged. Initial local check required matching cached dependencies and a separate Bash syntax check. The new main-push Quality run is a separate gate; no duplicate manual dispatch. Use the on-demand EC2 runner for appropriate future Linux batches; no always-on runner or paid CI. Exact current-source EC2 execution remains a separate check when needed. See [QA plan](QA_PLAN.md).
+
 ## Future backlog
 
 - Propose a friendly startup recovery message for database schema incompatibility, retaining fail-closed behavior and untouched data. The installed 0.1.13 diagnostic currently appears in a setup panic; no friendly dialog was verified. Separate approval required; not a frozen-candidate change.

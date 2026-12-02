@@ -27,7 +27,9 @@ export default defineConfig({
   },
   webServer: {
     command:
-      'npm run build:bridge && npm run dev:test -- --host 127.0.0.1 --port 1420',
+      process.env.XL_QA_BRIDGE_PREBUILT === '1'
+        ? 'npm run dev:test -- --host 127.0.0.1 --port 1420'
+        : 'npm run build:bridge && npm run dev:test -- --host 127.0.0.1 --port 1420',
     url: 'http://127.0.0.1:1420',
     reuseExistingServer: false,
     timeout: 120_000,

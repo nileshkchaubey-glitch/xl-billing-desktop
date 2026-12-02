@@ -6,6 +6,8 @@
 
 ### Engineering
 
+- Share Linux Quality checks with an isolated, on-demand Cloud PC runner. Record exact-source suite outcomes and compile the synthetic browser bridge once per run. Retain current risk-based QA, focused invoice-scroll diagnostics and Windows release gates; no application or schema changes.
+
 - Complete v0.1.13 hosted Windows acceptance on f7f07fb: all 20 native scenarios, scoped NSIS lifecycle and independent PDF/owner-byte checks passed. Preserve source-matched Dell evidence, exact installer identities and approved internal-use holds; no runtime change or live-device release.
 
 - Synchronize the native draft-close acceptance harness with actual modal dismissal and opener-focus restoration before the existing F2 assertion. Add readiness regression coverage and accurate reporting of skipped artifact validation. No application, financial, schema or CI-trigger changes.
