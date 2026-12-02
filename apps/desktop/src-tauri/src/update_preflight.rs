@@ -4,6 +4,15 @@
 //! authorize installation. Consent, Authenticode, the workspace backup gate,
 //! and a fresh release-control check belong to the install coordinator.
 
+#[cfg(feature = "update-transport")]
+pub mod download;
+#[cfg(feature = "update-transport")]
+mod http;
+#[cfg(feature = "update-transport")]
+pub mod release_control;
+#[cfg(feature = "update-transport")]
+pub mod release_feed;
+
 use base64::{engine::general_purpose::STANDARD, Engine};
 use minisign_verify::{PublicKey, Signature};
 use semver::Version;
