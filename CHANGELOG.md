@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Keep the compact billing heading stable during background draft saves, and make the scrollable quick-navigation rail keyboard accessible. Align browser acceptance with the approved collapsed history and responsive billing layout; full corrected release verification remains pending.
+- Keep the compact billing heading stable during background draft saves, and make the scrollable quick-navigation rail keyboard accessible. Align browser acceptance with the approved collapsed history and responsive billing layout; corrected release verification subsequently passed; see docs/RELEASE_0113_ACCEPTANCE.md.
 
 ### Engineering
+
+- Consolidate current status, approved tasks and documentation navigation. Preserve historical source-specific evidence; no runtime or schema changes.
 
 - Classify proven documentation-only hosted Quality runs before starting Rust, browser or Windows build work. Preserve full fallback, manual diagnostics and the existing Windows acceptance trigger. No runtime or database changes.
 
