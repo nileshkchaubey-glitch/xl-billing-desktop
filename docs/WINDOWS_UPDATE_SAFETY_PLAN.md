@@ -13,7 +13,7 @@ Development approved; activation HOLD. See [source comparison](UPDATE_SYSTEM_COM
 
 ## Current development boundary
 
-The opt-in `update-preflight` verifier is integrated and locally tested on the current source baseline. Only synthetic signed bytes and trusted configuration inputs are accepted in tests. No transport, native consent, production key or installer is enabled. The [comparison](UPDATE_SYSTEM_COMPARISON.md) records exact source and test evidence. Native coordination and recovery remain separate implementation gates.
+The opt-in `update-preflight` verifier is integrated and locally tested on the current source baseline. Only synthetic signed bytes and trusted configuration inputs are accepted in tests. Opt-in bounded HTTPS feed, release control and verified in-memory download are implemented; no actual endpoint or network acceptance, native consent, production key or installer is enabled. The [comparison](UPDATE_SYSTEM_COMPARISON.md) records exact source and test evidence. Native coordination and recovery remain separate implementation gates.
 
 ## Activation gate
 

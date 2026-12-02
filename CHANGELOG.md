@@ -6,6 +6,8 @@
 
 ### Engineering
 
+- Add opt-in bounded update feed and verified in-memory download with fresh nonce-bound release approval, pause/revocation checks and fail-closed transport limits. No live updater activation, UI or billing changes.
+
 - Integrate the opt-in signed updater verifier with canonical HTTPS origin and release-path validation, bounded signature input and exact signed release identity. Preserve synthetic fixture bytes and current UI and billing source; no runtime activation.
 
 - Add disabled-by-default pure updater handoff safety policy and conservative disk budget. No updater UI/runtime activation, dependency or schema changes.
