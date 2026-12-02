@@ -6,6 +6,8 @@
 
 ### Engineering
 
+- Add a pure, disabled-by-default update safety policy (`domain::update_policy`): strict version and HTTPS-only/allow-listed feed checks, installer size and SHA-256 verification, downgrade and data-format downgrade refusal, emergency halt, a pre-install safety gate (idle workspace, saved drafts, verified backup newer than the last write, disk space) and an attempt-stage journal. No network, installer, signing key or schema change; automatic updates remain off.
+
 - Share Linux Quality checks with an isolated, on-demand Cloud PC runner. Record exact-source suite outcomes and compile the synthetic browser bridge once per run. Retain current risk-based QA, focused invoice-scroll diagnostics and Windows release gates; no application or schema changes.
 
 - Complete v0.1.13 hosted Windows acceptance on f7f07fb: all 20 native scenarios, scoped NSIS lifecycle and independent PDF/owner-byte checks passed. Preserve source-matched Dell evidence, exact installer identities and approved internal-use holds; no runtime change or live-device release.

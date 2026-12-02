@@ -34,7 +34,8 @@ The owner selected the Searchable Sales Register direction. Reuse the [UI founda
 
 - Complete related approved fixes autonomously, consolidate affected tests/builds and update docs once per batch. Do not repeat completed checks or interrupt active billing/Codex work.
 - Internal release: verified local evidence first; consolidate hosted CI when quota permits. Require explicit exact-device and outstanding-risk acceptance before live rollout. Commercial/general distribution retains full gates.
-- HOLD: trusted publisher signing for owner-only use, physical pendrive fault tests and automatic updater. Preserve all unverified scope.
+- HOLD: trusted publisher signing for owner-only use and physical pendrive fault tests. Preserve all unverified scope.
+- Automatic updater (owner request, 2 December 2026): development only, to compare with the Dell `feature/windows-updater-preflight` work before choosing one. The first slice is a pure, disabled-by-default Rust safety policy on branch `feature/auto-update-safety-core`. Activation, signing keys, hosting, installer handoff and any live-device update stay HOLD and need separate approval; the #25 row below stays Deferred until then. See [update system comparison](UPDATE_SYSTEM_COMPARISON.md).
 - Policy reconciled with Dell release evidence in an isolated worktree; no app, schema or workflow changes. See [AGENTS](../AGENTS.md), [QA plan](QA_PLAN.md) and [release gates](RELEASE_PLAYBOOK.md).
 
 ## Release and acceptance
