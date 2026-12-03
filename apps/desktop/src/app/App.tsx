@@ -16,6 +16,7 @@ import type {
   Party,
   ReportFilter,
   WorkspacePreferences,
+  UpdatePreviewService,
 } from '../../../../packages/contracts';
 import { ErrorBanner, Modal } from '../components/ui';
 import { Icon, type IconName } from '../components/Icon';
@@ -129,7 +130,13 @@ function isActiveScreen(current: View, screen: View) {
   );
 }
 
-export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
+export default function App({
+  api = nativeBillingApi,
+  updatePreview,
+}: {
+  api?: BillingApi;
+  updatePreview?: UpdatePreviewService;
+}) {
   const [preferences, setPreferences] = useState<WorkspacePreferences>({
     density: 'COMFORTABLE',
     salesColumns: 'DETAILED',
@@ -888,6 +895,10 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               cloud={cloud}
               api={api}
               business={data.business}
+              updatePreview={updatePreview}
+              previewBlocked={
+                dirty || busy || restore || pendingNavigation !== null
+              }
               onBackupBusy={setBackupBusy}
               onNumberingBusy={setBusy}
               onWorkspaceOpened={() => window.location.reload()}

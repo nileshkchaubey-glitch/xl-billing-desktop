@@ -759,3 +759,9 @@ export interface LegacyArchivePage {
   rows: LegacyArchiveRecord[];
   totalRows: number;
 }
+/** Development-only synthetic update preview; never an installer API. */
+export interface UpdatePreviewService {
+  check: () => Promise<{ id: string; version: string }>;
+  confirm: (offerId: string) => Promise<void>;
+  dismiss: (offerId: string) => Promise<void>;
+}

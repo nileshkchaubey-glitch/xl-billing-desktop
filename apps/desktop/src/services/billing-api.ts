@@ -1,6 +1,10 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import type { BillingApi, CloudProgress } from '../../../../packages/contracts';
+import type {
+  BillingApi,
+  CloudProgress,
+  UpdatePreviewService,
+} from '../../../../packages/contracts';
 
 async function command<T>(
   name: string,
@@ -118,4 +122,9 @@ export const nativeBillingApi: BillingApi = {
       destinationDirectory,
       confirmation,
     }),
+};
+export const nativeUpdatePreview: UpdatePreviewService = {
+  check: () => command('check_update_preview'),
+  confirm: (offerId) => command('confirm_update_preview', { offerId }),
+  dismiss: (offerId) => command('dismiss_update_preview', { offerId }),
 };

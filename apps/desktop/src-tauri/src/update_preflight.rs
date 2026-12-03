@@ -8,6 +8,13 @@
 pub mod download;
 #[cfg(feature = "update-transport")]
 mod http;
+#[cfg(all(
+    windows,
+    feature = "desktop",
+    feature = "test-support",
+    feature = "update-transport"
+))]
+pub(crate) mod offer_preview;
 #[cfg(feature = "update-transport")]
 pub mod offer_session;
 #[cfg(feature = "update-transport")]

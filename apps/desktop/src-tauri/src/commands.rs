@@ -782,6 +782,37 @@ async fn reveal_last_pdf(state: State<'_, PdfExportState>) -> Result<(), String>
     pdf_export::reveal_last_saved(state.inner())
 }
 
+#[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+use crate::update_preflight::{offer_preview::OfferPreview, offer_session::DisplayOffer};
+
+#[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+#[tauri::command]
+fn check_update_preview(preview: State<'_, Arc<OfferPreview>>) -> Result<DisplayOffer, String> {
+    preview.check()
+}
+#[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+#[tauri::command]
+fn dismiss_update_preview(
+    preview: State<'_, Arc<OfferPreview>>,
+    offer_id: String,
+) -> Result<(), String> {
+    preview.dismiss(&offer_id)
+}
+#[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+#[tauri::command]
+async fn confirm_update_preview(
+    app: tauri::AppHandle,
+    preview: State<'_, Arc<OfferPreview>>,
+    offer_id: String,
+) -> Result<(), String> {
+    let preview = Arc::clone(preview.inner());
+    tauri::async_runtime::spawn_blocking(move || {
+        preview.confirm(&offer_id, app.state::<PdfExportState>().inner())
+    })
+    .await
+    .map_err(|_| "Update preview interrupted".to_string())?
+}
+
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -796,6 +827,8 @@ pub fn run() {
             let db = Backend::open(path).map_err(std::io::Error::other)?;
             let db = Arc::new(Workspace::new(db, selection));
             let startup_db = Arc::clone(&db);
+            #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+            app.manage(Arc::new(OfferPreview::new(_synthetic, Arc::clone(&db))));
             app.manage(db);
             // Synthetic sessions must not change the Windows user's credentials
             // or write a migration marker in the normal app-data directory.
@@ -816,6 +849,12 @@ pub fn run() {
             Ok(())
         });
     let builder = builder.invoke_handler(tauri::generate_handler![
+        #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+        check_update_preview,
+        #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+        confirm_update_preview,
+        #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+        dismiss_update_preview,
         #[cfg(windows)]
         select_encrypted_backup,
         #[cfg(windows)]
