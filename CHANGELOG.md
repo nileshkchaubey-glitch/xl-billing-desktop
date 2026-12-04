@@ -6,6 +6,8 @@
 
 ### Engineering
 
+- Exercise synthetic updater handoff and post-restart snapshot reconciliation, rejecting changed checkpoint, wrong fixture target and intervening database writes. Test-only; no installer or checkpoint clearance.
+
 - Reserve native database and detached backup jobs in the synthetic update preview build; refuse overlapping update preparation and reconcile verified snapshots while native guards are held. No installer execution or activation.
 
 - Add opt-in read-only recovery reconciliation of verified same-schema snapshots, comparing exact typed stored records and schema objects rather than aggregate totals alone. No workspace selection, checkpoint clearance or installer execution.
