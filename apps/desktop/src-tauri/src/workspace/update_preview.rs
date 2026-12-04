@@ -3,8 +3,10 @@ use crate::update_preflight::{download::VerifiedDownload, offer_session::Consent
 use crate::{
     application::{
         backups::{BackupResult, RESTORE_CONFIRMATION},
-        cloud_backup::BackupLock,
+        cloud_backup::{BackupLock, SyncProbe},
     },
+    domain::update_policy::disk_budget,
+    infrastructure::cloud_sync_windows::NativeSyncProbe,
     workspace::Workspace,
     Backend,
 };
@@ -40,23 +42,41 @@ impl PreparedBackup<'_> {
         Ok(())
     }
 }
-/// Explicit development preview. A future native coordinator must also reserve
-/// PDF/editor jobs, verify free space and process ownership, and keep the guard
-/// through handoff. This is not an installation gate.
+/// Explicit development preview. The native workspace-volume space check is
+/// mandatory; unsupported platforms fail closed. Installer-volume capacity,
+/// detached jobs, process ownership and handoff are separate requirements.
 pub fn prepare_backup<'a>(
     consent: &'a Consent<'_>,
     download: &'a VerifiedDownload<'_>,
+) -> Result<PreparedBackup<'a>, String> {
+    prepare_backup_with_capacity(consent, download, |path| NativeSyncProbe.free_bytes(path))
+}
+
+fn prepare_backup_with_capacity<'a>(
+    consent: &'a Consent<'_>,
+    download: &'a VerifiedDownload<'_>,
+    free_bytes: impl FnOnce(&Path) -> Option<u64>,
 ) -> Result<PreparedBackup<'a>, String> {
     consent.ensure_current()?;
     if !std::ptr::eq(consent.release(), download.release()) {
         return Err("Update consent does not match downloaded release".into());
     }
     consent.claim_preparation()?;
-    let prepared = prepare(consent.workspace(), consent.generation())?;
+    let prepared = prepare(
+        consent.workspace(),
+        consent.generation(),
+        consent.release().installer_byte_count(),
+        free_bytes,
+    )?;
     consent.ensure_current()?;
     Ok(prepared)
 }
-fn prepare(workspace: &Workspace, generation: u64) -> Result<PreparedBackup<'_>, String> {
+fn prepare(
+    workspace: &Workspace,
+    generation: u64,
+    installer_bytes: u64,
+    free_bytes: impl FnOnce(&Path) -> Option<u64>,
+) -> Result<PreparedBackup<'_>, String> {
     let backend = workspace
         .backend
         .try_write()
@@ -77,6 +97,12 @@ fn prepare(workspace: &Workspace, generation: u64) -> Result<PreparedBackup<'_>,
         BackupLock::acquire(parent, "update-preview")?.ok_or("A backup is already running")?;
     if backend.update_preview_has_draft()? {
         return Err("Finish the saved invoice draft before updating".into());
+    }
+    let needed = disk_budget(installer_bytes, database_footprint(&database)?)
+        .map_err(|reason| format!("Cannot calculate update disk budget: {reason:?}"))?;
+    let available = free_bytes(parent).ok_or("Cannot verify available disk space")?;
+    if available < needed {
+        return Err(format!("Not enough disk space for update preview: need {needed} bytes, available {available} bytes"));
     }
     let id = Uuid::new_v4();
     let snapshot = backend.create_backup(
@@ -107,6 +133,31 @@ fn prepare(workspace: &Workspace, generation: u64) -> Result<PreparedBackup<'_>,
     prepared.revalidate()?;
     Ok(prepared)
 }
+/// Include SQLite sidecars that may contribute to the next consistent snapshot.
+/// Missing sidecars are normal; unreadable or non-regular files are not.
+fn database_footprint(database: &Path) -> Result<u64, String> {
+    let metadata = fs::symlink_metadata(database).map_err(|_| "Cannot inspect database size")?;
+    if !metadata.is_file() || metadata.len() == 0 {
+        return Err("Cannot verify database size".into());
+    }
+    let mut bytes = metadata.len();
+    for suffix in ["-wal", "-journal"] {
+        let mut name = database.as_os_str().to_os_string();
+        name.push(suffix);
+        match fs::symlink_metadata(Path::new(&name)) {
+            Ok(meta) if meta.is_file() => {
+                bytes = bytes
+                    .checked_add(meta.len())
+                    .ok_or("Database size overflow")?;
+            }
+            Ok(_) => return Err("Unexpected database sidecar".into()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return Err("Cannot inspect database sidecar".into()),
+        }
+    }
+    Ok(bytes)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -123,14 +174,14 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let w = workspace(d.path());
         w.with_backend(|_| {
-            assert!(prepare(&w, 0).is_err());
+            assert!(prepare(&w, 0, 1, |_| Some(u64::MAX)).is_err());
             Ok(())
         })
         .unwrap();
         let lock = BackupLock::acquire(d.path(), "fixture").unwrap().unwrap();
-        assert!(prepare(&w, 0).is_err());
+        assert!(prepare(&w, 0, 1, |_| Some(u64::MAX)).is_err());
         drop(lock);
-        assert!(prepare(&w, 1).is_err());
+        assert!(prepare(&w, 1, 1, |_| Some(u64::MAX)).is_err());
     }
     #[test]
     fn verified_copy_holds_workspace_and_refuses_tampering() {
@@ -142,7 +193,7 @@ mod tests {
         let bytes = include_bytes!("../../tests/fixtures/update_preflight/package.txt").to_vec();
         let downloaded =
             crate::update_preflight::download::verify_bytes(c.release(), bytes).unwrap();
-        let prepared = prepare_backup(&c, &downloaded).unwrap();
+        let prepared = prepare_backup_with_capacity(&c, &downloaded, |_| Some(u64::MAX)).unwrap();
         assert_eq!(prepared.snapshot().manifest, prepared.recovery().manifest);
         assert_ne!(prepared.snapshot().directory, prepared.recovery().directory);
         assert!(w.backend.try_read().is_err());
@@ -187,7 +238,10 @@ mod tests {
             Ok(())
         })
         .unwrap();
-        assert!(prepare(&w, 0).err().unwrap().contains("draft"));
+        assert!(prepare(&w, 0, 1, |_| Some(u64::MAX))
+            .err()
+            .unwrap()
+            .contains("draft"));
         w.with_backend(|db| {
             assert!(db.update_preview_has_draft()?);
             Ok(())
@@ -201,6 +255,37 @@ mod tests {
     }
 
     #[test]
+    fn disk_refusal_creates_no_snapshot_and_releases_locks() {
+        let d = tempfile::tempdir().unwrap();
+        let w = workspace(d.path());
+        for available in [None, Some(0)] {
+            let error = prepare(&w, 0, 1, |_| available).err().unwrap();
+            assert!(error.to_lowercase().contains("disk space"));
+            assert!(!fs::read_dir(d.path()).unwrap().any(|entry| entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with("XL-Billing-Update-")));
+            w.with_backend(|_| Ok(())).unwrap();
+            assert!(BackupLock::acquire(d.path(), "fixture").unwrap().is_some());
+        }
+    }
+
+    #[test]
+    fn footprint_includes_sidecars_and_rejects_nonfiles() {
+        let d = tempfile::tempdir().unwrap();
+        let database = d.path().join("fixture.sqlite3");
+        fs::write(&database, [0; 10]).unwrap();
+        assert_eq!(database_footprint(&database), Ok(10));
+        fs::write(d.path().join("fixture.sqlite3-wal"), [0; 5]).unwrap();
+        fs::write(d.path().join("fixture.sqlite3-journal"), [0; 3]).unwrap();
+        assert_eq!(database_footprint(&database), Ok(18));
+        fs::remove_file(d.path().join("fixture.sqlite3-journal")).unwrap();
+        fs::create_dir(d.path().join("fixture.sqlite3-journal")).unwrap();
+        assert!(database_footprint(&database).is_err());
+    }
+
+    #[test]
     fn different_verified_release_cannot_reuse_consent() {
         let d = tempfile::tempdir().unwrap();
         let w = workspace(d.path());
@@ -210,6 +295,6 @@ mod tests {
         let other = crate::update_preflight::offer_session::tests::release();
         let bytes = include_bytes!("../../tests/fixtures/update_preflight/package.txt").to_vec();
         let downloaded = crate::update_preflight::download::verify_bytes(&other, bytes).unwrap();
-        assert!(prepare_backup(&c, &downloaded).is_err());
+        assert!(prepare_backup_with_capacity(&c, &downloaded, |_| Some(u64::MAX)).is_err());
     }
 }
