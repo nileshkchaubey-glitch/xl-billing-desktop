@@ -6,6 +6,8 @@
 
 ### Engineering
 
+- Add synthetic-only App Updates Settings preview, native PDF reservation and mandatory workspace-volume disk budget including SQLite sidecars. Refuse low or unknown capacity before creating a backup. Normal billing hides the preview; no installer execution or activation.
+
 - Add opt-in one-time native update consent and guarded verified backup preview. Reject expired, superseded and duplicate consent, refuse busy workspaces and saved drafts, and verify a separate synthetic recovery copy without launching an installer.
 
 - Add opt-in bounded update feed and verified in-memory download with fresh nonce-bound release approval, pause/revocation checks and fail-closed transport limits. No live updater activation, UI or billing changes.
