@@ -12,6 +12,8 @@ use std::{
     },
 };
 #[cfg(feature = "update-transport")]
+pub(crate) mod restart_checkpoint;
+#[cfg(feature = "update-transport")]
 pub mod update_preview;
 
 pub struct Workspace {

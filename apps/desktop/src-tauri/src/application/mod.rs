@@ -42,6 +42,8 @@ pub struct Backend {
 impl Backend {
     pub fn open(path: impl AsRef<Path>) -> Result<Self, String> {
         let path = path.as_ref();
+        #[cfg(feature = "update-transport")]
+        crate::workspace::restart_checkpoint::ensure_clear(path)?;
         Ok(Self {
             connection: Mutex::new(sqlite::open(path)?),
             database_path: path.to_string_lossy().into_owned(),

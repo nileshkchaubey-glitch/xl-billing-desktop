@@ -286,6 +286,84 @@ mod tests {
     }
 
     #[test]
+    fn durable_marker_binds_verified_recovery_and_refuses_restart() {
+        use super::super::restart_checkpoint::{
+            checkpoint_path,
+            fixture::{inspect, publish, Record},
+        };
+        let d = tempfile::tempdir().unwrap();
+        let db = d.path().join("fixture.sqlite3");
+        let w = workspace(d.path());
+        let s = OfferSession::new(w.clone());
+        let o = offer(&s);
+        let c = s.consume(&o.id).unwrap();
+        let bytes = include_bytes!("../../tests/fixtures/update_preflight/package.txt").to_vec();
+        let downloaded =
+            crate::update_preflight::download::verify_bytes(c.release(), bytes).unwrap();
+        let prepared = prepare_backup_with_capacity(&c, &downloaded, |_| Some(u64::MAX)).unwrap();
+        prepared.revalidate().unwrap();
+        let record = Record {
+            format_version: 1,
+            current_version: "0.1.13".into(),
+            target_version: c.release().version().to_string(),
+            channel: c.release().channel().into(),
+            descriptor_sha256: *c.release().descriptor_sha256(),
+            snapshot: Path::new(&prepared.snapshot().directory)
+                .file_name()
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .into(),
+            recovery: Path::new(&prepared.recovery().directory)
+                .file_name()
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .into(),
+            manifest: prepared.snapshot().manifest.clone(),
+        };
+        publish(&db, &record).unwrap();
+        let marker = checkpoint_path(&db).unwrap();
+        let original = fs::read(&marker).unwrap();
+        assert!(publish(&db, &record).is_err());
+        assert_eq!(fs::read(&marker).unwrap(), original);
+        assert_eq!(inspect(&db).unwrap(), record);
+        drop(prepared);
+        drop(downloaded);
+        drop(c);
+        drop(s);
+        drop(w);
+        let before = fs::read(&db).unwrap();
+        assert!(Backend::open(&db)
+            .err()
+            .unwrap()
+            .contains("checkpoint is pending"));
+        assert_eq!(fs::read(&db).unwrap(), before);
+        fs::write(
+            d.path()
+                .join(&record.recovery)
+                .join(crate::application::backups::DATABASE_FILE),
+            b"changed",
+        )
+        .unwrap();
+        assert!(inspect(&db).is_err());
+        assert!(Backend::open(&db).is_err());
+        assert_eq!(fs::read(&marker).unwrap(), original);
+    }
+
+    #[test]
+    fn incomplete_marker_blocks_creation_before_sqlite_open() {
+        use super::super::restart_checkpoint::checkpoint_path;
+        let d = tempfile::tempdir().unwrap();
+        let db = d.path().join("fixture.sqlite3");
+        let marker = checkpoint_path(&db).unwrap();
+        fs::write(&marker, b"{").unwrap();
+        assert!(Backend::open(&db).is_err());
+        assert!(!db.exists());
+        assert_eq!(fs::read(marker).unwrap(), b"{");
+    }
+
+    #[test]
     fn different_verified_release_cannot_reuse_consent() {
         let d = tempfile::tempdir().unwrap();
         let w = workspace(d.path());
