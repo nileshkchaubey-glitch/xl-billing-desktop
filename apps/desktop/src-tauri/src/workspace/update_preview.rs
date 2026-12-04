@@ -363,6 +363,200 @@ mod tests {
         assert_eq!(fs::read(marker).unwrap(), b"{");
     }
 
+    // This harness deliberately has no production IPC, installer or clearance.
+    // Expected target bytes/version and the protected record are supplied by the
+    // synthetic test, not obtained from an installed executable or live server.
+    struct SyntheticHandoff {
+        database: std::path::PathBuf,
+        expected: super::super::restart_checkpoint::fixture::Record,
+        marker_bytes: Vec<u8>,
+    }
+
+    impl SyntheticHandoff {
+        fn publish(consent: &Consent<'_>, prepared: &PreparedBackup<'_>) -> Result<Self, String> {
+            use super::super::{
+                recovery_reconciliation::reconcile_verified_copies,
+                restart_checkpoint::{
+                    checkpoint_path,
+                    fixture::{publish, Record},
+                },
+            };
+            consent.ensure_current()?;
+            prepared.revalidate()?;
+            reconcile_verified_copies(
+                Path::new(&prepared.snapshot().directory),
+                &prepared.snapshot().manifest,
+                Path::new(&prepared.recovery().directory),
+            )?;
+            let database = fs::canonicalize(prepared.backend.update_preview_database_path())
+                .map_err(|_| "Missing fixture database")?;
+            let leaf = |directory: &str| -> Result<String, String> {
+                Path::new(directory)
+                    .file_name()
+                    .and_then(|v| v.to_str())
+                    .map(str::to_owned)
+                    .ok_or("Invalid snapshot name".into())
+            };
+            let expected = Record {
+                format_version: 1,
+                current_version: env!("CARGO_PKG_VERSION").into(),
+                target_version: consent.release().version().to_string(),
+                channel: consent.release().channel().into(),
+                descriptor_sha256: *consent.release().descriptor_sha256(),
+                snapshot: leaf(&prepared.snapshot().directory)?,
+                recovery: leaf(&prepared.recovery().directory)?,
+                manifest: prepared.snapshot().manifest.clone(),
+            };
+            consent.ensure_current()?;
+            publish(&database, &expected)?;
+            let marker_bytes =
+                fs::read(checkpoint_path(&database)?).map_err(|_| "Cannot read fixture marker")?;
+            Ok(Self {
+                database,
+                expected,
+                marker_bytes,
+            })
+        }
+
+        fn assess(
+            &self,
+            version: &str,
+            observed_target: &[u8],
+        ) -> Result<super::super::recovery_reconciliation::Reconciliation, String> {
+            use super::super::{
+                recovery_reconciliation::reconcile_verified_copies,
+                restart_checkpoint::{checkpoint_path, fixture::inspect},
+            };
+            use crate::{application::backups::snapshot_existing, infrastructure::sqlite};
+            // A fixture identity, not Authenticode or signed installed-binary metadata.
+            const EXPECTED_TARGET: &[u8] = b"XL Billing synthetic target 0.1.14";
+            if version != self.expected.target_version
+                || sqlite::checksum(observed_target) != sqlite::checksum(EXPECTED_TARGET)
+            {
+                return Err("Synthetic target identity mismatch".into());
+            }
+            let parent = self.database.parent().ok_or("Missing fixture directory")?;
+            let _backup = BackupLock::acquire(parent, "synthetic-restart")?.ok_or("Backup busy")?;
+            let marker = checkpoint_path(&self.database)?;
+            let verify_marker = || -> Result<(), String> {
+                if fs::read(&marker).map_err(|_| "Cannot read fixture marker")? != self.marker_bytes
+                    || inspect(&self.database)? != self.expected
+                {
+                    return Err("Protected checkpoint identity mismatch".into());
+                }
+                Ok(())
+            };
+            verify_marker()?;
+            let baseline = parent.join(&self.expected.snapshot);
+            // The candidate comes from the same original fixture, not an
+            // arbitrary supplied recovery directory. No writable Backend open.
+            let candidate = snapshot_existing(
+                &self.database,
+                &parent.join(format!("XL-Billing-Post-Restart-{}", Uuid::new_v4())),
+            )?;
+            let result = reconcile_verified_copies(
+                &baseline,
+                &self.expected.manifest,
+                Path::new(&candidate.directory),
+            )?;
+            verify_marker()?;
+            Ok(result)
+        }
+    }
+
+    fn synthetic_handoff_fixture() -> (tempfile::TempDir, SyntheticHandoff) {
+        let d = tempfile::tempdir().unwrap();
+        let w = workspace(d.path());
+        w.with_backend(|db| {
+            db.save_business(crate::BusinessInput {
+                name: "Synthetic restart shop".into(),
+                address: "".into(),
+                phone: "".into(),
+            })?;
+            Ok(())
+        })
+        .unwrap();
+        let s = OfferSession::new(w.clone());
+        let o = offer(&s);
+        let c = s.consume(&o.id).unwrap();
+        #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
+        let _jobs = w.update_jobs.reserve().unwrap();
+        #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
+        let pdf = crate::pdf_export::PdfExportState::default();
+        #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
+        let _pdf = pdf.reserve_update_preview().unwrap();
+        c.claim_download().unwrap();
+        let downloaded = crate::update_preflight::download::verify_bytes(
+            c.release(),
+            include_bytes!("../../tests/fixtures/update_preflight/package.txt").to_vec(),
+        )
+        .unwrap();
+        let prepared = prepare_backup_with_capacity(&c, &downloaded, |_| Some(u64::MAX)).unwrap();
+        let handoff = SyntheticHandoff::publish(&c, &prepared).unwrap();
+        (d, handoff)
+    }
+
+    #[test]
+    fn update_synthetic_handoff_reconciles_original_after_guard_release_without_clearance() {
+        let (_d, handoff) = synthetic_handoff_fixture();
+        let original = fs::read(&handoff.database).unwrap();
+        assert!(Backend::open(&handoff.database).is_err());
+        let result = handoff
+            .assess("0.1.14", b"XL Billing synthetic target 0.1.14")
+            .unwrap();
+        assert_eq!(result.tables, 29);
+        assert_eq!(fs::read(&handoff.database).unwrap(), original);
+        assert!(Backend::open(&handoff.database).is_err());
+        assert_eq!(
+            fs::read(super::super::restart_checkpoint::checkpoint_path(&handoff.database).unwrap())
+                .unwrap(),
+            handoff.marker_bytes
+        );
+    }
+
+    #[test]
+    fn update_synthetic_handoff_rejects_wrong_target_and_changed_marker() {
+        let (_d, handoff) = synthetic_handoff_fixture();
+        assert!(handoff
+            .assess("0.1.13", b"XL Billing synthetic target 0.1.14")
+            .is_err());
+        assert!(handoff
+            .assess("0.1.14", b"wrong executable fixture")
+            .is_err());
+        let marker = super::super::restart_checkpoint::checkpoint_path(&handoff.database).unwrap();
+        let mut value: serde_json::Value = serde_json::from_slice(&handoff.marker_bytes).unwrap();
+        value["channel"] = serde_json::json!("different-channel");
+        fs::write(&marker, serde_json::to_vec(&value).unwrap()).unwrap();
+        assert!(handoff
+            .assess("0.1.14", b"XL Billing synthetic target 0.1.14")
+            .is_err());
+        assert!(Backend::open(&handoff.database).is_err());
+    }
+
+    #[test]
+    fn update_synthetic_handoff_rejects_intervening_database_write() {
+        let (_d, handoff) = synthetic_handoff_fixture();
+        // Simulate a non-cooperating old binary in a disposable fixture only.
+        let connection = rusqlite::Connection::open(&handoff.database).unwrap();
+        assert_eq!(
+            connection
+                .execute("UPDATE businesses SET name = 'Changed fixture'", [])
+                .unwrap(),
+            1
+        );
+        drop(connection);
+        assert!(handoff
+            .assess("0.1.14", b"XL Billing synthetic target 0.1.14")
+            .unwrap_err()
+            .contains("Stored records differ"));
+        assert!(Backend::open(&handoff.database).is_err());
+        assert_eq!(
+            fs::read(super::super::restart_checkpoint::checkpoint_path(&handoff.database).unwrap())
+                .unwrap(),
+            handoff.marker_bytes
+        );
+    }
+
     #[test]
     fn different_verified_release_cannot_reuse_consent() {
         let d = tempfile::tempdir().unwrap();
