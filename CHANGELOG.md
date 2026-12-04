@@ -6,6 +6,8 @@
 
 ### Engineering
 
+- Reserve native database and detached backup jobs in the synthetic update preview build; refuse overlapping update preparation and reconcile verified snapshots while native guards are held. No installer execution or activation.
+
 - Add opt-in read-only recovery reconciliation of verified same-schema snapshots, comparing exact typed stored records and schema objects rather than aggregate totals alone. No workspace selection, checkpoint clearance or installer execution.
 
 - Refuse opt-in startup before opening SQLite when an interrupted-update checkpoint exists, including incomplete markers. Verify synthetic checkpoint identity and recovery-copy integrity without overwrite or automatic clearance; no live updater activation.
