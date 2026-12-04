@@ -15,11 +15,25 @@ use std::{
 pub mod recovery_reconciliation;
 #[cfg(feature = "update-transport")]
 pub(crate) mod restart_checkpoint;
+#[cfg(all(
+    windows,
+    feature = "desktop",
+    feature = "test-support",
+    feature = "update-transport"
+))]
+pub(crate) mod update_jobs;
 #[cfg(feature = "update-transport")]
 pub mod update_preview;
 
 pub struct Workspace {
     backend: RwLock<Backend>,
+    #[cfg(all(
+        windows,
+        feature = "desktop",
+        feature = "test-support",
+        feature = "update-transport"
+    ))]
+    pub(crate) update_jobs: update_jobs::JobGate,
     selection_directory: PathBuf,
     generation: AtomicU64,
 }
@@ -27,6 +41,13 @@ impl Workspace {
     pub fn new(backend: Backend, selection_directory: PathBuf) -> Self {
         Self {
             backend: RwLock::new(backend),
+            #[cfg(all(
+                windows,
+                feature = "desktop",
+                feature = "test-support",
+                feature = "update-transport"
+            ))]
+            update_jobs: update_jobs::JobGate::default(),
             selection_directory,
             generation: AtomicU64::new(0),
         }

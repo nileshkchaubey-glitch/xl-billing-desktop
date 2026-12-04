@@ -65,6 +65,7 @@ impl OfferPreview {
         if consent.generation() != 0 {
             return Err("Workspace changed; preview refused.".into());
         }
+        let _jobs = self.workspace.update_jobs.reserve()?;
         let _pdf = pdf
             .reserve_update_preview()
             .ok_or("Finish PDF export before checking again.")?;
@@ -76,6 +77,11 @@ impl OfferPreview {
         .map_err(|e| e.to_string())?;
         let prepared = prepare_backup(&consent, &verified)?;
         prepared.revalidate()?;
+        crate::workspace::recovery_reconciliation::reconcile_verified_copies(
+            std::path::Path::new(&prepared.snapshot().directory),
+            &prepared.snapshot().manifest,
+            std::path::Path::new(&prepared.recovery().directory),
+        )?;
         consent.ensure_current()?;
         Ok(())
     }
@@ -131,6 +137,28 @@ mod tests {
         assert!(preview.confirm(&offer.id, &pdf).is_err());
         assert!(pdf.reserve_update_preview().is_some());
     }
+    #[test]
+    fn pending_native_jobs_block_preview_and_release_after_refusal() {
+        let (d, w, pdf) = fixture();
+        let preview = OfferPreview::new(true, w.clone());
+        let offer = preview.check().unwrap();
+        let job = w.update_jobs.enter().unwrap();
+        assert!(preview
+            .confirm(&offer.id, &pdf)
+            .unwrap_err()
+            .contains("jobs"));
+        assert!(!std::fs::read_dir(d.path()).unwrap().any(|e| e
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with("XL-Billing-Update-")));
+        drop(job);
+        assert!(preview.confirm(&offer.id, &pdf).is_err());
+        let next = preview.check().unwrap();
+        preview.confirm(&next.id, &pdf).unwrap();
+        assert!(w.update_jobs.enter().is_ok());
+    }
+
     #[test]
     fn switched_workspace_is_refused_even_if_original_was_synthetic() {
         let (_d, w, pdf) = fixture();
