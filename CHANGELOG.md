@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reports: add a read-only Party & Item purchase summary with combined search and dates, exact saved quantities, pre-discount line values, purchase counts, first/last purchase dates, invoice links and consistent pagination.
+
 - Reports: add consistent navigation icons, direct Aging access, Party search by name, city or phone, and quick date ranges without silently changing the selected Party, As of date or applied report.
 
 - Reports: clearly identify applied Party and date filters, preserve the selected Party supplied by report navigation, and require applying edited filters before exporting, printing or changing result pages.
