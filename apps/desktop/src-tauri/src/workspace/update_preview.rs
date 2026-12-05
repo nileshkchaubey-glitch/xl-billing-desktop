@@ -135,7 +135,7 @@ fn prepare(
 }
 /// Include SQLite sidecars that may contribute to the next consistent snapshot.
 /// Missing sidecars are normal; unreadable or non-regular files are not.
-fn database_footprint(database: &Path) -> Result<u64, String> {
+pub(super) fn database_footprint(database: &Path) -> Result<u64, String> {
     let metadata = fs::symlink_metadata(database).map_err(|_| "Cannot inspect database size")?;
     if !metadata.is_file() || metadata.len() == 0 {
         return Err("Cannot verify database size".into());
@@ -573,6 +573,156 @@ mod tests {
                 .unwrap(),
             handoff.marker_bytes
         );
+    }
+
+    #[cfg(all(windows, feature = "desktop"))]
+    fn durable_fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
+        use super::super::durable_handoff::{fixture_record, publish_fixture};
+        use crate::update_preflight::installed_target::tests as signed;
+        let dir = tempfile::tempdir().unwrap();
+        let database = dir.path().join("fixture.sqlite3");
+        let install = dir.path().join("install");
+        fs::create_dir(&install).unwrap();
+        let f = signed::fixtures();
+        fs::write(
+            install.join("xl-billing-desktop.exe"),
+            signed::field(&f, "target"),
+        )
+        .unwrap();
+        let w = std::sync::Arc::new(Workspace::new(
+            Backend::open_owned(&database).unwrap(),
+            dir.path().to_path_buf(),
+        ));
+        w.with_backend(|db| {
+            db.save_business(crate::BusinessInput {
+                name: "Durable synthetic shop".into(),
+                address: "".into(),
+                phone: "".into(),
+            })?;
+            Ok(())
+        })
+        .unwrap();
+        let s = OfferSession::new(w.clone());
+        let check = s.begin_check().unwrap();
+        let o = s.publish(check, signed::release(&f)).unwrap();
+        let c = s.consume(&o.id).unwrap();
+        #[cfg(feature = "test-support")]
+        let _jobs = w.update_jobs.reserve().unwrap();
+        #[cfg(feature = "test-support")]
+        let pdf = crate::pdf_export::PdfExportState::default();
+        #[cfg(feature = "test-support")]
+        let _pdf = pdf.reserve_update_preview().unwrap();
+        c.claim_download().unwrap();
+        let downloaded = crate::update_preflight::download::verify_bytes(
+            c.release(),
+            b"Synthetic installer fixture only\n".to_vec(),
+        )
+        .unwrap();
+        let prepared = prepare_backup(&c, &downloaded).unwrap();
+        c.release()
+            .verify_installed_target(
+                signed::field(&f, "metadata").as_bytes(),
+                signed::field(&f, "metadataSignature"),
+            )
+            .unwrap();
+        prepared.revalidate().unwrap();
+        super::super::recovery_reconciliation::reconcile_verified_copies(
+            Path::new(&prepared.snapshot().directory),
+            &prepared.snapshot().manifest,
+            Path::new(&prepared.recovery().directory),
+        )
+        .unwrap();
+        let record = fixture_record(&database, prepared.snapshot(), prepared.recovery());
+        c.ensure_current().unwrap();
+        publish_fixture(&database, &record).unwrap();
+        assert!(publish_fixture(&database, &record).is_err());
+        (dir, database, install)
+    }
+
+    #[cfg(all(windows, feature = "desktop"))]
+    #[test]
+    fn update_durable_restart_child() {
+        let Some(db) = std::env::var_os("XL_DURABLE_SYNTHETIC_DB") else {
+            return;
+        };
+        let install = std::env::var_os("XL_DURABLE_SYNTHETIC_INSTALL").unwrap();
+        let database = std::path::PathBuf::from(db);
+        let result = super::super::durable_handoff::assess(
+            &database,
+            Path::new(&install),
+            &semver::Version::new(0, 1, 14),
+            &super::super::durable_handoff::fixture_trust(),
+        )
+        .unwrap();
+        assert_eq!(result.tables, 29);
+        assert!(Backend::open_owned(&database).is_err());
+    }
+
+    #[cfg(all(windows, feature = "desktop"))]
+    #[test]
+    fn update_durable_restart_reopens_in_separate_process_and_retains_marker() {
+        let (_dir, database, install) = durable_fixture();
+        let marker = super::super::restart_checkpoint::checkpoint_path(&database).unwrap();
+        let record = fs::read(&marker).unwrap();
+        let original = fs::read(&database).unwrap();
+        let child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "workspace::update_preview::tests::update_durable_restart_child",
+                "--nocapture",
+            ])
+            .env("XL_DURABLE_SYNTHETIC_DB", &database)
+            .env("XL_DURABLE_SYNTHETIC_INSTALL", &install)
+            .output()
+            .unwrap();
+        assert!(child.status.success(), "{:?}", child);
+        assert!(String::from_utf8_lossy(&child.stdout).contains("1 passed"));
+        assert_eq!(fs::read(&marker).unwrap(), record);
+        assert_eq!(fs::read(&database).unwrap(), original);
+        assert!(Backend::open_owned(&database).is_err());
+    }
+
+    #[cfg(all(windows, feature = "desktop"))]
+    #[test]
+    fn update_durable_restart_refuses_busy_wrong_target_changed_data_and_tampered_record() {
+        use super::super::{
+            durable_handoff::{assess, fixture_trust},
+            process_ownership::ProcessLease,
+            restart_checkpoint::checkpoint_path,
+        };
+        let (_dir, database, install) = durable_fixture();
+        let trust = fixture_trust();
+        let version = semver::Version::new(0, 1, 14);
+        let marker = checkpoint_path(&database).unwrap();
+        let original = fs::read(&marker).unwrap();
+        let lease = ProcessLease::acquire(&database).unwrap();
+        assert!(assess(&database, &install, &version, &trust).is_err());
+        drop(lease);
+        assert!(assess(&database, &install, &semver::Version::new(0, 1, 13), &trust).is_err());
+        let target = install.join("xl-billing-desktop.exe");
+        let target_bytes = fs::read(&target).unwrap();
+        fs::write(&target, b"wrong").unwrap();
+        assert!(assess(&database, &install, &version, &trust).is_err());
+        fs::write(&target, target_bytes).unwrap();
+        let connection = rusqlite::Connection::open(&database).unwrap();
+        assert_eq!(
+            connection
+                .execute("UPDATE businesses SET name='Changed fixture'", [])
+                .unwrap(),
+            1
+        );
+        drop(connection);
+        assert!(assess(&database, &install, &version, &trust)
+            .unwrap_err()
+            .contains("Stored records differ"));
+        assert_eq!(fs::read(&marker).unwrap(), original);
+        let mut changed = original.clone();
+        let index = changed.len() / 2;
+        changed[index] ^= 1;
+        fs::write(&marker, &changed).unwrap();
+        assert!(assess(&database, &install, &version, &trust).is_err());
+        assert_eq!(fs::read(&marker).unwrap(), changed);
+        assert!(Backend::open_owned(&database).is_err());
     }
 
     #[test]

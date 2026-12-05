@@ -11,6 +11,8 @@ use std::{
         RwLock,
     },
 };
+#[cfg(all(windows, feature = "desktop", feature = "update-transport"))]
+pub mod durable_handoff;
 #[cfg(all(windows, feature = "update-transport"))]
 pub(crate) mod process_ownership;
 #[cfg(feature = "update-transport")]
