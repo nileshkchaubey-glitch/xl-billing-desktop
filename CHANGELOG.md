@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reports: clearly identify applied Party and date filters, preserve the selected Party supplied by report navigation, and require applying edited filters before exporting, printing or changing result pages.
+
 - Keep the compact billing heading stable during background draft saves, and make the scrollable quick-navigation rail keyboard accessible. Align browser acceptance with the approved collapsed history and responsive billing layout; full corrected release verification remains pending.
 
 ### Engineering

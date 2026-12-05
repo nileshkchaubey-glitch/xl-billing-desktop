@@ -518,3 +518,80 @@ it('refuses a print preview if the statement changes while all rows are loaded',
     screen.queryByRole('article', { name: 'Complete Party statement' }),
   ).not.toBeInTheDocument();
 });
+
+it('restores the applied Party filter supplied by the caller', async () => {
+  const financialReport = vi.fn().mockResolvedValue(empty);
+  render(
+    <Reports
+      api={makeApi({ financialReport })}
+      parties={[party]}
+      initialFilter={{
+        kind: 'SALES',
+        partyId: party.id,
+        fromDate: '2026-10-01',
+        toDate: '2026-10-20',
+        asOfDate: '2026-10-31',
+        offset: 0,
+        limit: 50,
+      }}
+    />,
+  );
+  expect(screen.getByLabelText('Party')).toHaveValue(party.id);
+  const scope = screen.getByRole('region', { name: 'Applied report filters' });
+  expect(scope).toHaveTextContent(party.name);
+  expect(scope).toHaveTextContent('2026-10-01');
+  expect(scope).toHaveTextContent('2026-10-20');
+  expect(scope).toHaveTextContent('2026-10-31');
+  expect(await screen.findByRole('button', { name: 'Export all rows (CSV)' }))
+    .toBeEnabled();
+});
+
+it('keeps old report scope explicit and blocks export and pagination until edited filters run', async () => {
+  const user = userEvent.setup();
+  const financialReport = vi
+    .fn()
+    .mockResolvedValueOnce({ ...empty, rows: [receiptRow], totalRows: 51 })
+    .mockResolvedValueOnce(empty);
+  render(<Reports api={makeApi({ financialReport })} parties={[party]} />);
+  await user.click(screen.getByRole('button', { name: 'Run report' }));
+  const csv = await screen.findByRole('button', { name: 'Export all rows (CSV)' });
+  expect(csv).toBeEnabled();
+  const scope = screen.getByRole('region', { name: 'Applied report filters' });
+  expect(scope).toHaveTextContent('Receivables');
+  await user.selectOptions(screen.getByLabelText('Report'), 'SALES');
+  await user.selectOptions(screen.getByLabelText('Party'), party.id);
+  expect(scope).toHaveTextContent('Receivables');
+  expect(scope).toHaveTextContent('All Parties');
+  expect(scope).toHaveTextContent('Filters changed.');
+  expect(csv).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Run report' }));
+  expect(financialReport).toHaveBeenLastCalledWith(
+    expect.objectContaining({ kind: 'SALES', partyId: party.id, offset: 0 }),
+  );
+  expect(scope).toHaveTextContent('Sales');
+  expect(scope).toHaveTextContent(party.name);
+  expect(scope).not.toHaveTextContent('Filters changed.');
+  expect(await screen.findByRole('button', { name: 'Export all rows (CSV)' }))
+    .toBeEnabled();
+});
+
+it('requires applying edited statement dates before opening print preview', async () => {
+  const user = userEvent.setup();
+  const financialReport = vi.fn().mockResolvedValue(empty);
+  render(
+    <Reports
+      api={makeApi({ financialReport })}
+      parties={[party]}
+      initialPartyId={party.id}
+    />,
+  );
+  const print = await screen.findByRole('button', {
+    name: 'Preview / print statement',
+  });
+  expect(print).toBeEnabled();
+  await user.type(screen.getByLabelText('From date'), '2026-10-01');
+  expect(print).toBeDisabled();
+  await user.clear(screen.getByLabelText('From date'));
+  expect(print).toBeEnabled();
+});

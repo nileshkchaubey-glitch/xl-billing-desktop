@@ -40,7 +40,9 @@ export function Reports({
   const [kind, setKind] = useState<ReportFilter['kind']>(
     initialFilter?.kind ?? (initialPartyId ? 'STATEMENT' : 'RECEIVABLES'),
   );
-  const [partyId, setPartyId] = useState(initialPartyId ?? '');
+  const [partyId, setPartyId] = useState(
+    initialFilter ? (initialFilter.partyId ?? '') : (initialPartyId ?? ''),
+  );
   const [fromDate, setFromDate] = useState(initialFilter?.fromDate ?? '');
   const [toDate, setToDate] = useState(initialFilter?.toDate ?? '');
   const [asOfDate, setAsOfDate] = useState(
@@ -71,6 +73,14 @@ export function Reports({
   const [receipts, setReceipts] = useState<Payment[]>([]);
   const [showCollections, setShowCollections] = useState(false);
   const [showInsights, setShowInsights] = useState(false);
+  const filtersChanged =
+    filter !== null &&
+    (kind !== filter.kind ||
+      partyId !== (filter.partyId ?? '') ||
+      fromDate !== (filter.fromDate ?? '') ||
+      toDate !== (filter.toDate ?? '') ||
+      asOfDate !== filter.asOfDate);
+  const reportActionsBusy = exporting || preparingPrint;
   useEffect(() => {
     let active = true;
     if (!filter) return;
@@ -224,6 +234,36 @@ export function Reports({
             )}
           </div>
         )}
+        {filter && !showCollections && !showInsights && (
+          <section
+            className="report-scope-note"
+            aria-label="Applied report filters"
+          >
+            <p>
+              <strong>Applied:</strong>{' '}
+              {filter.kind === 'STATEMENT'
+                ? 'Party statement'
+                : filter.kind.charAt(0) + filter.kind.slice(1).toLowerCase()}
+              {' · '}
+              {filter.partyId
+                ? (parties.find((party) => party.id === filter.partyId)?.name ??
+                  'Selected Party')
+                : 'All Parties'}
+              {' · From '}
+              {filter.fromDate ?? 'all dates'}
+              {' · To '}
+              {filter.toDate ?? 'all dates'}
+              {' · As of '}
+              {filter.asOfDate}
+            </p>
+            {filtersChanged && (
+              <p aria-live="polite">
+                Filters changed. Results still use the applied filters. Run
+                report to update.
+              </p>
+            )}
+          </section>
+        )}
         {report && filter && (
           <section
             className="report-kpi-grid"
@@ -259,6 +299,9 @@ export function Reports({
               setError('Select a Party for a statement');
               return;
             }
+            setReport(null);
+            setError(null);
+            setLoading(true);
             setFilter({
               kind,
               partyId: partyId || null,
@@ -323,7 +366,7 @@ export function Reports({
           <button
             type="submit"
             className="button primary report-run"
-            disabled={loading}
+            disabled={loading || reportActionsBusy}
           >
             {loading ? 'Loading report…' : 'Run report'}
           </button>
@@ -348,7 +391,7 @@ export function Reports({
                 <>
                   <button
                     className="button"
-                    disabled={exporting}
+                    disabled={filtersChanged || reportActionsBusy}
                     onClick={async () => {
                       setExporting(true);
                       setError(null);
@@ -381,7 +424,9 @@ export function Reports({
                     <button
                       type="button"
                       className="button"
-                      disabled={preparingPrint || exporting || loading}
+                      disabled={
+                        filtersChanged || reportActionsBusy || loading
+                      }
                       onClick={async () => {
                         setPreparingPrint(true);
                         setError(null);
@@ -501,7 +546,12 @@ export function Reports({
                 <div className="register-toolbar report-pagination">
                   <button
                     className="button"
-                    disabled={loading || !filter.offset}
+                    disabled={
+                      loading ||
+                      filtersChanged ||
+                      reportActionsBusy ||
+                      !filter.offset
+                    }
                     onClick={() => changePage(Math.max(0, filter.offset - 50))}
                   >
                     Previous
@@ -514,6 +564,8 @@ export function Reports({
                     className="button"
                     disabled={
                       loading ||
+                      filtersChanged ||
+                      reportActionsBusy ||
                       filter.offset + report.rows.length >= report.totalRows
                     }
                     onClick={() => changePage(filter.offset + 50)}

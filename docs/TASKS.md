@@ -2,6 +2,10 @@
 
 Start with [Roadmap issue #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26) and the [live Issues list](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues). Verify the current source and evidence in [START_HERE](START_HERE.md). Before taking work, check the linked issue, related pull requests and approval scope under [AGENTS](../AGENTS.md).
 
+## P3 reporting system
+
+**IN PROGRESS.** First slice: applied report scope, caller-supplied Party selection and safe export/print/pagination when filters change. See [development checkpoint](START_HERE.md#p3-reporting--applied-filter-development-checkpoint). New tests need execution before marking this slice DONE. Next: focused report tests, then searchable Party/date controls, report-specific summaries and layout review of existing Receivables, Aging, Sales, Statement, Daily Collections and Smart Insights. Reuse exact backend data and existing CSV/print controls; no new financial rules, schema changes or updater activation. Use the existing XL-specific Linux QA environment for heavy work; do not add heavy Dell build files. Windows native readiness remains conditional on the previously unresolved MSVC/SDK prerequisites.
+
 ## Tracked work
 
 | Open issue                                                                                          | Status               | Next step                                                                                                                                                                                                                                                                                        |
