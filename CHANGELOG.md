@@ -6,6 +6,8 @@
 
 ### Engineering
 
+- Reserve cooperative Windows workspace ownership before opt-in desktop database startup and transfer ownership safely during restored-workspace switching. No default-build behavior change or updater activation.
+
 - Exercise synthetic updater handoff and post-restart snapshot reconciliation, rejecting changed checkpoint, wrong fixture target and intervening database writes. Test-only; no installer or checkpoint clearance.
 
 - Reserve native database and detached backup jobs in the synthetic update preview build; refuse overlapping update preparation and reconcile verified snapshots while native guards are held. No installer execution or activation.
