@@ -20,6 +20,7 @@ mod queries;
 mod recycle_bin;
 mod reports;
 mod revisions;
+pub mod sales_analytics;
 #[cfg(test)]
 mod storage_failure_tests;
 mod support;

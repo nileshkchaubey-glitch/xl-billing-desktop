@@ -194,4 +194,112 @@ fn imported_source_ids_map_to_verified_local_items_and_unresolved_lines_are_disc
     assert_eq!(ranked.items[0].qty7, "2000000"); // first imported line; second unresolved excluded
     assert_eq!(ranked.items[0].amount7, "200");
     assert_eq!(ranked.excluded_unresolved_lines, 1);
+    let summary = db.party_item_sales(analytics_filter()).unwrap();
+    assert_eq!(summary.excluded_unresolved_lines_in_window, 1);
+    assert_eq!(summary.total_rows, 1);
+    assert_eq!(summary.rows[0].party_id, party.id);
+    assert_eq!(summary.rows[0].item_id, item.id);
+    assert_eq!(summary.rows[0].quantity_micro_units, "2000000");
+    assert_eq!(summary.rows[0].line_value_paise, "200");
+}
+
+fn analytics_filter() -> xl_billing_core::application::sales_analytics::PartyItemSalesFilter {
+    xl_billing_core::application::sales_analytics::PartyItemSalesFilter {
+        from_date: "2026-09-24".into(),
+        to_date: "2026-10-23".into(),
+        party_id: None,
+        item_id: None,
+        offset: 0,
+        limit: 200,
+        expected_dataset_token: None,
+    }
+}
+
+#[test]
+fn party_item_summary_counts_distinct_dates_and_invoices_without_using_master_rate() {
+    let (_tmp, db, party, item, spoon) = setup();
+    let a = invoice(&db, &party, &item, 1, "2026-09-24", "1.125", "100");
+    let b = invoice(&db, &party, &item, 2, "2026-10-23", "2", "200");
+    invoice(&db, &party, &item, 3, "2026-10-23", "1", "300");
+    invoice(&db, &party, &spoon, 4, "2026-10-23", "1", "100");
+    invoice(&db, &party, &item, 5, "2026-09-23", "1", "100");
+    invoice(&db, &party, &item, 6, "2026-10-24", "1", "100");
+    let cancelled = invoice(&db, &party, &item, 7, "2026-10-22", "1", "100");
+    db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: cancelled.id,
+        expected_revision: 1,
+        idempotency_key: "analytics-cancel".into(),
+        reason: "Synthetic cancel".into(),
+    })
+    .unwrap();
+    db.update_item(ItemUpdateInput {
+        item_id: item.id.clone(),
+        name: "Changed master".into(),
+        brand: item.brand.clone(),
+        packing: item.packing.clone(),
+        sale_rate_paise: "99000".into(),
+    })
+    .unwrap();
+    let mut filter = analytics_filter();
+    filter.party_id = Some(party.id.clone());
+    filter.limit = 1;
+    let page = db.party_item_sales(filter.clone()).unwrap();
+    assert_eq!(page.total_rows, 2);
+    assert_eq!(page.rows.len(), 1);
+    let row = &page.rows[0];
+    assert_eq!(row.item_id, item.id);
+    assert_eq!(row.item_name, "Old saved box name");
+    assert_eq!(row.quantity_micro_units, "4125000");
+    let expected = a.lines[0].amount_paise.parse::<i64>().unwrap()
+        + b.lines[0].amount_paise.parse::<i64>().unwrap()
+        + 300;
+    assert_eq!(row.line_value_paise, expected.to_string());
+    assert_eq!(row.invoice_count, 3);
+    assert_eq!(row.purchase_day_count, 2);
+    assert_eq!(row.first_purchase_date, "2026-09-24");
+    assert_eq!(row.last_purchase_date, "2026-10-23");
+    assert!(!row.last_purchase_invoice_number.is_empty());
+    assert_eq!(row.party_id, party.id);
+    filter.offset = 1;
+    filter.expected_dataset_token = Some(page.dataset_token.clone());
+    let second = db.party_item_sales(filter.clone()).unwrap();
+    assert_eq!(second.dataset_token, page.dataset_token);
+    assert_eq!(second.rows[0].item_id, spoon.id);
+    invoice(&db, &party, &spoon, 8, "2026-10-23", "1", "100");
+    assert!(db.party_item_sales(filter).unwrap_err().contains("changed"));
+}
+
+#[test]
+fn analytics_scope_is_exact_and_invalid_ranges_fail_closed() {
+    let (_tmp, db, party, item, spoon) = setup();
+    let other = db
+        .create_party(PartyInput {
+            name: "Second synthetic party".into(),
+            phone: String::new(),
+            address: String::new(),
+            city: "Surat".into(),
+            creation: None,
+        })
+        .unwrap();
+    invoice(&db, &party, &item, 1, "2026-10-20", "2", "100");
+    invoice(&db, &other, &item, 2, "2026-10-20", "3", "100");
+    invoice(&db, &party, &spoon, 3, "2026-10-20", "4", "100");
+    let mut filter = analytics_filter();
+    filter.item_id = Some(item.id);
+    let both = db.party_item_sales(filter.clone()).unwrap();
+    assert_eq!(both.total_rows, 2);
+    assert_eq!(both.rows[0].party_id, other.id);
+    filter.party_id = Some(party.id);
+    let only = db.party_item_sales(filter.clone()).unwrap();
+    assert_eq!(only.total_rows, 1);
+    assert_eq!(only.rows[0].quantity_micro_units, "2000000");
+    filter.party_id = Some("not-present".into());
+    assert!(db.party_item_sales(filter.clone()).unwrap().rows.is_empty());
+    filter.limit = 201;
+    assert!(db.party_item_sales(filter.clone()).is_err());
+    filter.limit = 200;
+    filter.from_date = "2025-01-01".into();
+    assert!(db.party_item_sales(filter.clone()).is_err());
+    filter.from_date = "2026-02-30".into();
+    assert!(db.party_item_sales(filter).is_err());
 }

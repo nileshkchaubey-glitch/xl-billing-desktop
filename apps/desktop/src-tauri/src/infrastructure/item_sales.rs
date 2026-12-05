@@ -3,13 +3,21 @@
 use super::sqlite;
 use rusqlite::{params, Connection};
 
+#[derive(Clone, serde::Serialize)]
 pub struct SavedLine {
+    pub invoice_id: String,
+    pub invoice_number: String,
+    pub party_id: String,
+    pub party_name: String,
+    pub position: usize,
+    pub imported: bool,
     pub item_id: String,
     pub name: String,
     pub unit: String,
     pub date: String,
     pub final_qty: String,
     pub amount_paise: i64,
+    pub rate_paise: i64,
 }
 
 pub fn for_each_native_line(
@@ -22,7 +30,9 @@ pub fn for_each_native_line(
     let mut stmt = connection
         .prepare(
             "SELECT l.item_id, l.item_name_snapshot, l.unit_snapshot,
-                    i.invoice_date, l.final_qty_decimal, l.line_amount_paise
+                    i.invoice_date, l.final_qty_decimal, l.line_amount_paise,
+                    i.id, i.invoice_number, i.party_id, i.party_name_snapshot,
+                    l.position, l.rate_paise
              FROM invoice_lines l
              JOIN invoices i ON i.id=l.invoice_id
              LEFT JOIN imported_invoice_snapshots source ON source.invoice_id=i.id
@@ -41,6 +51,13 @@ pub fn for_each_native_line(
                 date: r.get(3)?,
                 final_qty: r.get(4)?,
                 amount_paise: r.get(5)?,
+                invoice_id: r.get(6)?,
+                invoice_number: r.get(7)?,
+                party_id: r.get(8)?,
+                party_name: r.get(9)?,
+                position: r.get(10)?,
+                rate_paise: r.get(11)?,
+                imported: false,
             })
         })
         .map_err(sqlite::error)?;
