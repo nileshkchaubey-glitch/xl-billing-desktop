@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reports: add consistent navigation icons, direct Aging access, Party search by name, city or phone, and quick date ranges without silently changing the selected Party, As of date or applied report.
+
 - Reports: clearly identify applied Party and date filters, preserve the selected Party supplied by report navigation, and require applying edited filters before exporting, printing or changing result pages.
 
 - Keep the compact billing heading stable during background draft saves, and make the scrollable quick-navigation rail keyboard accessible. Align browser acceptance with the approved collapsed history and responsive billing layout; full corrected release verification remains pending.
