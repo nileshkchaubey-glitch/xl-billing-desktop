@@ -542,8 +542,9 @@ it('restores the applied Party filter supplied by the caller', async () => {
   expect(scope).toHaveTextContent('2026-10-01');
   expect(scope).toHaveTextContent('2026-10-20');
   expect(scope).toHaveTextContent('2026-10-31');
-  expect(await screen.findByRole('button', { name: 'Export all rows (CSV)' }))
-    .toBeEnabled();
+  expect(
+    await screen.findByRole('button', { name: 'Export all rows (CSV)' }),
+  ).toBeEnabled();
 });
 
 it('keeps old report scope explicit and blocks export and pagination until edited filters run', async () => {
@@ -554,7 +555,9 @@ it('keeps old report scope explicit and blocks export and pagination until edite
     .mockResolvedValueOnce(empty);
   render(<Reports api={makeApi({ financialReport })} parties={[party]} />);
   await user.click(screen.getByRole('button', { name: 'Run report' }));
-  const csv = await screen.findByRole('button', { name: 'Export all rows (CSV)' });
+  const csv = await screen.findByRole('button', {
+    name: 'Export all rows (CSV)',
+  });
   expect(csv).toBeEnabled();
   const scope = screen.getByRole('region', { name: 'Applied report filters' });
   expect(scope).toHaveTextContent('Receivables');
@@ -572,8 +575,9 @@ it('keeps old report scope explicit and blocks export and pagination until edite
   expect(scope).toHaveTextContent('Sales');
   expect(scope).toHaveTextContent(party.name);
   expect(scope).not.toHaveTextContent('Filters changed.');
-  expect(await screen.findByRole('button', { name: 'Export all rows (CSV)' }))
-    .toBeEnabled();
+  expect(
+    await screen.findByRole('button', { name: 'Export all rows (CSV)' }),
+  ).toBeEnabled();
 });
 
 it('requires applying edited statement dates before opening print preview', async () => {

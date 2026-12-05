@@ -424,9 +424,7 @@ export function Reports({
                     <button
                       type="button"
                       className="button"
-                      disabled={
-                        filtersChanged || reportActionsBusy || loading
-                      }
+                      disabled={filtersChanged || reportActionsBusy || loading}
                       onClick={async () => {
                         setPreparingPrint(true);
                         setError(null);
