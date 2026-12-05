@@ -261,6 +261,13 @@ mod item_trace_tests {
         )
         .unwrap();
         assert_eq!(page, json!({"rows":[],"hasMore":false}));
+        let search = dispatch(
+            &db,
+            "item_sales_trace",
+            json!({"filter":{"search":{"partyName":"Synthetic","sort":"rate","descending":false},"offset":0,"limit":25}}),
+        ).unwrap();
+        assert_eq!(search, page);
+
         assert!(dispatch(
             &db,
             "item_sales_trace",

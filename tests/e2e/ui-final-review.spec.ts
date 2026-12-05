@@ -420,7 +420,7 @@ test('final review Parties exposes selected history and safe Receive Payment pre
   ).toHaveValue('');
 });
 
-test('final review Items preserves exact master fields and edit dialog focus restoration', async ({
+test('final review Items preserves master editing and filters saved rates', async ({
   page,
   request,
 }) => {
@@ -446,6 +446,46 @@ test('final review Items preserves exact master fields and edit dialog focus res
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(edit).toBeFocused();
+
+  await page
+    .getByRole('button', { name: 'Sales Rate History', exact: true })
+    .click();
+  const itemSearch = page.getByRole('textbox', {
+    name: 'Item name',
+    exact: true,
+  });
+  await expect(itemSearch).toBeFocused();
+  await page
+    .getByRole('textbox', { name: 'Party name', exact: true })
+    .fill('aster');
+  await expect(page.getByRole('status')).toHaveText('Showing 1–5 sales lines');
+  await itemSearch.fill(fixture.items[0].name.split(' ').slice(0, 2).join(' '));
+  await page.getByLabel('From date', { exact: true }).fill('2026-10-07');
+  await page.getByLabel('To date', { exact: true }).fill('2026-10-10');
+  await expect(page.getByRole('status')).toHaveText('Showing 1–3 sales lines');
+  const history = page.getByRole('region', {
+    name: 'Item sales history, scroll horizontally for all columns',
+  });
+  await expect(
+    history.getByRole('cell', { name: '08/10/2026', exact: true }),
+  ).toHaveCount(0);
+  const savedRate = history.getByRole('button', {
+    name: 'Saved rate',
+    exact: true,
+  });
+  await savedRate.focus();
+  await page.keyboard.press('Enter');
+  await expect(history.getByRole('row').nth(1)).toContainText('₹4.22');
+  await expect(savedRate).toBeFocused();
+  await captureScreen(page, 'items-rate-history');
+  await history
+    .getByRole('button', {
+      name: `Open invoice ${fixture.invoices[2].invoiceNumber}, line 1`,
+    })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Print invoice', exact: true }),
+  ).toBeVisible();
 });
 
 test('final review Reports uses real report results, complete CSV and receipt ledger navigation', async ({

@@ -174,11 +174,22 @@ export interface ItemRateHistory {
   ratePaise: Paise;
 }
 export interface ItemSalesTraceRow extends ItemRateHistory {
+  itemName: string;
   partyName: string;
   amountPaise: Paise;
 }
+export type ItemSalesTraceSort = 'date' | 'item' | 'party' | 'rate';
+export interface ItemSalesTraceSearch {
+  itemName?: string;
+  partyName?: string;
+  fromDate?: string;
+  toDate?: string;
+  sort?: ItemSalesTraceSort;
+  descending?: boolean;
+}
 export interface ItemSalesTraceFilter {
-  itemId: string;
+  itemId?: string;
+  search?: ItemSalesTraceSearch;
   offset: number;
   limit: number;
 }

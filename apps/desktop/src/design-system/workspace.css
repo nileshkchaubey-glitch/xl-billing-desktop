@@ -1637,90 +1637,136 @@
     font-size: 13px;
     gap: 8px;
   }
+  .items-workspace,
+  .items-workspace > div {
+    min-width: 0;
+  }
+  .item-register-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .item-register-views .button[aria-pressed='true'] {
+    color: var(--ui-nav-rail-active);
+    background: var(--ui-nav-panel);
+    border-color: var(--ui-nav-rail-active);
+  }
+  .app-shell.premium-workspace[data-screen='items'] .card.item-register {
+    border-top: 3px solid var(--ui-nav-rail-active);
+    min-width: 0;
+  }
   .item-search-toolbar {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    align-items: center;
-    margin: 0 0 12px;
+    align-items: end;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
   }
   .item-search-toolbar .search-control {
-    flex: 0 1 360px;
-    width: 360px;
-    max-width: 100%;
+    flex: 1 1 250px;
+    max-width: 420px;
+  }
+  .item-register-field {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    font-weight: 650;
+  }
+  .item-history-filters .item-register-field:has(input:not([type='date'])) {
+    flex: 1 1 150px;
+  }
+  .item-history-filters input[type='date'] {
+    width: auto;
+    min-width: 135px;
+  }
+  .item-history-heading,
+  .item-history-message {
+    padding: 10px 12px;
+    margin: 0;
+  }
+  .item-history-heading h2,
+  .item-history-heading p {
+    margin: 0;
+  }
+  .item-history-heading p {
+    margin-top: 4px;
   }
   .item-register .register-scroll {
     overflow: auto;
-    max-height: max(300px, calc(100dvh - 210px));
+    max-height: max(260px, calc(100dvh - 285px));
+    scroll-padding-block-start: 40px;
   }
   .item-register .item-table {
-    table-layout: fixed;
     width: 100%;
-    min-width: 1022px;
-  }
-  .item-register .item-table--with-actions {
-    min-width: 1218px;
-  }
-  .item-table .item-column-name {
-    width: 280px;
-  }
-  .item-table .item-column-brand {
-    width: 140px;
-  }
-  .item-table .item-column-unit {
-    width: 90px;
-  }
-  .item-table .item-column-packing {
-    width: 160px;
-  }
-  .item-table .item-column-precision {
-    width: 112px;
-  }
-  .item-table .item-column-rate {
-    width: 240px;
-  }
-  .item-table .item-column-actions {
-    width: 196px;
   }
   .item-register .item-table :is(th, td) {
-    max-width: none;
-    white-space: nowrap;
-    overflow-wrap: normal;
+    padding: 5px 10px;
   }
   .item-register .item-table th {
     position: sticky;
     top: 0;
     z-index: 1;
+    white-space: nowrap;
   }
   .item-table .text-right {
     text-align: right;
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
   .item-table .item-cell-text {
     display: block;
+    min-width: 95px;
     overflow-wrap: anywhere;
     white-space: normal;
   }
+  .item-sort-button {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: inherit;
+    font-weight: 700;
+    min-height: 30px;
+    padding: 2px 4px;
+  }
+  .item-table th[aria-sort] .item-sort-button {
+    color: var(--ui-nav-rail-active);
+  }
+  .item-rate-history .item-table td:first-child {
+    white-space: nowrap;
+  }
   .item-table .item-row-actions {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 100px;
+    gap: 4px;
   }
-  .item-row-actions .button {
-    flex-shrink: 0;
+  .item-table :is(.item-row-actions, .item-history-party) {
+    max-width: 230px;
   }
-  .item-edit-button {
-    min-height: 30px !important;
-    padding: 3px 12px;
+  .item-table :is(.item-row-actions .button, .item-invoice-link) {
+    padding: 3px 8px;
+    min-height: 30px;
+  }
+  .item-table .item-invoice-link {
+    color: var(--ui-nav-rail-active);
+    text-align: start;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
   .item-register-footer {
     flex-wrap: wrap;
     gap: 8px;
-    background: #f6f8fb;
+    background: var(--surface-subtle);
   }
-  .item-register-footer p {
-    margin: 0;
-    font-size: 13px;
+  .item-register-footer nav {
+    display: flex;
+    gap: 6px;
   }
   .item-snapshot-note {
     padding: 8px 12px;

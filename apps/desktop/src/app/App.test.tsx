@@ -89,6 +89,7 @@ describe('workspace coordination', () => {
             invoiceId: record.id,
             invoiceNumber: record.invoiceNumber,
             invoiceDate: record.invoiceDate,
+            itemName: item.name,
             partyName: party.name,
             imported: false,
             position: 0,

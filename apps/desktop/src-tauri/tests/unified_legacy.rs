@@ -157,7 +157,8 @@ fn item_sales_trace_preserves_imported_snapshots_and_requires_verified_item_link
     };
     let before = provenance();
     let filter = |offset, limit| ItemSalesTraceFilter {
-        item_id: boot.items[0].id.clone(),
+        item_id: Some(boot.items[0].id.clone()),
+        search: None,
         offset,
         limit,
     };
@@ -226,6 +227,28 @@ fn item_sales_trace_preserves_imported_snapshots_and_requires_verified_item_link
     assert_eq!(mixed.rows[0].invoice_id, native.id);
     assert!(!mixed.rows[0].imported);
     assert_eq!(mixed.rows[1..], page.rows);
+    let combined = db
+        .item_sales_trace(ItemSalesTraceFilter {
+            search: Some(ItemSalesTraceSearch {
+                item_name: Some("current master".into()),
+                party_name: Some("customer".into()),
+                sort: Some(ItemSalesTraceSort::Rate),
+                descending: Some(false),
+                ..Default::default()
+            }),
+            limit: 25,
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(combined.rows[..2], page.rows);
+    assert_eq!(combined.rows[2].invoice_id, native.id);
+    for row in &combined.rows[..2] {
+        assert_eq!(
+            row.item_name,
+            db.get_invoice(&row.invoice_id).unwrap().lines[row.position as usize].item_name
+        );
+    }
+
     assert_eq!(db.item_sales_trace(filter(1, 2)).unwrap().rows, page.rows);
     assert_eq!(provenance(), before);
     drop(db);

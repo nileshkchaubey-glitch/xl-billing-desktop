@@ -90,7 +90,8 @@ fn item_sales_trace_pages_saved_occurrences_across_parties_without_writes() {
     .unwrap();
     let before = db.bootstrap().unwrap();
     let filter = |offset, limit| ItemSalesTraceFilter {
-        item_id: item.clone(),
+        item_id: Some(item.clone()),
+        search: None,
         offset,
         limit,
     };
@@ -135,7 +136,8 @@ fn item_sales_trace_validates_page_bounds_and_never_matches_names_or_sql_text() 
     for (offset, limit) in [(-1, 25), (0, 0), (0, 101), (0, i64::MAX)] {
         assert!(db
             .item_sales_trace(ItemSalesTraceFilter {
-                item_id: item.clone(),
+                item_id: Some(item.clone()),
+                search: None,
                 offset,
                 limit
             })
@@ -144,7 +146,8 @@ fn item_sales_trace_validates_page_bounds_and_never_matches_names_or_sql_text() 
     for id in ["missing", "QA Synthetic kg", "' OR 1=1 --"] {
         assert!(db
             .item_sales_trace(ItemSalesTraceFilter {
-                item_id: id.into(),
+                item_id: Some(id.into()),
+                search: None,
                 offset: 0,
                 limit: 25
             })
@@ -152,6 +155,186 @@ fn item_sales_trace_validates_page_bounds_and_never_matches_names_or_sql_text() 
             .rows
             .is_empty());
     }
+}
+
+#[test]
+fn trace_search_combines_master_names_and_dates_with_exact_stable_rate_sort() {
+    let db = Backend::open(":memory:").unwrap();
+    let (party, item) = masters(&db);
+    let other_item = db
+        .create_item(ItemInput {
+            name: "Synthetic Cable".into(),
+            unit: "pcs".into(),
+            sale_rate_paise: "100".into(),
+            qty_precision: 0,
+            brand: "".into(),
+            packing: "".into(),
+        })
+        .unwrap();
+    let other_party = db
+        .create_party(PartyInput {
+            creation: None,
+            city: "".into(),
+            name: "Other Buyer".into(),
+            phone: "".into(),
+            address: "".into(),
+        })
+        .unwrap();
+    let mut input = request(&party, &item, "search-rates");
+    input.lines[0].qty = "1".into();
+    input.lines[0].rate_paise = "9007199254740993".into();
+    let mut higher = input.lines[0].clone();
+    higher.rate_paise = "9007199254740994".into();
+    input.lines = vec![higher, input.lines[0].clone(), input.lines[0].clone()];
+    let repeated = db.create_invoice(input).unwrap();
+    let other_item_invoice = db
+        .create_invoice(request(&party, &other_item.id, "search-cable"))
+        .unwrap();
+    let other_party_invoice = db
+        .create_invoice(request(&other_party.id, &item, "search-other"))
+        .unwrap();
+    let mut outside = request(&party, &item, "search-outside-period");
+    outside.invoice_date = "2026-10-16".into();
+    db.create_invoice(outside).unwrap();
+
+    db.update_party(PartyUpdateInput {
+        party_id: party,
+        name: "Renamed Élite Buyer".into(),
+        phone: "".into(),
+        address: "".into(),
+        city: "".into(),
+    })
+    .unwrap();
+    db.update_item(ItemUpdateInput {
+        item_id: item,
+        name: "Revised नमूना Component".into(),
+        brand: "New brand".into(),
+        packing: "".into(),
+        sale_rate_paise: "900".into(),
+    })
+    .unwrap();
+
+    let query = ItemSalesTraceSearch {
+        item_name: Some("नमूना   comp".into()),
+        party_name: Some("ÉLITE renamed".into()),
+        from_date: Some("2026-10-15".into()),
+        to_date: Some("2026-10-15".into()),
+        sort: Some(ItemSalesTraceSort::Rate),
+        descending: Some(false),
+    };
+    let search = |query, offset, limit| {
+        db.item_sales_trace(ItemSalesTraceFilter {
+            search: Some(query),
+            offset,
+            limit,
+            ..Default::default()
+        })
+    };
+    let before = db.bootstrap().unwrap();
+    let first = search(query.clone(), 0, 2).unwrap();
+    let next = search(query.clone(), 2, 2).unwrap();
+    assert!(first.has_more);
+    assert!(!next.has_more);
+    assert_eq!(
+        first
+            .rows
+            .iter()
+            .map(|row| row.position)
+            .collect::<Vec<_>>(),
+        [2, 1]
+    );
+    assert!(first.rows.iter().all(|row| row.invoice_id == repeated.id
+        && row.item_name == "QA Synthetic kg"
+        && row.party_name == "QA Party — Synthetic"
+        && row.rate_paise == "9007199254740993"));
+    assert_eq!(next.rows[0].rate_paise, "9007199254740994");
+    let descending = search(
+        ItemSalesTraceSearch {
+            descending: Some(true),
+            ..query.clone()
+        },
+        0,
+        10,
+    )
+    .unwrap();
+    assert_eq!(descending.rows[0], next.rows[0]);
+
+    for (only_name, expected) in [
+        (
+            ItemSalesTraceSearch {
+                item_name: query.item_name.clone(),
+                ..Default::default()
+            },
+            other_party_invoice.id,
+        ),
+        (
+            ItemSalesTraceSearch {
+                party_name: query.party_name.clone(),
+                ..Default::default()
+            },
+            other_item_invoice.id,
+        ),
+    ] {
+        let page = search(only_name, 0, 25).unwrap();
+        assert_eq!(page.rows.len(), 5);
+        assert!(page.rows.iter().any(|row| row.invoice_id == expected));
+    }
+    for order in [ItemSalesTraceSort::Item, ItemSalesTraceSort::Party] {
+        let page = search(
+            ItemSalesTraceSearch {
+                item_name: None,
+                party_name: None,
+                sort: Some(order),
+                ..query.clone()
+            },
+            0,
+            25,
+        )
+        .unwrap();
+        let names: Vec<_> = page
+            .rows
+            .iter()
+            .map(|row| {
+                if order == ItemSalesTraceSort::Item {
+                    row.item_name.as_str()
+                } else {
+                    row.party_name.as_str()
+                }
+            })
+            .collect();
+        assert_eq!(names.len(), 5);
+        assert!(names.windows(2).all(|pair| pair[0] <= pair[1]));
+    }
+    assert!(search(
+        ItemSalesTraceSearch {
+            party_name: Some("%'_".into()),
+            ..query.clone()
+        },
+        0,
+        25
+    )
+    .unwrap()
+    .rows
+    .is_empty());
+    assert!(search(
+        ItemSalesTraceSearch {
+            from_date: Some("2026-02-30".into()),
+            ..query.clone()
+        },
+        0,
+        1
+    )
+    .is_err());
+    assert!(search(
+        ItemSalesTraceSearch {
+            from_date: Some("2026-10-16".into()),
+            ..query
+        },
+        0,
+        1
+    )
+    .is_err());
+    assert_eq!(db.bootstrap().unwrap(), before);
 }
 
 #[test]
@@ -325,4 +508,26 @@ fn entry_history_measurement_on_five_hundred_synthetic_invoices() {
         assert_eq!(db.item_rate_history(&party, &item).unwrap().len(), 5);
     }
     eprintln!("Synthetic 500-invoice history: 20 query pairs in {:?} (in-memory; diagnostic, not a hardware time gate)", started.elapsed());
+    let filter = ItemSalesTraceFilter {
+        search: Some(ItemSalesTraceSearch {
+            item_name: Some("synthetic kg".into()),
+            party_name: Some("qa party".into()),
+            sort: Some(ItemSalesTraceSort::Rate),
+            ..Default::default()
+        }),
+        offset: 475,
+        limit: 25,
+        ..Default::default()
+    };
+    let started = std::time::Instant::now();
+    let first_read = db.item_sales_trace(filter.clone()).unwrap();
+    assert_eq!(first_read.rows.len(), 25);
+    assert!(!first_read.has_more);
+    for _ in 0..19 {
+        assert_eq!(db.item_sales_trace(filter.clone()).unwrap(), first_read);
+    }
+    eprintln!(
+        "Synthetic 500-invoice trace: 20 combined-name, exact-rate page reads in {:?} (in-memory)",
+        started.elapsed()
+    );
 }
