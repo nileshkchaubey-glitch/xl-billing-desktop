@@ -28,7 +28,12 @@ impl OfferPreview {
         if !self.synthetic || self.workspace.generation() != 0 {
             return Err("Update preview requires the original synthetic workspace.".into());
         }
-        Ok(())
+        self.workspace.with_backend(|backend| {
+            if !backend.has_process_ownership() {
+                return Err("Update preview requires native workspace ownership.".into());
+            }
+            Ok(())
+        })
     }
     pub(crate) fn check(&self) -> Result<DisplayOffer, String> {
         self.require_original_synthetic()?;
@@ -98,7 +103,7 @@ mod tests {
     fn fixture() -> (tempfile::TempDir, Arc<Workspace>, PdfExportState) {
         let d = tempfile::tempdir().unwrap();
         let w = Arc::new(Workspace::new(
-            Backend::open(d.path().join("fixture.sqlite3")).unwrap(),
+            Backend::open_owned(d.path().join("fixture.sqlite3")).unwrap(),
             d.path().to_path_buf(),
         ));
         (d, w, PdfExportState::default())
@@ -161,7 +166,7 @@ mod tests {
 
     #[test]
     fn switched_workspace_is_refused_even_if_original_was_synthetic() {
-        let (_d, w, pdf) = fixture();
+        let (d, w, pdf) = fixture();
         let preview = OfferPreview::new(true, w.clone());
         let offer = preview.check().unwrap();
         let source = tempfile::tempdir().unwrap();
@@ -177,8 +182,18 @@ mod tests {
                 )
             })
             .unwrap();
-        w.open_restored_copy(std::path::Path::new(&restored.directory))
-            .unwrap();
+        use crate::workspace::process_ownership::ProcessLease;
+        let directory = std::path::Path::new(&restored.directory);
+        let database = directory.join(crate::application::backups::DATABASE_FILE);
+        let destination_lease = ProcessLease::acquire(&database).unwrap();
+        assert!(w.open_restored_copy(directory).is_err());
+        assert_eq!(w.generation(), 0);
+        assert!(ProcessLease::acquire(&d.path().join("fixture.sqlite3")).is_err());
+        drop(destination_lease);
+        w.open_restored_copy(directory).unwrap();
+        assert_eq!(w.generation(), 1);
+        assert!(ProcessLease::acquire(&database).is_err());
+        assert!(ProcessLease::acquire(&d.path().join("fixture.sqlite3")).is_ok());
         assert!(preview.check().is_err());
         assert!(preview.confirm(&offer.id, &pdf).is_err());
     }

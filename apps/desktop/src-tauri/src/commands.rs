@@ -846,6 +846,9 @@ pub fn run() {
                 std::env::args_os().skip(1),
             )
             .map_err(std::io::Error::other)?;
+            #[cfg(all(windows, feature = "update-transport"))]
+            let db = Backend::open_owned(path).map_err(std::io::Error::other)?;
+            #[cfg(not(all(windows, feature = "update-transport")))]
             let db = Backend::open(path).map_err(std::io::Error::other)?;
             let db = Arc::new(Workspace::new(db, selection));
             let startup_db = Arc::clone(&db);

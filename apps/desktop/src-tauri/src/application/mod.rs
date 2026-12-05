@@ -37,6 +37,9 @@ pub struct Backend {
     connection: Mutex<Connection>,
     database_path: String,
     startup_backup_status: Mutex<String>,
+    // Declared after the SQLite connection so its handle outlives connection drop.
+    #[cfg(all(windows, feature = "update-transport"))]
+    process_lease: Option<crate::workspace::process_ownership::ProcessLease>,
 }
 
 impl Backend {
@@ -47,10 +50,39 @@ impl Backend {
         Ok(Self {
             connection: Mutex::new(sqlite::open(path)?),
             database_path: path.to_string_lossy().into_owned(),
+            #[cfg(all(windows, feature = "update-transport"))]
+            process_lease: None,
             startup_backup_status: Mutex::new(
                 "Automatic backup has not run in this session".into(),
             ),
         })
+    }
+
+    #[cfg(all(windows, feature = "update-transport"))]
+    pub(crate) fn open_owned(path: impl AsRef<Path>) -> Result<Self, String> {
+        let path = path.as_ref();
+        crate::workspace::restart_checkpoint::ensure_clear(path)?;
+        if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            std::fs::create_dir_all(parent).map_err(|_| "Cannot create workspace folder")?;
+        }
+        let lease = crate::workspace::process_ownership::ProcessLease::acquire(path)?;
+        Self::open_with_process_lease(path, lease)
+    }
+
+    #[cfg(all(windows, feature = "update-transport"))]
+    pub(crate) fn open_with_process_lease(
+        path: &Path,
+        lease: crate::workspace::process_ownership::ProcessLease,
+    ) -> Result<Self, String> {
+        lease.matches(path)?;
+        let mut backend = Self::open(path)?;
+        backend.process_lease = Some(lease);
+        Ok(backend)
+    }
+
+    #[cfg(all(windows, feature = "update-transport"))]
+    pub(crate) fn has_process_ownership(&self) -> bool {
+        self.process_lease.is_some()
     }
 
     #[cfg(feature = "update-transport")]

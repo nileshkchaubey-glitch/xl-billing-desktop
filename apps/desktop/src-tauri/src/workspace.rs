@@ -11,6 +11,8 @@ use std::{
         RwLock,
     },
 };
+#[cfg(all(windows, feature = "update-transport"))]
+pub(crate) mod process_ownership;
 #[cfg(feature = "update-transport")]
 pub mod recovery_reconciliation;
 #[cfg(feature = "update-transport")]
@@ -88,9 +90,22 @@ impl Workspace {
         // Check the restored marker before creating any files: an original backup
         // is evidence, never a candidate workspace to open or write beside.
         let database = profile::verified_restored_database(directory)?;
+        #[cfg(all(windows, feature = "update-transport"))]
+        let lease = if current.has_process_ownership() {
+            Some(process_ownership::ProcessLease::acquire(&database)?)
+        } else {
+            None
+        };
         current.validate_backup(directory.to_string_lossy().into_owned())?;
         let safety_backup = Backend::prepare_recovery_backup(directory).map_err(|error|
             format!("Restored data was not opened because its safety backup failed: {error}. Your current workspace is unchanged. Resolve the backup folder problem and retry Open Restored Data."))?;
+        #[cfg(all(windows, feature = "update-transport"))]
+        let replacement = if let Some(lease) = lease {
+            Backend::open_with_process_lease(&database, lease)?
+        } else {
+            Backend::open(&database)?
+        };
+        #[cfg(not(all(windows, feature = "update-transport")))]
         let replacement = Backend::open(&database)?;
         replacement.bootstrap()?;
         replacement.record_recovery_backup(safety_backup.as_ref())?;
