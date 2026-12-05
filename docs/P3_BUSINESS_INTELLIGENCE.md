@@ -1,6 +1,6 @@
 # P3 Smart Business Intelligence
 
-Status: **Approved scope; implementation pending.** Owner requested customer buying patterns, days since last purchase, recurring item needs and useful AI-style reports on 6 December 2026. This extends Reporting Center V2, not the billing or accounting rules.
+Status: **Approved scope; implementation in progress.** The shared Party/Item/Unit Rust summary foundation is tested at [21279f7](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/21279f7fb0f4da713e211ecc2b1ad46fe1e03398); cadence, opportunity reports and UI remain pending. Owner requested customer buying patterns, days since last purchase, recurring item needs and useful AI-style reports on 6 December 2026. This extends Reporting Center V2, not the billing or accounting rules.
 
 ## Research and direction
 
