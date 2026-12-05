@@ -3957,3 +3957,42 @@
     }
   }
 }
+
+/* Read-only purchase analytics: use the register's own horizontal scroll area. */
+@media screen {
+  .party-item-workspace {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .party-item-workspace .report-filters h2 {
+    flex: 1 1 100%;
+    margin: 0;
+    font-size: 17px;
+  }
+  .party-item-workspace .report-results .report-scope-note {
+    padding: 10px 12px;
+    margin: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .party-item-sales-table {
+    min-width: 1030px;
+    table-layout: auto;
+    width: 100%;
+  }
+  .party-item-sales-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .party-item-sales-table :is(td, th):not(:first-child, :nth-child(2)) {
+    white-space: nowrap;
+  }
+  .party-item-sales-table :is(td, th):is(:first-child, :nth-child(2)) {
+    min-width: 130px;
+    max-width: 220px;
+    overflow-wrap: anywhere;
+  }
+  .party-item-workspace .report-scroll {
+    overflow: auto;
+  }
+}

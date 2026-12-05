@@ -831,6 +831,8 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               initialPartyId={reportPartyId || undefined}
               onShowPayments={() => navigate('payments')}
               onShowParties={() => navigate('parties')}
+              items={data.items}
+              onOpenInvoice={openInvoice}
               invoiceSummaries={data.invoices}
             />
           )}

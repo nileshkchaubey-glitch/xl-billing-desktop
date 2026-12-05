@@ -535,7 +535,42 @@ export interface CloudRestoreListing {
   candidates: CloudRestoreCandidate[];
 }
 
+/** Current-valid issued lines; date window is not historical status replay. */
+export interface PartyItemSalesFilter {
+  fromDate: string;
+  toDate: string;
+  partyId: string | null;
+  itemId: string | null;
+  offset: number;
+  limit: number;
+  expectedDatasetToken: string | null;
+}
+
+export interface PartyItemSalesRow {
+  partyId: string;
+  partyName: string;
+  itemId: string;
+  itemName: string;
+  unit: string;
+  quantityMicroUnits: string;
+  lineValuePaise: Paise;
+  invoiceCount: number;
+  purchaseDayCount: number;
+  firstPurchaseDate: string;
+  lastPurchaseDate: string;
+  lastPurchaseInvoiceId: string;
+  lastPurchaseInvoiceNumber: string;
+}
+
+export interface PartyItemSalesPage {
+  datasetToken: string;
+  rows: PartyItemSalesRow[];
+  totalRows: number;
+  excludedUnresolvedLinesInWindow: number;
+}
+
 export interface BillingApi {
+  partyItemSales(filter: PartyItemSalesFilter): Promise<PartyItemSalesPage>;
   topSellingItems(through: string): Promise<ItemSalesRanking>;
   exportVisiblePdf(
     kind: PdfExportKind,
