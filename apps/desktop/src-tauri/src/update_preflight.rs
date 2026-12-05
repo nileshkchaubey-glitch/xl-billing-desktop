@@ -8,6 +8,7 @@
 pub mod download;
 #[cfg(feature = "update-transport")]
 mod http;
+pub mod installed_target;
 #[cfg(all(
     windows,
     feature = "desktop",

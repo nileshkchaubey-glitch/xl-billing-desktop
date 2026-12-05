@@ -381,6 +381,11 @@ mod tests {
                     fixture::{publish, Record},
                 },
             };
+            let f = crate::update_preflight::installed_target::tests::fixtures();
+            consent.release().verify_installed_target(
+                crate::update_preflight::installed_target::tests::field(&f, "metadata").as_bytes(),
+                crate::update_preflight::installed_target::tests::field(&f, "metadataSignature"),
+            )?;
             consent.ensure_current()?;
             prepared.revalidate()?;
             reconcile_verified_copies(
@@ -427,14 +432,24 @@ mod tests {
                 recovery_reconciliation::reconcile_verified_copies,
                 restart_checkpoint::{checkpoint_path, fixture::inspect},
             };
-            use crate::{application::backups::snapshot_existing, infrastructure::sqlite};
-            // A fixture identity, not Authenticode or signed installed-binary metadata.
-            const EXPECTED_TARGET: &[u8] = b"XL Billing synthetic target 0.1.14";
+            use crate::{
+                application::backups::snapshot_existing,
+                update_preflight::installed_target::tests as signed_fixture,
+            };
+            let f = signed_fixture::fixtures();
+            let release = signed_fixture::release(&f);
             if version != self.expected.target_version
-                || sqlite::checksum(observed_target) != sqlite::checksum(EXPECTED_TARGET)
+                || release.version().to_string() != self.expected.target_version
+                || release.channel() != self.expected.channel
+                || release.descriptor_sha256() != &self.expected.descriptor_sha256
             {
-                return Err("Synthetic target identity mismatch".into());
+                return Err("Synthetic target release identity mismatch".into());
             }
+            let target = release.verify_installed_target(
+                signed_fixture::field(&f, "metadata").as_bytes(),
+                signed_fixture::field(&f, "metadataSignature"),
+            )?;
+            target.verify_bytes(observed_target)?;
             let parent = self.database.parent().ok_or("Missing fixture directory")?;
             let _backup = BackupLock::acquire(parent, "synthetic-restart")?.ok_or("Backup busy")?;
             let marker = checkpoint_path(&self.database)?;
@@ -477,7 +492,10 @@ mod tests {
         })
         .unwrap();
         let s = OfferSession::new(w.clone());
-        let o = offer(&s);
+        let f = crate::update_preflight::installed_target::tests::fixtures();
+        let release = crate::update_preflight::installed_target::tests::release(&f);
+        let check = s.begin_check().unwrap();
+        let o = s.publish(check, release).unwrap();
         let c = s.consume(&o.id).unwrap();
         #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
         let _jobs = w.update_jobs.reserve().unwrap();
@@ -488,7 +506,7 @@ mod tests {
         c.claim_download().unwrap();
         let downloaded = crate::update_preflight::download::verify_bytes(
             c.release(),
-            include_bytes!("../../tests/fixtures/update_preflight/package.txt").to_vec(),
+            b"Synthetic installer fixture only\n".to_vec(),
         )
         .unwrap();
         let prepared = prepare_backup_with_capacity(&c, &downloaded, |_| Some(u64::MAX)).unwrap();
@@ -502,7 +520,7 @@ mod tests {
         let original = fs::read(&handoff.database).unwrap();
         assert!(Backend::open(&handoff.database).is_err());
         let result = handoff
-            .assess("0.1.14", b"XL Billing synthetic target 0.1.14")
+            .assess("0.1.14", b"Synthetic installed target fixture only\n")
             .unwrap();
         assert_eq!(result.tables, 29);
         assert_eq!(fs::read(&handoff.database).unwrap(), original);
@@ -518,7 +536,7 @@ mod tests {
     fn update_synthetic_handoff_rejects_wrong_target_and_changed_marker() {
         let (_d, handoff) = synthetic_handoff_fixture();
         assert!(handoff
-            .assess("0.1.13", b"XL Billing synthetic target 0.1.14")
+            .assess("0.1.13", b"Synthetic installed target fixture only\n")
             .is_err());
         assert!(handoff
             .assess("0.1.14", b"wrong executable fixture")
@@ -528,7 +546,7 @@ mod tests {
         value["channel"] = serde_json::json!("different-channel");
         fs::write(&marker, serde_json::to_vec(&value).unwrap()).unwrap();
         assert!(handoff
-            .assess("0.1.14", b"XL Billing synthetic target 0.1.14")
+            .assess("0.1.14", b"Synthetic installed target fixture only\n")
             .is_err());
         assert!(Backend::open(&handoff.database).is_err());
     }
@@ -546,7 +564,7 @@ mod tests {
         );
         drop(connection);
         assert!(handoff
-            .assess("0.1.14", b"XL Billing synthetic target 0.1.14")
+            .assess("0.1.14", b"Synthetic installed target fixture only\n")
             .unwrap_err()
             .contains("Stored records differ"));
         assert!(Backend::open(&handoff.database).is_err());
