@@ -8,9 +8,15 @@ import type {
   ReportFilter,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field } from '../../components/ui';
+import { Icon } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
 import { errorMessage, money, todayInIndia } from '../../lib/money';
 import { completeReport, reportCsv } from './reportExport';
+import {
+  dateRange,
+  matchingReportParties,
+  reportDatePresets,
+} from './reportFilters';
 import { DailyCollections } from './DailyCollections';
 import { SmartInsights } from './SmartInsights';
 import {
@@ -43,6 +49,8 @@ export function Reports({
   const [partyId, setPartyId] = useState(
     initialFilter ? (initialFilter.partyId ?? '') : (initialPartyId ?? ''),
   );
+  const [partySearch, setPartySearch] = useState('');
+  const visibleParties = matchingReportParties(parties, partySearch, partyId);
   const [fromDate, setFromDate] = useState(initialFilter?.fromDate ?? '');
   const [toDate, setToDate] = useState(initialFilter?.toDate ?? '');
   const [asOfDate, setAsOfDate] = useState(
@@ -165,24 +173,43 @@ export function Reports({
                   'RECEIVABLES',
                   'Who owes me',
                   'Outstanding invoices and openings',
+                  'parties',
                 ],
-                ['SALES', 'Sales', 'Saved sales by their original dates'],
-                ['PAYMENTS', 'Payments received', 'Open receipt ledger →'],
-                ['INSIGHTS', 'Smart insights', 'Top Items, dues and trends'],
+                ['AGING', 'Aging', 'Overdue balances by due date', 'calendar'],
+                [
+                  'SALES',
+                  'Sales',
+                  'Saved sales by their original dates',
+                  'sales',
+                ],
+                [
+                  'PAYMENTS',
+                  'Payments received',
+                  'Open receipt ledger →',
+                  'payments',
+                ],
+                [
+                  'INSIGHTS',
+                  'Smart insights',
+                  'Top Items, dues and trends',
+                  'reports',
+                ],
                 [
                   'COLLECTIONS',
                   'Daily collection',
                   'Cash, UPI and Bank by date',
+                  'payments',
                 ],
                 [
                   'STATEMENT',
                   'Party statement',
                   'Bills, receipts and adjustments',
+                  'archive',
                 ],
               ] as const
             )
               .filter(([value]) => value !== 'PAYMENTS' || onShowPayments)
-              .map(([value, title, description]) => (
+              .map(([value, title, description, icon]) => (
                 <button
                   key={value}
                   type="button"
@@ -211,7 +238,10 @@ export function Reports({
                     }
                   }}
                 >
-                  <strong>{title}</strong>{' '}
+                  <strong className="report-family-title">
+                    <Icon name={icon} />
+                    {title}
+                  </strong>{' '}
                   <span className="muted">{description}</span>
                 </button>
               ))}
@@ -327,13 +357,28 @@ export function Reports({
                 <option value="SALES">Sales</option>
               </select>
             </Field>
+            <Field label="Find Party">
+              <input
+                type="search"
+                value={partySearch}
+                placeholder="Name, city or phone"
+                onChange={(event) => setPartySearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && partySearch) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    setPartySearch('');
+                  }
+                }}
+              />
+            </Field>
             <Field label="Party">
               <select
                 value={partyId}
                 onChange={(event) => setPartyId(event.target.value)}
               >
                 <option value="">All Parties</option>
-                {parties.map((party) => (
+                {visibleParties.map((party) => (
                   <option key={party.id} value={party.id}>
                     {party.name}
                   </option>
@@ -363,11 +408,35 @@ export function Reports({
               />
             </Field>
           </div>
+          <div
+            className="report-date-presets"
+            role="group"
+            aria-label="Quick date range"
+          >
+            {reportDatePresets.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                className="button report-date-preset"
+                onClick={() => {
+                  const range = dateRange(value, todayInIndia());
+                  setFromDate(range.fromDate);
+                  setToDate(range.toDate);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+            <span className="muted">
+              Date range only; As of date stays unchanged.
+            </span>
+          </div>
           <button
             type="submit"
             className="button primary report-run"
             disabled={loading || reportActionsBusy}
           >
+            <Icon name="reports" />
             {loading ? 'Loading report…' : 'Run report'}
           </button>
           <p className="muted report-help">

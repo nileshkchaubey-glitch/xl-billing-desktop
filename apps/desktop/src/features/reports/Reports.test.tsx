@@ -599,3 +599,69 @@ it('requires applying edited statement dates before opening print preview', asyn
   await user.clear(screen.getByLabelText('From date'));
   expect(print).toBeEnabled();
 });
+
+it('searches Parties without silently changing the selected or applied identity', async () => {
+  const user = userEvent.setup();
+  const second = {
+    ...party,
+    id: 'search-second',
+    name: 'Synthetic Cafe',
+    city: 'Surat',
+    phone: '9876543210',
+  };
+  const financialReport = vi.fn().mockResolvedValue(empty);
+  render(
+    <Reports
+      api={makeApi({ financialReport })}
+      parties={[party, second]}
+      initialPartyId={party.id}
+    />,
+  );
+  await screen.findByRole('button', { name: 'Export all rows (CSV)' });
+  await user.type(screen.getByLabelText('Find Party'), 'surat 98765');
+  expect(screen.getByLabelText('Party')).toHaveValue(party.id);
+  expect(financialReport).toHaveBeenCalledOnce();
+  await user.selectOptions(screen.getByLabelText('Party'), second.id);
+  expect(
+    screen.getByRole('button', { name: 'Export all rows (CSV)' }),
+  ).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Run report' }));
+  expect(financialReport).toHaveBeenLastCalledWith(
+    expect.objectContaining({ partyId: second.id }),
+  );
+});
+
+it('applies quick dates only when explicitly run and preserves As of date', async () => {
+  const user = userEvent.setup();
+  const financialReport = vi.fn().mockResolvedValue(empty);
+  render(
+    <Reports
+      api={makeApi({ financialReport })}
+      parties={[party]}
+      initialFilter={{
+        kind: 'SALES',
+        partyId: null,
+        fromDate: null,
+        toDate: null,
+        asOfDate: '2026-10-31',
+        offset: 0,
+        limit: 50,
+      }}
+    />,
+  );
+  await screen.findByRole('button', { name: 'Export all rows (CSV)' });
+  await user.click(screen.getByRole('button', { name: /^Today$/ }));
+  expect(screen.getByLabelText('From date')).toHaveValue(todayInIndia());
+  expect(screen.getByLabelText('To date')).toHaveValue(todayInIndia());
+  expect(screen.getByLabelText('As of date')).toHaveValue('2026-10-31');
+  expect(financialReport).toHaveBeenCalledOnce();
+  expect(
+    screen.getByRole('button', { name: 'Export all rows (CSV)' }),
+  ).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: /^All dates$/ }));
+  expect(screen.getByLabelText('From date')).toHaveValue('');
+  expect(screen.getByLabelText('To date')).toHaveValue('');
+  expect(
+    screen.getByRole('button', { name: 'Export all rows (CSV)' }),
+  ).toBeEnabled();
+});

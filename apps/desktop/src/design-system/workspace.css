@@ -1765,6 +1765,15 @@
   .report-family span {
     display: block;
   }
+  .report-family .report-family-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .report-family-title .ui-icon {
+    flex: 0 0 18px;
+    color: var(--primary);
+  }
   .report-family span {
     font-size: 13px;
     margin-top: 3px;
@@ -1789,8 +1798,27 @@
   .report-filter-fields {
     flex: 1 1 700px;
     display: grid;
-    grid-template-columns: 1.2fr 1.4fr repeat(3, minmax(120px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
+  }
+  .report-date-presets {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .report-date-presets .report-date-preset {
+    min-height: 32px;
+    padding: 4px 10px;
+  }
+  .report-date-presets .muted {
+    font-size: 12px;
+  }
+  .report-run {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .report-help {
     width: 100%;
