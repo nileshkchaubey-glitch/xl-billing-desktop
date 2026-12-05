@@ -19,6 +19,10 @@ This branch starts from verified main `3f5c34c30ff1c5307540244e724a053b0a6b299e`
 
 Tested source [7043fd5](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/7043fd5c8d1c4a9ab851134e16336f620b6f8661) extends the existing React 19 report workspace with consistent local SVG navigation icons, a direct Aging card, Party search across name/city/phone and six India-local date presets. Search preserves the selected Party identity, and date presets only edit the From/To range; the independent As of date and explicit Run report contract remain unchanged. Dell: scoped TypeScript, ESLint, formatting and all eight report test files (37/37 tests) PASS, including date boundaries, applied selection and CSV/print/pagination protections. Initial typecheck exposed an unsupported test-only query option, corrected before the passing batch. No backend, schema, dependency, production data or installer changes. Native visual/Windows acceptance, hosted QA and owner review remain pending. The expanded party/item analytics are not implemented by this slice.
 
+### Smart Business Intelligence scope (6 December 2026)
+
+The owner approved expanding P3 with recurring Party/Item purchases, reorder timing and practical sales opportunities. The [research-backed implementation specification](P3_BUSINESS_INTELLIGENCE.md) records offline, explainable cadence and basket signals, exclusions, exact arithmetic and test requirements. This checkpoint is documentation only; these reports are not implemented. The next dependency is shared P3 authoritative invoice-line analytics. Previous source-matched QA remains unchanged.
+
 P2 remains separate at [7f1e11c](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/7f1e11c3809dd367e86345b67557e506ddf7e645). The owner reported Item Master entry, sticky header and scrolling OK in the isolated profile, then reported completion of the follow-up review; individual rate-history assertions were not independently observed. See [roadmap #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26).
 
 ## 26 November installed candidate acceptance
