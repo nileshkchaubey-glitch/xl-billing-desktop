@@ -4,6 +4,8 @@
 
 - Keep the compact billing heading stable during background draft saves, and make the scrollable quick-navigation rail keyboard accessible. Align browser acceptance with the approved collapsed history and responsive billing layout; full corrected release verification remains pending.
 
+- Redesign the Items register in Modern Purple with keyboard search, unit filtering, exact master-rate sorting and customizable columns. Sales Rate History searches by Item and Party name and filters by invoice date. Rows show saved rates, names, dates and invoice references.
+
 ### Engineering
 
 - Share Linux Quality checks with an isolated, on-demand Cloud PC runner. Record exact-source suite outcomes and compile the synthetic browser bridge once per run. Retain current risk-based QA, focused invoice-scroll diagnostics and Windows release gates; no application or schema changes.

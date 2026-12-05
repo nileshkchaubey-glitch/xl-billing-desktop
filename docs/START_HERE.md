@@ -1,6 +1,6 @@
 # XL Billing Desktop status
 
-Published main after [PR #30](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/30) integration: `0f0f0e91b78bdf409f851b865e3c2ac9cb04c64b`. Final hosted Windows acceptance and Quality both PASS; candidate `a3f7e72d18c05bd446278fcc3d62d4d0541a2d25`, actual Quality PR merge checkout `6ad982ee14e3a3fb01ca204272addc8c489aa765`, and published merge have identical tree `7f15c795811f719251e4f5bd4daaa8b7a73f6665`. This subsequent closeout is documentation only. Resolve live main before further work.
+Corrected v0.1.13 release checkpoint after [PR #30](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/30) integration: `0f0f0e91b78bdf409f851b865e3c2ac9cb04c64b`. Final hosted Windows acceptance and Quality both PASS; candidate `a3f7e72d18c05bd446278fcc3d62d4d0541a2d25`, actual Quality PR merge checkout `6ad982ee14e3a3fb01ca204272addc8c489aa765`, and published merge have identical tree `7f15c795811f719251e4f5bd4daaa8b7a73f6665`. This subsequent closeout is documentation only. Resolve live main before further work.
 
 Owner-only internal business use: autonomous approved batches, risk-based combined QA and local-first development. See [AGENTS](../AGENTS.md), [QA plan](QA_PLAN.md) and [release gates](RELEASE_PLAYBOOK.md). No new app build or live installation authorized.
 
@@ -10,6 +10,20 @@ Owner-only internal business use: autonomous approved batches, risk-based combin
 | Development      | Canonical Dell checkout is `C:\dev\xl-billing-desktop`. The isolated QA worktree is `C:\dev\xl-billing-qa-setup`. Five older worktrees are locked under `C:\dev\_archive\worktrees`.                                                                      |
 | App and database | Corrected v0.1.13 installed on Dell synthetic workspace; SQLite schema 11. Owner reports shop installation working and first backup completed on 2 December IST; independent shop checks remain unverified.                                               |
 | Customer scope   | Owner-only internal business use; historical 0.1.12 pilot evidence retained. Working app, data and physical printing were owner-reported. See the open keyboard incident in [#19](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/19). |
+
+## P2 Item Register development checkpoint
+
+Verified base on 5 December 2026: main `3f5c34c30ff1c5307540244e724a053b0a6b299e`. P2 code and tests are in `3f8a459bceddd4bb6b7bad03d2b35cd83699739a` on `feature/p2-item-register`. The separate updater development preview is at `524cebb2c1e076cf9febc99be8d8dfd4ffe6536f` and activation stays on HOLD. Draft PR #31 tracks the docs and CI workstream.
+
+- **Item Master** shows the current master sale rate, exact rate sorting, text and unit filters, optional columns and reset.
+- **Sales Rate History** matches partial current Item and Party names independently or together. Issued invoice rows show the original saved names, date, reference and rate. Imported rows require a verified Item link. Date limits are inclusive and pagination returns up to 25 lines at a time.
+- Item-only, Party-only and date-only SQLite query plans use existing indexes. Partial name matching reads business master names, and imported lines use saved snapshots. Column choices apply while the register view is open.
+
+- **Local PASS:** 36 focused frontend cases, 16 architecture tests, lint and typechecked production build. Focused Chromium review covers master edit focus, Item/Party/date filters, exact saved-rate sorting and invoice open. Layout checks passed at four logical viewports.
+- **Windows Rust PASS:** 57 scoped core, bridge, entry history, master editing and legacy tests. Strict Clippy passed for the core and test bridge. The 500-invoice correctness and timing test read the last 25 matched lines 20 times.
+- **Windows WebView2 PASS:** Embedded development EXE with a fresh marked schema-11 profile, at 1060 × 596 logical pixels and device pixel ratio 1.29. Checked master rate, keyboard column reset, Party-only and combined search, inclusive dates, exact rate sort, saved invoice open and equal before/after bootstrap data. Wide values scroll inside the table. EXE SHA-256 `88b5949912f3d2246d41a0d8a099cf3016d8e21b2508e6ce989c51d1af8d44cb`.
+- **Scale PASS:** Windows debug Rust bridge with in-memory SQLite, 10,000 Items, 100 Parties and 5,000 invoices. Across 25 reads per case, p95 was 14.8 ms for Item-only, 2.6 ms for Party-only and 101.7 ms for combined names with rate sorting. The larger Chromium run timed out in invoice fixture setup before the Item Register measurements.
+- **Hosted and owner:** Hosted exact-source acceptance and owner review are pending. This is a development checkpoint on schema 11. The installer and live-device gates remain in the [release playbook](RELEASE_PLAYBOOK.md).
 
 ## 26 November installed candidate acceptance
 

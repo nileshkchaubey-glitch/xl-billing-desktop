@@ -30,6 +30,12 @@ The owner selected the Searchable Sales Register direction. Reuse the [UI founda
 - Billing Focus Mode starts with the purple rail in New Sale and Edit Invoice. The owner approved the native normal and compact screenshots.
 - Billing entry fixes fit the remove control inside the grid and add consistent save and print keyboard shortcuts. The owner approved the matching Windows screenshots on 25 November 2026.
 
+## P2 Item Register
+
+**Development DONE.** Independent `feature/p2-item-register` branch from verified main `3f5c34c`. The Item Master supports partial search, a unit filter, exact rate sorting, and column selection/reset. Sales Rate History adds debounced Item and Party name lookup, inclusive dates, stable sorting and an invoice link for each saved line. See the [P2 checkpoint](START_HERE.md#p2-item-register-development-checkpoint) and [roadmap issue #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26).
+
+**Next checkpoint:** Owner review in a disposable synthetic profile before v0.1.14 integration. Hosted acceptance and live release approval are pending.
+
 ## Operating policy (owner approved 30 November 2026)
 
 - Complete related approved fixes autonomously, consolidate affected tests/builds and update docs once per batch. Do not repeat completed checks or interrupt active billing/Codex work.
