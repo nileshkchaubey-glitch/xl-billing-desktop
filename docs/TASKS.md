@@ -4,7 +4,7 @@ Start with [Roadmap issue #26](https://github.com/nileshkchaubey-glitch/xl-billi
 
 ## P3 reporting system
 
-**IN PROGRESS.** First slice: applied report scope, caller-supplied Party selection and safe export/print/pagination when filters change. See [development checkpoint](START_HERE.md#p3-reporting--applied-filter-development-checkpoint). New tests need execution before marking this slice DONE. Next: focused report tests, then searchable Party/date controls, report-specific summaries and layout review of existing Receivables, Aging, Sales, Statement, Daily Collections and Smart Insights. Reuse exact backend data and existing CSV/print controls; no new financial rules, schema changes or updater activation. Use the existing XL-specific Linux QA environment for heavy work; do not add heavy Dell build files. Windows native readiness remains conditional on the previously unresolved MSVC/SDK prerequisites.
+**IN PROGRESS.** First slice: applied report scope, caller-supplied Party selection and safe export/print/pagination when filters change. See [development checkpoint](START_HERE.md#p3-reporting--applied-filter-development-checkpoint). First slice: implementation and focused frontend QA DONE; native and owner review pending. Next: searchable Party/date controls, report-specific summaries and layout review of existing Receivables, Aging, Sales, Statement, Daily Collections and Smart Insights. Reuse exact backend data and existing CSV/print controls; no new financial rules, schema changes or updater activation. Use the existing XL-specific Linux QA environment for heavy work; do not add heavy Dell build files. Windows native readiness remains conditional on the previously unresolved MSVC/SDK prerequisites.
 
 ## Tracked work
 
