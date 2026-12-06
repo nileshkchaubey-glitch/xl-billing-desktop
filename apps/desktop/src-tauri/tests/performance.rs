@@ -2,7 +2,13 @@
 //! Run in release mode with `cargo test --release --test performance -- --ignored --nocapture`.
 use rusqlite::Connection;
 use serde_json::json;
-use std::time::{Duration, Instant};
+use std::{
+    collections::HashSet,
+    time::{Duration, Instant},
+};
+use xl_billing_core::application::{
+    demand_trends::DemandTrendsFilter, period_sales::PeriodSalesFilter,
+};
 use xl_billing_core::*;
 
 fn request(index: usize, party: &str, item: &str) -> InvoiceInput {
@@ -41,6 +47,80 @@ fn distribution(samples: &mut [f64]) -> serde_json::Value {
 
 fn elapsed_ms(start: Instant) -> f64 {
     start.elapsed().as_secs_f64() * 1000.0
+}
+
+fn validate_reporting_scale(backend: &Backend) -> serde_json::Value {
+    let through = "2026-10-16";
+    let mut period_samples = [0.0; 5];
+    for sample in &mut period_samples {
+        let start = Instant::now();
+        let report = backend
+            .period_sales(PeriodSalesFilter {
+                party_id: None,
+                from_date: through.into(),
+                to_date: through.into(),
+                as_of_date: through.into(),
+                group_by: "DAY".into(),
+            })
+            .unwrap();
+        *sample = elapsed_ms(start);
+        assert_eq!(report.invoice_count, 5_000);
+        assert_eq!(report.net_sales_paise, "500000");
+        assert_eq!(report.rows.len(), 1);
+        assert_eq!(report.rows[0].invoice_count, 5_000);
+        assert_eq!(report.rows[0].net_sales_paise, "500000");
+    }
+
+    let mut identities = HashSet::new();
+    let mut line_value_paise = 0;
+    let mut page_samples = Vec::new();
+    let mut token = None;
+    for offset in (0..5_000).step_by(200) {
+        let start = Instant::now();
+        let page = backend
+            .demand_trends(DemandTrendsFilter {
+                through: through.into(),
+                period_days: 1,
+                item_id: None,
+                party_id: None,
+                offset,
+                limit: 200,
+                expected_dataset_token: token.clone(),
+            })
+            .unwrap();
+        page_samples.push(elapsed_ms(start));
+        let page = serde_json::to_value(page).unwrap();
+        let page_token = page["datasetToken"].as_str().unwrap();
+        assert!(!page_token.is_empty());
+        let expected = token.get_or_insert_with(|| page_token.to_owned());
+        assert_eq!(page_token, expected);
+        assert_eq!(page["totalRows"], 5_000);
+        let rows = page["rows"].as_array().unwrap();
+        assert_eq!(rows.len(), 200);
+        for row in rows {
+            assert!(identities.insert(row["itemId"].as_str().unwrap().to_owned()));
+            assert_eq!(row["unit"], "pcs");
+            assert_eq!(row["current"]["invoiceCount"], 1);
+            assert_eq!(row["current"]["quantityMicroUnits"], "1000000");
+            assert_eq!(row["current"]["purchaseDays"], 1);
+            assert_eq!(row["current"]["latestInvoice"]["date"], through);
+            assert_eq!(row["prior"]["invoiceCount"], 0);
+            line_value_paise += row["current"]["lineValuePaise"]
+                .as_str()
+                .unwrap()
+                .parse::<i64>()
+                .unwrap();
+        }
+    }
+    assert_eq!(identities.len(), 5_000);
+    assert_eq!(line_value_paise, 500_000);
+
+    json!({
+        "periodSales": distribution(&mut period_samples),
+        "demandPage": distribution(&mut page_samples),
+        "reconciledInvoiceCount": 5_000,
+        "reconciledLineValuePaise": line_value_paise
+    })
 }
 
 #[test]
@@ -102,6 +182,7 @@ fn synthetic_scale_boot_save_and_lock_recovery() {
             .unwrap();
     }
     let invoice_seed_ms = elapsed_ms(seed_start);
+    let reporting_scale = validate_reporting_scale(&backend);
     assert_eq!(backend.health().unwrap().integrity, "ok");
     drop(backend);
 
@@ -190,6 +271,7 @@ fn synthetic_scale_boot_save_and_lock_recovery() {
             "platform": { "os": std::env::consts::OS, "arch": std::env::consts::ARCH },
             "fixture": { "items": 10_000, "invoices": 5_000, "parties": 100 },
             "itemSeedMs": item_seed_ms, "invoiceSeedMs": invoice_seed_ms,
+            "reporting": reporting_scale,
             "reopen": distribution(&mut boot_samples),
             "bootstrap": distribution(&mut bootstrap_samples), "bootstrapJsonBytes": payload_bytes,
             "lastRateExistingAndMissingPair": distribution(&mut last_rate_samples),

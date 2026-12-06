@@ -1450,3 +1450,87 @@ fn demand_trends_ranks_exact_paise_validates_pages_and_distinguishes_zero_prior(
     assert_eq!(tied["rows"][0]["itemId"], identities[0]);
     assert_eq!(tied["rows"][1]["itemId"], identities[1]);
 }
+
+#[test]
+fn rolling_reorder_cutoffs_use_only_observed_history() {
+    use chrono::{Days, NaiveDate};
+    use xl_billing_core::application::reorder::ReorderFilter;
+
+    let (_tmp, db, party, weekly, variable) = setup();
+    let start = NaiveDate::from_ymd_opt(2023, 12, 28).unwrap();
+    let date = |day| start.checked_add_days(Days::new(day)).unwrap();
+    let cases = [
+        (&weekly, [0, 7, 14, 21, 28, 35, 42, 49]),
+        (&variable, [0, 6, 14, 20, 29, 35, 43, 50]),
+    ];
+
+    // Preserve each training snapshot before any later purchase is added.
+    // The completed fixture must reproduce the exact result at the same cutoff.
+    let mut snapshots = Vec::new();
+    let mut median_error = 0;
+    let mut last_gap_error = 0;
+    let mut weekly_error = 0;
+    for (series, (item, dates)) in cases.into_iter().enumerate() {
+        for (index, day) in dates.into_iter().enumerate() {
+            let issued = invoice(
+                &db,
+                &party,
+                item,
+                series * dates.len() + index,
+                &date(day).to_string(),
+                "1",
+                "100",
+            );
+            let cutoff = ReorderFilter {
+                through: date(day).to_string(),
+                history_days: 365,
+                party_id: Some(party.id.clone()),
+                offset: 0,
+                limit: 200,
+                expected_dataset_token: None,
+                follow_up_only: false,
+            };
+            let report = db.reorder_opportunities(cutoff.clone()).unwrap();
+            let row = report
+                .rows
+                .iter()
+                .find(|row| row.item_id.as_deref() == Some(item.id.as_str()))
+                .unwrap();
+            assert_eq!(row.last_invoice_id, issued.id);
+            assert_eq!(row.purchase_days, index + 1);
+            assert_eq!(row.invoice_count, index + 1);
+            if index < 3 {
+                assert_eq!(row.status, "HISTORY_ONLY");
+                assert_eq!(row.estimated_next_date, None);
+            } else if let Some(next_day) = dates.get(index + 1) {
+                let actual = date(*next_day);
+                let predicted = NaiveDate::parse_from_str(
+                    row.estimated_next_date.as_deref().unwrap(),
+                    "%Y-%m-%d",
+                )
+                .unwrap();
+                median_error += (predicted - actual).num_days().abs();
+                last_gap_error += (date(day + day - dates[index - 1]) - actual)
+                    .num_days()
+                    .abs();
+                weekly_error += (date(day + 7) - actual).num_days().abs();
+
+                // Store the item signal rather than the Party-wide result:
+                // the two independently planted Item histories overlap.
+                snapshots.push((cutoff, item.id.clone(), serde_json::to_value(row).unwrap()));
+            }
+        }
+    }
+
+    for (cutoff, item_id, expected) in &snapshots {
+        let replay = db.reorder_opportunities(cutoff.clone()).unwrap();
+        let row = replay
+            .rows
+            .iter()
+            .find(|row| row.item_id.as_ref() == Some(item_id))
+            .unwrap();
+        assert_eq!(serde_json::to_value(row).unwrap(), *expected);
+    }
+    assert_eq!(snapshots.len(), 8);
+    assert_eq!((median_error, last_gap_error, weekly_error), (6, 9, 4));
+}
