@@ -73,6 +73,12 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
                 .unwrap_or(false),
         )?),
         "top_selling_items" => ser(db.top_selling_items(parse(&args, "through")?)?),
+        "party_item_sales_details" => ser(db.party_item_sales_details(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
+        "party_item_sales" => ser(db.party_item_sales(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
         "create_item" => serde_json::to_value(
             db.create_item(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
         )
@@ -157,6 +163,21 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             )?,
         )
         .map_err(|e| e.to_string()),
+        "reorder_opportunities" => ser(db.reorder_opportunities(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
+        "period_sales" => ser(db.period_sales(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
+        "cross_sell" => ser(db.cross_sell(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
+        "demand_trends" => ser(db.demand_trends(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
+        "customer_value" => ser(db.customer_value(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
         "financial_report" => serde_json::to_value(db.financial_report(
             serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
         )?)
@@ -275,5 +296,173 @@ mod item_trace_tests {
         )
         .is_err());
         assert!(dispatch(&db, "item_sales_trace", json!({"filter":"invalid"})).is_err());
+    }
+}
+
+#[cfg(test)]
+mod party_item_sales_tests {
+    use super::*;
+
+    #[test]
+    fn party_item_sales_bridge_validates_filter_and_serializes_exact_summary() {
+        let db = Backend::open(":memory:").unwrap();
+        db.save_business(xl_billing_core::BusinessInput {
+            name: "Synthetic analytics bridge".into(),
+            address: String::new(),
+            phone: String::new(),
+        })
+        .unwrap();
+        let party = db
+            .create_party(xl_billing_core::PartyInput {
+                name: "Synthetic party".into(),
+                phone: String::new(),
+                address: String::new(),
+                city: String::new(),
+                creation: None,
+            })
+            .unwrap();
+        let item = db
+            .create_item(xl_billing_core::ItemInput {
+                name: "Synthetic item".into(),
+                brand: String::new(),
+                packing: String::new(),
+                unit: "pcs".into(),
+                qty_precision: 3,
+                sale_rate_paise: "200".into(),
+            })
+            .unwrap();
+        let invoice = db
+            .create_invoice(xl_billing_core::InvoiceInput {
+                idempotency_key: "synthetic-analytics-bridge".into(),
+                party_id: party.id.clone(),
+                invoice_date: "2026-12-01".into(),
+                due_date: None,
+                notes: String::new(),
+                lines: vec![xl_billing_core::LineInput {
+                    item_id: item.id.clone(),
+                    packs: String::new(),
+                    qty: "1.125".into(),
+                    rate_paise: "200".into(),
+                }],
+                discount: xl_billing_core::DiscountInput {
+                    kind: "AMOUNT".into(),
+                    value: "25".into(),
+                },
+                received_paise: "0".into(),
+                payment_method: "Cash".into(),
+                editor_state: None,
+            })
+            .unwrap();
+        let mut args = json!({"filter": {
+            "fromDate": "2026-12-01", "toDate": "2026-12-06",
+            "partyId": party.id, "itemId": item.id,
+            "offset": 0, "limit": 50, "expectedDatasetToken": null
+        }});
+        let page = dispatch(&db, "party_item_sales", args.clone()).unwrap();
+        assert_eq!(page["totalRows"], 1);
+        assert_eq!(page["excludedUnresolvedLinesInWindow"], 0);
+        assert_eq!(page["rows"][0]["quantityMicroUnits"], "1125000");
+        assert_eq!(page["rows"][0]["lineValuePaise"], "225");
+        assert_eq!(invoice.total_paise, "200");
+        let mut customer_args = json!({"filter": {
+            "through": "2026-12-06", "periodDays": 30, "partyId": party.id,
+            "signal": "NEW_OBSERVED", "offset": 0, "limit": 50, "expectedDatasetToken": null
+        }});
+        let customer = dispatch(&db, "customer_value", customer_args.clone()).unwrap();
+        assert_eq!(customer["totalRows"], 1);
+        assert_eq!(customer["rows"][0]["current"]["netPaise"], "200");
+        assert_eq!(customer["rows"][0]["lastInvoiceId"], invoice.id);
+        assert!(customer["rows"][0]["changePercent"].is_null());
+        customer_args["filter"]["expectedDatasetToken"] = json!("stale");
+        assert!(dispatch(&db, "customer_value", customer_args.clone())
+            .unwrap_err()
+            .contains("changed"));
+        customer_args["filter"]["signal"] = json!("unsupported");
+        assert!(dispatch(&db, "customer_value", customer_args).is_err());
+        let mut cross_sell_args = json!({"filter": {
+            "through": "2026-12-06", "historyDays": 30, "partyId": party.id,
+            "offset": 0, "limit": 50, "expectedDatasetToken": null
+        }});
+        let pairs = dispatch(&db, "cross_sell", cross_sell_args.clone()).unwrap();
+        assert_eq!(pairs["partyId"], party.id);
+        assert_eq!(pairs["fromDate"], "2026-11-07");
+        assert_eq!(pairs["coverage"]["targetBaskets"], 1);
+        assert_eq!(pairs["rows"], json!([]));
+        cross_sell_args["filter"]["expectedDatasetToken"] = json!("stale");
+        assert!(dispatch(&db, "cross_sell", cross_sell_args.clone())
+            .unwrap_err()
+            .contains("changed"));
+        cross_sell_args["filter"]["extra"] = json!(true);
+        assert!(dispatch(&db, "cross_sell", cross_sell_args).is_err());
+        let mut demand_args = json!({"filter": {
+            "through": "2026-12-06", "periodDays": 6, "itemId": item.id, "partyId": party.id,
+            "offset": 0, "limit": 50, "expectedDatasetToken": null
+        }});
+        let demand = dispatch(&db, "demand_trends", demand_args.clone()).unwrap();
+        assert_eq!(demand["current"]["fromDate"], "2026-12-01");
+        assert_eq!(demand["prior"]["toDate"], "2026-11-30");
+        assert_eq!(
+            demand["rows"][0]["current"]["quantityMicroUnits"],
+            "1125000"
+        );
+        assert_eq!(demand["rows"][0]["current"]["lineValuePaise"], "225");
+        assert_eq!(
+            demand["rows"][0]["current"]["latestInvoice"]["id"],
+            invoice.id
+        );
+        assert_eq!(demand["rows"][0]["quantityTrend"], "NO_PRIOR_PURCHASES");
+        assert!(demand["rows"][0]["valueChange"]["percent"].is_null());
+        demand_args["filter"]["expectedDatasetToken"] = json!("stale");
+        assert!(dispatch(&db, "demand_trends", demand_args.clone())
+            .unwrap_err()
+            .contains("changed"));
+        demand_args["filter"]["extra"] = json!(true);
+        assert!(dispatch(&db, "demand_trends", demand_args)
+            .unwrap_err()
+            .contains("unknown field"));
+        assert_eq!(page["rows"][0]["lastPurchaseInvoiceId"], invoice.id);
+        assert_eq!(page["rows"][0]["invoiceCount"], 1);
+        let token = page["datasetToken"].as_str().unwrap();
+        assert_eq!(token.len(), 64);
+        args["filter"]["expectedDatasetToken"] = json!(token);
+        args["filter"]["exportAll"] = json!(true);
+        let details = dispatch(&db, "party_item_sales_details", args.clone()).unwrap();
+        assert_eq!(details["datasetToken"], token);
+        assert_eq!(details["rows"][0]["ratePaise"], "200");
+        assert_eq!(details["rows"][0]["lineValuePaise"], "225");
+        assert_eq!(details["rows"][0]["quantityMicroUnits"], "1125000");
+        assert_eq!(details["rows"][0]["invoiceId"], invoice.id);
+        args["filter"]["expectedDatasetToken"] = json!("stale");
+        assert!(dispatch(&db, "party_item_sales", args.clone())
+            .unwrap_err()
+            .contains("changed"));
+        args["filter"]["unexpectedField"] = json!(true);
+        assert!(dispatch(&db, "party_item_sales", args).is_err());
+    }
+}
+
+#[cfg(test)]
+mod reorder_bridge_tests {
+    use super::*;
+    #[test]
+    fn grouped_reorder_dispatch_returns_typed_empty_report_and_rejects_invalid_scope() {
+        let db = Backend::open(":memory:").unwrap();
+        db.save_business(xl_billing_core::BusinessInput {
+            name: "Synthetic reorder bridge".into(),
+            address: "".into(),
+            phone: "".into(),
+        })
+        .unwrap();
+        let mut args = json!({"filter":{"through":"2026-12-06","historyDays":365,"partyId":null,"offset":0,"limit":50,"expectedDatasetToken":null,"followUpOnly":true}});
+        let result = dispatch(&db, "reorder_opportunities", args.clone()).unwrap();
+        assert_eq!(result["followUps"], json!([]));
+        assert_eq!(result["rows"], json!([]));
+        assert_eq!(result["followUpParties"], 0);
+        assert_eq!(result["scopedUnresolvedLines"], 0);
+        assert_eq!(result["datasetToken"].as_str().unwrap().len(), 64);
+        args["filter"]["expectedDatasetToken"] = json!("stale");
+        assert!(dispatch(&db, "reorder_opportunities", args)
+            .unwrap_err()
+            .contains("changed"));
     }
 }

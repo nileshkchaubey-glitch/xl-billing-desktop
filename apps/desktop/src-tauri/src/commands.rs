@@ -7,8 +7,14 @@ use crate::{
         backups::{BackupManifest, BackupPreview, BackupResult, BackupStatus},
         cloud_backup::{CloudBackupStatus, CloudRoot, CloudSchedule, CloudService, SyncProbe},
         cloud_restore::{self, CloudRestoreRequests, Listing},
+        cross_sell::{CrossSellFilter, CrossSellReport},
+        customer_value::{CustomerValueFilter, CustomerValueReport},
+        demand_trends::{DemandTrendsFilter, DemandTrendsReport},
         item_sales::ItemSalesRanking,
         master_batch::{MasterBatchApplied, MasterBatchPlan, MasterBatchRequest},
+        period_sales::{PeriodSalesFilter, PeriodSalesReport},
+        reorder::{ReorderFilter, ReorderReport},
+        sales_analytics::{PartyItemSalesDetailPage, PartyItemSalesFilter, PartyItemSalesPage},
         Backend,
     },
     contracts::*,
@@ -281,6 +287,28 @@ async fn apply_master_batch(
 }
 
 #[tauri::command]
+async fn party_item_sales_details(
+    db: State<'_, Arc<Workspace>>,
+    filter: PartyItemSalesFilter,
+) -> Result<PartyItemSalesDetailPage, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.party_item_sales_details(filter)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn party_item_sales(
+    db: State<'_, Arc<Workspace>>,
+    filter: PartyItemSalesFilter,
+) -> Result<PartyItemSalesPage, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.party_item_sales(filter)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn top_selling_items(
     db: State<'_, Arc<Workspace>>,
     through: String,
@@ -453,6 +481,49 @@ async fn invoice_history(
     id: String,
 ) -> Result<Vec<InvoiceRevision>, String> {
     database_task(Arc::clone(db.inner()), move |db| db.invoice_history(&id)).await
+}
+
+#[tauri::command]
+async fn reorder_opportunities(
+    db: State<'_, Arc<Workspace>>,
+    filter: ReorderFilter,
+) -> Result<ReorderReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.reorder_opportunities(filter)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn period_sales(
+    db: State<'_, Arc<Workspace>>,
+    filter: PeriodSalesFilter,
+) -> Result<PeriodSalesReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.period_sales(filter)).await
+}
+
+#[tauri::command]
+async fn cross_sell(
+    db: State<'_, Arc<Workspace>>,
+    filter: CrossSellFilter,
+) -> Result<CrossSellReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.cross_sell(filter)).await
+}
+
+#[tauri::command]
+async fn demand_trends(
+    db: State<'_, Arc<Workspace>>,
+    filter: DemandTrendsFilter,
+) -> Result<DemandTrendsReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.demand_trends(filter)).await
+}
+
+#[tauri::command]
+async fn customer_value(
+    db: State<'_, Arc<Workspace>>,
+    filter: CustomerValueFilter,
+) -> Result<CustomerValueReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.customer_value(filter)).await
 }
 
 #[tauri::command]
@@ -837,6 +908,8 @@ pub fn run() {
         prepare_master_batch,
         apply_master_batch,
         top_selling_items,
+        party_item_sales,
+        party_item_sales_details,
         create_item,
         last_rate,
         party_invoice_history,
@@ -858,6 +931,11 @@ pub fn run() {
         cancel_invoice,
         invoice_history,
         financial_report,
+        period_sales,
+        cross_sell,
+        demand_trends,
+        customer_value,
+        reorder_opportunities,
         dashboard,
         get_preferences,
         save_preferences,

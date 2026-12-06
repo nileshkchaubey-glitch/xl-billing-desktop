@@ -42,6 +42,12 @@ const api: SyntheticBillingApi = {
   restoreEncryptedBackup: (archive, passphrase, confirmed) =>
     command('restore_encrypted_backup', { archive, passphrase, confirmed }),
   topSellingItems: (through) => command('top_selling_items', { through }),
+  partyItemSales: (filter) => command('party_item_sales', { filter }),
+  crossSell: (filter) => command('cross_sell', { filter }),
+  demandTrends: (filter) => command('demand_trends', { filter }),
+  customerValue: (filter) => command('customer_value', { filter }),
+  partyItemSalesDetails: (filter) =>
+    command('party_item_sales_details', { filter }),
   exportVisiblePdf: (kind, fileName) =>
     command('export_visible_pdf', { kind, fileName }),
   revealLastPdf: () => command('reveal_last_pdf'),
@@ -119,6 +125,9 @@ const api: SyntheticBillingApi = {
   cancelInvoice: (input) => command('cancel_invoice', { input }),
   invoiceHistory: (id) => command('invoice_history', { id }),
   financialReport: (filter) => command('financial_report', { filter }),
+  periodSales: (filter) => command('period_sales', { filter }),
+  reorderOpportunities: (filter) =>
+    command('reorder_opportunities', { filter }),
   dashboard: (period, comparison = null) =>
     command('dashboard', { period, comparison }),
   getPreferences: () => command('get_preferences'),

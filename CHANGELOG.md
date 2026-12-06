@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- Group Reporting Center navigation into Financial, Sales & Purchase History, and Smart Business Intelligence. Move keyboard focus into the selected report, show report-specific applied scope and aggregate labels, and keep column headers visible in scrollable results.
+
+- Reports add Demand Trends & Ranking, with equal-period saved purchase comparisons, exact quantities per saved unit, pre-discount line-value ranking, import coverage and source invoices.
+
+- Reports add Cross-sell Intelligence for a selected Party, with exact co-purchase counts from complete invoice baskets, coverage and cutoff disclosure, and links to the Party purchase and a supporting invoice.
+
+- Reports add Customer Value & Decline Analysis with equal adjacent periods, exact net invoice sales, separate invoice and purchase-day counts, observed cadence, explained signals, import coverage and source-invoice links.
+
+- Reports: consolidate due and overdue reorder signals into a daily Party follow-up view with item previews and Party drill-down; restrict incomplete-history alert suppression to affected Parties when verified attribution is available.
+
+- Reports: add offline smart reorder opportunities with separate Party and Item purchase cadence, days since last purchase, estimated next date, due/overdue signals, evidence and source invoices. Withhold alerts for sparse, irregular or incomplete imported history.
+
+- Reports: add daily, monthly and calendar-year net sales summaries with Party/date/as-of filters, explicit partial-period coverage, invoice counts and consistent full CSV export.
+
+- Reports: switch between purchase summaries and saved invoice-line details, inspect historical rates and source invoices, and export the complete applied result as CSV within the 10,000-row safety limit.
+
+- Reports: add a read-only Party & Item purchase summary with combined search and dates, exact saved quantities, pre-discount line values, purchase counts, first/last purchase dates, invoice links and consistent pagination.
+
+- Reports: add consistent navigation icons, direct Aging access, Party search by name, city or phone, and quick date ranges without silently changing the selected Party, As of date or applied report.
+
+- Reports: clearly identify applied Party and date filters, preserve the selected Party supplied by report navigation, and require applying edited filters before exporting, printing or changing result pages.
+
 - Keep the compact billing heading stable during background draft saves, and make the scrollable quick-navigation rail keyboard accessible. Align browser acceptance with the approved collapsed history and responsive billing layout; corrected release verification subsequently passed; see docs/RELEASE_0113_ACCEPTANCE.md.
 
 - Redesign the Items register in Modern Purple with keyboard search, unit filtering, exact master-rate sorting and customizable columns. Sales Rate History searches by Item and Party name and filters by invoice date. Rows show saved rates, names, dates and invoice references.

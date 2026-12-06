@@ -30,6 +30,15 @@ export function DailyCollections({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const filtersChanged =
+    fromDate !== applied.fromDate ||
+    toDate !== applied.toDate ||
+    (partyId || null) !== applied.partyId;
+  const appliedParty = applied.partyId
+    ? (parties.find((party) => party.id === applied.partyId)?.name ??
+      'Selected Party')
+    : 'All Parties';
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -104,14 +113,23 @@ export function DailyCollections({
           </button>
         </form>
       </div>
+      <section
+        className="report-scope-note report-applied"
+        aria-label="Applied collection filters"
+      >
+        <p>
+          <strong>Applied scope</strong> · {appliedParty} · Receipt dates{' '}
+          {applied.fromDate} to {applied.toDate}
+        </p>
+        {filtersChanged && (
+          <p role="status">Filters changed. Run summary to update.</p>
+        )}
+      </section>
       <ErrorBanner message={error} />
       {loading && <p role="status">Loading daily collections…</p>}
       {summary && (
         <>
           <div className="daily-collection-topline">
-            <span>
-              Showing {applied.fromDate} to {applied.toDate}
-            </span>
             <strong>
               Active collection: {money(summary.totals.total.toString())}
             </strong>
@@ -133,7 +151,7 @@ export function DailyCollections({
               <span>{summary.totals.activeCount} active receipts</span>
             </div>
             <div
-              className="register-scroll"
+              className="register-scroll report-scroll"
               role="region"
               aria-label="Daily collection table"
               tabIndex={0}

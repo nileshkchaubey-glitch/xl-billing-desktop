@@ -91,6 +91,18 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     draft: null,
   };
   return {
+    partyItemSalesDetails: vi.fn().mockResolvedValue({
+      datasetToken: 'synthetic-party-items',
+      rows: [],
+      totalRows: 0,
+      excludedUnresolvedLinesInWindow: 0,
+    }),
+    partyItemSales: vi.fn().mockResolvedValue({
+      datasetToken: 'synthetic-party-items',
+      rows: [],
+      totalRows: 0,
+      excludedUnresolvedLinesInWindow: 0,
+    }),
     topSellingItems: vi
       .fn()
       .mockResolvedValue({ items: [], excludedUnresolvedLines: 0 }),
@@ -181,6 +193,31 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     amendInvoice: vi.fn(),
     cancelInvoice: vi.fn(),
     invoiceHistory: vi.fn().mockResolvedValue([]),
+    crossSell: vi.fn(),
+    demandTrends: vi.fn(),
+    customerValue: vi.fn(),
+    reorderOpportunities: vi.fn().mockResolvedValue({
+      datasetToken: 'synthetic-reorder',
+      fromDate: '2026-01-01',
+      through: '2026-12-06',
+      rows: [],
+      totalRows: 0,
+      lateParties: 0,
+      lateItems: 0,
+      dueSoon: 0,
+      excludedUnresolvedLines: 0,
+      incompleteParties: 0,
+      unattributedLines: 0,
+      scopedUnresolvedLines: 0,
+      followUpParties: 0,
+      followUps: [],
+    }),
+    periodSales: vi.fn().mockResolvedValue({
+      datasetToken: 'synthetic-period',
+      rows: [],
+      netSalesPaise: '0',
+      invoiceCount: 0,
+    }),
     financialReport: vi.fn().mockResolvedValue({
       rows: [],
       totalRows: 0,

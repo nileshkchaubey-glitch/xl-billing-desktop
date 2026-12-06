@@ -51,7 +51,15 @@ it('preserves date validation and filters one Party only after Run summary', asy
     <DailyCollections api={makeApi({ listPayments })} parties={[party]} />,
   );
   await screen.findByText('No receipts in this period.');
+  const scope = screen.getByRole('region', {
+    name: 'Applied collection filters',
+  });
+  expect(scope).toHaveTextContent('All Parties');
+  const requestsBeforeEdit = listPayments.mock.calls.length;
   await user.selectOptions(screen.getByLabelText('Party'), party.id);
+  expect(scope).toHaveTextContent('All Parties');
+  expect(scope).toHaveTextContent('Filters changed');
+  expect(listPayments).toHaveBeenCalledTimes(requestsBeforeEdit);
   await user.click(screen.getByRole('button', { name: 'Run summary' }));
   await waitFor(() =>
     expect(listPayments).toHaveBeenCalledWith({
@@ -62,6 +70,8 @@ it('preserves date validation and filters one Party only after Run summary', asy
       offset: 0,
     }),
   );
+  expect(scope).toHaveTextContent(party.name);
+  expect(scope).not.toHaveTextContent('Filters changed');
 });
 
 it('routes between collection view and existing native financial reports', async () => {
