@@ -6,6 +6,8 @@
 
 ### Engineering
 
+- Hold the opt-in synthetic update preview while an invoice editor, draft/save, print preview, PDF or CSV job is active. Reserve native admission before backup and require a fresh check after a refusal. The preview leaves edits and running jobs in place.
+
 - Add opt-in Windows durable restart assessment of a user-bound protected checkpoint, signed release/target identity and read-only-source recovery reconciliation under native ownership. No production publication, installer execution or automatic checkpoint clearance.
 
 - Verify separate release-key-signed installed-target metadata and bounded Windows file identity, and bind synthetic restart assessment to the authenticated release. No installer execution or activation.

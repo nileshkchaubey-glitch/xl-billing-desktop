@@ -131,10 +131,57 @@ Dell tested local source `caf60f125f6c03ea119f56c443b2e20f54e6f7e8`, based on `5
 
 Windows Rust 1.96.0 locked/offline `desktop,test-support,update-transport` library 97/97, scoped strict Clippy, architecture 19/19, Rustfmt and desktop/update-transport compile without test-support passed. The new tests cover the real Dell volume query and injected shared-volume, split-volume, quota and shortfall cases. The existing preparation regression verifies no backup is created and locks are released on capacity refusal. An actual secondary-volume install, installer temporary directories, publisher trust, independent recovery media, installer execution and post-install checkpoint clearance remain unverified. Production activation remains on hold.
 
+## Editor, draft and print quiescence
+
+Tested source [`1845450`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/1845450943fc2ddd886e1c0182402c8456cab465), based on `eec05dcc03a08750239476d780badf17c648e588` on `feature/updater-safety-integration-0114`. Scope follows the [owner instruction in #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7462557982). The prior native volume-budget checkpoint remains valid for its tested source and current-executable/workspace volume scope.
+
+- Native admission and update preparation use the same job gate. A clean New Sale or Edit Invoice editor is admitted before rendering and holds its lease while open, including dirty/debounced states. Draft queue work and invoice saves have separate operation leases. Saved drafts remain an independent SQLite check before backup. Navigation, confirmation and dirty/busy UI state are convenience guards. Rust owns admission, reservation and the persisted draft check.
+- Invoice detail and the app screens that host receipt, statement and legacy document previews hold leases while open. App print controls hold a separate lease across the renderer's `afterprint` signal. A queued report/CSV operation remains admitted across asynchronous work or screen unmount. WebView2 accepts a CSV download under a native job lease before acknowledging launch back to the renderer. Native export/PDF callbacks retain leases through completion, with no timeout-based permission to prepare while a callback remains active. The Settings A5 sample is display-only and marked outside the print layout.
+- The synthetic Windows WebView disables built-in browser print entry points so the app's own print controls can be tracked. Existing invoice keyboard shortcuts still use those controls. Missing tracking, a lost completion signal or a lost lease release blocks preparation for the session. Resolution is normal completion/cancellation or normal close and reopen after work finishes. Preparation never closes an editor, discards work, cancels an admitted job or starts an installer.
+- These leases cover cooperating renderer/native paths. The renderer reports open surfaces and WebView dialog completion. Native code cannot independently inspect unsaved renderer fields, a system spooler job, an external application's print dialog or a writer that ignores workspace ownership. Actual WebView dialog/cancel ordering, CSV callback/URI behavior and OS print workflows remain UNVERIFIED. This source has no installer handoff or release authorization.
+
+### Verification
+
+- Locked/offline Windows Rust 1.96.0 affected updater/PDF cases passed 68/68. After hardening the download observer's error path, strict Clippy (`--lib --tests`, `-D warnings`) and the focused job-gate/offer tests passed 8/8 on the final source. Rustfmt, architecture (19/19 plus 83 production module and Rust domain boundaries), Windows desktop-only compile and desktop/update-transport compile without test-support passed. The download observer is excluded from both latter compile configurations.
+- The full native library run terminated with `0xc0000409`. A single-thread rerun localized the exit to the existing `windows_denied_backup_destination_preserves_last_success_and_retries_after_access_restored` test. It did not produce a full-suite pass. Initial strict Clippy flagged a needless return in the new PDF wrapper and the wrapper was corrected.
+- Frontend typecheck and lint passed. Standard Vitest startup and the Vite HTML build hit Windows child-process `spawn EPERM`. Identical Vitest test files ran using one worker thread, in-process TypeScript transforms and preserved symlinks with 458/458 passing across 73 files, including both five-case updater UI suites. The architecture runner used Node in-process isolation to avoid the same spawn denial. A TypeScript/Rollup code-only bundle check confirmed updater IPC and event identifiers absent in production mode and present in preview mode. Supervisor subsequently ran the normal Dell TypeScript/Vite production build (exit 0) and verified preview IPC/event names absent from production assets. Standard Vitest passed 241/241 affected tests across 37 files with one worker, exit 0. React emitted an act warning; no assertion failed. The supervisor also ran the unchanged compiled opt-in Windows library test binary serially: 99/99 PASS, including a separately passing real denied-backup-folder test. Earlier restricted-session crash is retained as historical evidence; root cause is not established.
+- Local synthetic logs and fallback runners are in ignored `.cache/quiescence-*`. Actual Windows WebView/PDF dialog and CSV handoff, installed/native acceptance, independent off-device recovery, actual HTTPS, trusted publisher/install path/process, installer destination and temporary capacity, restart clearance, hosted acceptance and release remain UNVERIFIED. Signing, hosting and activation remain HOLD.
+
+### Tested patch manifest
+
+SHA-256 of the exact working-tree source and test bytes over the base SHA above. The supervisor matched all 24 source/test file hashes before committing the tested code.
+
+| File                                                               | SHA-256                                                            |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `apps/desktop/src-tauri/src/commands.rs`                           | `c55f42dd44db7e09c0b68668c990c1aba9d5b0d54770ce39ee430b8effe50cbb` |
+| `apps/desktop/src-tauri/src/pdf_export.rs`                         | `6eaef46b06f59ba4838a5fd1cdc48237c7c0195281d434c585709962a1ce5869` |
+| `apps/desktop/src-tauri/src/printing_acceptance.rs`                | `70eba9d57994c9392eb791b177eaa9d1d8df0ca2238527034b92209ee2d329c0` |
+| `apps/desktop/src-tauri/src/update_preflight/offer_preview.rs`     | `e27baf528e36f428751ea3dd72858dd42e7b38643ed2f815cd7e25ba63412c6b` |
+| `apps/desktop/src-tauri/src/workspace.rs`                          | `fbd195bec32ef8f1a3aba43b8a4aabf79b05ccf0363bb89275a208be2cb5f61f` |
+| `apps/desktop/src-tauri/src/workspace/update_downloads.rs`         | `965099337876ac99ae88bb49fda6d9a5b6e06de67f5a993e7eaf1e5834bf4804` |
+| `apps/desktop/src-tauri/src/workspace/update_jobs.rs`              | `7bf6526e37a32debc4c30eed55531a6cb6290d8654f6df5ed56726d66a71c5ec` |
+| `apps/desktop/src-tauri/src/workspace/update_preview.rs`           | `8d3c11ad13bd5b2f7c1cbb5187b5779e8a4e29d0421da75f316a20b76148c7e6` |
+| `apps/desktop/src/app/App.tsx`                                     | `4e7b7d0525f62d749b85a044bc717872fa52356cd8de844795395b5615088cde` |
+| `apps/desktop/src/features/invoice-entry/useInvoiceAmendment.ts`   | `470d3d196edc8d8ebd82a9e7b82633b9a0d0a1d91bfde309706a0d65b6759cdf` |
+| `apps/desktop/src/features/invoice-entry/useInvoicePersistence.ts` | `657eef901653205df12769cc1e5239f21811a532d7ea0fcd91ff2490397c8995` |
+| `apps/desktop/src/features/invoices/InvoiceDetail.tsx`             | `e2f4b1df0e8e0ece0fcf533ef1a6a138e6650b82d4b15d70f5ec34cf3132fd86` |
+| `apps/desktop/src/features/migration/LegacyArchive.tsx`            | `8416d79e32e44d06c54bfcbe2c319ed3b33c285c6d6f68377440529b99f584d7` |
+| `apps/desktop/src/features/payments/Payments.tsx`                  | `48d2fcb40ceb263ba71d353857b12acceafcca054a6f0ecb263b14255d81c553` |
+| `apps/desktop/src/features/payments/ReceiptPrintPreview.tsx`       | `ecfc9f41375d0732bc24bbe4212fa53cea966a9f7d2bbf9d4d5813ba9c465f89` |
+| `apps/desktop/src/features/reports/Reports.tsx`                    | `3844ad6de9d68bd58ec31185667c18f68cff187b73a90c7498dda79bb10b16b8` |
+| `apps/desktop/src/features/reports/StatementPrintPreview.tsx`      | `56fbe27043e696c302738c039836e48061d3d26126712db7499edf3c58b9da02` |
+| `apps/desktop/src/features/settings/MasterCsvExchange.tsx`         | `57f9be356b365c299c397e95746561ec1a7300fdc922bbad25790954434bf988` |
+| `apps/desktop/src/features/settings/UpdateSettings.test.tsx`       | `c5a296adb7abf5bcc324557351a9c13e88ea4e51ae52a37b48879f20657cf9c1` |
+| `apps/desktop/src/features/settings/UpdateSettings.tsx`            | `11d0f9c692b9ecabde0c0398eb43fdebc4eb348661e4f7381d96ef2b144e2c48` |
+| `apps/desktop/src/main.tsx`                                        | `0d223a1ac3d5eea9ef1993f6a13dfe4429e4f2172f637d77237fc6aad4845765` |
+| `apps/desktop/src/services/billing-api.ts`                         | `13a3c8c029632df7529f9354aabb35f27fed34239c78017f10d8cb987050c219` |
+| `apps/desktop/src/services/update-activity.test.tsx`               | `659398cb8bfaf1bd63606191b0846ad182dbd54675e7254f89c7ad9892f1a512` |
+| `apps/desktop/src/services/update-activity.tsx`                    | `f8e0b835d3cda07dcddf3dc8f12764cb0f9e40921ca52ec22b8303db463d89f2` |
+
 ## Remaining development gates
 
-1. Signed verifier and fixtures selectively ported; strict DNS HTTPS origin, canonical versioned filename, signature bounds and exact descriptor identity. Bounded feed, release approval and in-memory verified download implemented; synthetic replay and revoked-offer checks PASS. Expiring native consent and guarded backup preview implemented; synthetic Settings/PDF preview and workspace capacity check verified. Full native coordination, controlled HTTPS and network-failure acceptance pending.
-2. Wire consent, draft/backup ownership, real disk budgets and release recheck into one native coordinator. Verify independent recovery and no writes after snapshot; integrate the tested opt-in startup refusal, checkpoint prototype and same-schema snapshot reconciliation helper into the complete coordinator, then verify target identity and reconciliation before any clearance.
+1. Signed verifier and fixtures selectively ported; strict DNS HTTPS origin, canonical versioned filename, signature bounds and exact descriptor identity. Bounded feed, release approval and in-memory verified download implemented; synthetic replay and revoked-offer checks PASS. Expiring native consent and guarded backup preview implemented; synthetic Settings/PDF preview, workspace/current-executable volume budget and local quiescence implemented. Live WebView coordination, controlled HTTPS and network-failure acceptance pending.
+2. Extend the preview coordinator for an authorized installer handoff with destination and temporary-storage budgets and a fresh release recheck. Verify independent recovery and no writes after snapshot; integrate the tested opt-in startup refusal, checkpoint prototype and same-schema snapshot reconciliation helper into the complete coordinator, then verify target identity and reconciliation before any clearance.
 3. Implement and test installer handoff/restart reconciliation in a disposable Windows environment only after the applicable approvals. No success based on process exit alone.
 4. Separate signing, hosting and activation decisions. No production network, keys, installer launch, schema changes or live billing in this batch.
 
