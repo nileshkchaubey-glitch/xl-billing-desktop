@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reports add Customer Value & Decline Analysis with equal adjacent periods, exact net invoice sales, separate invoice and purchase-day counts, observed cadence, explained signals, import coverage and source-invoice links.
+
 - Reports: consolidate due and overdue reorder signals into a daily Party follow-up view with item previews and Party drill-down; restrict incomplete-history alert suppression to affected Parties when verified attribution is available.
 
 - Reports: add offline smart reorder opportunities with separate Party and Item purchase cadence, days since last purchase, estimated next date, due/overdue signals, evidence and source invoices. Withhold alerts for sparse, irregular or incomplete imported history.
