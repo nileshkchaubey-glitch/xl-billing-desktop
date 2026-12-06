@@ -149,3 +149,58 @@ it('does not present a partial page as a complete result', async () => {
   ).toBeInTheDocument();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
+
+it('switches to token-pinned purchase details and opens the saved invoice', async () => {
+  const user = userEvent.setup();
+  const partyItemSales = vi
+    .fn()
+    .mockResolvedValue({
+      datasetToken: 'same-token',
+      totalRows: 1,
+      rows: [saved],
+      excludedUnresolvedLinesInWindow: 0,
+    });
+  const partyItemSalesDetails = vi.fn().mockResolvedValue({
+    datasetToken: 'same-token',
+    totalRows: 1,
+    excludedUnresolvedLinesInWindow: 0,
+    rows: [
+      {
+        invoiceId: 'old-invoice',
+        invoiceNumber: 'XL-OLD-1',
+        partyId: party.id,
+        partyName: 'Saved Party',
+        itemId: item.id,
+        itemName: 'Saved Item',
+        unit: 'pcs',
+        date: '2026-12-01',
+        position: 0,
+        imported: true,
+        quantityMicroUnits: '1125000',
+        ratePaise: '225',
+        lineValuePaise: '253',
+      },
+    ],
+  });
+  const open = vi.fn();
+  render(
+    <Reports
+      api={makeApi({ partyItemSales, partyItemSalesDetails })}
+      parties={[party]}
+      items={[item]}
+      onOpenInvoice={open}
+    />,
+  );
+  await user.click(screen.getByRole('button', { name: /Party & Item sales/ }));
+  await user.click(screen.getByRole('button', { name: 'Run sales summary' }));
+  await user.click(await screen.findByRole('button', { name: 'Details' }));
+  expect(partyItemSalesDetails).toHaveBeenCalledWith(
+    expect.objectContaining({ expectedDatasetToken: 'same-token', offset: 0 }),
+  );
+  expect(await screen.findByText('Imported')).toBeInTheDocument();
+  expect(screen.getByText('1.125')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'XL-OLD-1' }));
+  expect(open).toHaveBeenCalledWith('old-invoice');
+  await user.click(screen.getByRole('button', { name: 'Summary' }));
+  expect(await screen.findByText('Saved Item label')).toBeInTheDocument();
+});

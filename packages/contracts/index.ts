@@ -544,6 +544,7 @@ export interface PartyItemSalesFilter {
   offset: number;
   limit: number;
   expectedDatasetToken: string | null;
+  exportAll?: boolean;
 }
 
 export interface PartyItemSalesRow {
@@ -569,7 +570,33 @@ export interface PartyItemSalesPage {
   excludedUnresolvedLinesInWindow: number;
 }
 
+export interface PartyItemSalesDetail {
+  invoiceId: string;
+  invoiceNumber: string;
+  partyId: string;
+  partyName: string;
+  itemId: string;
+  itemName: string;
+  unit: string;
+  date: string;
+  position: number;
+  imported: boolean;
+  quantityMicroUnits: string;
+  ratePaise: Paise;
+  lineValuePaise: Paise;
+}
+
+export interface PartyItemSalesDetailPage {
+  datasetToken: string;
+  rows: PartyItemSalesDetail[];
+  totalRows: number;
+  excludedUnresolvedLinesInWindow: number;
+}
+
 export interface BillingApi {
+  partyItemSalesDetails(
+    filter: PartyItemSalesFilter,
+  ): Promise<PartyItemSalesDetailPage>;
   partyItemSales(filter: PartyItemSalesFilter): Promise<PartyItemSalesPage>;
   topSellingItems(through: string): Promise<ItemSalesRanking>;
   exportVisiblePdf(

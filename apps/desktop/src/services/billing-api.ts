@@ -18,6 +18,8 @@ export const nativeBillingApi: BillingApi = {
     command('restore_encrypted_backup', { archive, passphrase, confirmed }),
   topSellingItems: (through) => command('top_selling_items', { through }),
   partyItemSales: (filter) => command('party_item_sales', { filter }),
+  partyItemSalesDetails: (filter) =>
+    command('party_item_sales_details', { filter }),
   exportVisiblePdf: (kind, fileName) =>
     command('export_visible_pdf', { kind, fileName }),
   revealLastPdf: () => command('reveal_last_pdf'),

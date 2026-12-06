@@ -73,6 +73,9 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
                 .unwrap_or(false),
         )?),
         "top_selling_items" => ser(db.top_selling_items(parse(&args, "through")?)?),
+        "party_item_sales_details" => ser(db.party_item_sales_details(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
         "party_item_sales" => ser(db.party_item_sales(
             serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
         )?),
@@ -343,6 +346,14 @@ mod party_item_sales_tests {
         assert_eq!(page["rows"][0]["invoiceCount"], 1);
         let token = page["datasetToken"].as_str().unwrap();
         assert_eq!(token.len(), 64);
+        args["filter"]["expectedDatasetToken"] = json!(token);
+        args["filter"]["exportAll"] = json!(true);
+        let details = dispatch(&db, "party_item_sales_details", args.clone()).unwrap();
+        assert_eq!(details["datasetToken"], token);
+        assert_eq!(details["rows"][0]["ratePaise"], "200");
+        assert_eq!(details["rows"][0]["lineValuePaise"], "225");
+        assert_eq!(details["rows"][0]["quantityMicroUnits"], "1125000");
+        assert_eq!(details["rows"][0]["invoiceId"], invoice.id);
         args["filter"]["expectedDatasetToken"] = json!("stale");
         assert!(dispatch(&db, "party_item_sales", args.clone())
             .unwrap_err()

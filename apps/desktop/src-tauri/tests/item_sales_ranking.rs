@@ -201,6 +201,15 @@ fn imported_source_ids_map_to_verified_local_items_and_unresolved_lines_are_disc
     assert_eq!(summary.rows[0].item_id, item.id);
     assert_eq!(summary.rows[0].quantity_micro_units, "2000000");
     assert_eq!(summary.rows[0].line_value_paise, "200");
+    let mut f = analytics_filter();
+    f.expected_dataset_token = Some(summary.dataset_token);
+    let details = db.party_item_sales_details(f).unwrap();
+    assert_eq!(details.excluded_unresolved_lines_in_window, 1);
+    assert_eq!(details.total_rows, 1);
+    assert!(details.rows[0].imported);
+    assert_eq!(details.rows[0].item_id, item.id);
+    assert_eq!(details.rows[0].invoice_id, one.id);
+    assert_eq!(details.rows[0].line_value_paise, "200");
 }
 
 fn analytics_filter() -> xl_billing_core::application::sales_analytics::PartyItemSalesFilter {
@@ -212,6 +221,7 @@ fn analytics_filter() -> xl_billing_core::application::sales_analytics::PartyIte
         offset: 0,
         limit: 200,
         expected_dataset_token: None,
+        export_all: false,
     }
 }
 
@@ -302,4 +312,53 @@ fn analytics_scope_is_exact_and_invalid_ranges_fail_closed() {
     assert!(db.party_item_sales(filter.clone()).is_err());
     filter.from_date = "2026-02-30".into();
     assert!(db.party_item_sales(filter).is_err());
+}
+
+#[test]
+fn detail_and_summary_share_snapshot_and_export_exact_saved_values() {
+    let (_tmp, db, party, item, spoon) = setup();
+    let a = invoice(&db, &party, &item, 1, "2026-10-19", "1.125", "100");
+    let b = invoice(&db, &party, &item, 2, "2026-10-20", "2", "250");
+    invoice(&db, &party, &spoon, 3, "2026-10-20", "1", "300");
+    let mut f = analytics_filter();
+    f.party_id = Some(party.id.clone());
+    f.item_id = Some(item.id.clone());
+    f.limit = 1;
+    let summary = db.party_item_sales(f.clone()).unwrap();
+    f.expected_dataset_token = Some(summary.dataset_token.clone());
+    let detail = db.party_item_sales_details(f.clone()).unwrap();
+    assert_eq!(detail.dataset_token, summary.dataset_token);
+    assert_eq!(detail.total_rows, 2);
+    assert_eq!(detail.rows[0].invoice_id, b.id);
+    assert_eq!(detail.rows[0].rate_paise, "250");
+    assert_eq!(detail.rows[0].quantity_micro_units, "2000000");
+    f.offset = 1;
+    let next = db.party_item_sales_details(f.clone()).unwrap();
+    assert_eq!(next.rows[0].invoice_id, a.id);
+    assert_eq!(next.rows[0].quantity_micro_units, "1125000");
+    f.export_all = true;
+    assert!(db.party_item_sales_details(f.clone()).is_err());
+    f.offset = 0;
+    let export = db.party_item_sales_details(f.clone()).unwrap();
+    assert_eq!(export.rows.len(), 2);
+    assert_eq!(
+        export
+            .rows
+            .iter()
+            .map(|r| r.line_value_paise.parse::<i64>().unwrap())
+            .sum::<i64>()
+            .to_string(),
+        summary.rows[0].line_value_paise
+    );
+    let all = db.party_item_sales(f.clone()).unwrap();
+    assert_eq!(all.rows, summary.rows);
+    f.expected_dataset_token = None;
+    assert!(db.party_item_sales_details(f.clone()).is_err());
+    f.expected_dataset_token = Some(summary.dataset_token);
+    invoice(&db, &party, &item, 4, "2026-10-21", "1", "100");
+    assert!(db
+        .party_item_sales_details(f.clone())
+        .unwrap_err()
+        .contains("changed"));
+    assert!(db.party_item_sales(f).unwrap_err().contains("changed"));
 }

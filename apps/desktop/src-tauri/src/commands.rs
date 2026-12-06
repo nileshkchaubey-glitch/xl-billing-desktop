@@ -9,7 +9,7 @@ use crate::{
         cloud_restore::{self, CloudRestoreRequests, Listing},
         item_sales::ItemSalesRanking,
         master_batch::{MasterBatchApplied, MasterBatchPlan, MasterBatchRequest},
-        sales_analytics::{PartyItemSalesFilter, PartyItemSalesPage},
+        sales_analytics::{PartyItemSalesDetailPage, PartyItemSalesFilter, PartyItemSalesPage},
         Backend,
     },
     contracts::*,
@@ -277,6 +277,17 @@ async fn apply_master_batch(
 ) -> Result<MasterBatchApplied, String> {
     database_task(Arc::clone(db.inner()), move |db| {
         db.apply_master_batch(plan, confirmed)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn party_item_sales_details(
+    db: State<'_, Arc<Workspace>>,
+    filter: PartyItemSalesFilter,
+) -> Result<PartyItemSalesDetailPage, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.party_item_sales_details(filter)
     })
     .await
 }
@@ -850,6 +861,7 @@ pub fn run() {
         apply_master_batch,
         top_selling_items,
         party_item_sales,
+        party_item_sales_details,
         create_item,
         last_rate,
         party_invoice_history,

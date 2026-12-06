@@ -16,6 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_LINES: usize = 250_000;
 const MAX_PAGE: usize = 200;
+const MAX_EXPORT_ROWS: usize = 10_000;
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -27,6 +28,8 @@ pub struct PartyItemSalesFilter {
     pub offset: usize,
     pub limit: usize,
     pub expected_dataset_token: Option<String>,
+    #[serde(default)]
+    pub export_all: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -57,6 +60,58 @@ pub struct PartyItemSalesPage {
     pub excluded_unresolved_lines_in_window: u64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PartyItemSalesDetail {
+    pub invoice_id: String,
+    pub invoice_number: String,
+    pub party_id: String,
+    pub party_name: String,
+    pub item_id: String,
+    pub item_name: String,
+    pub unit: String,
+    pub date: String,
+    pub position: usize,
+    pub imported: bool,
+    pub quantity_micro_units: String,
+    pub rate_paise: String,
+    pub line_value_paise: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PartyItemSalesDetailPage {
+    pub dataset_token: String,
+    pub rows: Vec<PartyItemSalesDetail>,
+    pub total_rows: usize,
+    pub excluded_unresolved_lines_in_window: u64,
+}
+
+struct Dataset {
+    token: String,
+    summary: Vec<PartyItemSalesRow>,
+    details: Vec<PartyItemSalesDetail>,
+    excluded: u64,
+}
+
+fn page_rows<T>(rows: Vec<T>, filter: &PartyItemSalesFilter) -> Result<(usize, Vec<T>), String> {
+    let total = rows.len();
+    if filter.export_all {
+        if total > MAX_EXPORT_ROWS {
+            return Err("Export exceeds 10,000 rows. Choose a narrower report scope.".into());
+        }
+        Ok((total, rows))
+    } else {
+        Ok((
+            total,
+            rows.into_iter()
+                .skip(filter.offset)
+                .take(filter.limit)
+                .collect(),
+        ))
+    }
+}
+
 struct Group {
     quantity: i128,
     amount: i128,
@@ -81,6 +136,37 @@ impl Backend {
         &self,
         filter: PartyItemSalesFilter,
     ) -> Result<PartyItemSalesPage, String> {
+        let data = self.sales_dataset(&filter, false)?;
+        let (total_rows, rows) = page_rows(data.summary, &filter)?;
+        Ok(PartyItemSalesPage {
+            dataset_token: data.token,
+            rows,
+            total_rows,
+            excluded_unresolved_lines_in_window: data.excluded,
+        })
+    }
+
+    pub fn party_item_sales_details(
+        &self,
+        filter: PartyItemSalesFilter,
+    ) -> Result<PartyItemSalesDetailPage, String> {
+        let data = self.sales_dataset(&filter, true)?;
+        let (total_rows, rows) = page_rows(data.details, &filter)?;
+        Ok(PartyItemSalesDetailPage {
+            dataset_token: data.token,
+            rows,
+            total_rows,
+            excluded_unresolved_lines_in_window: data.excluded,
+        })
+    }
+
+    // Both views use identical scope, validation and dataset token. Export
+    // reads a single transaction instead of rescanning for every CSV page.
+    fn sales_dataset(
+        &self,
+        filter: &PartyItemSalesFilter,
+        include_details: bool,
+    ) -> Result<Dataset, String> {
         let from = numbering::date(&filter.from_date, "From date")?;
         let to = numbering::date(&filter.to_date, "To date")?;
         if from > to || (to - from).num_days() > 365 {
@@ -89,6 +175,12 @@ impl Backend {
         if filter.limit == 0
             || filter.limit > MAX_PAGE
             || filter.offset > MAX_LINES
+            || (filter.export_all
+                && (filter.offset != 0
+                    || filter
+                        .expected_dataset_token
+                        .as_deref()
+                        .is_none_or(str::is_empty)))
             || !valid_id(filter.party_id.as_deref())
             || !valid_id(filter.item_id.as_deref())
         {
@@ -110,6 +202,7 @@ impl Backend {
             frame(&mut hash, id.as_deref().unwrap_or("").as_bytes());
         }
         let mut scanned = 0usize;
+        let mut details = Vec::new();
         let excluded = for_each_resolved_line(
             &tx,
             &business.id,
@@ -147,6 +240,23 @@ impl Backend {
                 // Never use a page-only hash or floating-point aggregates.
                 let encoded = serde_json::to_vec(&line).map_err(|_| "Cannot encode saved line")?;
                 frame(&mut hash, &encoded);
+                if include_details {
+                    details.push(PartyItemSalesDetail {
+                        invoice_id: line.invoice_id.clone(),
+                        invoice_number: line.invoice_number.clone(),
+                        party_id: line.party_id.clone(),
+                        party_name: line.party_name.clone(),
+                        item_id: line.item_id.clone(),
+                        item_name: line.name.clone(),
+                        unit: line.unit.clone(),
+                        date: line.date.clone(),
+                        position: line.position,
+                        imported: line.imported,
+                        quantity_micro_units: checked_i64(qty, "Line quantity")?,
+                        rate_paise: line.rate_paise.to_string(),
+                        line_value_paise: line.amount_paise.to_string(),
+                    });
+                }
                 let key = (
                     line.party_id.clone(),
                     line.item_id.clone(),
@@ -192,7 +302,6 @@ impl Backend {
         // Sort across the complete matched dataset before slicing.
         let mut groups: Vec<_> = groups.into_iter().collect();
         groups.sort_by(|(ak, a), (bk, b)| b.amount.cmp(&a.amount).then_with(|| ak.cmp(bk)));
-        let total_rows = groups.len();
         // Validate every group, including off-page rows, before exposing a result.
         let rows = groups
             .into_iter()
@@ -217,15 +326,19 @@ impl Backend {
             })
             .collect::<Result<Vec<_>, _>>()?;
         tx.commit().map_err(sqlite::error)?;
-        Ok(PartyItemSalesPage {
-            dataset_token: token,
-            rows: rows
-                .into_iter()
-                .skip(filter.offset)
-                .take(filter.limit)
-                .collect(),
-            total_rows,
-            excluded_unresolved_lines_in_window: excluded,
+        // Deterministic chronological detail order; a saved position breaks
+        // same-date/invoice ties. Do not infer timestamps for imported data.
+        details.sort_by(|a, b| {
+            b.date
+                .cmp(&a.date)
+                .then_with(|| b.invoice_id.cmp(&a.invoice_id))
+                .then_with(|| a.position.cmp(&b.position))
+        });
+        Ok(Dataset {
+            token,
+            summary: rows,
+            details,
+            excluded,
         })
     }
 }

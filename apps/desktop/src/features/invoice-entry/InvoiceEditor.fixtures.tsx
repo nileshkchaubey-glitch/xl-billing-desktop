@@ -91,7 +91,7 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     draft: null,
   };
   return {
-    partyItemSales: vi
+    partyItemSalesDetails: vi
       .fn()
       .mockResolvedValue({
         datasetToken: 'synthetic-party-items',
@@ -99,6 +99,12 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
         totalRows: 0,
         excludedUnresolvedLinesInWindow: 0,
       }),
+    partyItemSales: vi.fn().mockResolvedValue({
+      datasetToken: 'synthetic-party-items',
+      rows: [],
+      totalRows: 0,
+      excludedUnresolvedLinesInWindow: 0,
+    }),
     topSellingItems: vi
       .fn()
       .mockResolvedValue({ items: [], excludedUnresolvedLines: 0 }),
