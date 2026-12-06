@@ -19,6 +19,8 @@ pub(crate) mod process_ownership;
 pub mod recovery_reconciliation;
 #[cfg(feature = "update-transport")]
 pub(crate) mod restart_checkpoint;
+#[cfg(all(windows, feature = "desktop", feature = "update-transport"))]
+mod update_capacity;
 #[cfg(all(
     windows,
     feature = "desktop",

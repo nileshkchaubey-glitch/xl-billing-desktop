@@ -1,12 +1,16 @@
 //! Preparation preview only. No installer, restart marker or live app wiring.
+#[cfg(any(test, not(all(windows, feature = "desktop"))))]
+use crate::domain::update_policy::disk_budget;
 use crate::update_preflight::{download::VerifiedDownload, offer_session::Consent};
+#[cfg(not(all(windows, feature = "desktop")))]
+use crate::{
+    application::cloud_backup::SyncProbe, infrastructure::cloud_sync_windows::NativeSyncProbe,
+};
 use crate::{
     application::{
         backups::{BackupResult, RESTORE_CONFIRMATION},
-        cloud_backup::{BackupLock, SyncProbe},
+        cloud_backup::BackupLock,
     },
-    domain::update_policy::disk_budget,
-    infrastructure::cloud_sync_windows::NativeSyncProbe,
     workspace::Workspace,
     Backend,
 };
@@ -42,20 +46,26 @@ impl PreparedBackup<'_> {
         Ok(())
     }
 }
-/// Explicit development preview. The native workspace-volume space check is
-/// mandatory; unsupported platforms fail closed. Installer-volume capacity,
-/// detached jobs, process ownership and handoff are separate requirements.
+/// Explicit development preview. The Windows desktop path checks the workspace
+/// and running executable volumes. Unsupported space queries fail closed.
+/// The actual installer destination and handoff need their own checks.
 pub fn prepare_backup<'a>(
     consent: &'a Consent<'_>,
     download: &'a VerifiedDownload<'_>,
 ) -> Result<PreparedBackup<'a>, String> {
-    prepare_backup_with_capacity(consent, download, |path| NativeSyncProbe.free_bytes(path))
+    #[cfg(all(windows, feature = "desktop"))]
+    let verify_capacity = super::update_capacity::verify_running_installation;
+    #[cfg(not(all(windows, feature = "desktop")))]
+    let verify_capacity = |path: &Path, installer, database| {
+        check_workspace_capacity(installer, database, NativeSyncProbe.free_bytes(path))
+    };
+    prepare_backup_with_capacity(consent, download, verify_capacity)
 }
 
 fn prepare_backup_with_capacity<'a>(
     consent: &'a Consent<'_>,
     download: &'a VerifiedDownload<'_>,
-    free_bytes: impl FnOnce(&Path) -> Option<u64>,
+    verify_capacity: impl FnOnce(&Path, u64, u64) -> Result<(), String>,
 ) -> Result<PreparedBackup<'a>, String> {
     consent.ensure_current()?;
     if !std::ptr::eq(consent.release(), download.release()) {
@@ -66,7 +76,7 @@ fn prepare_backup_with_capacity<'a>(
         consent.workspace(),
         consent.generation(),
         consent.release().installer_byte_count(),
-        free_bytes,
+        verify_capacity,
     )?;
     consent.ensure_current()?;
     Ok(prepared)
@@ -75,7 +85,7 @@ fn prepare(
     workspace: &Workspace,
     generation: u64,
     installer_bytes: u64,
-    free_bytes: impl FnOnce(&Path) -> Option<u64>,
+    verify_capacity: impl FnOnce(&Path, u64, u64) -> Result<(), String>,
 ) -> Result<PreparedBackup<'_>, String> {
     let backend = workspace
         .backend
@@ -98,12 +108,7 @@ fn prepare(
     if backend.update_preview_has_draft()? {
         return Err("Finish the saved invoice draft before updating".into());
     }
-    let needed = disk_budget(installer_bytes, database_footprint(&database)?)
-        .map_err(|reason| format!("Cannot calculate update disk budget: {reason:?}"))?;
-    let available = free_bytes(parent).ok_or("Cannot verify available disk space")?;
-    if available < needed {
-        return Err(format!("Not enough disk space for update preview: need {needed} bytes, available {available} bytes"));
-    }
+    verify_capacity(parent, installer_bytes, database_footprint(&database)?)?;
     let id = Uuid::new_v4();
     let snapshot = backend.create_backup(
         parent
@@ -133,6 +138,21 @@ fn prepare(
     prepared.revalidate()?;
     Ok(prepared)
 }
+#[cfg(any(test, not(all(windows, feature = "desktop"))))]
+fn check_workspace_capacity(
+    installer_bytes: u64,
+    database_bytes: u64,
+    available: Option<u64>,
+) -> Result<(), String> {
+    let needed = disk_budget(installer_bytes, database_bytes)
+        .map_err(|reason| format!("Cannot calculate update disk budget: {reason:?}"))?;
+    let available = available.ok_or("Cannot verify available disk space")?;
+    if available < needed {
+        return Err(format!("Not enough disk space for update preview: need {needed} bytes, available {available} bytes"));
+    }
+    Ok(())
+}
+
 /// Include SQLite sidecars that may contribute to the next consistent snapshot.
 /// Missing sidecars are normal; unreadable or non-regular files are not.
 pub(super) fn database_footprint(database: &Path) -> Result<u64, String> {
@@ -174,14 +194,14 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let w = workspace(d.path());
         w.with_backend(|_| {
-            assert!(prepare(&w, 0, 1, |_| Some(u64::MAX)).is_err());
+            assert!(prepare(&w, 0, 1, |_, _, _| Ok(())).is_err());
             Ok(())
         })
         .unwrap();
         let lock = BackupLock::acquire(d.path(), "fixture").unwrap().unwrap();
-        assert!(prepare(&w, 0, 1, |_| Some(u64::MAX)).is_err());
+        assert!(prepare(&w, 0, 1, |_, _, _| Ok(())).is_err());
         drop(lock);
-        assert!(prepare(&w, 1, 1, |_| Some(u64::MAX)).is_err());
+        assert!(prepare(&w, 1, 1, |_, _, _| Ok(())).is_err());
     }
     #[test]
     fn verified_copy_holds_workspace_and_refuses_tampering() {
@@ -193,7 +213,7 @@ mod tests {
         let bytes = include_bytes!("../../tests/fixtures/update_preflight/package.txt").to_vec();
         let downloaded =
             crate::update_preflight::download::verify_bytes(c.release(), bytes).unwrap();
-        let prepared = prepare_backup_with_capacity(&c, &downloaded, |_| Some(u64::MAX)).unwrap();
+        let prepared = prepare_backup_with_capacity(&c, &downloaded, |_, _, _| Ok(())).unwrap();
         assert_eq!(prepared.snapshot().manifest, prepared.recovery().manifest);
         assert_ne!(prepared.snapshot().directory, prepared.recovery().directory);
         assert!(w.backend.try_read().is_err());
@@ -238,7 +258,7 @@ mod tests {
             Ok(())
         })
         .unwrap();
-        assert!(prepare(&w, 0, 1, |_| Some(u64::MAX))
+        assert!(prepare(&w, 0, 1, |_, _, _| Ok(()))
             .err()
             .unwrap()
             .contains("draft"));
@@ -259,7 +279,11 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let w = workspace(d.path());
         for available in [None, Some(0)] {
-            let error = prepare(&w, 0, 1, |_| available).err().unwrap();
+            let error = prepare(&w, 0, 1, |_, installer, database| {
+                check_workspace_capacity(installer, database, available)
+            })
+            .err()
+            .unwrap();
             assert!(error.to_lowercase().contains("disk space"));
             assert!(!fs::read_dir(d.path()).unwrap().any(|entry| entry
                 .unwrap()
@@ -300,7 +324,7 @@ mod tests {
         let bytes = include_bytes!("../../tests/fixtures/update_preflight/package.txt").to_vec();
         let downloaded =
             crate::update_preflight::download::verify_bytes(c.release(), bytes).unwrap();
-        let prepared = prepare_backup_with_capacity(&c, &downloaded, |_| Some(u64::MAX)).unwrap();
+        let prepared = prepare_backup_with_capacity(&c, &downloaded, |_, _, _| Ok(())).unwrap();
         prepared.revalidate().unwrap();
         let record = Record {
             format_version: 1,
@@ -509,7 +533,7 @@ mod tests {
             b"Synthetic installer fixture only\n".to_vec(),
         )
         .unwrap();
-        let prepared = prepare_backup_with_capacity(&c, &downloaded, |_| Some(u64::MAX)).unwrap();
+        let prepared = prepare_backup_with_capacity(&c, &downloaded, |_, _, _| Ok(())).unwrap();
         let handoff = SyntheticHandoff::publish(&c, &prepared).unwrap();
         (d, handoff)
     }
@@ -735,6 +759,6 @@ mod tests {
         let other = crate::update_preflight::offer_session::tests::release();
         let bytes = include_bytes!("../../tests/fixtures/update_preflight/package.txt").to_vec();
         let downloaded = crate::update_preflight::download::verify_bytes(&other, bytes).unwrap();
-        assert!(prepare_backup_with_capacity(&c, &downloaded, |_| Some(u64::MAX)).is_err());
+        assert!(prepare_backup_with_capacity(&c, &downloaded, |_, _, _| Ok(())).is_err());
     }
 }
