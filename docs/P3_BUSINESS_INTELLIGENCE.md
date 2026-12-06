@@ -1,6 +1,6 @@
 # P3 Smart Business Intelligence
 
-Status: **IN PROGRESS.** The shared Party/Item/Unit Rust summary foundation is tested at [21279f7](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/21279f7fb0f4da713e211ecc2b1ad46fe1e03398); initial cadence and reorder UI are implemented at [10f30dc](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/10f30dc2b29db9378cb3e88a98622c7fb6cb47a0). Daily Party follow-up and Party-attributed import gaps are implemented at [cae8570](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/cae85704a3fce1802d5346c595a824e244a0a5d5). Customer Value & Decline Analysis is implemented and locally tested at [`8ad487c`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/8ad487c01b15cafbf94342dbaf9a25454cbe0597). Cross-sell Intelligence is implemented and locally tested at [`7213f1e`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/7213f1eb5d1212faec5c714dd903bbddec2a8974). Demand Trends & Ranking is implemented in the local P3 worktree. Rolling historical validation remains pending. Owner requested customer buying patterns, days since last purchase, recurring item needs and useful AI-style reports on 6 December 2026.
+Status: **IN PROGRESS.** The shared Party/Item/Unit Rust summary foundation is tested at [21279f7](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/21279f7fb0f4da713e211ecc2b1ad46fe1e03398); initial cadence and reorder UI are implemented at [10f30dc](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/10f30dc2b29db9378cb3e88a98622c7fb6cb47a0). Daily Party follow-up and Party-attributed import gaps are implemented at [cae8570](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/cae85704a3fce1802d5346c595a824e244a0a5d5). Customer Value & Decline Analysis is implemented and locally tested at [`8ad487c`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/8ad487c01b15cafbf94342dbaf9a25454cbe0597). Cross-sell Intelligence is implemented and locally tested at [`7213f1e`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/7213f1eb5d1212faec5c714dd903bbddec2a8974). Demand Trends & Ranking is implemented and locally tested at [`6200ec0`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/6200ec0afc4a72c8938565af181896da83010c7f). Reporting Center V2 local UI implementation is DONE. Dell browser verification is DONE. Native acceptance, rolling historical validation and scale validation remain pending. Owner requested customer buying patterns, days since last purchase, recurring item needs and useful AI-style reports on 6 December 2026.
 
 ## Research and direction
 
@@ -24,7 +24,15 @@ These are inspiration, not imported models or validated accuracy claims for XL. 
 | Demand Trends                  | Historical item quantity and pre-discount line value, comparable unit and equal-period changes; not stock, procurement or guaranteed demand forecasts.                          |
 | Daily Sales Opportunities      | Consolidated ranked follow-up list with Party and reasons; open detail and source invoices. No automatic outreach.                                                              |
 
-UI: Reporting Center V2 > Smart Business Intelligence. Keep Modern Purple, React 19, shared offline SVG icons, keyboard-first navigation. Compact KPI cards, applied as-of/history scope, searchable Party/Item filters, stable sortable summary rows, details and original invoice references, readable signal strength and explicit empty/error states. Copy a suggested follow-up list only as an explicit local action; no contact automation or persistent CRM changes in this scope.
+## Reporting Center V2 navigation and results
+
+- **Financial** includes Who owes me, Aging, Party statement, Daily collection and the Payments received shortcut to the receipt ledger. Party statement also opens with the caller's Party and supports the embedded view.
+- **Sales & Purchase History** includes Sales, Sales summary, and Party & Item sales with purchase summaries and saved line details.
+- **Smart Business Intelligence** includes Smart insights, Smart reorder opportunities, Customer value & decline, Cross-sell intelligence, and Demand trends & ranking.
+
+The workspace uses Modern Purple tokens, local icons and keyboard-selectable report buttons. Results show the applied dates and Party, plus report-specific view, grouping or comparison windows where relevant. KPI cards use authoritative report totals for the applied scope. Coverage and source references remain visible, with horizontal and vertical scrolling confined to the result table where needed. Existing dataset-token and unapplied-filter checks continue to govern the relevant pagination, invoice drill-down, CSV and statement print actions.
+
+See the [Reporting Center V2 checkpoint](START_HERE.md#p3-reporting-center-v2) for the tested source, local results and browser evidence.
 
 ## Initial deterministic analytics policy
 
@@ -93,7 +101,7 @@ The scan allows up to 250,000 work units across both windows. Native lines, impo
 
 1. Complete P3 shared read-only Rust invoice-line analytics and typed IPC, with exact source identity, consistent dataset scope, validated dates, bounded result pages and complete export. Do not create another independent transaction-reading path for BI. Reuse existing report/status/ranking semantics and reconcile P2's rate-history work during integration.
 2. Add cadence/recency and repeat-item signals to the shared backend, followed by Party drill-down and the daily opportunities view. Add missed-item and declining-customer metrics.
-3. Add supported basket suggestions, customer segmentation and demand comparison. No heavy AI dependency. Integrate the full V2 report navigation.
+3. Add supported basket suggestions, customer segmentation, demand comparison and grouped V2 navigation. Local implementation and the synthetic browser matrix are DONE.
 4. Test synthetic data and backtest by rolling historical cutoffs without future-data leakage. Compare simple cadence against naive baselines; document coverage and false positives before describing estimates as reliable. Reconcile exact totals, quantities, units, status and invoice references; test zero histories, sparse and irregular orders, duplicate dates, leap/year boundaries, renamed/inactive records, legacy unresolved lines, cancellations, equal-period comparisons, stale requests and large datasets. Native/owner review remain separate.
 
 No schema migration, live data change, installer, external AI or hosted CI in this design checkpoint. See [roadmap](TASKS.md) and [QA plan](QA_PLAN.md).

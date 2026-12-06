@@ -85,7 +85,17 @@ Tested source [`6200ec0`](https://github.com/nileshkchaubey-glitch/xl-billing-de
 
 Windows synthetic checks passed with Rust 1.96.0 and locked offline dependencies: analytics integration 18/18, synthetic bridge 3/3 and bridge build, strict scoped Clippy and rustfmt. Node 26.2.0 passed TypeScript, scoped ESLint and Prettier, architecture 16/16 with process isolation disabled, and 89 production TypeScript module boundaries. Standard Vitest was initially blocked at startup by `spawn EPERM`. The same 55 report tests passed with the existing lockfile-matched Vitest and an in-process TypeScript transform. Supervisor subsequently ran the unchanged standard Vitest report suite on Dell: 55/55 PASS across 15 files, exit code 0, including all 3 Demand Trends tests. The prior broad Rust library crash `0xc0000409` remains unresolved.
 
-Next action: complete the Reporting Center V2 navigation and visual consistency batch, then validate historical cutoffs and scale before resuming updater development. Production Tauri compilation, native WebView2 layout and owner acceptance, hosted CI, and historical or scale validation remain **UNVERIFIED**. Final Reporting Center V2 integration and updater work are outside this checkpoint.
+### P3 Reporting Center V2
+
+**DONE for local UI implementation.** The report picker groups all 13 entries under Financial, Sales & Purchase History, and Smart Business Intelligence. Tab reaches the report buttons in group order. Enter opens the chosen workspace and moves focus into it. The financial and collection results show their applied Party and dates alongside saved totals. Analytics retain scoped comparisons, source-invoice links and coverage disclosures. Wide result tables have keyboard-focusable scroll regions, sticky column headers and aligned amounts.
+
+Dell tested source [`e43ff5f`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/e43ff5fac562c46d3518b738293450b7088782be) on `feature/p3-report-filters`, based on `49d06c084b20338c670162ddd16a31b067bf0106`. Live GitHub main was `3f5c34c30ff1c5307540244e724a053b0a6b299e`. The original implementation PID 20492 had exited. Issues #25 and #26 were open. Draft PR #31 tracks the separate documentation branch.
+
+Dell Node 26.2.0 passed 56/56 standard Vitest report tests across 15 files with `--maxWorkers=1`. The initial parallel run passed 50/56 and hit six test timeouts. TypeScript, scoped ESLint and Prettier, architecture 16/16, and 89 production TypeScript module boundaries passed. The unchanged Rust bridge built successfully. Rust analytics 18/18 and bridge 3/3 remain prior evidence from `6200ec0`.
+
+Playwright with Chromium 156 passed the three synthetic viewport cases (1280×720, 1366×768 and 1920×1080) plus operator report references, exact Party Statement CSV and embedded Party history. The viewport check now targets the Report combobox by its accessible role. Screenshot review found and corrected Rank heading wrapping at narrower widths. Visual artifacts are local under `test-results/p3-reporting-verified`. The legacy receipt-ledger/CSV scenario timed out in Chromium during the batch and isolated retry, then passed on Edge 152 with the same source and default timeout. Seven distinct browser cases passed across the two browsers.
+
+Next batch: rolling historical and scale validation on disposable fixtures. Native WebView2, production Tauri build, hosted CI and owner acceptance remain **UNVERIFIED**. The earlier broad Rust library crash `0xc0000409` remains unresolved. Production updater activation, signing, hosting and release remain on hold.
 
 ## 26 November installed candidate acceptance
 
