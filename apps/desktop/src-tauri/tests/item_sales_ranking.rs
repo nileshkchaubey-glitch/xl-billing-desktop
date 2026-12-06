@@ -196,6 +196,22 @@ fn imported_source_ids_map_to_verified_local_items_and_unresolved_lines_are_disc
     assert_eq!(ranked.excluded_unresolved_lines, 1);
     let summary = db.party_item_sales(analytics_filter()).unwrap();
     assert_eq!(summary.excluded_unresolved_lines_in_window, 1);
+    let signals = db
+        .reorder_opportunities(xl_billing_core::application::reorder::ReorderFilter {
+            through: "2026-10-23".into(),
+            history_days: 30,
+            party_id: None,
+            offset: 0,
+            limit: 200,
+            expected_dataset_token: None,
+        })
+        .unwrap();
+    assert_eq!(signals.excluded_unresolved_lines, 1);
+    assert!(!signals.rows.is_empty());
+    assert!(signals
+        .rows
+        .iter()
+        .all(|r| r.status == "HISTORY_ONLY" && r.estimated_next_date.is_none()));
     assert_eq!(summary.total_rows, 1);
     assert_eq!(summary.rows[0].party_id, party.id);
     assert_eq!(summary.rows[0].item_id, item.id);
@@ -438,4 +454,125 @@ fn period_sales_reconciles_net_invoices_across_calendar_buckets() {
     f.group_by = "YEAR".into();
     f.as_of_date = "2025-12-31".into();
     assert!(db.period_sales(f).is_err());
+}
+
+#[test]
+fn reorder_deduplicates_days_and_separates_party_and_item_cadence() {
+    use xl_billing_core::application::reorder::ReorderFilter;
+    let (_tmp, db, party, item, spoon) = setup();
+    for (n, date) in [
+        "2026-10-01",
+        "2026-10-08",
+        "2026-10-15",
+        "2026-10-22",
+        "2026-10-22",
+    ]
+    .iter()
+    .enumerate()
+    {
+        invoice(&db, &party, &item, n, date, "1", "100");
+    }
+    invoice(&db, &party, &spoon, 5, "2026-10-29", "1", "200");
+    invoice(&db, &party, &item, 6, "2026-11-05", "1", "100"); // outside reference date
+    let cancelled = invoice(&db, &party, &item, 7, "2026-10-30", "1", "100");
+    db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: cancelled.id,
+        expected_revision: 1,
+        idempotency_key: "reorder-cancel".into(),
+        reason: "Synthetic cancellation".into(),
+    })
+    .unwrap();
+    let mut f = ReorderFilter {
+        through: "2026-11-02".into(),
+        history_days: 365,
+        party_id: Some(party.id.clone()),
+        offset: 0,
+        limit: 200,
+        expected_dataset_token: None,
+    };
+    let result = db.reorder_opportunities(f.clone()).unwrap();
+    assert_eq!(result.total_rows, 3);
+    assert_eq!(result.late_items, 1);
+    assert_eq!(result.late_parties, 0);
+    let row = &result.rows[0];
+    assert_eq!(row.item_id.as_deref(), Some(item.id.as_str()));
+    assert_eq!(row.purchase_days, 4);
+    assert_eq!(row.invoice_count, 5);
+    assert_eq!(row.median_gap_days, Some(7));
+    assert_eq!(row.days_since, 11);
+    assert_eq!(row.days_late, Some(4));
+    assert!(row.party_bought_since_item);
+    assert_eq!(
+        result
+            .rows
+            .iter()
+            .find(|r| r.item_id.is_none())
+            .unwrap()
+            .status,
+        "NOT_DUE"
+    );
+    assert_eq!(
+        result
+            .rows
+            .iter()
+            .find(|r| r.item_id.as_deref() == Some(spoon.id.as_str()))
+            .unwrap()
+            .status,
+        "HISTORY_ONLY"
+    );
+    f.limit = 1;
+    f.offset = 1;
+    f.expected_dataset_token = Some(result.dataset_token);
+    assert_eq!(db.reorder_opportunities(f.clone()).unwrap().rows.len(), 1);
+    invoice(&db, &party, &item, 8, "2026-11-01", "1", "100");
+    assert!(db.reorder_opportunities(f).unwrap_err().contains("changed"));
+}
+
+#[test]
+fn reorder_withholds_irregular_signals_and_rounds_even_median() {
+    use xl_billing_core::application::reorder::ReorderFilter;
+    let (_tmp, db, party, item, spoon) = setup();
+    for (n, date) in ["2026-09-01", "2026-09-02", "2026-09-10", "2026-10-01"]
+        .iter()
+        .enumerate()
+    {
+        invoice(&db, &party, &item, n, date, "1", "100");
+    }
+    for (n, date) in [
+        "2026-10-01",
+        "2026-10-07",
+        "2026-10-14",
+        "2026-10-22",
+        "2026-10-30",
+    ]
+    .iter()
+    .enumerate()
+    {
+        invoice(&db, &party, &spoon, 10 + n, date, "1", "100");
+    }
+    let mut f = ReorderFilter {
+        through: "2026-11-05".into(),
+        history_days: 365,
+        party_id: None,
+        offset: 0,
+        limit: 200,
+        expected_dataset_token: None,
+    };
+    let result = db.reorder_opportunities(f.clone()).unwrap();
+    let irregular = result
+        .rows
+        .iter()
+        .find(|r| r.item_id.as_deref() == Some(item.id.as_str()))
+        .unwrap();
+    assert_eq!(irregular.status, "HISTORY_ONLY");
+    assert_eq!(irregular.estimated_next_date, None);
+    let regular = result
+        .rows
+        .iter()
+        .find(|r| r.item_id.as_deref() == Some(spoon.id.as_str()))
+        .unwrap();
+    assert_eq!(regular.median_gap_days, Some(8));
+    assert_eq!(regular.status, "DUE_SOON");
+    f.history_days = 366;
+    assert!(db.reorder_opportunities(f).is_err());
 }

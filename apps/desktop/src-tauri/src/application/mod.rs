@@ -19,6 +19,7 @@ mod payments;
 pub mod period_sales;
 mod queries;
 mod recycle_bin;
+pub mod reorder;
 mod reports;
 mod revisions;
 pub mod sales_analytics;

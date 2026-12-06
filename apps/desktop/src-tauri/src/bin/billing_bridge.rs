@@ -163,6 +163,9 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             )?,
         )
         .map_err(|e| e.to_string()),
+        "reorder_opportunities" => ser(db.reorder_opportunities(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
         "period_sales" => ser(db.period_sales(
             serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
         )?),

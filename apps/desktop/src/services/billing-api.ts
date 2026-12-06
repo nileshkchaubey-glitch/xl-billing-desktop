@@ -99,6 +99,8 @@ export const nativeBillingApi: BillingApi = {
   invoiceHistory: (id) => command('invoice_history', { id }),
   financialReport: (filter) => command('financial_report', { filter }),
   periodSales: (filter) => command('period_sales', { filter }),
+  reorderOpportunities: (filter) =>
+    command('reorder_opportunities', { filter }),
   dashboard: (period, comparison = null) =>
     command('dashboard', { period, comparison }),
   getPreferences: () => command('get_preferences'),

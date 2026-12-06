@@ -614,7 +614,48 @@ export interface PeriodSalesReport {
   netSalesPaise: Paise;
   invoiceCount: number;
 }
+export interface ReorderFilter {
+  through: string;
+  historyDays: number;
+  partyId: string | null;
+  offset: number;
+  limit: number;
+  expectedDatasetToken: string | null;
+}
+export interface ReorderRow {
+  partyId: string;
+  partyName: string;
+  itemId: string | null;
+  itemName: string | null;
+  unit: string | null;
+  purchaseDays: number;
+  invoiceCount: number;
+  lastPurchaseDate: string;
+  lastInvoiceId: string;
+  lastInvoiceNumber: string;
+  daysSince: number;
+  medianGapDays: number | null;
+  minGapDays: number | null;
+  maxGapDays: number | null;
+  estimatedNextDate: string | null;
+  daysLate: number | null;
+  status: 'LATE' | 'DUE_SOON' | 'NOT_DUE' | 'HISTORY_ONLY';
+  reason: string;
+  partyBoughtSinceItem: boolean;
+}
+export interface ReorderReport {
+  datasetToken: string;
+  fromDate: string;
+  through: string;
+  rows: ReorderRow[];
+  totalRows: number;
+  lateParties: number;
+  lateItems: number;
+  dueSoon: number;
+  excludedUnresolvedLines: number;
+}
 export interface BillingApi {
+  reorderOpportunities(filter: ReorderFilter): Promise<ReorderReport>;
   periodSales(filter: PeriodSalesFilter): Promise<PeriodSalesReport>;
   partyItemSalesDetails(
     filter: PartyItemSalesFilter,

@@ -10,6 +10,7 @@ use crate::{
         item_sales::ItemSalesRanking,
         master_batch::{MasterBatchApplied, MasterBatchPlan, MasterBatchRequest},
         period_sales::{PeriodSalesFilter, PeriodSalesReport},
+        reorder::{ReorderFilter, ReorderReport},
         sales_analytics::{PartyItemSalesDetailPage, PartyItemSalesFilter, PartyItemSalesPage},
         Backend,
     },
@@ -480,6 +481,17 @@ async fn invoice_history(
 }
 
 #[tauri::command]
+async fn reorder_opportunities(
+    db: State<'_, Arc<Workspace>>,
+    filter: ReorderFilter,
+) -> Result<ReorderReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.reorder_opportunities(filter)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn period_sales(
     db: State<'_, Arc<Workspace>>,
     filter: PeriodSalesFilter,
@@ -893,6 +905,7 @@ pub fn run() {
         invoice_history,
         financial_report,
         period_sales,
+        reorder_opportunities,
         dashboard,
         get_preferences,
         save_preferences,

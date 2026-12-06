@@ -1,0 +1,305 @@
+import { useState, useRef } from 'react';
+import type {
+  BillingApi,
+  Party,
+  ReorderFilter,
+  ReorderReport,
+} from '../../../../../packages/contracts';
+import { ErrorBanner, Field } from '../../components/ui';
+import { errorMessage, todayInIndia } from '../../lib/money';
+import { matchingReportParties } from './reportFilters';
+const LIMIT = 50;
+const labels = {
+  LATE: 'Overdue',
+  DUE_SOON: 'Due soon',
+  NOT_DUE: 'Not due',
+  HISTORY_ONLY: 'History only',
+};
+
+export function ReorderOpportunities({
+  api,
+  parties,
+  onOpenInvoice,
+}: {
+  api: BillingApi;
+  parties: Party[];
+  onOpenInvoice?: (id: string) => void;
+}) {
+  const [through, setThrough] = useState(todayInIndia);
+  const [historyDays, setHistoryDays] = useState(365);
+  const [partyId, setPartyId] = useState('');
+  const [search, setSearch] = useState('');
+  const [applied, setApplied] = useState<ReorderFilter | null>(null);
+  const [report, setReport] = useState<ReorderReport | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const lock = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const changed =
+    applied !== null &&
+    (applied.through !== through ||
+      applied.historyDays !== historyDays ||
+      (applied.partyId ?? '') !== partyId);
+  async function run(offset = 0, token: string | null = null) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError(null);
+    setReport(null);
+    const f: ReorderFilter = {
+      through,
+      historyDays,
+      partyId: partyId || null,
+      offset,
+      limit: LIMIT,
+      expectedDatasetToken: token,
+    };
+    setApplied(f);
+    try {
+      const result = await api.reorderOpportunities(f);
+      if (
+        result.through !== f.through ||
+        !result.datasetToken ||
+        (token && result.datasetToken !== token) ||
+        result.rows.length !==
+          Math.min(f.limit, Math.max(0, result.totalRows - f.offset))
+      )
+        throw new Error('Purchase signals changed. Run report again.');
+      setReport(result);
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <section
+      className="party-item-workspace"
+      aria-label="Smart reorder opportunities"
+    >
+      <form
+        className="card report-filters"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run();
+        }}
+      >
+        <h2>Smart reorder opportunities</h2>
+        <p className="muted report-help">
+          Local purchase-history signals, not confirmed orders or stock
+          predictions. Uses currently valid issued invoices, not historical
+          status replay. At least four distinct purchase dates and reasonably
+          regular gaps are required.
+        </p>
+        <div className="workflow-fields report-filter-fields">
+          <Field label="Find Party">
+            <input
+              type="search"
+              disabled={busy}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </Field>
+          <Field label="Party">
+            <select
+              disabled={busy}
+              value={partyId}
+              onChange={(e) => setPartyId(e.target.value)}
+            >
+              <option value="">All Parties</option>
+              {matchingReportParties(parties, search, partyId).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Reference date">
+            <input
+              required
+              type="date"
+              disabled={busy}
+              value={through}
+              onChange={(e) => setThrough(e.target.value)}
+            />
+          </Field>
+          <Field label="History">
+            <select
+              disabled={busy}
+              value={historyDays}
+              onChange={(e) => setHistoryDays(Number(e.target.value))}
+            >
+              <option value={90}>90 days</option>
+              <option value={180}>180 days</option>
+              <option value={365}>365 days</option>
+            </select>
+          </Field>
+        </div>
+        <button
+          type="submit"
+          className="button primary report-run"
+          disabled={busy}
+        >
+          Find opportunities
+        </button>
+      </form>
+      <ErrorBanner message={error} />
+      {busy && <p role="status">Analysing purchase history…</p>}
+      {report && applied && (
+        <>
+          <div className="report-scope-note">
+            <p>
+              <strong>Applied:</strong> {report.fromDate} to {report.through} ·{' '}
+              {parties.find((p) => p.id === applied.partyId)?.name ??
+                (applied.partyId ? 'Selected Party' : 'All Parties')}
+            </p>
+            {changed && <p role="status">Filters changed. Run report again.</p>}
+            {report.excludedUnresolvedLines > 0 && (
+              <p>
+                Unresolved imported lines: {report.excludedUnresolvedLines} in
+                the full date window. Alerts withheld; history is incomplete.
+              </p>
+            )}
+          </div>
+          <section className="report-kpi-grid" aria-label="Reorder totals">
+            <div className="report-kpi-card">
+              <span>Overdue Parties</span>
+              <strong>{report.lateParties}</strong>
+            </div>
+            <div className="report-kpi-card">
+              <span>Overdue Party / Item combinations</span>
+              <strong>{report.lateItems}</strong>
+            </div>
+            <div className="report-kpi-card">
+              <span>Due soon signals</span>
+              <strong>{report.dueSoon}</strong>
+            </div>
+          </section>
+          <section className="card register workflow-section report-results">
+            <div className="register-toolbar report-results-heading">
+              <h2 ref={heading} tabIndex={-1}>
+                Purchase follow-up list
+              </h2>
+              <span className="muted">Overdue first · estimates only</span>
+            </div>
+            <div
+              className="register-scroll report-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Purchase signals"
+            >
+              <table className="party-item-sales-table">
+                <thead>
+                  <tr>
+                    <th>Signal</th>
+                    <th>Party</th>
+                    <th>Item / unit</th>
+                    <th>Last purchase</th>
+                    <th>Days since</th>
+                    <th>Purchase days / invoices</th>
+                    <th>Typical gap (range)</th>
+                    <th>Estimated next</th>
+                    <th>Days late</th>
+                    <th>Reason</th>
+                    <th>Source invoice</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.rows.map((row) => (
+                    <tr
+                      key={JSON.stringify([row.partyId, row.itemId, row.unit])}
+                    >
+                      <td>{labels[row.status]}</td>
+                      <td>{row.partyName}</td>
+                      <td>
+                        {row.itemName
+                          ? row.itemName + ' / ' + row.unit
+                          : 'All observed items'}
+                      </td>
+                      <td>{row.lastPurchaseDate}</td>
+                      <td>{row.daysSince}</td>
+                      <td>
+                        {row.purchaseDays} / {row.invoiceCount}
+                      </td>
+                      <td>
+                        {row.medianGapDays === null
+                          ? '—'
+                          : row.medianGapDays +
+                            ' days (' +
+                            row.minGapDays +
+                            '–' +
+                            row.maxGapDays +
+                            ')'}
+                      </td>
+                      <td>{row.estimatedNextDate ?? '—'}</td>
+                      <td>{row.daysLate ?? '—'}</td>
+                      <td>
+                        {row.reason}
+                        {row.partyBoughtSinceItem
+                          ? ' Party has a later observed purchase.'
+                          : ''}
+                      </td>
+                      <td>
+                        {onOpenInvoice ? (
+                          <button
+                            type="button"
+                            className="button"
+                            disabled={changed || busy}
+                            onClick={() => onOpenInvoice(row.lastInvoiceId)}
+                          >
+                            {row.lastInvoiceNumber}
+                          </button>
+                        ) : (
+                          row.lastInvoiceNumber
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {report.totalRows === 0 && (
+              <p className="muted">
+                No resolved purchase history in this date range.
+              </p>
+            )}
+            <div className="register-toolbar report-pagination">
+              <button
+                type="button"
+                className="button"
+                disabled={busy || changed || applied.offset === 0}
+                onClick={() => {
+                  heading.current?.focus();
+                  void run(
+                    Math.max(0, applied.offset - LIMIT),
+                    report.datasetToken,
+                  );
+                }}
+              >
+                Previous
+              </button>
+              <span>
+                {report.totalRows} signals · Page{' '}
+                {Math.floor(applied.offset / LIMIT) + 1}
+              </span>
+              <button
+                type="button"
+                className="button"
+                disabled={
+                  busy || changed || applied.offset + LIMIT >= report.totalRows
+                }
+                onClick={() => {
+                  heading.current?.focus();
+                  void run(applied.offset + LIMIT, report.datasetToken);
+                }}
+              >
+                Next
+              </button>
+            </div>
+          </section>
+        </>
+      )}
+    </section>
+  );
+}

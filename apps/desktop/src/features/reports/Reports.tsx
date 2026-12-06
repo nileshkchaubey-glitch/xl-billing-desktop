@@ -22,6 +22,7 @@ import { DailyCollections } from './DailyCollections';
 import { SmartInsights } from './SmartInsights';
 import { PartyItemSales } from './PartyItemSales';
 import { PeriodSales } from './PeriodSales';
+import { ReorderOpportunities } from './ReorderOpportunities';
 import {
   StatementPrintPreview,
   type StatementPrintData,
@@ -90,6 +91,7 @@ export function Reports({
   const [showInsights, setShowInsights] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [showPeriodSales, setShowPeriodSales] = useState(false);
+  const [showReorder, setShowReorder] = useState(false);
   const filtersChanged =
     filter !== null &&
     (kind !== filter.kind ||
@@ -186,6 +188,12 @@ export function Reports({
                 ],
                 ['AGING', 'Aging', 'Overdue balances by due date', 'calendar'],
                 [
+                  'REORDER',
+                  'Smart reorder opportunities',
+                  'Repeat buying and follow-up signals',
+                  'reports',
+                ],
+                [
                   'PERIOD',
                   'Sales summary',
                   'Daily, monthly and yearly net sales',
@@ -246,11 +254,14 @@ export function Reports({
                             ? showAnalytics
                             : value === 'PERIOD'
                               ? showPeriodSales
-                              : !showPeriodSales &&
-                                !showCollections &&
-                                !showInsights &&
-                                !showAnalytics &&
-                                kind === value
+                              : value === 'REORDER'
+                                ? showReorder
+                                : !showReorder &&
+                                  !showPeriodSales &&
+                                  !showCollections &&
+                                  !showInsights &&
+                                  !showAnalytics &&
+                                  kind === value
                   }
                   onClick={() => {
                     if (value === 'PAYMENTS') {
@@ -259,7 +270,12 @@ export function Reports({
                     }
                     setShowAnalytics(value === 'ANALYTICS');
                     setShowPeriodSales(value === 'PERIOD');
-                    if (value === 'ANALYTICS' || value === 'PERIOD') {
+                    setShowReorder(value === 'REORDER');
+                    if (
+                      value === 'ANALYTICS' ||
+                      value === 'PERIOD' ||
+                      value === 'REORDER'
+                    ) {
                       setShowCollections(false);
                       setShowInsights(false);
                     } else if (value === 'COLLECTIONS') {
@@ -295,7 +311,14 @@ export function Reports({
         {showPeriodSales && !embedded && (
           <PeriodSales api={api} parties={parties} />
         )}
-        {!showAnalytics && !showPeriodSales && (
+        {showReorder && !embedded && (
+          <ReorderOpportunities
+            api={api}
+            parties={parties}
+            onOpenInvoice={onOpenInvoice}
+          />
+        )}
+        {!showAnalytics && !showPeriodSales && !showReorder && (
           <>
             {showCollections && !embedded && (
               <DailyCollections api={api} parties={parties} />
