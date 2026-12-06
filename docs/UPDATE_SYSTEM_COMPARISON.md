@@ -205,6 +205,28 @@ SHA-256 of the exact working-tree Rust source and test bytes over base `768978ca
 | `apps/desktop/src-tauri/src/workspace/update_recovery/storage.rs` | `4b5d1174bb32f1fafde3bf2c52985ba94560d8f2f7b8d4a425700ea9def1f467` |
 | `apps/desktop/src-tauri/src/workspace/update_recovery/tests.rs`   | `35c1e7f52e800c8ff7e6c7dc48f0daef60683ed8da63cf40b190d3872284db15` |
 
+## Signed package staging rehearsal
+
+Tested source [`c907eea`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/c907eeaf941973fb926100e3bc5d2bf8f5fc1e75), based on `98d6dba55bd5b178999d3742e9605db57cd33615`. The initial Codex session stopped at its usage limit. Supervisor corrected the test fixture lifetime error, formatted the patch and verified it in the normal Dell shell.
+
+- A test-only Windows rehearsal pins disposable directory paths, groups capacity requirements by volume, creates an exclusive new delete-on-close file, writes and flushes the signed non-executable fixture, verifies exact package bytes, checks a fresh fixture release-control response and revalidates the existing recovery/consent reservation. It preserves existing files and markers and releases reservations on failure.
+- Six focused tests passed on Dell: signed staging with held reservation, refusal/guard loss and cleanup, wrong identity and reparse ancestors, wrong consent and existing marker, partial/tampered bytes and existing files, and shared/split volume capacity. Rustfmt, strict Clippy with tests, default and opt-in desktop library compile, architecture 19/19 and 83 production module boundaries passed. No new frontend changes or actual installer execution. Prior 106/106 serial library results belong to independent-recovery source 5b052c9; not rerun for this test-only slice.
+- The test-only module does not determine the actual NSIS install path, bound actual extraction space, establish publisher trust, publish a production checkpoint, transfer ownership or clear startup refusal. Native signed installer handoff, actual restart, controlled HTTPS and physical independent-media acceptance remain UNVERIFIED. No production activation. Next: implement the native installed-path/process and installer authority boundary on the existing safety flow, then validate a disposable signed installation/restart under approved conditions.
+
+### Tested source manifest
+
+SHA-256 of the seven exact changed working-tree source/test files, before committing c907eea.
+
+| File                                                                      | SHA-256                                                            |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `apps/desktop/src-tauri/src/update_preflight/release_control.rs`          | `d23e9fd30d1d42a18e66c160b84998b1db80df0fec2fa750d5244c0f49edff61` |
+| `apps/desktop/src-tauri/src/workspace/update_capacity.rs`                 | `493abfb6c939b1b8531603ba85c25c8d58432316ee71b3513561a08db83d0390` |
+| `apps/desktop/src-tauri/src/workspace/update_preview.rs`                  | `73d80ed96160342ef87f7dbd981f0f6f3eb7241d783285e8100e911997c093eb` |
+| `apps/desktop/src-tauri/src/workspace/update_recovery.rs`                 | `775ad230136dcad3e2401318d9dd8e5d081f7827be941a7ab196cbc82d835d8f` |
+| `apps/desktop/src-tauri/src/workspace/update_recovery/handoff_fixture.rs` | `03b58590d41dccffcfac6c303f5d234a7a197d44eacfe52bdc17147932ba401d` |
+| `apps/desktop/src-tauri/src/workspace/update_recovery/storage.rs`         | `cbe3ef3032cea84cb727e81d125b4cd036db45fa56da3137788de74e22278a8e` |
+| `apps/desktop/src-tauri/src/workspace/update_recovery/tests.rs`           | `350481fef2f075dcab6d6584ae76364b9b46dd44deedbb5ca5c8a4e3ca9316bc` |
+
 ## Remaining development gates
 
 1. Signed verifier and fixtures selectively ported; strict DNS HTTPS origin, canonical versioned filename, signature bounds and exact descriptor identity. Bounded feed, release approval and in-memory verified download implemented; synthetic replay and revoked-offer checks PASS. Expiring native consent and guarded backup preview implemented; synthetic Settings/PDF preview, workspace/current-executable volume budget and local quiescence implemented. Live WebView coordination, controlled HTTPS and network-failure acceptance pending.
