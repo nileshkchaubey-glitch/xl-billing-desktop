@@ -45,7 +45,7 @@ fn probe(path: &Path) -> Result<Volume, String> {
     })
 }
 
-fn check(label: &str, free: u64, needed: u64) -> Result<(), String> {
+pub(super) fn check(label: &str, free: u64, needed: u64) -> Result<(), String> {
     if free < needed {
         return Err(format!(
             "Not enough disk space on {label}: need {needed} bytes, available {free} bytes"

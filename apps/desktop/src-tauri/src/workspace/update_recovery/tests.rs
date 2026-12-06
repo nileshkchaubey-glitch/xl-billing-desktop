@@ -16,16 +16,16 @@ use std::{
 };
 use uuid::Uuid;
 
-struct Fixture {
-    workspace: tempfile::TempDir,
+pub(super) struct Fixture {
+    pub(super) workspace: tempfile::TempDir,
     destination: tempfile::TempDir,
     session: OfferSession,
     pdf: PdfExportState,
-    storage: FakeStorage,
+    pub(super) storage: FakeStorage,
 }
 
 impl Fixture {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let workspace = tempfile::tempdir().unwrap();
         let destination = tempfile::tempdir().unwrap();
         let backend = Backend::open_owned(workspace.path().join("fixture.sqlite3")).unwrap();
@@ -47,11 +47,11 @@ impl Fixture {
         }
     }
 
-    fn select(&self) -> Selection<PathBuf> {
+    pub(super) fn select(&self) -> Selection<PathBuf> {
         Selection::inspect(&self.storage, self.destination.path()).unwrap()
     }
 
-    fn consent(&self) -> Consent<'_> {
+    pub(super) fn consent(&self) -> Consent<'_> {
         self.session.consume(&offer(&self.session).id).unwrap()
     }
 
@@ -59,6 +59,15 @@ impl Fixture {
         &'a self,
         consent: &'a Consent<'a>,
         selection: &'a Selection<PathBuf>,
+    ) -> Result<GuardedRecovery<'a, PathBuf>, String> {
+        self.prepare_with_capacity(consent, selection, |_, _, _| Ok(()))
+    }
+
+    pub(super) fn prepare_with_capacity<'a>(
+        &'a self,
+        consent: &'a Consent<'a>,
+        selection: &'a Selection<PathBuf>,
+        check_space: impl FnOnce(&Path, u64, u64) -> Result<(), String>,
     ) -> Result<GuardedRecovery<'a, PathBuf>, String> {
         let bytes = include_bytes!("../../../tests/fixtures/update_preflight/package.txt").to_vec();
         let download = verify_bytes(consent.release(), bytes).unwrap();
@@ -68,7 +77,7 @@ impl Fixture {
             selection,
             &self.pdf,
             &self.storage,
-            |_, _, _| Ok(()),
+            check_space,
         )
     }
 
@@ -84,12 +93,12 @@ impl Fixture {
     }
 }
 
-struct FakeStorage {
+pub(super) struct FakeStorage {
     source: RefCell<Medium>,
     target: RefCell<Medium>,
     available: Cell<Option<u64>>,
     interrupt: Cell<bool>,
-    inaccessible: Cell<bool>,
+    pub(super) inaccessible: Cell<bool>,
 }
 
 fn identity(volume: u128, disk: u32, serial: &str) -> Medium {

@@ -108,6 +108,15 @@ fn verify_approval(
     Ok(())
 }
 
+#[cfg(all(test, windows, feature = "desktop", feature = "test-support"))]
+pub(crate) fn check_fixture_approval(
+    release: &VerifiedRelease,
+    exchange: impl FnOnce(Uuid) -> Result<Vec<u8>, ControlError>,
+) -> Result<(), ControlError> {
+    let nonce = Uuid::new_v4();
+    verify_approval(&exchange(nonce)?, nonce, release)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

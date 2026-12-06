@@ -1,5 +1,7 @@
 //! Opt-in native preparation. Recovery evidence is held only while the exact
 //! consent, workspace, backup, native job and PDF reservations are alive.
+#[cfg(test)]
+mod handoff_fixture;
 mod storage;
 #[cfg(test)]
 mod tests;

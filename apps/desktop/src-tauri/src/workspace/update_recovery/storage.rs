@@ -52,7 +52,7 @@ pub(super) trait Probe {
     fn payload_medium(&self, payload: &Self::Payload) -> Result<Medium, String>;
 }
 
-struct Entry {
+pub(super) struct Entry {
     handle: File,
     path: PathBuf,
     id: FILE_ID_INFO,
@@ -145,7 +145,7 @@ impl Probe for WindowsStorage {
 }
 
 impl Entry {
-    fn open(path: &Path, directory: bool) -> Result<Self, String> {
+    pub(super) fn open(path: &Path, directory: bool) -> Result<Self, String> {
         let mut options = OpenOptions::new();
         // Data access makes Windows enforce the share modes. Opening only for
         // attributes does not reserve a directory against rename.
@@ -176,7 +176,7 @@ impl Entry {
         Ok(Self { handle, path, id })
     }
 
-    fn check_path(&self, directory: bool) -> Result<(), String> {
+    pub(super) fn check_path(&self, directory: bool) -> Result<(), String> {
         let named = Self::open(&self.path, directory)?;
         if named.id != self.id || named.path != self.path || final_path(&self.handle)? != self.path
         {
@@ -186,7 +186,18 @@ impl Entry {
     }
 }
 
-fn final_path(file: &File) -> Result<PathBuf, String> {
+#[cfg(test)]
+impl Entry {
+    pub(super) fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub(super) fn handle(&self) -> &File {
+        &self.handle
+    }
+}
+
+pub(super) fn final_path(file: &File) -> Result<PathBuf, String> {
     let mut buffer = vec![0; 32_768];
     // Normalized path from the open handle, expressed with the volume GUID.
     let count = unsafe {
@@ -201,7 +212,7 @@ fn final_path(file: &File) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-fn volume_path(path: &Path) -> Result<(String, Uuid), String> {
+pub(super) fn volume_path(path: &Path) -> Result<(String, Uuid), String> {
     let name = path.to_str().ok_or(UNAVAILABLE)?;
     let (id, _) = name
         .strip_prefix(r"\\?\Volume{")

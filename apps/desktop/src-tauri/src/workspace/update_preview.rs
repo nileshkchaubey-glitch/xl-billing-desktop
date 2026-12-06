@@ -30,6 +30,11 @@ pub struct PreparedBackup<'a> {
     recovery: BackupResult,
 }
 impl PreparedBackup<'_> {
+    #[cfg(all(test, windows, feature = "desktop", feature = "test-support"))]
+    pub(super) fn database_path(&self) -> &Path {
+        self.backend.update_preview_database_path()
+    }
+
     pub fn snapshot(&self) -> &BackupResult {
         &self.snapshot
     }
