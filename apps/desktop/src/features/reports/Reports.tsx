@@ -23,6 +23,7 @@ import { SmartInsights } from './SmartInsights';
 import { PartyItemSales } from './PartyItemSales';
 import { PeriodSales } from './PeriodSales';
 import { ReorderOpportunities } from './ReorderOpportunities';
+import { CustomerValue } from './CustomerValue';
 import {
   StatementPrintPreview,
   type StatementPrintData,
@@ -89,9 +90,9 @@ export function Reports({
   const [receipts, setReceipts] = useState<Payment[]>([]);
   const [showCollections, setShowCollections] = useState(false);
   const [showInsights, setShowInsights] = useState(false);
-  const [showAnalytics, setShowAnalytics] = useState(false);
-  const [showPeriodSales, setShowPeriodSales] = useState(false);
-  const [showReorder, setShowReorder] = useState(false);
+  const [specialReport, setSpecialReport] = useState<
+    'ANALYTICS' | 'PERIOD' | 'REORDER' | 'CUSTOMER_VALUE' | null
+  >(null);
   const filtersChanged =
     filter !== null &&
     (kind !== filter.kind ||
@@ -194,6 +195,12 @@ export function Reports({
                   'reports',
                 ],
                 [
+                  'CUSTOMER_VALUE',
+                  'Customer value & decline',
+                  'Net sales, purchase activity and cadence',
+                  'reports',
+                ],
+                [
                   'PERIOD',
                   'Sales summary',
                   'Daily, monthly and yearly net sales',
@@ -250,44 +257,32 @@ export function Reports({
                         ? showCollections
                         : value === 'INSIGHTS'
                           ? showInsights
-                          : value === 'ANALYTICS'
-                            ? showAnalytics
-                            : value === 'PERIOD'
-                              ? showPeriodSales
-                              : value === 'REORDER'
-                                ? showReorder
-                                : !showReorder &&
-                                  !showPeriodSales &&
-                                  !showCollections &&
-                                  !showInsights &&
-                                  !showAnalytics &&
-                                  kind === value
+                          : specialReport
+                            ? specialReport === value
+                            : !showCollections &&
+                              !showInsights &&
+                              kind === value
                   }
                   onClick={() => {
                     if (value === 'PAYMENTS') {
                       onShowPayments?.();
                       return;
                     }
-                    setShowAnalytics(value === 'ANALYTICS');
-                    setShowPeriodSales(value === 'PERIOD');
-                    setShowReorder(value === 'REORDER');
                     if (
                       value === 'ANALYTICS' ||
                       value === 'PERIOD' ||
-                      value === 'REORDER'
+                      value === 'REORDER' ||
+                      value === 'CUSTOMER_VALUE'
                     ) {
+                      setSpecialReport(value);
                       setShowCollections(false);
                       setShowInsights(false);
-                    } else if (value === 'COLLECTIONS') {
-                      setShowCollections(true);
-                      setShowInsights(false);
-                    } else if (value === 'INSIGHTS') {
-                      setShowInsights(true);
-                      setShowCollections(false);
                     } else {
-                      setShowCollections(false);
-                      setShowInsights(false);
-                      setKind(value);
+                      setSpecialReport(null);
+                      setShowCollections(value === 'COLLECTIONS');
+                      setShowInsights(value === 'INSIGHTS');
+                      if (value !== 'COLLECTIONS' && value !== 'INSIGHTS')
+                        setKind(value);
                     }
                   }}
                 >
@@ -300,7 +295,7 @@ export function Reports({
               ))}
           </div>
         )}
-        {showAnalytics && !embedded && (
+        {specialReport === 'ANALYTICS' && !embedded && (
           <PartyItemSales
             api={api}
             parties={parties}
@@ -308,17 +303,24 @@ export function Reports({
             onOpenInvoice={onOpenInvoice}
           />
         )}
-        {showPeriodSales && !embedded && (
+        {specialReport === 'PERIOD' && !embedded && (
           <PeriodSales api={api} parties={parties} />
         )}
-        {showReorder && !embedded && (
+        {specialReport === 'REORDER' && !embedded && (
           <ReorderOpportunities
             api={api}
             parties={parties}
             onOpenInvoice={onOpenInvoice}
           />
         )}
-        {!showAnalytics && !showPeriodSales && !showReorder && (
+        {specialReport === 'CUSTOMER_VALUE' && !embedded && (
+          <CustomerValue
+            api={api}
+            parties={parties}
+            onOpenInvoice={onOpenInvoice}
+          />
+        )}
+        {!specialReport && (
           <>
             {showCollections && !embedded && (
               <DailyCollections api={api} parties={parties} />

@@ -3995,4 +3995,8 @@
   .party-item-workspace .report-scroll {
     overflow: auto;
   }
+  .customer-value-table .number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
 }

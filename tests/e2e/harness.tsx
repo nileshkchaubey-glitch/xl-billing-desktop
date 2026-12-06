@@ -43,6 +43,7 @@ const api: SyntheticBillingApi = {
     command('restore_encrypted_backup', { archive, passphrase, confirmed }),
   topSellingItems: (through) => command('top_selling_items', { through }),
   partyItemSales: (filter) => command('party_item_sales', { filter }),
+  customerValue: (filter) => command('customer_value', { filter }),
   partyItemSalesDetails: (filter) =>
     command('party_item_sales_details', { filter }),
   exportVisiblePdf: (kind, fileName) =>

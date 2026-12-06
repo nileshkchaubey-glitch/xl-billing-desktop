@@ -614,6 +614,64 @@ export interface PeriodSalesReport {
   netSalesPaise: Paise;
   invoiceCount: number;
 }
+export type CustomerSignal =
+  'HIGH_VALUE' | 'FREQUENT' | 'NEW_OBSERVED' | 'DECLINING' | 'INACTIVE';
+
+export interface CustomerValueFilter {
+  through: string;
+  periodDays: 30 | 90 | 180;
+  partyId: string | null;
+  signal: CustomerSignal | null;
+  offset: number;
+  limit: number;
+  expectedDatasetToken: string | null;
+}
+
+export interface CustomerValuePeriod {
+  fromDate: string;
+  toDate: string;
+}
+
+export interface CustomerValueTotals {
+  netPaise: Paise;
+  invoiceCount: number;
+  purchaseDays: number;
+}
+
+export interface CustomerValueRow {
+  partyId: string;
+  partyName: string;
+  current: CustomerValueTotals;
+  prior: CustomerValueTotals;
+  changePaise: Paise;
+  changePercent: string | null;
+  firstObservedDate: string;
+  lastPurchaseDate: string;
+  lastInvoiceId: string;
+  lastInvoiceNumber: string;
+  daysSince: number;
+  historyPurchaseDays: number;
+  gaps: {
+    medianDays: number | null;
+    minDays: number | null;
+    maxDays: number | null;
+  };
+  cadenceSupported: boolean;
+  signals: CustomerSignal[];
+}
+
+export interface CustomerValueReport {
+  datasetToken: string;
+  historyFrom: string;
+  current: CustomerValuePeriod;
+  prior: CustomerValuePeriod;
+  importCutoff: string | null;
+  comparisonMayBeIncomplete: boolean;
+  highValueThresholdPaise: Paise | null;
+  totalRows: number;
+  rows: CustomerValueRow[];
+}
+
 export interface ReorderFilter {
   through: string;
   historyDays: number;
@@ -669,6 +727,7 @@ export interface ReorderReport {
 }
 export interface BillingApi {
   reorderOpportunities(filter: ReorderFilter): Promise<ReorderReport>;
+  customerValue(filter: CustomerValueFilter): Promise<CustomerValueReport>;
   periodSales(filter: PeriodSalesFilter): Promise<PeriodSalesReport>;
   partyItemSalesDetails(
     filter: PartyItemSalesFilter,

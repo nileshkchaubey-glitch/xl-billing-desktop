@@ -104,16 +104,27 @@ impl History {
         }
     }
 }
-fn signal(
-    h: &History,
-    through: NaiveDate,
-    item: bool,
-    incomplete: bool,
-    bought_since: bool,
-) -> Result<ReorderRow, String> {
-    let dates: Vec<_> = h.dates.iter().copied().collect();
-    let last = *dates.last().ok_or("Missing purchase history")?;
-    let mut gaps: Vec<_> = dates.windows(2).map(|w| (w[1] - w[0]).num_days()).collect();
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct PurchaseGaps {
+    pub(super) median_days: Option<i64>,
+    pub(super) min_days: Option<i64>,
+    pub(super) max_days: Option<i64>,
+}
+
+impl PurchaseGaps {
+    pub(super) fn supported(&self) -> bool {
+        matches!((self.median_days, self.min_days, self.max_days),
+            (Some(median), Some(min), Some(max)) if min * 2 >= median && max <= median * 2)
+    }
+}
+
+pub(super) fn purchase_gaps(dates: &BTreeSet<NaiveDate>) -> PurchaseGaps {
+    let mut gaps: Vec<_> = dates
+        .iter()
+        .zip(dates.iter().skip(1))
+        .map(|(previous, next)| (*next - *previous).num_days())
+        .collect();
     gaps.sort_unstable();
     let min = gaps.first().copied();
     let max = gaps.last().copied();
@@ -127,10 +138,23 @@ fn signal(
     } else {
         None
     };
-    // Conservative initial rule: every observed gap must be between half and
-    // twice the median. These are signals, not calibrated probabilities.
-    let regular =
-        median.is_some_and(|m| min.is_some_and(|x| x * 2 >= m) && max.is_some_and(|x| x <= m * 2));
+    PurchaseGaps {
+        median_days: median,
+        min_days: min,
+        max_days: max,
+    }
+}
+
+fn signal(
+    h: &History,
+    through: NaiveDate,
+    item: bool,
+    incomplete: bool,
+    bought_since: bool,
+) -> Result<ReorderRow, String> {
+    let last = *h.dates.last().ok_or("Missing purchase history")?;
+    let gaps = purchase_gaps(&h.dates);
+    let median = gaps.median_days;
     let (status, reason, next, late) = if incomplete {
         (
             "HISTORY_ONLY",
@@ -145,7 +169,7 @@ fn signal(
             None,
             None,
         )
-    } else if !regular {
+    } else if !gaps.supported() {
         (
             "HISTORY_ONLY",
             "Observed purchase intervals are irregular.",
@@ -179,15 +203,15 @@ fn signal(
         item_id: item.then(|| h.latest.item_id.clone()),
         item_name: item.then(|| h.latest.name.clone()),
         unit: item.then(|| h.latest.unit.clone()),
-        purchase_days: dates.len(),
+        purchase_days: h.dates.len(),
         invoice_count: h.invoices.len(),
         last_purchase_date: last.to_string(),
         last_invoice_id: h.latest.invoice_id.clone(),
         last_invoice_number: h.latest.invoice_number.clone(),
         days_since: (through - last).num_days(),
         median_gap_days: median,
-        min_gap_days: min,
-        max_gap_days: max,
+        min_gap_days: gaps.min_days,
+        max_gap_days: gaps.max_days,
         estimated_next_date: next,
         days_late: late,
         status: status.into(),

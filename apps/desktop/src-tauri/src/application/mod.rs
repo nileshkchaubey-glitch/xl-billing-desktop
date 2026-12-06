@@ -6,6 +6,7 @@ pub mod dto;
 pub mod backups;
 pub mod cloud_backup;
 pub mod cloud_restore;
+pub mod customer_value;
 mod dashboard;
 mod drafts;
 mod invoices;

@@ -7,6 +7,7 @@ use crate::{
         backups::{BackupManifest, BackupPreview, BackupResult, BackupStatus},
         cloud_backup::{CloudBackupStatus, CloudRoot, CloudSchedule, CloudService, SyncProbe},
         cloud_restore::{self, CloudRestoreRequests, Listing},
+        customer_value::{CustomerValueFilter, CustomerValueReport},
         item_sales::ItemSalesRanking,
         master_batch::{MasterBatchApplied, MasterBatchPlan, MasterBatchRequest},
         period_sales::{PeriodSalesFilter, PeriodSalesReport},
@@ -500,6 +501,14 @@ async fn period_sales(
 }
 
 #[tauri::command]
+async fn customer_value(
+    db: State<'_, Arc<Workspace>>,
+    filter: CustomerValueFilter,
+) -> Result<CustomerValueReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.customer_value(filter)).await
+}
+
+#[tauri::command]
 async fn financial_report(
     db: State<'_, Arc<Workspace>>,
     filter: ReportFilter,
@@ -905,6 +914,7 @@ pub fn run() {
         invoice_history,
         financial_report,
         period_sales,
+        customer_value,
         reorder_opportunities,
         dashboard,
         get_preferences,

@@ -160,9 +160,11 @@ fn imported_source_ids_map_to_verified_local_items_and_unresolved_lines_are_disc
         [&item.id],
     )
     .unwrap();
-    for (original, source, unresolved) in [
-        (one.clone(), "old-invoice-1", vec![]),
-        (two.clone(), "old-invoice-2", vec![1usize]),
+    let deleted = invoice(&db, &party, &item, 99, "2026-10-22", "8", "100");
+    for (original, source, state, unresolved) in [
+        (one.clone(), "old-invoice-1", "active", vec![]),
+        (two.clone(), "old-invoice-2", "active", vec![1usize]),
+        (deleted, "old-invoice-3", "deleted", vec![]),
     ] {
         let mut snap = original;
         snap.lines[0].item_id = "old-item-identity".into();
@@ -170,7 +172,7 @@ fn imported_source_ids_map_to_verified_local_items_and_unresolved_lines_are_disc
             source_id: source.into(),
             batch_id: "synthetic-batch".into(),
             source_version: "synthetic/v1".into(),
-            source_state: "active".into(),
+            source_state: state.into(),
             source_balance_paise: snap.balance_paise.clone(),
             source_paid_paise: "0".into(),
             tax_paise: "0".into(),
@@ -183,11 +185,20 @@ fn imported_source_ids_map_to_verified_local_items_and_unresolved_lines_are_disc
         let sha = format!("{:x}", Sha256::digest(json.as_bytes()));
         c.execute(
             "INSERT INTO imported_invoice_snapshots(invoice_id,batch_id,source_collection,source_id,source_version,source_state,state_date,snapshot_json,snapshot_sha256)
-             VALUES(?1,'synthetic-batch','invoices',?2,'synthetic/v1','active',NULL,?3,?4)",
-            params![snap.id,source,json,sha],
+             VALUES(?1,'synthetic-batch','invoices',?2,'synthetic/v1',?3,NULL,?4,?5)",
+            params![snap.id,source,state,json,sha],
         ).unwrap();
     }
     drop(c);
+    let customers = customer_report(&db, customer_filter("2026-10-23"));
+    assert_eq!(customers["importCutoff"], "2026-10-20");
+    assert_eq!(customers["comparisonMayBeIncomplete"], true);
+    assert_eq!(
+        customers["rows"][0]["current"],
+        serde_json::json!({
+            "netPaise": "700", "invoiceCount": 2, "purchaseDays": 1
+        })
+    );
     let ranked = db.top_selling_items("2026-10-23".into()).unwrap();
     assert_eq!(ranked.items.len(), 1);
     assert_eq!(ranked.items[0].id, item.id);
@@ -282,6 +293,198 @@ fn imported_source_ids_map_to_verified_local_items_and_unresolved_lines_are_disc
     let follow = db.reorder_opportunities(f).unwrap();
     assert_eq!(follow.follow_ups.len(), 1);
     assert_eq!(follow.follow_ups[0].party.party_id, other.id);
+}
+
+fn customer_filter(
+    through: &str,
+) -> xl_billing_core::application::customer_value::CustomerValueFilter {
+    xl_billing_core::application::customer_value::CustomerValueFilter {
+        through: through.into(),
+        period_days: 30,
+        party_id: None,
+        signal: None,
+        offset: 0,
+        limit: 50,
+        expected_dataset_token: None,
+    }
+}
+
+fn customer_report(
+    db: &Backend,
+    filter: xl_billing_core::application::customer_value::CustomerValueFilter,
+) -> serde_json::Value {
+    serde_json::to_value(db.customer_value(filter).unwrap()).unwrap()
+}
+
+#[test]
+fn customer_value_uses_equal_leap_year_windows_and_exact_net_invoice_paise() {
+    use serde_json::json;
+    let (_tmp, db, party, item, _) = setup();
+    let old = invoice(&db, &party, &item, 1, "2024-01-30", "1", "500");
+    invoice(&db, &party, &item, 2, "2024-01-31", "1", "500");
+    invoice(&db, &party, &item, 3, "2024-02-29", "1", "500");
+    invoice(&db, &party, &item, 4, "2024-03-01", "1", "100");
+    let discounted = db
+        .create_invoice(InvoiceInput {
+            idempotency_key: "customer-net-discount".into(),
+            party_id: party.id.clone(),
+            invoice_date: "2024-03-30".into(),
+            due_date: None,
+            notes: String::new(),
+            lines: vec![LineInput {
+                item_id: item.id.clone(),
+                packs: "".into(),
+                qty: "3".into(),
+                rate_paise: "100".into(),
+            }],
+            discount: DiscountInput {
+                kind: "AMOUNT".into(),
+                value: "25".into(),
+            },
+            received_paise: "50".into(),
+            payment_method: "Cash".into(),
+            editor_state: None,
+        })
+        .unwrap();
+    let cancelled = invoice(&db, &party, &item, 5, "2024-03-30", "1", "900");
+    db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: cancelled.id,
+        expected_revision: 1,
+        idempotency_key: "customer-cancel".into(),
+        reason: "Synthetic cancel".into(),
+    })
+    .unwrap();
+    let deleted = invoice(&db, &party, &item, 6, "2024-03-30", "1", "700");
+    db.move_invoice_to_bin(MoveInvoiceToBinInput {
+        invoice_id: deleted.id,
+        expected_revision: 1,
+        idempotency_key: "customer-delete".into(),
+        reason: "Synthetic deletion".into(),
+    })
+    .unwrap();
+    invoice(&db, &party, &item, 7, "2024-03-01", "1", "100");
+    invoice(&db, &party, &item, 8, "2024-03-31", "1", "900");
+    let report = customer_report(&db, customer_filter("2024-03-30"));
+    assert_eq!(
+        report["current"],
+        json!({"fromDate":"2024-03-01","toDate":"2024-03-30"})
+    );
+    assert_eq!(
+        report["prior"],
+        json!({"fromDate":"2024-01-31","toDate":"2024-02-29"})
+    );
+    let row = &report["rows"][0];
+    assert_eq!(
+        row["current"],
+        json!({"netPaise":"475","invoiceCount":3,"purchaseDays":2})
+    );
+    assert_eq!(
+        row["prior"],
+        json!({"netPaise":"1000","invoiceCount":2,"purchaseDays":2})
+    );
+    assert_eq!(row["changePaise"], "-525");
+    assert_eq!(row["changePercent"], "-52.50");
+    assert_eq!(row["lastInvoiceId"], discounted.id);
+    assert_eq!(row["firstObservedDate"], old.invoice_date);
+    assert_eq!(row["daysSince"], 0);
+    assert_eq!(row["cadenceSupported"], false);
+    assert_eq!(row["signals"], json!(["DECLINING"]));
+}
+
+#[test]
+fn customer_value_ranks_full_scope_and_withholds_unsupported_signals() {
+    use serde_json::json;
+    use xl_billing_core::application::customer_value::CustomerSignal;
+    let (tmp, db, party, item, _) = setup();
+    for (n, date) in ["2026-10-10", "2026-10-17", "2026-10-24", "2026-10-31"]
+        .iter()
+        .enumerate()
+    {
+        invoice(&db, &party, &item, n, date, "1", "100");
+    }
+    let mut customers = Vec::new();
+    for (n, rate) in ["500", "400", "400", "300", "200", "100"]
+        .iter()
+        .enumerate()
+    {
+        let customer = db
+            .create_party(PartyInput {
+                name: format!("Synthetic customer {n}"),
+                phone: "".into(),
+                address: "".into(),
+                city: "".into(),
+                creation: None,
+            })
+            .unwrap();
+        invoice(&db, &customer, &item, 10 + n, "2026-11-20", "1", rate);
+        customers.push(customer);
+    }
+    for (n, date) in ["2026-11-21", "2026-11-22", "2026-11-23"]
+        .iter()
+        .enumerate()
+    {
+        invoice(&db, &customers[0], &item, 20 + n, date, "1", "100");
+    }
+    let through = "2026-12-06";
+    let mut first = customer_filter(through);
+    first.limit = 1;
+    let first = customer_report(&db, first);
+    assert_eq!(first["totalRows"], 7);
+    assert_eq!(first["highValueThresholdPaise"], "400");
+    assert_eq!(
+        first["rows"][0]["signals"],
+        json!(["HIGH_VALUE", "FREQUENT", "NEW_OBSERVED"])
+    );
+    assert_eq!(first["rows"][0]["changePercent"], serde_json::Value::Null);
+
+    let token = first["datasetToken"].as_str().unwrap();
+    let mut next = customer_filter(through);
+    next.offset = 1;
+    next.limit = 1;
+    assert!(db.customer_value(next).is_err());
+    let mut next = customer_filter(through);
+    next.offset = 1;
+    next.limit = 1;
+    next.expected_dataset_token = Some(token.into());
+    let second = customer_report(&db, next);
+    assert_eq!(second["rows"][0]["current"]["netPaise"], "400");
+    let mut high = customer_filter(through);
+    high.signal = Some(CustomerSignal::HighValue);
+    assert_eq!(customer_report(&db, high)["totalRows"], 3);
+    let mut scoped = customer_filter(through);
+    scoped.party_id = Some(customers[2].id.clone());
+    let scoped = customer_report(&db, scoped);
+    assert_eq!(
+        scoped["rows"][0]["signals"],
+        json!(["HIGH_VALUE", "NEW_OBSERVED"])
+    );
+    assert_eq!(scoped["rows"][0]["cadenceSupported"], false);
+
+    let mut late = customer_filter(through);
+    late.signal = Some(CustomerSignal::Inactive);
+    let late = customer_report(&db, late);
+    assert_eq!(late["totalRows"], 1);
+    assert_eq!(late["rows"][0]["signals"], json!(["DECLINING", "INACTIVE"]));
+    assert_eq!(
+        late["rows"][0]["gaps"],
+        json!({"medianDays":7,"minDays":7,"maxDays":7})
+    );
+    assert_eq!(late["rows"][0]["daysSince"], 36);
+
+    let c = rusqlite::Connection::open(tmp.path().join("synthetic-s01.sqlite")).unwrap();
+    c.execute("INSERT INTO import_batches(id,business_id,source_sha256,source_created_at,cutoff_date,synthetic_only,summary_json,created_at)
+        SELECT 'customer-test-batch',id,?1,'2026-11-01','2026-11-01',1,'{}','2026-11-01' FROM businesses", ["a".repeat(64)]).unwrap();
+    let mut scoped = customer_filter(through);
+    scoped.party_id = Some(party.id);
+    let covered = customer_report(&db, scoped);
+    assert_eq!(covered["comparisonMayBeIncomplete"], true);
+    assert_eq!(covered["rows"][0]["signals"], json!([]));
+    assert_eq!(covered["rows"][0]["prior"]["netPaise"], "400");
+    let mut stale = customer_filter(through);
+    stale.expected_dataset_token = Some(token.into());
+    stale.offset = 1;
+    assert!(db.customer_value(stale).err().unwrap().contains("changed"));
+    assert!(db.customer_value(customer_filter("2026-02-29")).is_err());
 }
 
 fn analytics_filter() -> xl_billing_core::application::sales_analytics::PartyItemSalesFilter {

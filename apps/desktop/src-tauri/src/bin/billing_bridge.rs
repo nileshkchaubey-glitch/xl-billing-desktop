@@ -169,6 +169,9 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
         "period_sales" => ser(db.period_sales(
             serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
         )?),
+        "customer_value" => ser(db.customer_value(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
         "financial_report" => serde_json::to_value(db.financial_report(
             serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
         )?)
@@ -348,6 +351,21 @@ mod party_item_sales_tests {
         assert_eq!(page["rows"][0]["quantityMicroUnits"], "1125000");
         assert_eq!(page["rows"][0]["lineValuePaise"], "225");
         assert_eq!(invoice.total_paise, "200");
+        let mut customer_args = json!({"filter": {
+            "through": "2026-12-06", "periodDays": 30, "partyId": party.id,
+            "signal": "NEW_OBSERVED", "offset": 0, "limit": 50, "expectedDatasetToken": null
+        }});
+        let customer = dispatch(&db, "customer_value", customer_args.clone()).unwrap();
+        assert_eq!(customer["totalRows"], 1);
+        assert_eq!(customer["rows"][0]["current"]["netPaise"], "200");
+        assert_eq!(customer["rows"][0]["lastInvoiceId"], invoice.id);
+        assert!(customer["rows"][0]["changePercent"].is_null());
+        customer_args["filter"]["expectedDatasetToken"] = json!("stale");
+        assert!(dispatch(&db, "customer_value", customer_args.clone())
+            .unwrap_err()
+            .contains("changed"));
+        customer_args["filter"]["signal"] = json!("unsupported");
+        assert!(dispatch(&db, "customer_value", customer_args).is_err());
         assert_eq!(page["rows"][0]["lastPurchaseInvoiceId"], invoice.id);
         assert_eq!(page["rows"][0]["invoiceCount"], 1);
         let token = page["datasetToken"].as_str().unwrap();

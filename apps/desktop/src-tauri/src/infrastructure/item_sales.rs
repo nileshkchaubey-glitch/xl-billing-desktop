@@ -3,6 +3,59 @@
 use super::sqlite;
 use rusqlite::{params, Connection};
 
+// Shared business-date and lifecycle scope for current-valid purchase reports.
+macro_rules! issued_in_range {
+    () => {
+        "i.business_id=?1 AND i.status='ISSUED' AND i.invoice_date BETWEEN ?2 AND ?3"
+    };
+}
+
+pub(crate) struct SavedInvoice {
+    pub id: String,
+    pub number: String,
+    pub party_id: String,
+    pub party_name: String,
+    pub date: String,
+    pub total_paise: i64,
+}
+
+pub(crate) fn for_each_issued_invoice(
+    connection: &Connection,
+    business_id: &str,
+    from: &str,
+    through: &str,
+    mut visit: impl FnMut(SavedInvoice) -> Result<(), String>,
+) -> Result<(), String> {
+    let mut stmt = connection
+        .prepare(concat!(
+            "SELECT i.id, i.invoice_number, i.party_id, i.party_name_snapshot,
+                    i.invoice_date, i.total_paise
+             FROM invoices i
+             LEFT JOIN imported_invoice_snapshots source ON source.invoice_id=i.id
+             WHERE ",
+            issued_in_range!(),
+            "
+               AND (source.invoice_id IS NULL OR source.source_state='active')"
+        ))
+        .map_err(sqlite::error)?;
+    let rows = stmt
+        .query_map(params![business_id, from, through], |r| {
+            Ok(SavedInvoice {
+                id: r.get(0)?,
+                number: r.get(1)?,
+                party_id: r.get(2)?,
+                party_name: r.get(3)?,
+                date: r.get(4)?,
+                total_paise: r.get(5)?,
+            })
+        })
+        .map_err(sqlite::error)?;
+    for row in rows {
+        visit(row.map_err(sqlite::error)?)?;
+    }
+    Ok(())
+}
+
 #[derive(Clone, serde::Serialize)]
 pub struct SavedLine {
     pub invoice_id: String,
@@ -28,7 +81,7 @@ pub fn for_each_native_line(
     mut visit: impl FnMut(SavedLine) -> Result<(), String>,
 ) -> Result<(), String> {
     let mut stmt = connection
-        .prepare(
+        .prepare(concat!(
             "SELECT l.item_id, l.item_name_snapshot, l.unit_snapshot,
                     i.invoice_date, l.final_qty_decimal, l.line_amount_paise,
                     i.id, i.invoice_number, i.party_id, i.party_name_snapshot,
@@ -36,11 +89,12 @@ pub fn for_each_native_line(
              FROM invoice_lines l
              JOIN invoices i ON i.id=l.invoice_id
              LEFT JOIN imported_invoice_snapshots source ON source.invoice_id=i.id
-             WHERE i.business_id=?1 AND i.status='ISSUED'
-               AND i.invoice_date BETWEEN ?2 AND ?3
+             WHERE ",
+            issued_in_range!(),
+            "
                AND source.invoice_id IS NULL
              ORDER BY i.invoice_date DESC, i.created_at DESC, i.id DESC, l.position ASC",
-        )
+        ))
         .map_err(sqlite::error)?;
     let rows = stmt
         .query_map(params![business_id, from, through], |r| {
@@ -74,14 +128,15 @@ pub fn active_imported_invoice_ids(
     through: &str,
 ) -> Result<Vec<String>, String> {
     let mut stmt = connection
-        .prepare(
+        .prepare(concat!(
             "SELECT i.id FROM invoices i
              JOIN imported_invoice_snapshots source ON source.invoice_id=i.id
-             WHERE i.business_id=?1 AND i.status='ISSUED'
+             WHERE ",
+            issued_in_range!(),
+            "
                AND source.source_state='active'
-               AND i.invoice_date BETWEEN ?2 AND ?3
              ORDER BY i.invoice_date DESC, i.created_at DESC, i.id DESC",
-        )
+        ))
         .map_err(sqlite::error)?;
     let invoice_ids = stmt
         .query_map(params![business_id, from, through], |r| r.get(0))
