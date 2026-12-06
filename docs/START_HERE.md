@@ -95,7 +95,15 @@ Dell Node 26.2.0 passed 56/56 standard Vitest report tests across 15 files with 
 
 Playwright with Chromium 156 passed the three synthetic viewport cases (1280×720, 1366×768 and 1920×1080) plus operator report references, exact Party Statement CSV and embedded Party history. The viewport check now targets the Report combobox by its accessible role. Screenshot review found and corrected Rank heading wrapping at narrower widths. Visual artifacts are local under `test-results/p3-reporting-verified`. The legacy receipt-ledger/CSV scenario timed out in Chromium during the batch and isolated retry, then passed on Edge 152 with the same source and default timeout. Seven distinct browser cases passed across the two browsers.
 
-Next batch: rolling historical and scale validation on disposable fixtures. Native WebView2, production Tauri build, hosted CI and owner acceptance remain **UNVERIFIED**. The earlier broad Rust library crash `0xc0000409` remains unresolved. Production updater activation, signing, hosting and release remain on hold.
+The next checkpoint records the disposable historical and scale validation. Native WebView2, production Tauri build, hosted CI and owner acceptance remain **UNVERIFIED**. The earlier broad Rust library crash `0xc0000409` remains unresolved. Production updater activation, signing, hosting and release remain on hold.
+
+### P3 historical and scale validation
+
+Dell tested source [`bc7c48a`](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/bc7c48afef9d1e23206193f378a957a03e019bdb) with Rust 1.96.0, locked offline dependencies, and disposable SQLite fixtures. The change adds tests only. Rust analytics 19/19 and the explicit debug-profile scale benchmark 1/1 passed. The benchmark used 10,000 Items, 100 Parties and 5,000 independently issued synthetic invoices. It reconciled 5,000 exact invoices and 500,000 paise between grouped sales and the complete 25-page Demand Trends result, with one stable dataset token and 5,000 unique Item IDs.
+
+Demand Trends pages took 331 ms median and 350 ms p95 across 25 calls. Period Sales took 844 ms median and 926 ms maximum across five calls. These are Dell Rust/SQLite timings for an intentionally simple one-line fixture. Native IPC, WebView2 paint and larger scan-limit behavior remain unverified. The run took 246.29 s including fixture writes and the existing lock-recovery checks. The raw log is under `test-results/p3-history-scale/performance-debug.log`.
+
+Eight rolling Item cutoffs reproduced their earlier exact rows after later invoices were seeded. Median absolute next-date error averaged 0.75 days, compared with 1.125 for the last-gap baseline and 0.50 for a fixed weekly baseline. These two designed series exercise cutoff accuracy and sparse history. Real purchase cadence, alert false-positive rates, and replay of later amendments and cancellations remain unverified. See [P3 validation scope](P3_BUSINESS_INTELLIGENCE.md#synthetic-historical-and-scale-validation).
 
 ## 26 November installed candidate acceptance
 
