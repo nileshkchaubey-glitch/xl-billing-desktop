@@ -1,6 +1,6 @@
 //! Explainable reorder signals, using current-valid saved purchase lines.
 use super::{
-    item_sales::{for_each_resolved_line, micro_units},
+    item_sales::{for_each_resolved_line_with_coverage, micro_units},
     support::required_business,
     Backend,
 };
@@ -21,6 +21,8 @@ pub struct ReorderFilter {
     pub offset: usize,
     pub limit: usize,
     pub expected_dataset_token: Option<String>,
+    #[serde(default)]
+    pub follow_up_only: bool,
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,6 +47,17 @@ pub struct ReorderRow {
     pub reason: String,
     pub party_bought_since_item: bool,
 }
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FollowUpRow {
+    pub party: ReorderRow,
+    pub overdue_items: usize,
+    pub due_soon_items: usize,
+    pub max_days_late: i64,
+    // Bounded preview; all item-level evidence remains accessible in Signals.
+    pub preview_items: Vec<ReorderRow>,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReorderReport {
@@ -57,6 +70,11 @@ pub struct ReorderReport {
     pub late_items: usize,
     pub due_soon: usize,
     pub excluded_unresolved_lines: u64,
+    pub incomplete_parties: usize,
+    pub unattributed_lines: u64,
+    pub scoped_unresolved_lines: u64,
+    pub follow_up_parties: usize,
+    pub follow_ups: Vec<FollowUpRow>,
 }
 
 struct History {
@@ -116,7 +134,7 @@ fn signal(
     let (status, reason, next, late) = if incomplete {
         (
             "HISTORY_ONLY",
-            "Unresolved imported lines exist in this window; alerts withheld.",
+            "Unresolved imported lines affect this Party; alerts withheld.",
             None,
             None,
         )
@@ -199,47 +217,71 @@ impl Backend {
         let mut parties = BTreeMap::<String, History>::new();
         let mut items = BTreeMap::<(String, String, String), History>::new();
         let mut scanned = 0usize;
-        let excluded = for_each_resolved_line(&tx, &business.id, &from, &f.through, |line| {
-            scanned += 1;
-            if scanned > 250_000 {
-                return Err("Too many saved lines; shorten history".into());
-            }
-            if f.party_id.as_ref().is_some_and(|id| id != &line.party_id) {
-                return Ok(());
-            }
-            if line.party_id.is_empty()
-                || line.item_id.is_empty()
-                || line.unit.is_empty()
-                || micro_units(&line.final_qty)? <= 0
-            {
-                return Err("Invalid saved purchase identity or quantity".into());
-            }
-            let day = numbering::date(&line.date, "Purchase date")?;
-            parties
-                .entry(line.party_id.clone())
-                .or_insert_with(|| History::new(&line))
-                .record(&line, day);
-            items
-                .entry((
-                    line.party_id.clone(),
-                    line.item_id.clone(),
-                    line.unit.clone(),
-                ))
-                .or_insert_with(|| History::new(&line))
-                .record(&line, day);
-            Ok(())
-        })?;
-        // The shared reader counts unresolved lines globally. Until attribution
-        // is available, withhold all alerts rather than imply complete coverage.
+        let coverage =
+            for_each_resolved_line_with_coverage(&tx, &business.id, &from, &f.through, |line| {
+                scanned += 1;
+                if scanned > 250_000 {
+                    return Err("Too many saved lines; shorten history".into());
+                }
+                if f.party_id.as_ref().is_some_and(|id| id != &line.party_id) {
+                    return Ok(());
+                }
+                if line.party_id.is_empty()
+                    || line.item_id.is_empty()
+                    || line.unit.is_empty()
+                    || micro_units(&line.final_qty)? <= 0
+                {
+                    return Err("Invalid saved purchase identity or quantity".into());
+                }
+                let day = numbering::date(&line.date, "Purchase date")?;
+                parties
+                    .entry(line.party_id.clone())
+                    .or_insert_with(|| History::new(&line))
+                    .record(&line, day);
+                items
+                    .entry((
+                        line.party_id.clone(),
+                        line.item_id.clone(),
+                        line.unit.clone(),
+                    ))
+                    .or_insert_with(|| History::new(&line))
+                    .record(&line, day);
+                Ok(())
+            })?;
+        // Attribution comes from verified invoice Party IDs. Never infer
+        // which missing Item was purchased; suppress that Party's estimates.
+        let unattributed = coverage.by_party.get("").copied().unwrap_or(0);
+        let scoped_unresolved = match f.party_id.as_deref() {
+            Some(id) => coverage
+                .by_party
+                .get(id)
+                .copied()
+                .unwrap_or(0)
+                .checked_add(unattributed)
+                .ok_or("Unresolved count overflow")?,
+            None => coverage.total,
+        };
         let mut rows = Vec::new();
         for h in parties.values() {
-            rows.push(signal(h, through, false, excluded > 0, false)?);
+            rows.push(signal(
+                h,
+                through,
+                false,
+                coverage.incomplete(&h.latest.party_id),
+                false,
+            )?);
         }
         for ((party, _, _), h) in &items {
             let bought_since = parties
                 .get(party)
                 .is_some_and(|p| p.latest.date > h.latest.date);
-            rows.push(signal(h, through, true, excluded > 0, bought_since)?);
+            rows.push(signal(
+                h,
+                through,
+                true,
+                coverage.incomplete(party),
+                bought_since,
+            )?);
         }
         let priority = |s: &str| match s {
             "LATE" => 0,
@@ -256,8 +298,59 @@ impl Backend {
                 .then_with(|| a.item_id.cmp(&b.item_id))
                 .then_with(|| a.unit.cmp(&b.unit))
         });
+        // Consolidate across the full result BEFORE paging. One Party appears
+        // once even when it has many separate Item / Unit opportunities.
+        let mut grouped = BTreeMap::<String, FollowUpRow>::new();
+        for row in rows.iter().filter(|r| r.item_id.is_none()) {
+            grouped.insert(
+                row.party_id.clone(),
+                FollowUpRow {
+                    party: row.clone(),
+                    overdue_items: 0,
+                    due_soon_items: 0,
+                    max_days_late: row.days_late.unwrap_or(0),
+                    preview_items: Vec::new(),
+                },
+            );
+        }
+        for row in rows
+            .iter()
+            .filter(|r| r.item_id.is_some() && (r.status == "LATE" || r.status == "DUE_SOON"))
+        {
+            let g = grouped
+                .get_mut(&row.party_id)
+                .ok_or("Missing Party history")?;
+            if row.status == "LATE" {
+                g.overdue_items += 1;
+            } else {
+                g.due_soon_items += 1;
+            }
+            g.max_days_late = g.max_days_late.max(row.days_late.unwrap_or(0));
+            if g.preview_items.len() < 3 {
+                g.preview_items.push(row.clone());
+            }
+        }
+        let mut follow_ups: Vec<_> = grouped
+            .into_values()
+            .filter(|g| {
+                g.party.status == "LATE"
+                    || g.party.status == "DUE_SOON"
+                    || g.overdue_items > 0
+                    || g.due_soon_items > 0
+            })
+            .collect();
+        follow_ups.sort_by(|a, b| {
+            b.max_days_late
+                .cmp(&a.max_days_late)
+                .then_with(|| b.overdue_items.cmp(&a.overdue_items))
+                .then_with(|| b.due_soon_items.cmp(&a.due_soon_items))
+                .then_with(|| b.party.purchase_days.cmp(&a.party.purchase_days))
+                .then_with(|| a.party.party_id.cmp(&b.party.party_id))
+        });
+        let follow_up_parties = follow_ups.len();
         let token = sqlite::checksum(serde_json::to_string(&serde_json::json!({
-            "version":1,"business":business.id,"from":from,"through":f.through,"party":f.party_id,"excluded":excluded,"rows":rows
+            "version":2,"business":business.id,"from":from,"through":f.through,"party":f.party_id,
+            "followUpOnly":f.follow_up_only,"coverage":coverage.by_party,"rows":rows
         })).map_err(|_| "Cannot fingerprint reorder report")?.as_bytes());
         if f.expected_dataset_token
             .as_ref()
@@ -265,7 +358,11 @@ impl Backend {
         {
             return Err("Purchase signals changed. Run report again.".into());
         }
-        let total_rows = rows.len();
+        let total_rows = if f.follow_up_only {
+            follow_up_parties
+        } else {
+            rows.len()
+        };
         let late_parties = rows
             .iter()
             .filter(|r| r.item_id.is_none() && r.status == "LATE")
@@ -280,12 +377,29 @@ impl Backend {
             dataset_token: token,
             from_date: from,
             through: f.through,
-            rows: rows.into_iter().skip(f.offset).take(f.limit).collect(),
+            rows: if f.follow_up_only {
+                Vec::new()
+            } else {
+                rows.into_iter().skip(f.offset).take(f.limit).collect()
+            },
+            follow_ups: if f.follow_up_only {
+                follow_ups
+                    .into_iter()
+                    .skip(f.offset)
+                    .take(f.limit)
+                    .collect()
+            } else {
+                Vec::new()
+            },
             total_rows,
             late_parties,
             late_items,
             due_soon,
-            excluded_unresolved_lines: excluded,
+            excluded_unresolved_lines: coverage.total,
+            incomplete_parties: coverage.by_party.keys().filter(|id| !id.is_empty()).count(),
+            unattributed_lines: unattributed,
+            scoped_unresolved_lines: scoped_unresolved,
+            follow_up_parties,
         })
     }
 }

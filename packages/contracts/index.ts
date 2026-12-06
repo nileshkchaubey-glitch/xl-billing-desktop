@@ -621,6 +621,7 @@ export interface ReorderFilter {
   offset: number;
   limit: number;
   expectedDatasetToken: string | null;
+  followUpOnly?: boolean;
 }
 export interface ReorderRow {
   partyId: string;
@@ -643,6 +644,13 @@ export interface ReorderRow {
   reason: string;
   partyBoughtSinceItem: boolean;
 }
+export interface FollowUpRow {
+  party: ReorderRow;
+  overdueItems: number;
+  dueSoonItems: number;
+  maxDaysLate: number;
+  previewItems: ReorderRow[];
+}
 export interface ReorderReport {
   datasetToken: string;
   fromDate: string;
@@ -653,6 +661,11 @@ export interface ReorderReport {
   lateItems: number;
   dueSoon: number;
   excludedUnresolvedLines: number;
+  incompleteParties: number;
+  unattributedLines: number;
+  scopedUnresolvedLines: number;
+  followUpParties: number;
+  followUps: FollowUpRow[];
 }
 export interface BillingApi {
   reorderOpportunities(filter: ReorderFilter): Promise<ReorderReport>;

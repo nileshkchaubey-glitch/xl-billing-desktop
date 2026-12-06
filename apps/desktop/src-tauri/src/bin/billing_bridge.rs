@@ -368,3 +368,29 @@ mod party_item_sales_tests {
         assert!(dispatch(&db, "party_item_sales", args).is_err());
     }
 }
+
+#[cfg(test)]
+mod reorder_bridge_tests {
+    use super::*;
+    #[test]
+    fn grouped_reorder_dispatch_returns_typed_empty_report_and_rejects_invalid_scope() {
+        let db = Backend::open(":memory:").unwrap();
+        db.save_business(xl_billing_core::BusinessInput {
+            name: "Synthetic reorder bridge".into(),
+            address: "".into(),
+            phone: "".into(),
+        })
+        .unwrap();
+        let mut args = json!({"filter":{"through":"2026-12-06","historyDays":365,"partyId":null,"offset":0,"limit":50,"expectedDatasetToken":null,"followUpOnly":true}});
+        let result = dispatch(&db, "reorder_opportunities", args.clone()).unwrap();
+        assert_eq!(result["followUps"], json!([]));
+        assert_eq!(result["rows"], json!([]));
+        assert_eq!(result["followUpParties"], 0);
+        assert_eq!(result["scopedUnresolvedLines"], 0);
+        assert_eq!(result["datasetToken"].as_str().unwrap().len(), 64);
+        args["filter"]["expectedDatasetToken"] = json!("stale");
+        assert!(dispatch(&db, "reorder_opportunities", args)
+            .unwrap_err()
+            .contains("changed"));
+    }
+}

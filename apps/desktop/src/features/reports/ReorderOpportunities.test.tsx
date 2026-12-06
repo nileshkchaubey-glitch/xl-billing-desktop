@@ -16,6 +16,11 @@ it('shows explained reorder signals and protects stale scope', async () => {
     lateItems: 1,
     dueSoon: 0,
     excludedUnresolvedLines: 0,
+    incompleteParties: 0,
+    unattributedLines: 0,
+    scopedUnresolvedLines: 0,
+    followUpParties: 1,
+    followUps: [],
     rows: [
       {
         partyId: party.id,
@@ -67,4 +72,90 @@ it('shows explained reorder signals and protects stale scope', async () => {
   await user.selectOptions(screen.getByLabelText('History'), '90');
   expect(inv).toBeDisabled();
   expect(screen.getByText(/Filters changed/)).toBeInTheDocument();
+});
+
+it('shows one Party follow-up with bounded item previews and opens the full Party scope', async () => {
+  const user = userEvent.setup();
+  const row = {
+    partyId: party.id,
+    partyName: 'Synthetic Party',
+    itemId: null,
+    itemName: null,
+    unit: null,
+    purchaseDays: 4,
+    invoiceCount: 8,
+    lastPurchaseDate: '2026-10-22',
+    lastInvoiceId: 'inv',
+    lastInvoiceNumber: 'XL-REORDER',
+    daysSince: 11,
+    medianGapDays: 7,
+    minGapDays: 7,
+    maxGapDays: 7,
+    estimatedNextDate: '2026-10-29',
+    daysLate: 4,
+    status: 'LATE' as const,
+    reason: 'Observed',
+    partyBoughtSinceItem: false,
+  };
+  const item = { ...row, itemId: 'item', itemName: 'Cup', unit: 'pcs' };
+  const base: ReorderReport = {
+    datasetToken: 'group-token',
+    fromDate: '2026-01-01',
+    through: todayInIndia(),
+    rows: [],
+    totalRows: 1,
+    lateParties: 1,
+    lateItems: 4,
+    dueSoon: 0,
+    excludedUnresolvedLines: 1,
+    incompleteParties: 1,
+    unattributedLines: 0,
+    scopedUnresolvedLines: 1,
+    followUpParties: 1,
+    followUps: [
+      {
+        party: row,
+        overdueItems: 4,
+        dueSoonItems: 0,
+        maxDaysLate: 4,
+        previewItems: [
+          item,
+          { ...item, itemId: 'item2', itemName: 'Plate' },
+          { ...item, itemId: 'item3', itemName: 'Foil' },
+        ],
+      },
+    ],
+  };
+  const reorderOpportunities = vi
+    .fn()
+    .mockResolvedValueOnce(base)
+    .mockResolvedValueOnce({
+      ...base,
+      datasetToken: 'detail-token',
+      rows: [item],
+      followUps: [],
+      scopedUnresolvedLines: 0,
+    });
+  render(<Reports api={makeApi({ reorderOpportunities })} parties={[party]} />);
+  await user.click(
+    screen.getByRole('button', { name: /Smart reorder opportunities/ }),
+  );
+  await user.selectOptions(screen.getByLabelText('View'), 'follow-up');
+  await user.click(screen.getByRole('button', { name: 'Find opportunities' }));
+  expect(reorderOpportunities).toHaveBeenCalledWith(
+    expect.objectContaining({ followUpOnly: true, partyId: null }),
+  );
+  expect(await screen.findByText(/Cup \/ pcs · Overdue/)).toBeInTheDocument();
+  expect(screen.getByText(/\+1 more in Party signals/)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'View Party signals' }));
+  expect(reorderOpportunities).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      followUpOnly: false,
+      partyId: party.id,
+      offset: 0,
+      expectedDatasetToken: null,
+    }),
+  );
+  expect(await screen.findByText('Cup / pcs')).toBeInTheDocument();
+  expect(screen.getByLabelText('View')).toHaveValue('signals');
 });

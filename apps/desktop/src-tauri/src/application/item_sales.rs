@@ -6,7 +6,7 @@ use crate::{
 };
 use rusqlite::TransactionBehavior;
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -112,10 +112,44 @@ pub(crate) fn for_each_resolved_line(
     business_id: &str,
     from: &str,
     through: &str,
-    mut visit: impl FnMut(item_sales::SavedLine) -> Result<(), String>,
+    visit: impl FnMut(item_sales::SavedLine) -> Result<(), String>,
 ) -> Result<u64, String> {
+    Ok(for_each_resolved_line_with_coverage(connection, business_id, from, through, visit)?.total)
+}
+
+#[derive(Default)]
+pub(crate) struct LineCoverage {
+    pub total: u64,
+    // Keys are verified snapshot Party identities, not Item guesses or names.
+    // An empty identity is explicitly unattributable.
+    pub by_party: BTreeMap<String, u64>,
+}
+impl LineCoverage {
+    fn exclude(&mut self, party: &str) -> Result<(), String> {
+        self.total = self
+            .total
+            .checked_add(1)
+            .ok_or("Unresolved line count overflow")?;
+        let count = self.by_party.entry(party.to_owned()).or_default();
+        *count = count
+            .checked_add(1)
+            .ok_or("Party exclusion count overflow")?;
+        Ok(())
+    }
+    pub fn incomplete(&self, party: &str) -> bool {
+        self.by_party.contains_key("") || self.by_party.contains_key(party)
+    }
+}
+
+pub(crate) fn for_each_resolved_line_with_coverage(
+    connection: &rusqlite::Connection,
+    business_id: &str,
+    from: &str,
+    through: &str,
+    mut visit: impl FnMut(item_sales::SavedLine) -> Result<(), String>,
+) -> Result<LineCoverage, String> {
     item_sales::for_each_native_line(connection, business_id, from, through, &mut visit)?;
-    let mut excluded = 0_u64;
+    let mut coverage = LineCoverage::default();
     for id in item_sales::active_imported_invoice_ids(connection, business_id, from, through)? {
         let snapshot = unified_legacy::snapshot(connection, &id)?
             .ok_or("Imported Item invoice snapshot is unavailable")?;
@@ -133,17 +167,13 @@ pub(crate) fn for_each_resolved_line(
         let batch_id = &source.batch_id;
         for (n, line) in snapshot.lines.into_iter().enumerate() {
             if line.item_id.is_empty() || unresolved.contains(&(n + 1)) {
-                excluded = excluded
-                    .checked_add(1)
-                    .ok_or("Unresolved line count exceeded supported range")?;
+                coverage.exclude(&snapshot.party_id)?;
                 continue;
             }
             let Some(item_id) =
                 item_sales::resolved_imported_item_id(connection, batch_id, &line.item_id)?
             else {
-                excluded = excluded
-                    .checked_add(1)
-                    .ok_or("Unresolved line count exceeded supported range")?;
+                coverage.exclude(&snapshot.party_id)?;
                 continue;
             };
             visit(item_sales::SavedLine {
@@ -166,7 +196,7 @@ pub(crate) fn for_each_resolved_line(
             })?;
         }
     }
-    Ok(excluded)
+    Ok(coverage)
 }
 
 impl Backend {

@@ -204,6 +204,7 @@ fn imported_source_ids_map_to_verified_local_items_and_unresolved_lines_are_disc
             offset: 0,
             limit: 200,
             expected_dataset_token: None,
+            follow_up_only: false,
         })
         .unwrap();
     assert_eq!(signals.excluded_unresolved_lines, 1);
@@ -226,6 +227,61 @@ fn imported_source_ids_map_to_verified_local_items_and_unresolved_lines_are_disc
     assert_eq!(details.rows[0].item_id, item.id);
     assert_eq!(details.rows[0].invoice_id, one.id);
     assert_eq!(details.rows[0].line_value_paise, "200");
+    // One affected Party must not block otherwise supported reorder signals
+    // belonging to another verified Party identity.
+    let other = db
+        .create_party(PartyInput {
+            name: "Another synthetic Party".into(),
+            phone: "".into(),
+            address: "".into(),
+            city: "Surat".into(),
+            creation: None,
+        })
+        .unwrap();
+    for (n, date) in ["2026-10-21", "2026-10-28", "2026-11-04", "2026-11-11"]
+        .iter()
+        .enumerate()
+    {
+        invoice(&db, &party, &item, 30 + n, date, "1", "100");
+        invoice(&db, &other, &item, 40 + n, date, "1", "100");
+    }
+    let mut f = xl_billing_core::application::reorder::ReorderFilter {
+        through: "2026-11-22".into(),
+        history_days: 90,
+        party_id: None,
+        offset: 0,
+        limit: 200,
+        expected_dataset_token: None,
+        follow_up_only: false,
+    };
+    let result = db.reorder_opportunities(f.clone()).unwrap();
+    assert_eq!(result.excluded_unresolved_lines, 1);
+    assert_eq!(result.incomplete_parties, 1);
+    assert_eq!(result.unattributed_lines, 0);
+    assert_eq!(result.scoped_unresolved_lines, 1);
+    assert!(result
+        .rows
+        .iter()
+        .filter(|r| r.party_id == party.id)
+        .all(|r| r.status == "HISTORY_ONLY"));
+    assert_eq!(
+        result
+            .rows
+            .iter()
+            .filter(|r| r.party_id == other.id && r.status == "LATE")
+            .count(),
+        2
+    );
+    f.party_id = Some(other.id.clone());
+    let scoped = db.reorder_opportunities(f.clone()).unwrap();
+    assert_eq!(scoped.scoped_unresolved_lines, 0);
+    assert_eq!(scoped.excluded_unresolved_lines, 1);
+    assert_eq!(scoped.follow_up_parties, 1);
+    f.party_id = None;
+    f.follow_up_only = true;
+    let follow = db.reorder_opportunities(f).unwrap();
+    assert_eq!(follow.follow_ups.len(), 1);
+    assert_eq!(follow.follow_ups[0].party.party_id, other.id);
 }
 
 fn analytics_filter() -> xl_billing_core::application::sales_analytics::PartyItemSalesFilter {
@@ -489,6 +545,7 @@ fn reorder_deduplicates_days_and_separates_party_and_item_cadence() {
         offset: 0,
         limit: 200,
         expected_dataset_token: None,
+        follow_up_only: false,
     };
     let result = db.reorder_opportunities(f.clone()).unwrap();
     assert_eq!(result.total_rows, 3);
@@ -557,6 +614,7 @@ fn reorder_withholds_irregular_signals_and_rounds_even_median() {
         offset: 0,
         limit: 200,
         expected_dataset_token: None,
+        follow_up_only: false,
     };
     let result = db.reorder_opportunities(f.clone()).unwrap();
     let irregular = result
@@ -575,4 +633,81 @@ fn reorder_withholds_irregular_signals_and_rounds_even_median() {
     assert_eq!(regular.status, "DUE_SOON");
     f.history_days = 366;
     assert!(db.reorder_opportunities(f).is_err());
+}
+
+#[test]
+fn follow_up_groups_full_dataset_before_paging_and_limits_previews() {
+    use xl_billing_core::application::reorder::ReorderFilter;
+    let (_tmp, db, party, item, spoon) = setup();
+    let other = db
+        .create_party(PartyInput {
+            name: "Another synthetic Party".into(),
+            phone: "".into(),
+            address: "".into(),
+            city: "Surat".into(),
+            creation: None,
+        })
+        .unwrap();
+    let extra: Vec<_> = (0..2)
+        .map(|n| {
+            db.create_item(ItemInput {
+                name: format!("Synthetic extra {n}"),
+                brand: "".into(),
+                packing: "".into(),
+                unit: "pcs".into(),
+                qty_precision: 0,
+                sale_rate_paise: "100".into(),
+            })
+            .unwrap()
+        })
+        .collect();
+    for (n, date) in ["2026-10-01", "2026-10-08", "2026-10-15", "2026-10-22"]
+        .iter()
+        .enumerate()
+    {
+        for (j, product) in [&item, &spoon, &extra[0], &extra[1]]
+            .into_iter()
+            .enumerate()
+        {
+            invoice(&db, &party, product, n * 10 + j, date, "1", "100");
+        }
+    }
+    for (n, date) in ["2026-10-04", "2026-10-11", "2026-10-18", "2026-10-25"]
+        .iter()
+        .enumerate()
+    {
+        invoice(&db, &other, &item, 100 + n, date, "1", "100");
+    }
+    let mut f = ReorderFilter {
+        through: "2026-11-04".into(),
+        history_days: 90,
+        party_id: None,
+        offset: 0,
+        limit: 1,
+        expected_dataset_token: None,
+        follow_up_only: true,
+    };
+    let first = db.reorder_opportunities(f.clone()).unwrap();
+    assert_eq!(first.total_rows, 2);
+    assert_eq!(first.follow_up_parties, 2);
+    assert!(first.rows.is_empty());
+    let g = &first.follow_ups[0];
+    assert_eq!(g.party.party_id, party.id);
+    assert_eq!(g.party.invoice_count, 16);
+    assert_eq!(g.overdue_items, 4);
+    assert_eq!(g.preview_items.len(), 3);
+    assert_eq!(g.max_days_late, 6);
+    f.offset = 1;
+    f.expected_dataset_token = Some(first.dataset_token.clone());
+    let second = db.reorder_opportunities(f.clone()).unwrap();
+    assert_eq!(second.follow_ups[0].party.party_id, other.id);
+    assert_eq!(second.dataset_token, first.dataset_token);
+    f.follow_up_only = false;
+    assert!(db
+        .reorder_opportunities(f.clone())
+        .unwrap_err()
+        .contains("changed"));
+    f.follow_up_only = true;
+    invoice(&db, &party, &item, 200, "2026-11-01", "1", "100");
+    assert!(db.reorder_opportunities(f).unwrap_err().contains("changed"));
 }
