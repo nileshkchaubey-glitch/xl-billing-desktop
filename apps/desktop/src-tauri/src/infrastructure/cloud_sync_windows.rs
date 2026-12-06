@@ -4,6 +4,14 @@ use std::path::Path;
 
 pub struct NativeSyncProbe;
 
+#[cfg(all(
+    windows,
+    feature = "desktop",
+    feature = "test-support",
+    feature = "update-transport"
+))]
+pub(crate) use native::configured_one_drive_folders;
+
 #[cfg(not(all(windows, feature = "desktop")))]
 impl SyncProbe for NativeSyncProbe {
     fn roots(&self) -> Vec<CloudRoot> {
@@ -184,7 +192,7 @@ mod native {
         (!value.is_empty() && !value.contains('\0')).then_some(value)
     }
 
-    fn accounts() -> Vec<(PathBuf, String, String)> {
+    fn accounts() -> Vec<(PathBuf, Option<String>, String)> {
         let Some(registry) = open(
             HKEY_CURRENT_USER,
             OsStr::new(r"Software\Microsoft\OneDrive\Accounts"),
@@ -219,24 +227,34 @@ mod native {
             let Some(account) = open(registry.0, OsStr::new(&kind)) else {
                 continue;
             };
-            if let (Some(folder), Some(identity)) = (
-                string(&account, "UserFolder"),
-                string(&account, "UserEmail"),
-            ) {
+            if let Some(folder) = string(&account, "UserFolder") {
                 let label = if kind.eq_ignore_ascii_case("Personal") {
                     "Personal"
                 } else {
                     "Work"
                 };
-                result.push((folder.into(), identity, label.into()));
+                result.push((folder.into(), string(&account, "UserEmail"), label.into()));
             }
         }
         result
     }
 
+    const ONEDRIVE_FOLDER_VARS: [&str; 3] = ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"];
+
+    // Avoid sensitive config output and exclude known folders even when they
+    // currently have no active Cloud Files registration.
+    #[cfg(all(feature = "test-support", feature = "update-transport"))]
+    pub(crate) fn configured_one_drive_folders() -> impl Iterator<Item = PathBuf> {
+        ONEDRIVE_FOLDER_VARS
+            .into_iter()
+            .filter_map(env::var_os)
+            .map(PathBuf::from)
+            .chain(accounts().into_iter().map(|(folder, _, _)| folder))
+    }
+
     impl SyncProbe for NativeSyncProbe {
         fn roots(&self) -> Vec<CloudRoot> {
-            let suggested = ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]
+            let suggested = ONEDRIVE_FOLDER_VARS
                 .into_iter()
                 .filter_map(env::var_os)
                 .filter_map(|p| fs::canonicalize(p).ok())
@@ -244,6 +262,7 @@ mod native {
             let mut roots = accounts()
                 .into_iter()
                 .filter_map(|(folder, identity, kind)| {
+                    let identity = identity?;
                     let path = fs::canonicalize(folder).ok()?;
                     root_identity(&path)?;
                     let mut hash = Sha256::new();

@@ -37,6 +37,13 @@ pub(crate) mod update_downloads;
 pub(crate) mod update_jobs;
 #[cfg(feature = "update-transport")]
 pub mod update_preview;
+#[cfg(all(
+    windows,
+    feature = "desktop",
+    feature = "test-support",
+    feature = "update-transport"
+))]
+mod update_recovery;
 
 pub struct Workspace {
     backend: RwLock<Backend>,
