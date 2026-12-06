@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reports: consolidate due and overdue reorder signals into a daily Party follow-up view with item previews and Party drill-down; restrict incomplete-history alert suppression to affected Parties when verified attribution is available.
+
 - Reports: add offline smart reorder opportunities with separate Party and Item purchase cadence, days since last purchase, estimated next date, due/overdue signals, evidence and source invoices. Withhold alerts for sparse, irregular or incomplete imported history.
 
 - Reports: add daily, monthly and calendar-year net sales summaries with Party/date/as-of filters, explicit partial-period coverage, invoice counts and consistent full CSV export.

@@ -1,6 +1,6 @@
 # P3 Smart Business Intelligence
 
-Status: **Approved scope; implementation in progress.** The shared Party/Item/Unit Rust summary foundation is tested at [21279f7](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/21279f7fb0f4da713e211ecc2b1ad46fe1e03398); initial cadence and reorder UI are implemented at [10f30dc](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/10f30dc2b29db9378cb3e88a98622c7fb6cb47a0). Consolidated follow-up, cross-sell, decline/value and demand analytics remain pending. Owner requested customer buying patterns, days since last purchase, recurring item needs and useful AI-style reports on 6 December 2026. This extends Reporting Center V2, not the billing or accounting rules.
+Status: **Approved scope; implementation in progress.** The shared Party/Item/Unit Rust summary foundation is tested at [21279f7](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/21279f7fb0f4da713e211ecc2b1ad46fe1e03398); initial cadence and reorder UI are implemented at [10f30dc](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/10f30dc2b29db9378cb3e88a98622c7fb6cb47a0). Daily Party follow-up and Party-attributed import gaps are implemented at [cae8570](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/cae85704a3fce1802d5346c595a824e244a0a5d5). Cross-sell, decline/value and demand analytics remain pending. Owner requested customer buying patterns, days since last purchase, recurring item needs and useful AI-style reports on 6 December 2026. This extends Reporting Center V2, not the billing or accounting rules.
 
 ## Research and direction
 
@@ -40,6 +40,10 @@ The following are initial implementation defaults, not new financial rules or ca
 ## Implemented initial cadence limits
 
 The first implementation uses 90/180/365-day UI choices and at most 250,000 resolved scanned lines. Every observed gap must be at least half and at most twice the median; even medians round upward to a whole day. Party cadence is based on observed resolved lines, not a complete header census. An unresolved imported line anywhere in the date window suppresses alerts for all scopes until per-Party attribution is available. No-history Parties are not labelled inactive. Reference dates bound current-valid purchase records; they do not reconstruct historic cancellations or amendments. These conservative defaults are not calibrated. Historical rolling validation, full inactive customer coverage and direct reorder IPC/runtime/native acceptance remain pending.
+
+## Daily Party follow-up coverage update
+
+The Party-level attribution implementation supersedes the initial global alert suppression above. Verified snapshot Party IDs are used for unresolved item lines; all of an affected Party's cadence alerts are withheld, and any unattributed line still suppresses all alerts. The existing global exclusion count is unchanged. Grouping occurs over the full eligible signal set before paging. One Party row shows the overdue and due-soon Item/Unit group counts and the first three ranked item signals; the full Party signal view is an explicit fresh query. Ranking defaults to maximum lateness, overdue group count, due-soon group count, purchase-day count and Party ID. This is a local read-only list; no automatic contact, no invented order quantity or revenue, and no automatic CRM record. The direct synthetic reorder dispatch is now tested; native and historical validation remain pending.
 
 ## Implementation order
 
