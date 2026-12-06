@@ -169,42 +169,150 @@ pub(crate) fn item_rate_history(
     rows.collect::<Result<Vec<_>, _>>().map_err(sqlite::error)
 }
 
-// Same saved-line / verified legacy Item-link paths as RATE_HISTORY, across all Parties.
-// No master-name matching, quantity math or allocation reads. Imported amounts stay
-// snapshot strings; each occurrence retains its invoice and saved line position.
+// Match names on the small master tables, then use indexed IDs on saved invoices.
+// Matching a renamed master still shows the original names stored on each invoice.
+fn trace_master_ids(
+    connection: &Connection,
+    sql: &str,
+    business_id: &str,
+    query: Option<&str>,
+) -> Result<Option<Vec<String>>, String> {
+    let Some(query) = query.map(str::trim).filter(|query| !query.is_empty()) else {
+        return Ok(None);
+    };
+    let lower = query.to_lowercase();
+    let terms: Vec<_> = lower.split_whitespace().collect();
+    let mut statement = connection.prepare_cached(sql).map_err(sqlite::error)?;
+    let mut rows = statement.query([business_id]).map_err(sqlite::error)?;
+    let mut matches = Vec::new();
+    while let Some(row) = rows.next().map_err(sqlite::error)? {
+        let name = row
+            .get::<_, String>(1)
+            .map_err(sqlite::error)?
+            .to_lowercase();
+        if terms.iter().all(|term| name.contains(term)) {
+            matches.push(row.get(0).map_err(sqlite::error)?);
+        }
+    }
+    Ok(Some(matches))
+}
+
+fn item_sales_trace_sql(
+    has_items: bool,
+    has_parties: bool,
+    search: &ItemSalesTraceSearch,
+) -> String {
+    let mut invoice_filter = String::new();
+    let invoice_index = if has_parties {
+        invoice_filter.push_str(" AND i.party_id IN (SELECT value FROM json_each(?3))");
+        // Keep Party-only searches selective even when the caller supplies dates.
+        "INDEXED BY invoices_party_status"
+    } else {
+        ""
+    };
+    if search.from_date.is_some() {
+        invoice_filter.push_str(" AND i.invoice_date >= ?4");
+    }
+    if search.to_date.is_some() {
+        invoice_filter.push_str(" AND i.invoice_date <= ?5");
+    }
+    let (native_item_filter, imported_item_filter) = if has_items {
+        (
+            " AND l.item_id IN (SELECT value FROM json_each(?2))",
+            " AND m.target_id IN (SELECT value FROM json_each(?2))",
+        )
+    } else {
+        ("", "")
+    };
+    let sort = match search.sort.unwrap_or(ItemSalesTraceSort::Date) {
+        ItemSalesTraceSort::Date => "invoice_date",
+        ItemSalesTraceSort::Item => "item COLLATE NOCASE",
+        ItemSalesTraceSort::Party => "party COLLATE NOCASE",
+        ItemSalesTraceSort::Rate => "CAST(rate AS INTEGER)",
+    };
+    let direction = if search.descending.unwrap_or(true) {
+        "DESC"
+    } else {
+        "ASC"
+    };
+
+    // Shared with exact-Item Trace. Every saved occurrence retains its own snapshot.
+    // Imported lines require a verified Item link in this workspace. Keep JSON
+    // expansion before the exact source-link index lookup, once per invoice.
+    format!(
+        "SELECT * FROM (
+        SELECT i.id,i.invoice_number,i.invoice_date,i.created_at,0 AS imported,
+            l.position,l.final_qty_decimal AS quantity,l.unit_snapshot AS unit,
+            CAST(l.rate_paise AS TEXT) AS rate,i.party_name_snapshot AS party,
+            CAST(l.line_amount_paise AS TEXT) AS amount,l.item_name_snapshot AS item
+        FROM invoice_lines l JOIN invoices i {invoice_index} ON i.id=l.invoice_id
+        WHERE i.business_id=?1 AND i.status='ISSUED' {invoice_filter} {native_item_filter}
+            AND NOT EXISTS(SELECT 1 FROM imported_invoice_snapshots s WHERE s.invoice_id=i.id)
+        UNION ALL
+        SELECT i.id,i.invoice_number,i.invoice_date,i.created_at,1,
+            CAST(l.key AS INTEGER),json_extract(l.value,'$.finalQty'),
+            json_extract(l.value,'$.unit'),json_extract(l.value,'$.ratePaise'),
+            i.party_name_snapshot,json_extract(l.value,'$.amountPaise'),
+            json_extract(l.value,'$.itemName')
+        FROM invoices i {invoice_index} JOIN imported_invoice_snapshots s ON s.invoice_id=i.id
+        CROSS JOIN json_each(s.snapshot_json,'$.lines') l
+        CROSS JOIN legacy_source_links m ON m.batch_id=s.batch_id AND m.collection='items'
+            AND m.source_id=json_extract(l.value,'$.itemId')
+        CROSS JOIN items master ON master.id=m.target_id AND master.business_id=?1
+        WHERE i.business_id=?1 AND i.status='ISSUED' {invoice_filter} {imported_item_filter}
+    )
+    ORDER BY {sort} {direction},invoice_date DESC,created_at DESC,id DESC,position DESC
+    LIMIT ?6 OFFSET ?7"
+    )
+}
+
 pub(crate) fn item_sales_trace(
     connection: &Connection,
     business_id: &str,
     filter: &ItemSalesTraceFilter,
 ) -> Result<Vec<ItemSalesTraceRow>, String> {
-    let mut statement = connection
-        .prepare(
-            "SELECT * FROM (
-            SELECT i.id,i.invoice_number,i.invoice_date,i.created_at,0 AS imported,
-                l.position,l.final_qty_decimal AS quantity,l.unit_snapshot AS unit,
-                CAST(l.rate_paise AS TEXT) AS rate,i.party_name_snapshot AS party,
-                CAST(l.line_amount_paise AS TEXT) AS amount
-            FROM invoice_lines l JOIN invoices i ON i.id=l.invoice_id
-            WHERE i.business_id=?1 AND l.item_id=?2 AND i.status='ISSUED'
-                AND NOT EXISTS(SELECT 1 FROM imported_invoice_snapshots s WHERE s.invoice_id=i.id)
-            UNION ALL
-            SELECT i.id,i.invoice_number,i.invoice_date,i.created_at,1,
-                CAST(l.key AS INTEGER),json_extract(l.value,'$.finalQty'),
-                json_extract(l.value,'$.unit'),json_extract(l.value,'$.ratePaise'),
-                i.party_name_snapshot,json_extract(l.value,'$.amountPaise')
-            FROM invoices i JOIN imported_invoice_snapshots s ON s.invoice_id=i.id
-            JOIN json_each(s.snapshot_json,'$.lines') l
-            JOIN legacy_source_links m ON m.batch_id=s.batch_id AND m.collection='items'
-                AND m.source_id=json_extract(l.value,'$.itemId')
-            WHERE i.business_id=?1 AND m.target_id=?2 AND i.status='ISSUED'
-        ) WHERE EXISTS(SELECT 1 FROM items WHERE id=?2 AND business_id=?1)
-        ORDER BY invoice_date DESC,created_at DESC,id DESC,position DESC
-        LIMIT ?3 OFFSET ?4",
-        )
-        .map_err(sqlite::error)?;
+    let default_search = ItemSalesTraceSearch::default();
+    let search = filter.search.as_ref().unwrap_or(&default_search);
+    let mut items = trace_master_ids(
+        connection,
+        "SELECT id,name FROM items WHERE business_id=?1",
+        business_id,
+        search.item_name.as_deref(),
+    )?;
+    if let Some(id) = &filter.item_id {
+        let ids = items.get_or_insert_with(|| vec![id.clone()]);
+        ids.retain(|matched| matched == id);
+    }
+    let parties = trace_master_ids(
+        connection,
+        "SELECT id,name FROM parties WHERE business_id=?1",
+        business_id,
+        search.party_name.as_deref(),
+    )?;
+    if items.as_ref().is_some_and(Vec::is_empty)
+        || parties.as_ref().is_some_and(Vec::is_empty)
+        || (items.is_none()
+            && parties.is_none()
+            && search.from_date.is_none()
+            && search.to_date.is_none())
+    {
+        return Ok(Vec::new());
+    }
+    // JSON table parameters avoid SQLite's variable-count limit for broad name matches.
+    let as_json = |ids| serde_json::to_string(&ids).map_err(|error| error.to_string());
+    let sql = item_sales_trace_sql(items.is_some(), parties.is_some(), search);
+    let mut statement = connection.prepare_cached(&sql).map_err(sqlite::error)?;
     let rows = statement
         .query_map(
-            params![business_id, filter.item_id, filter.limit + 1, filter.offset],
+            params![
+                business_id,
+                as_json(items)?,
+                as_json(parties)?,
+                search.from_date,
+                search.to_date,
+                filter.limit + 1,
+                filter.offset
+            ],
             |row| {
                 Ok(ItemSalesTraceRow {
                     invoice_id: row.get(0)?,
@@ -217,6 +325,7 @@ pub(crate) fn item_sales_trace(
                     rate_paise: row.get(8)?,
                     party_name: row.get(9)?,
                     amount_paise: row.get(10)?,
+                    item_name: row.get(11)?,
                 })
             },
         )
@@ -353,6 +462,52 @@ pub(crate) fn health(connection: &Connection) -> Result<DatabaseHealth, String> 
 #[cfg(test)]
 mod history_query_tests {
     use super::*;
+    #[test]
+    fn trace_query_uses_item_party_and_date_indexes_for_selective_searches() {
+        let connection = sqlite::open(std::path::Path::new(":memory:")).unwrap();
+        let date_search = ItemSalesTraceSearch {
+            from_date: Some("2026-10-15".into()),
+            to_date: Some("2026-10-16".into()),
+            ..Default::default()
+        };
+        for (items, parties, search, index) in [
+            (
+                true,
+                false,
+                ItemSalesTraceSearch::default(),
+                "invoice_lines_last_rate",
+            ),
+            (false, true, date_search.clone(), "invoices_party_status"),
+            (false, false, date_search, "invoices_date"),
+        ] {
+            let sql = item_sales_trace_sql(items, parties, &search);
+            let mut statement = connection
+                .prepare(&format!("EXPLAIN QUERY PLAN {sql}"))
+                .unwrap();
+            let plan = statement
+                .query_map(
+                    params![
+                        "synthetic-business",
+                        "[\"item\"]",
+                        "[\"party\"]",
+                        search.from_date,
+                        search.to_date,
+                        26,
+                        0
+                    ],
+                    |row| row.get::<_, String>(3),
+                )
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap();
+            assert!(plan.iter().any(|line| line.contains(index)), "{plan:?}");
+            assert!(
+                !plan.iter().any(|line| line == "SCAN i" || line == "SCAN l"),
+                "{plan:?}"
+            );
+        }
+    }
+
     #[test]
     fn rate_history_plan_uses_identity_indexes_without_full_invoice_scan() {
         let connection = sqlite::open(std::path::Path::new(":memory:")).unwrap();

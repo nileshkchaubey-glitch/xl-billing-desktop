@@ -10,10 +10,14 @@ Read [START_HERE](START_HERE.md) for evidence, [AGENTS](../AGENTS.md) for approv
 | P0-B  | Dell and GitHub organization                                                         | Safe first pass DONE: eight remote branches, three worktrees removed. Further cleanup deferred where evidence, edits or protected refs exist.                         |
 | P0-C  | Documentation overhaul                                                               | DONE in integration branch; formatting, 52 relative links, preserved navigation anchors and whitespace PASS. Main integration pending.                                |
 | P1    | [Updater #25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25) | IN PROGRESS, development only. Compare Dell preflight and Claude policy core; integrate useful rules and verify affected scope. Activation, signing and hosting HOLD. |
-| P2    | Item register layout                                                                 | MISSING (new redesign). Keep existing keyboard-first behavior and data model. Review current register before editing.                                                 |
+| P2    | Item register layout                                                                 | Development DONE. Dell browser, Rust and scoped WebView2 verification passed. Consolidated QA and owner review pending.                                                 |
 | P3    | Reporting improvements                                                               | MISSING (new scope). Reuse existing authoritative reports, exact integer-paise data and pagination. New accounting rules/schema need approval.                        |
 
 Current development refs: Dell `feature/windows-updater-preflight` at `0f16b8b873e58d785fce0248edfb7316191d6a17`; GitHub `feature/auto-update-safety-core` at [05f6089](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/05f6089e86faaf0b3a3563e8b53372a6a49ddd1d). Neither is an enabled production updater. See [update safety plan](WINDOWS_UPDATE_SAFETY_PLAN.md).
+
+## P2 Item Register
+
+Item Master supports exact sale-rate sorting, unit and text filters, and column selection/reset. Sales Rate History uses Item and Party searches, inclusive dates, saved rate and source invoice links. See the [P2 checkpoint](START_HERE.md#p2-item-register-development-checkpoint).
 
 ## Tracked work and holds
 

@@ -1,13 +1,20 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type {
   BillingApi,
   Item,
+  ItemSalesTraceFilter,
   ItemSalesTracePage,
+  ItemSalesTraceSort,
 } from '../../../../../packages/contracts';
 import { ErrorBanner } from '../../components/ui';
 import { displayDate, errorMessage, money } from '../../lib/money';
+import { ItemColumns, ItemSortHeader } from './ItemRegisterColumns';
 
 const pageSize = 25;
+const searchDelay = 180;
+const emptyFilters = { itemName: '', partyName: '', fromDate: '', toDate: '' };
+const initialSort = { key: 'date', descending: true } as const;
+const optionalColumns = ['Quantity', 'Line amount', 'Source'];
 
 export function ItemSalesTrace({
   api,
@@ -15,144 +22,336 @@ export function ItemSalesTrace({
   onOpenInvoice,
 }: {
   api: BillingApi;
-  item: Item;
+  item: Item | null;
   onOpenInvoice: (id: string) => void;
 }) {
   const heading = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, []);
+  const itemInput = useRef<HTMLInputElement>(null);
+  const exactItem = useRef(item);
+  const [selected, setSelected] = useState(item);
+  const [filters, setFilters] = useState(emptyFilters);
+  const [sort, setSort] = useState<{
+    key: ItemSalesTraceSort;
+    descending: boolean;
+  }>(initialSort);
+  const [hidden, setHidden] = useState<string[]>([]);
   const [offset, setOffset] = useState(0);
   const [retry, setRetry] = useState(0);
+  const [delay, setDelay] = useState(0);
   const [response, setResponse] = useState<{
-    identity: string;
+    request: ItemSalesTraceFilter;
     api: BillingApi;
+    retry: number;
     page: ItemSalesTracePage | null;
     error: string | null;
   } | null>(null);
-  const identity = JSON.stringify([item.id, offset, retry]);
-  const current =
-    response?.identity === identity && response.api === api ? response : null;
   useEffect(() => {
+    (exactItem.current ? headingRef : itemInput).current?.focus();
+  }, []);
+
+  const request = useMemo(() => {
+    const itemName = filters.itemName.trim();
+    const partyName = filters.partyName.trim();
+    const { fromDate, toDate } = filters;
+    if (!selected && !itemName && !partyName && !fromDate && !toDate)
+      return null;
+    if (fromDate && toDate && fromDate > toDate) return null;
+    const query: ItemSalesTraceFilter = { offset, limit: pageSize };
+    if (selected) query.itemId = selected.id;
+    if (itemName || partyName || fromDate || toDate || sort !== initialSort) {
+      query.search = {
+        itemName: itemName || undefined,
+        partyName: partyName || undefined,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
+        sort: sort.key,
+        descending: sort.descending,
+      };
+    }
+    return query;
+  }, [selected, filters, offset, sort]);
+  const current =
+    response?.request === request &&
+    response.api === api &&
+    response.retry === retry
+      ? response
+      : null;
+
+  useEffect(() => {
+    if (!request) return;
     let active = true;
-    api
-      .itemSalesTrace({ itemId: item.id, offset, limit: pageSize })
-      .then((page) => {
-        if (active) setResponse({ identity, api, page, error: null });
-      })
-      .catch((cause) => {
-        if (active)
-          setResponse({
-            identity,
-            api,
-            page: null,
-            error: errorMessage(cause),
-          });
-      });
+    function load() {
+      if (!request) return;
+      api
+        .itemSalesTrace(request)
+        .then((page) => {
+          if (active) setResponse({ request, api, retry, page, error: null });
+        })
+        .catch((cause) => {
+          if (active)
+            setResponse({
+              request,
+              api,
+              retry,
+              page: null,
+              error: errorMessage(cause),
+            });
+        });
+    }
+    const timer = delay ? window.setTimeout(load, delay) : undefined;
+    if (!delay) load();
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
-  }, [api, item.id, offset, identity]);
+  }, [api, delay, request, retry]);
+
+  function updateFilter(field: keyof typeof filters, value: string) {
+    if (field === 'itemName') setSelected(null);
+    setFilters((current) => ({ ...current, [field]: value }));
+    setOffset(0);
+    setDelay(searchDelay);
+  }
+  function changePage(next: number) {
+    setOffset(next);
+    setDelay(0);
+    headingRef.current?.focus({ preventScroll: true });
+  }
+  function sortable(key: ItemSalesTraceSort, label: string) {
+    return (
+      <ItemSortHeader
+        label={label}
+        numeric={key === 'rate'}
+        direction={
+          sort.key === key
+            ? sort.descending
+              ? 'descending'
+              : 'ascending'
+            : undefined
+        }
+        onSort={() => {
+          setSort({
+            key,
+            descending: key === sort.key ? !sort.descending : key === 'date',
+          });
+          setOffset(0);
+          setDelay(0);
+        }}
+      />
+    );
+  }
 
   return (
-    <section className="card register" aria-labelledby={heading}>
-      <div className="register-toolbar">
-        <div>
-          <h2 id={heading} tabIndex={-1} ref={headingRef}>
-            Item Search &amp; Trace — {item.name}
-          </h2>
-          <p className="muted">
-            Sales across all parties. Issued invoices only; cancelled excluded.
-            Purchases unavailable. Saved line amounts before invoice discount.
-          </p>
-          <p className="muted">
-            Imported lines require a verified Item link; unresolved lines are
-            excluded.
-          </p>
-        </div>
+    <section
+      className="card register item-register item-rate-history"
+      aria-labelledby={heading}
+    >
+      <div className="item-history-heading">
+        <h2 id={heading} tabIndex={-1} ref={headingRef}>
+          {selected
+            ? `Sales Rate History — ${selected.name}`
+            : 'Sales Rate History'}
+        </h2>
+        <p className="muted">
+          Search current Item and Party names. Results show names and rates
+          saved on issued invoices. Imported lines need a verified Item link.
+        </p>
       </div>
-      {!current && <p role="status">Loading sales history…</p>}
-      {current?.error && (
-        <div>
-          <ErrorBanner message={current.error} />
-          <button className="button" onClick={() => setRetry((n) => n + 1)}>
-            Retry sales history
-          </button>
-        </div>
-      )}
-      {current?.page && (
+      <div className="item-search-toolbar item-history-filters">
+        <label className="item-register-field">
+          <span>Item name</span>
+          <input
+            ref={itemInput}
+            maxLength={160}
+            value={selected?.name ?? filters.itemName}
+            autoComplete="off"
+            onChange={(event) => updateFilter('itemName', event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                updateFilter('itemName', '');
+              }
+            }}
+          />
+        </label>
+        <label className="item-register-field">
+          <span>Party name</span>
+          <input
+            maxLength={160}
+            value={filters.partyName}
+            autoComplete="off"
+            onChange={(event) => updateFilter('partyName', event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                updateFilter('partyName', '');
+              }
+            }}
+          />
+        </label>
+        <label className="item-register-field">
+          <span>From date</span>
+          <input
+            type="date"
+            value={filters.fromDate}
+            onChange={(event) => updateFilter('fromDate', event.target.value)}
+          />
+        </label>
+        <label className="item-register-field">
+          <span>To date</span>
+          <input
+            type="date"
+            value={filters.toDate}
+            onChange={(event) => updateFilter('toDate', event.target.value)}
+          />
+        </label>
+        <button
+          className="button"
+          type="button"
+          onClick={() => {
+            setSelected(null);
+            setFilters(emptyFilters);
+            setOffset(0);
+            setDelay(0);
+            itemInput.current?.focus();
+          }}
+        >
+          Clear filters
+        </button>
+        <ItemColumns
+          columns={optionalColumns}
+          hidden={hidden}
+          onChange={setHidden}
+        />
+      </div>
+      {filters.fromDate &&
+      filters.toDate &&
+      filters.fromDate > filters.toDate ? (
+        <ErrorBanner message="From date must be on or before To date." />
+      ) : !request ? (
+        <p className="item-history-message" role="status">
+          Enter an Item or Party name, or choose a date range.
+        </p>
+      ) : (
         <>
           <div
             className="register-scroll"
             role="region"
             aria-label="Item sales history, scroll horizontally for all columns"
+            aria-busy={!current}
             tabIndex={0}
           >
-            <table>
+            <table className="item-table">
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Invoice number</th>
-                  <th>Party</th>
-                  <th>Saved quantity + unit</th>
-                  <th className="text-right">Rate</th>
-                  <th className="text-right">Saved line amount</th>
-                  <th>Source</th>
+                  {sortable('date', 'Date')}
+                  {sortable('item', 'Item')}
+                  {sortable('party', 'Party')}
+                  {sortable('rate', 'Saved rate')}
+                  <th scope="col">Invoice number</th>
+                  {!hidden.includes('Quantity') && (
+                    <th scope="col">Quantity</th>
+                  )}
+                  {!hidden.includes('Line amount') && (
+                    <th
+                      scope="col"
+                      title="Before invoice discount"
+                      className="text-right"
+                    >
+                      Line amount
+                    </th>
+                  )}
+                  {!hidden.includes('Source') && <th scope="col">Source</th>}
                 </tr>
               </thead>
               <tbody>
-                {current.page.rows.map((row) => (
+                {current?.page?.rows.map((row) => (
                   <tr key={`${row.invoiceId}:${row.imported}:${row.position}`}>
                     <td>{displayDate(row.invoiceDate)}</td>
                     <td>
+                      <strong className="item-cell-text">{row.itemName}</strong>
+                    </td>
+                    <td className="item-history-party">
+                      <span className="item-cell-text">{row.partyName}</span>
+                    </td>
+                    <td className="text-right item-rate">
+                      {money(row.ratePaise)}
+                    </td>
+                    <td>
                       <button
-                        className="button"
+                        className="button item-invoice-link"
+                        type="button"
                         aria-label={`Open invoice ${row.invoiceNumber}, line ${row.position + 1}`}
                         onClick={() => onOpenInvoice(row.invoiceId)}
                       >
                         {row.invoiceNumber}
                       </button>
                     </td>
-                    <td>{row.partyName}</td>
-                    <td>
-                      {row.quantity} {row.unit}
-                    </td>
-                    <td className="text-right item-rate">
-                      {money(row.ratePaise)}
-                    </td>
-                    <td className="text-right item-rate">
-                      {money(row.amountPaise)}
-                    </td>
-                    <td>{row.imported ? 'Imported' : 'Native'}</td>
+                    {!hidden.includes('Quantity') && (
+                      <td>
+                        {row.quantity} {row.unit}
+                      </td>
+                    )}
+                    {!hidden.includes('Line amount') && (
+                      <td className="text-right">{money(row.amountPaise)}</td>
+                    )}
+                    {!hidden.includes('Source') && (
+                      <td>{row.imported ? 'Imported' : 'Native'}</td>
+                    )}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="register-toolbar">
-            <span role="status">
-              {current.page.rows.length
-                ? `Showing ${offset + 1}–${offset + current.page.rows.length} sales lines`
-                : 'No issued sales lines for this Item.'}
-            </span>
-            <nav aria-label="Item sales history pages">
+          {!current && (
+            <p className="item-history-message" role="status">
+              Loading sales history…
+            </p>
+          )}
+          {current?.error && (
+            <div className="item-history-message">
+              <ErrorBanner message={current.error} />
               <button
                 className="button"
-                disabled={offset === 0}
-                onClick={() => setOffset((n) => Math.max(0, n - pageSize))}
+                type="button"
+                onClick={() => {
+                  setDelay(0);
+                  setRetry((n) => n + 1);
+                  headingRef.current?.focus({ preventScroll: true });
+                }}
               >
-                Previous sales
+                Retry sales history
               </button>
-              <button
-                className="button"
-                disabled={!current.page.hasMore}
-                onClick={() => setOffset((n) => n + pageSize)}
-              >
-                Next sales
-              </button>
-            </nav>
-          </div>
+            </div>
+          )}
+          {current?.page && (
+            <div className="register-toolbar item-register-footer">
+              <span role="status">
+                {current.page.rows.length
+                  ? `Showing ${offset + 1}–${offset + current.page.rows.length} sales lines`
+                  : 'No issued sales lines match these filters.'}
+              </span>
+              <nav aria-label="Item sales history pages">
+                <button
+                  className="button"
+                  type="button"
+                  disabled={offset === 0}
+                  onClick={() => changePage(Math.max(0, offset - pageSize))}
+                >
+                  Previous sales
+                </button>
+                <button
+                  className="button"
+                  type="button"
+                  disabled={!current.page.hasMore}
+                  onClick={() => changePage(offset + pageSize)}
+                >
+                  Next sales
+                </button>
+              </nav>
+            </div>
+          )}
         </>
       )}
     </section>

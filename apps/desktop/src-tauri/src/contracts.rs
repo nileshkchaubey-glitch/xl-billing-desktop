@@ -210,11 +210,34 @@ dto!(ItemRateHistory {
     unit: String,
     rate_paise: String
 });
-dto!(ItemSalesTraceFilter {
-    item_id: String,
-    offset: i64,
-    limit: i64
-});
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ItemSalesTraceFilter {
+    pub item_id: Option<String>,
+    pub search: Option<ItemSalesTraceSearch>,
+    pub offset: i64,
+    pub limit: i64,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ItemSalesTraceSearch {
+    pub item_name: Option<String>,
+    pub party_name: Option<String>,
+    pub from_date: Option<String>,
+    pub to_date: Option<String>,
+    pub sort: Option<ItemSalesTraceSort>,
+    pub descending: Option<bool>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum ItemSalesTraceSort {
+    Date,
+    Item,
+    Party,
+    Rate,
+}
 dto!(ItemSalesTraceRow {
     invoice_id: String,
     invoice_number: String,
@@ -224,6 +247,7 @@ dto!(ItemSalesTraceRow {
     quantity: String,
     unit: String,
     rate_paise: String,
+    item_name: String,
     party_name: String,
     amount_paise: String
 });

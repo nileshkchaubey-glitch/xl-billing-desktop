@@ -4,6 +4,8 @@
 
 - Keep the compact billing heading stable during background draft saves, and make the scrollable quick-navigation rail keyboard accessible. Align browser acceptance with the approved collapsed history and responsive billing layout; corrected release verification subsequently passed; see docs/RELEASE_0113_ACCEPTANCE.md.
 
+- Redesign the Items register in Modern Purple with keyboard search, unit filtering, exact master-rate sorting and customizable columns. Sales Rate History searches by Item and Party name and filters by invoice date. Rows show saved rates, names, dates and invoice references.
+
 ### Engineering
 
 - Consolidate current status, approved tasks and documentation navigation. Preserve historical source-specific evidence; no runtime or schema changes.

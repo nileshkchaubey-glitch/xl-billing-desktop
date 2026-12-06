@@ -875,7 +875,6 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onEdit={setEditingItem}
               renderTrace={(item) => (
                 <ItemSalesTrace
-                  key={item.id}
                   api={api}
                   item={item}
                   onOpenInvoice={openInvoice}
