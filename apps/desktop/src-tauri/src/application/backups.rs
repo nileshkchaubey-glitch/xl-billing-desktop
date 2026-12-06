@@ -655,7 +655,7 @@ pub(crate) fn read_manifest(directory: &Path) -> Result<BackupManifest, String> 
     Ok(manifest)
 }
 
-fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
+pub(crate) fn validate_directory(directory: &Path) -> Result<BackupManifest, String> {
     let manifest = read_manifest(directory)?;
     let database = directory.join(DATABASE_FILE);
     for suffix in ["-wal", "-shm", "-journal"] {

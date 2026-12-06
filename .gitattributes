@@ -1,2 +1,5 @@
 # Migration source bytes are part of the persisted SHA-256 ledger on every OS.
 apps/desktop/src-tauri/migrations/*.sql text eol=lf
+
+# Synthetic signed updater fixtures are verified byte for byte.
+apps/desktop/src-tauri/tests/fixtures/update_preflight/* -text

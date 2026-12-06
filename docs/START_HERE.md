@@ -141,6 +141,12 @@ Demand Trends pages took 331 ms median and 350 ms p95 across 25 calls. Period Sa
 
 Eight rolling Item cutoffs reproduced their earlier exact rows after later invoices were seeded. Median absolute next-date error averaged 0.75 days, compared with 1.125 for the last-gap baseline and 0.50 for a fixed weekly baseline. These two designed series exercise cutoff accuracy and sparse history. Real purchase cadence, alert false-positive rates, and replay of later amendments and cancellations remain unverified. See [P3 validation scope](P3_BUSINESS_INTELLIGENCE.md#synthetic-historical-and-scale-validation).
 
+## P1 updater development checkpoint
+
+The local P1 workstream includes the opt-in signed preview, verified downloads, native workspace and job guards, and read-only restart reconciliation. Dell verified the Windows capacity check at `caf60f125f6c03ea119f56c443b2e20f54e6f7e8` with 97/97 native library tests. See [updater scope and evidence](UPDATE_SYSTEM_COMPARISON.md#native-update-volume-budget-6-december-2026).
+
+The integrated default app leaves the updater disabled. Real installer handoff, publisher trust, independently recoverable storage, editor/print quiescence, and guarded startup clearance require further development or verification. Signing, hosting, activation and release remain owner-controlled.
+
 ## Safety and navigation
 
 Updater development only; activation, hosting, signing and physical removable-media fault testing HOLD. No schema 12 or new financial rules approved. [QA plan](QA_PLAN.md) and [release playbook](RELEASE_PLAYBOOK.md) govern testing and release. [Repository map](REPOSITORY_MAP.md) and [documentation index](DOCUMENTATION_INDEX.md) locate relevant code and specialist docs.

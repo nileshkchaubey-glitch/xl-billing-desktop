@@ -23,11 +23,14 @@ required-features = ["test-support"]
 
 [features]
 default = []
+update-transport = ["update-preflight", "dep:reqwest"]
+update-preflight = ["dep:minisign-verify", "dep:semver"]
 test-support = ["dep:webview2-com", "dep:windows-core"]
 custom-protocol = ["tauri/custom-protocol"]
 desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:webview2-com", "dep:windows-core", "dep:windows"]
 
 [dependencies]
+reqwest = { version = "=0.13.5", default-features = false, features = ["native-tls"], optional = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
@@ -36,6 +39,8 @@ sha2 = "0.10"
 uuid = { version = "1", features = ["v4"] }
 url = "2.5"
 base64 = "0.23"
+minisign-verify = { version = "=0.2.5", optional = true }
+semver = { version = "=1.0.28", optional = true }
 tauri = { version = "2", optional = true , features = [] }
 tauri-plugin-dialog = { version = "2", optional = true }
 
@@ -46,6 +51,11 @@ windows = { version = "0.62", optional = true, features = ["Win32_Foundation", "
 
 [build-dependencies]
 tauri-build = { version = "2", optional = true , features = [] }
+
+[[test]]
+name = "update_preflight"
+path = "tests/update_preflight.rs"
+required-features = ["update-preflight"]
 
 [dev-dependencies]
 tempfile = "3"

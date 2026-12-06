@@ -30,6 +30,30 @@
 
 ### Engineering
 
+- Add opt-in Windows durable restart assessment of a user-bound protected checkpoint, signed release/target identity and read-only-source recovery reconciliation under native ownership. No production publication, installer execution or automatic checkpoint clearance.
+
+- Verify separate release-key-signed installed-target metadata and bounded Windows file identity, and bind synthetic restart assessment to the authenticated release. No installer execution or activation.
+
+- Reserve cooperative Windows workspace ownership before opt-in desktop database startup and transfer ownership safely during restored-workspace switching. No default-build behavior change or updater activation.
+
+- Exercise synthetic updater handoff and post-restart snapshot reconciliation, rejecting changed checkpoint, wrong fixture target and intervening database writes. Test-only; no installer or checkpoint clearance.
+
+- Reserve native database and detached backup jobs in the synthetic update preview build; refuse overlapping update preparation and reconcile verified snapshots while native guards are held. No installer execution or activation.
+
+- Add opt-in read-only recovery reconciliation of verified same-schema snapshots, comparing exact typed stored records and schema objects rather than aggregate totals alone. No workspace selection, checkpoint clearance or installer execution.
+
+- Refuse opt-in startup before opening SQLite when an interrupted-update checkpoint exists, including incomplete markers. Verify synthetic checkpoint identity and recovery-copy integrity without overwrite or automatic clearance; no live updater activation.
+
+- Add synthetic-only App Updates Settings preview, native PDF reservation and mandatory workspace-volume disk budget including SQLite sidecars. Refuse low or unknown capacity before creating a backup. Normal billing hides the preview; no installer execution or activation.
+
+- Add opt-in one-time native update consent and guarded verified backup preview. Reject expired, superseded and duplicate consent, refuse busy workspaces and saved drafts, and verify a separate synthetic recovery copy without launching an installer.
+
+- Add opt-in bounded update feed and verified in-memory download with fresh nonce-bound release approval, pause/revocation checks and fail-closed transport limits. No live updater activation, UI or billing changes.
+
+- Integrate the opt-in signed updater verifier with canonical HTTPS origin and release-path validation, bounded signature input and exact signed release identity. Preserve synthetic fixture bytes and current UI and billing source; no runtime activation.
+
+- Add disabled-by-default pure updater handoff safety policy and conservative disk budget. No updater UI/runtime activation, dependency or schema changes.
+
 - Consolidate current status, approved tasks and documentation navigation. Preserve historical source-specific evidence; no runtime or schema changes.
 
 - Classify proven documentation-only hosted Quality runs before starting Rust, browser or Windows build work. Preserve full fallback, manual diagnostics and the existing Windows acceptance trigger. No runtime or database changes.

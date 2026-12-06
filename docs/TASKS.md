@@ -4,14 +4,14 @@ Read [START_HERE](START_HERE.md) for evidence, [AGENTS](../AGENTS.md) for approv
 
 ## v0.1.14 owner priorities (2 December 2026)
 
-| Order | Task                                                                                 | State / next action                                                                                                                                                   |
-| ----- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P0-A  | Risk-based CI                                                                        | DONE on feature branch d656692; focused checks PASS. Integrate with P0-C in one batch; hosted execution pending.                                                      |
-| P0-B  | Dell and GitHub organization                                                         | Safe first pass DONE: eight remote branches, three worktrees removed. Further cleanup deferred where evidence, edits or protected refs exist.                         |
-| P0-C  | Documentation overhaul                                                               | DONE in integration branch; formatting, 52 relative links, preserved navigation anchors and whitespace PASS. Main integration pending.                                |
-| P1    | [Updater #25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25) | IN PROGRESS, development only. Compare Dell preflight and Claude policy core; integrate useful rules and verify affected scope. Activation, signing and hosting HOLD. |
-| P2    | Item register layout                                                                 | Development DONE. Dell browser, Rust and scoped WebView2 verification passed. Consolidated QA and owner review pending.                                                 |
-| P3    | Reporting improvements                                                               | Reporting Center, browser QA and bounded synthetic historical/scale checks DONE. Native acceptance and real-history calibration pending.                        |
+| Order | Task                                                                                 | State / next action                                                                                                                                     |
+| ----- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0-A  | Risk-based CI                                                                        | DONE on feature branch d656692; focused checks PASS. Integrate with P0-C in one batch; hosted execution pending.                                        |
+| P0-B  | Dell and GitHub organization                                                         | Safe first pass DONE: eight remote branches, three worktrees removed. Further cleanup deferred where evidence, edits or protected refs exist.           |
+| P0-C  | Documentation overhaul                                                               | DONE in integration branch; formatting, 52 relative links, preserved navigation anchors and whitespace PASS. Main integration pending.                  |
+| P1    | [Updater #25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25) | IN PROGRESS. Opt-in preview, restart assessment and native volume check pass. Real handoff and clearance pending. Activation, signing and hosting HOLD. |
+| P2    | Item register layout                                                                 | Development DONE. Dell browser, Rust and scoped WebView2 verification passed. Consolidated QA and owner review pending.                                 |
+| P3    | Reporting improvements                                                               | Reporting Center, browser QA and bounded synthetic historical/scale checks DONE. Native acceptance and real-history calibration pending.                |
 
 Current development refs: Dell `feature/windows-updater-preflight` at `0f16b8b873e58d785fce0248edfb7316191d6a17`; GitHub `feature/auto-update-safety-core` at [05f6089](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/05f6089e86faaf0b3a3563e8b53372a6a49ddd1d). Neither is an enabled production updater. See [update safety plan](WINDOWS_UPDATE_SAFETY_PLAN.md).
 
@@ -25,7 +25,7 @@ Reporting Center V2 groups Financial, Sales & Purchase History and Smart Busines
 
 ## v0.1.14 owner-approved execution order (6 December 2026)
 
-The bounded P3 historical and scale batch passed. Continue the P1 automatic updater implementation and safety verification. Automatic updater is a primary deliverable, not a future feature; only production activation, signing, hosting and live installation retain separate approval gates. Preserve schema 11 and the current installed version. Reconcile P0, P2, P3 and updater workstreams in a controlled integration batch. Before any release freeze, publication or live installation, present the consolidated tested checkpoint, unresolved risks and owner review checklist; incorporate further owner-requested fixes before release. No implicit authorization for paid services or production keys.
+The bounded P3 historical and scale batch and P1 native capacity batch passed. P0, P2, P3 and P1 are combined for local synthetic QA with the updater disabled by default. Automatic updater is a primary deliverable, not a future feature; only production activation, signing, hosting and live installation retain separate approval gates. Preserve schema 11 and the current installed version. Reconcile P0, P2, P3 and updater workstreams in a controlled integration batch. Before any release freeze, publication or live installation, present the consolidated tested checkpoint, unresolved risks and owner review checklist; incorporate further owner-requested fixes before release. No implicit authorization for paid services or production keys.
 
 ## Tracked work and holds
 

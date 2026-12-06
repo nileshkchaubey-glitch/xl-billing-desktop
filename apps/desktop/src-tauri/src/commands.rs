@@ -214,11 +214,17 @@ async fn database_task<T: Send + 'static>(
     operation: impl FnOnce(&Backend) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     let generation = db.generation();
-    tauri::async_runtime::spawn_blocking(move || db.with_backend_at(generation, operation))
-        .await
-        .map_err(|_| {
-            "Database task was interrupted. Restart the application before retrying.".to_string()
-        })?
+    #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+    let job = db.update_jobs.enter()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+        let _job = job;
+        db.with_backend_at(generation, operation)
+    })
+    .await
+    .map_err(|_| {
+        "Database task was interrupted. Restart the application before retrying.".to_string()
+    })?
 }
 
 #[tauri::command]
@@ -613,7 +619,11 @@ async fn cloud_task<T: Send + 'static>(
     action: impl FnOnce(CloudService<'_>) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     let generation = workspace.generation();
+    #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+    let job = workspace.update_jobs.enter()?;
     tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+        let _job = job;
         let context = workspace.cloud_context(generation)?;
         let result = action(CloudService::new(&NativeSyncProbe, &context))?;
         if workspace.generation() != generation {
@@ -649,7 +659,11 @@ async fn cloud_restore_preview(
     let request = requests.inner().start(id)?;
     let workspace = Arc::clone(workspace.inner());
     let generation = workspace.generation();
+    #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+    let job = workspace.update_jobs.enter()?;
     tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+        let _job = job;
         let context = workspace.cloud_context(generation)?;
         let roots = NativeSyncProbe.roots();
         let sources = CloudService::new(&NativeSyncProbe, &context).restore_sources(&roots);
@@ -782,6 +796,10 @@ async fn cloud_backup_on_close(workspace: State<'_, Arc<Workspace>>) -> Result<(
 
 #[cfg(windows)]
 fn check_cloud_schedule(workspace: &Workspace) {
+    #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+    let Ok(_job) = workspace.update_jobs.enter() else {
+        return;
+    };
     if let Ok(context) = workspace.cloud_context(workspace.generation()) {
         let cloud = CloudService::new(&NativeSyncProbe, &context);
         let _ = cloud.run_due(chrono::Utc::now().timestamp());
@@ -831,7 +849,11 @@ async fn open_restored_copy(
     directory: String,
 ) -> Result<(), String> {
     let workspace = Arc::clone(db.inner());
+    #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+    let job = workspace.update_jobs.enter()?;
     tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+        let _job = job;
         workspace.open_restored_copy(std::path::Path::new(&directory))
     })
     .await
@@ -853,6 +875,37 @@ async fn reveal_last_pdf(state: State<'_, PdfExportState>) -> Result<(), String>
     pdf_export::reveal_last_saved(state.inner())
 }
 
+#[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+use crate::update_preflight::{offer_preview::OfferPreview, offer_session::DisplayOffer};
+
+#[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+#[tauri::command]
+fn check_update_preview(preview: State<'_, Arc<OfferPreview>>) -> Result<DisplayOffer, String> {
+    preview.check()
+}
+#[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+#[tauri::command]
+fn dismiss_update_preview(
+    preview: State<'_, Arc<OfferPreview>>,
+    offer_id: String,
+) -> Result<(), String> {
+    preview.dismiss(&offer_id)
+}
+#[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+#[tauri::command]
+async fn confirm_update_preview(
+    app: tauri::AppHandle,
+    preview: State<'_, Arc<OfferPreview>>,
+    offer_id: String,
+) -> Result<(), String> {
+    let preview = Arc::clone(preview.inner());
+    tauri::async_runtime::spawn_blocking(move || {
+        preview.confirm(&offer_id, app.state::<PdfExportState>().inner())
+    })
+    .await
+    .map_err(|_| "Update preview interrupted".to_string())?
+}
+
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -864,9 +917,14 @@ pub fn run() {
                 std::env::args_os().skip(1),
             )
             .map_err(std::io::Error::other)?;
+            #[cfg(all(windows, feature = "update-transport"))]
+            let db = Backend::open_owned(path).map_err(std::io::Error::other)?;
+            #[cfg(not(all(windows, feature = "update-transport")))]
             let db = Backend::open(path).map_err(std::io::Error::other)?;
             let db = Arc::new(Workspace::new(db, selection));
             let startup_db = Arc::clone(&db);
+            #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+            app.manage(Arc::new(OfferPreview::new(_synthetic, Arc::clone(&db))));
             app.manage(db);
             // Synthetic sessions must not change the Windows user's credentials
             // or write a migration marker in the normal app-data directory.
@@ -876,7 +934,18 @@ pub fn run() {
             }
             // Startup snapshots can wait for SQLite or disk; keep the event loop free.
             // The service records its outcome for the Settings health display.
+            #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+            let startup_job = startup_db
+                .update_jobs
+                .enter()
+                .map_err(std::io::Error::other)?;
             std::thread::spawn(move || {
+                #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+                {
+                    let _job = startup_job;
+                    let _ = startup_db.with_backend(|db| db.create_startup_backup());
+                }
+                #[cfg(not(all(windows, feature = "test-support", feature = "update-transport")))]
                 let _ = startup_db.with_backend(|db| db.create_startup_backup());
                 #[cfg(windows)]
                 loop {
@@ -887,6 +956,12 @@ pub fn run() {
             Ok(())
         });
     let builder = builder.invoke_handler(tauri::generate_handler![
+        #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+        check_update_preview,
+        #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+        confirm_update_preview,
+        #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+        dismiss_update_preview,
         #[cfg(windows)]
         select_encrypted_backup,
         #[cfg(windows)]

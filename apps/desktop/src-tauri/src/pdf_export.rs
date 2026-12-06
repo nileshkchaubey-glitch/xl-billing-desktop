@@ -29,10 +29,20 @@ pub struct PdfExportState {
     last_file: Mutex<Option<PathBuf>>,
 }
 
-struct BusyGuard<'a>(&'a AtomicBool);
+pub(crate) struct BusyGuard<'a>(&'a AtomicBool);
 impl Drop for BusyGuard<'_> {
     fn drop(&mut self) {
         self.0.store(false, Ordering::Release);
+    }
+}
+
+#[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+impl PdfExportState {
+    pub(crate) fn reserve_update_preview(&self) -> Option<BusyGuard<'_>> {
+        self.busy
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .ok()?;
+        Some(BusyGuard(&self.busy))
     }
 }
 
