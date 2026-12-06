@@ -1,6 +1,6 @@
 # P3 Smart Business Intelligence
 
-Status: **Approved scope; implementation in progress.** The shared Party/Item/Unit Rust summary foundation is tested at [21279f7](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/21279f7fb0f4da713e211ecc2b1ad46fe1e03398); cadence, opportunity reports and UI remain pending. Owner requested customer buying patterns, days since last purchase, recurring item needs and useful AI-style reports on 6 December 2026. This extends Reporting Center V2, not the billing or accounting rules.
+Status: **Approved scope; implementation in progress.** The shared Party/Item/Unit Rust summary foundation is tested at [21279f7](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/21279f7fb0f4da713e211ecc2b1ad46fe1e03398); initial cadence and reorder UI are implemented at [10f30dc](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/10f30dc2b29db9378cb3e88a98622c7fb6cb47a0). Consolidated follow-up, cross-sell, decline/value and demand analytics remain pending. Owner requested customer buying patterns, days since last purchase, recurring item needs and useful AI-style reports on 6 December 2026. This extends Reporting Center V2, not the billing or accounting rules.
 
 ## Research and direction
 
@@ -36,6 +36,10 @@ The following are initial implementation defaults, not new financial rules or ca
 - Initial follow-up timing: due soon within max(1 day, ceil(20% of typical gap)); late once the estimated date has passed. Distinguish Party cadence from Party/Item cadence. Show days since and days late separately. Rank late repeated-item opportunities with support and recency; no invented probability, expected revenue or guarantees.
 - Basket suggestions: start with distinct valid invoice co-purchases, minimum five supporting invoices and at least three distinct buying Parties for a candidate pair. Show support and conditional frequency (not a predicted probability). Exclude items already observed for the target Party in the available selected history, disclose that window, and suppress weak/sparse evidence. Quantities remain historical, not recommended order quantities. No fixed assumption about restaurant, cafe or caterer category where source does not contain that attribute.
 - Prioritize traceability over sophistication. Every suggestion displays its reason and a path to source evidence. Make absence of purchases distinguishable from absence of data. New, occasional and seasonal customers need cautious labels rather than automatic lost-customer classification.
+
+## Implemented initial cadence limits
+
+The first implementation uses 90/180/365-day UI choices and at most 250,000 resolved scanned lines. Every observed gap must be at least half and at most twice the median; even medians round upward to a whole day. Party cadence is based on observed resolved lines, not a complete header census. An unresolved imported line anywhere in the date window suppresses alerts for all scopes until per-Party attribution is available. No-history Parties are not labelled inactive. Reference dates bound current-valid purchase records; they do not reconstruct historic cancellations or amendments. These conservative defaults are not calibrated. Historical rolling validation, full inactive customer coverage and direct reorder IPC/runtime/native acceptance remain pending.
 
 ## Implementation order
 

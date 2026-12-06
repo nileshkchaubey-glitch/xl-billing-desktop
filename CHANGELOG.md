@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reports: add offline smart reorder opportunities with separate Party and Item purchase cadence, days since last purchase, estimated next date, due/overdue signals, evidence and source invoices. Withhold alerts for sparse, irregular or incomplete imported history.
+
 - Reports: add daily, monthly and calendar-year net sales summaries with Party/date/as-of filters, explicit partial-period coverage, invoice counts and consistent full CSV export.
 
 - Reports: switch between purchase summaries and saved invoice-line details, inspect historical rates and source invoices, and export the complete applied result as CSV within the 10,000-row safety limit.
