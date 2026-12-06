@@ -121,12 +121,13 @@ pub fn for_each_native_line(
     Ok(())
 }
 
-pub fn active_imported_invoice_ids(
+pub fn for_each_active_imported_invoice_id(
     connection: &Connection,
     business_id: &str,
     from: &str,
     through: &str,
-) -> Result<Vec<String>, String> {
+    mut visit: impl FnMut(String) -> Result<(), String>,
+) -> Result<(), String> {
     let mut stmt = connection
         .prepare(concat!(
             "SELECT i.id FROM invoices i
@@ -138,12 +139,13 @@ pub fn active_imported_invoice_ids(
              ORDER BY i.invoice_date DESC, i.created_at DESC, i.id DESC",
         ))
         .map_err(sqlite::error)?;
-    let invoice_ids = stmt
+    let rows = stmt
         .query_map(params![business_id, from, through], |r| r.get(0))
-        .map_err(sqlite::error)?
-        .collect::<Result<Vec<_>, _>>()
         .map_err(sqlite::error)?;
-    Ok(invoice_ids)
+    for id in rows {
+        visit(id.map_err(sqlite::error)?)?;
+    }
+    Ok(())
 }
 
 pub fn resolved_imported_item_id(

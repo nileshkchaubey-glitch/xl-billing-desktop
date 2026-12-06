@@ -7,6 +7,7 @@ use crate::{
         backups::{BackupManifest, BackupPreview, BackupResult, BackupStatus},
         cloud_backup::{CloudBackupStatus, CloudRoot, CloudSchedule, CloudService, SyncProbe},
         cloud_restore::{self, CloudRestoreRequests, Listing},
+        cross_sell::{CrossSellFilter, CrossSellReport},
         customer_value::{CustomerValueFilter, CustomerValueReport},
         item_sales::ItemSalesRanking,
         master_batch::{MasterBatchApplied, MasterBatchPlan, MasterBatchRequest},
@@ -501,6 +502,14 @@ async fn period_sales(
 }
 
 #[tauri::command]
+async fn cross_sell(
+    db: State<'_, Arc<Workspace>>,
+    filter: CrossSellFilter,
+) -> Result<CrossSellReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.cross_sell(filter)).await
+}
+
+#[tauri::command]
 async fn customer_value(
     db: State<'_, Arc<Workspace>>,
     filter: CustomerValueFilter,
@@ -914,6 +923,7 @@ pub fn run() {
         invoice_history,
         financial_report,
         period_sales,
+        cross_sell,
         customer_value,
         reorder_opportunities,
         dashboard,

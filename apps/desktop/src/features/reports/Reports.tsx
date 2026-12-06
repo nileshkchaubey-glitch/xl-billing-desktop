@@ -24,6 +24,7 @@ import { PartyItemSales } from './PartyItemSales';
 import { PeriodSales } from './PeriodSales';
 import { ReorderOpportunities } from './ReorderOpportunities';
 import { CustomerValue } from './CustomerValue';
+import { CrossSell } from './CrossSell';
 import {
   StatementPrintPreview,
   type StatementPrintData,
@@ -91,7 +92,7 @@ export function Reports({
   const [showCollections, setShowCollections] = useState(false);
   const [showInsights, setShowInsights] = useState(false);
   const [specialReport, setSpecialReport] = useState<
-    'ANALYTICS' | 'PERIOD' | 'REORDER' | 'CUSTOMER_VALUE' | null
+    'ANALYTICS' | 'PERIOD' | 'REORDER' | 'CUSTOMER_VALUE' | 'CROSS_SELL' | null
   >(null);
   const filtersChanged =
     filter !== null &&
@@ -201,6 +202,12 @@ export function Reports({
                   'reports',
                 ],
                 [
+                  'CROSS_SELL',
+                  'Cross-sell intelligence',
+                  'Item pairs supported by saved invoices',
+                  'items',
+                ],
+                [
                   'PERIOD',
                   'Sales summary',
                   'Daily, monthly and yearly net sales',
@@ -272,7 +279,8 @@ export function Reports({
                       value === 'ANALYTICS' ||
                       value === 'PERIOD' ||
                       value === 'REORDER' ||
-                      value === 'CUSTOMER_VALUE'
+                      value === 'CUSTOMER_VALUE' ||
+                      value === 'CROSS_SELL'
                     ) {
                       setSpecialReport(value);
                       setShowCollections(false);
@@ -315,6 +323,13 @@ export function Reports({
         )}
         {specialReport === 'CUSTOMER_VALUE' && !embedded && (
           <CustomerValue
+            api={api}
+            parties={parties}
+            onOpenInvoice={onOpenInvoice}
+          />
+        )}
+        {specialReport === 'CROSS_SELL' && !embedded && (
+          <CrossSell
             api={api}
             parties={parties}
             onOpenInvoice={onOpenInvoice}

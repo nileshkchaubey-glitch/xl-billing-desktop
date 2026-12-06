@@ -169,6 +169,9 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
         "period_sales" => ser(db.period_sales(
             serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
         )?),
+        "cross_sell" => ser(db.cross_sell(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
         "customer_value" => ser(db.customer_value(
             serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
         )?),
@@ -366,6 +369,21 @@ mod party_item_sales_tests {
             .contains("changed"));
         customer_args["filter"]["signal"] = json!("unsupported");
         assert!(dispatch(&db, "customer_value", customer_args).is_err());
+        let mut cross_sell_args = json!({"filter": {
+            "through": "2026-12-06", "historyDays": 30, "partyId": party.id,
+            "offset": 0, "limit": 50, "expectedDatasetToken": null
+        }});
+        let pairs = dispatch(&db, "cross_sell", cross_sell_args.clone()).unwrap();
+        assert_eq!(pairs["partyId"], party.id);
+        assert_eq!(pairs["fromDate"], "2026-11-07");
+        assert_eq!(pairs["coverage"]["targetBaskets"], 1);
+        assert_eq!(pairs["rows"], json!([]));
+        cross_sell_args["filter"]["expectedDatasetToken"] = json!("stale");
+        assert!(dispatch(&db, "cross_sell", cross_sell_args.clone())
+            .unwrap_err()
+            .contains("changed"));
+        cross_sell_args["filter"]["extra"] = json!(true);
+        assert!(dispatch(&db, "cross_sell", cross_sell_args).is_err());
         assert_eq!(page["rows"][0]["lastPurchaseInvoiceId"], invoice.id);
         assert_eq!(page["rows"][0]["invoiceCount"], 1);
         let token = page["datasetToken"].as_str().unwrap();

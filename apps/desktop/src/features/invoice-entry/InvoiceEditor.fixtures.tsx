@@ -193,6 +193,7 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     amendInvoice: vi.fn(),
     cancelInvoice: vi.fn(),
     invoiceHistory: vi.fn().mockResolvedValue([]),
+    crossSell: vi.fn(),
     customerValue: vi.fn(),
     reorderOpportunities: vi.fn().mockResolvedValue({
       datasetToken: 'synthetic-reorder',

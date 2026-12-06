@@ -617,6 +617,52 @@ export interface PeriodSalesReport {
 export type CustomerSignal =
   'HIGH_VALUE' | 'FREQUENT' | 'NEW_OBSERVED' | 'DECLINING' | 'INACTIVE';
 
+export interface CrossSellFilter {
+  through: string;
+  historyDays: number;
+  partyId: string;
+  offset: number;
+  limit: number;
+  expectedDatasetToken: string | null;
+}
+
+export interface CrossSellInvoiceReference {
+  date: string;
+  id: string;
+  number: string;
+}
+
+export interface CrossSellRow {
+  anchorItemId: string;
+  anchorName: string;
+  suggestedItemId: string;
+  suggestedName: string;
+  supportingInvoices: number;
+  anchorInvoices: number;
+  buyingParties: number;
+  targetInvoice: CrossSellInvoiceReference;
+  supportingInvoice: CrossSellInvoiceReference;
+}
+
+export interface CrossSellReport {
+  partyId: string;
+  fromDate: string;
+  through: string;
+  coverage: {
+    importCutoff: string | null;
+    windowStartsBeforeCutoff: boolean;
+    completeBaskets: number;
+    excludedBaskets: number;
+    unresolvedLines: number;
+    unattributedGap: boolean;
+    targetGap: boolean;
+    targetBaskets: number;
+  };
+  datasetToken: string;
+  totalRows: number;
+  rows: CrossSellRow[];
+}
+
 export interface CustomerValueFilter {
   through: string;
   periodDays: 30 | 90 | 180;
@@ -727,6 +773,7 @@ export interface ReorderReport {
 }
 export interface BillingApi {
   reorderOpportunities(filter: ReorderFilter): Promise<ReorderReport>;
+  crossSell(filter: CrossSellFilter): Promise<CrossSellReport>;
   customerValue(filter: CustomerValueFilter): Promise<CustomerValueReport>;
   periodSales(filter: PeriodSalesFilter): Promise<PeriodSalesReport>;
   partyItemSalesDetails(

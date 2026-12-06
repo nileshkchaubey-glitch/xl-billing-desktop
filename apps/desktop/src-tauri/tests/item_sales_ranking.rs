@@ -50,18 +50,31 @@ fn invoice(
     qty: &str,
     rate: &str,
 ) -> Invoice {
+    basket_invoice(db, party, n, date, &[(item, qty, rate)])
+}
+
+fn basket_invoice(
+    db: &Backend,
+    party: &Party,
+    n: usize,
+    date: &str,
+    items: &[(&Item, &str, &str)],
+) -> Invoice {
     db.create_invoice(InvoiceInput {
         idempotency_key: format!("synthetic-s01-{n}"),
         party_id: party.id.clone(),
         invoice_date: date.into(),
         due_date: None,
         notes: String::new(),
-        lines: vec![LineInput {
-            item_id: item.id.clone(),
-            packs: String::new(),
-            qty: qty.into(),
-            rate_paise: rate.into(),
-        }],
+        lines: items
+            .iter()
+            .map(|(item, qty, rate)| LineInput {
+                item_id: item.id.clone(),
+                packs: String::new(),
+                qty: (*qty).into(),
+                rate_paise: (*rate).into(),
+            })
+            .collect(),
         discount: DiscountInput {
             kind: "AMOUNT".into(),
             value: "0".into(),
@@ -913,4 +926,270 @@ fn follow_up_groups_full_dataset_before_paging_and_limits_previews() {
     f.follow_up_only = true;
     invoice(&db, &party, &item, 200, "2026-11-01", "1", "100");
     assert!(db.reorder_opportunities(f).unwrap_err().contains("changed"));
+}
+
+fn cross_sell_party(db: &Backend, name: &str) -> Party {
+    db.create_party(PartyInput {
+        name: name.into(),
+        phone: String::new(),
+        address: String::new(),
+        city: "Surat".into(),
+        creation: None,
+    })
+    .unwrap()
+}
+
+fn cross_sell_filter(party: &Party) -> xl_billing_core::application::cross_sell::CrossSellFilter {
+    xl_billing_core::application::cross_sell::CrossSellFilter {
+        through: "2026-10-23".into(),
+        history_days: 4,
+        party_id: party.id.clone(),
+        offset: 0,
+        limit: 1,
+        expected_dataset_token: None,
+    }
+}
+
+#[test]
+fn cross_sell_counts_distinct_baskets_and_buyers_and_rejects_stale_pages() {
+    let (_tmp, db, target, anchor, suggested) = setup();
+    let buyers = [
+        cross_sell_party(&db, "Buyer one"),
+        cross_sell_party(&db, "Buyer two"),
+        cross_sell_party(&db, "Buyer three"),
+    ];
+    let alternate = db
+        .create_item(ItemInput {
+            name: "Alternate".into(),
+            brand: String::new(),
+            packing: String::new(),
+            unit: "pack".into(),
+            qty_precision: 0,
+            sale_rate_paise: "100".into(),
+        })
+        .unwrap();
+    let filter = cross_sell_filter(&target);
+    let target_invoice = invoice(&db, &target, &anchor, 1, "2026-10-20", "1", "100");
+    let pair = [
+        (&anchor, "1", "100"),
+        (&suggested, "1", "200"),
+        (&alternate, "1", "100"),
+    ];
+    for n in 0..4 {
+        basket_invoice(&db, &buyers[n % 3], 2 + n, "2026-10-21", &pair);
+    }
+    let duplicate = basket_invoice(
+        &db,
+        &buyers[0],
+        6,
+        "2026-10-22",
+        &[pair[0], pair[0], pair[1], pair[1], pair[2]],
+    );
+    let cancelled = basket_invoice(&db, &buyers[0], 7, "2026-10-23", &pair);
+    db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: cancelled.id,
+        expected_revision: 1,
+        idempotency_key: "cross-sell-cancel".into(),
+        reason: "Synthetic cancel".into(),
+    })
+    .unwrap();
+    // A target purchase before the displayed window does not exclude the item.
+    invoice(&db, &target, &suggested, 8, "2026-10-19", "1", "200");
+    let first = serde_json::to_value(db.cross_sell(filter.clone()).unwrap()).unwrap();
+    assert_eq!(first["totalRows"], 2);
+    assert_eq!(first["coverage"]["completeBaskets"], 6);
+    let row = &first["rows"][0];
+    assert_eq!(row["supportingInvoices"], 5);
+    assert_eq!(row["anchorInvoices"], 6);
+    assert_eq!(row["buyingParties"], 3);
+    assert_eq!(row["targetInvoice"]["id"], target_invoice.id);
+    assert_eq!(row["supportingInvoice"]["id"], duplicate.id);
+    let mut next = filter.clone();
+    next.offset = 1;
+    assert!(db.cross_sell(next.clone()).is_err());
+    next.expected_dataset_token = Some(first["datasetToken"].as_str().unwrap().into());
+    let second = serde_json::to_value(db.cross_sell(next.clone()).unwrap()).unwrap();
+    assert!(row["suggestedItemId"].as_str() < second["rows"][0]["suggestedItemId"].as_str());
+    let mut other_scope = next.clone();
+    other_scope.party_id = buyers[0].id.clone();
+    assert!(db.cross_sell(other_scope).is_err());
+
+    invoice(&db, &target, &suggested, 9, "2026-10-23", "1", "200");
+    assert!(db.cross_sell(next).err().unwrap().contains("changed"));
+    // The newly purchased item can become an anchor but cannot be suggested.
+    invoice(&db, &buyers[0], &anchor, 10, "2026-10-23", "1", "100");
+    let after = serde_json::to_value(
+        db.cross_sell(xl_billing_core::application::cross_sell::CrossSellFilter {
+            limit: 2,
+            ..filter
+        })
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(after["totalRows"], 2);
+    assert_eq!(after["rows"][0]["suggestedItemId"], alternate.id);
+    assert_eq!(after["rows"][1]["suggestedItemId"], alternate.id);
+    assert_eq!(after["rows"][0]["anchorItemId"], suggested.id);
+    assert_eq!(after["rows"][0]["anchorInvoices"], 6);
+    assert_eq!(after["rows"][1]["anchorItemId"], anchor.id);
+    assert_eq!(after["rows"][1]["anchorInvoices"], 7);
+}
+
+#[test]
+fn cross_sell_withholds_sparse_history_and_enforces_both_thresholds() {
+    let (_tmp, db, target, anchor, suggested) = setup();
+    let first = cross_sell_party(&db, "First buyer");
+    let second = cross_sell_party(&db, "Second buyer");
+    let third = cross_sell_party(&db, "Third buyer");
+    let fourth = cross_sell_party(&db, "Fourth buyer");
+    let filter = cross_sell_filter(&target);
+    let pair = [(&anchor, "1", "100"), (&suggested, "1", "200")];
+    for n in 0..5 {
+        basket_invoice(
+            &db,
+            if n < 4 { &first } else { &second },
+            n,
+            "2026-10-21",
+            &pair,
+        );
+    }
+    let report = |filter| serde_json::to_value(db.cross_sell(filter).unwrap()).unwrap();
+    let sparse = report(filter.clone());
+    assert_eq!(sparse["coverage"]["targetBaskets"], 0);
+    assert_eq!(sparse["totalRows"], 0);
+
+    invoice(&db, &target, &anchor, 5, "2026-10-21", "1", "100");
+    assert_eq!(
+        report(filter.clone())["totalRows"],
+        0,
+        "five invoices from two Parties"
+    );
+
+    // Four invoices from three Parties still fall below the invoice threshold.
+    let other = db
+        .create_item(ItemInput {
+            name: "Sparse alternative".into(),
+            brand: String::new(),
+            packing: String::new(),
+            unit: "pcs".into(),
+            qty_precision: 0,
+            sale_rate_paise: "100".into(),
+        })
+        .unwrap();
+    let sparse_pair = [pair[0], (&other, "1", "100")];
+    for (n, buyer) in [&first, &third, &fourth, &fourth].into_iter().enumerate() {
+        basket_invoice(&db, buyer, 6 + n, "2026-10-22", &sparse_pair);
+    }
+    assert_eq!(report(filter.clone())["totalRows"], 0);
+
+    basket_invoice(&db, &third, 10, "2026-10-22", &pair);
+    let supported = report(filter);
+    assert_eq!(supported["totalRows"], 1);
+    assert_eq!(supported["rows"][0]["supportingInvoices"], 6);
+    assert_eq!(supported["rows"][0]["anchorInvoices"], 11);
+}
+
+#[test]
+fn cross_sell_drops_partial_import_baskets_and_withholds_incomplete_targets() {
+    use rusqlite::{params, Connection};
+    use sha2::{Digest, Sha256};
+    let (tmp, db, target, anchor, suggested) = setup();
+    let buyers = [
+        cross_sell_party(&db, "Import buyer one"),
+        cross_sell_party(&db, "Import buyer two"),
+        cross_sell_party(&db, "Import buyer three"),
+    ];
+    let pair = [(&anchor, "1", "100"), (&suggested, "1", "200")];
+    let target_ref = invoice(&db, &target, &anchor, 1, "2026-10-20", "1", "100");
+    for n in 0..4 {
+        basket_invoice(&db, &buyers[n % 3], n + 2, "2026-10-21", &pair);
+    }
+    let complete = basket_invoice(
+        &db,
+        &buyers[2],
+        6,
+        "2026-10-22",
+        &[pair[0], pair[0], pair[1]],
+    );
+    let partial = basket_invoice(&db, &buyers[0], 7, "2026-10-23", &pair);
+    let deleted = basket_invoice(&db, &buyers[1], 8, "2026-10-23", &pair);
+    let c = Connection::open(tmp.path().join("synthetic-s01.sqlite")).unwrap();
+    let business = db.bootstrap().unwrap().business.unwrap();
+    c.execute(
+        "INSERT INTO import_batches(id,business_id,source_sha256,source_created_at,cutoff_date,synthetic_only,summary_json,created_at)
+         VALUES('cross-batch',?1,?2,'2026-10-20','2026-10-20',1,'{}','2026-10-20')",
+        params![business.id, "c".repeat(64)],
+    ).unwrap();
+    for (source, target) in [("old-anchor", &anchor.id), ("old-suggested", &suggested.id)] {
+        c.execute(
+            "INSERT INTO legacy_source_links(batch_id,collection,source_id,target_id)
+             VALUES('cross-batch','items',?1,?2)",
+            params![source, target],
+        )
+        .unwrap();
+    }
+    let import = |mut snapshot: Invoice, state: &str, item_ids: &[&str]| {
+        for (line, source_id) in snapshot.lines.iter_mut().zip(item_ids) {
+            line.item_id = (*source_id).into();
+        }
+        snapshot.lines.truncate(item_ids.len());
+        // The same verified Item can have different saved units in imported history.
+        if snapshot.lines.len() == 3 {
+            snapshot.lines[1].unit = "box".into();
+        }
+        snapshot.imported = Some(ImportedInvoiceInfo {
+            source_id: snapshot.id.clone(),
+            batch_id: "cross-batch".into(),
+            source_version: "synthetic/v1".into(),
+            source_state: state.into(),
+            source_balance_paise: snapshot.balance_paise.clone(),
+            source_paid_paise: "0".into(),
+            tax_paise: "0".into(),
+            settlement_discount_paise: "0".into(),
+            payment_terms: String::new(),
+            dispatch_status: String::new(),
+            unresolved_item_lines: vec![],
+        });
+        let json = serde_json::to_string(&snapshot).unwrap();
+        let sha = format!("{:x}", Sha256::digest(json.as_bytes()));
+        c.execute(
+            "INSERT INTO imported_invoice_snapshots(invoice_id,batch_id,source_collection,source_id,source_version,source_state,state_date,snapshot_json,snapshot_sha256)
+             VALUES(?1,'cross-batch','invoices',?1,'synthetic/v1',?2,NULL,?3,?4)",
+            params![snapshot.id, state, json, sha],
+        ).unwrap();
+    };
+    import(
+        complete.clone(),
+        "active",
+        &["old-anchor", "old-anchor", "old-suggested"],
+    );
+    import(partial, "active", &["old-anchor", "missing-link"]);
+    import(deleted, "deleted", &["old-anchor", "old-suggested"]);
+
+    let filter = cross_sell_filter(&target);
+    let report = |filter| serde_json::to_value(db.cross_sell(filter).unwrap()).unwrap();
+    let covered = report(filter.clone());
+    assert_eq!(covered["coverage"]["unresolvedLines"], 1);
+    assert_eq!(covered["coverage"]["excludedBaskets"], 1);
+    assert_eq!(covered["coverage"]["completeBaskets"], 6);
+    assert_eq!(covered["totalRows"], 1);
+    assert_eq!(covered["rows"][0]["supportingInvoices"], 5);
+    assert_eq!(covered["rows"][0]["anchorInvoices"], 6);
+    assert_eq!(covered["rows"][0]["supportingInvoice"]["id"], complete.id);
+
+    let mut earlier = filter.clone();
+    earlier.history_days += 1;
+    let before_cutoff = report(earlier);
+    assert_eq!(before_cutoff["coverage"]["windowStartsBeforeCutoff"], true);
+    assert_eq!(before_cutoff["totalRows"], 0);
+
+    let affected = report(cross_sell_filter(&buyers[0]));
+    assert_eq!(affected["coverage"]["targetGap"], true);
+    assert_eq!(affected["totalRows"], 0);
+    // A header-only import still represents missing basket history.
+    import(target_ref, "active", &[]);
+    let empty_import = report(filter);
+    assert_eq!(empty_import["coverage"]["targetGap"], true);
+    assert_eq!(empty_import["coverage"]["excludedBaskets"], 2);
+    assert_eq!(empty_import["totalRows"], 0);
 }
