@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { UpdatePreviewService } from '../../../../../packages/contracts';
 import { ErrorBanner } from '../../components/ui';
+import { Icon } from '../../components/Icon';
 import { errorMessage } from '../../lib/money';
 
 export function UpdateSettings({
@@ -30,30 +31,26 @@ export function UpdateSettings({
     setError(null);
     setMessage(
       action === 'check'
-        ? 'Checking signed test release…'
-        : 'Preparing preview…',
+        ? 'Checking…'
+        : action === 'confirm'
+          ? 'Preparing preview…'
+          : '',
     );
     checkButton.current?.focus();
     try {
       if (action === 'check') {
         setOffer(await service.check());
-        setMessage(
-          'Signed test release available. No installation will occur.',
-        );
+        setMessage('Test update available.');
       } else if (selected && action === 'later') {
         await service.dismiss(selected.id);
         setMessage('Update deferred. Nothing is scheduled.');
       } else if (selected) {
         await service.confirm(selected.id);
-        setMessage(
-          'Preview complete: backup and recovery copy verified. Nothing installed.',
-        );
+        setMessage('Backup and recovery copy checked. Nothing installed.');
       }
     } catch (cause) {
       setError(errorMessage(cause));
-      setMessage(
-        'Preview stopped. Billing remains available. Check again to retry.',
-      );
+      setMessage('Check again to retry.');
     } finally {
       running.current = false;
       setBusy(false);
@@ -68,10 +65,10 @@ export function UpdateSettings({
       aria-labelledby="settings-updates-heading"
     >
       <h2 id="settings-updates-heading">App Updates</h2>
-      <p className="muted">
-        Development preview only. Uses a signed synthetic release; does not
-        download or install an update.
-      </p>
+      <p className="muted">Test preview only. Nothing will be installed.</p>
+      {blocked && !busy && (
+        <p role="status">Finish your work before checking for updates.</p>
+      )}
       <ErrorBanner message={error} />
       <button
         ref={checkButton}
@@ -80,12 +77,12 @@ export function UpdateSettings({
         aria-disabled={busy || blocked || undefined}
         onClick={() => void run('check')}
       >
-        Check for updates
+        <Icon name="search" /> Check for updates
       </button>
       <p role="status">{message}</p>
       {offer && (
         <>
-          <p>Version {offer.version} — synthetic preview</p>
+          <p>Test version {offer.version}</p>
           <div className="dialog-actions">
             <button
               type="button"
@@ -101,11 +98,18 @@ export function UpdateSettings({
               disabled={busy || blocked}
               onClick={() => void run('confirm')}
             >
-              Update now (preview)
+              <Icon name="archive" /> Prepare preview
             </button>
           </div>
         </>
       )}
+      <details>
+        <summary>Update help</summary>
+        <p>
+          Finish invoice edits, drafts, printing and exports before retrying.
+          This test checks a signed sample and creates local backup copies.
+        </p>
+      </details>
     </section>
   );
 }

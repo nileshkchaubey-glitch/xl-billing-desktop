@@ -1,3 +1,7 @@
+import {
+  useCsvDownload,
+  useUpdateActivity,
+} from '../../services/update-activity';
 import { useEffect, useRef, useState } from 'react';
 import type {
   BillingApi,
@@ -38,6 +42,8 @@ export function Payments({
   onChanged: () => Promise<void>;
   onBusy?: (busy: boolean) => void;
 }) {
+  const runActivity = useUpdateActivity();
+  const downloadCsv = useCsvDownload();
   const [partyId, setPartyId] = useState(initialPartyId ?? '');
   const [date, setDate] = useState(todayInIndia());
   const [amount, setAmount] = useState('');
@@ -488,15 +494,13 @@ export function Payments({
                 setExportingReceipts(true);
                 setError(null);
                 try {
-                  const csv = await receiptHistoryCsv(api, partyId || null);
-                  const url = URL.createObjectURL(
-                    new Blob([csv], { type: 'text/csv;charset=utf-8' }),
-                  );
-                  const anchor = document.createElement('a');
-                  anchor.href = url;
-                  anchor.download = `xl-billing-receipts-${partyId ? 'party' : 'all'}-${todayInIndia()}.csv`;
-                  anchor.click();
-                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  await runActivity('print', async () => {
+                    const csv = await receiptHistoryCsv(api, partyId || null);
+                    await downloadCsv(
+                      csv,
+                      `xl-billing-receipts-${partyId ? 'party' : 'all'}-${todayInIndia()}.csv`,
+                    );
+                  });
                 } catch (cause) {
                   setError(errorMessage(cause));
                 } finally {

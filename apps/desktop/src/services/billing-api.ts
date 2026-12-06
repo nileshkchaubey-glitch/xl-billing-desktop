@@ -1,5 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import type { UpdateActivityService } from './update-activity';
 import type {
   BillingApi,
   CloudProgress,
@@ -125,6 +126,29 @@ export const nativeBillingApi: BillingApi = {
 };
 export const nativeUpdatePreview: UpdatePreviewService = {
   check: () => command('check_update_preview'),
-  confirm: (offerId) => command('confirm_update_preview', { offerId }),
+  confirm: (offerId) =>
+    command('confirm_update_preview', { offerId, coordinatedRenderer: true }),
   dismiss: (offerId) => command('dismiss_update_preview', { offerId }),
+};
+export const nativeUpdateActivities: UpdateActivityService = {
+  begin: (activity) => command('begin_update_activity', { activity }),
+  end: (id) => command('end_update_activity', { id }),
+  async handOffDownload(url, start) {
+    let started!: () => void;
+    const acknowledgement = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const unlisten = await listen<string>(
+      'update-csv-started',
+      ({ payload }) => {
+        if (payload === url) started();
+      },
+    );
+    try {
+      start();
+      await acknowledgement;
+    } finally {
+      unlisten();
+    }
+  },
 };

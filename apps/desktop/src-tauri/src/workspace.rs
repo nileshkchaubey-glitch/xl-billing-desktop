@@ -27,6 +27,13 @@ mod update_capacity;
     feature = "test-support",
     feature = "update-transport"
 ))]
+pub(crate) mod update_downloads;
+#[cfg(all(
+    windows,
+    feature = "desktop",
+    feature = "test-support",
+    feature = "update-transport"
+))]
 pub(crate) mod update_jobs;
 #[cfg(feature = "update-transport")]
 pub mod update_preview;

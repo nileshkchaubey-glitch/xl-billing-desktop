@@ -522,6 +522,7 @@ mod tests {
         let o = s.publish(check, release).unwrap();
         let c = s.consume(&o.id).unwrap();
         #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
+        w.update_jobs.set_print_tracking(true);
         let _jobs = w.update_jobs.reserve().unwrap();
         #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
         let pdf = crate::pdf_export::PdfExportState::default();
@@ -631,6 +632,7 @@ mod tests {
         let o = s.publish(check, signed::release(&f)).unwrap();
         let c = s.consume(&o.id).unwrap();
         #[cfg(feature = "test-support")]
+        w.update_jobs.set_print_tracking(true);
         let _jobs = w.update_jobs.reserve().unwrap();
         #[cfg(feature = "test-support")]
         let pdf = crate::pdf_export::PdfExportState::default();

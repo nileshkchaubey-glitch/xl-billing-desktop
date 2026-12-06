@@ -1,3 +1,4 @@
+import { useCoordinatedPrint } from '../../services/update-activity';
 import { useEffect, useRef, useState } from 'react';
 import type {
   BillingApi,
@@ -53,6 +54,7 @@ export function InvoiceDetail({
   const [historicInvoice, setHistoricInvoice] = useState<Invoice | null>(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const print = useCoordinatedPrint(setError);
   const [busy, setBusy] = useState(false);
   const [templateSelection, setTemplateSelection] = useState<{
     invoiceId: string;
@@ -93,12 +95,12 @@ export function InvoiceDetail({
   useEffect(() => {
     if (autoPrint) {
       const timer = setTimeout(() => {
-        window.print();
+        print();
         onPrintDone();
       }, 200);
       return () => clearTimeout(timer);
     }
-  }, [autoPrint, invoice.id, template, onPrintDone]);
+  }, [autoPrint, invoice.id, template, onPrintDone, print]);
   useEffect(() => {
     function printShortcut(event: KeyboardEvent) {
       if (
@@ -122,11 +124,11 @@ export function InvoiceDetail({
           !event.target.closest('.invoice-detail'))
       )
         return;
-      window.print();
+      print();
     }
     window.addEventListener('keydown', printShortcut);
     return () => window.removeEventListener('keydown', printShortcut);
-  }, [autoPrint, busy]);
+  }, [autoPrint, busy, print]);
   return (
     <div className="invoice-detail">
       <div className="page-heading no-print">
@@ -244,7 +246,7 @@ export function InvoiceDetail({
           </Field>
           <button
             className="button"
-            onClick={() => window.print()}
+            onClick={print}
             aria-keyshortcuts="Control+P"
             disabled={busy || autoPrint}
           >

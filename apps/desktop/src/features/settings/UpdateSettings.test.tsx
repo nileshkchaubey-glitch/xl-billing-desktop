@@ -54,9 +54,7 @@ it('checks only on request, discards the exact offer, and never confirms Later',
   await user.click(screen.getByRole('link', { name: 'App Updates' }));
   expect(preview.check).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Check for updates' }));
-  expect(
-    await screen.findByText('Version 0.1.14 — synthetic preview'),
-  ).toBeVisible();
+  expect(await screen.findByText('Test version 0.1.14')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Later' }));
   expect(
     await screen.findByText('Update deferred. Nothing is scheduled.'),
@@ -78,7 +76,7 @@ it('holds Settings navigation during exact confirmation and reports preview only
   await user.click(screen.getByRole('link', { name: 'App Updates' }));
   await user.click(screen.getByRole('button', { name: 'Check for updates' }));
   await user.click(
-    await screen.findByRole('button', { name: 'Update now (preview)' }),
+    await screen.findByRole('button', { name: 'Prepare preview' }),
   );
   expect(preview.confirm).toHaveBeenCalledExactlyOnceWith('exact-opaque-id');
   expect(onBusy).toHaveBeenLastCalledWith(true);
@@ -88,7 +86,7 @@ it('holds Settings navigation during exact confirmation and reports preview only
   await act(async () => finish());
   expect(
     await screen.findByText(
-      'Preview complete: backup and recovery copy verified. Nothing installed.',
+      'Backup and recovery copy checked. Nothing installed.',
     ),
   ).toBeVisible();
   expect(onBusy).toHaveBeenLastCalledWith(false);
@@ -113,17 +111,15 @@ it('releases busy state and allows a fresh check after native refusal', async ()
   await user.click(screen.getByRole('link', { name: 'App Updates' }));
   await user.click(screen.getByRole('button', { name: 'Check for updates' }));
   await user.click(
-    await screen.findByRole('button', { name: 'Update now (preview)' }),
+    await screen.findByRole('button', { name: 'Prepare preview' }),
   );
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Finish the saved invoice draft before updating',
   );
   expect(onBusy).toHaveBeenLastCalledWith(false);
   expect(
-    screen.queryByRole('button', { name: 'Update now (preview)' }),
+    screen.queryByRole('button', { name: 'Prepare preview' }),
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Check for updates' }));
-  expect(
-    await screen.findByText('Version 0.1.14 — synthetic preview'),
-  ).toBeVisible();
+  expect(await screen.findByText('Test version 0.1.14')).toBeVisible();
 });

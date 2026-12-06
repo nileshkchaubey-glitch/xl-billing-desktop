@@ -1,3 +1,4 @@
+import { useUpdateSurface } from '../services/update-activity';
 import {
   useCallback,
   useEffect,
@@ -157,6 +158,14 @@ export default function App({
     setWorkspace((current) => ({ ...current, billingLayout }));
   }, []);
   const billingOpen = view === 'new' || view === 'edit';
+  const surface = useUpdateSurface(
+    view,
+    billingOpen
+      ? 'editor'
+      : ['detail', 'reports', 'payments', 'parties', 'archive'].includes(view)
+        ? 'print'
+        : undefined,
+  );
   const sidebarVisible = !billingOpen || billingLayout === 'expanded';
   const railVisible = !billingOpen || billingLayout !== 'wide';
   const cloud = useCloudBackupStatus(api, !!data?.business);
@@ -684,6 +693,21 @@ export default function App({
           className={`main-content ${view === 'new' || view === 'edit' ? 'editor-content' : ''}`}
         >
           <ErrorBanner message={banner} />
+          {!surface.ready &&
+            (surface.error ? (
+              <>
+                <ErrorBanner message={surface.error} />
+                <button
+                  className="button"
+                  type="button"
+                  onClick={surface.retry}
+                >
+                  Retry
+                </button>
+              </>
+            ) : (
+              <p role="status">Opening…</p>
+            ))}
           {view === 'dashboard' && (
             <Dashboard
               api={api}
@@ -713,7 +737,7 @@ export default function App({
               }}
             />
           )}
-          {view === 'new' && !restore && (
+          {surface.ready && view === 'new' && !restore && (
             <InvoiceEditor
               key={editorVersion}
               ref={editor}
@@ -733,7 +757,7 @@ export default function App({
               onCancel={() => navigate('sales')}
             />
           )}
-          {view === 'detail' && invoice && (
+          {surface.ready && view === 'detail' && invoice && (
             <InvoiceDetail
               api={api}
               onItem={itemCreated}
@@ -759,7 +783,7 @@ export default function App({
               onSales={() => navigate('sales')}
             />
           )}
-          {view === 'edit' && invoice && (
+          {surface.ready && view === 'edit' && invoice && (
             <InvoiceEditor
               key={`edit-${invoice.id}-${invoice.revision}`}
               ref={editor}
@@ -813,7 +837,7 @@ export default function App({
               }}
             />
           )}
-          {view === 'payments' && (
+          {surface.ready && view === 'payments' && (
             <Payments
               key={`${paymentPartyId || 'all-parties'}:${paymentInvoiceId}`}
               api={api}
@@ -825,7 +849,7 @@ export default function App({
               onChanged={async () => setData(await api.bootstrap())}
             />
           )}
-          {view === 'reports' && (
+          {surface.ready && view === 'reports' && (
             <Reports
               key={
                 reportFilter
@@ -841,7 +865,7 @@ export default function App({
               invoiceSummaries={data.invoices}
             />
           )}
-          {view === 'archive' && <LegacyArchive api={api} />}
+          {surface.ready && view === 'archive' && <LegacyArchive api={api} />}
           {view === 'recycle-bin' && <RecycleBin api={api} />}
           {view === 'openings' && (
             <OpeningReceivables
@@ -851,7 +875,7 @@ export default function App({
               onBusy={setBackupBusy}
             />
           )}
-          {view === 'parties' && (
+          {surface.ready && view === 'parties' && (
             <PartyRegister
               parties={data.parties}
               search={search}
