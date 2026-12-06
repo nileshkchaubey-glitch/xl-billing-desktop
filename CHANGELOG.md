@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reports add Cross-sell Intelligence for a selected Party, with exact co-purchase counts from complete invoice baskets, coverage and cutoff disclosure, and links to the Party purchase and a supporting invoice.
+
 - Reports add Customer Value & Decline Analysis with equal adjacent periods, exact net invoice sales, separate invoice and purchase-day counts, observed cadence, explained signals, import coverage and source-invoice links.
 
 - Reports: consolidate due and overdue reorder signals into a daily Party follow-up view with item previews and Party drill-down; restrict incomplete-history alert suppression to affected Parties when verified attribution is available.
