@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reports add Demand Trends & Ranking, with equal-period saved purchase comparisons, exact quantities per saved unit, pre-discount line-value ranking, import coverage and source invoices.
+
 - Reports add Cross-sell Intelligence for a selected Party, with exact co-purchase counts from complete invoice baskets, coverage and cutoff disclosure, and links to the Party purchase and a supporting invoice.
 
 - Reports add Customer Value & Decline Analysis with equal adjacent periods, exact net invoice sales, separate invoice and purchase-day counts, observed cadence, explained signals, import coverage and source-invoice links.
