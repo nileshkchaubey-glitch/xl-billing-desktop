@@ -122,6 +122,7 @@ const api: SyntheticBillingApi = {
   cancelInvoice: (input) => command('cancel_invoice', { input }),
   invoiceHistory: (id) => command('invoice_history', { id }),
   financialReport: (filter) => command('financial_report', { filter }),
+  periodSales: (filter) => command('period_sales', { filter }),
   dashboard: (period, comparison = null) =>
     command('dashboard', { period, comparison }),
   getPreferences: () => command('get_preferences'),

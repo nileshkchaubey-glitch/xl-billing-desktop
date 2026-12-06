@@ -21,6 +21,7 @@ import {
 import { DailyCollections } from './DailyCollections';
 import { SmartInsights } from './SmartInsights';
 import { PartyItemSales } from './PartyItemSales';
+import { PeriodSales } from './PeriodSales';
 import {
   StatementPrintPreview,
   type StatementPrintData,
@@ -88,6 +89,7 @@ export function Reports({
   const [showCollections, setShowCollections] = useState(false);
   const [showInsights, setShowInsights] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const [showPeriodSales, setShowPeriodSales] = useState(false);
   const filtersChanged =
     filter !== null &&
     (kind !== filter.kind ||
@@ -184,6 +186,12 @@ export function Reports({
                 ],
                 ['AGING', 'Aging', 'Overdue balances by due date', 'calendar'],
                 [
+                  'PERIOD',
+                  'Sales summary',
+                  'Daily, monthly and yearly net sales',
+                  'reports',
+                ],
+                [
                   'ANALYTICS',
                   'Party & Item sales',
                   'Purchase patterns and saved quantities',
@@ -236,10 +244,13 @@ export function Reports({
                           ? showInsights
                           : value === 'ANALYTICS'
                             ? showAnalytics
-                            : !showCollections &&
-                              !showInsights &&
-                              !showAnalytics &&
-                              kind === value
+                            : value === 'PERIOD'
+                              ? showPeriodSales
+                              : !showPeriodSales &&
+                                !showCollections &&
+                                !showInsights &&
+                                !showAnalytics &&
+                                kind === value
                   }
                   onClick={() => {
                     if (value === 'PAYMENTS') {
@@ -247,7 +258,8 @@ export function Reports({
                       return;
                     }
                     setShowAnalytics(value === 'ANALYTICS');
-                    if (value === 'ANALYTICS') {
+                    setShowPeriodSales(value === 'PERIOD');
+                    if (value === 'ANALYTICS' || value === 'PERIOD') {
                       setShowCollections(false);
                       setShowInsights(false);
                     } else if (value === 'COLLECTIONS') {
@@ -280,7 +292,10 @@ export function Reports({
             onOpenInvoice={onOpenInvoice}
           />
         )}
-        {!showAnalytics && (
+        {showPeriodSales && !embedded && (
+          <PeriodSales api={api} parties={parties} />
+        )}
+        {!showAnalytics && !showPeriodSales && (
           <>
             {showCollections && !embedded && (
               <DailyCollections api={api} parties={parties} />

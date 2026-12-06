@@ -16,6 +16,7 @@ mod masters;
 mod numbering;
 mod openings;
 mod payments;
+pub mod period_sales;
 mod queries;
 mod recycle_bin;
 mod reports;

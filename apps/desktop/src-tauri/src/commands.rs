@@ -9,6 +9,7 @@ use crate::{
         cloud_restore::{self, CloudRestoreRequests, Listing},
         item_sales::ItemSalesRanking,
         master_batch::{MasterBatchApplied, MasterBatchPlan, MasterBatchRequest},
+        period_sales::{PeriodSalesFilter, PeriodSalesReport},
         sales_analytics::{PartyItemSalesDetailPage, PartyItemSalesFilter, PartyItemSalesPage},
         Backend,
     },
@@ -479,6 +480,14 @@ async fn invoice_history(
 }
 
 #[tauri::command]
+async fn period_sales(
+    db: State<'_, Arc<Workspace>>,
+    filter: PeriodSalesFilter,
+) -> Result<PeriodSalesReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.period_sales(filter)).await
+}
+
+#[tauri::command]
 async fn financial_report(
     db: State<'_, Arc<Workspace>>,
     filter: ReportFilter,
@@ -883,6 +892,7 @@ pub fn run() {
         cancel_invoice,
         invoice_history,
         financial_report,
+        period_sales,
         dashboard,
         get_preferences,
         save_preferences,

@@ -593,7 +593,29 @@ export interface PartyItemSalesDetailPage {
   excludedUnresolvedLinesInWindow: number;
 }
 
+export interface PeriodSalesFilter {
+  partyId: string | null;
+  fromDate: string;
+  toDate: string;
+  asOfDate: string;
+  groupBy: 'DAY' | 'MONTH' | 'YEAR';
+}
+export interface PeriodSalesRow {
+  period: string;
+  fromDate: string;
+  toDate: string;
+  netSalesPaise: Paise;
+  invoiceCount: number;
+  partial: boolean;
+}
+export interface PeriodSalesReport {
+  datasetToken: string;
+  rows: PeriodSalesRow[];
+  netSalesPaise: Paise;
+  invoiceCount: number;
+}
 export interface BillingApi {
+  periodSales(filter: PeriodSalesFilter): Promise<PeriodSalesReport>;
   partyItemSalesDetails(
     filter: PartyItemSalesFilter,
   ): Promise<PartyItemSalesDetailPage>;

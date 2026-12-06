@@ -362,3 +362,80 @@ fn detail_and_summary_share_snapshot_and_export_exact_saved_values() {
         .contains("changed"));
     assert!(db.party_item_sales(f).unwrap_err().contains("changed"));
 }
+
+#[test]
+fn period_sales_reconciles_net_invoices_across_calendar_buckets() {
+    use xl_billing_core::application::period_sales::PeriodSalesFilter;
+    let (_tmp, db, party, item, _) = setup();
+    let discounted = db
+        .create_invoice(InvoiceInput {
+            idempotency_key: "period-net-discount".into(),
+            party_id: party.id.clone(),
+            invoice_date: "2025-12-31".into(),
+            due_date: None,
+            notes: String::new(),
+            lines: vec![LineInput {
+                item_id: item.id.clone(),
+                packs: String::new(),
+                qty: "2".into(),
+                rate_paise: "100".into(),
+            }],
+            discount: DiscountInput {
+                kind: "AMOUNT".into(),
+                value: "25".into(),
+            },
+            received_paise: "0".into(),
+            payment_method: "Cash".into(),
+            editor_state: None,
+        })
+        .unwrap();
+    assert_eq!(discounted.total_paise, "175");
+    invoice(&db, &party, &item, 1, "2026-01-02", "3", "100");
+    let cancelled = invoice(&db, &party, &item, 2, "2026-01-02", "1", "100");
+    db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: cancelled.id,
+        expected_revision: 1,
+        idempotency_key: "period-cancel".into(),
+        reason: "Synthetic cancellation".into(),
+    })
+    .unwrap();
+    let mut f = PeriodSalesFilter {
+        party_id: Some(party.id.clone()),
+        from_date: "2025-12-30".into(),
+        to_date: "2026-01-02".into(),
+        as_of_date: "2030-01-01".into(),
+        group_by: "DAY".into(),
+    };
+    let day = db.period_sales(f.clone()).unwrap();
+    assert_eq!(day.rows.len(), 4);
+    assert_eq!(
+        day.rows
+            .iter()
+            .map(|r| r.net_sales_paise.as_str())
+            .collect::<Vec<_>>(),
+        vec!["0", "175", "0", "300"]
+    );
+    assert_eq!(day.net_sales_paise, "475");
+    assert_eq!(day.invoice_count, 2);
+    assert!(day.rows.iter().all(|r| !r.partial));
+    assert_eq!(
+        day.dataset_token,
+        db.period_sales(f.clone()).unwrap().dataset_token
+    );
+    for grouping in ["MONTH", "YEAR"] {
+        f.group_by = grouping.into();
+        let result = db.period_sales(f.clone()).unwrap();
+        assert_eq!(result.rows.len(), 2);
+        assert_eq!(result.net_sales_paise, day.net_sales_paise);
+        assert_eq!(result.invoice_count, day.invoice_count);
+        assert!(result.rows.iter().all(|r| r.partial));
+        assert_ne!(result.dataset_token, day.dataset_token);
+    }
+    f.party_id = Some("unmatched-party".into());
+    assert_eq!(db.period_sales(f.clone()).unwrap().net_sales_paise, "0");
+    f.group_by = "INVALID".into();
+    assert!(db.period_sales(f.clone()).is_err());
+    f.group_by = "YEAR".into();
+    f.as_of_date = "2025-12-31".into();
+    assert!(db.period_sales(f).is_err());
+}
