@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reports: switch between purchase summaries and saved invoice-line details, inspect historical rates and source invoices, and export the complete applied result as CSV within the 10,000-row safety limit.
+
 - Reports: add a read-only Party & Item purchase summary with combined search and dates, exact saved quantities, pre-discount line values, purchase counts, first/last purchase dates, invoice links and consistent pagination.
 
 - Reports: add consistent navigation icons, direct Aging access, Party search by name, city or phone, and quick date ranges without silently changing the selected Party, As of date or applied report.
