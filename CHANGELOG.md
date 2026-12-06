@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Group Reporting Center navigation into Financial, Sales & Purchase History, and Smart Business Intelligence. Move keyboard focus into the selected report, show report-specific applied scope and aggregate labels, and keep column headers visible in scrollable results.
+
 - Reports add Demand Trends & Ranking, with equal-period saved purchase comparisons, exact quantities per saved unit, pre-discount line-value ranking, import coverage and source invoices.
 
 - Reports add Cross-sell Intelligence for a selected Party, with exact co-purchase counts from complete invoice baskets, coverage and cutoff disclosure, and links to the Party purchase and a supporting invoice.

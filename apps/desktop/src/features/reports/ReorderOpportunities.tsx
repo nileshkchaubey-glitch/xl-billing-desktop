@@ -168,11 +168,15 @@ export function ReorderOpportunities({
       {busy && <p role="status">Analysing purchase history…</p>}
       {report && applied && (
         <>
-          <div className="report-scope-note">
+          <div className="report-scope-note report-applied">
             <p>
               <strong>Applied:</strong> {report.fromDate} to {report.through} ·{' '}
               {parties.find((p) => p.id === applied.partyId)?.name ??
                 (applied.partyId ? 'Selected Party' : 'All Parties')}
+              {' · '}
+              {applied.followUpOnly
+                ? 'Daily Party follow-up'
+                : 'Purchase cadence'}
             </p>
             {changed && <p role="status">Filters changed. Run report again.</p>}
             {report.excludedUnresolvedLines > 0 && (
@@ -226,9 +230,9 @@ export function ReorderOpportunities({
                       <th>Party</th>
                       <th>Party purchase signal</th>
                       <th>Last observed purchase</th>
-                      <th>Overdue item groups</th>
-                      <th>Due soon item groups</th>
-                      <th>Max days late</th>
+                      <th className="financial-number">Overdue item groups</th>
+                      <th className="financial-number">Due soon item groups</th>
+                      <th className="financial-number">Max days late</th>
                       <th>Items to discuss (first 3)</th>
                       <th>Action</th>
                     </tr>
@@ -242,10 +246,10 @@ export function ReorderOpportunities({
                           {g.party.lastPurchaseDate} ({g.party.daysSince} days
                           ago)
                         </td>
-                        <td>{g.overdueItems}</td>
-                        <td>{g.dueSoonItems}</td>
-                        <td>{g.maxDaysLate}</td>
-                        <td>
+                        <td className="financial-number">{g.overdueItems}</td>
+                        <td className="financial-number">{g.dueSoonItems}</td>
+                        <td className="financial-number">{g.maxDaysLate}</td>
+                        <td className="report-evidence">
                           {g.previewItems.map((row) => (
                             <div key={JSON.stringify([row.itemId, row.unit])}>
                               {row.itemName} / {row.unit} · {labels[row.status]}
@@ -296,11 +300,13 @@ export function ReorderOpportunities({
                       <th>Party</th>
                       <th>Item / unit</th>
                       <th>Last purchase</th>
-                      <th>Days since</th>
-                      <th>Purchase days / invoices</th>
-                      <th>Typical gap (range)</th>
+                      <th className="financial-number">Days since</th>
+                      <th className="financial-number">
+                        Purchase days / invoices
+                      </th>
+                      <th className="financial-number">Typical gap (range)</th>
                       <th>Estimated next</th>
-                      <th>Days late</th>
+                      <th className="financial-number">Days late</th>
                       <th>Reason</th>
                       <th>Source invoice</th>
                     </tr>
@@ -316,17 +322,17 @@ export function ReorderOpportunities({
                       >
                         <td>{labels[row.status]}</td>
                         <td>{row.partyName}</td>
-                        <td>
+                        <td className="report-evidence">
                           {row.itemName
                             ? row.itemName + ' / ' + row.unit
                             : 'All observed items'}
                         </td>
                         <td>{row.lastPurchaseDate}</td>
-                        <td>{row.daysSince}</td>
-                        <td>
+                        <td className="financial-number">{row.daysSince}</td>
+                        <td className="financial-number">
                           {row.purchaseDays} / {row.invoiceCount}
                         </td>
-                        <td>
+                        <td className="financial-number">
                           {row.medianGapDays === null
                             ? '—'
                             : row.medianGapDays +
@@ -337,8 +343,10 @@ export function ReorderOpportunities({
                               ')'}
                         </td>
                         <td>{row.estimatedNextDate ?? '—'}</td>
-                        <td>{row.daysLate ?? '—'}</td>
-                        <td>
+                        <td className="financial-number">
+                          {row.daysLate ?? '—'}
+                        </td>
+                        <td className="report-evidence">
                           {row.reason}
                           {row.partyBoughtSinceItem
                             ? ' Party has a later observed purchase.'

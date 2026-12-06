@@ -1,7 +1,3 @@
-.reports-show-collections
-  > :not(.report-families):not(.daily-collections):not(.smart-insights) {
-  display: none !important;
-}
 .daily-collections {
   display: grid;
   gap: 14px;

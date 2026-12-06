@@ -260,76 +260,50 @@
     color: var(--total-accent);
   }
 
-  /* Reports: existing financial totals displayed as four cards above filters. */
-  .app-shell[data-screen='reports'] .report-family {
-    border-top: 3px solid #6366f1;
-    background: linear-gradient(145deg, #f8f7ff, #fff 90%);
-    border-radius: 13px;
-  }
-
-  .app-shell[data-screen='reports'] .report-family:nth-child(2) {
-    border-top-color: #2563eb;
-  }
-
-  .app-shell[data-screen='reports'] .report-family:nth-child(3) {
-    border-top-color: #10b981;
-  }
-
-  .app-shell[data-screen='reports'] .report-family:nth-child(4) {
-    border-top-color: #e58a12;
-  }
-
-  .app-shell[data-screen='reports'] .report-family[aria-pressed='true'] {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.14);
-  }
-
+  /* Reports display full-scope aggregates from the report data source. */
   .reports-workspace .report-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin: 12px 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+    gap: 8px;
+    margin: 8px 0;
+  }
+
+  .report-results > .report-kpi-grid {
+    padding-inline: 12px;
   }
 
   .reports-workspace .report-kpi-card {
-    --report-accent: #4f46e5;
-    --report-tint: #f5f3ff;
+    --report-accent: var(--primary);
+    --report-tint: var(--surface-subtle);
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 16px 15px;
-    border: 1px solid #e5e7eb;
-    border-top: 3px solid var(--report-accent);
-    border-radius: 14px;
-    background: linear-gradient(140deg, var(--report-tint), #fff 85%);
-    box-shadow: 0 4px 13px rgba(30, 54, 104, 0.06);
-  }
-
-  .reports-workspace .report-kpi-card--debit {
-    --report-accent: #2563eb;
-    --report-tint: #eff6ff;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--report-tint);
   }
 
   .reports-workspace .report-kpi-card--credit {
-    --report-accent: #059669;
-    --report-tint: #ecfdf5;
+    --report-accent: var(--success-text, var(--text-primary));
+    --report-tint: var(--success-surface, var(--surface-subtle));
   }
 
   .reports-workspace .report-kpi-card--closing {
-    --report-accent: #d97706;
-    --report-tint: #fffbeb;
+    --report-accent: var(--warning-text, var(--text-primary));
+    --report-tint: var(--warning-surface, var(--surface-subtle));
   }
 
   .reports-workspace .report-kpi-card span {
-    color: #475569;
+    color: var(--text-secondary);
     font-weight: 650;
     font-size: 12px;
   }
 
   .reports-workspace .report-kpi-card strong {
     color: var(--report-accent);
-    font-size: clamp(17px, 1.8vw, 25px);
+    font-size: clamp(17px, 1.4vw, 22px);
     font-weight: 780;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
@@ -337,12 +311,11 @@
   }
 
   .app-shell[data-screen='reports'] .report-filters {
-    border-top: 3px solid #2563eb;
-    background: linear-gradient(180deg, #f8fbff, #fff 100px);
+    background: var(--surface);
   }
 
   .app-shell[data-screen='reports'] .report-results {
-    border-top: 3px solid #6366f1;
+    border-color: var(--border);
   }
 
   .app-shell[data-screen='reports'] .report-party,
@@ -497,18 +470,6 @@
   .app-shell[data-screen='settings'] .settings-content summary {
     color: #263858;
     font-weight: 740;
-  }
-
-  @media (max-width: 1100px) {
-    .reports-workspace .report-kpi-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (max-width: 850px) {
-    .reports-workspace .report-kpi-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {

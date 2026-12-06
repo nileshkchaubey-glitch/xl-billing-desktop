@@ -227,7 +227,7 @@ export function CustomerValue({
             </h2>
             <span className="muted">Highest current net sales first</span>
           </div>
-          <p className="report-scope-note">
+          <p className="report-scope-note report-applied">
             <strong>Applied scope</strong> · {result.partyLabel} ·{' '}
             {applied.signal ? labels[applied.signal] : 'All activity'} ·{' '}
             {applied.periodDays} days each
@@ -238,7 +238,7 @@ export function CustomerValue({
             Purchase history {displayDate(report.historyFrom)} to{' '}
             {displayDate(report.current.toDate)}
           </p>
-          <p className="report-scope-note muted">
+          <p className="report-scope-note report-coverage muted">
             Only saved history within these dates is visible. Missing or
             unimported invoices can make activity appear lower. Parties with no
             observed purchases in the history window are omitted. Net sales and

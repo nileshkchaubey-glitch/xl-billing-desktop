@@ -257,7 +257,7 @@ export function PeriodSales({
       <ErrorBanner message={error} />
       {busy && <p role="status">Preparing sales summary…</p>}
       {applied && (
-        <div className="report-scope-note">
+        <div className="report-scope-note report-applied">
           <p>
             <strong>Applied:</strong>{' '}
             {applied.partyId
@@ -265,7 +265,12 @@ export function PeriodSales({
                 'Selected Party')
               : 'All Parties'}{' '}
             · {applied.fromDate} to {applied.toDate} · As of {applied.asOfDate}{' '}
-            · {applied.groupBy}
+            ·{' '}
+            {applied.groupBy === 'DAY'
+              ? 'Daily'
+              : applied.groupBy === 'MONTH'
+                ? 'Monthly'
+                : 'Calendar-year'}
           </p>
           {changed && (
             <p role="status">Filters changed. Run sales summary to update.</p>
@@ -318,8 +323,8 @@ export function PeriodSales({
                     <th>From date</th>
                     <th>To date</th>
                     <th>Coverage</th>
-                    <th>Invoices</th>
-                    <th>Net invoice sales</th>
+                    <th className="financial-number">Invoices</th>
+                    <th className="financial-number">Net invoice sales</th>
                   </tr>
                 </thead>
                 <tbody>

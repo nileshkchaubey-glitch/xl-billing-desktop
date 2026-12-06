@@ -305,7 +305,7 @@ export function DemandTrends({
               Ranked by current line value, highest first
             </span>
           </div>
-          <p className="report-scope-note">
+          <p className="report-scope-note report-applied">
             <strong>Applied scope</strong> · {result.label} ·{' '}
             {result.scope.periodDays} days each, inclusive
             <br />
@@ -315,7 +315,7 @@ export function DemandTrends({
             Prior {displayDate(result.data.prior.fromDate)} to{' '}
             {displayDate(result.data.prior.toDate)}
           </p>
-          <p className="report-scope-note muted">
+          <p className="report-scope-note report-coverage muted">
             Saved history from currently valid issued invoices. Missing or
             unimported records are outside this report.{' '}
             {coverage.importCutoff
@@ -354,14 +354,24 @@ export function DemandTrends({
                     <tr>
                       <th scope="col">Rank</th>
                       <th scope="col">Item / saved unit</th>
-                      <th scope="col">Current quantity</th>
-                      <th scope="col">Prior quantity</th>
-                      <th scope="col">Quantity change</th>
+                      <th scope="col" className="financial-number">
+                        Current quantity
+                      </th>
+                      <th scope="col" className="financial-number">
+                        Prior quantity
+                      </th>
+                      <th scope="col" className="financial-number">
+                        Quantity change
+                      </th>
                       <th scope="col" aria-sort="descending">
                         Current line value
                       </th>
-                      <th scope="col">Prior line value</th>
-                      <th scope="col">Line value change</th>
+                      <th scope="col" className="financial-number">
+                        Prior line value
+                      </th>
+                      <th scope="col" className="financial-number">
+                        Line value change
+                      </th>
                       <th scope="col">Current purchases</th>
                       <th scope="col">Prior purchases</th>
                     </tr>

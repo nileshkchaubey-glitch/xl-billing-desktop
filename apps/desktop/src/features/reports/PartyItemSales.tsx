@@ -328,7 +328,7 @@ export function PartyItemSales({
               </>
             )}
           </div>
-          <div className="report-scope-note">
+          <div className="report-scope-note report-applied">
             <p>
               <strong>Applied:</strong>{' '}
               {applied.partyId
@@ -382,11 +382,13 @@ export function PartyItemSales({
                       <tr>
                         <th>Party</th>
                         <th>Item</th>
-                        <th>Quantity</th>
+                        <th className="financial-number">Quantity</th>
                         <th>Unit</th>
-                        <th>Line value (before discount)</th>
-                        <th>Invoices</th>
-                        <th>Purchase days</th>
+                        <th className="financial-number">
+                          Line value (before discount)
+                        </th>
+                        <th className="financial-number">Invoices</th>
+                        <th className="financial-number">Purchase days</th>
                         <th>First purchase</th>
                         <th>Last purchase</th>
                         <th>Invoice reference</th>
@@ -450,10 +452,12 @@ export function PartyItemSales({
                         <th>Invoice</th>
                         <th>Party</th>
                         <th>Item</th>
-                        <th>Quantity</th>
+                        <th className="financial-number">Quantity</th>
                         <th>Unit</th>
-                        <th>Saved rate</th>
-                        <th>Line value (before discount)</th>
+                        <th className="financial-number">Saved rate</th>
+                        <th className="financial-number">
+                          Line value (before discount)
+                        </th>
                         <th>Source</th>
                       </tr>
                     </thead>

@@ -196,12 +196,12 @@ export function CrossSell({
               Highest observed co-purchase frequency first
             </span>
           </div>
-          <p className="report-scope-note">
+          <p className="report-scope-note report-applied">
             <strong>Applied scope</strong> · {result.partyLabel} ·{' '}
             {displayDate(result.data.fromDate)} to{' '}
             {displayDate(result.data.through)} inclusive
           </p>
-          <p className="report-scope-note muted">
+          <p className="report-scope-note report-coverage muted">
             Saved invoice history only. Latest saved revisions apply.{' '}
             {coverage.completeBaskets} complete baskets across all Parties,
             including {coverage.targetBaskets} for the selected Party.{' '}

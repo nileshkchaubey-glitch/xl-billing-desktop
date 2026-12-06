@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type {
   BillingApi,
   FinancialReport,
@@ -9,7 +9,7 @@ import type {
   ReportFilter,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field } from '../../components/ui';
-import { Icon } from '../../components/Icon';
+import { Icon, type IconName } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
 import { errorMessage, money, todayInIndia } from '../../lib/money';
 import { completeReport, reportCsv } from './reportExport';
@@ -30,6 +30,109 @@ import {
   StatementPrintPreview,
   type StatementPrintData,
 } from './StatementPrintPreview';
+
+const financialKinds = {
+  RECEIVABLES: 'Receivables',
+  AGING: 'Aging',
+  STATEMENT: 'Party statement',
+  SALES: 'Sales',
+} satisfies Record<ReportFilter['kind'], string>;
+
+type ReportView =
+  | 'COLLECTIONS'
+  | 'INSIGHTS'
+  | 'ANALYTICS'
+  | 'PERIOD'
+  | 'REORDER'
+  | 'CUSTOMER_VALUE'
+  | 'CROSS_SELL'
+  | 'DEMAND_TRENDS';
+
+type ReportChoice = ReportFilter['kind'] | ReportView | 'PAYMENTS';
+
+const reportGroups: {
+  name: string;
+  reports: [ReportChoice, string, string, IconName][];
+}[] = [
+  {
+    name: 'Financial',
+    reports: [
+      [
+        'RECEIVABLES',
+        'Who owes me',
+        'Outstanding invoices and openings',
+        'parties',
+      ],
+      ['AGING', financialKinds.AGING, 'Outstanding by due date', 'calendar'],
+      [
+        'STATEMENT',
+        financialKinds.STATEMENT,
+        'Bills, receipts and adjustments',
+        'archive',
+      ],
+      [
+        'COLLECTIONS',
+        'Daily collection',
+        'Cash, UPI and Bank by date',
+        'payments',
+      ],
+      ['PAYMENTS', 'Payments received', 'Open receipt ledger →', 'payments'],
+    ],
+  },
+  {
+    name: 'Sales & Purchase History',
+    reports: [
+      [
+        'SALES',
+        financialKinds.SALES,
+        'Saved sales by their original dates',
+        'sales',
+      ],
+      [
+        'PERIOD',
+        'Sales summary',
+        'Daily, monthly and yearly net sales',
+        'reports',
+      ],
+      [
+        'ANALYTICS',
+        'Party & Item sales',
+        'Purchase summaries and saved invoice lines',
+        'items',
+      ],
+    ],
+  },
+  {
+    name: 'Smart Business Intelligence',
+    reports: [
+      ['INSIGHTS', 'Smart insights', 'Top Items, dues and trends', 'reports'],
+      [
+        'REORDER',
+        'Smart reorder opportunities',
+        'Repeat buying and follow-up signals',
+        'reports',
+      ],
+      [
+        'CUSTOMER_VALUE',
+        'Customer value & decline',
+        'Net sales, purchase activity and cadence',
+        'reports',
+      ],
+      [
+        'CROSS_SELL',
+        'Cross-sell intelligence',
+        'Item pairs supported by saved invoices',
+        'items',
+      ],
+      [
+        'DEMAND_TRENDS',
+        'Demand trends & ranking',
+        'Compare purchases across equal periods',
+        'items',
+      ],
+    ],
+  },
+];
 
 export function Reports({
   api,
@@ -90,17 +193,10 @@ export function Reports({
   const [preparingPrint, setPreparingPrint] = useState(false);
   const [printData, setPrintData] = useState<StatementPrintData | null>(null);
   const [receipts, setReceipts] = useState<Payment[]>([]);
-  const [showCollections, setShowCollections] = useState(false);
-  const [showInsights, setShowInsights] = useState(false);
-  const [specialReport, setSpecialReport] = useState<
-    | 'ANALYTICS'
-    | 'PERIOD'
-    | 'REORDER'
-    | 'CUSTOMER_VALUE'
-    | 'CROSS_SELL'
-    | 'DEMAND_TRENDS'
-    | null
-  >(null);
+  const [reportView, setReportView] = useState<ReportView | null>(null);
+  const reportPanel = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+  const activeReport = reportView ?? kind;
   const filtersChanged =
     filter !== null &&
     (kind !== filter.kind ||
@@ -169,155 +265,83 @@ export function Reports({
     setFilter({ ...filter, offset });
   }
 
+  function selectReport(value: ReportChoice) {
+    switch (value) {
+      case 'PAYMENTS':
+        onShowPayments?.();
+        return;
+      case 'RECEIVABLES':
+      case 'AGING':
+      case 'STATEMENT':
+      case 'SALES':
+        setKind(value);
+        setReportView(null);
+        break;
+      default:
+        setReportView(value);
+    }
+    reportPanel.current?.focus();
+  }
+
   return (
     <>
       {!embedded && (
         <PageHeader
           eyebrow="REPORTING CENTER"
           title="Reports & statements"
-          description="Business sales and financial reports"
+          description="Financial reports, purchase history and local insights"
         />
       )}
+      {!embedded && (
+        <div
+          className="report-families"
+          role="group"
+          aria-label="Choose a report"
+        >
+          {reportGroups.map(({ name, reports }, index) => {
+            const groupId = `${panelId}-group-${index}`;
+            return (
+              <section
+                key={name}
+                className="card report-family-group"
+                aria-labelledby={groupId}
+              >
+                <h2 id={groupId}>{name}</h2>
+                {reports.map(([value, title, description, icon]) =>
+                  value === 'PAYMENTS' && !onShowPayments ? null : (
+                    <button
+                      key={value}
+                      type="button"
+                      className="report-family"
+                      aria-pressed={
+                        value === 'PAYMENTS'
+                          ? undefined
+                          : activeReport === value
+                      }
+                      aria-controls={value === 'PAYMENTS' ? undefined : panelId}
+                      onClick={() => selectReport(value)}
+                    >
+                      <Icon name={icon} />
+                      <span>
+                        <strong>{title}</strong> <small>{description}</small>
+                      </span>
+                    </button>
+                  ),
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
       <div
-        className={`reports-workspace${embedded ? ' reports-embedded' : ''}${showCollections || showInsights ? ' reports-show-collections' : ''}`}
+        className={`reports-workspace report-panel${embedded ? ' reports-embedded' : ''}`}
+        id={panelId}
+        ref={reportPanel}
+        tabIndex={embedded ? undefined : -1}
+        role={embedded ? undefined : 'region'}
+        aria-label={embedded ? undefined : 'Report workspace'}
       >
-        {!embedded && (
-          <div
-            className="report-families"
-            role="group"
-            aria-label="Choose a report"
-          >
-            {(
-              [
-                [
-                  'RECEIVABLES',
-                  'Who owes me',
-                  'Outstanding invoices and openings',
-                  'parties',
-                ],
-                ['AGING', 'Aging', 'Overdue balances by due date', 'calendar'],
-                [
-                  'REORDER',
-                  'Smart reorder opportunities',
-                  'Repeat buying and follow-up signals',
-                  'reports',
-                ],
-                [
-                  'CUSTOMER_VALUE',
-                  'Customer value & decline',
-                  'Net sales, purchase activity and cadence',
-                  'reports',
-                ],
-                [
-                  'CROSS_SELL',
-                  'Cross-sell intelligence',
-                  'Item pairs supported by saved invoices',
-                  'items',
-                ],
-                [
-                  'PERIOD',
-                  'Sales summary',
-                  'Daily, monthly and yearly net sales',
-                  'reports',
-                ],
-                [
-                  'DEMAND_TRENDS',
-                  'Demand trends & ranking',
-                  'Compare saved Item purchases across equal periods',
-                  'items',
-                ],
-                [
-                  'ANALYTICS',
-                  'Party & Item sales',
-                  'Purchase patterns and saved quantities',
-                  'items',
-                ],
-                [
-                  'SALES',
-                  'Sales',
-                  'Saved sales by their original dates',
-                  'sales',
-                ],
-                [
-                  'PAYMENTS',
-                  'Payments received',
-                  'Open receipt ledger →',
-                  'payments',
-                ],
-                [
-                  'INSIGHTS',
-                  'Smart insights',
-                  'Top Items, dues and trends',
-                  'reports',
-                ],
-                [
-                  'COLLECTIONS',
-                  'Daily collection',
-                  'Cash, UPI and Bank by date',
-                  'payments',
-                ],
-                [
-                  'STATEMENT',
-                  'Party statement',
-                  'Bills, receipts and adjustments',
-                  'archive',
-                ],
-              ] as const
-            )
-              .filter(([value]) => value !== 'PAYMENTS' || onShowPayments)
-              .map(([value, title, description, icon]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={`card report-family${value === 'PAYMENTS' ? ' report-ledger-link' : ''}`}
-                  aria-pressed={
-                    value === 'PAYMENTS'
-                      ? undefined
-                      : value === 'COLLECTIONS'
-                        ? showCollections
-                        : value === 'INSIGHTS'
-                          ? showInsights
-                          : specialReport
-                            ? specialReport === value
-                            : !showCollections &&
-                              !showInsights &&
-                              kind === value
-                  }
-                  onClick={() => {
-                    if (value === 'PAYMENTS') {
-                      onShowPayments?.();
-                      return;
-                    }
-                    if (
-                      value === 'ANALYTICS' ||
-                      value === 'PERIOD' ||
-                      value === 'REORDER' ||
-                      value === 'CUSTOMER_VALUE' ||
-                      value === 'CROSS_SELL' ||
-                      value === 'DEMAND_TRENDS'
-                    ) {
-                      setSpecialReport(value);
-                      setShowCollections(false);
-                      setShowInsights(false);
-                    } else {
-                      setSpecialReport(null);
-                      setShowCollections(value === 'COLLECTIONS');
-                      setShowInsights(value === 'INSIGHTS');
-                      if (value !== 'COLLECTIONS' && value !== 'INSIGHTS')
-                        setKind(value);
-                    }
-                  }}
-                >
-                  <strong className="report-family-title">
-                    <Icon name={icon} />
-                    {title}
-                  </strong>{' '}
-                  <span className="muted">{description}</span>
-                </button>
-              ))}
-          </div>
-        )}
-        {specialReport === 'ANALYTICS' && !embedded && (
+        {reportView === 'ANALYTICS' && !embedded && (
           <PartyItemSales
             api={api}
             parties={parties}
@@ -325,31 +349,31 @@ export function Reports({
             onOpenInvoice={onOpenInvoice}
           />
         )}
-        {specialReport === 'PERIOD' && !embedded && (
+        {reportView === 'PERIOD' && !embedded && (
           <PeriodSales api={api} parties={parties} />
         )}
-        {specialReport === 'REORDER' && !embedded && (
+        {reportView === 'REORDER' && !embedded && (
           <ReorderOpportunities
             api={api}
             parties={parties}
             onOpenInvoice={onOpenInvoice}
           />
         )}
-        {specialReport === 'CUSTOMER_VALUE' && !embedded && (
+        {reportView === 'CUSTOMER_VALUE' && !embedded && (
           <CustomerValue
             api={api}
             parties={parties}
             onOpenInvoice={onOpenInvoice}
           />
         )}
-        {specialReport === 'CROSS_SELL' && !embedded && (
+        {reportView === 'CROSS_SELL' && !embedded && (
           <CrossSell
             api={api}
             parties={parties}
             onOpenInvoice={onOpenInvoice}
           />
         )}
-        {specialReport === 'DEMAND_TRENDS' && !embedded && (
+        {reportView === 'DEMAND_TRENDS' && !embedded && (
           <DemandTrends
             api={api}
             items={items}
@@ -357,14 +381,14 @@ export function Reports({
             onOpenInvoice={onOpenInvoice}
           />
         )}
-        {!specialReport && (
+        {reportView === 'COLLECTIONS' && !embedded && (
+          <DailyCollections api={api} parties={parties} />
+        )}
+        {reportView === 'INSIGHTS' && !embedded && (
+          <SmartInsights api={api} parties={parties} />
+        )}
+        {!reportView && (
           <>
-            {showCollections && !embedded && (
-              <DailyCollections api={api} parties={parties} />
-            )}
-            {showInsights && !embedded && (
-              <SmartInsights api={api} parties={parties} />
-            )}
             <ErrorBanner message={error} />
             {!embedded && (kind === 'RECEIVABLES' || kind === 'AGING') && (
               <div className="report-scope-note">
@@ -379,60 +403,6 @@ export function Reports({
                   </button>
                 )}
               </div>
-            )}
-            {filter && !showCollections && !showInsights && (
-              <section
-                className="report-scope-note"
-                aria-label="Applied report filters"
-              >
-                <p>
-                  <strong>Applied:</strong>{' '}
-                  {filter.kind === 'STATEMENT'
-                    ? 'Party statement'
-                    : filter.kind.charAt(0) +
-                      filter.kind.slice(1).toLowerCase()}
-                  {' · '}
-                  {filter.partyId
-                    ? (parties.find((party) => party.id === filter.partyId)
-                        ?.name ?? 'Selected Party')
-                    : 'All Parties'}
-                  {' · From '}
-                  {filter.fromDate ?? 'all dates'}
-                  {' · To '}
-                  {filter.toDate ?? 'all dates'}
-                  {' · As of '}
-                  {filter.asOfDate}
-                </p>
-                {filtersChanged && (
-                  <p aria-live="polite">
-                    Filters changed. Results still use the applied filters. Run
-                    report to update.
-                  </p>
-                )}
-              </section>
-            )}
-            {report && filter && (
-              <section
-                className="report-kpi-grid"
-                aria-label="Report financial summary"
-              >
-                <div className="report-kpi-card report-kpi-card--opening">
-                  <span>Opening</span>
-                  <strong>{money(report.openingBalancePaise)}</strong>
-                </div>
-                <div className="report-kpi-card report-kpi-card--debit">
-                  <span>Debit</span>
-                  <strong>{money(report.debitPaise)}</strong>
-                </div>
-                <div className="report-kpi-card report-kpi-card--credit">
-                  <span>Credit</span>
-                  <strong>{money(report.creditPaise)}</strong>
-                </div>
-                <div className="report-kpi-card report-kpi-card--closing">
-                  <span>Closing</span>
-                  <strong>{money(report.closingBalancePaise)}</strong>
-                </div>
-              </section>
             )}
             <form
               className="card report-filters"
@@ -460,6 +430,9 @@ export function Reports({
                 });
               }}
             >
+              {!embedded && (
+                <h2 className="report-filter-title">Report filters</h2>
+              )}
               <div className="workflow-fields report-filter-fields">
                 <Field label="Report">
                   <select
@@ -468,10 +441,11 @@ export function Reports({
                       setKind(event.target.value as ReportFilter['kind'])
                     }
                   >
-                    <option value="RECEIVABLES">Receivables</option>
-                    <option value="AGING">Aging</option>
-                    <option value="STATEMENT">Party statement</option>
-                    <option value="SALES">Sales</option>
+                    {Object.entries(financialKinds).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
                   </select>
                 </Field>
                 <Field label="Find Party">
@@ -557,22 +531,18 @@ export function Reports({
                 {loading ? 'Loading report…' : 'Run report'}
               </button>
               <p className="muted report-help">
-                As of date limits events and aging. Statements include the
-                opening balance before From date. Choose filters, then run the
-                report.
+                {kind === 'STATEMENT'
+                  ? 'Includes the opening balance before From date. As of date limits which events are included.'
+                  : kind === 'SALES'
+                    ? 'Date range uses invoice dates. As of date controls which saved invoice state is used.'
+                    : 'Date range limits the records included. As of date controls outstanding balances and aging.'}
               </p>
             </form>
             {filter && (
-              <section
-                className="card register workflow-section report-results"
-                aria-busy={loading}
-              >
+              <section className="card register workflow-section report-results">
                 <div className="register-toolbar report-results-heading">
                   <h2 ref={resultsHeading} tabIndex={-1}>
-                    {filter.kind === 'STATEMENT'
-                      ? 'Party statement'
-                      : filter.kind.charAt(0) +
-                        filter.kind.slice(1).toLowerCase()}
+                    {financialKinds[filter.kind]}
                   </h2>
                   {loading && <span role="status">Loading report…</span>}
                   {report && (
@@ -651,6 +621,70 @@ export function Reports({
                     </>
                   )}
                 </div>
+                <section
+                  className="report-scope-note report-applied"
+                  aria-label="Applied report filters"
+                >
+                  <p>
+                    <strong>Applied scope</strong> ·{' '}
+                    {financialKinds[filter.kind]} ·{' '}
+                    {filter.partyId
+                      ? (parties.find((party) => party.id === filter.partyId)
+                          ?.name ?? 'Selected Party')
+                      : 'All Parties'}
+                    {' · '}
+                    {filter.fromDate || filter.toDate
+                      ? `From ${filter.fromDate ?? 'earliest'} to ${filter.toDate ?? 'latest'}`
+                      : 'All dates'}
+                    {' · As of '}
+                    {filter.asOfDate}
+                  </p>
+                  {filtersChanged && (
+                    <p role="status">
+                      Filters changed. Results still use the applied filters.
+                      Run report to update.
+                    </p>
+                  )}
+                </section>
+                {report && (
+                  <section
+                    className="report-kpi-grid"
+                    aria-label="Report financial summary"
+                  >
+                    {filter.kind === 'STATEMENT' && (
+                      <div className="report-kpi-card">
+                        <span>Opening</span>
+                        <strong>{money(report.openingBalancePaise)}</strong>
+                      </div>
+                    )}
+                    <div className="report-kpi-card">
+                      <span>
+                        {filter.kind === 'STATEMENT'
+                          ? 'Debit'
+                          : filter.kind === 'SALES'
+                            ? 'Net invoice sales'
+                            : 'Debit on outstanding records'}
+                      </span>
+                      <strong>{money(report.debitPaise)}</strong>
+                    </div>
+                    <div className="report-kpi-card report-kpi-card--credit">
+                      <span>
+                        {filter.kind === 'STATEMENT'
+                          ? 'Credit'
+                          : 'Applied credits'}
+                      </span>
+                      <strong>{money(report.creditPaise)}</strong>
+                    </div>
+                    <div className="report-kpi-card report-kpi-card--closing">
+                      <span>
+                        {filter.kind === 'STATEMENT'
+                          ? 'Closing'
+                          : 'Outstanding'}
+                      </span>
+                      <strong>{money(report.closingBalancePaise)}</strong>
+                    </div>
+                  </section>
+                )}
                 {report && (
                   <>
                     <div
@@ -770,12 +804,6 @@ export function Reports({
                   </>
                 )}
               </section>
-            )}
-            {!filter && (
-              <div className="card report-start">
-                <h2>Choose a report to get started</h2>
-                <p className="muted">Choose filters · Run report</p>
-              </div>
             )}
           </>
         )}

@@ -61,6 +61,58 @@ it('preserves the normal Reports entry without an automatic request', () => {
   expect(screen.getByLabelText('Party')).toHaveValue('');
 });
 
+it('groups every existing report and keeps the receipt ledger as an action', () => {
+  render(
+    <Reports api={makeApi()} parties={[party]} onShowPayments={vi.fn()} />,
+  );
+  const picker = screen.getByRole('group', { name: 'Choose a report' });
+  const groups = within(picker).getAllByRole('region');
+  const reportsByGroup = [
+    [
+      'Financial',
+      [
+        'Who owes me',
+        'Aging',
+        'Party statement',
+        'Daily collection',
+        'Payments received',
+      ],
+    ],
+    [
+      'Sales & Purchase History',
+      ['Sales', 'Sales summary', 'Party & Item sales'],
+    ],
+    [
+      'Smart Business Intelligence',
+      [
+        'Smart insights',
+        'Smart reorder opportunities',
+        'Customer value & decline',
+        'Cross-sell intelligence',
+        'Demand trends & ranking',
+      ],
+    ],
+  ] as const;
+  expect(groups).toHaveLength(reportsByGroup.length);
+  for (const [index, [label, reports]] of reportsByGroup.entries()) {
+    const group = groups[index];
+    expect(group).toHaveAccessibleName(label);
+    const buttons = within(group).getAllByRole('button');
+    expect(buttons).toHaveLength(reports.length);
+    for (const [reportIndex, title] of reports.entries()) {
+      expect(buttons[reportIndex]).toHaveAccessibleName(
+        new RegExp('^' + title),
+      );
+    }
+  }
+  expect(within(picker).getAllByRole('button', { pressed: true })).toHaveLength(
+    1,
+  );
+  expect(
+    within(picker).getByRole('button', { name: /^Payments received/ }),
+  ).not.toHaveAttribute('aria-pressed');
+});
+
 it('selects supported report families by keyboard and runs the selected filters explicitly', async () => {
   const user = userEvent.setup();
   const financialReport = vi.fn().mockResolvedValue(empty);
@@ -71,6 +123,11 @@ it('selects supported report families by keyboard and runs the selected filters 
   sales.focus();
   await user.keyboard('{Enter}');
   expect(sales).toHaveAttribute('aria-pressed', 'true');
+  expect(
+    screen.getByRole('region', { name: 'Report workspace' }),
+  ).toHaveFocus();
+  await user.tab();
+  expect(screen.getByLabelText('Report')).toHaveFocus();
   expect(screen.getByLabelText('Report')).toHaveValue('SALES');
   await user.selectOptions(screen.getByLabelText('Report'), 'AGING');
   expect(screen.getByLabelText('Report')).toHaveValue('AGING');
@@ -559,6 +616,11 @@ it('keeps old report scope explicit and blocks export and pagination until edite
     name: 'Export all rows (CSV)',
   });
   expect(csv).toBeEnabled();
+  const summary = screen.getByRole('region', {
+    name: 'Report financial summary',
+  });
+  expect(summary).toHaveTextContent('Outstanding₹0.00');
+  expect(summary).not.toHaveTextContent('Opening');
   const scope = screen.getByRole('region', { name: 'Applied report filters' });
   expect(scope).toHaveTextContent('Receivables');
   await user.selectOptions(screen.getByLabelText('Report'), 'SALES');
@@ -566,6 +628,7 @@ it('keeps old report scope explicit and blocks export and pagination until edite
   expect(scope).toHaveTextContent('Receivables');
   expect(scope).toHaveTextContent('All Parties');
   expect(scope).toHaveTextContent('Filters changed.');
+  expect(summary).toHaveTextContent('Debit on outstanding records');
   expect(csv).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   await user.click(screen.getByRole('button', { name: 'Run report' }));
@@ -578,6 +641,9 @@ it('keeps old report scope explicit and blocks export and pagination until edite
   expect(
     await screen.findByRole('button', { name: 'Export all rows (CSV)' }),
   ).toBeEnabled();
+  expect(
+    screen.getByRole('region', { name: 'Report financial summary' }),
+  ).toHaveTextContent('Net invoice sales');
 });
 
 it('requires applying edited statement dates before opening print preview', async () => {
