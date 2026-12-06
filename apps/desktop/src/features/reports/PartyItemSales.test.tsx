@@ -152,14 +152,12 @@ it('does not present a partial page as a complete result', async () => {
 
 it('switches to token-pinned purchase details and opens the saved invoice', async () => {
   const user = userEvent.setup();
-  const partyItemSales = vi
-    .fn()
-    .mockResolvedValue({
-      datasetToken: 'same-token',
-      totalRows: 1,
-      rows: [saved],
-      excludedUnresolvedLinesInWindow: 0,
-    });
+  const partyItemSales = vi.fn().mockResolvedValue({
+    datasetToken: 'same-token',
+    totalRows: 1,
+    rows: [saved],
+    excludedUnresolvedLinesInWindow: 0,
+  });
   const partyItemSalesDetails = vi.fn().mockResolvedValue({
     datasetToken: 'same-token',
     totalRows: 1,
