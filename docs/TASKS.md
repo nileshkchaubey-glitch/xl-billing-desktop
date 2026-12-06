@@ -25,7 +25,7 @@ Reporting Center V2 groups Financial, Sales & Purchase History and Smart Busines
 
 ## v0.1.14 owner-approved execution order (6 December 2026)
 
-The bounded P3 historical and scale batch and P1 native capacity batch passed. P0, P2, P3 and P1 are combined for local synthetic QA with the updater disabled by default. Automatic updater is a primary deliverable, not a future feature; only production activation, signing, hosting and live installation retain separate approval gates. Preserve schema 11 and the current installed version. Reconcile P0, P2, P3 and updater workstreams in a controlled integration batch. Before any release freeze, publication or live installation, present the consolidated tested checkpoint, unresolved risks and owner review checklist; incorporate further owner-requested fixes before release. No implicit authorization for paid services or production keys.
+The bounded P3 historical and scale batch and P1 native capacity batch passed. P0, P2, P3 and P1 were combined on the local integration branch with the updater disabled by default. See [integrated QA](START_HERE.md#v0114-local-integrated-qa) for exact source, checks and remaining gates. Automatic updater is a primary deliverable, not a future feature; only production activation, signing, hosting and live installation retain separate approval gates. Preserve schema 11 and the current installed version. Reconcile P0, P2, P3 and updater workstreams in a controlled integration batch. Before any release freeze, publication or live installation, present the consolidated tested checkpoint, unresolved risks and owner review checklist; incorporate further owner-requested fixes before release. No implicit authorization for paid services or production keys.
 
 ## Tracked work and holds
 

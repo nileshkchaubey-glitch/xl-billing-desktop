@@ -139,13 +139,24 @@ Dell tested source [`bc7c48a`](https://github.com/nileshkchaubey-glitch/xl-billi
 
 Demand Trends pages took 331 ms median and 350 ms p95 across 25 calls. Period Sales took 844 ms median and 926 ms maximum across five calls. These are Dell Rust/SQLite timings for an intentionally simple one-line fixture. Native IPC, WebView2 paint and larger scan-limit behavior remain unverified. The run took 246.29 s including fixture writes and the existing lock-recovery checks. The raw log is under `test-results/p3-history-scale/performance-debug.log`.
 
-Eight rolling Item cutoffs reproduced their earlier exact rows after later invoices were seeded. Median absolute next-date error averaged 0.75 days, compared with 1.125 for the last-gap baseline and 0.50 for a fixed weekly baseline. These two designed series exercise cutoff accuracy and sparse history. Real purchase cadence, alert false-positive rates, and replay of later amendments and cancellations remain unverified. See [P3 validation scope](P3_BUSINESS_INTELLIGENCE.md#synthetic-historical-and-scale-validation).
+Eight rolling Item cutoffs reproduced their earlier exact rows after later invoices were seeded. Mean absolute next-date error was 0.75 days for median cadence, compared with 1.125 for the last-gap baseline and 0.50 for a fixed weekly baseline. These two designed series exercise cutoff accuracy and sparse history. Real purchase cadence, alert false-positive rates, and replay of later amendments and cancellations remain unverified. See [P3 validation scope](P3_BUSINESS_INTELLIGENCE.md#synthetic-historical-and-scale-validation).
 
 ## P1 updater development checkpoint
 
 The local P1 workstream includes the opt-in signed preview, verified downloads, native workspace and job guards, and read-only restart reconciliation. Dell verified the Windows capacity check at `caf60f125f6c03ea119f56c443b2e20f54e6f7e8` with 97/97 native library tests. See [updater scope and evidence](UPDATE_SYSTEM_COMPARISON.md#native-update-volume-budget-6-december-2026).
 
 The integrated default app leaves the updater disabled. Real installer handoff, publisher trust, independently recoverable storage, editor/print quiescence, and guarded startup clearance require further development or verification. Signing, hosting, activation and release remain owner-controlled.
+
+## v0.1.14 local integrated QA
+
+Tested on Dell, 6 December 2026, from `eb352e95e27974461827c3f371528765e43d742c` on the local `integration/v0.1.14-local` branch. Sources: live main `3f5c34c30ff1c5307540244e724a053b0a6b299e`, P0 `ab59c6eef1fde165095ac1567ec30cb47cd51602`, P2 `7f1e11c3809dd367e86345b67557e506ddf7e645`, P3 `d526c9e4d91295cddbf545a1bd707f4034a3b849`, and local P1 `eec05dcc03a08750239476d780badf17c648e588`. Integration resolved the status, task and changelog conflicts. Schema migration files match live main.
+
+- **Frontend:** Node 26.2.0 typechecked Vite production build, ESLint, Prettier, architecture 19/19 and 91 production TypeScript module boundaries passed. Production assets exclude updater preview IPC. Full single-worker Vitest run passed 480/482. Quick Create timed out in the first case and did not find the Item field in the second. On the same source, isolated Quick Create passed 2/2 with the same default timeout. Existing assertions remain in place. The production build reported a bundle-size warning and ignored two dependency annotation comments.
+- **Rust/SQLite:** Rust 1.96.0 locked/offline `test-support` serial suite passed 239 checks across 29 executables, with two manual tests ignored. The separately run P3 scale benchmark is recorded above. The Windows `0xc0000409` failure did not recur in this serial run. Rustfmt and Git whitespace checks passed.
+- **Browser:** Edge 152 passed 10/10 synthetic flows, including three Reporting Center viewports, saved Item rate history, statement and Sales CSV, receipt ledger, Payment-In reversal, Quick Create and isolated restore. Local run evidence is under `test-results/integrated-0114` and screenshots under `test-results/integrated-browser`.
+- **Windows desktop:** Locked/offline executable compile checks passed with `desktop` and with `desktop,test-support,update-transport`. The updater's independent 97-test suite is recorded against `caf60f1`. The opt-in build exercised simulated update safety; integrated native WebView2 runtime and installer lifecycle acceptance remain unverified.
+
+GitHub publishing was limited to `feature/p3-report-filters`. The updater and integration commits remain local. All five archived worktree locks were preserved. Testing used synthetic fixtures on Dell. Existing AWS environments were unnecessary. Signed installer handoff, independent recovery, restart clearance, hosted acceptance and owner approval remain open. Production updater activation and release are on hold.
 
 ## Safety and navigation
 
