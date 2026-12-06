@@ -100,6 +100,7 @@ export const nativeBillingApi: BillingApi = {
   financialReport: (filter) => command('financial_report', { filter }),
   periodSales: (filter) => command('period_sales', { filter }),
   crossSell: (filter) => command('cross_sell', { filter }),
+  demandTrends: (filter) => command('demand_trends', { filter }),
   customerValue: (filter) => command('customer_value', { filter }),
   reorderOpportunities: (filter) =>
     command('reorder_opportunities', { filter }),

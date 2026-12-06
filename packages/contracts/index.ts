@@ -663,6 +663,57 @@ export interface CrossSellReport {
   rows: CrossSellRow[];
 }
 
+export interface DemandTrendsFilter {
+  through: string;
+  periodDays: number;
+  itemId: string | null;
+  partyId: string | null;
+  offset: number;
+  limit: number;
+  expectedDatasetToken: string | null;
+}
+
+export interface DemandTrendsWindow {
+  fromDate: string;
+  toDate: string;
+}
+
+export interface DemandTrendsPeriod {
+  quantityMicroUnits: string;
+  lineValuePaise: Paise;
+  invoiceCount: number;
+  purchaseDays: number;
+  latestInvoice: { id: string; number: string; date: string } | null;
+}
+
+export interface DemandTrendsRow {
+  itemId: string;
+  itemName: string;
+  unit: string;
+  current: DemandTrendsPeriod;
+  prior: DemandTrendsPeriod;
+  quantityChange: { absolute: string; percent: string | null };
+  valueChange: { absolute: Paise; percent: string | null };
+  quantityTrend: 'NO_PRIOR_PURCHASES' | 'HIGHER' | 'LOWER' | 'UNCHANGED' | null;
+}
+
+export interface DemandTrendsReport {
+  current: DemandTrendsWindow;
+  prior: DemandTrendsWindow;
+  itemId: string | null;
+  partyId: string | null;
+  coverage: {
+    importCutoff: string | null;
+    startsBeforeCutoff: boolean;
+    unresolvedImportedLines: number;
+    headerOnlyImports: number;
+    unattributedLines: number;
+  };
+  datasetToken: string;
+  totalRows: number;
+  rows: DemandTrendsRow[];
+}
+
 export interface CustomerValueFilter {
   through: string;
   periodDays: 30 | 90 | 180;
@@ -774,6 +825,7 @@ export interface ReorderReport {
 export interface BillingApi {
   reorderOpportunities(filter: ReorderFilter): Promise<ReorderReport>;
   crossSell(filter: CrossSellFilter): Promise<CrossSellReport>;
+  demandTrends(filter: DemandTrendsFilter): Promise<DemandTrendsReport>;
   customerValue(filter: CustomerValueFilter): Promise<CustomerValueReport>;
   periodSales(filter: PeriodSalesFilter): Promise<PeriodSalesReport>;
   partyItemSalesDetails(

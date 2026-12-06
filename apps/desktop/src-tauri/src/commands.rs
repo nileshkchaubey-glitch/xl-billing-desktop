@@ -9,6 +9,7 @@ use crate::{
         cloud_restore::{self, CloudRestoreRequests, Listing},
         cross_sell::{CrossSellFilter, CrossSellReport},
         customer_value::{CustomerValueFilter, CustomerValueReport},
+        demand_trends::{DemandTrendsFilter, DemandTrendsReport},
         item_sales::ItemSalesRanking,
         master_batch::{MasterBatchApplied, MasterBatchPlan, MasterBatchRequest},
         period_sales::{PeriodSalesFilter, PeriodSalesReport},
@@ -510,6 +511,14 @@ async fn cross_sell(
 }
 
 #[tauri::command]
+async fn demand_trends(
+    db: State<'_, Arc<Workspace>>,
+    filter: DemandTrendsFilter,
+) -> Result<DemandTrendsReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.demand_trends(filter)).await
+}
+
+#[tauri::command]
 async fn customer_value(
     db: State<'_, Arc<Workspace>>,
     filter: CustomerValueFilter,
@@ -924,6 +933,7 @@ pub fn run() {
         financial_report,
         period_sales,
         cross_sell,
+        demand_trends,
         customer_value,
         reorder_opportunities,
         dashboard,

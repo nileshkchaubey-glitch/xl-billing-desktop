@@ -12,24 +12,15 @@ import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage, money, todayInIndia } from '../../lib/money';
 import {
   dateRange,
+  matchingReportItems,
   matchingReportParties,
   reportDatePresets,
+  savedQuantity,
 } from './reportFilters';
 
 import { purchaseCsv, type PurchaseView } from './purchaseExport';
 
 const PAGE_SIZE = 50;
-
-// Display the exact Rust fixed-scale value without a floating point conversion.
-function quantity(value: string) {
-  const n = BigInt(value);
-  const whole = (n / 1000000n).toLocaleString('en-IN');
-  const fraction = (n % 1000000n)
-    .toString()
-    .padStart(6, '0')
-    .replace(/0+$/, '');
-  return fraction ? whole + '.' + fraction : whole;
-}
 
 export function PartyItemSales({
   api,
@@ -62,17 +53,7 @@ export function PartyItemSales({
   const request = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const visibleParties = matchingReportParties(parties, partySearch, partyId);
-  const terms = itemSearch.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const visibleItems = items.filter(
-    (item) =>
-      item.id === itemId ||
-      terms.every((term) =>
-        [item.name, item.brand, item.packing, item.unit]
-          .join(' ')
-          .toLowerCase()
-          .includes(term),
-      ),
-  );
+  const visibleItems = matchingReportItems(items, itemSearch, itemId);
   const changed =
     applied !== null &&
     (range.fromDate !== applied.fromDate ||
@@ -423,7 +404,7 @@ export function PartyItemSales({
                           <td>{row.partyName}</td>
                           <td>{row.itemName}</td>
                           <td className="financial-number">
-                            {quantity(row.quantityMicroUnits)}
+                            {savedQuantity(row.quantityMicroUnits)}
                           </td>
                           <td>{row.unit}</td>
                           <td className="financial-number">
@@ -497,7 +478,7 @@ export function PartyItemSales({
                           <td>{row.partyName}</td>
                           <td>{row.itemName}</td>
                           <td className="financial-number">
-                            {quantity(row.quantityMicroUnits)}
+                            {savedQuantity(row.quantityMicroUnits)}
                           </td>
                           <td>{row.unit}</td>
                           <td className="financial-number">

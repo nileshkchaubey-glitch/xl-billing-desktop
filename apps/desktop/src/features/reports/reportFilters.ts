@@ -1,4 +1,4 @@
-import type { Party } from '../../../../../packages/contracts';
+import type { Item, Party } from '../../../../../packages/contracts';
 
 export const reportDatePresets = [
   { value: 'today', label: 'Today' },
@@ -52,4 +52,32 @@ export function matchingReportParties(
       .toLocaleLowerCase();
     return terms.every((term) => searchable.includes(term));
   });
+}
+
+export function matchingReportItems(
+  items: Item[],
+  query: string,
+  selectedId: string,
+) {
+  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (!terms.length) return items;
+  return items.filter((item) => {
+    if (item.id === selectedId) return true;
+    const searchable = [item.name, item.brand, item.packing, item.unit]
+      .join(' ')
+      .toLowerCase();
+    return terms.every((term) => searchable.includes(term));
+  });
+}
+
+// Saved quantities use six decimal places. Preserve the sign of sub-unit changes.
+export function savedQuantity(value: string) {
+  const scaled = BigInt(value);
+  const absolute = scaled < 0n ? -scaled : scaled;
+  const whole = (absolute / 1_000_000n).toLocaleString('en-IN');
+  const fraction = (absolute % 1_000_000n)
+    .toString()
+    .padStart(6, '0')
+    .replace(/0+$/, '');
+  return (scaled < 0n ? '-' : '') + whole + (fraction ? '.' + fraction : '');
 }

@@ -3995,6 +3995,16 @@
   .party-item-workspace .report-scroll {
     overflow: auto;
   }
+  .demand-trends-table :is(td, th):first-child {
+    min-width: auto;
+  }
+  .demand-trends-table tbody th {
+    position: static;
+  }
+  .demand-trends-table :is(.amount-column, th[aria-sort]) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
   .customer-value-table .number {
     text-align: right;
     font-variant-numeric: tabular-nums;

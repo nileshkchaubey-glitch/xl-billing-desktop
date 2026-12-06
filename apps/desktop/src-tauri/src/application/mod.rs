@@ -9,6 +9,7 @@ pub mod cloud_restore;
 pub mod cross_sell;
 pub mod customer_value;
 mod dashboard;
+pub mod demand_trends;
 mod drafts;
 mod invoices;
 pub mod item_sales;

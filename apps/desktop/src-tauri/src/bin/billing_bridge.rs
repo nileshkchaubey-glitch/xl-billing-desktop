@@ -172,6 +172,9 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
         "cross_sell" => ser(db.cross_sell(
             serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
         )?),
+        "demand_trends" => ser(db.demand_trends(
+            serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
+        )?),
         "customer_value" => ser(db.customer_value(
             serde_json::from_value(args["filter"].clone()).map_err(|e| e.to_string())?,
         )?),
@@ -384,6 +387,32 @@ mod party_item_sales_tests {
             .contains("changed"));
         cross_sell_args["filter"]["extra"] = json!(true);
         assert!(dispatch(&db, "cross_sell", cross_sell_args).is_err());
+        let mut demand_args = json!({"filter": {
+            "through": "2026-12-06", "periodDays": 6, "itemId": item.id, "partyId": party.id,
+            "offset": 0, "limit": 50, "expectedDatasetToken": null
+        }});
+        let demand = dispatch(&db, "demand_trends", demand_args.clone()).unwrap();
+        assert_eq!(demand["current"]["fromDate"], "2026-12-01");
+        assert_eq!(demand["prior"]["toDate"], "2026-11-30");
+        assert_eq!(
+            demand["rows"][0]["current"]["quantityMicroUnits"],
+            "1125000"
+        );
+        assert_eq!(demand["rows"][0]["current"]["lineValuePaise"], "225");
+        assert_eq!(
+            demand["rows"][0]["current"]["latestInvoice"]["id"],
+            invoice.id
+        );
+        assert_eq!(demand["rows"][0]["quantityTrend"], "NO_PRIOR_PURCHASES");
+        assert!(demand["rows"][0]["valueChange"]["percent"].is_null());
+        demand_args["filter"]["expectedDatasetToken"] = json!("stale");
+        assert!(dispatch(&db, "demand_trends", demand_args.clone())
+            .unwrap_err()
+            .contains("changed"));
+        demand_args["filter"]["extra"] = json!(true);
+        assert!(dispatch(&db, "demand_trends", demand_args)
+            .unwrap_err()
+            .contains("unknown field"));
         assert_eq!(page["rows"][0]["lastPurchaseInvoiceId"], invoice.id);
         assert_eq!(page["rows"][0]["invoiceCount"], 1);
         let token = page["datasetToken"].as_str().unwrap();

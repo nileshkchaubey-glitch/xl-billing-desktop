@@ -1,4 +1,5 @@
 //! S01 regression: only disposable SQLite data, never owner profiles.
+use xl_billing_core::application::demand_trends::DemandTrendsFilter;
 use xl_billing_core::*;
 
 fn setup() -> (tempfile::TempDir, Backend, Party, Item, Item) {
@@ -1192,4 +1193,260 @@ fn cross_sell_drops_partial_import_baskets_and_withholds_incomplete_targets() {
     assert_eq!(empty_import["coverage"]["targetGap"], true);
     assert_eq!(empty_import["coverage"]["excludedBaskets"], 2);
     assert_eq!(empty_import["totalRows"], 0);
+
+    let demand = demand_filter("2026-10-23", 2);
+    let observed = demand_report(&db, demand.clone());
+    assert_eq!(observed["coverage"]["startsBeforeCutoff"], false);
+    assert_eq!(observed["coverage"]["unresolvedImportedLines"], 1);
+    assert_eq!(observed["coverage"]["headerOnlyImports"], 1);
+    let rows = observed["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 3);
+    let saved_box = rows.iter().find(|row| row["unit"] == "box").unwrap();
+    assert_eq!(saved_box["itemId"], anchor.id);
+    assert_eq!(saved_box["current"]["quantityMicroUnits"], "1000000");
+    assert_eq!(saved_box["current"]["latestInvoice"]["id"], complete.id);
+    assert_eq!(saved_box["prior"]["invoiceCount"], 0);
+    assert!(saved_box["quantityTrend"].is_null());
+    let saved_pcs = rows
+        .iter()
+        .find(|row| row["unit"] == "pcs" && row["itemId"] == anchor.id)
+        .unwrap();
+    assert_eq!(saved_pcs["current"]["quantityMicroUnits"], "2000000");
+    assert_eq!(
+        rows.iter()
+            .find(|row| row["itemId"] == suggested.id)
+            .unwrap()["current"]["invoiceCount"],
+        1
+    );
+
+    let selected_buyer = DemandTrendsFilter {
+        party_id: Some(buyers[2].id.clone()),
+        ..demand.clone()
+    };
+    let complete_scope = demand_report(&db, selected_buyer.clone());
+    assert_eq!(complete_scope["coverage"]["unresolvedImportedLines"], 0);
+    assert_eq!(complete_scope["coverage"]["headerOnlyImports"], 0);
+    assert!(complete_scope["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|row| row["quantityTrend"].is_string()));
+    let cutoff_scope = demand_report(
+        &db,
+        DemandTrendsFilter {
+            period_days: 3,
+            ..selected_buyer
+        },
+    );
+    assert_eq!(cutoff_scope["coverage"]["startsBeforeCutoff"], true);
+    assert!(cutoff_scope["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|row| row["quantityTrend"].is_null()));
+    let missing_scope = demand_report(
+        &db,
+        DemandTrendsFilter {
+            party_id: Some(target.id),
+            ..demand
+        },
+    );
+    assert_eq!(missing_scope["coverage"]["headerOnlyImports"], 1);
+    assert_eq!(missing_scope["totalRows"], 0);
+}
+
+fn demand_filter(through: &str, period_days: u16) -> DemandTrendsFilter {
+    DemandTrendsFilter {
+        through: through.into(),
+        period_days,
+        item_id: None,
+        party_id: None,
+        offset: 0,
+        limit: 50,
+        expected_dataset_token: None,
+    }
+}
+
+fn demand_report(db: &Backend, filter: DemandTrendsFilter) -> serde_json::Value {
+    serde_json::to_value(db.demand_trends(filter).unwrap()).unwrap()
+}
+
+#[test]
+fn demand_trends_counts_exact_line_values_distinct_invoices_and_leap_day_boundaries() {
+    use serde_json::json;
+    let (_tmp, db, party, item, _) = setup();
+    invoice(&db, &party, &item, 1, "2024-01-30", "2", "200");
+    invoice(&db, &party, &item, 2, "2024-01-31", "1.125", "200");
+    let prior = invoice(&db, &party, &item, 3, "2024-02-29", "0.375", "200");
+    basket_invoice(
+        &db,
+        &party,
+        4,
+        "2024-03-01",
+        &[(&item, "1.125", "200"), (&item, "0.125", "200")],
+    );
+    invoice(&db, &party, &item, 5, "2024-03-01", "0.250", "200");
+    let current = invoice(&db, &party, &item, 9, "2024-03-30", "0.125", "200");
+    let cancelled = invoice(&db, &party, &item, 6, "2024-03-30", "2", "200");
+    db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: cancelled.id,
+        expected_revision: 1,
+        idempotency_key: "demand-cancel".into(),
+        reason: "Synthetic cancellation".into(),
+    })
+    .unwrap();
+    let deleted = invoice(&db, &party, &item, 7, "2024-03-30", "2", "200");
+    db.move_invoice_to_bin(MoveInvoiceToBinInput {
+        invoice_id: deleted.id,
+        expected_revision: 1,
+        idempotency_key: "demand-delete".into(),
+        reason: "Synthetic deletion".into(),
+    })
+    .unwrap();
+    invoice(&db, &party, &item, 8, "2024-03-31", "2", "200");
+    let report = demand_report(&db, demand_filter("2024-03-30", 30));
+    assert_eq!(
+        report["current"],
+        json!({"fromDate":"2024-03-01","toDate":"2024-03-30"})
+    );
+    assert_eq!(
+        report["prior"],
+        json!({"fromDate":"2024-01-31","toDate":"2024-02-29"})
+    );
+    assert_eq!(report["totalRows"], 1);
+    let row = &report["rows"][0];
+    assert_eq!(row["itemId"], item.id);
+    assert_eq!(row["unit"], "pcs");
+    assert_eq!(
+        row["current"],
+        json!({
+            "quantityMicroUnits":"1625000","lineValuePaise":"325","invoiceCount":3,"purchaseDays":2,
+            "latestInvoice":{"id":current.id,"number":current.invoice_number,"date":"2024-03-30"}
+        })
+    );
+    assert_eq!(
+        row["prior"],
+        json!({
+            "quantityMicroUnits":"1500000","lineValuePaise":"300","invoiceCount":2,"purchaseDays":2,
+            "latestInvoice":{"id":prior.id,"number":prior.invoice_number,"date":"2024-02-29"}
+        })
+    );
+    assert_eq!(
+        row["quantityChange"],
+        json!({"absolute":"125000","percent":"8.33"})
+    );
+    assert_eq!(
+        row["valueChange"],
+        json!({"absolute":"25","percent":"8.33"})
+    );
+    assert_eq!(row["quantityTrend"], "HIGHER");
+}
+
+#[test]
+fn demand_trends_ranks_exact_paise_validates_pages_and_distinguishes_zero_prior() {
+    use serde_json::json;
+    let (_tmp, db, party, item, spoon) = setup();
+    let costly = invoice(&db, &party, &item, 1, "2026-12-06", "1", "9007199254740993");
+    invoice(
+        &db,
+        &party,
+        &spoon,
+        2,
+        "2026-12-06",
+        "2",
+        "4503599627370496",
+    );
+    invoice(&db, &party, &spoon, 3, "2026-12-05", "1", "0");
+    let mut filter = demand_filter("2026-12-06", 1);
+    filter.limit = 1;
+    let first = demand_report(&db, filter.clone());
+    let row = &first["rows"][0];
+    assert_eq!(first["totalRows"], 2);
+    assert_eq!(row["itemId"], item.id);
+    assert_eq!(row["current"]["lineValuePaise"], "9007199254740993");
+    assert_eq!(row["current"]["latestInvoice"]["id"], costly.id);
+    assert_eq!(row["prior"]["invoiceCount"], 0);
+    assert_eq!(row["quantityTrend"], "NO_PRIOR_PURCHASES");
+    assert!(row["quantityChange"]["percent"].is_null());
+    assert!(row["valueChange"]["percent"].is_null());
+
+    let mut next = DemandTrendsFilter {
+        offset: 1,
+        ..filter.clone()
+    };
+    assert!(db.demand_trends(next.clone()).is_err());
+    next.expected_dataset_token = Some(first["datasetToken"].as_str().unwrap().into());
+    let second = demand_report(&db, next.clone());
+    let row = &second["rows"][0];
+    assert_eq!(row["itemId"], spoon.id);
+    assert_eq!(row["prior"]["invoiceCount"], 1);
+    assert_eq!(row["prior"]["lineValuePaise"], "0");
+    assert_eq!(
+        row["quantityChange"],
+        json!({"absolute":"1000000","percent":"100.00"})
+    );
+    assert!(row["valueChange"]["percent"].is_null());
+    assert!(db
+        .demand_trends(DemandTrendsFilter {
+            offset: 2,
+            ..next.clone()
+        })
+        .err()
+        .unwrap()
+        .contains("out of range"));
+    assert!(db
+        .demand_trends(DemandTrendsFilter {
+            item_id: Some(item.id.clone()),
+            ..next.clone()
+        })
+        .err()
+        .unwrap()
+        .contains("changed"));
+    assert!(db
+        .demand_trends(DemandTrendsFilter {
+            limit: 201,
+            ..filter.clone()
+        })
+        .is_err());
+    assert!(db
+        .demand_trends(DemandTrendsFilter {
+            period_days: 184,
+            ..filter.clone()
+        })
+        .is_err());
+    assert!(db.demand_trends(demand_filter("2026-02-29", 1)).is_err());
+
+    db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: costly.id,
+        expected_revision: 1,
+        idempotency_key: "demand-token-change".into(),
+        reason: "Synthetic cancellation".into(),
+    })
+    .unwrap();
+    assert!(db.demand_trends(next).err().unwrap().contains("changed"));
+    let empty = demand_report(
+        &db,
+        DemandTrendsFilter {
+            item_id: Some(item.id.clone()),
+            ..filter
+        },
+    );
+    assert_eq!(empty["totalRows"], 0);
+
+    let prior_only = demand_report(&db, demand_filter("2026-12-07", 1));
+    let row = &prior_only["rows"][0];
+    assert_eq!(row["current"]["invoiceCount"], 0);
+    assert_eq!(row["quantityTrend"], "LOWER");
+    assert_eq!(
+        row["valueChange"],
+        json!({"absolute":"-9007199254740992","percent":"-100.00"})
+    );
+
+    invoice(&db, &party, &item, 4, "2026-12-08", "1", "200");
+    invoice(&db, &party, &spoon, 5, "2026-12-08", "2", "100");
+    let tied = demand_report(&db, demand_filter("2026-12-08", 1));
+    let mut identities = [item.id.as_str(), spoon.id.as_str()];
+    identities.sort_unstable();
+    assert_eq!(tied["rows"][0]["itemId"], identities[0]);
+    assert_eq!(tied["rows"][1]["itemId"], identities[1]);
 }

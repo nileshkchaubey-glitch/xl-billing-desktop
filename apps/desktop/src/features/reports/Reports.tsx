@@ -25,6 +25,7 @@ import { PeriodSales } from './PeriodSales';
 import { ReorderOpportunities } from './ReorderOpportunities';
 import { CustomerValue } from './CustomerValue';
 import { CrossSell } from './CrossSell';
+import { DemandTrends } from './DemandTrends';
 import {
   StatementPrintPreview,
   type StatementPrintData,
@@ -92,7 +93,13 @@ export function Reports({
   const [showCollections, setShowCollections] = useState(false);
   const [showInsights, setShowInsights] = useState(false);
   const [specialReport, setSpecialReport] = useState<
-    'ANALYTICS' | 'PERIOD' | 'REORDER' | 'CUSTOMER_VALUE' | 'CROSS_SELL' | null
+    | 'ANALYTICS'
+    | 'PERIOD'
+    | 'REORDER'
+    | 'CUSTOMER_VALUE'
+    | 'CROSS_SELL'
+    | 'DEMAND_TRENDS'
+    | null
   >(null);
   const filtersChanged =
     filter !== null &&
@@ -214,6 +221,12 @@ export function Reports({
                   'reports',
                 ],
                 [
+                  'DEMAND_TRENDS',
+                  'Demand trends & ranking',
+                  'Compare saved Item purchases across equal periods',
+                  'items',
+                ],
+                [
                   'ANALYTICS',
                   'Party & Item sales',
                   'Purchase patterns and saved quantities',
@@ -280,7 +293,8 @@ export function Reports({
                       value === 'PERIOD' ||
                       value === 'REORDER' ||
                       value === 'CUSTOMER_VALUE' ||
-                      value === 'CROSS_SELL'
+                      value === 'CROSS_SELL' ||
+                      value === 'DEMAND_TRENDS'
                     ) {
                       setSpecialReport(value);
                       setShowCollections(false);
@@ -331,6 +345,14 @@ export function Reports({
         {specialReport === 'CROSS_SELL' && !embedded && (
           <CrossSell
             api={api}
+            parties={parties}
+            onOpenInvoice={onOpenInvoice}
+          />
+        )}
+        {specialReport === 'DEMAND_TRENDS' && !embedded && (
+          <DemandTrends
+            api={api}
+            items={items}
             parties={parties}
             onOpenInvoice={onOpenInvoice}
           />

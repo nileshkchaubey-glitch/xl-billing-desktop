@@ -120,12 +120,12 @@ struct Group {
     latest: SavedLine,
 }
 
-fn frame(hash: &mut Sha256, bytes: &[u8]) {
+pub(crate) fn frame(hash: &mut Sha256, bytes: &[u8]) {
     hash.update((bytes.len() as u64).to_be_bytes());
     hash.update(bytes);
 }
 
-fn valid_id(id: Option<&str>) -> bool {
+pub(crate) fn valid_id(id: Option<&str>) -> bool {
     id.is_none_or(|id| !id.is_empty() && id.trim() == id && id.len() <= 128)
 }
 
