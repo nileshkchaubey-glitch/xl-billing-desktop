@@ -17,6 +17,13 @@ use crate::{
 use std::{fs, path::Path, sync::RwLockWriteGuard};
 use uuid::Uuid;
 
+#[cfg(all(
+    target_arch = "x86_64",
+    windows,
+    feature = "desktop",
+    feature = "test-support"
+))]
+pub use super::update_recovery::HandoffIdentity;
 #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
 pub use super::update_recovery::{
     prepare_independent_backup, IndependentBackup, RecoveryDestination,
@@ -30,7 +37,12 @@ pub struct PreparedBackup<'a> {
     recovery: BackupResult,
 }
 impl PreparedBackup<'_> {
-    #[cfg(all(test, windows, feature = "desktop", feature = "test-support"))]
+    #[cfg(all(
+        windows,
+        feature = "desktop",
+        feature = "test-support",
+        any(test, target_arch = "x86_64")
+    ))]
     pub(super) fn database_path(&self) -> &Path {
         self.backend.update_preview_database_path()
     }

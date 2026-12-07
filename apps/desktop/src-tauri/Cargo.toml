@@ -23,7 +23,7 @@ required-features = ["test-support"]
 
 [features]
 default = []
-update-transport = ["update-preflight", "dep:reqwest"]
+update-transport = ["update-preflight", "dep:reqwest", "windows?/Win32_Security_Authorization", "windows?/Win32_Security_WinTrust", "windows?/Win32_System_Com", "windows?/Win32_System_Threading"]
 update-preflight = ["dep:minisign-verify", "dep:semver"]
 test-support = ["dep:webview2-com", "dep:windows-core"]
 custom-protocol = ["tauri/custom-protocol"]

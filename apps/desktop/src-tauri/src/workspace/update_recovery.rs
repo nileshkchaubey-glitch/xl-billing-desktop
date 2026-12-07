@@ -23,6 +23,11 @@ use sha2::{Digest, Sha256};
 use std::{cell::OnceCell, path::Path};
 use storage::{Directory, Medium, Payload, Probe, WindowsStorage};
 
+#[cfg(target_arch = "x86_64")]
+use crate::update_preflight::installer_identity::{
+    ApprovedInstallation, ApprovedPublisher, IdentityError, InstalledApplication, VerifiedInstaller,
+};
+
 const UNAVAILABLE: &str = "Cannot verify the backup drive.";
 const CHANGED: &str = "The backup drive changed. Check again.";
 const NOT_SEPARATE: &str = "Choose a separate backup drive.";
@@ -48,6 +53,65 @@ impl IndependentBackup<'_> {
     /// This proves recovery only. Installer authority is a separate gate.
     pub fn revalidate(&self) -> Result<(), String> {
         self.0.revalidate(&WindowsStorage)
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+impl<'workspace> IndependentBackup<'workspace> {
+    /// Read-only identity gate for a future native coordinator, after staging
+    /// and while the reservation is held. Fresh release control, native
+    /// capacity and durable checkpoint publication remain separate gates.
+    pub fn verify_handoff_identity(
+        &self,
+        staging: &Path,
+        download: &VerifiedDownload<'_>,
+        installation: Option<&ApprovedInstallation>,
+        publisher: Option<&ApprovedPublisher>,
+    ) -> Result<HandoffIdentity<'_, 'workspace>, IdentityError> {
+        if !std::ptr::eq(self.0.consent.release(), download.release()) {
+            return Err(IdentityError::PackageBytesChanged);
+        }
+        self.check_handoff_reservation()?;
+        let installed = InstalledApplication::inspect(installation)?;
+        let installer = VerifiedInstaller::inspect(staging, download, publisher)?;
+        installed.revalidate()?;
+        self.check_handoff_reservation()?;
+        Ok(HandoffIdentity {
+            backup: self,
+            installed,
+            installer,
+        })
+    }
+
+    fn check_handoff_reservation(&self) -> Result<(), IdentityError> {
+        self.revalidate()
+            .map_err(|_| IdentityError::RecoveryRequired)?;
+        super::restart_checkpoint::ensure_clear(self.0.prepared.database_path())
+            .map_err(|_| IdentityError::PendingUpdate)
+    }
+}
+
+/// Identity and recovery evidence held together. A future coordinator must
+/// still obtain fresh release approval and prove installer lifecycle safety.
+#[cfg(target_arch = "x86_64")]
+#[must_use]
+pub struct HandoffIdentity<'a, 'workspace> {
+    backup: &'a IndependentBackup<'workspace>,
+    installed: InstalledApplication,
+    installer: VerifiedInstaller,
+}
+
+#[cfg(target_arch = "x86_64")]
+impl HandoffIdentity<'_, '_> {
+    pub fn install_directory(&self) -> &Path {
+        self.installed.directory()
+    }
+
+    pub fn revalidate(&self) -> Result<(), IdentityError> {
+        self.backup.check_handoff_reservation()?;
+        self.installer.revalidate()?;
+        self.installed.revalidate()?;
+        self.backup.check_handoff_reservation()
     }
 }
 

@@ -10,6 +10,13 @@ pub mod download;
 mod http;
 pub mod installed_target;
 #[cfg(all(
+    target_arch = "x86_64",
+    windows,
+    feature = "desktop",
+    feature = "update-transport"
+))]
+pub mod installer_identity;
+#[cfg(all(
     windows,
     feature = "desktop",
     feature = "test-support",
