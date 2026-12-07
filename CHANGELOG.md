@@ -6,6 +6,8 @@
 
 ### Engineering
 
+- Verify current-user NSIS registration and pinned installed-file identity in the opt-in Windows build. Check the exact signed staged package through Windows Authenticode and require an approved certificate fingerprint before issuing publisher evidence.
+
 - Rehearse guarded signed package staging on Windows with non-executable fixtures, fresh release-control checks, grouped volume capacity and safe cleanup. Test-only; no installer launch or activation.
 
 - Add an opt-in independent recovery gate for update preparation. Verify the selected backup drive, restore a fresh verified copy and compare all 29 SQLite tables before issuing recovery evidence for the current update.
