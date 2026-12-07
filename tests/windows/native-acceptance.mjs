@@ -3605,6 +3605,8 @@ try {
       assert.equal((await native('health')).foreignKeyViolations, 0);
       report.restoreProfileDirectory =
         report.ownerBackupRestoredProfileDirectory ?? restoreProfileDirectory;
+      report.restoreBackupDirectory = destinationDirectory;
+      report.restoreBackupSha256 = backup.manifest.databaseSha256;
       report.restoreExpected = {
         invoiceCount: before.invoices.length,
         businessName: before.business.name,

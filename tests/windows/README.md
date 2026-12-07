@@ -37,11 +37,11 @@ See [original local command and evidence reference](https://github.com/nileshkch
 | `-PrintFinalOnly -A5Only`             | Eight A5 PDFs. Pass `--a5-only` to the verifier.                                                                                          |
 | `-PrintFinalOnly -A5Only -A5LongOnly` | Single native 55-item A5 PDF and packing snapshot. Independently inspect glyphs, pagination and totals.                                   |
 
-`scripts/verify-local-owner-launch.ps1` checks two normal launch/close cycles of a release EXE pointed at a marked synthetic recovery profile. Provide `SourceRevision` and `ExpectedExecutableSha256`. This is an executable check.
+`scripts/verify-local-owner-launch.ps1` is the explicit-profile executable check for historical candidates and verified synthetic legacy imports. It requires `SourceRevision` and `ExpectedExecutableSha256`. Use the installer subset below for production recovery from v0.1.14 onward.
 
 ## Installer subset
 
-Provision a dedicated `xl-billing-qa` or `xl-billing-qa-<suffix>` account with no existing installation/default profile. Require 7-Zip, source-matched full native evidence and marked restored profile. Check prerequisites before removing `-PreflightOnly`.
+Provision a dedicated `xl-billing-qa` or `xl-billing-qa-<suffix>` account with no existing installation, default workspace or XL Billing shortcut. Require 7-Zip, source-matched completed native evidence, the original verified synthetic backup and a distinct restored copy from that run. Check prerequisites before removing `-PreflightOnly`.
 
 ```powershell
 $env:XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
@@ -49,7 +49,7 @@ $env:XL_WINDOWS_ACCEPTANCE_SYNTHETIC = '1'
 ./tests/windows/installer-preflight.test.ps1 -EvidenceDirectory <new-guard-run>
 ```
 
-`PREFLIGHT_ONLY` is prerequisite evidence. The automated install subset covers clean per-user setup, two explicit synthetic-profile launches and preservation of the selected restored database on uninstall. Ordinary shortcut, higher-version upgrade and complete profile preservation are [owner checks](OWNER_TEST.md).
+`PREFLIGHT_ONLY` is prerequisite evidence. The automated subset checks clean per-user setup, fixture and malformed-argument refusal, first launch from the installed shortcut, verified GUI restore and selection, and normal shortcut restart. It checks that uninstall preserves the original workspace, selected database, workspace pointer and input backup. Higher-version upgrade, reinstall and physical checks are [owner checks](OWNER_TEST.md).
 
 ## Assertions and evidence
 

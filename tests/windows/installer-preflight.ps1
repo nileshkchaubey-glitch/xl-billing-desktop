@@ -134,5 +134,25 @@ function Read-InstallerNativeEvidence {
         if ($import.syntheticOnly -isnot [bool] -or -not $import.syntheticOnly) { throw 'Real imported profiles are prohibited in installer acceptance' }
     }
     $null = Resolve-InstallerRegularPath (Join-Path $profile 'xl-billing-test-profile.sqlite3') $false
+    $restoredMarker = Resolve-InstallerRegularPath (Join-Path $profile 'xl-restored-profile.json') $false
+    if ((Get-Item -LiteralPath $restoredMarker).Length -gt 16384) { throw 'Restored workspace marker is too large' }
+    $identity = Get-Content -LiteralPath $restoredMarker -Raw | ConvertFrom-Json
+    $restoredId = [guid]::Empty
+    if ($identity.formatVersion -ne 1 -or -not [guid]::TryParse([string]$identity.workspaceId, [ref]$restoredId)) {
+        throw 'Native acceptance did not provide a restored workspace identity'
+    }
+    $backup = Resolve-InstallerRegularPath $report.restoreBackupDirectory $true
+    if (-not $backup.StartsWith($evidence.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or $backup -ieq $profile) {
+        throw 'The original backup must be separate and inside the supplied evidence directory'
+    }
+    $backupManifest = Resolve-InstallerRegularPath (Join-Path $backup 'manifest.json') $false
+    if ((Get-Item -LiteralPath $backupManifest).Length -gt 16384) { throw 'Backup manifest is too large' }
+    $manifest = Get-Content -LiteralPath $backupManifest -Raw | ConvertFrom-Json
+    $backupDatabase = Resolve-InstallerRegularPath (Join-Path $backup 'xl-billing-test-profile.sqlite3') $false
+    if ($report.restoreBackupSha256 -notmatch '^[0-9a-f]{64}$' -or
+        $manifest.databaseSha256 -ine $report.restoreBackupSha256 -or
+        (Get-FileHash -LiteralPath $backupDatabase -Algorithm SHA256).Hash -ine $report.restoreBackupSha256) {
+        throw 'Original backup checksum differs from native acceptance'
+    }
     return $report
 }

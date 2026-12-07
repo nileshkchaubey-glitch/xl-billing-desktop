@@ -29,12 +29,22 @@ $markerPath = Join-Path $profile 'xl-synthetic-profile.json'
 [IO.File]::WriteAllText($markerPath, '{"formatVersion":1,"syntheticOnly":true}')
 # A placeholder file tests path prerequisites only, not SQLite or restore integrity.
 [IO.File]::WriteAllText((Join-Path $profile 'xl-billing-test-profile.sqlite3'), 'SYNTHETIC PREFLIGHT FILE; NOT A DATABASE')
+$restoredMarker = Join-Path $profile 'xl-restored-profile.json'
+$restoreIdentity = '{"formatVersion":1,"workspaceId":"6f540189-5ec7-4bfe-999b-818dbdb381aa"}'
+[IO.File]::WriteAllText($restoredMarker, $restoreIdentity)
+$backup = Join-Path $evidence 'original-backup'
+New-Item -ItemType Directory -Path $backup | Out-Null
+$backupDb = Join-Path $backup 'xl-billing-test-profile.sqlite3'
+[IO.File]::WriteAllText($backupDb, 'SYNTHETIC BACKUP PREFLIGHT FILE')
+$backupSha = (Get-FileHash -LiteralPath $backupDb -Algorithm SHA256).Hash.ToLowerInvariant()
+@{ databaseSha256 = $backupSha } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $backup 'manifest.json')
 $source = '1111111111111111111111111111111111111111'
 function Report {
     return @{
         sourceRevision = $source; finishedAt = '2026-10-19T00:00:00Z'
         summary = @{ PASS = 2; FAIL = 0; BLOCKED = 0; SKIP = 15 }
         restoreProfileDirectory = $profile; restoreExpected = @{ businessName = 'Synthetic Installer QA' }
+        restoreBackupDirectory = $backup; restoreBackupSha256 = $backupSha
     }
 }
 function Write-Report($Value) { $Value | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $evidence 'results.json') }
@@ -151,7 +161,14 @@ try {
     Reject 'focused report missing installed-launch prerequisites is rejected early' 'explicitly identify' { Read-InstallerNativeEvidence $evidence $source }
     $bad = Report; $bad.restoreProfileDirectory = $repo; Write-Report $bad
     Reject 'restored profile cannot escape evidence ownership' 'inside the supplied evidence' { Read-InstallerNativeEvidence $evidence $source }
+    $bad = Report; $bad.restoreBackupDirectory = $profile; Write-Report $bad
+    Reject 'original backup must be separate from the selected copy' 'must be separate' { Read-InstallerNativeEvidence $evidence $source }
+    $bad = Report; $bad.restoreBackupSha256 = 'f' * 64; Write-Report $bad
+    Reject 'source checksum must agree with the backup bytes and manifest' 'checksum differs' { Read-InstallerNativeEvidence $evidence $source }
     Write-Report (Report)
+    [IO.File]::WriteAllText($restoredMarker, '{"formatVersion":1,"workspaceId":"invalid"}')
+    Reject 'raw marker without valid restoration identity cannot certify native evidence' 'restored workspace identity' { Read-InstallerNativeEvidence $evidence $source }
+    [IO.File]::WriteAllText($restoredMarker, $restoreIdentity)
     [IO.File]::WriteAllText($markerPath, '{"formatVersion":1,"syntheticOnly":false}')
     Reject 'non-synthetic profile rejected' 'explicitly synthetic' { Read-InstallerNativeEvidence $evidence $source }
     [IO.File]::WriteAllText($markerPath, '{"formatVersion":1,"syntheticOnly":"true"}')
