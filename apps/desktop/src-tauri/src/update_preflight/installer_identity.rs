@@ -4,6 +4,8 @@
 mod files;
 mod publisher;
 mod registration;
+#[cfg(feature = "test-support")]
+pub(crate) mod staging;
 #[cfg(test)]
 mod tests;
 
@@ -35,6 +37,7 @@ pub enum IdentityError {
     PublisherMismatch,
     RecoveryRequired,
     PendingUpdate,
+    StageWriteFailed,
 }
 
 impl fmt::Display for IdentityError {
@@ -55,6 +58,7 @@ impl fmt::Display for IdentityError {
             Self::PublisherMismatch => "The update publisher is different.",
             Self::RecoveryRequired => "Verify the recovery copy first.",
             Self::PendingUpdate => "An earlier update needs attention.",
+            Self::StageWriteFailed => "Could not save the update file.",
         })
     }
 }
@@ -165,16 +169,14 @@ pub struct VerifiedInstaller {
 }
 
 impl VerifiedInstaller {
-    /// The future native stage coordinator supplies its own staging path after
+    /// The native stage coordinator supplies its own staging path after
     /// closing all writer handles. The file name comes from the signed release.
     pub fn inspect(
         staging: &Path,
         download: &VerifiedDownload<'_>,
         publisher: Option<&ApprovedPublisher>,
     ) -> Result<Self, IdentityError> {
-        let publisher = publisher
-            .filter(|identity| identity.certificate_sha256 != [0; 32])
-            .ok_or(IdentityError::PublisherApprovalRequired)?;
+        let publisher = ApprovedPublisher::require(publisher)?;
         let user = User::current()?;
         let directory = PinnedDirectory::open(staging)?;
         directory.check_owner(&user)?;
@@ -184,11 +186,7 @@ impl VerifiedInstaller {
         if release.version() <= &current {
             return Err(IdentityError::UnsupportedInstallation);
         }
-        let name = release
-            .installer_url()
-            .path_segments()
-            .and_then(|mut segments| segments.next_back())
-            .ok_or(IdentityError::PackageBytesChanged)?;
+        let name = package_name(download)?;
         let file = directory.open_file(name, &user)?;
         let verified = Self {
             directory,
@@ -222,4 +220,21 @@ impl VerifiedInstaller {
         }
         Ok(())
     }
+}
+
+impl ApprovedPublisher {
+    pub(crate) fn require(value: Option<&Self>) -> Result<&Self, IdentityError> {
+        value
+            .filter(|identity| identity.certificate_sha256 != [0; 32])
+            .ok_or(IdentityError::PublisherApprovalRequired)
+    }
+}
+
+fn package_name<'a>(download: &VerifiedDownload<'a>) -> Result<&'a str, IdentityError> {
+    download
+        .release()
+        .installer_url()
+        .path_segments()
+        .and_then(|mut segments| segments.next_back())
+        .ok_or(IdentityError::PackageBytesChanged)
 }

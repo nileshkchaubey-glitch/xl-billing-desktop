@@ -23,6 +23,15 @@ use uuid::Uuid;
     feature = "desktop",
     feature = "test-support"
 ))]
+pub use super::update_recovery::native_stage::{
+    stage_update, ApprovedNsisCapacity, CapacityArea, StageError, StagedUpdate,
+};
+#[cfg(all(
+    target_arch = "x86_64",
+    windows,
+    feature = "desktop",
+    feature = "test-support"
+))]
 pub use super::update_recovery::HandoffIdentity;
 #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
 pub use super::update_recovery::{

@@ -10,12 +10,12 @@ use windows::{
     Win32::Storage::FileSystem::{GetVolumeNameForVolumeMountPointW, GetVolumePathNameW},
 };
 
-struct Volume {
-    id: String,
-    free: u64,
+pub(super) struct Volume {
+    pub(super) id: String,
+    pub(super) free: u64,
 }
 
-fn probe(path: &Path) -> Result<Volume, String> {
+pub(super) fn probe(path: &Path) -> Result<Volume, String> {
     let path = fs::canonicalize(path).map_err(|_| "Cannot resolve update directory")?;
     if !path.is_dir() {
         return Err("Expected an existing update directory".into());

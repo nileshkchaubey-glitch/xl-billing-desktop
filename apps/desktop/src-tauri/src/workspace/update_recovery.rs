@@ -2,6 +2,8 @@
 //! consent, workspace, backup, native job and PDF reservations are alive.
 #[cfg(test)]
 mod handoff_fixture;
+#[cfg(target_arch = "x86_64")]
+pub(super) mod native_stage;
 mod storage;
 #[cfg(test)]
 mod tests;
@@ -68,10 +70,7 @@ impl<'workspace> IndependentBackup<'workspace> {
         installation: Option<&ApprovedInstallation>,
         publisher: Option<&ApprovedPublisher>,
     ) -> Result<HandoffIdentity<'_, 'workspace>, IdentityError> {
-        if !std::ptr::eq(self.0.consent.release(), download.release()) {
-            return Err(IdentityError::PackageBytesChanged);
-        }
-        self.check_handoff_reservation()?;
+        self.0.check_staging(download, &WindowsStorage)?;
         let installed = InstalledApplication::inspect(installation)?;
         let installer = VerifiedInstaller::inspect(staging, download, publisher)?;
         installed.revalidate()?;
@@ -84,10 +83,7 @@ impl<'workspace> IndependentBackup<'workspace> {
     }
 
     fn check_handoff_reservation(&self) -> Result<(), IdentityError> {
-        self.revalidate()
-            .map_err(|_| IdentityError::RecoveryRequired)?;
-        super::restart_checkpoint::ensure_clear(self.0.prepared.database_path())
-            .map_err(|_| IdentityError::PendingUpdate)
+        self.0.check_reservation(&WindowsStorage)
     }
 }
 
@@ -170,6 +166,26 @@ struct GuardedRecovery<'a, P> {
 }
 
 impl<P> GuardedRecovery<'_, P> {
+    #[cfg(target_arch = "x86_64")]
+    fn check_staging(
+        &self,
+        download: &VerifiedDownload<'_>,
+        probe: &impl Probe<Payload = P>,
+    ) -> Result<(), IdentityError> {
+        if !std::ptr::eq(self.consent.release(), download.release()) {
+            return Err(IdentityError::PackageBytesChanged);
+        }
+        self.check_reservation(probe)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    fn check_reservation(&self, probe: &impl Probe<Payload = P>) -> Result<(), IdentityError> {
+        self.revalidate(probe)
+            .map_err(|_| IdentityError::RecoveryRequired)?;
+        super::restart_checkpoint::ensure_clear(self.prepared.database_path())
+            .map_err(|_| IdentityError::PendingUpdate)
+    }
+
     fn revalidate(&self, probe: &impl Probe<Payload = P>) -> Result<(), String> {
         self.consent.ensure_current()?;
         let baseline = Path::new(&self.prepared.snapshot().directory);

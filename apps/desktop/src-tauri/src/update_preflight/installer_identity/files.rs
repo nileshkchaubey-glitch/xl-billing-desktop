@@ -145,6 +145,11 @@ struct Entry {
     id: FILE_ID_INFO,
 }
 
+#[cfg(feature = "test-support")]
+mod stage_io;
+#[cfg(feature = "test-support")]
+pub(super) use stage_io::OwnedEntry;
+
 impl Entry {
     fn open(path: &Path, directory: bool) -> Result<Self, IdentityError> {
         let file = OpenOptions::new()
