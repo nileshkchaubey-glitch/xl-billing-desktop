@@ -1,5 +1,5 @@
 //! Durable, user-bound restart assessment for an opt-in Windows desktop build.
-//! No installer execution, production checkpoint publisher or marker clearance.
+//! Publication is restricted to guarded native staging. No marker clearance.
 //! DPAPI detects corruption and binds the record to the Windows user; it is
 //! not protection against hostile code running as that same user or rollback.
 use super::{
@@ -7,6 +7,7 @@ use super::{
     recovery_reconciliation::{reconcile_verified_copies, Reconciliation},
     restart_checkpoint::checkpoint_path,
     update_preview::database_footprint,
+    update_recovery_storage::{Medium, Payload, Probe, WindowsStorage},
 };
 use crate::{
     application::{
@@ -30,10 +31,11 @@ use windows::Win32::{
     Foundation::{LocalFree, HLOCAL},
     Security::Cryptography::{CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB},
 };
-#[cfg(test)]
+#[cfg(any(test, all(feature = "test-support", target_arch = "x86_64")))]
 use windows::{core::PCWSTR, Win32::Security::Cryptography::CryptProtectData};
 
 const FORMAT: &str = "xl-billing-restart/v2";
+pub(super) const NATIVE_FORMAT: &str = "xl-billing-restart/v3";
 const MAX_RECORD_BYTES: usize = 32 * 1024;
 const MAX_SEALED_BYTES: usize = 64 * 1024;
 const REPARSE: u32 = 0x400;
@@ -41,7 +43,7 @@ const OPEN_REPARSE: u32 = 0x00200000;
 const SHARE_READ: u32 = 1;
 const ENTROPY: &[u8] = b"XL Billing Desktop durable restart record v2";
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Record {
     pub format: String,
@@ -58,6 +60,29 @@ pub(super) struct Record {
     pub snapshot: String,
     pub recovery: String,
     pub manifest: BackupManifest,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub handoff: Option<HandoffEvidence>,
+}
+
+#[derive(Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(super) struct HandoffEvidence {
+    pub descriptor_sha256: [u8; 32],
+    pub staged_path: PathBuf,
+    pub staged_bytes: u64,
+    pub staged_sha256: [u8; 32],
+    pub install_directory: PathBuf,
+    pub current_exe_sha256: [u8; 32],
+    pub current_uninstaller_sha256: [u8; 32],
+    pub publisher_sha256: [u8; 32],
+    pub reviewed_capacity_sha256: [u8; 32],
+    pub capacity_policy_sha256: [u8; 32],
+    pub independent_backup: PathBuf,
+    pub workspace_medium: Medium,
+    pub recovery_medium: Medium,
+    pub consent_id: String,
+    pub workspace_generation: u64,
+    pub control_nonce: String,
 }
 
 struct LocalBlob(CRYPT_INTEGER_BLOB);
@@ -94,7 +119,7 @@ fn transform(bytes: &[u8], protect: bool) -> Result<Vec<u8>, String> {
     // is initialized and owned by LocalBlob. No UI, machine-wide scope or key.
     let result = unsafe {
         if protect {
-            #[cfg(test)]
+            #[cfg(any(test, all(feature = "test-support", target_arch = "x86_64")))]
             {
                 CryptProtectData(
                     &input,
@@ -106,7 +131,7 @@ fn transform(bytes: &[u8], protect: bool) -> Result<Vec<u8>, String> {
                     &mut output.0,
                 )
             }
-            #[cfg(not(test))]
+            #[cfg(not(any(test, all(feature = "test-support", target_arch = "x86_64"))))]
             {
                 return Err("Checkpoint publication is not enabled".into());
             }
@@ -168,13 +193,18 @@ fn copies(record: &Record, parent: &Path) -> Result<(PathBuf, PathBuf), String> 
     Ok((base, recovery))
 }
 
-fn read_marker(database: &Path) -> Result<(File, Record), String> {
-    let mut file = OpenOptions::new()
+pub(super) fn read_marker(database: &Path) -> Result<(File, Record), String> {
+    let file = OpenOptions::new()
         .read(true)
         .share_mode(SHARE_READ)
         .custom_flags(OPEN_REPARSE)
         .open(checkpoint_path(database)?)
         .map_err(|_| "Cannot open protected restart record")?;
+    let record = decode_marker(&file)?;
+    Ok((file, record))
+}
+
+fn decode_marker(file: &File) -> Result<Record, String> {
     let meta = file
         .metadata()
         .map_err(|_| "Cannot inspect protected restart record")?;
@@ -185,14 +215,70 @@ fn read_marker(database: &Path) -> Result<(File, Record), String> {
         return Err("Invalid protected restart record".into());
     }
     let mut bytes = Vec::new();
-    (&mut file)
-        .take((MAX_SEALED_BYTES + 1) as u64)
+    file.take((MAX_SEALED_BYTES + 1) as u64)
         .read_to_end(&mut bytes)
         .map_err(|_| "Cannot read protected restart record")?;
     let decoded = transform(&bytes, false)?;
-    let record =
-        serde_json::from_slice(&decoded).map_err(|_| "Invalid authenticated restart record")?;
-    Ok((file, record))
+    serde_json::from_slice(&decoded).map_err(|_| "Invalid authenticated restart record".into())
+}
+
+fn independent_copy(
+    record: &Record,
+    release: &crate::update_preflight::VerifiedRelease,
+    install_directory: &Path,
+    baseline: &Path,
+) -> Result<Option<Payload>, String> {
+    let Some(evidence) = &record.handoff else {
+        return Ok(None);
+    };
+    let id = record
+        .snapshot
+        .strip_prefix("XL-Billing-Update-")
+        .ok_or("Invalid snapshot name")?;
+    let expected = format!("XL-Billing-Update-Backup-{id}");
+    if evidence
+        .independent_backup
+        .file_name()
+        .and_then(|part| part.to_str())
+        != Some(&expected)
+        || !evidence.independent_backup.is_absolute()
+        || evidence.workspace_medium.volume == evidence.recovery_medium.volume
+        || evidence.workspace_medium.disk == evidence.recovery_medium.disk
+        || evidence.workspace_medium.serial == evidence.recovery_medium.serial
+        || !evidence.staged_path.is_absolute()
+        || evidence
+            .staged_path
+            .file_name()
+            .and_then(|part| part.to_str())
+            != release
+                .installer_url()
+                .path_segments()
+                .and_then(Iterator::last)
+        || evidence.descriptor_sha256 != *release.descriptor_sha256()
+        || evidence.staged_bytes != release.installer_byte_count()
+        || evidence.staged_sha256 != release.installer_sha256()
+        || fs::canonicalize(install_directory).ok().as_ref() != Some(&evidence.install_directory)
+        || [
+            evidence.current_exe_sha256,
+            evidence.current_uninstaller_sha256,
+            evidence.publisher_sha256,
+            evidence.reviewed_capacity_sha256,
+            evidence.capacity_policy_sha256,
+        ]
+        .contains(&[0; 32])
+        || Uuid::parse_str(&evidence.control_nonce).is_err()
+    {
+        return Err("Native handoff evidence does not match".into());
+    }
+    let storage = WindowsStorage;
+    let payload = storage.pin_payload(&evidence.independent_backup)?;
+    if storage.source_medium(baseline)? != evidence.workspace_medium
+        || storage.payload_medium(&payload)? != evidence.recovery_medium
+        || validate_directory(&evidence.independent_backup)? != record.manifest
+    {
+        return Err("Independent recovery evidence changed".into());
+    }
+    Ok(Some(payload))
 }
 
 /// Read-only restart assessment. Supply a trusted native database/installation
@@ -205,12 +291,20 @@ pub fn assess(
     installed_version: &Version,
     trust: &UpdatePreflight,
 ) -> Result<Reconciliation, String> {
-    let _owner = ProcessLease::acquire(database)?;
+    let owner = ProcessLease::acquire_for_assessment(database)?;
     let database = fs::canonicalize(database).map_err(|_| "Original database unavailable")?;
     let parent = database.parent().ok_or("Missing workspace directory")?;
     let (_marker_handle, record) = read_marker(&database)?;
     let current = Version::parse(&record.current_version).map_err(|_| "Invalid source version")?;
-    if record.format != FORMAT
+    let fence_id = match (record.format.as_str(), &record.handoff) {
+        (FORMAT, None) => None,
+        (NATIVE_FORMAT, Some(evidence)) => Some(
+            Uuid::parse_str(&evidence.consent_id)
+                .map_err(|_| "Invalid handoff consent identity")?,
+        ),
+        _ => return Err("Invalid native handoff record".into()),
+    };
+    if owner.fence_id() != fence_id
         || record.database != database.to_str().ok_or("Invalid database path")?
         || record.version != installed_version.to_string()
         || record.manifest.schema_version != 11
@@ -238,6 +332,7 @@ pub fn assess(
     let _target_file = target.verify_file(install_directory)?;
     let _backup = BackupLock::acquire(parent, "durable-restart")?.ok_or("Backup busy")?;
     let (base, _) = copies(&record, parent)?;
+    let independent = independent_copy(&record, &release, install_directory, &base)?;
     let needed = disk_budget(
         release.installer_byte_count(),
         database_footprint(&database)?,
@@ -256,23 +351,52 @@ pub fn assess(
     let result =
         reconcile_verified_copies(&base, &record.manifest, Path::new(&candidate.directory))?;
     copies(&record, parent)?;
+    if let (Some(payload), Some(evidence)) = (&independent, &record.handoff) {
+        if WindowsStorage.payload_medium(payload)? != evidence.recovery_medium {
+            return Err("Independent recovery evidence changed".into());
+        }
+    }
     Ok(result)
 }
 
-#[cfg(test)]
-pub(super) fn publish_fixture(database: &Path, record: &Record) -> Result<(), String> {
+#[cfg(any(test, all(feature = "test-support", target_arch = "x86_64")))]
+pub(super) fn publish(database: &Path, record: &Record) -> Result<File, &'static str> {
     use std::io::Write;
-    let bytes = serde_json::to_vec(record).map_err(|_| "Cannot encode restart record")?;
-    let sealed = transform(&bytes, true)?;
+    publish_with(database, record, |file, bytes| file.write_all(bytes))
+}
+
+#[cfg(any(test, all(feature = "test-support", target_arch = "x86_64")))]
+pub(super) fn publish_with(
+    database: &Path,
+    record: &Record,
+    write: impl FnOnce(&mut File, &[u8]) -> std::io::Result<()>,
+) -> Result<File, &'static str> {
+    use std::io::Seek;
+    const WRITE_THROUGH: u32 = 0x80000000;
     let mut file = OpenOptions::new()
+        .read(true)
         .write(true)
         .create_new(true)
         .share_mode(0)
-        .open(checkpoint_path(database)?)
+        .custom_flags(OPEN_REPARSE | WRITE_THROUGH)
+        .open(checkpoint_path(database).map_err(|_| "Cannot resolve the restart checkpoint")?)
         .map_err(|_| "Cannot create protected restart record")?;
-    file.write_all(&sealed)
+    // From create-new onward, every error leaves the sidecar in place. Flush
+    // the pending entry before encoding and keep the same exclusive handle
+    // across the update, flush and DPAPI readback.
+    file.sync_all()
+        .map_err(|_| "Cannot flush pending restart record")?;
+    let bytes = serde_json::to_vec(record).map_err(|_| "Cannot encode restart record")?;
+    let sealed = transform(&bytes, true).map_err(|_| "Cannot protect restart record")?;
+    write(&mut file, &sealed)
         .and_then(|_| file.sync_all())
-        .map_err(|_| "Cannot flush restart record".into())
+        .map_err(|_| "Cannot flush restart record")?;
+    file.rewind()
+        .map_err(|_| "Cannot read back restart record")?;
+    if decode_marker(&file).as_ref() != Ok(record) {
+        return Err("Restart record readback failed");
+    }
+    Ok(file)
 }
 
 #[cfg(test)]
@@ -307,6 +431,7 @@ pub(super) fn fixture_record(
         snapshot: leaf(&snapshot.directory),
         recovery: leaf(&recovery.directory),
         manifest: snapshot.manifest.clone(),
+        handoff: None,
     }
 }
 

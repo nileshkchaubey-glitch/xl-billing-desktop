@@ -32,6 +32,7 @@ pub async fn print_to_pdf(
     window: WebviewWindow,
     paper: String,
     file_name: String,
+    tracking: impl Send + 'static,
 ) -> Result<String, String> {
     validate_file_name(&file_name)?;
     let (width_mm, height_mm) = match paper.as_str() {
@@ -80,8 +81,10 @@ pub async fn print_to_pdf(
                     settings.SetShouldPrintBackgrounds(true)?;
                     settings.SetShouldPrintHeaderAndFooter(false)?;
                     let completed = sender.clone();
+                    let mut tracking = Some(tracking);
                     let handler =
                         PrintToPdfCompletedHandler::create(Box::new(move |status, successful| {
+                            tracking.take();
                             let result = status.map_err(|error| error.to_string()).and_then(|()| {
                                 if successful {
                                     Ok(())

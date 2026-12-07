@@ -1,5 +1,5 @@
 //! Fail-closed restart checkpoint for the opt-in updater.
-//! Publication is test-only until the complete native handoff coordinator exists.
+//! Guarded native publication lives in durable_handoff.
 //! No automatic clearance, restore, installer execution or startup authorization.
 use std::{
     fs, io,

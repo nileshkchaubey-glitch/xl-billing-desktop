@@ -9,6 +9,10 @@ import { Icon } from '../../components/Icon';
 import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage, money, todayInIndia } from '../../lib/money';
 import {
+  useCsvDownload,
+  useUpdateActivity,
+} from '../../services/update-activity';
+import {
   dateRange,
   matchingReportParties,
   reportDatePresets,
@@ -58,6 +62,8 @@ export function PeriodSales({
   api: BillingApi;
   parties: Party[];
 }) {
+  const runActivity = useUpdateActivity();
+  const downloadCsv = useCsvDownload();
   const [draft, setDraft] = useState<PeriodSalesFilter>(() => ({
     ...dateRange('this-month', todayInIndia()),
     asOfDate: todayInIndia(),
@@ -116,26 +122,18 @@ export function PeriodSales({
     setBusy(true);
     setError(null);
     try {
-      const verified = await api.periodSales(applied);
-      if (!verified.datasetToken || verified.datasetToken !== data.datasetToken)
-        throw new Error('Sales data changed. Run sales summary again.');
-      const url = URL.createObjectURL(
-        new Blob([periodSalesCsv(applied, verified)], {
-          type: 'text/csv;charset=utf-8',
-        }),
-      );
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download =
-        'xl-billing-net-sales-' +
-        applied.groupBy.toLowerCase() +
-        '-' +
-        applied.fromDate +
-        '-' +
-        applied.toDate +
-        '.csv';
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await runActivity('print', async () => {
+        const verified = await api.periodSales(applied);
+        if (
+          !verified.datasetToken ||
+          verified.datasetToken !== data.datasetToken
+        )
+          throw new Error('Sales data changed. Run sales summary again.');
+        await downloadCsv(
+          periodSalesCsv(applied, verified),
+          `xl-billing-net-sales-${applied.groupBy.toLowerCase()}-${applied.fromDate}-${applied.toDate}.csv`,
+        );
+      });
     } catch (cause) {
       setData(null);
       setError(errorMessage(cause));

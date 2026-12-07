@@ -13,7 +13,9 @@ Read [START_HERE](START_HERE.md) for evidence, [AGENTS](../AGENTS.md) for approv
 | P2    | Item register layout                                                                 | Development DONE. Dell browser, Rust and scoped WebView2 verification passed. Consolidated QA and owner review pending.                                 |
 | P3    | Reporting improvements                                                               | Reporting Center, browser QA and bounded synthetic historical/scale checks DONE. Native acceptance and real-history calibration pending.                |
 
-Current development refs: Dell `feature/windows-updater-preflight` at `0f16b8b873e58d785fce0248edfb7316191d6a17`; GitHub `feature/auto-update-safety-core` at [05f6089](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/05f6089e86faaf0b3a3563e8b53372a6a49ddd1d). Neither is an enabled production updater. See [update safety plan](WINDOWS_UPDATE_SAFETY_PLAN.md).
+Current P1 source: [4479791](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/447979177d60ca685ccbb630e0ed21980f9af6d5). See the [updater checkpoints](START_HERE.md#p1-updater-development-checkpoint), including the [Windows backup permission fixture](START_HERE.md#windows-backup-permission-fixture-7-december-2026).
+
+P1 next gate. The [durable handoff checkpoint](UPDATE_SYSTEM_COMPARISON.md#durable-handoff-checkpoint) retains the current native ownership and returns a typed refusal at the transfer boundary. Obtain approval for a disposable signed lifecycle and successor process authority. Verify exact device/account, current and target hashes, publisher pin, capacity manifest, separate physical recovery and controlled HTTPS. Ownership transfer, authorized restart clearance and hosted/owner acceptance remain **UNVERIFIED**. Signing, hosting and activation remain **HOLD**.
 
 ## P2 Item Register
 
@@ -29,7 +31,7 @@ The bounded P3 historical and scale batch and P1 native capacity batch passed. P
 
 The app-wide source and synthetic-browser usability pass is **DONE** under [issue #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26). See the [usability checklist](RELEASE_PLAYBOOK.md#v0114-usability-review-checklist) and [local evidence](START_HERE.md#app-wide-usability-and-integration-readiness). Integrated WebView2 and owner usability review remain **UNVERIFIED**.
 
-Final local integration is **IN PROGRESS**. Resolve Reports and Update Settings conflicts with updater checkpoint `4479791`, retain both workstreams' behavior, then run consolidated acceptance on the exact candidate with the updater disabled by default. Release and activation remain **HOLD**.
+Final local integration is **IN PROGRESS** through consolidated QA. The candidate combines the app-wide usability baseline with updater checkpoint `4479791` and keeps the updater disabled by default. Release and activation remain **HOLD**.
 
 ## Tracked work and holds
 

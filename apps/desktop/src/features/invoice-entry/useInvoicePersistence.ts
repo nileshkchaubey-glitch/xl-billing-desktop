@@ -10,6 +10,7 @@ import type {
   Invoice,
   InvoiceInput,
 } from '../../../../../packages/contracts';
+import { useUpdateActivity } from '../../services/update-activity';
 import { errorMessage, invoiceSchema } from '../../lib/money';
 
 interface Options {
@@ -39,6 +40,7 @@ export function useInvoicePersistence({
   onBusy,
   onSaved,
 }: Options) {
+  const runActivity = useUpdateActivity();
   const [dirty, setDirty] = useState(restored);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,9 +83,10 @@ export function useInvoicePersistence({
         setDraftStatus('Draft pending — check numeric fields');
         return;
       }
-      draftQueue.current = draftQueue.current
-        .catch(() => undefined)
-        .then(() => api.saveDraft(snapshot))
+      const queued = draftQueue.current;
+      draftQueue.current = runActivity('invoiceWork', () =>
+        queued.catch(() => undefined).then(() => api.saveDraft(snapshot)),
+      )
         .then(() => {
           if (mounted.current && !discarded.current)
             setDraftStatus('Draft saved on this device');
@@ -94,27 +97,31 @@ export function useInvoicePersistence({
         });
     }, 550);
     return () => clearTimeout(draftTimer.current);
-  }, [enabled, api, inputSnapshot, dirty, saving]);
+  }, [enabled, api, inputSnapshot, dirty, saving, runActivity]);
   const discard = useCallback(async () => {
     if (!enabled) return;
     discarded.current = true;
     clearTimeout(draftTimer.current);
-    await draftQueue.current;
     try {
-      await api.clearDraft();
+      await runActivity('invoiceWork', async () => {
+        await draftQueue.current;
+        await api.clearDraft();
+      });
       setDirty(false);
     } catch (cause) {
       discarded.current = false;
       throw cause;
     }
-  }, [enabled, api]);
+  }, [enabled, api, runActivity]);
   const flushDraft = useCallback(async () => {
     if (!enabled) return;
     clearTimeout(draftTimer.current);
     const snapshot = inputSnapshot(true);
-    await draftQueue.current;
-    await api.saveDraft(snapshot);
-  }, [enabled, api, inputSnapshot]);
+    await runActivity('invoiceWork', async () => {
+      await draftQueue.current;
+      await api.saveDraft(snapshot);
+    });
+  }, [enabled, api, inputSnapshot, runActivity]);
   useEffect(() => {
     const handler = (event: BeforeUnloadEvent) => {
       if (enabled && dirty && !discarded.current) {
@@ -143,9 +150,11 @@ export function useInvoicePersistence({
       setSaving(true);
       clearTimeout(draftTimer.current);
       try {
-        await draftQueue.current;
-        await api.previewInvoice(input);
-        const invoice = await api.createInvoice(input);
+        const invoice = await runActivity('invoiceWork', async () => {
+          await draftQueue.current;
+          await api.previewInvoice(input);
+          return api.createInvoice(input);
+        });
         discarded.current = true;
         setDirty(false);
         onDirty(false);
@@ -160,6 +169,7 @@ export function useInvoicePersistence({
     [
       enabled,
       api,
+      runActivity,
       partyId,
       partyInput,
       inputSnapshot,

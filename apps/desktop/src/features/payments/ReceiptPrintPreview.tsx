@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { BillingApi, Payment } from '../../../../../packages/contracts';
-import { Modal } from '../../components/ui';
+import { useCoordinatedPrint } from '../../services/update-activity';
+import { ErrorBanner, Modal } from '../../components/ui';
 import { money } from '../../lib/money';
 import {
   PdfExportActions,
@@ -16,6 +17,8 @@ export function ReceiptPrintPreview({
   receipt: Payment | null;
   onClose: () => void;
 }) {
+  const [printError, setPrintError] = useState<string | null>(null);
+  const print = useCoordinatedPrint(setPrintError);
   const [pdfBusy, setPdfBusy] = useState(false);
   return (
     <Modal
@@ -29,12 +32,13 @@ export function ReceiptPrintPreview({
     >
       {receipt && (
         <>
+          <ErrorBanner message={printError} />
           <div className="statement-print-controls">
             <button
               type="button"
               className="button primary"
               disabled={pdfBusy}
-              onClick={() => window.print()}
+              onClick={print}
             >
               Print / Save PDF…
             </button>

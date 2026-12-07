@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { UpdatePreviewService } from '../../../../../packages/contracts';
+import { Icon } from '../../components/Icon';
 import { ErrorBanner } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
 
@@ -67,6 +68,9 @@ export function UpdateSettings({
       <p className="muted">
         Test only. This preview checks your backup without installing an update.
       </p>
+      {blocked && !busy && (
+        <p role="status">Finish your work before checking for updates.</p>
+      )}
       <ErrorBanner message={error} />
       <button
         ref={checkButton}
@@ -75,7 +79,7 @@ export function UpdateSettings({
         aria-disabled={busy || blocked || undefined}
         onClick={() => void run('check')}
       >
-        Check for updates
+        <Icon name="search" /> Check for updates
       </button>
       <p role="status">{message}</p>
       {offer && (
@@ -96,11 +100,18 @@ export function UpdateSettings({
               disabled={busy || blocked}
               onClick={() => void run('confirm')}
             >
-              Preview update
+              <Icon name="archive" /> Preview update
             </button>
           </div>
         </>
       )}
+      <details>
+        <summary>Update help</summary>
+        <p>
+          Finish invoice edits, drafts, printing and exports before retrying.
+          This test checks a signed sample and creates local backup copies.
+        </p>
+      </details>
     </section>
   );
 }

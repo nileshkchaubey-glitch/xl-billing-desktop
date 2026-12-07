@@ -148,6 +148,15 @@ impl Consent<'_> {
     pub(crate) fn generation(&self) -> u64 {
         self.pending.generation
     }
+    #[cfg(all(
+        windows,
+        feature = "desktop",
+        feature = "test-support",
+        target_arch = "x86_64"
+    ))]
+    pub(crate) fn id(&self) -> Uuid {
+        self.pending.id
+    }
 }
 impl Drop for Consent<'_> {
     fn drop(&mut self) {

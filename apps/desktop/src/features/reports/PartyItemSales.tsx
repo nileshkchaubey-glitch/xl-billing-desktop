@@ -11,6 +11,10 @@ import { Icon } from '../../components/Icon';
 import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage, money, todayInIndia } from '../../lib/money';
 import {
+  useCsvDownload,
+  useUpdateActivity,
+} from '../../services/update-activity';
+import {
   dateRange,
   matchingReportItems,
   matchingReportParties,
@@ -33,6 +37,8 @@ export function PartyItemSales({
   items: Item[];
   onOpenInvoice?: (id: string) => void;
 }) {
+  const runActivity = useUpdateActivity();
+  const downloadCsv = useCsvDownload();
   const [range, setRange] = useState(() =>
     dateRange('this-month', todayInIndia()),
   );
@@ -131,15 +137,13 @@ export function PartyItemSales({
     setExporting(true);
     setError(null);
     try {
-      const csv = await purchaseCsv(api, applied, view, result);
-      const url = URL.createObjectURL(
-        new Blob([csv], { type: 'text/csv;charset=utf-8' }),
-      );
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `xl-billing-purchases-${view}-${applied.fromDate}-${applied.toDate}.csv`;
-      anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await runActivity('print', async () => {
+        const csv = await purchaseCsv(api, applied, view, result);
+        await downloadCsv(
+          csv,
+          `xl-billing-purchases-${view}-${applied.fromDate}-${applied.toDate}.csv`,
+        );
+      });
     } catch (cause) {
       setError(errorMessage(cause));
       setPage(null);

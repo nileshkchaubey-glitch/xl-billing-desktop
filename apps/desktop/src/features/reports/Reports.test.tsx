@@ -14,6 +14,7 @@ import {
   record,
 } from '../invoice-entry/InvoiceEditor.fixtures';
 import { todayInIndia } from '../../lib/money';
+import { UpdateActivities } from '../../services/update-activity';
 import { Reports } from './Reports';
 
 const empty = {
@@ -551,6 +552,35 @@ it('prepares all statement rows from a stable Rust report before showing a print
     }),
   );
 });
+
+it.each(['Export all rows (CSV)', 'Preview / print statement'])(
+  'refuses %s before fetching more rows when update admission fails',
+  async (name) => {
+    const user = userEvent.setup();
+    const financialReport = vi.fn().mockResolvedValue(empty);
+    const activities = {
+      begin: vi.fn().mockRejectedValue(new Error('Update in progress')),
+      end: vi.fn(),
+      handOffDownload: vi.fn(),
+    };
+    render(
+      <UpdateActivities.Provider value={activities}>
+        <Reports
+          api={makeApi({ financialReport })}
+          parties={[party]}
+          initialPartyId={party.id}
+        />
+      </UpdateActivities.Provider>,
+    );
+    await user.click(await screen.findByRole('button', { name }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Update in progress',
+    );
+    expect(activities.begin).toHaveBeenCalledExactlyOnceWith('print');
+    expect(financialReport).toHaveBeenCalledOnce();
+    expect(activities.handOffDownload).not.toHaveBeenCalled();
+  },
+);
 
 it('refuses a print preview if the statement changes while all rows are loaded', async () => {
   const user = userEvent.setup();

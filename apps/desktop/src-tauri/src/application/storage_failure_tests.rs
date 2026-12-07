@@ -297,26 +297,91 @@ fn unavailable_backup_destination_preserves_verified_copy_and_retries_after_fold
 }
 
 #[cfg(windows)]
-#[test]
-fn windows_denied_backup_destination_preserves_last_success_and_retries_after_access_restored() {
-    use std::process::Command;
-    struct DeniedDirectory<'a> {
-        path: &'a Path,
-        sid: String,
+struct DeniedDirectory<'a> {
+    path: &'a Path,
+    sid: String,
+    restored: bool,
+}
+
+#[cfg(windows)]
+impl DeniedDirectory<'_> {
+    fn change_acl(&self, operation: &str, rule: &str) -> Result<(), String> {
+        let result = std::process::Command::new("icacls.exe")
+            .arg(self.path)
+            .args([operation, rule])
+            .output()
+            .map_err(|error| format!("could not start icacls {operation}: {error}"))?;
+        if !result.status.success() {
+            return Err(format!(
+                "icacls {operation} exited with {}\nstdout: {}\nstderr: {}",
+                result.status,
+                String::from_utf8_lossy(&result.stdout).trim(),
+                String::from_utf8_lossy(&result.stderr).trim()
+            ));
+        }
+        Ok(())
     }
-    impl Drop for DeniedDirectory<'_> {
-        fn drop(&mut self) {
-            let result = Command::new("icacls.exe")
-                .arg(self.path)
-                .args(["/remove:d", &format!("*{}", self.sid)])
-                .output()
-                .unwrap();
-            assert!(
-                result.status.success(),
-                "must remove test-only deny ACE before cleanup"
+
+    fn deny_writes(&self) -> Result<(), String> {
+        self.change_acl("/deny", &format!("*{}:(WD,AD)", self.sid))
+    }
+
+    fn remove_denial(&self) -> Result<(), String> {
+        self.change_acl("/remove:d", &format!("*{}", self.sid))
+    }
+
+    fn restore(mut self) -> Result<(), String> {
+        self.remove_denial()?;
+        self.restored = true;
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+impl Drop for DeniedDirectory<'_> {
+    fn drop(&mut self) {
+        use std::io::Write;
+
+        // Preserve the primary failure if cleanup also fails during unwinding.
+        if self.restored {
+            return;
+        }
+        if let Err(error) = self.remove_denial() {
+            let _ = writeln!(
+                std::io::stderr().lock(),
+                "could not remove test-only deny ACE: {error}"
             );
         }
     }
+}
+
+#[cfg(windows)]
+#[test]
+fn windows_denied_backup_fixture_preserves_setup_failure_when_cleanup_also_fails() {
+    let root = tempfile::Builder::new()
+        .prefix("xl-syn-")
+        .tempdir()
+        .unwrap();
+    let missing = root.path().join("missing");
+    let failure = std::panic::catch_unwind(|| {
+        let guard = DeniedDirectory {
+            path: &missing,
+            sid: "S-1-5-18".into(),
+            restored: false,
+        };
+        guard.deny_writes().expect("controlled denial setup failed");
+    })
+    .expect_err("the missing test directory must fail ACL setup");
+    let message = failure.downcast_ref::<String>().unwrap();
+    assert!(message.contains("controlled denial setup failed"));
+    assert!(message.contains("icacls /deny exited"));
+    assert!(!missing.exists());
+}
+
+#[cfg(windows)]
+#[test]
+fn windows_denied_backup_destination_preserves_last_success_and_retries_after_access_restored() {
+    use std::process::Command;
     let root = tempfile::Builder::new()
         .prefix("xl-syn-")
         .tempdir()
@@ -347,16 +412,14 @@ fn windows_denied_backup_destination_preserves_last_success_and_retries_after_ac
     assert!(sid.starts_with("S-1-"));
     // Deny only add-file/add-subdirectory on this newly created empty leaf.
     // No inherited ACL, existing profile, account or Windows setting changes.
-    let guard = DeniedDirectory { path: &denied, sid };
-    let result = Command::new("icacls.exe")
-        .arg(&denied)
-        .args(["/deny", &format!("*{}:(WD,AD)", guard.sid)])
-        .output()
-        .unwrap();
-    assert!(
-        result.status.success(),
-        "cannot establish controlled Windows denial"
-    );
+    let guard = DeniedDirectory {
+        path: &denied,
+        sid,
+        restored: false,
+    };
+    guard
+        .deny_writes()
+        .expect("cannot establish controlled Windows denial");
     let os_error = fs::create_dir(denied.join("denial-probe")).unwrap_err();
     assert_eq!(os_error.kind(), std::io::ErrorKind::PermissionDenied);
     assert_eq!(os_error.raw_os_error(), Some(5));
@@ -374,7 +437,9 @@ fn windows_denied_backup_destination_preserves_last_success_and_retries_after_ac
         first.directory
     );
     assert_eq!(fs::read_dir(&denied).unwrap().count(), 0);
-    drop(guard);
+    guard
+        .restore()
+        .expect("must remove test-only deny ACE before retry");
     let second = db
         .create_manual_backup(Some(denied.to_str().unwrap().into()))
         .unwrap();

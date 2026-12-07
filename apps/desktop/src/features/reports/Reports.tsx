@@ -1,4 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import {
+  useCsvDownload,
+  useUpdateActivity,
+} from '../../services/update-activity';
 import type {
   BillingApi,
   FinancialReport,
@@ -157,6 +161,8 @@ export function Reports({
   onShowParties?: () => void;
   embedded?: boolean;
 }) {
+  const runActivity = useUpdateActivity();
+  const downloadCsv = useCsvDownload();
   const [kind, setKind] = useState<ReportFilter['kind']>(
     initialFilter?.kind ?? (initialPartyId ? 'STATEMENT' : 'RECEIVABLES'),
   );
@@ -554,24 +560,20 @@ export function Reports({
                           setExporting(true);
                           setError(null);
                           try {
-                            const csv = await reportCsv(
-                              api,
-                              filter,
-                              report.datasetToken,
-                              parties.find(
-                                (party) => party.id === filter.partyId,
-                              )?.name,
-                            );
-                            const url = URL.createObjectURL(
-                              new Blob([csv], {
-                                type: 'text/csv;charset=utf-8',
-                              }),
-                            );
-                            const anchor = document.createElement('a');
-                            anchor.href = url;
-                            anchor.download = `xl-billing-${filter.kind.toLowerCase()}-${filter.asOfDate}.csv`;
-                            anchor.click();
-                            setTimeout(() => URL.revokeObjectURL(url), 1000);
+                            await runActivity('print', async () => {
+                              const csv = await reportCsv(
+                                api,
+                                filter,
+                                report.datasetToken,
+                                parties.find(
+                                  (party) => party.id === filter.partyId,
+                                )?.name,
+                              );
+                              await downloadCsv(
+                                csv,
+                                `xl-billing-${filter.kind.toLowerCase()}-${filter.asOfDate}.csv`,
+                              );
+                            });
                           } catch (cause) {
                             setError(errorMessage(cause));
                           } finally {
@@ -592,19 +594,21 @@ export function Reports({
                             setPreparingPrint(true);
                             setError(null);
                             try {
-                              const { summary, rows } = await completeReport(
-                                api,
-                                filter,
-                                report.datasetToken,
-                              );
-                              setPrintData({
-                                summary,
-                                rows,
-                                filter,
-                                partyName:
-                                  parties.find(
-                                    (party) => party.id === filter.partyId,
-                                  )?.name ?? 'Selected Party',
+                              await runActivity('print', async () => {
+                                const { summary, rows } = await completeReport(
+                                  api,
+                                  filter,
+                                  report.datasetToken,
+                                );
+                                setPrintData({
+                                  summary,
+                                  rows,
+                                  filter,
+                                  partyName:
+                                    parties.find(
+                                      (party) => party.id === filter.partyId,
+                                    )?.name ?? 'Selected Party',
+                                });
                               });
                             } catch (cause) {
                               setError(errorMessage(cause));

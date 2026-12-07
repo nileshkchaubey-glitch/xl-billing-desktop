@@ -106,6 +106,7 @@ mod tests {
             Backend::open_owned(d.path().join("fixture.sqlite3")).unwrap(),
             d.path().to_path_buf(),
         ));
+        w.update_jobs.set_print_tracking(true);
         (d, w, PdfExportState::default())
     }
     #[test]
@@ -162,6 +163,37 @@ mod tests {
         let next = preview.check().unwrap();
         preview.confirm(&next.id, &pdf).unwrap();
         assert!(w.update_jobs.enter().is_ok());
+    }
+
+    #[test]
+    fn renderer_work_blocks_before_backup_and_only_a_fresh_offer_can_retry() {
+        use crate::workspace::update_jobs::Activity;
+        let (d, w, pdf) = fixture();
+        let preview = OfferPreview::new(true, w.clone());
+        for (kind, message) in [
+            (Activity::Editor, "invoice editor"),
+            (Activity::InvoiceWork, "invoice or draft"),
+            (Activity::Print, "printing or exporting"),
+        ] {
+            let first = w.update_jobs.begin_activity(kind).unwrap();
+            let second = w.update_jobs.begin_activity(kind).unwrap();
+            w.update_jobs.end_activity(first).unwrap();
+            let offer = preview.check().unwrap();
+            assert!(preview
+                .confirm(&offer.id, &pdf)
+                .unwrap_err()
+                .contains(message));
+            assert!(!std::fs::read_dir(d.path()).unwrap().any(|entry| entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with("XL-Billing-Update-")));
+            w.update_jobs.end_activity(second).unwrap();
+            assert!(preview.confirm(&offer.id, &pdf).is_err());
+        }
+        let offer = preview.check().unwrap();
+        preview.confirm(&offer.id, &pdf).unwrap();
+        assert!(w.update_jobs.begin_activity(Activity::Print).is_ok());
     }
 
     #[test]

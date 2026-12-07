@@ -10,6 +10,13 @@ pub mod download;
 mod http;
 pub mod installed_target;
 #[cfg(all(
+    target_arch = "x86_64",
+    windows,
+    feature = "desktop",
+    feature = "update-transport"
+))]
+pub mod installer_identity;
+#[cfg(all(
     windows,
     feature = "desktop",
     feature = "test-support",
@@ -207,6 +214,14 @@ impl UpdatePreflight {
             byte_count: descriptor.byte_count,
             sha256,
             installer_signature,
+            #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
+            signed: SignedReleaseBytes {
+                descriptor: std::str::from_utf8(descriptor_bytes)
+                    .map_err(|_| PreflightError::InvalidDescriptor)?
+                    .into(),
+                descriptor_signature: descriptor_signature.into(),
+                installer_signature: offer.signature.into(),
+            },
         })
     }
 }
@@ -221,6 +236,15 @@ pub struct VerifiedRelease {
     byte_count: u64,
     sha256: [u8; 32],
     installer_signature: Signature,
+    #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
+    pub(crate) signed: SignedReleaseBytes,
+}
+
+#[cfg(all(windows, feature = "desktop", feature = "test-support"))]
+pub(crate) struct SignedReleaseBytes {
+    pub descriptor: String,
+    pub descriptor_signature: String,
+    pub installer_signature: String,
 }
 
 impl VerifiedRelease {
@@ -243,6 +267,11 @@ impl VerifiedRelease {
     /// The downloader must enforce this limit on incoming bytes.
     pub fn installer_byte_count(&self) -> u64 {
         self.byte_count
+    }
+
+    #[cfg(all(windows, feature = "desktop", feature = "update-transport"))]
+    pub(crate) fn installer_sha256(&self) -> [u8; 32] {
+        self.sha256
     }
 
     pub fn verify_installer(&self, bytes: &[u8]) -> Result<(), PreflightError> {

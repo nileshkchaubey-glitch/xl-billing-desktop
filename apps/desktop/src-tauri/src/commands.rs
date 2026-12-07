@@ -611,7 +611,11 @@ async fn acceptance_print_to_pdf(
     paper: String,
     file_name: String,
 ) -> Result<String, String> {
-    crate::printing_acceptance::print_to_pdf(window, paper, file_name).await
+    #[cfg(feature = "update-transport")]
+    let tracking = window.state::<Arc<Workspace>>().update_jobs.enter_print()?;
+    #[cfg(not(feature = "update-transport"))]
+    let tracking = ();
+    crate::printing_acceptance::print_to_pdf(window, paper, file_name, tracking).await
 }
 
 async fn cloud_task<T: Send + 'static>(
@@ -863,11 +867,38 @@ async fn open_restored_copy(
 #[tauri::command]
 async fn export_visible_pdf(
     window: tauri::WebviewWindow,
-    state: State<'_, PdfExportState>,
     kind: String,
     file_name: String,
 ) -> Result<Option<PdfExportResult>, String> {
-    pdf_export::export(window, state.inner(), kind, file_name).await
+    #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+    {
+        let app = window.app_handle().clone();
+        let tracking = Arc::new(app.state::<Arc<Workspace>>().update_jobs.enter_print()?);
+        tauri::async_runtime::spawn(async move {
+            pdf_export::export(
+                window,
+                app.state::<PdfExportState>().inner(),
+                kind,
+                file_name,
+                tracking,
+            )
+            .await
+        })
+        .await
+        .map_err(|_| "PDF export interrupted".to_string())?
+    }
+    #[cfg(not(all(windows, feature = "test-support", feature = "update-transport")))]
+    {
+        let app = window.app_handle().clone();
+        pdf_export::export(
+            window,
+            app.state::<PdfExportState>().inner(),
+            kind,
+            file_name,
+            (),
+        )
+        .await
+    }
 }
 
 #[tauri::command]
@@ -877,6 +908,26 @@ async fn reveal_last_pdf(state: State<'_, PdfExportState>) -> Result<(), String>
 
 #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
 use crate::update_preflight::{offer_preview::OfferPreview, offer_session::DisplayOffer};
+
+#[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+#[tauri::command]
+fn begin_update_activity(
+    workspace: State<'_, Arc<Workspace>>,
+    activity: crate::workspace::update_jobs::Activity,
+) -> Result<String, String> {
+    workspace
+        .update_jobs
+        .begin_activity(activity)
+        .map(|id| id.to_string())
+}
+
+#[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+#[tauri::command]
+fn end_update_activity(workspace: State<'_, Arc<Workspace>>, id: String) -> Result<(), String> {
+    workspace
+        .update_jobs
+        .end_activity(uuid::Uuid::parse_str(&id).map_err(|_| "Invalid activity")?)
+}
 
 #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
 #[tauri::command]
@@ -897,7 +948,11 @@ async fn confirm_update_preview(
     app: tauri::AppHandle,
     preview: State<'_, Arc<OfferPreview>>,
     offer_id: String,
+    coordinated_renderer: bool,
 ) -> Result<(), String> {
+    if !coordinated_renderer {
+        return Err("Update coordination is unavailable.".into());
+    }
     let preview = Arc::clone(preview.inner());
     tauri::async_runtime::spawn_blocking(move || {
         preview.confirm(&offer_id, app.state::<PdfExportState>().inner())
@@ -923,6 +978,10 @@ pub fn run() {
             let db = Backend::open(path).map_err(std::io::Error::other)?;
             let db = Arc::new(Workspace::new(db, selection));
             let startup_db = Arc::clone(&db);
+            #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+            if let Some(window) = app.get_webview_window("main").filter(|_| _synthetic) {
+                crate::workspace::update_downloads::track(&window, db.update_jobs.clone());
+            }
             #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
             app.manage(Arc::new(OfferPreview::new(_synthetic, Arc::clone(&db))));
             app.manage(db);
@@ -956,6 +1015,10 @@ pub fn run() {
             Ok(())
         });
     let builder = builder.invoke_handler(tauri::generate_handler![
+        #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+        begin_update_activity,
+        #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
+        end_update_activity,
         #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
         check_update_preview,
         #[cfg(all(windows, feature = "test-support", feature = "update-transport"))]

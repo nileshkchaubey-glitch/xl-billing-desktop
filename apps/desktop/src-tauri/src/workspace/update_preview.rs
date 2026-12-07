@@ -17,6 +17,27 @@ use crate::{
 use std::{fs, path::Path, sync::RwLockWriteGuard};
 use uuid::Uuid;
 
+#[cfg(all(
+    target_arch = "x86_64",
+    windows,
+    feature = "desktop",
+    feature = "test-support"
+))]
+pub use super::update_recovery::native_stage::{
+    stage_update, ApprovedNsisCapacity, CapacityArea, HandoffError, StageError, StagedUpdate,
+};
+#[cfg(all(
+    target_arch = "x86_64",
+    windows,
+    feature = "desktop",
+    feature = "test-support"
+))]
+pub use super::update_recovery::HandoffIdentity;
+#[cfg(all(windows, feature = "desktop", feature = "test-support"))]
+pub use super::update_recovery::{
+    prepare_independent_backup, IndependentBackup, RecoveryDestination,
+};
+
 #[must_use]
 pub struct PreparedBackup<'a> {
     backend: RwLockWriteGuard<'a, Backend>,
@@ -25,6 +46,34 @@ pub struct PreparedBackup<'a> {
     recovery: BackupResult,
 }
 impl PreparedBackup<'_> {
+    #[cfg(all(
+        windows,
+        feature = "desktop",
+        feature = "test-support",
+        target_arch = "x86_64"
+    ))]
+    pub(super) fn fence_for_update(&mut self) {
+        self.backend.fence_for_update();
+    }
+    #[cfg(all(
+        windows,
+        feature = "desktop",
+        feature = "test-support",
+        target_arch = "x86_64"
+    ))]
+    pub(super) fn arm_update_fence(&self, id: Uuid) -> Result<(), String> {
+        self.backend.arm_update_fence(id)
+    }
+    #[cfg(all(
+        windows,
+        feature = "desktop",
+        feature = "test-support",
+        any(test, target_arch = "x86_64")
+    ))]
+    pub(super) fn database_path(&self) -> &Path {
+        self.backend.update_preview_database_path()
+    }
+
     pub fn snapshot(&self) -> &BackupResult {
         &self.snapshot
     }
@@ -67,16 +116,25 @@ fn prepare_backup_with_capacity<'a>(
     download: &'a VerifiedDownload<'_>,
     verify_capacity: impl FnOnce(&Path, u64, u64) -> Result<(), String>,
 ) -> Result<PreparedBackup<'a>, String> {
+    prepare_attempt(consent, download, |workspace, generation, bytes| {
+        prepare(workspace, generation, bytes, verify_capacity)
+    })
+}
+
+pub(super) fn prepare_attempt<'a, T>(
+    consent: &'a Consent<'_>,
+    download: &VerifiedDownload<'_>,
+    action: impl FnOnce(&'a Workspace, u64, u64) -> Result<T, String>,
+) -> Result<T, String> {
     consent.ensure_current()?;
     if !std::ptr::eq(consent.release(), download.release()) {
         return Err("Update consent does not match downloaded release".into());
     }
     consent.claim_preparation()?;
-    let prepared = prepare(
+    let prepared = action(
         consent.workspace(),
         consent.generation(),
         consent.release().installer_byte_count(),
-        verify_capacity,
     )?;
     consent.ensure_current()?;
     Ok(prepared)
@@ -87,6 +145,32 @@ fn prepare(
     installer_bytes: u64,
     verify_capacity: impl FnOnce(&Path, u64, u64) -> Result<(), String>,
 ) -> Result<PreparedBackup<'_>, String> {
+    prepare_with_recovery(
+        workspace,
+        generation,
+        installer_bytes,
+        verify_capacity,
+        |backend, snapshot, recovery, _| {
+            Ok((
+                backend.restore_backup(
+                    snapshot.directory.clone(),
+                    recovery,
+                    RESTORE_CONFIRMATION.into(),
+                )?,
+                (),
+            ))
+        },
+    )
+    .map(|(prepared, ())| prepared)
+}
+
+pub(super) fn prepare_with_recovery<T>(
+    workspace: &Workspace,
+    generation: u64,
+    installer_bytes: u64,
+    verify_capacity: impl FnOnce(&Path, u64, u64) -> Result<(), String>,
+    restore: impl FnOnce(&Backend, &BackupResult, String, Uuid) -> Result<(BackupResult, T), String>,
+) -> Result<(PreparedBackup<'_>, T), String> {
     let backend = workspace
         .backend
         .try_write()
@@ -120,14 +204,15 @@ fn prepare(
     if snapshot.manifest.schema_version != 11 {
         return Err("Unsupported backup schema".into());
     }
-    let recovery = backend.restore_backup(
-        snapshot.directory.clone(),
+    let (recovery, evidence) = restore(
+        &backend,
+        &snapshot,
         parent
             .join(format!("XL-Billing-Update-Recovery-{id}"))
             .to_str()
             .ok_or("Invalid recovery path")?
             .into(),
-        RESTORE_CONFIRMATION.into(),
+        id,
     )?;
     let prepared = PreparedBackup {
         backend,
@@ -136,7 +221,7 @@ fn prepare(
         recovery,
     };
     prepared.revalidate()?;
-    Ok(prepared)
+    Ok((prepared, evidence))
 }
 #[cfg(any(test, not(all(windows, feature = "desktop"))))]
 fn check_workspace_capacity(
@@ -522,6 +607,8 @@ mod tests {
         let o = s.publish(check, release).unwrap();
         let c = s.consume(&o.id).unwrap();
         #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
+        w.update_jobs.set_print_tracking(true);
+        #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
         let _jobs = w.update_jobs.reserve().unwrap();
         #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
         let pdf = crate::pdf_export::PdfExportState::default();
@@ -601,7 +688,7 @@ mod tests {
 
     #[cfg(all(windows, feature = "desktop"))]
     fn durable_fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
-        use super::super::durable_handoff::{fixture_record, publish_fixture};
+        use super::super::durable_handoff::{fixture_record, publish};
         use crate::update_preflight::installed_target::tests as signed;
         let dir = tempfile::tempdir().unwrap();
         let database = dir.path().join("fixture.sqlite3");
@@ -631,6 +718,8 @@ mod tests {
         let o = s.publish(check, signed::release(&f)).unwrap();
         let c = s.consume(&o.id).unwrap();
         #[cfg(feature = "test-support")]
+        w.update_jobs.set_print_tracking(true);
+        #[cfg(feature = "test-support")]
         let _jobs = w.update_jobs.reserve().unwrap();
         #[cfg(feature = "test-support")]
         let pdf = crate::pdf_export::PdfExportState::default();
@@ -658,8 +747,9 @@ mod tests {
         .unwrap();
         let record = fixture_record(&database, prepared.snapshot(), prepared.recovery());
         c.ensure_current().unwrap();
-        publish_fixture(&database, &record).unwrap();
-        assert!(publish_fixture(&database, &record).is_err());
+        let marker = publish(&database, &record).unwrap();
+        assert!(publish(&database, &record).is_err());
+        drop(marker);
         (dir, database, install)
     }
 

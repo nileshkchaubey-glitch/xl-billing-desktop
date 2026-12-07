@@ -142,7 +142,11 @@ fn copy_new_only(temp: &Path, dest: &Path) -> Result<(), String> {
 }
 
 #[cfg(windows)]
-async fn render_visible_pdf(window: WebviewWindow, output: &Path) -> Result<(), String> {
+async fn render_visible_pdf(
+    window: WebviewWindow,
+    output: &Path,
+    tracking: impl Send + 'static,
+) -> Result<(), String> {
     let path = output.to_string_lossy().into_owned();
     let (sender, receiver) = mpsc::channel::<Result<(), String>>();
     window
@@ -165,8 +169,10 @@ async fn render_visible_pdf(window: WebviewWindow, output: &Path) -> Result<(), 
                     settings.SetShouldPrintBackgrounds(true)?;
                     settings.SetShouldPrintHeaderAndFooter(false)?;
                     let completed = sender.clone();
+                    let mut tracking = Some(tracking);
                     let handler =
                         PrintToPdfCompletedHandler::create(Box::new(move |status, successful| {
+                            tracking.take();
                             let result = status.map_err(|e| e.to_string()).and_then(|()| {
                                 if successful {
                                     Ok(())
@@ -199,7 +205,11 @@ async fn render_visible_pdf(window: WebviewWindow, output: &Path) -> Result<(), 
 // Keep the native Windows adapter explicit. Non-Windows desktop targets
 // do not silently fall back to HTML downloads.
 #[cfg(not(windows))]
-async fn render_visible_pdf(_window: WebviewWindow, _output: &Path) -> Result<(), String> {
+async fn render_visible_pdf(
+    _window: WebviewWindow,
+    _output: &Path,
+    _tracking: impl Send + 'static,
+) -> Result<(), String> {
     Err("Direct PDF export requires the Windows desktop application".into())
 }
 
@@ -208,6 +218,7 @@ pub async fn export(
     state: &PdfExportState,
     kind: String,
     file_name: String,
+    tracking: impl Clone + Send + 'static,
 ) -> Result<Option<PdfExportResult>, String> {
     check_filename(&file_name, &kind)?;
     if state
@@ -262,7 +273,7 @@ pub async fn export(
             .map_err(|e| format!("Cannot reserve private PDF output: {e}"))?,
     );
     let _temp = TemporaryPdf(tmp.clone());
-    render_visible_pdf(window, &tmp).await?;
+    render_visible_pdf(window, &tmp, tracking.clone()).await?;
     validate_pdf(&tmp)?;
     copy_new_only(&tmp, &dest)?;
     *state

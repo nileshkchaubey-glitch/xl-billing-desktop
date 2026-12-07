@@ -34,6 +34,18 @@
 
 ### Engineering
 
+- Publish and read back a DPAPI-protected update checkpoint under the native staging reservation. A durable workspace fence blocks normal opt-in restart if the checkpoint is missing or incomplete after publication begins. Installer ownership transfer requires separate authority.
+
+- Stage the exact signed update in a fresh local Windows directory in the opt-in recovery build. Hold the package and recovery reservation while checking Windows publisher trust, fresh release approval and an approved disk budget for the installer.
+
+- Verify current-user NSIS registration and pinned installed-file identity in the opt-in Windows build. Check the exact signed staged package through Windows Authenticode and require an approved certificate fingerprint before issuing publisher evidence.
+
+- Rehearse guarded signed package staging on Windows with non-executable fixtures, fresh release-control checks, grouped volume capacity and safe cleanup. Test-only; no installer launch or activation.
+
+- Add an opt-in independent recovery gate for update preparation. Verify the selected backup drive, restore a fresh verified copy and compare all 29 SQLite tables before issuing recovery evidence for the current update.
+
+- Hold the opt-in synthetic update preview while an invoice editor, draft/save, print preview, PDF or CSV job is active. Reserve native admission before backup and require a fresh check after a refusal. The preview leaves edits and running jobs in place.
+
 - Add opt-in Windows durable restart assessment of a user-bound protected checkpoint, signed release/target identity and read-only-source recovery reconciliation under native ownership. No production publication, installer execution or automatic checkpoint clearance.
 
 - Verify separate release-key-signed installed-target metadata and bounded Windows file identity, and bind synthetic restart assessment to the authenticated release. No installer execution or activation.
