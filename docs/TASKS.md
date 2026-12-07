@@ -43,7 +43,7 @@ Controlled Rust HTTPS **DONE** (1/1 focused) on test revision a7843e9, with sign
 
 ## v0.1.14 local manual installer candidate
 
-Version alignment, local NSIS build and static identity checks are **DONE**. Candidate acceptance is **HOLD** because the desktop-only runtime retains the existing guarded synthetic-profile launch. Resolve that gate separately before exact-candidate installed lifecycle QA. Keep the unsigned candidate for pre-release QA only. Signing, publication and activation are **HOLD**. The successor protocol and restart clearance remain separate P1 work. [Build and remaining checks](START_HERE.md#v0114-local-manual-installer-candidate)
+Production profile isolation and the focused Windows Rust and installer guard regressions are **DONE**. Exact-candidate GUI refusal, clean shortcut restore/restart, upgrade and installer lifecycle remain **UNVERIFIED** until a disposable Windows session passes preflight. Keep the unsigned candidate for pre-release QA. Customer release, signing, publication and activation remain **HOLD**. The signed successor ownership protocol and restart clearance remain separate P1 work. [Corrected candidate and test evidence](START_HERE.md#v0114-production-profile-isolation-checkpoint)
 
 ## Tracked work and holds
 

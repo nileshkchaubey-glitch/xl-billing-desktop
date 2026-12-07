@@ -44,6 +44,13 @@ fn restore_selection_requires_absolute_path_marker_and_existing_regular_database
         select().unwrap(),
         path.join("xl-billing-test-profile.sqlite3")
     );
+    let imported = imported_fixture(path, "selected-import", "imported-batch");
+    xl_billing_core::profile::activate_imported_profile(path, &imported).unwrap();
+    assert_eq!(
+        select().unwrap(),
+        path.join("xl-billing-test-profile.sqlite3"),
+        "The explicit test fixture takes precedence over its saved selection"
+    );
     std::fs::write(
         path.join("xl-synthetic-profile.json"),
         r#"{"formatVersion":1,"syntheticOnly":false}"#,

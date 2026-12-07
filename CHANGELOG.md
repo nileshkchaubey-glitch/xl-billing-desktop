@@ -36,7 +36,9 @@
 
 ### Engineering
 
-- Align the local manual Windows QA candidate to version 0.1.14 with the production Desktop feature and updater disabled. Candidate acceptance remains blocked by the existing guarded synthetic-profile launch. See the [candidate checkpoint](docs/START_HERE.md#v0114-local-manual-installer-candidate).
+- Restrict raw synthetic-profile startup to test-support builds. Production refuses unsafe explicit profile flags before workspace initialization. Verified restored copies reopen through the ordinary shortcut after GUI selection, and verified imported-profile shortcuts remain supported. See the [recovery steps](tests/windows/OWNER_TEST.md).
+
+- Align the local manual Windows QA candidate to version 0.1.14 with the production Desktop feature and updater disabled. See the [candidate checkpoint](docs/START_HERE.md#v0114-production-profile-isolation-checkpoint).
 
 - Publish and read back a DPAPI-protected update checkpoint under the native staging reservation. A durable workspace fence blocks normal opt-in restart if the checkpoint is missing or incomplete after publication begins. Installer ownership transfer requires separate authority.
 
