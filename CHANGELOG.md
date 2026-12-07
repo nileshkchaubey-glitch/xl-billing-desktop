@@ -28,6 +28,8 @@
 
 - Reports: clearly identify applied Party and date filters, preserve the selected Party supplied by report navigation, and require applying edited filters before exporting, printing or changing result pages.
 
+- Preserve the applied report scope and dataset checks while the opt-in updater tracks financial and purchase CSV downloads and statement print preparation.
+
 - Keep the compact billing heading stable during background draft saves, and make the scrollable quick-navigation rail keyboard accessible. Align browser acceptance with the approved collapsed history and responsive billing layout; corrected release verification subsequently passed; see docs/RELEASE_0113_ACCEPTANCE.md.
 
 - Redesign the Items register in Modern Purple with keyboard search, unit filtering, exact master-rate sorting and customizable columns. Sales Rate History searches by Item and Party name and filters by invoice date. Rows show saved rates, names, dates and invoice references.

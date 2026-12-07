@@ -31,7 +31,7 @@ The bounded P3 historical and scale batch and P1 native capacity batch passed. P
 
 The app-wide source and synthetic-browser usability pass is **DONE** under [issue #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26). See the [usability checklist](RELEASE_PLAYBOOK.md#v0114-usability-review-checklist) and [local evidence](START_HERE.md#app-wide-usability-and-integration-readiness). Integrated WebView2 and owner usability review remain **UNVERIFIED**.
 
-Final local integration is **IN PROGRESS** through consolidated QA. The candidate combines the app-wide usability baseline with updater checkpoint `4479791` and keeps the updater disabled by default. Release and activation remain **HOLD**.
+Final local source integration is **DONE** at `74036265cef51115a2b6b98efa5e7d32bb3ea184`. The [final integration checkpoint](START_HERE.md#v0114-final-local-integration-checkpoint-7-december-2026) records exact-parent ancestry, the verified local bundle, scoped QA and native prerequisites. Current ACL and integrated WebView2 acceptance remain **UNVERIFIED** after managed-session setup failures. Reuse this checkpoint in the next eligible Windows QA session and retain the P1 signed successor, restart clearance and separate physical recovery gates. Hosted and owner acceptance remain **UNVERIFIED**. Release and activation remain **HOLD**.
 
 ## Tracked work and holds
 
