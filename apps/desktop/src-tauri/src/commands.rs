@@ -962,16 +962,23 @@ async fn confirm_update_preview(
 }
 
 pub fn run() {
+    // Refuse unsupported or malformed profile arguments before Tauri can
+    // initialize app data, WebView2, the backend or credential cleanup.
+    let explicit = match crate::profile::explicit_profile(std::env::args_os().skip(1)) {
+        Ok(explicit) => explicit,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(2);
+        }
+    };
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .setup(|app| {
+        .setup(move |app| {
             app.manage(PdfExportState::default());
             app.manage(Arc::new(CloudRestoreRequests::default()));
-            let (path, selection, _synthetic) = crate::profile::startup_profile(
-                app.path().app_data_dir()?,
-                std::env::args_os().skip(1),
-            )
-            .map_err(std::io::Error::other)?;
+            let (path, selection, _synthetic) =
+                crate::profile::startup_profile(app.path().app_data_dir()?, explicit)
+                    .map_err(std::io::Error::other)?;
             #[cfg(all(windows, feature = "update-transport"))]
             let db = Backend::open_owned(path).map_err(std::io::Error::other)?;
             #[cfg(not(all(windows, feature = "update-transport")))]

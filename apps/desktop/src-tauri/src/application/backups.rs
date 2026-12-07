@@ -407,13 +407,13 @@ impl Backend {
                         batch_id: identity.batch_id,
                     })
                     .map_err(|_| "Cannot encode restored profile provenance")?,
-                    "--imported-profile",
+                    Some("--imported-profile".into()),
                 )
             } else {
                 (
                     PROFILE_MARKER,
                     b"{\"formatVersion\":1,\"syntheticOnly\":true}\n".to_vec(),
-                    "--synthetic-profile",
+                    cfg!(feature = "test-support").then(|| "--synthetic-profile".into()),
                 )
             };
             let mut marker = create_file(&directory.join(marker_name))?;
@@ -428,7 +428,7 @@ impl Backend {
                 manifest: restored_manifest,
                 source_manifest,
                 executable_path: None,
-                profile_argument: Some(profile_argument.into()),
+                profile_argument,
             })
         })();
         if result.is_err() {
