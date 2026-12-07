@@ -261,7 +261,7 @@ export function Payments({
       <PageHeader
         eyebrow="PAYMENTS & RECEIPTS"
         title="Payment-In"
-        description="Receipts & allocations"
+        description="Record a payment or find a saved receipt"
       />
       <ErrorBanner message={error} />
       {quickPayTarget && receivablesPartyId === partyId && (
@@ -363,8 +363,10 @@ export function Payments({
                   aria-label="Receipt allocations"
                 >
                   <div className="card-heading">
-                    <h2>Apply to invoices & openings</h2>
-                    <span className="muted">Enter each allocation</span>
+                    <h2>Apply payment</h2>
+                    <span className="muted">
+                      Enter an amount for each bill you want to pay
+                    </span>
                   </div>
                   <div
                     className="register-scroll"
@@ -375,7 +377,7 @@ export function Payments({
                     <table>
                       <thead>
                         <tr>
-                          <th>Receivable</th>
+                          <th>Bill or opening balance</th>
                           <th className="text-right">Due now</th>
                           <th className="text-right">This payment (₹)</th>
                         </tr>
@@ -416,8 +418,8 @@ export function Payments({
                     )}
                   </div>
                   <p className="payment-allocation-note muted">
-                    Allocations must match the receipt. Cancelled invoices
-                    cannot receive a payment.
+                    The amounts entered must add up to the receipt total.
+                    Cancelled invoices cannot receive a payment.
                   </p>
                 </section>
               )}
@@ -637,6 +639,7 @@ export function Payments({
                                 : undefined
                           }
                           onClick={() => {
+                            setError(null);
                             setReversing(payment);
                             setReason('');
                             reversalKey.current = crypto.randomUUID();
@@ -723,7 +726,11 @@ export function Payments({
           if (!open && !busy) setReversing(null);
         }}
         title="Reverse receipt?"
-        description="This audited reversal releases all allocations and restores receivable balances. The original receipt remains in history."
+        description={
+          reversing
+            ? `Reverse receipt ${reversing.reference || reversing.id} for ${reversing.partyName} (${money(reversing.amountPaise)})? The amounts paid on linked invoices and opening balances will be due again. The original receipt stays in history.`
+            : undefined
+        }
       >
         <ErrorBanner message={error} />
         <Field label="Reason for reversal">

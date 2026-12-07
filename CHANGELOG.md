@@ -4,6 +4,8 @@
 
 - Simplify startup recovery, Settings categories and update preview messages.
 
+- Show the receipt, Party, amount and balance changes before payment reversal. Simplify wording on Dashboard, Pending Payments, invoices, business setup, opening balances and Recycle Bin.
+
 - Group Reporting Center navigation into Financial, Sales & Purchase History, and Smart Business Intelligence. Move keyboard focus into the selected report, show report-specific applied scope and aggregate labels, and keep column headers visible in scrollable results.
 
 - Reports add Demand Trends & Ranking, with equal-period saved purchase comparisons, exact quantities per saved unit, pre-discount line-value ranking, import coverage and source invoices.

@@ -147,6 +147,9 @@ it('requires an audited reversal reason and keeps the dialog available after fai
   );
   await user.click(await screen.findByRole('button', { name: 'Reverse' }));
   const dialog = screen.getByRole('dialog');
+  expect(dialog).toHaveAccessibleDescription(
+    `Reverse receipt payment-1 for ${party.name} (₹1.00)? The amounts paid on linked invoices and opening balances will be due again. The original receipt stays in history.`,
+  );
   expect(
     within(dialog).getByRole('button', { name: 'Reverse receipt' }),
   ).toBeDisabled();

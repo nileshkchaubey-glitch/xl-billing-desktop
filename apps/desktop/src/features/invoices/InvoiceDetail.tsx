@@ -144,7 +144,7 @@ export function InvoiceDetail({
           </p>
           <p className="muted">
             {invoice.status === 'ISSUED' ? 'Issued' : 'Cancelled'} · Version{' '}
-            {invoice.revision} · Earlier versions are saved.
+            {invoice.revision}
           </p>
         </div>
         <div className="action-buttons">
@@ -213,7 +213,7 @@ export function InvoiceDetail({
         {!mutable && (
           <p className="muted workflow-section">
             {invoice.imported
-              ? 'Imported invoices cannot be edited or cancelled here. Use Payment-In for any remaining payment. To correct imported data, check the old records and import again safely.'
+              ? 'Imported invoices are locked. Use Payment-In to record a payment or Old Import Records to check the original details.'
               : invoice.status === 'CANCELLED'
                 ? 'This invoice is cancelled. Its number and earlier versions are saved.'
                 : 'This invoice has a payment, so editing and cancellation are locked. Reverse an eligible receipt in Payment-In first.'}
@@ -427,8 +427,8 @@ export function InvoiceDetail({
         template={template}
       />
       <p className="muted no-print print-note">
-        Print on A5 Portrait (148 × 210 mm) using your Windows printer, or
-        choose Microsoft Print to PDF from the system print dialog.
+        Choose your printer or Microsoft Print to PDF in the Windows print
+        dialog.
       </p>
     </div>
   );
