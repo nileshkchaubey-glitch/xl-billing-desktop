@@ -4,10 +4,10 @@
 mod handoff_fixture;
 #[cfg(target_arch = "x86_64")]
 pub(super) mod native_stage;
-mod storage;
 #[cfg(test)]
 mod tests;
 
+use super::update_recovery_storage as storage;
 use super::{
     recovery_reconciliation::reconcile_verified_copies,
     update_capacity::verify_running_installation,
@@ -30,8 +30,7 @@ use crate::update_preflight::installer_identity::{
     ApprovedInstallation, ApprovedPublisher, IdentityError, InstalledApplication, VerifiedInstaller,
 };
 
-const UNAVAILABLE: &str = "Cannot verify the backup drive.";
-const CHANGED: &str = "The backup drive changed. Check again.";
+use storage::{CHANGED, UNAVAILABLE};
 const NOT_SEPARATE: &str = "Choose a separate backup drive.";
 const LOW_SPACE: &str = "The backup drive is full. Free space or choose another drive.";
 const RECOVERY_FAILED: &str = "Could not verify a recovery copy. Check the backup drive.";

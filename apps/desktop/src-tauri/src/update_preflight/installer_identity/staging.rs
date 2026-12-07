@@ -32,6 +32,13 @@ impl NativeStage {
         self.directory.path()
     }
 
+    pub(crate) fn preserve(&mut self) {
+        if let Some((_, entry)) = &mut self.package {
+            entry.preserve();
+        }
+        self._directory_entry.preserve();
+    }
+
     pub(crate) fn write(&mut self, download: &VerifiedDownload<'_>) -> Result<(), IdentityError> {
         let release = download.release();
         release

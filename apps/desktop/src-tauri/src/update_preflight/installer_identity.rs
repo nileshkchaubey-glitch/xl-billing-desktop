@@ -86,9 +86,16 @@ pub struct InstalledApplication {
     directory: PinnedDirectory,
     executable: PinnedFile,
     uninstaller: PinnedFile,
+    #[cfg(feature = "test-support")]
+    approved: ApprovedInstallation,
 }
 
 impl InstalledApplication {
+    #[cfg(feature = "test-support")]
+    pub(crate) fn approved(&self) -> &ApprovedInstallation {
+        &self.approved
+    }
+
     pub fn inspect(approved: Option<&ApprovedInstallation>) -> Result<Self, IdentityError> {
         let approved = approved
             .filter(|value| {
@@ -155,6 +162,11 @@ impl InstalledApplication {
             directory,
             executable,
             uninstaller,
+            #[cfg(feature = "test-support")]
+            approved: ApprovedInstallation {
+                executable_sha256: approved.executable_sha256,
+                uninstaller_sha256: approved.uninstaller_sha256,
+            },
         })
     }
 }
@@ -169,6 +181,11 @@ pub struct VerifiedInstaller {
 }
 
 impl VerifiedInstaller {
+    #[cfg(feature = "test-support")]
+    pub(crate) fn publisher_pin(&self) -> [u8; 32] {
+        self.publisher.certificate_sha256
+    }
+
     /// The native stage coordinator supplies its own staging path after
     /// closing all writer handles. The file name comes from the signed release.
     pub fn inspect(

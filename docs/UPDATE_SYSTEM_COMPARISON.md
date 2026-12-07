@@ -293,10 +293,56 @@ Tested source [`cb8157e`](https://github.com/nileshkchaubey-glitch/xl-billing-de
 2. **UNVERIFIED** actual Windows publisher acceptance and extraction behavior. Obtain approval for an isolated signed lifecycle with the exact package and invocation. Validate resolved and fallback paths and peak writes. Independently verify a fresh recovery on an approved separate physical device. Live device installation requires its own maintenance and recovery approval.
 3. **IN PROGRESS** durable handoff and restart. Verify marker publication and readback, protected ownership transfer and refusal behavior before installer launch is implemented. Require signed installed-target identity and reconciliation before authorizing marker clearance. Hosted and physical owner acceptance remain **UNVERIFIED**.
 
+## Durable handoff checkpoint
+
+Development baseline `535f3858ce9d1c4aa8c1486e274c0711de33f636` in `feature/updater-safety-integration-0114`. General release preparation is approved. Signing, hosting, activation and live-device operations remain **HOLD**. GitHub main `3f5c34c30ff1c5307540244e724a053b0a6b299e` and the published updater baseline matched Dell. Issues #25 and #26 were open. PR #31 was draft at `ab59c6eef1fde165095ac1567ec30cb47cd51602`.
+
+- `StagedUpdate` holds the existing workspace/process, job, PDF, backup, staged-file and installed-file guards across publication. The user-bound record includes original signed release and installed-target metadata, the exact staged package path, size and digest, the current install hashes and publisher pin, the reviewed capacity manifest and policy digest, and the workspace, verified copy manifest, independent backup path and physical-media identities. A fresh nonce-bound control check and current native consent are required. Publication uses the existing eight-second control interval as its local freshness bound after the response.
+- Before creating the marker, the owner process flushes and reads back the consent ID on its existing exclusive ownership sidecar. The marker uses exclusive create-new, an initial flush, write-through, a final flush, and exact DPAPI readback on the same handle. A failed write, readback or interrupted transition leaves evidence in place. A cooperating startup refuses before opening SQLite if either durable fence is present. If storage refuses every durable write, the current process remains fenced and no handoff is authorized. Physical power-loss durability is **UNVERIFIED**.
+- Cancellation before the fence releases the existing reservation and cleans up the newly staged file. After the fence, cancellation retains the staged and recovery evidence and the original billing process stays fenced. The read-only restart assessor requires the matching ownership fence, authenticated record, signed target, physical recovery identity and protected copy before snapshot reconciliation. The assessment grants no restart clearance. Older binaries and external writers remain outside the cooperative ownership boundary.
+- The transfer boundary returns a typed refusal and keeps the current guards. Proceed only after separate approval and evidence for the exact signed candidate and signed target metadata, pinned publisher and current installation, exact NSIS invocation and capacity review, controlled release control, and an approved independent recovery device. A successor protocol must authenticate the receiving executable and acknowledge ownership of the same workspace before the source lets go. Verify exit and cancellation around SQLite close, continuity of the process reservation, and when the installer can safely acquire write access to the pinned files. Include ordinary shortcuts and alternate cooperating startup routes in the disposable Windows lifecycle. Require a verified 29-table reconciliation before any clearance policy. Signed lifecycle, actual extraction paths and peaks, physical recovery, and hosted and owner acceptance remain **UNVERIFIED**.
+
+### Checkpoint source manifest
+
+Locked offline Windows Rust 1.96.0. The first focused run passed 93 of 94 affected tests on executable SHA-256 `24f40d1ef615ed49d284e33aa6504840eb827fe94a5f5a71b56b458c6cb34196`. The corrected publication test passed across ten cases on executable SHA-256 `4d687e1be6426cbb43a06769f6521581a5afcb90517337fdf96d4d9ca821358a`. The corrections pin the workspace using its verified DOS path before canonicalizing the marker path and compare database digests on each side of normal SQLite close, which can checkpoint its WAL. The other 93 tests exercise unchanged behavior and were reused. The final feature-gate edit exposes the same offline folder check to the desktop assessor without `test-support`. It leaves the tested configuration's compiled logic unchanged.
+
+Independent Dell verification passed **17/17** on the final test executable with SHA-256 `4d687e1be6426cbb43a06769f6521581a5afcb90517337fdf96d4d9ca821358a`. The focused selection covered native staging, ownership contention and process exit, checkpoint faults, transfer refusal and read-only restart assessment. The local transcript `.cache/native/durable-checkpoint-independent.log` has SHA-256 `b319b596ba9719b9082423cd0ce2ed7b096f5249b047866ece36119fda07ff2d`. All 20 source and test hashes below matched the Dell files.
+
+Coverage includes wrong signed target, changed release control, expiry, lost recovery, cancellation, failed create, partial writes, authenticated readback failure, mismatched fence identity and competing startup. A separate test process exited without unwinding after recording the workspace fence, and another process refused to open SQLite. Fixtures were disposable and non-executable.
+
+Strict Clippy including test targets, default core library and opt-in Windows desktop library compilation, Rustfmt, Markdown formatting and whitespace checks **PASS**. Architecture **PASS 19/19** with in-process Node test isolation after the shell refused Node child spawning. The architecture boundary checker passed for 83 production TypeScript modules and the Rust domain.
+
+The full serial 129-case run stopped at the Windows denied-backup-destination test with `0xc0000409`. The same test exited identically in the verified `cb8157e` staging executable (`2ae6ee4629830df436dfc2d11c04044048de2d49119333d05c07a0a4ca5e45d3`), which reported that it could neither establish the controlled denial nor remove the test-only ACL entry during unwind. Full-suite acceptance remains **UNVERIFIED** in this shell. The 119/119 result at `cc9bf32` remains historical. Logs are under `.cache/native/durable-checkpoint-*.log`.
+
+Exact working-tree bytes over the baseline above. Paths are relative to `apps/desktop/src-tauri`. Unchanged signed fixtures and dependencies come from the baseline.
+
+| File                                                        | SHA-256                                                            |
+| ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| `src/application/mod.rs`                                    | `44e2785093dc85d30f51453c21a15e679ccc31adf4c3161044ec8cb223d691ba` |
+| `src/infrastructure/cloud_sync_windows.rs`                  | `9eb282ce43cbf9a84447e963693ec743a89edb0ab128308d0882b0dc63309518` |
+| `src/update_preflight.rs`                                   | `74025d58c1cd8d97c99479cb54b15af7ec427efdaf56904dd039109992c5d8e5` |
+| `src/update_preflight/installed_target.rs`                  | `1f2a3dfd5faa7540404e1022c3d3fe718ec11697bf71ef86dea47f9bcd6cb932` |
+| `src/update_preflight/installer_identity.rs`                | `81e666efe0b8bcac59a2255acefc0c8cda46cf67c0e993a5fbc406b3b64b1647` |
+| `src/update_preflight/installer_identity/files/stage_io.rs` | `62e5bc55d9efb89b858ba139586df5425e67a9ee9123f34b76fb33df814cec6a` |
+| `src/update_preflight/installer_identity/staging.rs`        | `b52a136e00c705fec0e37454c7c187499b93f8ca1a12bb04b2d4373663f84093` |
+| `src/update_preflight/offer_session.rs`                     | `e783501468ca6170095376f5c9c5ca881696dd240ee347b67f48ee6365344018` |
+| `src/update_preflight/release_control.rs`                   | `a083b91d9376bfc1ffe47ee7e1627c16d5744510c1b5fb8895177cd7147752db` |
+| `src/workspace.rs`                                          | `85f062b4c2da7dbfbd2911b0d7a3aac276d2c33775fe2708eaf1d3c81c60ef02` |
+| `src/workspace/durable_handoff.rs`                          | `88c775258356348c96926ace78f72ca5f10dd776a8c210409dd638f8842bee60` |
+| `src/workspace/process_ownership.rs`                        | `c05c1c8fdfb7f4ce83955cc73d476657bec28b697dadbc858aed4121bd4fcc30` |
+| `src/workspace/restart_checkpoint.rs`                       | `9c4676e796fd1e1094293f93cded7d3ca0f85526fd4701a5033a6979c575ffda` |
+| `src/workspace/update_jobs.rs`                              | `c5b44383e03c414dfebe624ceaa772d508d87982c7391eadecac2a17c4bb3ce8` |
+| `src/workspace/update_preview.rs`                           | `d32dc6a60512606c11957285b5285daeb61dc2a07d04c303ea2f7959fe13bddf` |
+| `src/workspace/update_recovery.rs`                          | `029a0f1bc4cc3604d4050be07b43ffd16fa9fd52bc34c748d926ac865dd3d8bd` |
+| `src/workspace/update_recovery/native_stage.rs`             | `6b2cc31e2f5adc05f92c32f7904d3671c68e68c85b8e878ddf4132e416555a64` |
+| `src/workspace/update_recovery/native_stage/tests.rs`       | `392ec722aaf4c9df51bcbe063c4bf77c439bef7b77368b869072b1d5a37ae839` |
+| `src/workspace/update_recovery/storage.rs`                  | `a4c209fedcdf76f740d6a431886f3e6175e14728d0974f02ff8d3fc12212795a` |
+| `src/workspace/update_recovery/tests.rs`                    | `019d7aa21cd8d995713ad9f25a9c5e7be2f6661da47b5c1ca89a3982de04fa7d` |
+
 ## Remaining development gates
 
 1. Signed verifier and fixtures selectively ported; strict DNS HTTPS origin, canonical versioned filename, signature bounds and exact descriptor identity. Bounded feed, release approval and in-memory verified download implemented; synthetic replay and revoked-offer checks PASS. Expiring native consent and guarded backup preview implemented; synthetic Settings/PDF preview, workspace/current-executable volume budget and local quiescence implemented. Live WebView coordination, controlled HTTPS and network-failure acceptance pending.
-2. Verify guarded independent recovery on an approved second physical device and validate the exact NSIS capacity policy. Extend the native staging checkpoint with a durable authorized handoff. Verify target identity and reconciliation before clearance.
+2. Verify guarded independent recovery on an approved second physical device and validate the exact NSIS capacity policy. Verify continuous native ownership with an authorized successor and require target identity and reconciliation before clearance.
 3. Implement and test installer handoff/restart reconciliation in a disposable Windows environment only after the applicable approvals. No success based on process exit alone.
 4. Separate signing, hosting and activation decisions. No production network, keys, installer launch, schema changes or live billing in this batch.
 

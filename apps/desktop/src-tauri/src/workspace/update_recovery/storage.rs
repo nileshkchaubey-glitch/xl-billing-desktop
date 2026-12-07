@@ -1,10 +1,12 @@
-use super::{CHANGED, UNAVAILABLE};
+pub(super) const UNAVAILABLE: &str = "Cannot verify the backup drive.";
+pub(super) const CHANGED: &str = "The backup drive changed. Check again.";
 use crate::{
-    application::{
-        backups::{DATABASE_FILE, MANIFEST_FILE},
-        cloud_backup::SyncProbe,
-    },
-    infrastructure::cloud_sync_windows::{configured_one_drive_folders, NativeSyncProbe},
+    application::backups::{DATABASE_FILE, MANIFEST_FILE},
+    infrastructure::cloud_sync_windows::configured_one_drive_folders,
+};
+#[cfg(feature = "test-support")]
+use crate::{
+    application::cloud_backup::SyncProbe, infrastructure::cloud_sync_windows::NativeSyncProbe,
 };
 use std::{
     ffi::{c_void, OsString},
@@ -32,21 +34,46 @@ use windows::Win32::{
     },
 };
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct Medium {
+    #[serde(with = "volume_serde")]
     pub(super) volume: Uuid,
     pub(super) disk: u32,
     pub(super) serial: String,
 }
 
+mod volume_serde {
+    use serde::{Deserialize, Deserializer, Serializer};
+    use uuid::Uuid;
+
+    pub(super) fn serialize<S: Serializer>(
+        volume: &Uuid,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&volume.to_string())
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Uuid, D::Error> {
+        Uuid::parse_str(&String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
+    }
+}
+
 pub(super) trait Probe {
+    #[cfg(feature = "test-support")]
     type Directory;
     type Payload;
 
+    #[cfg(feature = "test-support")]
     fn open_destination(&self, path: &Path) -> Result<Self::Directory, String>;
+    #[cfg(feature = "test-support")]
     fn destination_path<'a>(&self, directory: &'a Self::Directory) -> &'a Path;
+    #[cfg(feature = "test-support")]
     fn destination_medium(&self, directory: &Self::Directory) -> Result<Medium, String>;
     fn source_medium(&self, path: &Path) -> Result<Medium, String>;
+    #[cfg(feature = "test-support")]
     fn available(&self, directory: &Self::Directory) -> Result<u64, String>;
     fn pin_payload(&self, path: &Path) -> Result<Self::Payload, String>;
     fn payload_medium(&self, payload: &Self::Payload) -> Result<Medium, String>;
@@ -58,6 +85,7 @@ pub(super) struct Entry {
     id: FILE_ID_INFO,
 }
 
+#[cfg(feature = "test-support")]
 pub(super) struct Directory {
     entry: Entry,
     _parents: Vec<Entry>,
@@ -71,9 +99,11 @@ pub(super) struct Payload {
 pub(super) struct WindowsStorage;
 
 impl Probe for WindowsStorage {
+    #[cfg(feature = "test-support")]
     type Directory = Directory;
     type Payload = Payload;
 
+    #[cfg(feature = "test-support")]
     fn open_destination(&self, path: &Path) -> Result<Directory, String> {
         if !path.is_absolute() {
             return Err(UNAVAILABLE.into());
@@ -91,10 +121,12 @@ impl Probe for WindowsStorage {
         })
     }
 
+    #[cfg(feature = "test-support")]
     fn destination_path<'a>(&self, directory: &'a Directory) -> &'a Path {
         &directory.entry.path
     }
 
+    #[cfg(feature = "test-support")]
     fn destination_medium(&self, directory: &Directory) -> Result<Medium, String> {
         for parent in &directory._parents {
             parent.check_path(true)?;
@@ -108,6 +140,7 @@ impl Probe for WindowsStorage {
         medium(&Entry::open(path, true)?.path)
     }
 
+    #[cfg(feature = "test-support")]
     fn available(&self, directory: &Directory) -> Result<u64, String> {
         NativeSyncProbe
             .free_bytes(&directory.entry.path)
@@ -186,7 +219,7 @@ impl Entry {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "test-support"))]
 impl Entry {
     pub(super) fn path(&self) -> &Path {
         &self.path
@@ -419,6 +452,7 @@ fn ioctl(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "test-support")]
     use std::fs;
 
     #[test]
@@ -439,6 +473,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "test-support")]
     fn independent_recovery_native_guids_and_handle_pins() {
         let temp = tempfile::tempdir().unwrap();
         let child = temp.path().join("fixture");

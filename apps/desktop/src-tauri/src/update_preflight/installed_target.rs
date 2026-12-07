@@ -31,6 +31,13 @@ pub struct VerifiedInstalledTarget<'a> {
     release: &'a VerifiedRelease,
     byte_count: u64,
     sha256: [u8; 32],
+    #[cfg(all(
+        windows,
+        feature = "desktop",
+        feature = "test-support",
+        feature = "update-transport"
+    ))]
+    pub(crate) signed: (String, String),
 }
 
 impl VerifiedRelease {
@@ -42,9 +49,9 @@ impl VerifiedRelease {
         if metadata.len() > MAX_METADATA_BYTES {
             return Err("Installed target metadata exceeds its limit".into());
         }
-        let signature = parse_signature(signature).ok_or("Invalid installed target signature")?;
+        let parsed = parse_signature(signature).ok_or("Invalid installed target signature")?;
         self.key
-            .verify(metadata, &signature, false)
+            .verify(metadata, &parsed, false)
             .map_err(|_| "Installed target signature verification failed")?;
         let value: TargetMetadata = serde_json::from_slice(metadata)
             .map_err(|_| "Invalid signed installed target metadata")?;
@@ -64,6 +71,18 @@ impl VerifiedRelease {
             release: self,
             byte_count: value.byte_count,
             sha256,
+            #[cfg(all(
+                windows,
+                feature = "desktop",
+                feature = "test-support",
+                feature = "update-transport"
+            ))]
+            signed: (
+                std::str::from_utf8(metadata)
+                    .map_err(|_| "Invalid installed target metadata")?
+                    .into(),
+                signature.into(),
+            ),
         })
     }
 }

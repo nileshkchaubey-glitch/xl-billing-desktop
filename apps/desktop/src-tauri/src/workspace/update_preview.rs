@@ -24,7 +24,7 @@ use uuid::Uuid;
     feature = "test-support"
 ))]
 pub use super::update_recovery::native_stage::{
-    stage_update, ApprovedNsisCapacity, CapacityArea, StageError, StagedUpdate,
+    stage_update, ApprovedNsisCapacity, CapacityArea, HandoffError, StageError, StagedUpdate,
 };
 #[cfg(all(
     target_arch = "x86_64",
@@ -46,6 +46,24 @@ pub struct PreparedBackup<'a> {
     recovery: BackupResult,
 }
 impl PreparedBackup<'_> {
+    #[cfg(all(
+        windows,
+        feature = "desktop",
+        feature = "test-support",
+        target_arch = "x86_64"
+    ))]
+    pub(super) fn fence_for_update(&mut self) {
+        self.backend.fence_for_update();
+    }
+    #[cfg(all(
+        windows,
+        feature = "desktop",
+        feature = "test-support",
+        target_arch = "x86_64"
+    ))]
+    pub(super) fn arm_update_fence(&self, id: Uuid) -> Result<(), String> {
+        self.backend.arm_update_fence(id)
+    }
     #[cfg(all(
         windows,
         feature = "desktop",
@@ -590,6 +608,7 @@ mod tests {
         let c = s.consume(&o.id).unwrap();
         #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
         w.update_jobs.set_print_tracking(true);
+        #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
         let _jobs = w.update_jobs.reserve().unwrap();
         #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
         let pdf = crate::pdf_export::PdfExportState::default();
@@ -669,7 +688,7 @@ mod tests {
 
     #[cfg(all(windows, feature = "desktop"))]
     fn durable_fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {
-        use super::super::durable_handoff::{fixture_record, publish_fixture};
+        use super::super::durable_handoff::{fixture_record, publish};
         use crate::update_preflight::installed_target::tests as signed;
         let dir = tempfile::tempdir().unwrap();
         let database = dir.path().join("fixture.sqlite3");
@@ -700,6 +719,7 @@ mod tests {
         let c = s.consume(&o.id).unwrap();
         #[cfg(feature = "test-support")]
         w.update_jobs.set_print_tracking(true);
+        #[cfg(feature = "test-support")]
         let _jobs = w.update_jobs.reserve().unwrap();
         #[cfg(feature = "test-support")]
         let pdf = crate::pdf_export::PdfExportState::default();
@@ -727,8 +747,9 @@ mod tests {
         .unwrap();
         let record = fixture_record(&database, prepared.snapshot(), prepared.recovery());
         c.ensure_current().unwrap();
-        publish_fixture(&database, &record).unwrap();
-        assert!(publish_fixture(&database, &record).is_err());
+        let marker = publish(&database, &record).unwrap();
+        assert!(publish(&database, &record).is_err());
+        drop(marker);
         (dir, database, install)
     }
 

@@ -42,6 +42,8 @@ Full installer identity, prior failures, physical versus simulated scope and rec
 
 - [Native staging and capacity](UPDATE_SYSTEM_COMPARISON.md#native-staging-and-capacity) **DONE** as opt-in preparation on [tested source cb8157e](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/cb8157e61dc14977ff3d2bad1642c1e36c02b3c8). Supervisor verified ten source hashes, binary hash, seven staging/capacity and seven affected identity tests PASS. The staged package and the existing independent recovery reservation stay held until the attempt is dropped. The exact signed v0.1.14 package, reviewed NSIS storage bounds, and durable handoff remain pending. Signing, hosting and activation are **HOLD**.
 
+- Opt-in [durable handoff checkpoint](UPDATE_SYSTEM_COMPARISON.md#durable-handoff-checkpoint) **DONE** for local publication and readback. Affected Windows evidence covers 93 passing checks and the corrected ten-case publication test. The broader suite stopped at the baseline Windows ACL test. Ownership transfer, signed installer lifecycle and authorized restart clearance remain **UNVERIFIED**. Signing, hosting and activation remain **HOLD**.
+
 ## Safety and navigation
 
 Updater development only; activation, hosting, signing and physical removable-media fault testing HOLD. No schema 12 or new financial rules approved. [QA plan](QA_PLAN.md) and [release playbook](RELEASE_PLAYBOOK.md) govern testing and release. [Repository map](REPOSITORY_MAP.md) and [documentation index](DOCUMENTATION_INDEX.md) locate relevant code and specialist docs.

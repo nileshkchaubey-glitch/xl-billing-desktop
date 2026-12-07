@@ -17,11 +17,16 @@ pub(in super::super) struct OwnedEntry {
     anchor: File,
     path: PathBuf,
     directory: bool,
+    cleanup: bool,
 }
 
 impl OwnedEntry {
     pub(in super::super) fn path(&self) -> &Path {
         &self.path
+    }
+
+    pub(in super::super) fn preserve(&mut self) {
+        self.cleanup = false;
     }
 
     fn matches(&self, file: &File) -> Result<(), IdentityError> {
@@ -37,6 +42,9 @@ impl OwnedEntry {
 
 impl Drop for OwnedEntry {
     fn drop(&mut self) {
+        if !self.cleanup {
+            return;
+        }
         if let Ok(file) = OpenOptions::new()
             .access_mode(DELETE.0 | FILE_READ_ATTRIBUTES.0)
             .share_mode(0)
@@ -78,6 +86,7 @@ impl PinnedDirectory {
             anchor: create_entry(self.last().handle(), name, EntryKind::Directory)?,
             path: self.path().join(name),
             directory: true,
+            cleanup: true,
         };
         entry.matches(&entry.anchor)?;
         Ok(entry)
@@ -103,6 +112,7 @@ impl PinnedDirectory {
                 anchor,
                 path,
                 directory: false,
+                cleanup: true,
             };
             owned.matches(&writer)?;
             write(&mut writer)

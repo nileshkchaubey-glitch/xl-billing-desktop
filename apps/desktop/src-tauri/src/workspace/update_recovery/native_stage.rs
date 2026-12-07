@@ -1,25 +1,37 @@
-//! Native staging ends with pinned evidence and the existing recovery reservation.
+//! Native staging and checkpoint publication under one recovery reservation.
 use super::{GuardedRecovery, IndependentBackup, Probe, WindowsStorage};
 use crate::{
     update_preflight::{
         download::VerifiedDownload,
+        installed_target::VerifiedInstalledTarget,
         installer_identity::{
             staging::{NativeStage, StagingDirectory},
             ApprovedInstallation, ApprovedPublisher, IdentityError, InstalledApplication,
             VerifiedInstaller,
         },
-        release_control::{check_release_approval, ControlError},
+        release_control::{
+            check_release_approval, request_release_approval, ControlError, CONTROL_DEADLINE,
+        },
     },
-    workspace::update_capacity,
+    workspace::{
+        durable_handoff::{self, HandoffEvidence, Record, NATIVE_FORMAT},
+        update_capacity,
+    },
 };
+use serde::Serialize;
+use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     fmt,
+    fs::{self, File},
     path::{Path, PathBuf},
+    time::Instant,
 };
+use uuid::Uuid;
 
 /// Peak additional allocated bytes for this role under the reviewed invocation.
 /// Distinct roles must describe disjoint allocations, even on the same volume.
+#[derive(Serialize)]
 pub struct CapacityArea {
     pub directory: PathBuf,
     pub peak_bytes: u64,
@@ -33,6 +45,7 @@ pub struct CapacityArea {
 /// writes and side-by-side copies at worst-case peak, without assuming that
 /// space from deleted files will be available. Each directory must already
 /// exist. Leave this unprovisioned when the full write footprint is unknown.
+#[derive(Serialize)]
 pub struct ApprovedNsisCapacity {
     pub descriptor_sha256: [u8; 32],
     pub reviewed_manifest_sha256: [u8; 32],
@@ -71,14 +84,90 @@ impl fmt::Display for StageError {
 
 impl std::error::Error for StageError {}
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HandoffError {
+    Stage(StageError),
+    TargetMismatch,
+    ApprovalExpired,
+    Publication(&'static str),
+    CheckpointPending,
+    CheckpointRequired,
+    TransferAuthorityRequired,
+}
+
+impl fmt::Display for HandoffError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Stage(error) => error.fmt(f),
+            Self::TargetMismatch => f.write_str("Signed installed target does not match."),
+            Self::ApprovalExpired => f.write_str("Release approval expired. Check again."),
+            Self::Publication(message) => f.write_str(message),
+            Self::CheckpointPending => f.write_str("An update checkpoint needs attention."),
+            Self::CheckpointRequired => f.write_str("Verify the update checkpoint first."),
+            Self::TransferAuthorityRequired => {
+                f.write_str("Installer ownership transfer needs approval.")
+            }
+        }
+    }
+}
+
+impl std::error::Error for HandoffError {}
+
 /// Keeps the native identities, package and recovery reservation alive.
-/// Dropping this preparation aborts the attempt and cleans up its stage.
+/// Cancellation before publication cleans up the stage. Once publication
+/// starts, dropping the attempt preserves evidence and leaves billing fenced.
 #[must_use]
 pub struct StagedUpdate<'a> {
-    _installer: VerifiedInstaller,
-    _installed: InstalledApplication,
-    _stage: PendingStage,
-    _recovery: IndependentBackup<'a>,
+    installer: VerifiedInstaller,
+    installed: InstalledApplication,
+    pending: PendingStage,
+    recovery: IndependentBackup<'a>,
+}
+
+impl StagedUpdate<'_> {
+    /// Publish only for an explicit native attempt with the exact signed
+    /// target and a second, fresh control exchange. No renderer entry point.
+    pub async fn publish_checkpoint(
+        &mut self,
+        download: &VerifiedDownload<'_>,
+        target: &VerifiedInstalledTarget<'_>,
+    ) -> Result<(), HandoffError> {
+        self.pending.check_unpublished(download, target)?;
+        self.recovery
+            .0
+            .check_staging(download, &WindowsStorage)
+            .map_err(|error| HandoffError::Stage(error.into()))?;
+        let approval = request_release_approval(download.release()).await;
+        let approved_at = Instant::now();
+        let identity = CurrentIdentity {
+            directory: self.installed.directory(),
+            executable: self.installed.approved().executable_sha256,
+            uninstaller: self.installed.approved().uninstaller_sha256,
+            publisher: self.installer.publisher_pin(),
+        };
+        self.pending.publish(
+            &mut self.recovery.0,
+            &WindowsStorage,
+            Publication {
+                download,
+                target,
+                approval,
+                approved_at,
+                identity,
+            },
+            || {
+                self.installer.revalidate()?;
+                self.installed.revalidate()
+            },
+            durable_handoff::publish,
+        )
+    }
+
+    /// The current process keeps every guard. No successor can claim them
+    /// until a separately approved native transfer protocol exists.
+    pub fn request_ownership_transfer(&self) -> Result<std::convert::Infallible, HandoffError> {
+        self.pending.check_transfer()
+    }
 }
 
 pub async fn stage_update<'a>(
@@ -105,10 +194,10 @@ pub async fn stage_update<'a>(
         installed.revalidate()
     })?;
     Ok(StagedUpdate {
-        _installer: installer,
-        _installed: installed,
-        _stage: pending,
-        _recovery: recovery,
+        installer,
+        installed,
+        pending,
+        recovery,
     })
 }
 
@@ -132,6 +221,30 @@ fn require_capacity<'a>(
 struct PendingStage {
     stage: NativeStage,
     areas: Vec<(StagingDirectory, u64)>,
+    capacity_digest: [u8; 32],
+    reviewed_manifest: [u8; 32],
+    checkpoint: Option<FencedCheckpoint>,
+}
+
+struct FencedCheckpoint {
+    workspace: StagingDirectory,
+    _marker: Option<File>,
+    verified: bool,
+}
+
+struct CurrentIdentity<'a> {
+    directory: &'a Path,
+    executable: [u8; 32],
+    uninstaller: [u8; 32],
+    publisher: [u8; 32],
+}
+
+struct Publication<'a> {
+    download: &'a VerifiedDownload<'a>,
+    target: &'a VerifiedInstalledTarget<'a>,
+    approval: Result<Uuid, ControlError>,
+    approved_at: Instant,
+    identity: CurrentIdentity<'a>,
 }
 
 impl PendingStage {
@@ -152,7 +265,165 @@ impl PendingStage {
         check_space(&areas, (parent.checked_path()?, capacity.stage_peak_bytes))?;
         let mut stage = NativeStage::create(parent)?;
         stage.write(download)?;
-        Ok(Self { stage, areas })
+        let policy = serde_json::to_vec(capacity).map_err(|_| StageError::CapacityUnavailable)?;
+        Ok(Self {
+            stage,
+            areas,
+            capacity_digest: Sha256::digest(policy).into(),
+            reviewed_manifest: capacity.reviewed_manifest_sha256,
+            checkpoint: None,
+        })
+    }
+
+    fn check_unpublished(
+        &self,
+        download: &VerifiedDownload<'_>,
+        target: &VerifiedInstalledTarget<'_>,
+    ) -> Result<(), HandoffError> {
+        if self.checkpoint.is_some() {
+            return Err(HandoffError::CheckpointPending);
+        }
+        if !std::ptr::eq(download.release(), target.release()) {
+            return Err(HandoffError::TargetMismatch);
+        }
+        Ok(())
+    }
+
+    fn check_transfer(&self) -> Result<std::convert::Infallible, HandoffError> {
+        Err(match &self.checkpoint {
+            None => HandoffError::CheckpointRequired,
+            Some(checkpoint) if checkpoint.verified => HandoffError::TransferAuthorityRequired,
+            Some(_) => HandoffError::CheckpointPending,
+        })
+    }
+
+    fn publish<P>(
+        &mut self,
+        recovery: &mut GuardedRecovery<'_, P>,
+        probe: &impl Probe<Payload = P>,
+        facts: Publication<'_>,
+        identities: impl FnOnce() -> Result<(), IdentityError>,
+        write: impl FnOnce(&Path, &Record) -> Result<File, &'static str>,
+    ) -> Result<(), HandoffError> {
+        self.check_unpublished(facts.download, facts.target)?;
+        let nonce = facts
+            .approval
+            .map_err(|error| HandoffError::Stage(StageError::Release(error)))?;
+        if facts.approved_at.elapsed() >= CONTROL_DEADLINE {
+            return Err(HandoffError::ApprovalExpired);
+        }
+        self.finish(recovery, probe, facts.download, Ok(()), identities)
+            .map_err(HandoffError::Stage)?;
+        let source_path = recovery.prepared.database_path();
+        let parent = source_path
+            .parent()
+            .and_then(Path::to_str)
+            .ok_or(HandoffError::Publication("Missing workspace folder."))?;
+        // Selected profiles may store a verbatim DOS path. The native pin
+        // still verifies the original path's ancestors against the DOS name.
+        let dos_parent = Path::new(parent.strip_prefix(r"\\?\").unwrap_or(parent));
+        let workspace = StagingDirectory::open(dos_parent)
+            .map_err(|error| HandoffError::Stage(error.into()))?;
+        let database = fs::canonicalize(source_path)
+            .map_err(|_| HandoffError::Publication("Cannot resolve the workspace."))?;
+        if fs::canonicalize(dos_parent).ok().as_deref() != database.parent() {
+            return Err(HandoffError::Stage(IdentityError::UnsafePath.into()));
+        }
+        let record = self.record(recovery, &database, &facts, nonce)?;
+        recovery
+            .check_staging(facts.download, probe)
+            .map_err(|error| HandoffError::Stage(error.into()))?;
+        if facts.approved_at.elapsed() >= CONTROL_DEADLINE {
+            return Err(HandoffError::ApprovalExpired);
+        }
+        // Irreversible only for this process. Both fences are set before the
+        // first write and survive dropping the reservation after an error.
+        recovery.prepared.fence_for_update();
+        recovery._jobs.retain_reservation();
+        self.stage.preserve();
+        let checkpoint = self.checkpoint.insert(FencedCheckpoint {
+            workspace,
+            _marker: None,
+            verified: false,
+        });
+        recovery
+            .prepared
+            .arm_update_fence(recovery.consent.id())
+            .map_err(|_| HandoffError::Publication("Cannot save the workspace restart fence."))?;
+        checkpoint._marker = Some(write(&database, &record).map_err(HandoffError::Publication)?);
+        // The record and marker remain even if consent or recovery expires
+        // during I/O. A transfer would require a fresh recheck of every guard.
+        checkpoint
+            .workspace
+            .checked_path()
+            .map_err(|error| HandoffError::Stage(error.into()))?;
+        recovery
+            .revalidate(probe)
+            .map_err(|_| HandoffError::Stage(IdentityError::RecoveryRequired.into()))?;
+        if facts.approved_at.elapsed() >= CONTROL_DEADLINE {
+            return Err(HandoffError::ApprovalExpired);
+        }
+        checkpoint.verified = true;
+        Ok(())
+    }
+
+    fn record<P>(
+        &self,
+        recovery: &GuardedRecovery<'_, P>,
+        database: &Path,
+        facts: &Publication<'_>,
+        nonce: Uuid,
+    ) -> Result<Record, HandoffError> {
+        let release = facts.download.release();
+        let snapshot = recovery.prepared.snapshot();
+        let path_error = HandoffError::Publication("Cannot bind the update paths.");
+        let leaf = |path: &str| {
+            Path::new(path)
+                .file_name()
+                .and_then(|name| name.to_str())
+                .map(str::to_owned)
+                .ok_or(path_error)
+        };
+        let package = release
+            .installer_url()
+            .path_segments()
+            .and_then(Iterator::last)
+            .ok_or(path_error)?;
+        Ok(Record {
+            format: NATIVE_FORMAT.into(),
+            database: database.to_str().ok_or(path_error)?.into(),
+            current_version: env!("CARGO_PKG_VERSION").into(),
+            version: release.version().to_string(),
+            channel: release.channel().into(),
+            url: release.installer_url().to_string(),
+            descriptor: release.signed.descriptor.clone(),
+            descriptor_signature: release.signed.descriptor_signature.clone(),
+            installer_signature: release.signed.installer_signature.clone(),
+            target_metadata: facts.target.signed.0.clone(),
+            target_signature: facts.target.signed.1.clone(),
+            snapshot: leaf(&snapshot.directory)?,
+            recovery: leaf(&recovery.prepared.recovery().directory)?,
+            manifest: snapshot.manifest.clone(),
+            handoff: Some(HandoffEvidence {
+                descriptor_sha256: *release.descriptor_sha256(),
+                staged_path: self.stage.path().join(package),
+                staged_bytes: release.installer_byte_count(),
+                staged_sha256: release.installer_sha256(),
+                install_directory: fs::canonicalize(facts.identity.directory)
+                    .map_err(|_| path_error)?,
+                current_exe_sha256: facts.identity.executable,
+                current_uninstaller_sha256: facts.identity.uninstaller,
+                publisher_sha256: facts.identity.publisher,
+                reviewed_capacity_sha256: self.reviewed_manifest,
+                capacity_policy_sha256: self.capacity_digest,
+                independent_backup: PathBuf::from(&recovery.backup.directory),
+                workspace_medium: recovery.source.clone(),
+                recovery_medium: recovery.destination.clone(),
+                consent_id: recovery.consent.id().to_string(),
+                workspace_generation: recovery.consent.generation(),
+                control_nonce: nonce.to_string(),
+            }),
+        })
     }
 
     fn finish<P>(

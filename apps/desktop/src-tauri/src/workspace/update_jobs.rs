@@ -34,6 +34,8 @@ enum LeaseKind {
     Job,
     Print,
     Reservation,
+    #[cfg(target_arch = "x86_64")]
+    SealedReservation,
 }
 
 impl JobGate {
@@ -130,8 +132,18 @@ impl Drop for JobLease {
                 LeaseKind::Job => state.jobs -= 1,
                 LeaseKind::Print => state.print_jobs -= 1,
                 LeaseKind::Reservation => state.reserved = false,
+                #[cfg(target_arch = "x86_64")]
+                LeaseKind::SealedReservation => {}
             }
         }
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+impl JobLease {
+    pub(super) fn retain_reservation(&mut self) {
+        debug_assert!(matches!(self.kind, LeaseKind::Reservation));
+        self.kind = LeaseKind::SealedReservation;
     }
 }
 

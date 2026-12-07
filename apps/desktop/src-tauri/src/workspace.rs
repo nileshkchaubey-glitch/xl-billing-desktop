@@ -44,6 +44,9 @@ pub mod update_preview;
     feature = "update-transport"
 ))]
 mod update_recovery;
+#[cfg(all(windows, feature = "desktop", feature = "update-transport"))]
+#[path = "workspace/update_recovery/storage.rs"]
+mod update_recovery_storage;
 
 pub struct Workspace {
     backend: RwLock<Backend>,
@@ -97,6 +100,7 @@ impl Workspace {
         if generation != self.generation() {
             return Err("Workspace changed. Reload before retrying this operation.".into());
         }
+        backend.ensure_admitted()?;
         action(&backend)
     }
     pub fn open_restored_copy(&self, directory: &Path) -> Result<(), String> {
@@ -104,6 +108,7 @@ impl Workspace {
             .backend
             .write()
             .map_err(|_| "Workspace service interrupted. Restart the app.")?;
+        current.ensure_admitted()?;
         // First activation accepts only a still byte-verified recovery result.
         // Check the restored marker before creating any files: an original backup
         // is evidence, never a candidate workspace to open or write beside.

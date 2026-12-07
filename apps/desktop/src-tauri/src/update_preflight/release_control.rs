@@ -13,6 +13,7 @@ use uuid::Uuid;
 const CONTROL_PATH: &str = "/update-control/v1";
 const FORMAT: &str = "xl-billing-update-control/v1";
 const MAX_CONTROL_BYTES: usize = 4096;
+pub(crate) const CONTROL_DEADLINE: Duration = Duration::from_secs(8);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ControlError {
@@ -58,11 +59,18 @@ struct Approval {
 /// A network failure, pause, revocation, or changed release all prevent proceeding.
 /// There is no cached approval and the client sends no workspace data.
 pub async fn check_release_approval(release: &VerifiedRelease) -> Result<(), ControlError> {
+    request_release_approval(release).await.map(drop)
+}
+
+pub(crate) async fn request_release_approval(
+    release: &VerifiedRelease,
+) -> Result<Uuid, ControlError> {
     let nonce = Uuid::new_v4();
-    let response = http::get(control_url(release, nonce), Duration::from_secs(8)).await?;
+    let response = http::get(control_url(release, nonce), CONTROL_DEADLINE).await?;
     check_status(response.status())?;
     let body = http::read_no_store(response, MAX_CONTROL_BYTES).await?;
-    verify_approval(&body, nonce, release)
+    verify_approval(&body, nonce, release)?;
+    Ok(nonce)
 }
 
 fn control_url(release: &VerifiedRelease, nonce: Uuid) -> Url {
@@ -112,9 +120,10 @@ fn verify_approval(
 pub(crate) fn check_fixture_approval(
     release: &VerifiedRelease,
     exchange: impl FnOnce(Uuid) -> Result<Vec<u8>, ControlError>,
-) -> Result<(), ControlError> {
+) -> Result<Uuid, ControlError> {
     let nonce = Uuid::new_v4();
-    verify_approval(&exchange(nonce)?, nonce, release)
+    verify_approval(&exchange(nonce)?, nonce, release)?;
+    Ok(nonce)
 }
 
 #[cfg(test)]

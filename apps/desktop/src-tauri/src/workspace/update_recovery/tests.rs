@@ -55,6 +55,23 @@ impl Fixture {
         self.session.consume(&offer(&self.session).id).unwrap()
     }
 
+    #[cfg(target_arch = "x86_64")]
+    pub(super) fn consent_for(
+        &self,
+        release: crate::update_preflight::VerifiedRelease,
+    ) -> Consent<'_> {
+        let offer = self
+            .session
+            .publish(self.session.begin_check().unwrap(), release)
+            .unwrap();
+        self.session.consume(&offer.id).unwrap()
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    pub(super) fn close_workspace(self) -> tempfile::TempDir {
+        self.workspace
+    }
+
     fn prepare<'a>(
         &'a self,
         consent: &'a Consent<'a>,
@@ -71,9 +88,19 @@ impl Fixture {
     ) -> Result<GuardedRecovery<'a, PathBuf>, String> {
         let bytes = include_bytes!("../../../tests/fixtures/update_preflight/package.txt").to_vec();
         let download = verify_bytes(consent.release(), bytes).unwrap();
+        self.prepare_verified(consent, selection, &download, check_space)
+    }
+
+    pub(super) fn prepare_verified<'a>(
+        &'a self,
+        consent: &'a Consent<'a>,
+        selection: &'a Selection<PathBuf>,
+        download: &VerifiedDownload<'_>,
+        check_space: impl FnOnce(&Path, u64, u64) -> Result<(), String>,
+    ) -> Result<GuardedRecovery<'a, PathBuf>, String> {
         prepare(
             consent,
-            &download,
+            download,
             selection,
             &self.pdf,
             &self.storage,
