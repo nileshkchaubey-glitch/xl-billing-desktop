@@ -37,6 +37,10 @@ Final local source integration is **DONE** at `74036265cef51115a2b6b98efa5e7d32b
 
 The owner defers physical separate-media acceptance to a later personal check on a customer PC and instructs development to continue without waiting for it. This is **DEFERRED / UNVERIFIED**, not a passed recovery test or permission to bypass runtime recovery gates. No live customer operation is authorized by this deferral. The owner authorizes isolated synthetic test signing and controlled HTTPS preparation/testing. Use a test-only identity and endpoint, no production keys or public release, no OS trust-policy weakening, paid services, live installation or production activation. Continue independent release preparation and tests; preserve the fail-closed recovery, publisher, consent and ownership gates. An actual installed successor/restart claim still requires matching signed artifacts and real applicable recovery evidence. Keep the integrated updater-disabled candidate independently recoverable.
 
+## Updater QA checkpoint
+
+Controlled Rust HTTPS **DONE** (1/1 focused) on test revision a7843e9, with signed QA installer and target verification and invalid CA/hostname/revoked/tampered refusals. [Evidence](UPDATE_SYSTEM_COMPARISON.md#ordinary-dell-controlled-rust-https-acceptance-7-december-2026). Actual trusted publisher, matching release-version package/executable, authorized installed successor, runtime capacity and restart clearance remain **UNVERIFIED**. Separate physical recovery is owner-deferred. Continue independent release preparation; do not repeat passed tests or bypass runtime gates.
+
 ## Tracked work and holds
 
 | Issue                                                                                               | Disposition                                                                                                                                                                                   |

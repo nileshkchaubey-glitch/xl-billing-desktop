@@ -239,6 +239,10 @@ Next material decision: authorize an isolated synthetic signed lifecycle (not a 
 
 On 7 December 2026 the owner explicitly deferred physical separate-media verification to owner acceptance and approved continued isolated synthetic signing and controlled HTTPS work. Continue independent work now. Physical recovery is not verified; production updater activation and live installation remain HOLD. Do not weaken any runtime recovery or publisher requirement. See [owner decision](TASKS.md#owner-decision--7-december-2026).
 
+### Controlled updater HTTPS acceptance
+
+The [signed QA installer and ordinary Dell HTTPS evidence](UPDATE_SYSTEM_COMPARISON.md#ordinary-dell-controlled-rust-https-acceptance-7-december-2026) establishes the exact package signature and focused end-to-end Rust transport check (1/1 PASS). Test-only source a7843e9; the production application source 7403626 remains the accepted GUI baseline. Unknown CA, wrong hostname, revoked approval and tampered bytes were rejected. The isolated QA package is not a release installer: Windows publisher trust remains unverified, and its package version differs from the embedded acceptance executable. Physical recovery is deferred by the owner, not passed. Production activation remains HOLD. Next: establish the exact release-version signed successor and approved isolated lifecycle scope without weakening any runtime recovery or trust gate.
+
 ## Safety and navigation
 
 Updater development only; activation, hosting, signing and physical removable-media fault testing HOLD. No schema 12 or new financial rules approved. [QA plan](QA_PLAN.md) and [release playbook](RELEASE_PLAYBOOK.md) govern testing and release. [Repository map](REPOSITORY_MAP.md) and [documentation index](DOCUMENTATION_INDEX.md) locate relevant code and specialist docs.
