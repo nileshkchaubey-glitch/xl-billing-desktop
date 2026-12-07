@@ -227,6 +227,14 @@ Test-only commit 75f3caf288d2bdd5d9498bc94c6a676c5686673e requires a rendered, r
 
 Integrated native acceptance for these scenarios is **DONE**. Separate native report CSV/print scenarios outside this harness, physical printing/DPI, normal installed shortcut/upgrade, hosted CI and owner review remain **UNVERIFIED**. Signed successor handoff, authorized restart clearance and separate physical recovery are still pending; normal app restart is not updater restart clearance. Release and updater activation remain **HOLD**.
 
+### Updater lifecycle readiness (7 December 2026)
+
+Live main and Dell main matched 3f5c34c30ff1c5307540244e724a053b0a6b299e; integrated product source 74036265cef51115a2b6b98efa5e7d32bb3ea184 remains unchanged. The retained native receivables CSV export was independently hash-verified: 29b7256372381b6fdccd156e05ec98b407cb4e4436e002c5d2075874dda3085c. Reuse this evidence; report-specific coverage beyond that scenario remains unverified. Do not repeat the 20 native scenarios or backup-permission test simply to advance the updater.
+
+The durable handoff still refuses transfer; production activation, signing and hosting remain HOLD. Dell reports one online physical disk, so separate-media recovery cannot be accepted on its current hardware. No signed successor or approved publisher/capacity manifest was established. The package version still requires a coordinated release-candidate version freeze; existing test executables are not release installers. SignTool availability on PATH: 0; standard x64 Windows SDK copies found: 1. This is a bounded availability check, not a signing authorization.
+
+Next material decision: authorize an isolated synthetic signed lifecycle (not a production release), the exact test account/device, approved test signing identity and controlled HTTPS endpoint, and an independently identifiable physical backup device. No production keys, changes to platform trust policy, live installation or paid service are authorized by general continuation. Verify exact signed installer and successor metadata, reviewed NSIS storage/launch scope and fresh independently restored recovery; only then implement the authorized successor transfer and clearance under the existing fail-closed policy. Preserve the verified integrated candidate independently of the updater lifecycle. See [remaining development gates](UPDATE_SYSTEM_COMPARISON.md#remaining-development-gates).
+
 ## Safety and navigation
 
 Updater development only; activation, hosting, signing and physical removable-media fault testing HOLD. No schema 12 or new financial rules approved. [QA plan](QA_PLAN.md) and [release playbook](RELEASE_PLAYBOOK.md) govern testing and release. [Repository map](REPOSITORY_MAP.md) and [documentation index](DOCUMENTATION_INDEX.md) locate relevant code and specialist docs.
