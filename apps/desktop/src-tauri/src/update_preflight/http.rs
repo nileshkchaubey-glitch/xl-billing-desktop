@@ -6,6 +6,9 @@ use reqwest::{
 use std::time::Duration;
 use url::Url;
 
+#[cfg(all(test, windows, feature = "desktop", feature = "test-support"))]
+mod controlled_https;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum FetchError {
     Unavailable,
@@ -13,7 +16,7 @@ pub(super) enum FetchError {
 }
 
 pub(super) async fn get(url: Url, timeout: Duration) -> Result<Response, FetchError> {
-    let client = Client::builder()
+    let builder = Client::builder()
         .https_only(true)
         .no_proxy()
         .no_gzip()
@@ -23,16 +26,21 @@ pub(super) async fn get(url: Url, timeout: Duration) -> Result<Response, FetchEr
         .redirect(Policy::none())
         .retry(reqwest::retry::never())
         .connect_timeout(Duration::from_secs(3))
-        .timeout(timeout)
-        .build()
-        .map_err(|_| FetchError::Unavailable)?;
-    client
+        .timeout(timeout);
+    #[cfg(all(test, windows, feature = "desktop", feature = "test-support"))]
+    let builder = controlled_https::configure(builder, &url);
+    let client = builder.build().map_err(|_| FetchError::Unavailable)?;
+    let result = client
         .get(url)
         .header(CACHE_CONTROL, "no-cache, no-store")
         .header(ACCEPT_ENCODING, "identity")
         .send()
-        .await
-        .map_err(|_| FetchError::Unavailable)
+        .await;
+    #[cfg(all(test, windows, feature = "desktop", feature = "test-support"))]
+    if let Err(error) = &result {
+        controlled_https::report(error);
+    }
+    result.map_err(|_| FetchError::Unavailable)
 }
 
 pub(super) async fn read_no_store(

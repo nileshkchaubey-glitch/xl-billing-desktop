@@ -100,7 +100,7 @@ impl UpdateFeed {
         url
     }
 
-    fn verify_response(
+    pub(super) fn verify_response(
         &self,
         installed_version: &Version,
         current_schema: u32,
