@@ -17,6 +17,8 @@ Current development refs: Dell `feature/windows-updater-preflight` at `0f16b8b87
 
 P1 next gate. The [durable handoff checkpoint](UPDATE_SYSTEM_COMPARISON.md#durable-handoff-checkpoint) retains the current native ownership and returns a typed refusal at the transfer boundary. Obtain approval for a disposable signed lifecycle and successor process authority. Verify exact device/account, current and target hashes, publisher pin, capacity manifest, separate physical recovery and controlled HTTPS. Ownership transfer, authorized restart clearance and hosted/owner acceptance remain **UNVERIFIED**. Signing, hosting and activation remain **HOLD**.
 
+Windows backup permission fixture **DONE** on the updater feature branch. The fixture preserves the primary ACL error and requires successful permission restoration before verifying the retry. Exact binary comparisons and the synthetic double-failure and real denial checks are in [START_HERE](START_HERE.md#windows-backup-permission-fixture-7-december-2026). Final integration and native Windows acceptance remain **UNVERIFIED**. Continue the app-wide UI review and consolidate the final Windows candidate with the updater disabled.
+
 ## Tracked work and holds
 
 | Issue                                                                                               | Disposition                                                                                                                                                                                   |

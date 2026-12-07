@@ -42,7 +42,17 @@ Full installer identity, prior failures, physical versus simulated scope and rec
 
 - [Native staging and capacity](UPDATE_SYSTEM_COMPARISON.md#native-staging-and-capacity) **DONE** as opt-in preparation on [tested source cb8157e](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/cb8157e61dc14977ff3d2bad1642c1e36c02b3c8). Supervisor verified ten source hashes, binary hash, seven staging/capacity and seven affected identity tests PASS. The staged package and the existing independent recovery reservation stay held until the attempt is dropped. The exact signed v0.1.14 package, reviewed NSIS storage bounds, and durable handoff remain pending. Signing, hosting and activation are **HOLD**.
 
-- Opt-in [durable handoff checkpoint](UPDATE_SYSTEM_COMPARISON.md#durable-handoff-checkpoint) **DONE** for local publication and readback. Affected Windows evidence covers 93 passing checks and the corrected ten-case publication test. The broader suite stopped at the baseline Windows ACL test. Ownership transfer, signed installer lifecycle and authorized restart clearance remain **UNVERIFIED**. Signing, hosting and activation remain **HOLD**.
+- Opt-in [durable handoff checkpoint](UPDATE_SYSTEM_COMPARISON.md#durable-handoff-checkpoint) **DONE** for local publication and readback. The original serial native run stopped in the Windows backup permission fixture. See the [fixture investigation](#windows-backup-permission-fixture-7-december-2026) below. Ownership transfer, signed installer lifecycle and authorized restart clearance remain **UNVERIFIED**. Signing, hosting and activation remain **HOLD**.
+
+### Windows backup permission fixture (7 December 2026)
+
+The earlier baseline trace recorded failed ACL setup followed by a second panic in the test fixture's cleanup during unwinding. The durable-checkpoint Cargo receipt recorded exit `0xc0000409`. Dell Application events 1000/1001 yielded no matching test executable or exception record. The original reason `icacls /deny` failed in that shell remains **UNVERIFIED**.
+
+The exact saved `cb8157e` baseline and final `7e569e1` updater executables each passed the isolated real denial test on Dell. Complete serial runs passed **126/126** and **129/129**, respectively. Their SHA-256 hashes are `2ae6ee4629830df436dfc2d11c04044048de2d49119333d05c07a0a4ca5e45d3` and `4d687e1be6426cbb43a06769f6521581a5afcb90517337fdf96d4d9ca821358a`. The four-thread storage subset passed **3/3** on each.
+
+Tested source [42df459](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/42df459066c0d62df056af0adbec88a3eebf4b36) reports ACL command failures and checks permission restoration before retry. Cleanup during unwinding reports a secondary error without panicking. The new synthetic missing-directory regression preserves the primary failure when both ACL commands fail. The real denial case still demands Win32 error 5, an actionable backup error, identical database and prior backup, an empty denied folder, and successful verified retry and restart. The change is limited to Windows test infrastructure.
+
+Dell Windows Rust 1.96.0 with locked offline dependencies and `desktop,test-support,update-transport` passed **2/2** focused ACL tests, **4/4** storage-failure tests with four threads, and **130/130** full serial library tests. Test executable SHA-256 `ef25501cbd594b994d256a375d547241f1d4dd4514b75ae8074a6c77ddebfc22`. Local logs are under `.cache/native/acl-investigation-*.log`. Final integration, native WebView2 and installer acceptance, signed successor handoff, restart clearance and separate physical recovery remain **UNVERIFIED**. Release remains **HOLD**.
 
 ## Safety and navigation
 
