@@ -39,7 +39,11 @@ The owner defers physical separate-media acceptance to a later personal check on
 
 ## Updater QA checkpoint
 
-Controlled Rust HTTPS **DONE** (1/1 focused) on test revision a7843e9, with signed QA installer and target verification and invalid CA/hostname/revoked/tampered refusals. [Evidence](UPDATE_SYSTEM_COMPARISON.md#ordinary-dell-controlled-rust-https-acceptance-7-december-2026). Actual trusted publisher, matching release-version package/executable, authorized installed successor, runtime capacity and restart clearance remain **UNVERIFIED**. Separate physical recovery is owner-deferred. Continue independent release preparation; do not repeat passed tests or bypass runtime gates.
+Controlled Rust HTTPS **DONE** (1/1 focused) on test revision a7843e9, with signed QA installer and target verification and invalid CA/hostname/revoked/tampered refusals. A trusted publisher, matching signed release-version successor, authorized installed ownership transfer, exact installer capacity and restart clearance remain **UNVERIFIED**. Separate physical recovery is owner-deferred. Reuse the passed transport evidence and keep the runtime gates. [Controlled HTTPS evidence](UPDATE_SYSTEM_COMPARISON.md#ordinary-dell-controlled-rust-https-acceptance-7-december-2026)
+
+## v0.1.14 local manual installer candidate
+
+Version alignment, local NSIS build and static identity checks are **DONE**. Candidate acceptance is **HOLD** because the desktop-only runtime retains the existing guarded synthetic-profile launch. Resolve that gate separately before exact-candidate installed lifecycle QA. Keep the unsigned candidate for pre-release QA only. Signing, publication and activation are **HOLD**. The successor protocol and restart clearance remain separate P1 work. [Build and remaining checks](START_HERE.md#v0114-local-manual-installer-candidate)
 
 ## Tracked work and holds
 

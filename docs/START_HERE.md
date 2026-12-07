@@ -243,6 +243,30 @@ On 7 December 2026 the owner explicitly deferred physical separate-media verific
 
 The [signed QA installer and ordinary Dell HTTPS evidence](UPDATE_SYSTEM_COMPARISON.md#ordinary-dell-controlled-rust-https-acceptance-7-december-2026) establishes the exact package signature and focused end-to-end Rust transport check (1/1 PASS). Test-only source a7843e9; the production application source 7403626 remains the accepted GUI baseline. Unknown CA, wrong hostname, revoked approval and tampered bytes were rejected. The isolated QA package is not a release installer: Windows publisher trust remains unverified, and its package version differs from the embedded acceptance executable. Physical recovery is deferred by the owner, not passed. Production activation remains HOLD. Next: establish the exact release-version signed successor and approved isolated lifecycle scope without weakening any runtime recovery or trust gate.
 
+### v0.1.14 local manual installer candidate
+
+The approved version-only source is `9a1dd6790d3620d286220a363628a30eb6afc28d` over `b58dced1245d750b1872544d6b774ad805ad62b7`, with tree `00e49ecdf25b8fb85840ff809ab93173b85a6707`. The npm package and root lock entries, Rust package and lock entry, and Tauri version agree at 0.1.14. The existing x64 NSIS policy uses `in.xlbilling.desktop.preview`, current-user installation, no downgrades and skip-WebView2.
+
+**DONE** for locked offline build and static package identity. TypeScript and the production Vite build passed using the existing locked Node dependencies and local esbuild transport. All three fresh frontend assets are byte-identical to the retained production assets. Rust 1.96.0 MSVC, Tauri CLI 2.12.3 and cached NSIS 3.13 built the release EXE and installer with two Cargo jobs. The app fingerprint enables Desktop and Tauri's dependency fingerprint enables the embedded custom protocol. Test-support, acceptance IPC and debug settings, the test bridge and updater IPC/transport were excluded. Disk free was 9.26 GiB at build start and 7.81 GiB after inspection.
+
+The unsigned files are **PRE-RELEASE QA / NOT FOR DEPLOYMENT** under `artifacts/v0.1.14-pre-release-qa-20261207/`. The installer and both app EXEs report file and product version 0.1.14. Verified 7-Zip 26.06 extracted seven allowed members including the x64 app and generated uninstaller. The NSIS stub uses an x86 PE header and installs the x64 payload. The payload differs from the standalone app only in the three-byte Tauri NSIS bundle marker. Static checks did not execute the installer or either app.
+
+| Artifact          |      Bytes | SHA-256                                                            |
+| ----------------- | ---------: | ------------------------------------------------------------------ |
+| NSIS installer    |  4,128,515 | `ecafb09d980282d87666c6c9a3d664d2458bfe45bc24c43de48098f54369d72b` |
+| Standalone EXE    | 17,644,032 | `1a12066f77bca64d607de05d26a604eb43e2038681eff3d06439f1cab0e6d07f` |
+| Extracted app EXE | 17,644,032 | `47ddb08c45ac2accdfa7ab9ccebbb2cc7754bc8c6b0f2047f411a733ea4b9fcf` |
+
+The local receipt `CANDIDATE_VERIFICATION.json` records the generated NSIS files, compiler feature fingerprints and asset hashes. The native build log SHA-256 is `9c4dd02698ba562f913d217c490e05bf94d107deef106aebcec1bc99e1ef1cfe`. The managed checkout's Git metadata is read-only. The version and documentation commits are retained in the candidate's separate local history and incremental Git bundle.
+
+Candidate acceptance is **HOLD**. The no-synthetic-profile check failed in both EXEs. Desktop startup calls profile resolution without a `test-support` condition, so the production build still accepts the provenance-checked `--synthetic-profile` argument. The metadata-only scope preserves that behavior. Any restriction needs a separate runtime change and tests for explicit profile selection and restore behavior. [Desktop startup](../apps/desktop/src-tauri/src/commands.rs), [profile resolution](../apps/desktop/src-tauri/src/profile.rs)
+
+Reuse the integrated `74036265cef51115a2b6b98efa5e7d32bb3ea184` evidence within its historical scope. This includes 345 affected frontend checks, 212 Rust integration checks, 132 library cases across runs and the native 19/20 run plus a 2/2 focused correction on unchanged acceptance bytes. The controlled HTTPS pass on `a7843e9` used the earlier signed QA package and remains separate.
+
+After the candidate acceptance gate is resolved, test the exact eligible bytes in an authorized isolated Windows account or VM with WebView2 and the x64 VC++ runtime. Verify ordinary installed startup and shortcuts, clean install and the corrected v0.1.13 upgrade, active workspace and draft preservation, schema 11 integrity and foreign keys, 29-table reconciliation, backup and separate-copy restore, preserve-data uninstall and reinstall, and focused native report, keyboard and A5 print behavior. Hosted exact-source and owner hardware acceptance are **UNVERIFIED**.
+
+Updater successor work remains **IN PROGRESS**. Implement and validate authenticated successor acknowledgment and continuous workspace ownership under the existing reservations. Review the exact signed NSIS storage footprint and predecessor identity, obtain a trusted publisher pin and authorized isolated install scope, and verify cancellation, process exit and ordinary restart before allowing clearance after reconciliation. Physical separate-media recovery remains owner-deferred and **UNVERIFIED**. [Durable handoff and recovery evidence](UPDATE_SYSTEM_COMPARISON.md#durable-handoff-checkpoint)
+
 ## Safety and navigation
 
 Updater development only; activation, hosting, signing and physical removable-media fault testing HOLD. No schema 12 or new financial rules approved. [QA plan](QA_PLAN.md) and [release playbook](RELEASE_PLAYBOOK.md) govern testing and release. [Repository map](REPOSITORY_MAP.md) and [documentation index](DOCUMENTATION_INDEX.md) locate relevant code and specialist docs.

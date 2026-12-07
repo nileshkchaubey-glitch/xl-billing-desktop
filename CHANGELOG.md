@@ -36,6 +36,8 @@
 
 ### Engineering
 
+- Align the local manual Windows QA candidate to version 0.1.14 with the production Desktop feature and updater disabled. Candidate acceptance remains blocked by the existing guarded synthetic-profile launch. See the [candidate checkpoint](docs/START_HERE.md#v0114-local-manual-installer-candidate).
+
 - Publish and read back a DPAPI-protected update checkpoint under the native staging reservation. A durable workspace fence blocks normal opt-in restart if the checkpoint is missing or incomplete after publication begins. Installer ownership transfer requires separate authority.
 
 - Stage the exact signed update in a fresh local Windows directory in the opt-in recovery build. Hold the package and recovery reservation while checking Windows publisher trust, fresh release approval and an approved disk budget for the installer.
