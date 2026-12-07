@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Simplify startup recovery, Settings categories and update preview messages.
+
 - Group Reporting Center navigation into Financial, Sales & Purchase History, and Smart Business Intelligence. Move keyboard focus into the selected report, show report-specific applied scope and aggregate labels, and keep column headers visible in scrollable results.
 
 - Reports add Demand Trends & Ranking, with equal-period saved purchase comparisons, exact quantities per saved unit, pre-discount line-value ranking, import coverage and source invoices.

@@ -31,38 +31,38 @@ const categories: {
   {
     id: 'settings-backup',
     label: 'Backup & Restore',
-    hint: 'Protect and recover records',
+    hint: 'Save or restore a copy',
     icon: 'archive',
   },
   {
     id: 'settings-master-csv',
-    label: 'Data / Excel & CSV',
+    label: 'Excel & CSV',
     hint: 'Items and Parties',
     icon: 'import',
   },
   {
     id: 'settings-business',
     label: 'Business & Layout',
-    hint: 'Details and workspace defaults',
+    hint: 'Shop details and layout',
     icon: 'settings',
   },
   {
     id: 'settings-numbering',
-    label: 'Invoice Settings',
-    hint: 'Numbering and print options',
+    label: 'Invoices',
+    hint: 'Numbers and printing',
     icon: 'sales',
   },
   {
     id: 'settings-diagnostics',
-    label: 'Diagnostics',
-    hint: 'Database health',
+    label: 'App Checks',
+    hint: 'Database status',
     icon: 'search',
   },
 ];
 const updateCategory = {
   id: 'settings-updates',
   label: 'App Updates',
-  hint: 'Synthetic development preview',
+  hint: 'Test only',
   icon: 'arrow-down' as const,
 };
 function categoryFor(section: string) {
@@ -231,11 +231,11 @@ export function Settings({
               </a>
             ),
           )}
-          <p className="settings-nav-note">
-            {operationBusy
-              ? 'Please wait for the current operation to finish.'
-              : 'Your billing works offline.'}
-          </p>
+          {operationBusy && (
+            <p className="settings-nav-note" role="status">
+              Wait for the current task to finish.
+            </p>
+          )}
         </nav>
         <div className="settings-content">
           <div

@@ -389,17 +389,16 @@ export default function App({
       <div className="loading-screen">
         <div className="brand-mark">XL</div>
         <h1>Opening your workspace…</h1>
-        <p className="muted">Connecting to the local database.</p>
       </div>
     );
   if (loadError || !data)
     return (
       <div className="loading-screen">
         <div className="brand-mark">XL</div>
-        <h1>Unable to open workspace</h1>
+        <h1>Could not open your workspace</h1>
         <div className="connection-error">
           <ErrorBanner
-            message={loadError ?? 'Database connection unavailable'}
+            message={loadError ?? 'Your workspace is unavailable.'}
           />
         </div>
         <button
@@ -408,7 +407,7 @@ export default function App({
             void load();
           }}
         >
-          Retry connection
+          Try again
         </button>
       </div>
     );

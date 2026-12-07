@@ -29,31 +29,27 @@ export function UpdateSettings({
     setOffer(null);
     setError(null);
     setMessage(
-      action === 'check'
-        ? 'Checking signed test release…'
-        : 'Preparing preview…',
+      {
+        check: 'Checking for updates…',
+        later: 'Closing preview…',
+        confirm: 'Checking backup…',
+      }[action],
     );
     checkButton.current?.focus();
     try {
       if (action === 'check') {
         setOffer(await service.check());
-        setMessage(
-          'Signed test release available. No installation will occur.',
-        );
+        setMessage('Test update available.');
       } else if (selected && action === 'later') {
         await service.dismiss(selected.id);
-        setMessage('Update deferred. Nothing is scheduled.');
+        setMessage('Update set aside. Nothing is scheduled.');
       } else if (selected) {
         await service.confirm(selected.id);
-        setMessage(
-          'Preview complete: backup and recovery copy verified. Nothing installed.',
-        );
+        setMessage('Backup and recovery copy checked. No update installed.');
       }
     } catch (cause) {
       setError(errorMessage(cause));
-      setMessage(
-        'Preview stopped. Billing remains available. Check again to retry.',
-      );
+      setMessage('Preview stopped. You can check again.');
     } finally {
       running.current = false;
       setBusy(false);
@@ -69,8 +65,7 @@ export function UpdateSettings({
     >
       <h2 id="settings-updates-heading">App Updates</h2>
       <p className="muted">
-        Development preview only. Uses a signed synthetic release; does not
-        download or install an update.
+        Test only. This preview checks your backup without installing an update.
       </p>
       <ErrorBanner message={error} />
       <button
@@ -85,7 +80,7 @@ export function UpdateSettings({
       <p role="status">{message}</p>
       {offer && (
         <>
-          <p>Version {offer.version} — synthetic preview</p>
+          <p>Test version {offer.version}</p>
           <div className="dialog-actions">
             <button
               type="button"
@@ -101,7 +96,7 @@ export function UpdateSettings({
               disabled={busy || blocked}
               onClick={() => void run('confirm')}
             >
-              Update now (preview)
+              Preview update
             </button>
           </div>
         </>

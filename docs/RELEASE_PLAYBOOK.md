@@ -33,6 +33,17 @@ The [installed candidate checkpoint](RELEASE_0113_ACCEPTANCE.md) records the fro
 - Physical pendrive full/disconnect testing is HOLD at owner request. Preserve the unverified physical fault scope; logical fault checks remain required when affected. Automatic updater remains HOLD. No customer deployment or commercial release is implied by policy approval.
 - No redundant clean-install or full-suite testing where source-matched evidence covers the required scenario. Document genuinely missing coverage and its disposition.
 
+## v0.1.14 usability review checklist
+
+Owner scope and examples are in [issue #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7462557982). Review short English actions, recognizable icons with text, status conveyed by words, keyboard and focus order, readable contrast, and clear data-safety confirmations on each screen.
+
+- [x] Startup and Settings first pass. Startup has one loading heading and a Try again action. Settings categories use shorter headings, retain their icons and keep a visible wait message during a busy operation. The test update screen says Test only, with Preview update and Later actions and an explicit completion message.
+- [ ] Dashboard, New Sale, Edit Invoice, Invoice Detail and print previews. Review keyboard-first entry, saved draft cues, terms such as Open Box and clear action labels without changing pack or money rules.
+- [ ] Sales, Payment-In and Pending Payments. Check status and action wording. Review allocation and reversal explanations while retaining the affected amount, source record and consequences in confirmations.
+- [ ] Parties, Items and Reports. Check filters, Applied scope and empty results. Keep report formulas and data coverage available in details and preserve links to source invoices.
+- [ ] Business setup, profile selection, local and cloud backup, restore, Opening receivables, Old Import Records and Recycle Bin. Review recovery instructions and disclosure of source evidence, preserve explicit original/copy distinctions, and verify warnings before any destructive action.
+- [ ] Complete integrated WebView2 keyboard, layout and accessibility checks, then owner review. Real updater restart and recovery messages need acceptance with the authorized successor lifecycle.
+
 ## Commercial/general-release gate
 
 Require passing exact-source hosted Windows acceptance, source-matched QA, representative clean-user/default-profile lifecycle, verified off-device backup/recovery, relevant physical checks, trusted publisher signing and explicit rollout authorization. Reuse an existing exact-source pass or active run; otherwise dispatch once on the frozen candidate ref when allowance permits. Hosted synthetic and physical owner evidence remain distinct. See [owner checklist](../tests/windows/OWNER_TEST.md).

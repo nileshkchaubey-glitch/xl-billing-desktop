@@ -158,6 +158,14 @@ Tested on Dell, 6 December 2026, from `eb352e95e27974461827c3f371528765e43d742c`
 
 GitHub publishing was limited to `feature/p3-report-filters`. The updater and integration commits remain local. All five archived worktree locks were preserved. Testing used synthetic fixtures on Dell. Existing AWS environments were unnecessary. Signed installer handoff, independent recovery, restart clearance, hosted acceptance and owner approval remain open. Production updater activation and release are on hold.
 
+## v0.1.14 usability checkpoint (7 December 2026)
+
+The first local UI batch follows the owner requirement in [issue #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7462557982). On integration baseline `7170facf50408289de8a2212c14551349d22d1c3`, it simplifies startup recovery, Settings labels and test-update wording. The [release usability checklist](RELEASE_PLAYBOOK.md#v0114-usability-review-checklist) tracks remaining screen review and acceptance.
+
+Dell synthetic checks passed 26/26 Vitest tests and 2/2 Edge browser cases for Settings and shared recovery navigation. TypeScript, scoped ESLint, Prettier and whitespace checks passed. Vitest reported React act warnings in the existing hidden-preview test. The browser reused the earlier integrated synthetic bridge with matching native source and contracts. Local browser receipt is `test-results/ui-copy-0114-browser.log`. Native WebView2, app-wide usability and owner verification remain **UNVERIFIED**.
+
+The independently reviewed [updater handoff checkpoint](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/7e569e169665c213f0923d80c637bc5aa0c545c4) is published separately on the updater feature branch. This UI batch uses the existing local integration baseline. The signed successor lifecycle, independent physical recovery and restart clearance remain open.
+
 ## Safety and navigation
 
 Updater development only; activation, hosting, signing and physical removable-media fault testing HOLD. No schema 12 or new financial rules approved. [QA plan](QA_PLAN.md) and [release playbook](RELEASE_PLAYBOOK.md) govern testing and release. [Repository map](REPOSITORY_MAP.md) and [documentation index](DOCUMENTATION_INDEX.md) locate relevant code and specialist docs.

@@ -27,6 +27,8 @@ Reporting Center V2 groups Financial, Sales & Purchase History and Smart Busines
 
 The bounded P3 historical and scale batch and P1 native capacity batch passed. P0, P2, P3 and P1 were combined on the local integration branch with the updater disabled by default. See [integrated QA](START_HERE.md#v0114-local-integrated-qa) for exact source, checks and remaining gates. Automatic updater is a primary deliverable, not a future feature; only production activation, signing, hosting and live installation retain separate approval gates. Preserve schema 11 and the current installed version. Reconcile P0, P2, P3 and updater workstreams in a controlled integration batch. Before any release freeze, publication or live installation, present the consolidated tested checkpoint, unresolved risks and owner review checklist; incorporate further owner-requested fixes before release. No implicit authorization for paid services or production keys.
 
+Usability review is in progress under [issue #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26). See the [release usability checklist](RELEASE_PLAYBOOK.md#v0114-usability-review-checklist) for the completed startup and Settings pass and remaining screens.
+
 ## Tracked work and holds
 
 | Issue                                                                                               | Disposition                                                                                                                                                                                   |
