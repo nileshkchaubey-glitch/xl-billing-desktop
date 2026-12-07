@@ -235,6 +235,10 @@ The durable handoff still refuses transfer; production activation, signing and h
 
 Next material decision: authorize an isolated synthetic signed lifecycle (not a production release), the exact test account/device, approved test signing identity and controlled HTTPS endpoint, and an independently identifiable physical backup device. No production keys, changes to platform trust policy, live installation or paid service are authorized by general continuation. Verify exact signed installer and successor metadata, reviewed NSIS storage/launch scope and fresh independently restored recovery; only then implement the authorized successor transfer and clearance under the existing fail-closed policy. Preserve the verified integrated candidate independently of the updater lifecycle. See [remaining development gates](UPDATE_SYSTEM_COMPARISON.md#remaining-development-gates).
 
+### Owner authorization for isolated updater QA
+
+On 7 December 2026 the owner explicitly deferred physical separate-media verification to owner acceptance and approved continued isolated synthetic signing and controlled HTTPS work. Continue independent work now. Physical recovery is not verified; production updater activation and live installation remain HOLD. Do not weaken any runtime recovery or publisher requirement. See [owner decision](TASKS.md#owner-decision--7-december-2026).
+
 ## Safety and navigation
 
 Updater development only; activation, hosting, signing and physical removable-media fault testing HOLD. No schema 12 or new financial rules approved. [QA plan](QA_PLAN.md) and [release playbook](RELEASE_PLAYBOOK.md) govern testing and release. [Repository map](REPOSITORY_MAP.md) and [documentation index](DOCUMENTATION_INDEX.md) locate relevant code and specialist docs.
