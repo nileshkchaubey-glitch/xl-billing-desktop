@@ -1314,7 +1314,7 @@
     position: sticky;
     top: 12px;
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1;
   }
   .payment-summary > .card {
     padding: 16px;
@@ -1373,7 +1373,7 @@
     display: none;
   }
   .receipt-history {
-    grid-column: 1;
+    grid-column: 1 / -1;
     margin-top: 0;
     min-width: 0;
   }
@@ -1394,6 +1394,9 @@
   .receipt-history .record-subtitle {
     max-width: 220px;
     overflow-wrap: anywhere;
+  }
+  .receipt-history td:last-child .text-button {
+    margin-inline-end: 8px;
   }
   @media (max-width: 1150px) {
     .payments-workspace {

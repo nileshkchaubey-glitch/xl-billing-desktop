@@ -4,7 +4,7 @@
 
 - Simplify startup recovery, Settings categories and update preview messages.
 
-- Show the receipt, Party, amount and balance changes before payment reversal. Simplify wording on Dashboard, Pending Payments, invoices, business setup, opening balances and Recycle Bin.
+- Show the receipt, Party, amount and balance changes before payment reversal. Give receipt history the full workspace width so actions stay visible on desktop. Simplify wording on Dashboard, Pending Payments, invoices, business setup, opening balances and Recycle Bin.
 
 - Group Reporting Center navigation into Financial, Sales & Purchase History, and Smart Business Intelligence. Move keyboard focus into the selected report, show report-specific applied scope and aggregate labels, and keep column headers visible in scrollable results.
 
