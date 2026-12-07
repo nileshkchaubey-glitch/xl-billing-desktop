@@ -38,10 +38,10 @@ The [installed candidate checkpoint](RELEASE_0113_ACCEPTANCE.md) records the fro
 Owner scope and examples are in [issue #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7462557982). Review short English actions, recognizable icons with text, status conveyed by words, keyboard and focus order, readable contrast, and clear data-safety confirmations on each screen.
 
 - [x] Startup and Settings first pass. Startup has one loading heading and a Try again action. Settings categories use shorter headings, retain their icons and keep a visible wait message during a busy operation. The test update screen says Test only, with Preview update and Later actions and an explicit completion message.
-- [ ] Dashboard, New Sale, Edit Invoice, Invoice Detail and print previews. Review keyboard-first entry, saved draft cues, terms such as Open Box and clear action labels without changing pack or money rules.
-- [ ] Sales, Payment-In and Pending Payments. Check status and action wording. Review allocation and reversal explanations while retaining the affected amount, source record and consequences in confirmations.
-- [ ] Parties, Items and Reports. Check filters, Applied scope and empty results. Keep report formulas and data coverage available in details and preserve links to source invoices.
-- [ ] Business setup, profile selection, local and cloud backup, restore, Opening receivables, Old Import Records and Recycle Bin. Review recovery instructions and disclosure of source evidence, preserve explicit original/copy distinctions, and verify warnings before any destructive action.
+- [x] Dashboard, New Sale, Edit Invoice, Invoice Detail and print previews. Simplified Dashboard balance labels and locked-invoice guidance. Synthetic browser coverage includes draft entry, amendment history and both A5 templates.
+- [x] Sales, Payment-In and Pending Payments. Simplified due and payment wording. The reversal confirmation identifies the receipt, Party, amount due again and retained history. Browser coverage includes keyboard invoice actions and real synthetic allocation and reversal.
+- [x] Parties, Items and Reports. Reviewed search, saved rates, Applied scope and source references. Synthetic browser coverage includes Party history, master editing, complete CSV and receipt-ledger navigation.
+- [x] Business setup, profile selection, local and cloud backup, restore, Opening receivables, Old Import Records and Recycle Bin. Reviewed recovery wording and original/copy distinctions. Synthetic checks cover setup recovery affordances, a separate restored profile, preserved history navigation and disabled financial actions.
 - [ ] Complete integrated WebView2 keyboard, layout and accessibility checks, then owner review. Real updater restart and recovery messages need acceptance with the authorized successor lifecycle.
 
 ## Commercial/general-release gate

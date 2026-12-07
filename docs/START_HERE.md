@@ -166,6 +166,16 @@ Dell synthetic checks passed 26/26 Vitest tests and 2/2 Edge browser cases for S
 
 The independently reviewed [updater handoff checkpoint](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/7e569e169665c213f0923d80c637bc5aa0c545c4) is published separately on the updater feature branch. This UI batch uses the existing local integration baseline. The signed successor lifecycle, independent physical recovery and restart clearance remain open.
 
+### App-wide usability and integration readiness
+
+The local second pass reviewed the remaining screens in the [usability checklist](RELEASE_PLAYBOOK.md#v0114-usability-review-checklist). It simplifies balance, invoice, payment and recovery wording. Receipt reversal now identifies the receipt, Party, amount and effect on due balances. Receipt history uses the full desktop workspace width. The disabled Recycle Bin actions, original records and financial rules are preserved.
+
+Dell Edge 152 passed **13/13** synthetic operator cases covering Dashboard, New Sale, Edit Invoice, Sales, A5 layout, payment reversal, Parties, Items, Reports, Settings and isolated restore. The run reused the integrated bridge with matching native sources and contracts. Vitest initially passed **117/118** at `1627075`. The Restore tooltip assertion caught the missing HOLD wording. Restoring that wording gave **16/16** on both Recycle Bin suites at `70bd3d6`. The other 12 test files have the same applicable sources. TypeScript, scoped ESLint, Prettier and architecture checks **19/19** passed on the usability batch.
+
+The receipt layout follow-up passed **3/3** focused browser checks at `a8f1f1e`, including narrow and short-window keyboard checks. The final spacing commit `971d20f0a345ab00e9ee390048630cadb53a5aee` passed the desktop receipt regression with zero horizontal overflow, payment restart and reversal. The final production build passed and its artifacts contain no update-preview IPC command names. Existing bundle-size and dependency annotation warnings remain. Local evidence is under `test-results/usability-0114-*`.
+
+The [updater fixture fix and native evidence](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/commit/447979177d60ca685ccbb630e0ed21980f9af6d5) remain on the updater feature branch. A read-only comparison with the local UI branch found conflicts in Reports, Update Settings and its test, START_HERE and TASKS. The next integration must retain P3 applied filters, stable CSV and source navigation, plus updater guards for report downloads and print jobs. Preserve the simple Update Settings wording alongside the newer lifecycle behavior. Final integration, WebView2, installer and owner acceptance, signed successor handoff, restart clearance and separate physical recovery remain **UNVERIFIED**. Release remains **HOLD**.
+
 ## Safety and navigation
 
 Updater development only; activation, hosting, signing and physical removable-media fault testing HOLD. No schema 12 or new financial rules approved. [QA plan](QA_PLAN.md) and [release playbook](RELEASE_PLAYBOOK.md) govern testing and release. [Repository map](REPOSITORY_MAP.md) and [documentation index](DOCUMENTATION_INDEX.md) locate relevant code and specialist docs.
