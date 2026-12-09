@@ -39,6 +39,10 @@ See [original local command and evidence reference](https://github.com/nileshkch
 
 `scripts/verify-local-owner-launch.ps1` is the explicit-profile executable check for historical candidates and verified synthetic legacy imports. It requires `SourceRevision` and `ExpectedExecutableSha256`. Use the installer subset below for production recovery from v0.1.14 onward.
 
+## Existing-installation upgrade (separate, one-shot scope)
+
+The clean/disposable installer subset below must continue to refuse owner accounts and any existing registration/default workspace. For the 9 December 2026 expressly authorized existing synthetic Dell upgrade, a separate private one-shot workflow checked the exact device/account/SID and installed predecessor, previous hash-authenticated synthetic provenance and all financial/profile identity files, exact current-user registration/shortcut, full profile and installation backup plus a consistent separate recovery copy, and the corrected installer SHA-256. It then verified installed payload, ordinary startup/restart, actual CSV and A5 PDFs, separate-copy restore, original preservation and all-table reconciliation. Private scripts and receipt manifest are retained in the ignored `.cache/existing-0114-20261209/workflow/` directory; scopes are deliberately not generic override flags in the clean installer harness. Never reuse those machine-bound scripts against another account or live data. No installer rerun or clean-account exception is needed for the already completed scope. See [current exact-scope acceptance](../../docs/START_HERE.md#v0114-existing-dell-installation-acceptance-9-december-2026).
+
 ## Installer subset
 
 Provision a dedicated `xl-billing-qa` or `xl-billing-qa-<suffix>` account with no existing installation, default workspace or XL Billing shortcut. Require 7-Zip, source-matched completed native evidence, the original verified synthetic backup and a distinct restored copy from that run. Check prerequisites before removing `-PreflightOnly`.

@@ -36,6 +36,10 @@
 
 ### Engineering
 
+- Require independent native successor approval and recheck exact staged signed bytes, Windows publisher, current-user installation and recovery before read-only restart assessment. Retain native ownership and recovery guards; never clear the durable fence automatically. Added a synthetic Windows cross-process exclusive-handle transfer probe and version-aligned predecessor fixtures. Updater activation remains disabled.
+
+- Verified the existing, owner-approved synthetic Dell upgrade to the corrected unsigned 0.1.14 manual candidate, ordinary startup, keyboard, native CSV, A5 invoice/statement PDFs and separate-copy restore; all 29 tables and 80 original financial/profile identity files preserved. The clean-user harness remains unchanged; the package is QA only pending release gates.
+
 - Restrict raw synthetic-profile startup to test-support builds. Production refuses unsafe explicit profile flags before workspace initialization. Verified restored copies reopen through the ordinary shortcut after GUI selection, and verified imported-profile shortcuts remain supported. See the [recovery steps](tests/windows/OWNER_TEST.md).
 
 - Align the local manual Windows QA candidate to version 0.1.14 with the production Desktop feature and updater disabled. See the [candidate checkpoint](docs/START_HERE.md#v0114-production-profile-isolation-checkpoint).
