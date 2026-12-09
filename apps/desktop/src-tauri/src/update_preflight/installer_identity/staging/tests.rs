@@ -24,7 +24,13 @@ fn native_stage_pins_signed_bytes_and_refuses_unsigned_publisher() {
         certificate_sha256: [1; 32],
     };
     assert_eq!(
-        super::super::VerifiedInstaller::inspect(stage.path(), &download, Some(&publisher)).err(),
+        super::super::VerifiedInstaller::inspect_newer(
+            stage.path(),
+            &download,
+            Some(&publisher),
+            &semver::Version::new(0, 1, 13)
+        )
+        .err(),
         Some(IdentityError::PublisherUntrusted)
     );
     drop(stage);

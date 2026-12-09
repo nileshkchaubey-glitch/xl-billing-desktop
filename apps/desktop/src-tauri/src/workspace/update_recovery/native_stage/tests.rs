@@ -253,6 +253,7 @@ fn native_checkpoint_faults_and_transfer_refusal_keep_the_workspace_protected() 
                     &mut recovery,
                     &fixture.storage,
                     Publication {
+                        current_version: semver::Version::new(0, 1, 13),
                         download: &download,
                         target: &target,
                         approval,
@@ -385,11 +386,57 @@ fn native_checkpoint_faults_and_transfer_refusal_keep_the_workspace_protected() 
         match case {
             "published" | "interrupted" => {
                 let (handle, record) = durable_handoff::read_marker(&db).unwrap();
-                assert_eq!(record.handoff.unwrap().independent_backup, recovery_path);
+                assert_eq!(
+                    record.handoff.as_ref().unwrap().independent_backup,
+                    recovery_path
+                );
                 if case == "published" {
                     use crate::workspace::process_ownership::ProcessLease;
                     let original = fs::read(&marker).unwrap();
                     drop(handle);
+                    let version = semver::Version::new(0, 1, 14);
+                    let trust = durable_handoff::fixture_trust();
+                    assert_eq!(
+                        durable_handoff::assess(&db, root.path(), &version, &trust).unwrap_err(),
+                        "Native restart approval is required"
+                    );
+                    let handoff = record.handoff.as_ref().unwrap();
+                    let mut approval = durable_handoff::NativeRestartApproval {
+                        descriptor_sha256: handoff.descriptor_sha256,
+                        reviewed_capacity_sha256: handoff.reviewed_capacity_sha256,
+                        capacity_policy_sha256: handoff.capacity_policy_sha256,
+                        installation: ApprovedInstallation {
+                            executable_sha256: [6; 32],
+                            uninstaller_sha256: [7; 32],
+                        },
+                        publisher: ApprovedPublisher {
+                            certificate_sha256: [0; 32],
+                        },
+                    };
+                    assert_eq!(
+                        durable_handoff::assess_native(
+                            &db,
+                            root.path(),
+                            &version,
+                            &trust,
+                            &approval
+                        )
+                        .err()
+                        .unwrap(),
+                        "Native restart approval differs from the staged release"
+                    );
+                    approval.publisher.certificate_sha256 = handoff.publisher_sha256;
+                    // A fixture with the signed test release but no Windows publisher can never be a successor.
+                    assert!(durable_handoff::assess_native(
+                        &db,
+                        root.path(),
+                        &version,
+                        &trust,
+                        &approval
+                    )
+                    .is_err());
+                    assert_eq!(fs::read(&marker).unwrap(), original);
+                    assert_eq!(hash_file(&db).unwrap(), closed);
                     let fence = db.with_file_name(".xl-workspace-owner.lock");
                     let mut bytes = fs::read(&fence).unwrap();
                     *bytes.last_mut().unwrap() ^= 1;

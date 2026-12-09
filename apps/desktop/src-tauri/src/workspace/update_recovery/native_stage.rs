@@ -149,6 +149,13 @@ impl StagedUpdate<'_> {
             &mut self.recovery.0,
             &WindowsStorage,
             Publication {
+                current_version: semver::Version::parse(env!("CARGO_PKG_VERSION")).map_err(
+                    |_| {
+                        HandoffError::Stage(StageError::Identity(
+                            IdentityError::UnsupportedInstallation,
+                        ))
+                    },
+                )?,
                 download,
                 target,
                 approval,
@@ -240,6 +247,7 @@ struct CurrentIdentity<'a> {
 }
 
 struct Publication<'a> {
+    current_version: semver::Version,
     download: &'a VerifiedDownload<'a>,
     target: &'a VerifiedInstalledTarget<'a>,
     approval: Result<Uuid, ControlError>,
@@ -375,6 +383,15 @@ impl PendingStage {
         nonce: Uuid,
     ) -> Result<Record, HandoffError> {
         let release = facts.download.release();
+        if !release
+            .version()
+            .cmp_precedence(&facts.current_version)
+            .is_gt()
+        {
+            return Err(HandoffError::Stage(StageError::Identity(
+                IdentityError::UnsupportedInstallation,
+            )));
+        }
         let snapshot = recovery.prepared.snapshot();
         let path_error = HandoffError::Publication("Cannot bind the update paths.");
         let leaf = |path: &str| {
@@ -392,7 +409,7 @@ impl PendingStage {
         Ok(Record {
             format: NATIVE_FORMAT.into(),
             database: database.to_str().ok_or(path_error)?.into(),
-            current_version: env!("CARGO_PKG_VERSION").into(),
+            current_version: facts.current_version.to_string(),
             version: release.version().to_string(),
             channel: release.channel().into(),
             url: release.installer_url().to_string(),

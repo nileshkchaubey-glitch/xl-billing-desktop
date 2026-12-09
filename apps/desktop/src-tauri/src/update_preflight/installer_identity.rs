@@ -9,7 +9,7 @@ pub(crate) mod staging;
 #[cfg(test)]
 mod tests;
 
-use super::download::VerifiedDownload;
+use super::{download::VerifiedDownload, VerifiedRelease};
 use files::{PinnedDirectory, PinnedFile, User};
 use registration::Registration;
 use semver::Version;
@@ -193,14 +193,23 @@ impl VerifiedInstaller {
         download: &VerifiedDownload<'_>,
         publisher: Option<&ApprovedPublisher>,
     ) -> Result<Self, IdentityError> {
+        let current = Version::parse(env!("CARGO_PKG_VERSION"))
+            .map_err(|_| IdentityError::UnsupportedInstallation)?;
+        Self::inspect_newer(staging, download, publisher, &current)
+    }
+
+    fn inspect_newer(
+        staging: &Path,
+        download: &VerifiedDownload<'_>,
+        publisher: Option<&ApprovedPublisher>,
+        current: &Version,
+    ) -> Result<Self, IdentityError> {
         let publisher = ApprovedPublisher::require(publisher)?;
         let user = User::current()?;
         let directory = PinnedDirectory::open(staging)?;
         directory.check_owner(&user)?;
         let release = download.release();
-        let current = Version::parse(env!("CARGO_PKG_VERSION"))
-            .map_err(|_| IdentityError::UnsupportedInstallation)?;
-        if release.version() <= &current {
+        if release.version() <= current {
             return Err(IdentityError::UnsupportedInstallation);
         }
         let name = package_name(download)?;
@@ -216,6 +225,56 @@ impl VerifiedInstaller {
         verified.revalidate()?;
         verified.check_download(download)?;
         Ok(verified)
+    }
+
+    /// Successor-side read-only verification of the persisted staged package.
+    /// Unlike initial inspection the release must equal the running build,
+    /// not be newer. The sealed checkpoint is not itself publisher approval.
+    pub(crate) fn inspect_restart(
+        staged_path: &Path,
+        release: &VerifiedRelease,
+        publisher: Option<&ApprovedPublisher>,
+    ) -> Result<Self, IdentityError> {
+        let publisher = ApprovedPublisher::require(publisher)?;
+        let running = Version::parse(env!("CARGO_PKG_VERSION"))
+            .map_err(|_| IdentityError::UnsupportedInstallation)?;
+        if release.version() != &running {
+            return Err(IdentityError::UnsupportedInstallation);
+        }
+        let name = release
+            .installer_url()
+            .path_segments()
+            .and_then(Iterator::last)
+            .ok_or(IdentityError::PackageBytesChanged)?;
+        if staged_path.file_name().and_then(|value| value.to_str()) != Some(name) {
+            return Err(IdentityError::PackageBytesChanged);
+        }
+        let user = User::current()?;
+        let directory =
+            PinnedDirectory::open(staged_path.parent().ok_or(IdentityError::UnsafePath)?)?;
+        directory.check_owner(&user)?;
+        let file = directory.open_file(name, &user)?;
+        let verified = Self {
+            directory,
+            file,
+            publisher: ApprovedPublisher {
+                certificate_sha256: publisher.certificate_sha256,
+            },
+        };
+        verified.check_release(release)?;
+        verified.revalidate()?;
+        verified.check_release(release)?;
+        Ok(verified)
+    }
+
+    fn check_release(&self, release: &VerifiedRelease) -> Result<(), IdentityError> {
+        let bytes = self
+            .file
+            .read_bounded(release.installer_byte_count())
+            .map_err(|_| IdentityError::PackageBytesChanged)?;
+        release
+            .verify_installer(&bytes)
+            .map_err(|_| IdentityError::PackageBytesChanged)
     }
 
     pub fn revalidate(&self) -> Result<(), IdentityError> {

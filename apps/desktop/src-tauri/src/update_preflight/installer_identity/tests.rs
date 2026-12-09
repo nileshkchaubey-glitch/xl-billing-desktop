@@ -188,12 +188,24 @@ fn publisher_checks_signed_download_before_native_trust_and_rejects_unsigned() {
     );
     fs::write(&path, vec![0; package.len()]).unwrap();
     assert_eq!(
-        VerifiedInstaller::inspect(stage.path(), &downloaded, Some(&approval)).err(),
+        VerifiedInstaller::inspect_newer(
+            stage.path(),
+            &downloaded,
+            Some(&approval),
+            &Version::new(0, 1, 13)
+        )
+        .err(),
         Some(IdentityError::PackageBytesChanged)
     );
     fs::write(&path, package).unwrap();
     assert_eq!(
-        VerifiedInstaller::inspect(stage.path(), &downloaded, Some(&approval)).err(),
+        VerifiedInstaller::inspect_newer(
+            stage.path(),
+            &downloaded,
+            Some(&approval),
+            &Version::new(0, 1, 13)
+        )
+        .err(),
         Some(IdentityError::PublisherUntrusted)
     );
     assert_eq!(
@@ -201,4 +213,52 @@ fn publisher_checks_signed_download_before_native_trust_and_rejects_unsigned() {
         Err(IdentityError::PublisherMismatch)
     );
     assert!(publisher::check_pin([1; 32], &approval).is_ok());
+}
+
+#[test]
+fn restart_stage_checks_exact_successor_version_signed_bytes_and_native_publisher() {
+    let data = fixture::fixtures();
+    let release = fixture::release(&data);
+    let stage = tempfile::tempdir().unwrap();
+    let path = stage.path().join("XL-Billing-setup.exe");
+    let publisher = ApprovedPublisher {
+        certificate_sha256: [1; 32],
+    };
+    let package = b"Synthetic installer fixture only\n";
+    fs::write(&path, package).unwrap();
+    assert_eq!(
+        VerifiedInstaller::inspect_restart(&path, &release, None).err(),
+        Some(IdentityError::PublisherApprovalRequired)
+    );
+    // The retained signed fixture models the old 0.1.13 -> 0.1.14 release.
+    // Its bytes are signed by the fixture release key but not a Windows publisher.
+    let running = Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
+    if running == *release.version() {
+        let wrong = stage.path().join("other.exe");
+        fs::write(&wrong, package).unwrap();
+        assert_eq!(
+            VerifiedInstaller::inspect_restart(&wrong, &release, Some(&publisher)).err(),
+            Some(IdentityError::PackageBytesChanged)
+        );
+        fs::write(&path, vec![0; package.len()]).unwrap();
+        assert_eq!(
+            VerifiedInstaller::inspect_restart(&path, &release, Some(&publisher)).err(),
+            Some(IdentityError::PackageBytesChanged)
+        );
+        fs::write(&path, package).unwrap();
+        assert_eq!(
+            VerifiedInstaller::inspect_restart(&path, &release, Some(&publisher)).err(),
+            Some(IdentityError::PublisherUntrusted)
+        );
+        let download = verify_bytes(&release, package.to_vec()).unwrap();
+        assert_eq!(
+            VerifiedInstaller::inspect(stage.path(), &download, Some(&publisher)).err(),
+            Some(IdentityError::UnsupportedInstallation)
+        );
+    } else {
+        assert_eq!(
+            VerifiedInstaller::inspect_restart(&path, &release, Some(&publisher)).err(),
+            Some(IdentityError::UnsupportedInstallation)
+        );
+    }
 }

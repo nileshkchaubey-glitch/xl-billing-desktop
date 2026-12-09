@@ -259,4 +259,185 @@ mod tests {
         drop(backend);
         assert!(crate::Backend::open_owned(&db).is_ok());
     }
+    // This is a real Windows kernel sharing probe for the future transfer
+    // protocol, NOT a production successor launcher or an authority to clear.
+    // Only the disposable test executable participates; the publisher/recovery
+    // requirements of StagedUpdate and NativeRestartAssessment are unchanged.
+    #[cfg(all(feature = "desktop", feature = "test-support", target_arch = "x86_64"))]
+    #[test]
+    fn update_process_ownership_native_duplicate_child() {
+        use std::{
+            ffi::OsString,
+            io::{BufRead, Seek, Write},
+            os::windows::{
+                ffi::OsStringExt,
+                io::{AsRawHandle, FromRawHandle},
+            },
+        };
+        use windows::Win32::{
+            Foundation::HANDLE,
+            Storage::FileSystem::{GetFinalPathNameByHandleW, VOLUME_NAME_DOS},
+        };
+        let Some(database) = std::env::var_os("XL_SYNTHETIC_OWNER_TRANSFER_DB").map(PathBuf::from)
+        else {
+            return;
+        };
+        let directory = directory_for(&database).unwrap();
+        let mut input = std::io::stdin().lock();
+        let mut line = String::new();
+        input.read_line(&mut line).unwrap();
+        let fields = line.split_whitespace().collect::<Vec<_>>();
+        assert_eq!(fields.len(), 3);
+        let handle: usize = fields[0].parse().unwrap();
+        let fence = Uuid::parse_str(fields[1]).unwrap();
+        let nonce = Uuid::parse_str(fields[2]).unwrap();
+        assert_ne!(handle, 0);
+        // SAFETY: the parent duplicated its synthetic file handle specifically
+        // into this child (not inherited from a numeric handle in another process).
+        let mut file = unsafe { File::from_raw_handle(handle as *mut std::ffi::c_void) };
+        let metadata = file.metadata().unwrap();
+        assert!(metadata.is_file() && metadata.file_attributes() & REPARSE_POINT == 0);
+        let mut path = [0u16; 1024];
+        let length = unsafe {
+            GetFinalPathNameByHandleW(HANDLE(file.as_raw_handle()), &mut path, VOLUME_NAME_DOS)
+        } as usize;
+        assert!(length > 0 && length < path.len());
+        assert_eq!(
+            PathBuf::from(OsString::from_wide(&path[..length])),
+            directory.join(OWNER_FILE)
+        );
+        let mut bytes = [0u8; FENCE_BYTES];
+        assert_eq!(metadata.len(), FENCE_BYTES as u64);
+        file.rewind().unwrap();
+        file.read_exact(&mut bytes).unwrap();
+        assert_eq!(&bytes[..UPDATE_FENCE.len()], UPDATE_FENCE);
+        assert_eq!(&bytes[UPDATE_FENCE.len()..], fence.as_bytes());
+        // Challenge reply binds the acknowledgement to this live child. The
+        // parent still holds the original reservation while receiving it.
+        let mut ack = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(directory.join("synthetic-transfer-ack"))
+            .unwrap();
+        writeln!(ack, "{} {}", nonce, std::process::id()).unwrap();
+        ack.sync_all().unwrap();
+        drop(ack);
+        line.clear();
+        assert_ne!(input.read_line(&mut line).unwrap(), 0);
+        assert_eq!(line.trim(), "release");
+        drop(file);
+    }
+
+    #[cfg(all(feature = "desktop", feature = "test-support", target_arch = "x86_64"))]
+    #[test]
+    fn update_process_ownership_native_duplicate_survives_predecessor_drop() {
+        use std::{
+            io::Write,
+            os::windows::io::AsRawHandle,
+            process::{Child, Command, Stdio},
+            thread,
+            time::{Duration, Instant},
+        };
+        use windows::Win32::{
+            Foundation::{DuplicateHandle, DUPLICATE_SAME_ACCESS, HANDLE},
+            System::Threading::GetCurrentProcess,
+        };
+        // A failed test must not leave its owned child waiting indefinitely.
+        struct ChildCleanup(Child);
+        impl Drop for ChildCleanup {
+            fn drop(&mut self) {
+                if self.0.try_wait().ok().flatten().is_none() {
+                    let _ = self.0.kill();
+                    let _ = self.0.wait();
+                }
+            }
+        }
+        let d = tempfile::tempdir().unwrap();
+        let database = d.path().join("synthetic.sqlite3");
+        let fence = Uuid::new_v4();
+        let nonce = Uuid::new_v4();
+        let lease = ProcessLease::acquire(&database).unwrap();
+        lease.arm_update_fence(&database, fence).unwrap();
+        let mut child = ChildCleanup(
+            Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    concat!(
+                        module_path!(),
+                        "::update_process_ownership_native_duplicate_child"
+                    )
+                    .trim_start_matches("xl_billing_core::"),
+                ])
+                .env("XL_SYNTHETIC_OWNER_TRANSFER_DB", &database)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap(),
+        );
+        let mut remote = HANDLE::default();
+        // SAFETY: the current process owns `lease`; the target OS handle is
+        // retained by the exact spawned child object, not resolved by PID.
+        unsafe {
+            DuplicateHandle(
+                GetCurrentProcess(),
+                HANDLE(lease._handle.as_raw_handle()),
+                HANDLE(child.0.as_raw_handle()),
+                &mut remote,
+                0,
+                false,
+                DUPLICATE_SAME_ACCESS,
+            )
+        }
+        .unwrap();
+        let child_id = child.0.id();
+        let mut writer = child.0.stdin.take().unwrap();
+        writeln!(writer, "{} {} {}", remote.0 as usize, fence, nonce).unwrap();
+        writer.flush().unwrap();
+        let expected = format!("{nonce} {child_id}");
+        let until = Instant::now() + Duration::from_secs(10);
+        loop {
+            if fs::read_to_string(d.path().join("synthetic-transfer-ack"))
+                .is_ok_and(|ack| ack.trim() == expected)
+            {
+                break;
+            }
+            assert!(
+                child.0.try_wait().unwrap().is_none(),
+                "Child exited before acknowledging the reservation"
+            );
+            assert!(
+                Instant::now() < until,
+                "Timed out awaiting exact child acknowledgement"
+            );
+            thread::sleep(Duration::from_millis(30));
+        }
+        assert!(ProcessLease::acquire_for_assessment(&database).is_err());
+        drop(lease);
+        // Crucially, the kernel share denial remains even with no predecessor
+        // handle. This is stronger than the persistent fence alone.
+        assert!(ProcessLease::acquire_for_assessment(&database).is_err());
+        assert!(ProcessLease::acquire(&database).is_err());
+        writeln!(writer, "release").unwrap();
+        drop(writer);
+        let until = Instant::now() + Duration::from_secs(10);
+        loop {
+            if let Some(status) = child.0.try_wait().unwrap() {
+                assert!(status.success());
+                break;
+            }
+            assert!(Instant::now() < until, "Child did not exit normally");
+            thread::sleep(Duration::from_millis(30));
+        }
+        // Interrupted transfer still cannot authorize ordinary startup; only
+        // a read-only assessment can reacquire the fenced lease.
+        assert_eq!(
+            ProcessLease::acquire_for_assessment(&database)
+                .unwrap()
+                .fence_id(),
+            Some(fence)
+        );
+        assert!(ProcessLease::acquire(&database).is_err());
+        assert!(!database.exists());
+    }
 }

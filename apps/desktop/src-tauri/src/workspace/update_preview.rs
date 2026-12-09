@@ -513,7 +513,7 @@ mod tests {
             };
             let expected = Record {
                 format_version: 1,
-                current_version: env!("CARGO_PKG_VERSION").into(),
+                current_version: "0.1.13".into(),
                 target_version: consent.release().version().to_string(),
                 channel: consent.release().channel().into(),
                 descriptor_sha256: *consent.release().descriptor_sha256(),
