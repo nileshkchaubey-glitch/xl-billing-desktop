@@ -34,7 +34,8 @@ The owner selected the Searchable Sales Register direction. Reuse the [UI founda
 
 - Complete related approved fixes autonomously, consolidate affected tests/builds and update docs once per batch. Do not repeat completed checks or interrupt active billing/Codex work.
 - Internal release: verified local evidence first; consolidate hosted CI when quota permits. Require explicit exact-device and outstanding-risk acceptance before live rollout. Commercial/general distribution retains full gates.
-- HOLD: trusted publisher signing for owner-only use, physical pendrive fault tests and automatic updater. Preserve all unverified scope.
+- [#26 controlled manual release](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7579876440): verify exact installer evidence, deliver privately to owner with installation/recovery instructions, and record customer verification when reported. Authenticode is optional for this scope. The owner/customer installs; no remote customer PC operation.
+- [#25 automatic updater](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25) proceeds independently; activation HOLD. Keep Tauri/package and publisher validation, consent, continuous ownership, recovery and restart reconciliation. Physical pendrive fault coverage remains deferred, not passed.
 - Policy reconciled with Dell release evidence in an isolated worktree; no app, schema or workflow changes. See [AGENTS](../AGENTS.md), [QA plan](QA_PLAN.md) and [release gates](RELEASE_PLAYBOOK.md).
 
 ## Release and acceptance

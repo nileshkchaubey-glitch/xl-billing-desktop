@@ -1,6 +1,6 @@
 # Controlled Windows release
 
-Use [START_HERE](START_HERE.md) for version, merged source and CI status. The owner is the only current user. Internal business use and future commercial/general distribution have separate release gates. Historical customer-pilot labels identify earlier evidence, not a separate current customer.
+Use [START_HERE](START_HERE.md) for version, merged source and CI status. Internal business use, controlled manual customer handoff, and public/general distribution have separate release gates. Historical customer-pilot records remain evidence for their recorded scope.
 
 ## Protected release identity
 
@@ -32,6 +32,13 @@ The [installed candidate checkpoint](RELEASE_0113_ACCEPTANCE.md) records the fro
 - Trusted publisher signing is deferred for owner-only use. An unsigned package may be considered only with explicit publisher-risk acceptance, verified bytes/provenance and intact Windows security policy. Hash verification is not publisher authentication.
 - Physical pendrive full/disconnect testing is HOLD at owner request. Preserve the unverified physical fault scope; logical fault checks remain required when affected. Automatic updater remains HOLD. No customer deployment or commercial release is implied by policy approval.
 - No redundant clean-install or full-suite testing where source-matched evidence covers the required scenario. Document genuinely missing coverage and its disposition.
+
+## Controlled manual customer handoff (10 December 2026)
+
+- [Standing owner decision](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7579876440): Authenticode is optional for verified manual installers for known customers. Do not delay an otherwise qualified handoff or buy a certificate solely because it is unsigned. Disclose `NotSigned`, freeze the exact application source and installer SHA-256, reuse applicable local/hosted proof, and give the owner instructions for checksum, installation, backup/recovery and reconciliation.
+- Deliver privately to the owner only. The owner or customer performs installation. Device/account and existing recovery checks apply before actual upgrade, not before handoff. Do not operate customer PCs or weaken Windows protections. If Windows policy blocks execution, stop. No mass/public distribution under this policy.
+- v0.1.14: exact Dell installer SHA-256 `99883bcb6ae40c3ace8ca7d6ee9131a0b36b54fbdfa4868d25c51d15b57de383`. [Hosted lifecycle PASS](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/48501127536) used a different byte artifact on source `821793a`. Do not substitute hosted bytes. Dell upgrade/restart evidence remains valid; no observed customer installation.
+- Manual release does not authorize turning on automatic updates. Preserve Tauri/package authentication, current Authenticode publisher checks, explicit consent, continuous ownership, independent recovery and restart reconciliation. Development remains in [#25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25).
 
 ## Commercial/general-release gate
 

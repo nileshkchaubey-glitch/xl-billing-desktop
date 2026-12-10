@@ -1,6 +1,6 @@
 # XL Billing Desktop engineering rules
 
-Work only in `nileshkchaubey-glitch/xl-billing-desktop`. This is owner-operated internal business software, not a commercial product at present. Keep the offline, keyboard-first Windows app and Tauri 2, Rust, SQLite and React/TypeScript stack. Communicate concisely in Hinglish with the owner; code, UI and technical docs in English.
+Work only in `nileshkchaubey-glitch/xl-billing-desktop`. This is owner-operated business software with controlled manual handoffs to known customers. Public or mass distribution is outside the standing handoff scope. Keep the offline, keyboard-first Windows app and Tauri 2, Rust, SQLite and React/TypeScript stack. Communicate concisely in Hinglish with the owner; code, UI and technical docs in English.
 
 ## Autonomous delivery
 
@@ -24,7 +24,7 @@ Resolve GitHub main to its exact SHA before reporting current published status o
 
 Follow [risk-based batch QA](docs/QA_PLAN.md). Run focused checks when they provide necessary feedback, then one deduplicated affected-scope suite at the batch checkpoint. Reuse source-matched evidence where relevant paths and validation scope are unchanged. Never weaken assertions, skip a required safety regression or claim a deferred check passed. Keep native, automated and owner evidence separate.
 
-Internal use may proceed with verified local acceptance and a documented owner-approved exception for deferred hosted CI or unsigned installer, subject to [release gates](docs/RELEASE_PLAYBOOK.md). Commercial/general release requires full exact-source hosted acceptance and trusted publisher signing. Signing, pendrive fault checks and updater activation are on hold for the current internal scope; do not convert holds into passes. Continue local work when Actions allowance is insufficient. Do not activate paid CI.
+Internal use and controlled manual customer handoff follow the [release gates](docs/RELEASE_PLAYBOOK.md) and the [10 December standing policy](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7579876440). Authenticode is optional for verified manual installers. Record signature state and exact provenance; send the owner install and recovery instructions. Only the owner or customer installs on a customer PC; never remotely operate that machine. Apply the documented device/account and recovery checks before an actual upgrade, not as a prerequisite to delivering the handoff. Public or mass distribution requires a separate approval. The automatic updater retains package authentication, trusted publisher, independent recovery and reconciliation requirements and stays off until separately authorized. Physical checks that were deferred remain unverified. Do not activate paid CI.
 
 ## Closeout
 
