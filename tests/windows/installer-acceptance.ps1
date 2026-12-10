@@ -266,6 +266,23 @@ try {
         }
         $null = Resolve-InstallerRegularPath $pointerPath $false
       }
+      # The pointer can exist before the renderer replaces the restore screen.
+      # Never let the backup preview satisfy the live business identity check.
+      $readinessDeadline = [DateTime]::UtcNow.AddSeconds(35)
+      $ready = $false
+      do {
+        try {
+          $previewVisible = ($null -ne (& $findVisible 'Backup is ready to restore' $false)) -or
+            ($null -ne (& $findVisible 'Your backup is restored' $false))
+          $canNavigate = ($null -ne (& $findVisible 'Settings' $false)) -or
+            ($null -ne (& $findVisible 'Show navigation' $true))
+          $ready = (-not $previewVisible) -and $canNavigate
+        } catch [System.Windows.Automation.ElementNotAvailableException] {
+          $ready = $false
+        }
+        if (-not $ready) { Start-Sleep -Milliseconds 200 }
+      } until ($ready -or [DateTime]::UtcNow -ge $readinessDeadline)
+      if (-not $ready) { throw 'Restored renderer never exposed normal navigation after the restore preview closed' }
       $businessNavigation = Wait-InstallerRestoredBusiness -ExpectedBusiness $expectedBusiness -FindVisible $findVisible -InvokeNavigation $expandNavigation
       $restoredBusinessVisible = $true
       $null = Resolve-InstallerRegularPath $pointerPath $false
@@ -293,10 +310,7 @@ try {
       }
       $root = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
       $result.checks += "PASS: exact restored business visible on launch $attempt ($businessNavigation)"
-      $settingsCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Settings')
-      $settings = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $settingsCondition)
-      if ($null -eq $settings) { throw 'Installed Settings navigation is not accessible' }
-      $settings.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+      Invoke-InstallerControl $root 'Settings'
       if ($isolation -eq 'EPHEMERAL_HOSTED_RUNNER') {
         $setupButton = Wait-InstallerAutomationName $root 'Set up' -RequireEnabled
         $setupButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
