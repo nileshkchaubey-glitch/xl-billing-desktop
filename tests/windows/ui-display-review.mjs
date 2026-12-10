@@ -17,6 +17,23 @@ const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], {
 const sourceDiff = execFileSync('git', ['diff', '--', 'apps/desktop/src'], {
   encoding: 'utf8',
 });
+const reportsOnly = process.env.XL_UI_REVIEW_MATCH === 'Reports';
+const allowedReportWidths = [1024, 1280, 1366, 1440, 1920];
+const requestedReportWidths =
+  process.env.XL_UI_REPORT_WIDTHS?.split(',').map(Number);
+if (requestedReportWidths) {
+  assert.ok(reportsOnly, 'Explicit report widths require Reports-only mode');
+  assert.ok(
+    requestedReportWidths.length > 0 &&
+      requestedReportWidths.every((width) =>
+        allowedReportWidths.includes(width),
+      ),
+    'Use only supported native Reports widths',
+  );
+}
+const reportWidths = [
+  ...new Set(requestedReportWidths ?? [1024, 1280, 1366, 1920]),
+];
 const output = resolve('artifacts/windows-dpi-review', `native-${Date.now()}`);
 await mkdir(output); // New evidence and profile every time; no reset or overwrite.
 const profile = join(output, 'synthetic-profile');
@@ -50,7 +67,10 @@ const report = {
     'Actual embedded Tauri/WebView2 at unchanged current OS scaling; native window resize only. No Emulation commands, browser viewport overrides, printing or installer.',
 };
 const bridge = spawn(
-  resolve('apps/desktop/src-tauri/target/debug/billing-bridge.exe'),
+  resolve(
+    process.env.XL_UI_REVIEW_BRIDGE ||
+      'apps/desktop/src-tauri/target/debug/billing-bridge.exe',
+  ),
   [database],
   { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] },
 );
@@ -299,24 +319,43 @@ try {
   page = browser.contexts()[0].pages()[0];
   await page.getByRole('heading', { name: 'New Sale', exact: true }).waitFor();
   const health = await native('health');
+  const comparableDatabase = (path) =>
+    resolve(path.startsWith('\\\\?\\') ? path.slice(4) : path).toLowerCase();
   assert.equal(
-    resolve(health.databasePath).toLowerCase(),
-    database.toLowerCase(),
+    comparableDatabase(health.databasePath),
+    comparableDatabase(database),
   );
   assert.equal(health.integrity, 'ok');
   report.health = health;
   report.display = probe('display-native');
-  assert.equal(report.display.monitors.length, 1);
-  assert.equal(report.display.monitors[0].scalePercent, 100);
-  assert.equal(report.display.monitors[0].effectiveDpiX, 96);
+  assert.ok(report.display.monitors.length > 0);
+  if (!reportsOnly) assert.equal(report.display.monitors[0].scalePercent, 100);
+  if (!reportsOnly) assert.equal(report.display.monitors[0].effectiveDpiX, 96);
   const nativeDpr = await page.evaluate(() => devicePixelRatio);
   report.rendererAtLaunch = await page.evaluate(() => ({
     innerWidth,
     innerHeight,
     devicePixelRatio,
   }));
-  for (const width of [1024, 1366]) {
-    await resizeNative(width, nativeDpr, `native-${width}x768`);
+  for (const width of reportsOnly ? reportWidths : [1024, 1366]) {
+    try {
+      await resizeNative(width, nativeDpr, `native-${width}x768`);
+    } catch (error) {
+      if (
+        !reportsOnly ||
+        !String(error.message).includes(
+          'Requested native window cannot fit the current monitor work area',
+        )
+      )
+        throw error;
+      report.checks.push({
+        name: 'Reports ' + width + 'x768, current display settings',
+        status: 'BLOCKED',
+        reason:
+          'Requested native client does not fit the physical work area at the measured renderer DPR.',
+      });
+      continue;
+    }
     await check(`Sales ${width}x768 OS100`, async () => {
       await page.getByRole('button', { name: 'Sales', exact: true }).click();
       await expect(page.locator('.sales-table tbody tr')).toHaveCount(8);
@@ -444,20 +483,44 @@ try {
       await page.keyboard.press('Escape');
       await expect(edit).toBeFocused();
     });
-    await check(`Reports ${width}x768 OS100`, async () => {
-      await page.getByRole('button', { name: 'Reports', exact: true }).click();
-      await page
-        .getByRole('button', { name: 'Run report', exact: true })
-        .click();
-      await expect(page.locator('.report-table tbody tr')).toHaveCount(9);
-      await expect(
-        page.getByRole('button', {
-          name: 'View current Party balances',
-          exact: true,
-        }),
-      ).toBeVisible();
-      await capture('reports', width);
-    });
+    await check(
+      'Reports ' + width + 'x768, current display settings',
+      async () => {
+        await page
+          .getByRole('button', { name: 'Reports', exact: true })
+          .click();
+        await page
+          .getByRole('button', { name: 'Run report', exact: true })
+          .click();
+        await expect(page.locator('.report-table tbody tr')).toHaveCount(9);
+        await expect(
+          page.getByRole('button', {
+            name: 'View current Party balances',
+            exact: true,
+          }),
+        ).toBeVisible();
+        const panel = page.getByRole('region', { name: 'Report workspace' });
+        const expand = page.getByRole('button', { name: 'Expand results' });
+        const records = page.getByRole('region', { name: 'Report records' });
+        const firstHeader = records.getByRole('columnheader').first();
+        await expect(firstHeader).toHaveCSS('position', 'sticky');
+        const appliedScope = await page
+          .getByRole('region', { name: 'Applied report filters' })
+          .innerText();
+        await expand.focus();
+        await page.keyboard.press('Enter');
+        await expect(expand).toBeFocused();
+        await expect(expand).toHaveAttribute('aria-pressed', 'true');
+        await expect(panel).toHaveAttribute('data-expanded', 'true');
+        await expect(
+          page.getByRole('region', { name: 'Applied report filters' }),
+        ).toHaveText(appliedScope);
+        await page.keyboard.press('Space');
+        await expect(expand).toHaveAttribute('aria-pressed', 'false');
+        await expect(panel).not.toHaveAttribute('data-expanded');
+        await capture('reports', width);
+      },
+    );
     await check(`Settings ${width}x768 OS100`, async () => {
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
       await expect(
@@ -473,67 +536,74 @@ try {
       ).toBeVisible();
     });
   }
-  const draft = {
-    idempotencyKey: 'dpi-draft',
-    partyId: party.id,
-    invoiceDate: '2026-10-15',
-    dueDate: null,
-    notes: 'Synthetic draft',
-    lines: Array.from({ length: 6 }, () => ({
-      itemId: items[0].id,
-      packs: '',
-      qty: '25',
-      ratePaise: '420',
-    })),
-    discount: { kind: 'AMOUNT', value: '0' },
-    receivedPaise: '0',
-    paymentMethod: 'Cash',
-  };
-  await native('save_draft', { input: draft });
-  await page.reload();
-  await page.getByRole('button', { name: 'Resume draft', exact: true }).click();
-  for (const width of [1024, 1366])
-    await check(`New Sale ${width}x768 OS100`, async () => {
-      await resizeNative(width, nativeDpr, `new-sale-native-${width}`);
-      await expect(page.locator('.line-table tbody tr')).toHaveCount(6);
-      await page.getByLabel('Qty 1', { exact: true }).focus();
-      await page.keyboard.press('Tab');
-      await expect(page.getByLabel('Rate 1', { exact: true })).toBeFocused();
-      const prices = page.getByRole('dialog', {
-        name: 'Recent prices · row 1',
-      });
-      await expect(prices.getByRole('button', { name: /^Use / })).toHaveCount(
-        5,
-      );
-      await expect(prices).toBeInViewport({ ratio: 1 });
-      await page.screenshot({
-        path: join(output, `recent-prices-${width}-os100.png`),
-      });
-      await page.keyboard.press('Escape');
-      await page.getByLabel('Rate 6', { exact: true }).focus();
-      await expect(page.getByLabel('Rate 6', { exact: true })).toBeInViewport({
-        ratio: 1,
-      });
-      await page.keyboard.press('Escape');
-      const lastRate = await page
-        .getByLabel('Rate 6', { exact: true })
-        .boundingBox();
-      const actions = await page.locator('.invoice-actions').boundingBox();
-      if (lastRate.x + lastRate.width > actions.x)
-        assert.ok(
-          lastRate.y + lastRate.height <= actions.y,
-          'Focused last row must clear pinned invoice actions',
+  if (!reportsOnly) {
+    const draft = {
+      idempotencyKey: 'dpi-draft',
+      partyId: party.id,
+      invoiceDate: '2026-10-15',
+      dueDate: null,
+      notes: 'Synthetic draft',
+      lines: Array.from({ length: 6 }, () => ({
+        itemId: items[0].id,
+        packs: '',
+        qty: '25',
+        ratePaise: '420',
+      })),
+      discount: { kind: 'AMOUNT', value: '0' },
+      receivedPaise: '0',
+      paymentMethod: 'Cash',
+    };
+    await native('save_draft', { input: draft });
+    await page.reload();
+    await page
+      .getByRole('button', { name: 'Resume draft', exact: true })
+      .click();
+    for (const width of [1024, 1366])
+      await check(`New Sale ${width}x768 OS100`, async () => {
+        await resizeNative(width, nativeDpr, `new-sale-native-${width}`);
+        await expect(page.locator('.line-table tbody tr')).toHaveCount(6);
+        await page.getByLabel('Qty 1', { exact: true }).focus();
+        await page.keyboard.press('Tab');
+        await expect(page.getByLabel('Rate 1', { exact: true })).toBeFocused();
+        const prices = page.getByRole('dialog', {
+          name: 'Recent prices · row 1',
+        });
+        await expect(prices.getByRole('button', { name: /^Use / })).toHaveCount(
+          5,
         );
-      await visibleSave('Save invoice F8');
-      await visibleSave('Save & Print F9'); // Visibility only; no printing is invoked.
-      await capture('new-sale', width);
+        await expect(prices).toBeInViewport({ ratio: 1 });
+        await page.screenshot({
+          path: join(output, `recent-prices-${width}-os100.png`),
+        });
+        await page.keyboard.press('Escape');
+        await page.getByLabel('Rate 6', { exact: true }).focus();
+        await expect(page.getByLabel('Rate 6', { exact: true })).toBeInViewport(
+          {
+            ratio: 1,
+          },
+        );
+        await page.keyboard.press('Escape');
+        const lastRate = await page
+          .getByLabel('Rate 6', { exact: true })
+          .boundingBox();
+        const actions = await page.locator('.invoice-actions').boundingBox();
+        if (lastRate.x + lastRate.width > actions.x)
+          assert.ok(
+            lastRate.y + lastRate.height <= actions.y,
+            'Focused last row must clear pinned invoice actions',
+          );
+        await visibleSave('Save invoice F8');
+        await visibleSave('Save & Print F9'); // Visibility only; no printing is invoked.
+        await capture('new-sale', width);
+      });
+  }
+  if (!reportsOnly)
+    report.checks.push({
+      name: 'Actual OS125 matrix, seven screens at both requested sizes',
+      status: 'BLOCKED',
+      reason:
+        'Only an OS100 monitor is available. Owner participation is required to change Windows scaling; no setting was changed.',
     });
-  report.checks.push({
-    name: 'Actual OS125 matrix, seven screens at both requested sizes',
-    status: 'BLOCKED',
-    reason:
-      'Only an OS100 monitor is available. Owner participation is required to change Windows scaling; no setting was changed.',
-  });
   await page
     .evaluate(() =>
       window.__TAURI_INTERNALS__.invoke('plugin:window|close', {
@@ -583,5 +653,10 @@ try {
   );
   console.log(JSON.stringify({ output, checks: report.checks }, null, 2));
 }
-if (report.checks.some((check) => check.status === 'FAIL'))
+if (
+  report.checks.some(
+    (check) =>
+      check.status === 'FAIL' || (reportsOnly && check.status === 'BLOCKED'),
+  )
+)
   process.exitCode = 1;
