@@ -23,6 +23,7 @@ required-features = ["test-support"]
 
 [features]
 default = []
+update-pilot-qa = ["update-preflight"]
 update-transport = ["update-preflight", "dep:reqwest", "windows?/Win32_Security_Authorization", "windows?/Win32_Security_WinTrust", "windows?/Win32_System_Com", "windows?/Win32_System_Threading"]
 update-preflight = ["dep:minisign-verify", "dep:semver"]
 test-support = ["dep:webview2-com", "dep:windows-core"]
@@ -56,6 +57,11 @@ tauri-build = { version = "2", optional = true , features = [] }
 name = "update_preflight"
 path = "tests/update_preflight.rs"
 required-features = ["update-preflight"]
+
+[[test]]
+name = "update_pilot_qa"
+path = "tests/update_pilot_qa.rs"
+required-features = ["update-pilot-qa"]
 
 [dev-dependencies]
 tempfile = "3"
