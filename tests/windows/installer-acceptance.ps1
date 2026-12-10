@@ -336,19 +336,30 @@ try {
       } while ($null -eq $healthButton -and [DateTime]::UtcNow -lt $deadline)
       if ($null -eq $healthButton) { throw 'Installed database health control is not accessible' }
       $healthButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-      $pathCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $expectedDatabase)
+      # Startup reads the Rust-canonicalized selection.directory. On Windows
+      # its local drive path may carry the verbatim prefix after restarting.
+      # Accept exactly the same full local path with or without that prefix.
+      if ($expectedDatabase -notmatch '^[A-Za-z]:\\') { throw 'Expected a fully qualified local drive database' }
+      $verb = '\\?\' + $expectedDatabase
+      $plainCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $expectedDatabase, [System.Windows.Automation.PropertyConditionFlags]::IgnoreCase)
+      $verbCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $verb, [System.Windows.Automation.PropertyConditionFlags]::IgnoreCase)
+      $pathCondition = [System.Windows.Automation.OrCondition]::new($plainCondition, $verbCondition)
       $deadline = [DateTime]::UtcNow.AddSeconds(15)
       do {
         $pathNode = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $pathCondition)
         if ($null -eq $pathNode) { Start-Sleep -Milliseconds 200 }
       } while ($null -eq $pathNode -and [DateTime]::UtcNow -lt $deadline)
-      if ($null -eq $pathNode) { throw 'Installed application health did not identify the restored database path' }
+      if ($null -eq $pathNode) {
+        $names = @($root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match 'sqlite3|health check failed|database unavailable' } | Select-Object -Unique -First 8)
+        throw "Installed application health did not identify the restored database path. Database labels: $($names -join '; ')"
+      }
+      $observedHealthPath = [string]$pathNode.Current.Name
       # This invokes the normal native close listener; no forced termination can
       # satisfy the launch/restart acceptance assertion.
       if (-not $app.CloseMainWindow()) { throw 'Installed application refused native close' }
       if (-not $app.WaitForExit(15000)) { throw 'Installed application did not exit cleanly' }
       if ($app.ExitCode -ne 0) { throw "Installed application exited with $($app.ExitCode)" }
-      $result.launches += [ordered]@{ attempt = $attempt; processId = $app.Id; startedAt = $startedAt; exitedAt = [DateTime]::UtcNow.ToString('o'); title = $title; restoredBusinessVisible = $restoredBusinessVisible; healthDatabasePath = $expectedDatabase; exitCode = $app.ExitCode; executable = $exe }
+      $result.launches += [ordered]@{ attempt = $attempt; processId = $app.Id; startedAt = $startedAt; exitedAt = [DateTime]::UtcNow.ToString('o'); title = $title; restoredBusinessVisible = $restoredBusinessVisible; healthDatabasePath = $observedHealthPath; exitCode = $app.ExitCode; executable = $exe }
     } finally {
       # Cleanup only after the assertion; forced cleanup never yields a PASS.
       if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
