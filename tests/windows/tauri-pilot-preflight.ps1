@@ -1,4 +1,5 @@
 # Signs temporary synthetic bytes with the pinned Tauri CLI. Never installs or launches anything.
+param([switch]$TargetOnly)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $tauri = Join-Path $root 'node_modules/.bin/tauri.cmd'
@@ -49,9 +50,40 @@ try {
     Move-Item -LiteralPath ($package + '.sig') -Destination (Join-Path $dir 'wrong-package.sig')
     Invoke-Signer sign -f $releaseKey -p $password --app-version '0.1.15' $descriptor
     Invoke-Signer sign -f $packageKey -p $password --app-version '0.1.15' $package
+    if ($TargetOnly) {
+        $targetRelease = Join-Path $dir 'target-release.json'
+        $target = Join-Path $dir 'target.bin'
+        $uninstaller = Join-Path $dir 'uninstaller.bin'
+        $targetMeta = Join-Path $dir 'target.json'
+        $wrongTarget = Join-Path $dir 'wrong-target.json'
+        [IO.File]::WriteAllText($target, 'synthetic installed successor', $utf8)
+        [IO.File]::WriteAllText($uninstaller, 'synthetic installed uninstaller', $utf8)
+        $targetHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
+        $record.pilotIdentity.installedExeSha256 = $targetHash
+        $record.pilotIdentity.installedUninstallerSha256 = (Get-FileHash -LiteralPath $uninstaller -Algorithm SHA256).Hash.ToLowerInvariant()
+        [IO.File]::WriteAllText($targetRelease, ($record | ConvertTo-Json -Compress -Depth 5), $utf8)
+        $targetRecord = [ordered]@{
+            format = 'xl-billing-installed-target/v1'
+            appId = $record.appId
+            version = $record.version
+            channel = $record.channel
+            platform = $record.platform
+            descriptorSha256 = (Get-FileHash -LiteralPath $targetRelease -Algorithm SHA256).Hash.ToLowerInvariant()
+            fileName = 'xl-billing-desktop.exe'
+            byteCount = (Get-Item -LiteralPath $target).Length
+            sha256 = $targetHash
+        }
+        [IO.File]::WriteAllText($targetMeta, ($targetRecord | ConvertTo-Json -Compress), $utf8)
+        $targetRecord.sha256 = 'ab' * 32
+        [IO.File]::WriteAllText($wrongTarget, ($targetRecord | ConvertTo-Json -Compress), $utf8)
+        foreach ($file in @($targetRelease, $targetMeta, $wrongTarget)) {
+            Invoke-Signer sign -f $releaseKey -p $password --app-version '0.1.15' $file
+        }
+    }
     Remove-Item -LiteralPath $releaseKey, $packageKey
     $env:XL_UPDATER_PILOT_FIXTURES = $dir
-    & cargo test --locked --offline --manifest-path $manifest --no-default-features --features update-pilot-qa --test update_pilot_qa
+    $case = if ($TargetOnly) { 'pilot_target_and_uninstaller_must_match_the_same_release' } else { 'verifies_native_tauri_signatures_with_distinct_qa_keys_and_release_identity' }
+    & cargo test --locked --offline --manifest-path $manifest --no-default-features --features update-pilot-qa --test update_pilot_qa $case -- --exact --ignored
     if ($LASTEXITCODE -ne 0) { throw 'Updater pilot fixture tests failed.' }
 } finally {
     $env:XL_UPDATER_PILOT_FIXTURES = $oldFixturePath

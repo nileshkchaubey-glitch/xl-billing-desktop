@@ -3,6 +3,7 @@ use std::{fs, path::PathBuf};
 use xl_billing_core::update_preflight::{PreflightError, UpdatePreflight, UpdaterOffer};
 
 #[test]
+#[ignore = "requires ephemeral Tauri CLI fixtures from the pilot QA runner"]
 fn verifies_native_tauri_signatures_with_distinct_qa_keys_and_release_identity() {
     let dir = PathBuf::from(
         std::env::var_os("XL_UPDATER_PILOT_FIXTURES")
@@ -98,5 +99,56 @@ fn verifies_native_tauri_signatures_with_distinct_qa_keys_and_release_identity()
             )
             .err(),
         Some(PreflightError::IneligibleRelease),
+    );
+}
+
+#[test]
+#[ignore = "requires ephemeral Tauri CLI fixtures from the pilot QA runner"]
+fn pilot_target_and_uninstaller_must_match_the_same_release() {
+    let dir = PathBuf::from(
+        std::env::var_os("XL_UPDATER_PILOT_FIXTURES")
+            .expect("generate disposable fixtures with tests/windows/tauri-pilot-preflight.ps1"),
+    );
+    let text = |name: &str| fs::read_to_string(dir.join(name)).unwrap();
+    let data = |name: &str| fs::read(dir.join(name)).unwrap();
+    let policy = UpdatePreflight::new_pilot_qa(
+        "https://updates.example.test",
+        &text("release.key.pub"),
+        &text("package.key.pub"),
+    )
+    .unwrap();
+    let release = policy
+        .verify_release(
+            &Version::new(0, 1, 14),
+            11,
+            &data("target-release.json"),
+            &text("target-release.json.sig"),
+            UpdaterOffer {
+                version: "0.1.15",
+                url: "https://updates.example.test/releases/0.1.15/XL-Billing-setup.exe",
+                signature: &text("XL-Billing-setup.exe.sig"),
+            },
+        )
+        .unwrap();
+    release
+        .verify_installer(&data("XL-Billing-setup.exe"))
+        .unwrap();
+    let target = release
+        .verify_installed_target(&data("target.json"), &text("target.json.sig"))
+        .unwrap();
+    assert!(target.verify_bytes(&data("target.bin")).is_ok());
+    assert!(target
+        .verify_pilot_uninstaller_bytes(&data("uninstaller.bin"))
+        .is_ok());
+    assert!(target
+        .verify_pilot_uninstaller_bytes(&data("target.bin"))
+        .is_err());
+    assert!(target.verify_pilot_uninstaller_bytes(&[]).is_err());
+    assert_eq!(
+        release
+            .verify_installed_target(&data("wrong-target.json"), &text("wrong-target.json.sig"))
+            .err()
+            .as_deref(),
+        Some("Installed target digest conflicts with the signed pilot release"),
     );
 }

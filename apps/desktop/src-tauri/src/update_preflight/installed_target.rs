@@ -67,6 +67,14 @@ impl VerifiedRelease {
             return Err("Installed target does not match the verified release".into());
         }
         let sha256 = parse_sha256(&value.sha256).ok_or("Invalid installed target digest")?;
+        #[cfg(feature = "update-pilot-qa")]
+        if let Some(identity) = self.pilot_identity() {
+            if sha256 != identity.installed_exe_sha256 {
+                return Err(
+                    "Installed target digest conflicts with the signed pilot release".into(),
+                );
+            }
+        }
         Ok(VerifiedInstalledTarget {
             release: self,
             byte_count: value.byte_count,
@@ -91,6 +99,22 @@ impl VerifiedInstalledTarget<'_> {
     pub fn release(&self) -> &VerifiedRelease {
         self.release
     }
+    /// Verifies only the bytes of a pilot uninstaller. A native caller must
+    /// also pin the file, its parent directory, and the registered installation.
+    #[cfg(feature = "update-pilot-qa")]
+    pub fn verify_pilot_uninstaller_bytes(&self, bytes: &[u8]) -> Result<(), String> {
+        let identity = self
+            .release
+            .pilot_identity()
+            .ok_or("Not a verified pilot release")?;
+        if !(1..=MAX_TARGET_BYTES).contains(&(bytes.len() as u64))
+            || Sha256::digest(bytes)[..] != identity.installed_uninstaller_sha256
+        {
+            return Err("Pilot uninstaller size or digest mismatch".into());
+        }
+        Ok(())
+    }
+
     pub fn verify_bytes(&self, bytes: &[u8]) -> Result<(), String> {
         if bytes.len() as u64 != self.byte_count || Sha256::digest(bytes)[..] != self.sha256 {
             return Err("Installed target size or digest mismatch".into());

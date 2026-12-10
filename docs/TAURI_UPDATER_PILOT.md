@@ -24,3 +24,9 @@ Before any native pilot install can be admitted:
 References: [Tauri updater](https://v2.tauri.app/plugin/updater/), [Windows reputation and trust](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation), [updater Issue #25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25).
 
 Dell QA, 10 December 2026: Tauri CLI 2.12.3 fresh-key preflight PASS (1 focused case with independent signer-role and tamper assertions); v1 package verification compatibility PASS (1 focused case in the combined feature build). No install, restart, physical restore, web feed rollout, or customer activation attempted. Dell inventory reported one onboard SATA disk and no independent recovery media available.
+
+## Follow-through: signed successor files (10 December 2026)
+
+The pilot target verifier now refuses separately signed executable metadata that conflicts with the release descriptor’s executable hash. The uninstaller byte verifier checks the same release’s uninstaller hash and bounded size. On Dell, the **new** focused Tauri CLI fixture passed: matching successor and uninstaller accepted, mismatched and empty uninstaller refused, and validly signed conflicting target metadata refused. Rustfmt passed. The earlier preflight success was reused. No installer ran and no runtime handoff, file-handle continuity, or restart clearance is enabled by this proof.
+
+Owner deferred **physical USB acceptance**, not the runtime independent recovery requirement. No additional backups of the disposable Dell workspace were made. The Reports-only NSIS QA candidate is a separate build from PR #33 without pilot features; do not confuse it with a revised combined installer or an approved customer release.
