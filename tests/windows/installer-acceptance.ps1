@@ -244,6 +244,27 @@ try {
         Invoke-InstallerControl $root 'Restore Backup'
         $null = Wait-InstallerAutomationName $root 'Your backup is restored'
         Invoke-InstallerControl $root 'Open Restored Data'
+        # The backup preview can already display the restored business name.
+        # Opening is async; Rust publishes this pointer only on successful selection.
+        $activationDeadline = [DateTime]::UtcNow.AddSeconds(45)
+        while (-not (Test-Path -LiteralPath $pointerPath) -and [DateTime]::UtcNow -lt $activationDeadline) {
+          Start-Sleep -Milliseconds 200
+          $app.Refresh()
+          if ($app.HasExited) { throw 'Installed app exited while opening restored workspace' }
+        }
+        if (-not (Test-Path -LiteralPath $pointerPath)) {
+          $visible = @()
+          foreach ($control in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+            try {
+              $node = $control.Current
+              if (-not $node.IsOffscreen -and $node.Name -match 'fail|error|not opened|unchanged|could not|opening your restored|try again') {
+                $visible += $node.Name
+              }
+            } catch [System.Windows.Automation.ElementNotAvailableException] { }
+          }
+          throw "Restored selection pointer not published after 45s. Visible status: $(($visible | Select-Object -Unique -First 10) -join '; ')"
+        }
+        $null = Resolve-InstallerRegularPath $pointerPath $false
       }
       $businessNavigation = Wait-InstallerRestoredBusiness -ExpectedBusiness $expectedBusiness -FindVisible $findVisible -InvokeNavigation $expandNavigation
       $restoredBusinessVisible = $true
