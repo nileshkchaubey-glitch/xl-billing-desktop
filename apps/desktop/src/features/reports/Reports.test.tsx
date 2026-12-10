@@ -62,6 +62,23 @@ it('preserves the normal Reports entry without an automatic request', () => {
   expect(screen.getByLabelText('Party')).toHaveValue('');
 });
 
+it('expands and restores the report viewport without rerunning the report', async () => {
+  const user = userEvent.setup();
+  const financialReport = vi.fn().mockResolvedValue(empty);
+  render(<Reports api={makeApi({ financialReport })} parties={[party]} />);
+  const results = screen.getByRole('region', { name: 'Report workspace' });
+  const expand = screen.getByRole('button', { name: 'Expand results' });
+  expand.focus();
+  await user.keyboard('{Enter}');
+  expect(expand).toHaveFocus();
+  expect(expand).toHaveAttribute('aria-pressed', 'true');
+  expect(results).toHaveAttribute('data-expanded', 'true');
+  await user.keyboard(' ');
+  expect(expand).toHaveAttribute('aria-pressed', 'false');
+  expect(results).not.toHaveAttribute('data-expanded');
+  expect(financialReport).not.toHaveBeenCalled();
+});
+
 it('groups every existing report and keeps the receipt ledger as an action', () => {
   render(
     <Reports api={makeApi()} parties={[party]} onShowPayments={vi.fn()} />,

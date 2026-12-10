@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { backendCommand, seedMasters, syntheticInvoice } from './helpers';
 
 for (const [width, height] of [
+  [1024, 680],
   [1280, 720],
   [1366, 768],
   [1920, 1080],

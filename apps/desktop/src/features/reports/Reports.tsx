@@ -200,6 +200,7 @@ export function Reports({
   const [printData, setPrintData] = useState<StatementPrintData | null>(null);
   const [receipts, setReceipts] = useState<Payment[]>([]);
   const [reportView, setReportView] = useState<ReportView | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const reportPanel = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const activeReport = reportView ?? kind;
@@ -300,7 +301,7 @@ export function Reports({
       )}
       {!embedded && (
         <div
-          className="report-families"
+          className="report-families report-picker-compact"
           role="group"
           aria-label="Choose a report"
         >
@@ -309,7 +310,7 @@ export function Reports({
             return (
               <section
                 key={name}
-                className="card report-family-group"
+                className="report-family-group"
                 aria-labelledby={groupId}
               >
                 <h2 id={groupId}>{name}</h2>
@@ -339,10 +340,24 @@ export function Reports({
           })}
         </div>
       )}
+      {!embedded && (
+        <div className="report-view-tools">
+          <button
+            className="button"
+            type="button"
+            aria-pressed={expanded}
+            aria-controls={panelId}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            Expand results
+          </button>
+        </div>
+      )}
       <div
         className={`reports-workspace report-panel${embedded ? ' reports-embedded' : ''}`}
         id={panelId}
         ref={reportPanel}
+        data-expanded={!embedded && expanded ? true : undefined}
         tabIndex={embedded ? undefined : -1}
         role={embedded ? undefined : 'region'}
         aria-label={embedded ? undefined : 'Report workspace'}
