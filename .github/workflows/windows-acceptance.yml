@@ -1,166 +1,73 @@
-name: Windows MVP beta acceptance (synthetic only)
+name: XL Billing v0.1.14 hosted lifecycle follow-up
 on:
   workflow_dispatch:
-  pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
-    paths:
-      - 'apps/desktop/src-tauri/**'
-      - 'tests/windows/**'
-      - 'packages/contracts/**'
-      - 'apps/desktop/src/services/**'
-      - '.github/workflows/quality.yml'
-      - '.github/workflows/windows-acceptance.yml'
 permissions:
   contents: read
-concurrency:
-  group: windows-acceptance-${{ github.ref }}
-  cancel-in-progress: true
+  actions: read
 jobs:
-  native-acceptance:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    outputs:
-      evidence_uploaded: ${{ steps.evidence-upload.outcome }}
-      owner_uploaded: ${{ steps.owner-upload.outcome }}
+  reused-installer-lifecycle:
     runs-on: windows-latest
-    timeout-minutes: 45
-    defaults:
-      run:
-        shell: pwsh
+    timeout-minutes: 15
+    env:
+      XL_WINDOWS_ACCEPTANCE_SYNTHETIC: '1'
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 24
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: 1.96.0
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2.9.2
-        with:
-          workspaces: apps/desktop/src-tauri
-          cache-all-crates: true
-          cache-on-failure: true
-          key: mvp-release-installer-v1
-      - run: npm ci
-      - run: npm run test:architecture
-      - name: WebView2 startup and modal readiness regressions
-        run: node --test tests/windows/native-webview-startup.test.mjs tests/windows/native-modal-focus.test.mjs
-      - name: Installer prerequisite regressions (no execution)
+          persist-credentials: true
+      - name: Verify QA branch preserves exact release source
+        shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force artifacts | Out-Null
-          ./tests/windows/installer-preflight.test.ps1 -EvidenceDirectory (Join-Path (Get-Location) 'artifacts/installer-preflight-tests')
-      - name: Native Rust formatting and lint
-        run: |
-          cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo clippy --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets --features desktop,test-support -- -D warnings
-      - name: Windows native support regressions
-        run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --features desktop,test-support
-      - name: Build synthetic profile initializer
-        run: npm run build:bridge
-      # Cargo integration tests also build normal bins with their default config.
-      # Build the embedded/configured GUI last so it cannot be overwritten.
-      - name: Build embedded Windows acceptance executable
-        run: npm run tauri -- build --debug --features desktop,test-support --no-bundle --config src-tauri/tauri.acceptance.conf.json
-      - name: Match Microsoft EdgeDriver to installed WebView2
-        run: ./tests/windows/setup-driver.ps1
-      - name: Actual Windows GUI and IPC acceptance
-        env:
-          XL_WINDOWS_ACCEPTANCE_SYNTHETIC: '1'
-          XL_ACCEPTANCE_NATIVE_PDF: '1'
-          XL_EDGE_DRIVER_ATTACH: '1'
-          XL_WINDOWS_EVIDENCE: artifacts/windows-acceptance
-        run: ./tests/windows/run-acceptance.ps1
-      - name: Build offline Windows beta installer without acceptance commands
-        run: |
-          npm run tauri -- build --features desktop --config src-tauri/tauri.windows-beta.conf.json
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          New-Item -ItemType Directory -Force artifacts/owner-test | Out-Null
-          Copy-Item apps/desktop/src-tauri/target/release/xl-billing-desktop.exe artifacts/owner-test/XL-Billing-MVP-Beta.exe
-          Copy-Item apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe artifacts/owner-test/
-          Copy-Item tests/windows/OWNER_TEST.md artifacts/owner-test/README.md
-          Get-ChildItem artifacts/owner-test/*.exe | ForEach-Object {
-            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash  $($_.Name)"
-          } | Set-Content artifacts/owner-test/SHA256SUMS.txt
-          "Source: $env:GITHUB_SHA`nProfile: release, embedded frontend, desktop feature only; no acceptance PDF command or debug endpoint.`nUnsigned synthetic-only beta. Offline installer requires preinstalled Microsoft WebView2." | Set-Content artifacts/owner-test/BUILD.txt
-          Get-Content artifacts/owner-test/BUILD.txt
-          Get-Content artifacts/owner-test/SHA256SUMS.txt
-      - name: Install, launch restored profile, restart and uninstall beta
-        env:
-          XL_WINDOWS_ACCEPTANCE_SYNTHETIC: '1'
-        run: |
-          $installer = (Get-ChildItem apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1).FullName
-          ./tests/windows/installer-acceptance.ps1 -Installer $installer -EvidenceDirectory artifacts/windows-acceptance
-      # Validate existing bytes before optional publication; storage quota cannot
-      # skip the independent PDF, money, page geometry or executable checks.
-      - name: Set up pinned independent PDF reader
-        run: ./tests/windows/setup-pdf-tools.ps1
-      - name: Independently inspect native PDFs and owner bytes
-        run: |
-          python tests/windows/verify_pdf_evidence.py artifacts/windows-acceptance
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tests/windows/verify_mvp_reprints.py artifacts/windows-acceptance
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tests/windows/verify_owner_artifact.py artifacts/owner-test "$env:GITHUB_SHA"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-Content artifacts/windows-acceptance/pdf-verification.json
-          Get-Content artifacts/windows-acceptance/mvp-reprint-verification.json
-          Get-Content artifacts/owner-test/owner-verification.json
-      - uses: actions/upload-artifact@v7.0.2
-        id: evidence-upload
-        continue-on-error: true
-        if: always()
-        with:
-          retention-days: 3
-          name: windows-mvp-evidence-${{ github.sha }}
-          path: artifacts/windows-acceptance
-          if-no-files-found: warn
-      - uses: actions/upload-artifact@v7.0.2
-        id: owner-upload
-        continue-on-error: true
-        if: always()
-        with:
-          retention-days: 3
-          name: windows-mvp-owner-test-${{ github.sha }}
-          path: artifacts/owner-test
-          if-no-files-found: error
-      - name: Record evidence publication
-        if: always() && (steps.evidence-upload.outcome == 'failure' || steps.owner-upload.outcome == 'failure')
-        run: |
-          Write-Warning 'Evidence publication unavailable or incomplete. Check actual native/PDF/owner-byte validation step results above.'
-          'Evidence publication unavailable or incomplete. Only successfully completed validation steps count as passes; skipped checks are not verified.' | Out-File $env:GITHUB_STEP_SUMMARY -Append
-  inspect-windows-artifacts:
-    needs: native-acceptance
-    if: >-
-      ${{ always()
-      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-      && needs.native-acceptance.outputs.evidence_uploaded == 'success'
-      && needs.native-acceptance.outputs.owner_uploaded == 'success' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+          git fetch --no-tags --depth=1 origin 821793ae05c95d91ac4dfaac645813ff075e36b2
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot retrieve expected release source' }
+          $changed = @(git diff --name-only 821793ae05c95d91ac4dfaac645813ff075e36b2 HEAD)
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot compare release source' }
+          $expected = @('.github/workflows/windows-acceptance.yml', 'tests/windows/installer-acceptance.ps1')
+          if ($changed.Count -ne 2 -or @($changed | Where-Object { $_ -cnotin $expected }).Count -ne 0) { throw "Unexpected source delta: $changed" }
       - uses: actions/download-artifact@v4
         with:
-          name: windows-mvp-evidence-${{ github.sha }}
-          path: artifacts/inspect-windows/evidence
+          name: windows-mvp-owner-test-821793ae05c95d91ac4dfaac645813ff075e36b2
+          path: prior/owner
+          run-id: 48324113235
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
-          name: windows-mvp-owner-test-${{ github.sha }}
-          path: artifacts/inspect-windows/owner
-      - name: Independently inspect existing Windows PDFs and owner bytes
+          name: windows-mvp-evidence-821793ae05c95d91ac4dfaac645813ff075e36b2
+          path: prior/evidence
+          run-id: 48324113235
+          github-token: ${{ github.token }}
+      - name: Verify retained installer and relocate synthetic evidence
+        shell: pwsh
         run: |
-          sudo apt-get update
-          sudo apt-get install -y poppler-utils
-          python3 tests/windows/verify_pdf_evidence.py artifacts/inspect-windows/evidence
-          python3 tests/windows/verify_mvp_reprints.py artifacts/inspect-windows/evidence
-          python3 tests/windows/verify_owner_artifact.py artifacts/inspect-windows/owner "$GITHUB_SHA"
-      - uses: actions/upload-artifact@v4
+          $ErrorActionPreference = 'Stop'
+          $installer = @(Get-ChildItem prior/owner -File -Filter '*-setup.exe')
+          if ($installer.Count -ne 1 -or (Get-FileHash $installer[0].FullName -Algorithm SHA256).Hash -ine '5cc1ff6caf32306d8f8936ec17ef72dcc22eeca8aa995a9c0e04a3558c36cbb1') { throw 'Hosted installer byte mismatch' }
+          $root = (Resolve-Path prior/evidence).Path
+          $out = (New-Item -ItemType Directory lifecycle).FullName
+          $report = Get-Content (Join-Path $root 'results.json') -Raw | ConvertFrom-Json
+          if ($report.sourceRevision -cne '821793ae05c95d91ac4dfaac645813ff075e36b2' -or $report.summary.PASS -ne 20 -or $report.summary.FAIL -ne 0 -or $report.summary.BLOCKED -ne 0) { throw 'Prior native acceptance did not match expected proof' }
+          Get-FileHash (Join-Path $root 'results.json') -Algorithm SHA256 | ConvertTo-Json | Set-Content (Join-Path $out 'original-report-hash.json')
+          foreach ($property in @('restoreProfileDirectory', 'restoreBackupDirectory')) {
+            $original = [string]$report.$property
+            $leaf = [IO.Path]::GetFileName($original.TrimEnd('\'))
+            if ($leaf -notmatch '^[a-zA-Z0-9][a-zA-Z0-9._-]+$') { throw "Invalid synthetic evidence folder: $property" }
+            $folders = @(Get-ChildItem -LiteralPath $root -Directory -Recurse | Where-Object Name -CEQ $leaf)
+            if ($folders.Count -ne 1) { throw "Expected one matching folder for $property, found $($folders.Count)" }
+            Copy-Item -LiteralPath $folders[0].FullName -Destination $out -Recurse
+            $report.$property = Join-Path $out $leaf
+          }
+          $report | ConvertTo-Json -Depth 100 | Set-Content (Join-Path $out 'results.json')
+          "INSTALLER=$($installer[0].FullName)" | Out-File $env:GITHUB_ENV -Append
+      - name: Run unchanged lifecycle assertions with corrected first-run selector
+        shell: pwsh
+        run: ./tests/windows/installer-acceptance.ps1 -Installer $env:INSTALLER -SourceRevision '821793ae05c95d91ac4dfaac645813ff075e36b2' -EvidenceDirectory lifecycle
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: windows-mvp-independent-inspection-${{ github.sha }}
+          name: v0114-reused-hosted-lifecycle
           path: |
-            artifacts/inspect-windows/evidence/pdf-verification.json
-            artifacts/inspect-windows/evidence/mvp-reprint-verification.json
-            artifacts/inspect-windows/owner/owner-verification.json
+            lifecycle/installer-results.json
+            lifecycle/original-report-hash.json
+            lifecycle/profile-refusal-*.log
+            lifecycle/installed-restore-picker.png
+          retention-days: 14
+          if-no-files-found: warn

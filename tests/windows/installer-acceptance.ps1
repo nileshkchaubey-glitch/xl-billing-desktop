@@ -18,6 +18,41 @@ function Wait-InstallerAutomationName($Root, [string]$Name, [switch]$RequireEnab
   } while ([DateTime]::UtcNow -lt $deadline)
   throw "Installed application did not show: $Name"
 }
+# The semantic label can also name a non-edit element in the WebView2 tree.
+# Require exactly one visible, enabled, writable edit before entering test data.
+function Wait-InstallerWritableEdit($Root, [string]$Name) {
+  $condition = [System.Windows.Automation.PropertyCondition]::new(
+    [System.Windows.Automation.AutomationElement]::NameProperty, $Name
+  )
+  $deadline = [DateTime]::UtcNow.AddSeconds(15)
+  do {
+    $eligible = @()
+    $diagnostics = @()
+    foreach ($element in $Root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)) {
+      try {
+        $current = $element.Current
+        $pattern = $null
+        $hasValue = $element.TryGetCurrentPattern(
+          [System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern
+        )
+        $isWritable = $hasValue -and -not $pattern.Current.IsReadOnly
+        $diagnostics += ('type={0}, id={1}, enabled={2}, offscreen={3}, valuePattern={4}, writable={5}' -f
+          $current.ControlType.ProgrammaticName, $current.AutomationId, $current.IsEnabled,
+          $current.IsOffscreen, $hasValue, $isWritable)
+        if ($current.ControlType -eq [System.Windows.Automation.ControlType]::Edit -and
+            $current.IsEnabled -and -not $current.IsOffscreen -and $isWritable) {
+          $eligible += $pattern
+        }
+      } catch [System.Windows.Automation.ElementNotAvailableException] {
+        $diagnostics += 'UI element changed during inspection'
+      }
+    }
+    if ($eligible.Count -eq 1) { return $eligible[0] }
+    Start-Sleep -Milliseconds 200
+  } while ([DateTime]::UtcNow -lt $deadline)
+  throw "Expected one writable installed-app Edit named '${Name}', found $($eligible.Count). Candidates: $($diagnostics -join '; ')"
+}
+
 function Invoke-InstallerControl($Root, [string]$Name) {
   $control = Wait-InstallerAutomationName $Root $Name -RequireEnabled
   $control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -171,8 +206,8 @@ try {
       $root = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
       if ($attempt -eq 1) {
         $null = Wait-InstallerAutomationName $root 'Set up your business'
-        $name = Wait-InstallerAutomationName $root 'Business name' -RequireEnabled
-        $name.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($originalBusiness)
+        $businessName = Wait-InstallerWritableEdit $root 'Business name'
+        $businessName.SetValue($originalBusiness)
         Invoke-InstallerControl $root 'Save business & start'
       }
       # Require actual rendered restored data through Windows accessibility,
