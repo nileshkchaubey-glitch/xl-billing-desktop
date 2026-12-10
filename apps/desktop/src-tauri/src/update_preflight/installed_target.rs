@@ -115,6 +115,15 @@ impl VerifiedInstalledTarget<'_> {
         Ok(())
     }
 
+    #[cfg(all(
+        windows,
+        feature = "desktop",
+        feature = "update-transport",
+        feature = "update-pilot-qa"
+    ))]
+    pub(crate) fn pilot_executable_byte_count(&self) -> u64 {
+        self.byte_count
+    }
     pub fn verify_bytes(&self, bytes: &[u8]) -> Result<(), String> {
         if bytes.len() as u64 != self.byte_count || Sha256::digest(bytes)[..] != self.sha256 {
             return Err("Installed target size or digest mismatch".into());

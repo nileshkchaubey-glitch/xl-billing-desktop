@@ -341,6 +341,14 @@ impl PinnedFile {
         Ok(bytes)
     }
 
+    #[cfg(feature = "update-pilot-qa")]
+    pub(super) fn byte_count(&self) -> Result<u64, IdentityError> {
+        self.0
+            .file
+            .metadata()
+            .map(|meta| meta.len())
+            .map_err(|_| InstalledBytesChanged)
+    }
     pub(super) fn sha256(&self, limit: u64) -> Result<[u8; 32], IdentityError> {
         Ok(Sha256::digest(self.read_bounded(limit)?).into())
     }

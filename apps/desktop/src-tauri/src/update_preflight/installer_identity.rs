@@ -2,6 +2,10 @@
 //! Policies must come from owner-approved native configuration. Keep the
 //! workspace/recovery reservation and require fresh release control separately.
 mod files;
+#[cfg(feature = "update-pilot-qa")]
+mod pilot_successor;
+#[cfg(feature = "update-pilot-qa")]
+pub use pilot_successor::VerifiedPilotSuccessor;
 mod publisher;
 mod registration;
 #[cfg(feature = "test-support")]
