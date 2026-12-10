@@ -1,6 +1,6 @@
 # Controlled Windows release
 
-Use [START_HERE](START_HERE.md) for version, merged source and CI status. The owner is the only current user. Internal business use and future commercial/general distribution have separate release gates. Historical customer-pilot labels identify earlier evidence, not a separate current customer.
+Use [START_HERE](START_HERE.md) for version, merged source and CI status. Internal business use, controlled manual customer handoff, and public/general distribution have separate release gates. Historical customer-pilot records remain evidence for their recorded scope.
 
 ## Protected release identity
 
@@ -29,25 +29,16 @@ The [installed candidate checkpoint](RELEASE_0113_ACCEPTANCE.md) records the fro
 
 - Freeze source and installer identity; reuse matching verified installer bytes. Apply [risk-based QA](QA_PLAN.md), native Windows checks for affected behavior, verified backup and recovery, representative installer/upgrade checks and relevant owner hardware acceptance.
 - A hosted CI shortage must not block development, local QA or preparation of an internal package. Record hosted results honestly and complete the consolidated hosted run when allowance is verified. An internal live rollout before hosted acceptance requires the owner's explicit acceptance of the specific outstanding risks, the exact device/account/installer and the live-device gate above. A demonstrated material product/data-safety failure blocks rollout.
-- Windows Authenticode signing is optional for controlled manual delivery to known customers and owner-only use under the standing [owner decision of 10 December 2026](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7579876440). Do not block an otherwise qualified manual installer solely because it is unsigned, acquire a certificate or ask for recurring signing approval. Record NotSigned, verify bytes and provenance, explain possible Windows publisher/reputation warnings and retain normal Windows security controls. Hash verification is not publisher authentication.
-- Physical pendrive full/disconnect testing is HOLD at owner request. Preserve the unverified physical fault scope; logical fault checks remain required when affected. Automatic updater activation remains HOLD. The manual signing policy does not authorize mass distribution or remote customer-device operations.
+- Trusted publisher signing is deferred for owner-only use. An unsigned package may be considered only with explicit publisher-risk acceptance, verified bytes/provenance and intact Windows security policy. Hash verification is not publisher authentication.
+- Physical pendrive full/disconnect testing is HOLD at owner request. Preserve the unverified physical fault scope; logical fault checks remain required when affected. Automatic updater remains HOLD. No customer deployment or commercial release is implied by policy approval.
 - No redundant clean-install or full-suite testing where source-matched evidence covers the required scenario. Document genuinely missing coverage and its disposition.
 
-## Controlled manual customer delivery
+## Controlled manual customer handoff (10 December 2026)
 
-The owner has authorized unsigned manual installers for known customers as a standing policy. Complete applicable build, artifact, local/hosted acceptance and documentation checks; provide the exact installer, source SHA, SHA-256 and concise backup, installation, reconciliation and recovery instructions. Do not require access to the customer PC just to deliver the installer. The owner or customer performs the actual installation; agents do not remotely install or operate customer devices. Before upgrading existing data, the owner/customer must verify the exact device/account, received artifact, maintenance window, protected backup and separate recovery copy; reconcile before accepting further writes. A demonstrated product/data-safety failure remains a release blocker.
-
-Manual Windows Authenticode signing and the automatic updater's trust requirements are separate. The existing updater requires authenticated release/package signatures, a trusted publisher pin, applicable recovery/capacity/consent and continuous ownership and restart verification. Do not remove these checks or activate the updater on the basis of the manual signing decision. Future alternative updater trust designs require separate owner approval and verification. Public/commercial mass distribution is outside this policy and requires separate authorization.
-## v0.1.14 usability review checklist
-
-Owner scope and examples are in [issue #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7462557982). Review short English actions, recognizable icons with text, status conveyed by words, keyboard and focus order, readable contrast, and clear data-safety confirmations on each screen.
-
-- [x] Startup and Settings first pass. Startup has one loading heading and a Try again action. Settings categories use shorter headings, retain their icons and keep a visible wait message during a busy operation. The test update screen says Test only, with Preview update and Later actions and an explicit completion message.
-- [x] Dashboard, New Sale, Edit Invoice, Invoice Detail and print previews. Simplified Dashboard balance labels and locked-invoice guidance. Synthetic browser coverage includes draft entry, amendment history and both A5 templates.
-- [x] Sales, Payment-In and Pending Payments. Simplified due and payment wording. The reversal confirmation identifies the receipt, Party, amount due again and retained history. Browser coverage includes keyboard invoice actions and real synthetic allocation and reversal.
-- [x] Parties, Items and Reports. Reviewed search, saved rates, Applied scope and source references. Synthetic browser coverage includes Party history, master editing, complete CSV and receipt-ledger navigation.
-- [x] Business setup, profile selection, local and cloud backup, restore, Opening receivables, Old Import Records and Recycle Bin. Reviewed recovery wording and original/copy distinctions. Synthetic checks cover setup recovery affordances, a separate restored profile, preserved history navigation and disabled financial actions.
-- [ ] Complete integrated WebView2 keyboard, layout and accessibility checks, then owner review. Real updater restart and recovery messages need acceptance with the authorized successor lifecycle.
+- [Standing owner decision](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7579876440): Authenticode is optional for verified manual installers for known customers. Do not delay an otherwise qualified handoff or buy a certificate solely because it is unsigned. Disclose `NotSigned`, freeze the exact application source and installer SHA-256, reuse applicable local/hosted proof, and give the owner instructions for checksum, installation, backup/recovery and reconciliation.
+- Deliver privately to the owner only. The owner or customer performs installation. Device/account and existing recovery checks apply before actual upgrade, not before handoff. Do not operate customer PCs or weaken Windows protections. If Windows policy blocks execution, stop. No mass/public distribution under this policy.
+- v0.1.14: exact Dell installer SHA-256 `99883bcb6ae40c3ace8ca7d6ee9131a0b36b54fbdfa4868d25c51d15b57de383`. [Hosted lifecycle PASS](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/48501127536) used a different byte artifact on source `821793a`. Do not substitute hosted bytes. Dell upgrade/restart evidence remains valid; no observed customer installation.
+- Manual release does not authorize turning on automatic updates. Preserve Tauri/package authentication, current Authenticode publisher checks, explicit consent, continuous ownership, independent recovery and restart reconciliation. Development remains in [#25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25).
 
 ## Commercial/general-release gate
 

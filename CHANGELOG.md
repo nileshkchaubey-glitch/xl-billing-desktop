@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In development: compact Reports navigation and filters with keyboard-accessible results expansion and sticky desktop table context.
+
 - Simplify startup recovery, Settings categories and update preview messages.
 
 - Show the receipt, Party, amount and balance changes before payment reversal. Give receipt history the full workspace width so actions stay visible on desktop. Simplify wording on Dashboard, Pending Payments, invoices, business setup, opening balances and Recycle Bin.

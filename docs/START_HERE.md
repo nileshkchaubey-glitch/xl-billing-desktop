@@ -1,5 +1,14 @@
 # XL Billing Desktop status
 
+## Current v0.1.14 integration checkpoint (10 December 2026)
+
+- This section supersedes older release-status entries below. The controlled unsigned manual handoff from application source **821793ae05c95d91ac4dfaac645813ff075e36b2** was delivered privately; no customer install was observed. Installer SHA-256: **99883bcb6ae40c3ace8ca7d6ee9131a0b36b54fbdfa4868d25c51d15b57de383**. The [hosted clean lifecycle](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/48501127536) passed on the same application source with different installer bytes. Prior release and recovery evidence retained.
+- Dell cleanup inventoried the registered worktrees and retained protected files. Removed only 1,649 regenerable Rust compiler outputs; C: measured 8.70 GiB before and 11.43 GiB after. The exact previous manual ZIP hash was checked before and after. The canonical checkout now contains recovered integration **e8006d5**, updater **7c6a35c**, and verified remote lifecycle ref **60f39c2**. Do not substitute QA changes for production application source.
+- Reports checkpoint **7e946a3**: compact report groups and filters, expand action, sticky identifying column at desktop widths, and retained keyboard flow. Typecheck passed; all 23 targeted report unit cases passed across initial and focused follow-up; Edge synthetic browser coverage passed at 1024x680, 1280x720, 1366x768, and 1920x1080. The browser run reused an existing synthetic bridge. Not native DPI/installer acceptance. No financial calculation or schema changes in this Reports increment.
+- [#25 updater](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25#issuecomment-7581521213) remains disabled. Recovered 7c6a35c proves a fenced synthetic ownership transfer and read-only successor assessment, not installer launch or clearance. Still required: actual signed successor, independently pinned publisher and approved capacity manifest, controlled HTTPS, independently verified recovery, authenticated continuous handoff, interruption recovery, and native restart reconciliation/clearance. Manual signing exception does not affect updater gates.
+- Revised installer **NOT BUILT / NOT RELEASED**. Complete the gated updater and remaining Reports acceptance before freezing one new candidate. Original manual installer remains the only delivered v0.1.14 package.
+
+
 ## Current baseline
 
 - Published pre-P0 main: `3f5c34c30ff1c5307540244e724a053b0a6b299e`. Resolve live main before each new batch.

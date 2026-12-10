@@ -1,5 +1,10 @@
 # XL Billing Desktop roadmap
 
+## Current ordered v0.1.14 batch
+
+See the [current integration checkpoint](START_HERE.md#current-v0114-integration-checkpoint-10-december-2026) for verified progress. Continue from the recovered updater source, not the older published updater branch. Do not install on customer devices, weaken trust, or issue a new installer before required candidate checks.
+
+
 Read [START_HERE](START_HERE.md) for evidence, [AGENTS](../AGENTS.md) for approval boundaries, and [live roadmap #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26) for issue navigation. GitHub Issues own live issue state; this queue owns approved priorities. Resolve exact source and inspect current work before edits.
 
 ## v0.1.14 owner priorities (2 December 2026)
