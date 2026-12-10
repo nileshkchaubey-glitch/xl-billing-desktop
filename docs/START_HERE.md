@@ -2,7 +2,12 @@
 
 Published main after [PR #30](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/30) integration: `0f0f0e91b78bdf409f851b865e3c2ac9cb04c64b`. Final hosted Windows acceptance and Quality both PASS; candidate `a3f7e72d18c05bd446278fcc3d62d4d0541a2d25`, actual Quality PR merge checkout `6ad982ee14e3a3fb01ca204272addc8c489aa765`, and published merge have identical tree `7f15c795811f719251e4f5bd4daaa8b7a73f6665`. This subsequent closeout is documentation only. Resolve live main before further work.
 
-Owner-only internal business use: autonomous approved batches, risk-based combined QA and local-first development. See [AGENTS](../AGENTS.md), [QA plan](QA_PLAN.md) and [release gates](RELEASE_PLAYBOOK.md). No new app build or live installation authorized.
+## Current v0.1.14 controlled manual handoff
+
+- [Owner policy](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7579876440): provide verified installer privately to the owner for known customers; only the owner or customer installs. Authenticode signing is optional for manual handoff, not for the updater. No public distribution or updater activation.
+- Exact application source `821793ae05c95d91ac4dfaac645813ff075e36b2`; exact Dell installer is unsigned, 4,109,582 bytes, SHA-256 `99883bcb6ae40c3ace8ca7d6ee9131a0b36b54fbdfa4868d25c51d15b57de383`. Dell upgrade/restart and recovery/reconciliation evidence was previously accepted.
+- [Windows native 20/20](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/48324113235) and [hosted clean-user lifecycle PASS](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/48501127536) were verified on matching source with a separately built installer. No rebuild. Customer installation and physical checks on the intended customer PC were not observed.
+- This is a handoff of the frozen candidate, not a merge of v0.1.14 application source to main. Historical status remains below. See [release gates](RELEASE_PLAYBOOK.md) and [updater issue #25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25).
 
 | Item             | Verified state                                                                                                                                                                                                                                            |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
