@@ -134,7 +134,7 @@ mod tests {
             uninstall_string: quote(&uninstaller),
             binary: EXECUTABLE.into(),
             name: PRODUCT.into(),
-            version: version.to_string(),
+            version: version.to_string().into(),
             publisher_label: "xlbilling".into(),
         };
         let user = User::current().unwrap();

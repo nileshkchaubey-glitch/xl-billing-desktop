@@ -116,6 +116,7 @@ impl VerifiedInstalledTarget<'_> {
     }
 
     #[cfg(all(
+        target_arch = "x86_64",
         windows,
         feature = "desktop",
         feature = "update-transport",
