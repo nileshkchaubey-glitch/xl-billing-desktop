@@ -4,7 +4,6 @@
 
 See the [current integration checkpoint](START_HERE.md#current-v0114-integration-checkpoint-10-december-2026) for verified progress. Continue from the recovered updater source, not the older published updater branch. Do not install on customer devices, weaken trust, or issue a new installer before required candidate checks.
 
-
 Read [START_HERE](START_HERE.md) for evidence, [AGENTS](../AGENTS.md) for approval boundaries, and [live roadmap #26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26) for issue navigation. GitHub Issues own live issue state; this queue owns approved priorities. Resolve exact source and inspect current work before edits.
 
 ## v0.1.14 owner priorities (2 December 2026)
@@ -57,6 +56,7 @@ Production profile isolation, exact corrected 0.1.13 → 0.1.14 upgrade on the e
 [Standing manual release policy](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7579876440): Windows Authenticode signing is optional for controlled manual installers for known customers and owner-only use. Do not block an otherwise qualified manual release for signing or ask for recurring approval. Owner/customer installs; agent delivers verified installer and instructions only. Retain applicable test, artifact identity, backup, recovery and live-upgrade safeguards. Public/commercial mass distribution remains outside scope. This supersedes earlier manual-signing HOLD notes. Updater activation and its current package signature, publisher and recovery gates remain separate and unchanged.
 
 Hosted retained-installer lifecycle follow-up [48501127536](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/48501127536) SUCCESS on test-only 60f39c2be73343bd18b96efb5b610031613debf1 over build 821793ae05c95d91ac4dfaac645813ff075e36b2. Reuse passing evidence. Reconcile test-only changes, clean-user evidence and the manual delivery checklist before customer handoff. Do not rebuild or rerun prior PASS checks solely for documentation. Continue updater development independently under issue #25; actual successor transfer and restart clearance remain IN PROGRESS.
+
 ## Tracked work and holds
 
 | Issue                                                                                               | Disposition                                                                                                                                                                                   |

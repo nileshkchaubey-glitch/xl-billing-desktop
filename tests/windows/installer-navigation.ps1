@@ -1,4 +1,43 @@
 # Installer UI navigation only. Dot-sourcing does not launch or install anything.
+# Select the actual accessible control, not a same-named HTML label.
+function Wait-InstallerControlPattern {
+  param(
+    $Root,
+    [Parameter(Mandatory = $true)][string]$Name,
+    [Parameter(Mandatory = $true)]$ControlType,
+    [Parameter(Mandatory = $true)]$PatternId,
+    [scriptblock]$FindByName = {
+      param($Window, $Label)
+      $condition = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::NameProperty, $Label
+      )
+      foreach ($node in $Window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)) { $node }
+    },
+    [scriptblock]$GetPattern = {
+      param($Node, $Id)
+      $pattern = $null
+      if ($Node.TryGetCurrentPattern($Id, [ref]$pattern)) { $pattern }
+    },
+    [scriptblock]$AcceptPattern = { param($Pattern) $true },
+    [int]$TimeoutSeconds = 15
+  )
+  $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+  do {
+    $matches = @(
+      foreach ($node in (& $FindByName $Root $Name)) {
+        if ($node.Current.Name -cne $Name -or $node.Current.ControlType -ne $ControlType -or
+            $node.Current.IsOffscreen -or -not $node.Current.IsEnabled) { continue }
+        $pattern = & $GetPattern $node $PatternId
+        if ($null -ne $pattern -and (& $AcceptPattern $pattern)) { $pattern }
+      }
+    )
+    if ($matches.Count -eq 1) { return $matches[0] }
+    if ($matches.Count -gt 1) { throw "Ambiguous installed control: $Name" }
+    if ([DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 200 }
+  } while ([DateTime]::UtcNow -lt $deadline)
+  throw "Installed application did not show the required enabled visible control and pattern: $Name"
+}
+
 function Expand-InstallerNavigationControl {
   param(
     [Parameter(Mandatory = $true)]$Control,

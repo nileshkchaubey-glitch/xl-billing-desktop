@@ -171,8 +171,21 @@ try {
       $root = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
       if ($attempt -eq 1) {
         $null = Wait-InstallerAutomationName $root 'Set up your business'
-        $name = Wait-InstallerAutomationName $root 'Business name' -RequireEnabled
-        $name.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($originalBusiness)
+        $nameArgs = @{
+          Root = $root; Name = 'Business name'
+          ControlType = [System.Windows.Automation.ControlType]::Edit
+          PatternId = [System.Windows.Automation.ValuePattern]::Pattern
+          AcceptPattern = { param($Pattern) -not $Pattern.Current.IsReadOnly }
+        }
+        $name = Wait-InstallerControlPattern @nameArgs
+        $name.SetValue($originalBusiness)
+        $deadline = [DateTime]::UtcNow.AddSeconds(15)
+        do {
+          $name = Wait-InstallerControlPattern @nameArgs -TimeoutSeconds 0
+          if ($name.Current.Value -ceq $originalBusiness) { break }
+          Start-Sleep -Milliseconds 200
+        } while ([DateTime]::UtcNow -lt $deadline)
+        if ($name.Current.Value -cne $originalBusiness) { throw 'Business name input did not contain the exact synthetic name' }
         Invoke-InstallerControl $root 'Save business & start'
       }
       # Require actual rendered restored data through Windows accessibility,
@@ -204,8 +217,21 @@ try {
         & (Join-Path $PSScriptRoot 'folder-dialog.ps1') -OwnedProcessId $app.Id -DialogTitle 'Choose existing XL Billing backup' -FolderPath $backupDirectory -ScreenshotPath (Join-Path $evidencePath 'installed-restore-picker.png') | Out-Null
         $null = Wait-InstallerAutomationName $root 'Backup is ready to restore'
         $null = Wait-InstallerAutomationName $root $expectedBusiness
-        $confirm = Wait-InstallerAutomationName $root 'I understand this opens a separate saved copy. Keep my current data safe and unchanged.' -RequireEnabled
-        $confirm.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+        $confirmArgs = @{
+          Root = $root; Name = 'I understand this opens a separate saved copy. Keep my current data safe and unchanged.'
+          ControlType = [System.Windows.Automation.ControlType]::CheckBox
+          PatternId = [System.Windows.Automation.TogglePattern]::Pattern
+        }
+        $confirm = Wait-InstallerControlPattern @confirmArgs
+        if ([string]$confirm.Current.ToggleState -cne 'Off') { throw 'Restore consent must initially be unchecked' }
+        $confirm.Toggle()
+        $deadline = [DateTime]::UtcNow.AddSeconds(15)
+        do {
+          $confirm = Wait-InstallerControlPattern @confirmArgs -TimeoutSeconds 0
+          if ([string]$confirm.Current.ToggleState -ceq 'On') { break }
+          Start-Sleep -Milliseconds 200
+        } while ([DateTime]::UtcNow -lt $deadline)
+        if ([string]$confirm.Current.ToggleState -cne 'On') { throw 'Restore consent checkbox did not become checked' }
         Invoke-InstallerControl $root 'Restore Backup'
         $null = Wait-InstallerAutomationName $root 'Your backup is restored'
         Invoke-InstallerControl $root 'Open Restored Data'

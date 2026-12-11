@@ -220,6 +220,34 @@ try {
         Expand-InstallerNavigationControl -Control 'show-button' -GetExpansionPattern { $pattern }
     }
 
+    # Same-name UIA labels must never be used as editable inputs or consent checkboxes.
+    Pass 'installer selects the writable Business name edit, not its same-named label' {
+        $label = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Text'; IsEnabled = $true; IsOffscreen = $false } }
+        $hidden = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Edit'; IsEnabled = $true; IsOffscreen = $true } }
+        $disabled = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Edit'; IsEnabled = $false; IsOffscreen = $false } }
+        $missing = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Edit'; IsEnabled = $true; IsOffscreen = $false }; Pattern = $null }
+        $readOnly = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Edit'; IsEnabled = $true; IsOffscreen = $false }; Pattern = [pscustomobject]@{ Current = [pscustomobject]@{ IsReadOnly = $true } } }
+        $value = [pscustomobject]@{ Current = [pscustomobject]@{ IsReadOnly = $false; Value = '' } }
+        $edit = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Edit'; IsEnabled = $true; IsOffscreen = $false }; Pattern = $value }
+        $actual = Wait-InstallerControlPattern -Root 'window' -Name 'Business name' -ControlType 'Edit' -PatternId 'Value' -FindByName { param($root, $name) $label; $hidden; $disabled; $missing; $readOnly; $edit } -GetPattern { param($node, $id) if ($node.Current.ControlType -ne 'Edit' -or $node.Current.IsOffscreen -or -not $node.Current.IsEnabled -or $id -ne 'Value') { throw 'Wrong candidate' }; $node.Pattern } -AcceptPattern { param($pattern) -not $pattern.Current.IsReadOnly } -TimeoutSeconds 0
+        if (-not [object]::ReferenceEquals($actual, $value)) { throw 'Wrong writable value pattern' }
+    }
+    Reject 'a label alone cannot satisfy the installed business name input' 'required enabled visible control and pattern' {
+        $label = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Text'; IsEnabled = $true; IsOffscreen = $false } }
+        Wait-InstallerControlPattern -Root 'window' -Name 'Business name' -ControlType 'Edit' -PatternId 'Value' -FindByName { $label } -GetPattern { throw 'Label must not be queried for ValuePattern' } -TimeoutSeconds 0
+    }
+    Reject 'two writable same-name inputs are ambiguous' 'Ambiguous installed control' {
+        $edit = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Edit'; IsEnabled = $true; IsOffscreen = $false } }
+        Wait-InstallerControlPattern -Root 'window' -Name 'Business name' -ControlType 'Edit' -PatternId 'Value' -FindByName { $edit; $edit } -GetPattern { [pscustomobject]@{ Current = [pscustomobject]@{ IsReadOnly = $false } } } -TimeoutSeconds 0
+    }
+    Pass 'installer selects the real restore consent checkbox instead of label text' {
+        $label = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Consent'; ControlType = 'Text'; IsEnabled = $true; IsOffscreen = $false } }
+        $toggle = [pscustomobject]@{ Current = [pscustomobject]@{ ToggleState = 'Off' } }
+        $checkbox = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Consent'; ControlType = 'CheckBox'; IsEnabled = $true; IsOffscreen = $false }; Pattern = $toggle }
+        $actual = Wait-InstallerControlPattern -Root 'window' -Name 'Consent' -ControlType 'CheckBox' -PatternId 'Toggle' -FindByName { $label; $checkbox } -GetPattern { param($node, $id) if ($id -ne 'Toggle' -or $node.Current.ControlType -ne 'CheckBox') { throw 'Wrong consent control' }; $node.Pattern } -TimeoutSeconds 0
+        if (-not [object]::ReferenceEquals($actual, $toggle)) { throw 'Wrong consent pattern' }
+    }
+
     # Exercise the actual entry point on the current owner account. Even forged
     # hosted-runner variables and explicit opt-in must stop before Start-Process.
     $old = @{}

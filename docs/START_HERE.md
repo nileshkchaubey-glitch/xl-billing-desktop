@@ -11,7 +11,6 @@
 - Read-only updater [lifecycle inventory](../tests/windows/updater-lifecycle-preflight.ps1) refused the exact retained synthetic QA installer on Dell: Windows does not trust its disposable publisher chain, deliberately wrong pin rejected, workspace/recovery resolve to the same disk. It never grants updater admission. The existing AWS Windows VM is stopped, single-volume, and not currently SSM-managed; it was not started or changed. Signed successor transfer, interrupted install recovery and native reconciliation/clearance remain **UNVERIFIED**.
 - Revised installer **NOT BUILT / NOT RELEASED**. Complete the gated updater and remaining Reports acceptance before freezing one new candidate. Original manual installer remains the only delivered v0.1.14 package.
 
-
 ## Current baseline
 
 - Published pre-P0 main: `3f5c34c30ff1c5307540244e724a053b0a6b299e`. Resolve live main before each new batch.
@@ -312,6 +311,7 @@ The [owner decision](https://github.com/nileshkchaubey-glitch/xl-billing-desktop
 Live GitHub Windows [follow-up run 48501127536](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/actions/runs/48501127536) completed SUCCESS on QA revision 60f39c2be73343bd18b96efb5b610031613debf1. The compare against tested build source 821793ae05c95d91ac4dfaac645813ff075e36b2 contains only the Windows workflow and installer acceptance harness. All steps of the retained hosted installer lifecycle job passed; this is separate from Dell exact-installer acceptance and is not a new build or a full rerun. Latest Dell documentation before this policy was 0cec73d59ece91639abcc55b5a5b2d77e0e339b5. Published main remains 3f5c34c30ff1c5307540244e724a053b0a6b299e. Consolidate the test-only corrections and verify the actual clean-user and release handoff evidence before relabelling the manual candidate. No release or customer-device operation performed by this documentation batch.
 
 Automatic updater activation remains HOLD. Current native handoff returns TransferAuthorityRequired; actual authenticated successor transfer, trusted updater publisher, independent physical recovery and restart clearance are not verified. Preserve fail-closed checks. Manual delivery is not contingent on completion of automatic updater activation.
+
 ## Safety and navigation
 
 Updater development only; activation, hosting, trusted updater publisher provisioning and physical removable-media fault testing HOLD. Manual Windows signing is optional under the standing controlled-delivery policy above. No schema 12 or new financial rules approved. [QA plan](QA_PLAN.md) and [release playbook](RELEASE_PLAYBOOK.md) govern testing and release. [Repository map](REPOSITORY_MAP.md) and [documentation index](DOCUMENTATION_INDEX.md) locate relevant code and specialist docs.
