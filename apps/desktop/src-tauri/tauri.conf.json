@@ -27,5 +27,15 @@
   "bundle": {
     "active": false,
     "targets": "all"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "PENDING_OWNER_UPDATER_PUBLIC_KEY",
+      "endpoints": ["https://xl-billing-updates.pages.dev/latest.json"],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

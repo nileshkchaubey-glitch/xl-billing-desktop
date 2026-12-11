@@ -973,6 +973,8 @@ pub fn run() {
     };
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        // Signed app updates; the public key and URL are in tauri.conf.json.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             app.manage(PdfExportState::default());
             app.manage(Arc::new(CloudRestoreRequests::default()));

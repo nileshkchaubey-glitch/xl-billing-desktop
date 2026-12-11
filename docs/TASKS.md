@@ -13,11 +13,11 @@ The backlog lives in [GitHub Issues](https://github.com/nileshkchaubey-glitch/xl
 
 ## Current work (approved before the new rules; keep its owner)
 
-| Work                                                                                                                                                                           | Agent  | State                                                                        |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------- |
-| [#25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25) / [PR #34](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/34) automatic updater | Codex  | In progress; uncommitted Dell work exists, do not reset it. Activation HOLD. |
-| [#26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26) roadmap and owner policy                                                                          | Owner  | Standing decisions; read its comments before release work.                   |
-| [PR #35](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/35) agent rulebook and docs cleanup                                                                  | Claude | Draft; docs only.                                                            |
+| Work                                                                                                              | Agent  | State                                                                            |
+| ----------------------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------- |
+| [#25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25) app updates (official Tauri updater) | Claude | In progress. Replaces the custom updater in PR #34 (owner decision 11 Dec 2026). |
+| [#26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26) roadmap and owner policy             | Owner  | Standing decisions; read its comments before release work.                       |
+| [PR #35](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/35) agent rulebook and docs cleanup     | Claude | Draft; docs only.                                                                |
 
 **Small follow-ups that ride along with the next code PR** (its CI runs anyway, so no extra CI minutes): add `CLAUDE.md` (`Follow @AGENTS.md`), issue and PR templates, fix the UI guide link in `.agents/skills/xl-billing-ux/SKILL.md`, fix two archive links in `tests/windows/README.md` and `tests/windows/OWNER_TEST.md`.
 
@@ -32,7 +32,7 @@ The backlog lives in [GitHub Issues](https://github.com/nileshkchaubey-glitch/xl
 ## Holds (do not build without a new owner decision)
 
 - Editing a paid invoice that has active allocations; deleting ₹0 invoices; Recycle Bin restore or permanent delete.
-- Updater activation, Authenticode signing, physical pendrive fault tests.
+- Authenticode signing, physical pendrive fault tests.
 - Cancelled: correcting imported originals; extra A5 templates; Google Drive backup (retired, do not bring back).
 
 ## Future ideas (not approved)

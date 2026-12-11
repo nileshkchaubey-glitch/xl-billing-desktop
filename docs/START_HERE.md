@@ -4,12 +4,12 @@ Read [AGENTS](../AGENTS.md) first. This page says what is true now; resolve live
 
 ## Version
 
-| Item           | State                                                                                                                                                                                                                                                |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main`         | App 0.1.14 ([PR #33](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/33) merged 11 Dec 2026, `d5c47b4`), SQLite schema 11 (migrations 0001–0011).                                                                                   |
-| Shop PC        | 0.1.13 installed by the owner on 2 Dec 2026; app working and first backup done (owner-reported, not independently verified).                                                                                                                         |
-| 0.1.14 release | Not released from `main` yet. An earlier unsigned 0.1.14 handoff installer exists (source `821793a`, SHA-256 `99883bcb…de383`); no customer installation observed. A new installer is made only through the [release playbook](RELEASE_PLAYBOOK.md). |
-| Updater        | **In progress** ([#25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25), PR #34 and uncommitted Dell work). Not ready. Activation is on HOLD until its safety gates pass and the owner approves.                               |
+| Item           | State                                                                                                                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main`         | App 0.1.14 ([PR #33](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/33) merged 11 Dec 2026, `d5c47b4`), SQLite schema 11 (migrations 0001–0011).                                                                                                  |
+| Shop PC        | 0.1.13 installed by the owner on 2 Dec 2026; app working and first backup done (owner-reported, not independently verified).                                                                                                                                        |
+| 0.1.14 release | Not released from `main` yet. An earlier unsigned 0.1.14 handoff installer exists (source `821793a`, SHA-256 `99883bcb…de383`); no customer installation observed. A new installer is made only through the [release playbook](RELEASE_PLAYBOOK.md).                |
+| Updater        | Official Tauri updater ([#25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25)): signed, version-bound updates from `https://xl-billing-updates.pages.dev/latest.json`; backup before install. Works from the first release that includes it. |
 
 ## What the app does
 

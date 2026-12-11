@@ -27,7 +27,7 @@ update-transport = ["update-preflight", "dep:reqwest", "windows?/Win32_Security_
 update-preflight = ["dep:minisign-verify", "dep:semver"]
 test-support = ["dep:webview2-com", "dep:windows-core"]
 custom-protocol = ["tauri/custom-protocol"]
-desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:webview2-com", "dep:windows-core", "dep:windows"]
+desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "dep:tauri-plugin-updater", "dep:webview2-com", "dep:windows-core", "dep:windows"]
 
 [dependencies]
 reqwest = { version = "=0.13.5", default-features = false, features = ["native-tls"], optional = true }
@@ -43,6 +43,7 @@ minisign-verify = { version = "=0.2.5", optional = true }
 semver = { version = "=1.0.28", optional = true }
 tauri = { version = "2", optional = true , features = [] }
 tauri-plugin-dialog = { version = "2", optional = true }
+tauri-plugin-updater = { version = "2", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = { version = "0.39.1", optional = true }
