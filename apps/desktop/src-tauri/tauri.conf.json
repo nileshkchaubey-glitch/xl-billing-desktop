@@ -30,7 +30,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "PENDING_OWNER_UPDATER_PUBLIC_KEY",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJDRjdGRTAzM0NDNDA3NDgKUldSSUI4UThBLzczTEtqbzZFTlRNVTNxUndKYXNMSGxLSTM3bzROVjNOektScFhtODFlbTd5MzgK",
       "endpoints": ["https://xl-billing-updates.pages.dev/latest.json"],
       "requireSignedVersion": true,
       "windows": {
