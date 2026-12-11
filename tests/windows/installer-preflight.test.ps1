@@ -248,6 +248,25 @@ try {
         if (-not [object]::ReferenceEquals($actual, $toggle)) { throw 'Wrong consent pattern' }
     }
 
+    # Restore consent may wrap or be below the viewport.
+    Pass 'wrapped offscreen restore consent is selected by normalized name' {
+        $box = [pscustomobject]@{ Current = [pscustomobject]@{ Name = ('I understand this opens a separate saved copy.' + [char]10 + 'Keep my current data safe and unchanged.'); IsEnabled = $true; IsOffscreen = $true } }
+        $unrelated = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Automatic backup'; IsEnabled = $true } }
+        $actual = Select-InstallerRestoreConsent @($unrelated, $box) @() 'I understand this opens a separate saved copy. Keep my current data safe and unchanged.'
+        if (-not [object]::ReferenceEquals($actual, $box)) { throw 'Wrong wrapped consent control' }
+    }
+    Pass 'only the verified preview supplies a unique differently named checkbox' {
+        $box = [pscustomobject]@{ Current = [pscustomobject]@{ Name = ''; IsEnabled = $true } }
+        $unrelated = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Automatic backup'; IsEnabled = $true } }
+        $actual = Select-InstallerRestoreConsent @($box, $unrelated) @($box) 'Consent'
+        if (-not [object]::ReferenceEquals($actual, $box)) { throw 'Wrong scoped checkbox' }
+        if ($null -ne (Select-InstallerRestoreConsent @($unrelated) @() 'Consent')) { throw 'Unrelated checkbox was accepted' }
+    }
+    Reject 'ambiguous consent in verified preview fails closed' 'Ambiguous checkbox in verified backup details' {
+        $box = [pscustomobject]@{ Current = [pscustomobject]@{ Name = ''; IsEnabled = $true } }
+        Select-InstallerRestoreConsent @($box, $box) @($box, $box) 'Consent'
+    }
+
     # Exercise the actual entry point on the current owner account. Even forged
     # hosted-runner variables and explicit opt-in must stop before Start-Process.
     $old = @{}

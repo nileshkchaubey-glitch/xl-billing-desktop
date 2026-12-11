@@ -38,6 +38,95 @@ function Wait-InstallerControlPattern {
   throw "Installed application did not show the required enabled visible control and pattern: $Name"
 }
 
+# UIA may wrap the label or place the checkbox below the viewport.
+function Select-InstallerRestoreConsent {
+  param($Candidates, $VerifiedGroupCandidates, [string]$Name)
+  $normalizedName = ($Name -replace '\s+', ' ').Trim()
+  $matches = @($Candidates | Where-Object {
+    $_.Current.IsEnabled -and (($_.Current.Name -replace '\s+', ' ').Trim() -ceq $normalizedName)
+  })
+  if ($matches.Count -gt 1) { throw 'Ambiguous restore consent checkbox' }
+  if ($matches.Count -eq 1) { return $matches[0] }
+  # Only the verified preview may supply a differently named checkbox.
+  $matches = @($VerifiedGroupCandidates | Where-Object { $_.Current.IsEnabled })
+  if ($matches.Count -gt 1) { throw 'Ambiguous checkbox in verified backup details' }
+  if ($matches.Count -eq 1) { return $matches[0] }
+}
+
+function Wait-InstallerRestoreConsent {
+  param($App, [int]$TimeoutSeconds = 15)
+  $name = 'I understand this opens a separate saved copy. Keep my current data safe and unchanged.'
+  $type = [System.Windows.Automation.PropertyCondition]::new(
+    [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+    [System.Windows.Automation.ControlType]::CheckBox
+  )
+  $groupCondition = [System.Windows.Automation.PropertyCondition]::new(
+    [System.Windows.Automation.AutomationElement]::NameProperty, 'Verified backup details'
+  )
+  $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
+  do {
+    $App.Refresh()
+    if ($App.HasExited -or $App.MainWindowHandle -eq 0) { throw 'Owned installer window unavailable during restore consent' }
+    $root = [System.Windows.Automation.AutomationElement]::FromHandle($App.MainWindowHandle)
+    $candidates = @($root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $type))
+    $groups = @($root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $groupCondition))
+    $scoped = @()
+    foreach ($group in $groups) {
+      foreach ($node in $group.FindAll([System.Windows.Automation.TreeScope]::Descendants, $type)) {
+        $scoped += $node
+      }
+    }
+    $box = Select-InstallerRestoreConsent $candidates $scoped $name
+    if ($null -ne $box) {
+      $toggle = $null
+      if ($box.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$toggle)) {
+        return [pscustomobject]@{ Control = $box; Pattern = $toggle }
+      }
+    }
+    if ([DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 200 }
+  } while ([DateTime]::UtcNow -lt $deadline)
+  throw "Installed application did not expose a unique enabled restore consent checkbox with TogglePattern (checkboxes: $($candidates.Count); verified preview checkboxes: $($scoped.Count))"
+}
+
+# UIA Toggle alone previously failed to update the React consent state.
+# Send an ordinary key only when the exact owned control has keyboard focus.
+function Invoke-InstallerOwnedKey {
+  param($App, $Control, [ValidateSet(' ', '{ENTER}')][string]$Key)
+  $App.Refresh()
+  if ($App.HasExited -or $App.MainWindowHandle -eq 0) { throw 'Owned installer window is unavailable' }
+  $handle = $App.MainWindowHandle
+  if (-not ('InstallerOwnedForeground' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class InstallerOwnedForeground {
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+}
+'@
+  }
+  $shell = New-Object -ComObject WScript.Shell
+  if ([InstallerOwnedForeground]::GetForegroundWindow() -ne $handle) {
+    if (-not $shell.AppActivate($App.Id)) { throw 'Cannot activate the owned installer window' }
+  }
+  $scroll = $null
+  if ($Control.Current.IsOffscreen -and $Control.TryGetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern, [ref]$scroll)) {
+    $scroll.ScrollIntoView()
+  }
+  $Control.SetFocus()
+  $deadline = [DateTime]::UtcNow.AddSeconds(5)
+  do {
+    $focused = [System.Windows.Automation.AutomationElement]::FocusedElement
+    if ([InstallerOwnedForeground]::GetForegroundWindow() -eq $handle -and
+        $null -ne $focused -and [System.Windows.Automation.Automation]::Compare($Control, $focused) -and
+        $Control.Current.IsEnabled -and -not $Control.Current.IsOffscreen) {
+      $shell.SendKeys($Key)
+      return
+    }
+    if ([DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
+  } while ([DateTime]::UtcNow -lt $deadline)
+  throw 'Owned visible installer control did not receive keyboard focus; no key was sent'
+}
+
 function Expand-InstallerNavigationControl {
   param(
     [Parameter(Mandatory = $true)]$Control,

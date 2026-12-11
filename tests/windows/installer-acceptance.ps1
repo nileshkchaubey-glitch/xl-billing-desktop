@@ -217,24 +217,32 @@ try {
         & (Join-Path $PSScriptRoot 'folder-dialog.ps1') -OwnedProcessId $app.Id -DialogTitle 'Choose existing XL Billing backup' -FolderPath $backupDirectory -ScreenshotPath (Join-Path $evidencePath 'installed-restore-picker.png') | Out-Null
         $null = Wait-InstallerAutomationName $root 'Backup is ready to restore'
         $null = Wait-InstallerAutomationName $root $expectedBusiness
-        $confirmArgs = @{
-          Root = $root; Name = 'I understand this opens a separate saved copy. Keep my current data safe and unchanged.'
-          ControlType = [System.Windows.Automation.ControlType]::CheckBox
-          PatternId = [System.Windows.Automation.TogglePattern]::Pattern
-        }
-        $confirm = Wait-InstallerControlPattern @confirmArgs
-        if ([string]$confirm.Current.ToggleState -cne 'Off') { throw 'Restore consent must initially be unchecked' }
-        $confirm.Toggle()
+        $confirm = Wait-InstallerRestoreConsent $app
+        if ([string]$confirm.Pattern.Current.ToggleState -cne 'Off') { throw 'Restore consent must initially be unchecked' }
+        $restoreButton = Wait-InstallerAutomationName $root 'Restore Backup'
+        if ($restoreButton.Current.IsEnabled) { throw 'Restore Backup was enabled before consent' }
+        Invoke-InstallerOwnedKey -App $app -Control $confirm.Control -Key ' '
         $deadline = [DateTime]::UtcNow.AddSeconds(15)
         do {
-          $confirm = Wait-InstallerControlPattern @confirmArgs -TimeoutSeconds 0
-          if ([string]$confirm.Current.ToggleState -ceq 'On') { break }
+          $confirm = Wait-InstallerRestoreConsent $app
+          if ([string]$confirm.Pattern.Current.ToggleState -ceq 'On') { break }
           Start-Sleep -Milliseconds 200
         } while ([DateTime]::UtcNow -lt $deadline)
-        if ([string]$confirm.Current.ToggleState -cne 'On') { throw 'Restore consent checkbox did not become checked' }
+        if ([string]$confirm.Pattern.Current.ToggleState -cne 'On') { throw 'Restore consent checkbox did not become checked' }
+        $root = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+        $null = Wait-InstallerAutomationName $root 'Restore Backup' -RequireEnabled
         Invoke-InstallerControl $root 'Restore Backup'
         $null = Wait-InstallerAutomationName $root 'Your backup is restored'
-        Invoke-InstallerControl $root 'Open Restored Data'
+        # Earlier installed QA needed a real selection action and durable pointer.
+        $open = Wait-InstallerAutomationName $root 'Open Restored Data' -RequireEnabled
+        if ($open.Current.ControlType -ne [System.Windows.Automation.ControlType]::Button) { throw 'Restored data selection is not a button' }
+        Invoke-InstallerOwnedKey -App $app -Control $open -Key '{ENTER}'
+        $deadline = [DateTime]::UtcNow.AddSeconds(15)
+        while (-not (Test-Path -LiteralPath $pointerPath) -and [DateTime]::UtcNow -lt $deadline) {
+          if ($app.HasExited) { throw 'Installed application exited before publishing restored workspace' }
+          Start-Sleep -Milliseconds 200
+        }
+        if (-not (Test-Path -LiteralPath $pointerPath)) { throw 'Restored workspace selection did not publish a pointer' }
       }
       $businessNavigation = Wait-InstallerRestoredBusiness -ExpectedBusiness $expectedBusiness -FindVisible $findVisible -InvokeNavigation $expandNavigation
       $restoredBusinessVisible = $true
