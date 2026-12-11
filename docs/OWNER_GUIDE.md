@@ -1,6 +1,6 @@
-# Owner guide — XL Billing 0.1.12 pilot
+# Owner guide — XL Billing
 
-See [current pilot status](START_HERE.md), [shortcuts](SHORTCUTS.md) and [recovery steps](BACKUP_AND_RESTORE.md).
+See [current state](START_HERE.md), [shortcuts](SHORTCUTS.md) and [recovery steps](BACKUP_AND_RESTORE.md).
 
 ## Start and business setup
 

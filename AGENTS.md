@@ -1,31 +1,109 @@
-# XL Billing Desktop engineering rules
+# XL Billing Desktop — rules for AI agents
 
-Work only in `nileshkchaubey-glitch/xl-billing-desktop`. This is owner-operated business software with controlled manual handoffs to known customers. Public or mass distribution is outside the standing handoff scope. Keep the offline, keyboard-first Windows app and Tauri 2, Rust, SQLite and React/TypeScript stack. Communicate concisely in Hinglish with the owner; code, UI and technical docs in English.
+Every agent (Claude, Codex, ChatGPT or any other) follows this file. It is short on purpose: read all of it before you start. If an older note, issue comment or handoff says something different, this file wins.
 
-## Autonomous delivery
+XL Billing is an offline, keyboard-first Windows billing app for the owner's business and a few known customers. Stack: Tauri 2, Rust, SQLite, React + TypeScript. Do not change the stack.
 
-- Treat an approved objective as authority to plan, implement, fix related defects, run appropriate tests, document and commit a coherent batch. Continue independently through the approved scope; do not stop for routine decisions or ask for repeated "continue" messages.
-- Group related fixes by risk and dependency. Use small reviewable commits, but consolidate shared checks, builds and acceptance at batch boundaries. Stop a batch for a material safety failure, conflicting work or an approval boundary; proceed with independent safe work where possible.
-- Ask only for material decisions: financial/business rules, database schema, major features or architecture, irreversible actions, live billing/device operations, paid services, new external data access, commercial release or updater activation. Report assumptions and unresolved risks. Do not interpret routine autonomy as permission for unrelated work.
-- Within approved publishing scope, handle branch commits, pushes, PR maintenance and integration without repeated confirmation; verify expected refs, preserve other work, respect existing gates and never force-push, close unrelated issues or spend CI quota unnecessarily. Use draft PRs while batching. Do not change live billing, interrupt active sessions or take over another agent's work. No background bot or scheduled work unless separately authorized.
+Talk to the owner in short, simple Hinglish. Code, UI text, commits, PRs and docs are in simple English.
 
-## Source of truth
+## 0. No repeat work, no extra work
 
-Resolve GitHub main to its exact SHA before reporting current published status or changing the repo. Read [START_HERE](docs/START_HERE.md), [TASKS](docs/TASKS.md) and [RELEASE_PLAYBOOK](docs/RELEASE_PLAYBOOK.md) at the relevant revision; use [QA_PLAN](docs/QA_PLAN.md) for test selection and other docs as needed. Reuse verified reads within a batch while refs and scope are unchanged. Check live Issues/PRs/Actions when relevant. Verify remote, HEAD, status, worktrees and active work before touching Dell (`C:\dev\xl-billing-desktop`). Preserve existing edits and locked worktrees. If a source is unavailable, mark it UNVERIFIED; continue independent work without guessing. Historical uploads are not current truth.
+The owner's time and CI minutes are limited. These rules come before everything else in this file except money and data safety (section 5).
 
-## Non-negotiable data safety
+- **Check before you start.** Read the issue, its linked PRs, merged PRs, closed issues and `CHANGELOG.md`. If it is already done, say so and stop.
+- **A check that passed is never run again on the same code.** Same commit, or a later commit where only docs changed, reuses the earlier result. Link it in the PR.
+- **Do not run locally what CI will run anyway**, except quick checks you need while coding (typecheck and the tests of the file you changed).
+- **One build per release**, and the installer that was tested is the installer that is delivered. No second build "to confirm".
+- **When CI fails, fix the cause, then push once.** No exploratory reruns, no repeated "focused" hosted runs. Infrastructure failure: rerun only the failed job, once.
+- **A failing Windows or installer test: find the cause from the CI log, and check the later steps against the source** (labels, buttons, paths the script waits for) so one push fixes everything. Never use hosted CI to debug step by step; each Windows run costs about 100 billable minutes. Run the script on the Dell only when the cause is still unclear after that; the installer lifecycle needs the `xl-billing-qa` Windows account, so ask the owner to switch only in that case.
+- **No new evidence files.** No local receipts, hash lists, inventories, checkpoint reports or long status comments. The PR description and the CI link are the record.
+- **Do not rewrite docs that are already correct**, re-audit closed work, or re-investigate a closed issue unless the problem comes back.
+- **Do only the approved scope.** No extra features, refactors, cleanups or "improvements" that nobody asked for. Write them as a new issue instead.
 
-- Rust owns checked integer-paise arithmetic, precision, Packs × Qty/Open Box, numbering, allocations, outstanding and audit. Exact money crosses typed IPC as decimal-string paise. React owns form, focus and preview.
-- Preserve atomic SQLite transactions, applied migrations, historical snapshots and receipt/import history. No invented amounts, unapproved schema changes or silent downgrades.
-- Use synthetic data for development. Preserve original databases, backups, installers and evidence. Restore into a separate verified copy. Never expose business data, credentials or private evidence in Git or Project Knowledge.
-- Live installation requires exact-device approval, verified backup and separate recovery copy, financial reconciliation and a maintenance window. Stop writes on discrepancies; preserve both copies. Never bypass Windows security or app isolation guards.
+## 1. Source of truth
 
-## Testing and releases
+- Published state: live GitHub `main`, Issues, PRs and Actions. Local work: the Dell checkout `C:\dev\xl-billing-desktop`. Old chats, uploads and handoffs are history only.
+- If a source cannot be read, mark that part UNVERIFIED and continue only with work that does not depend on it. Never guess.
+- Finished work is recorded on GitHub (merged PRs, CI runs, closed issues, `CHANGELOG.md`). Missing local evidence never means work must be redone.
 
-Follow [risk-based batch QA](docs/QA_PLAN.md). Run focused checks when they provide necessary feedback, then one deduplicated affected-scope suite at the batch checkpoint. Reuse source-matched evidence where relevant paths and validation scope are unchanged. Never weaken assertions, skip a required safety regression or claim a deferred check passed. Keep native, automated and owner evidence separate.
+## 2. How work flows
 
-Internal use and controlled manual customer handoff follow the [release gates](docs/RELEASE_PLAYBOOK.md) and the [10 December standing policy](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26#issuecomment-7579876440). Authenticode is optional for verified manual installers. Record signature state and exact provenance; send the owner install and recovery instructions. Only the owner or customer installs on a customer PC; never remotely operate that machine. Apply the documented device/account and recovery checks before an actual upgrade, not as a prerequisite to delivering the handoff. Public or mass distribution requires a separate approval. The automatic updater retains package authentication, trusted publisher, independent recovery and reconciliation requirements and stays off until separately authorized. Physical checks that were deferred remain unverified. Do not activate paid CI.
+1. **Issue first.** Work starts from a GitHub Issue labelled `approved`. The owner approves _what_ to build. An agent may draft an issue, but must not start coding until it has `approved`. Exception: a reproducible bug in a green area (section 3) may be fixed straight away; open the issue at the same time.
+2. **Claim it.** Check the issue has no `agent:*` label, no open PR and no active branch. Add your label (`agent:claude`, `agent:codex`), comment "Taking this", then re-read the issue to confirm no one else claimed it. One agent per issue, one writer per checkout. Never edit another agent's branch or PR.
+3. **Branch** from the latest `main`: `<agent>/<issue>-<short-name>`, for example `claude/42-party-search`.
+4. **Build and test** as in section 4. Stay inside the issue's scope.
+5. **Open a PR** with the fields from section 9. Write `Closes #<issue>` and set the risk label. Keep it draft while pushing; mark it ready once.
+6. **Merge** by risk level (section 3). Use squash merge and delete the branch.
+7. **The owner tests only at release time** (section 6), not after every PR.
 
-## Closeout
+**Handoff.** If you stop half way, comment on the issue in three lines: branch, done, left. Remove your `agent:*` label. Another agent may take over an existing branch or PR only after the owner or the previous agent agrees in the issue; it keeps the branch and history.
 
-Update relevant status/tasks and meaningful changelog entries once per coherent batch. Record tested SHA, evidence, risks, deferred checks and the next action. Use DONE, IN PROGRESS, MISSING, BROKEN or UNVERIFIED, with explicit HOLD where applicable. Keep updates brief and actionable. Do not rebuild or retest merely to update documentation.
+**Work started before these rules** (#25, #26, PR #34) stays approved with its current owner. Add the missing labels; do not restart it or ask for approval again.
+
+## 3. Risk levels — who merges
+
+**Red** — the owner approves the final PR (or comments "merge karo") before merge. If later commits change the scope, ask again. Red covers:
+
+- anything that saves or changes money, quantity or stock; invoices, payments, allocations, numbering;
+- anything that **shows** money or balances: reports, outstanding, totals, statements, print layouts with amounts;
+- keyboard or button behaviour on New Sale, Edit Invoice, Payment-In or any save, delete or submit action; drafts;
+- delete and Recycle Bin; database schema or migrations; backup, restore, import;
+- installer, updater, release; CI workflows; dependency upgrades; security settings;
+- changing or removing an existing test assertion; changing these rules.
+
+**Green** — everything else: colours, spacing, labels and text, navigation, non-money screens and filters, new tests, ordinary docs, dev scripts. The agent merges a green PR only when the Quality run on the final commit succeeded (skipped or cancelled does not count) and the PR has no conflicts with `main`.
+
+If unsure, it is red. If CI cannot run, do not merge; tell the owner.
+
+**Ask the owner first** (in the issue, as numbered choices) only for: a new business or money rule, a schema change, deleting real data, backups or installers, anything on a customer PC or the live shop database, paid services, turning on the updater, a release. Label the issue `needs-owner` and continue other work. Decide everything else yourself and mention it in the PR.
+
+## 4. Testing — enough, not more
+
+| Change                                              | You run while coding                                   | CI covers                                                    |
+| --------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------ |
+| Docs only                                           | `npm run format:check`                                 | Quality (formatting only, about 2 minutes)                   |
+| Green UI                                            | `npm run typecheck`, tests of the changed area         | Quality (unit, browser, Windows build)                       |
+| Red, frontend (money display, billing keys, drafts) | Above, plus add or update the test that proves it      | Quality (browser flows)                                      |
+| Red, Rust (money, schema, backup, contracts)        | `npm run test:rust` for the changed module, plus tests | Quality + Windows acceptance (runs by itself on these paths) |
+
+- **Red changes must add or update a test** that proves the money or data rule. That test, passing in CI, is the proof.
+- **Native Dell checks** only for what CI cannot test (real printer, real DPI, OneDrive sync, pendrive) and only once, on the release candidate, if this release changed that area.
+- Do not repeat installer lifecycles, DPI matrices, printer or pendrive checks per PR.
+- Never weaken a test to make it pass. Never report a skipped check as passed. Say plainly what was not checked.
+- Details and commands: [QA plan](docs/QA_PLAN.md).
+
+## 5. Money and data safety (never break)
+
+- Rust owns all saved money math: checked integer paise, Packs × Qty / Open Box, rounding, numbering, allocations, outstanding and audit. Money crosses IPC as decimal-string paise. React only handles forms, focus and previews.
+- SQLite writes use atomic transactions. Migrations are additive and numbered; never edit an applied migration. An older app must never open a newer database.
+- Issued invoices, receipts and imported records stay unchanged; corrections go through audited operations.
+- Use synthetic data only. Never put customer data, typed customer text, backups, keys or passwords in Git, issues, PRs or prompts.
+- Full rules: [DECISIONS](docs/DECISIONS.md).
+
+## 6. Releases
+
+- Only when the owner says "release banao". Follow [RELEASE_PLAYBOOK](docs/RELEASE_PLAYBOOK.md).
+- Only the owner or customer installs on a shop or customer PC. Agents never operate those PCs or their data.
+- Unsigned installers are allowed for known customers delivered privately by the owner. Public distribution needs code signing and a separate owner decision.
+- The automatic updater is in development and stays off until its safety gates pass **and** the owner turns it on ([#25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25)).
+
+## 7. Docs — short and current
+
+- Docs describe what is true now. History lives in Git, PRs and CI; old evidence is linked from [START_HERE](docs/START_HERE.md#history).
+- In the same PR, update `CHANGELOG.md` under `Unreleased` (one line per change the user will notice), and [START_HERE](docs/START_HERE.md) only when the version, a release, a main feature or a known limit changed. Keep START_HERE under 60 lines.
+- Issue and PR comments: short. One comment when a batch finishes, not a running log. #26 is the roadmap, not a diary.
+
+## 8. Dell PC
+
+- One main checkout: `C:\dev\xl-billing-desktop`. Extra checkouts only under `.worktrees/<task>`; remove them with `git worktree remove` when done.
+- Before editing, check `git status`, the branch and `git worktree list`. Never touch, reset or rebase a dirty or locked worktree or another agent's checkout.
+- Caches go in `.cache/`, test output in `artifacts/`, installers in `releases/` (all ignored by Git). Reuse existing dependencies and builds; do not create new folders under `C:\dev`.
+- Keep only the current and the previous release installer in `releases/`. Delete test output in `artifacts/` when its PR is merged.
+- Check free disk space before a build. Clean regenerable build output when a task ends if disk is low.
+- Deleting anything else needs the owner's approval by name. Before asking, check it is not the only copy of something still needed (code not on GitHub, backups, the delivered installer). Do not follow links or junctions when deleting.
+- Never delete `C:\dev\tools` (shared Node/npm), `C:\dev\Design-Tools` (Catalogue Studio UI tool), `preinstall-backups`, `research` (private Vyapar data, not on GitHub), protected backup ZIPs or data profiles.
+- Do not close the installed billing app or a running session.
+
+## 9. Finish every task
+
+In the PR description, briefly: what changed · risk level · CI result · anything not checked · next step. The owner reads only this.

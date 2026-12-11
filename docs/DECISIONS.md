@@ -29,12 +29,6 @@
 | SYS-06 | Use disposable synthetic profiles for verification. Keep browser, native and owner/device evidence distinct.                                                                                                |
 | SYS-07 | Preserve protected installers, backups, old binaries and rollback worktree. Verify other worktree ownership before changes.                                                                                 |
 
-## Current owner scope and explicit holds
+## Holds
 
-Owner-only internal business use; follow autonomous batch delivery and risk-based QA in [AGENTS](../AGENTS.md) and [QA_PLAN](QA_PLAN.md). Hosted CI is consolidated when allowance permits; internal use requires the local and live-device safety gates, and explicit acceptance of any outstanding hosted or publisher risks. Commercial release remains separately gated. Signing, physical pendrive fault tests and updater activation are HOLD for the current scope. No change to source-enforced financial decisions or schema.
-
-See [Tasks](TASKS.md) for scope and [Start Here](START_HERE.md) for release evidence. Imported date correction and extra A5 templates were cancelled.
-
-## Original Phase 1A ADR history
-
-Recover ADR-001–ADR-014 with `git show 1b95420:docs/DECISIONS.md`. They record the original phase and its permissions.
+Holds and cancelled ideas are listed in [TASKS](TASKS.md). Original ADR-001–ADR-014 history: `git show 1b95420:docs/DECISIONS.md`.

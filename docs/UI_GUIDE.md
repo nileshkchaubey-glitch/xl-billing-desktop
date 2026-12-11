@@ -1,0 +1,37 @@
+# UI guide
+
+Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISIONS](DECISIONS.md). The [UX skill](../.agents/skills/xl-billing-ux/SKILL.md) has the same rules for agents.
+
+## Look and layout
+
+- Compact, keyboard-first desktop layouts with readable type, visible focus and text status (not colour only).
+- Screen styles live in `workspace.css` inside `@media screen`; `print.css` loads last and stays independent. Use the central Option 3 theme tokens, system fonts and local icons.
+- Money is right-aligned with tabular figures, never wrapped, and sorts by exact value.
+- Check at 1024×768, 1366×768 and 1920×1080. Page-level vertical scroll; horizontal overflow stays inside the grid or table. Real Windows scaling is checked once on a release candidate, only if that release changed billing screen layout.
+
+## Reuse components
+
+Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBanner`, `Modal`, `EmptyState` and the shared [`RegisterSearch`](../apps/desktop/src/components/RegisterSearch.tsx). Do not build a second version of an existing control.
+
+## Registers (Sales, Parties, Items, Payments)
+
+- `PageHeader` holds the title and main action. Search and view controls stay visible above the table; secondary filters go in a disclosure.
+- Wide tables sit in a labelled, keyboard-focusable `register-scroll` region with semantic headers, `aria-sort`, stable ties and a useful empty state.
+- Search placeholders name the fields searched. Clear or Escape resets the search and returns focus to it. Search is independent of balance filters. A paginated register resets to page 1 when the query changes.
+
+## New Sale and Edit Invoice
+
+- Open in Focus Mode (icon rail); the user can expand navigation or use full width.
+- Focus starts on Party; choose by keyboard; quick-create keeps the draft. Bill date shows India-local date as DD/MM/YYYY.
+- An invoice number is reserved only on successful save. Suggest the Party's last rate or the master rate; the user can override.
+- Show Packs, Qty, Final Qty and Rate separately. Totals, discount, Received now and balance stay visible. The opaque Save/Print bar keeps clearance; `revealRow` keeps the focused row above it.
+- Inputs keep stable focus during live calculation. Reject invalid quantity precision, dates, overpayment and negative values through the existing rules.
+- Drafts survive debounce, guarded navigation and save errors with explicit Resume or Discard. Save submits once while pending, clears the matching draft, then opens the saved invoice. Print only confirmed saved data.
+
+## Print
+
+Saved Classic and Compact A5 use the stored invoice snapshot and totals. Check long rows, headers, page breaks, packing, Unicode and margins when print styles change.
+
+## Accessibility
+
+Visible labels, clear errors, dialog focus trap and return, skip link, accessible scroll regions, full long names and exact Unicode.
