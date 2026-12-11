@@ -12,4 +12,4 @@
 | Close lookup or dialog and return focus                     | Escape          |
 | Traverse controls in visible order                          | Tab / Shift+Tab |
 
-Source owners include `useInvoiceShortcuts.ts`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UX_SPEC.md).
+Source owners include `useInvoiceShortcuts.ts`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).

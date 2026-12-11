@@ -174,7 +174,7 @@
 
 ## 0.1.11 — Intermediate development/QA (November 2026)
 
-- Historical 0.1.11 source/QA checkpoints are retained in Git and local evidence. They do **not** independently certify 0.1.12; consult the [historical index](docs/archive/historical/README.md) for their exact test/source scope.
+- Historical 0.1.11 source/QA checkpoints are retained in Git and local evidence. They do **not** independently certify 0.1.12; consult the [historical index](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/blob/8bf1ca4fce3d8e57d5e1d254d3341b4004266b4a/docs/archive/historical/README.md) for their exact test/source scope.
 
 ## 0.1.10 — Prior customer candidate (October 2026)
 
