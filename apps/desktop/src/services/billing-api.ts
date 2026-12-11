@@ -1,7 +1,10 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { check as checkForUpdate } from '@tauri-apps/plugin-updater';
+import { createAppUpdateService } from './app-updater';
 import { listen } from '@tauri-apps/api/event';
 import type { UpdateActivityService } from './update-activity';
 import type {
+  AppUpdateService,
   BillingApi,
   CloudProgress,
   UpdatePreviewService,
@@ -161,3 +164,8 @@ export const nativeUpdateActivities: UpdateActivityService = {
     }
   },
 };
+
+/** Signed app updates; only inside the installed desktop app. */
+export const nativeAppUpdates: AppUpdateService | undefined = isTauri()
+  ? createAppUpdateService(nativeBillingApi, checkForUpdate)
+  : undefined;

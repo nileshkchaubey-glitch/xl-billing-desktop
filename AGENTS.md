@@ -32,7 +32,7 @@ The owner's time and CI minutes are limited. These rules come before everything 
 2. **Claim it.** Check the issue has no `agent:*` label, no open PR and no active branch. Add your label (`agent:claude`, `agent:codex`), comment "Taking this", then re-read the issue to confirm no one else claimed it. One agent per issue, one writer per checkout. Never edit another agent's branch or PR.
 3. **Branch** from the latest `main`: `<agent>/<issue>-<short-name>`, for example `claude/42-party-search`.
 4. **Build and test** as in section 4. Stay inside the issue's scope.
-5. **Open a PR** with the fields from section 9. Write `Closes #<issue>` and set the risk label. Keep it draft while pushing; mark it ready once.
+5. **Open a PR** with the fields from section 9. Write `Closes #<issue>` and set the risk label. Keep it draft while pushing; mark it ready once, about 30 seconds after the last push (marking ready too soon cancels the new CI runs).
 6. **Merge** by risk level (section 3). Use squash merge and delete the branch.
 7. **The owner tests only at release time** (section 6), not after every PR.
 
@@ -55,7 +55,7 @@ The owner's time and CI minutes are limited. These rules come before everything 
 
 If unsure, it is red. If CI cannot run, do not merge; tell the owner.
 
-**Ask the owner first** (in the issue, as numbered choices) only for: a new business or money rule, a schema change, deleting real data, backups or installers, anything on a customer PC or the live shop database, paid services, turning on the updater, a release. Label the issue `needs-owner` and continue other work. Decide everything else yourself and mention it in the PR.
+**Ask the owner first** (in the issue, as numbered choices) only for: a new business or money rule, a schema change, deleting real data, backups or installers, anything on a customer PC or the live shop database, paid services, a release. Label the issue `needs-owner` and continue other work. Decide everything else yourself and mention it in the PR.
 
 ## 4. Testing — enough, not more
 
@@ -85,7 +85,7 @@ If unsure, it is red. If CI cannot run, do not merge; tell the owner.
 - Only when the owner says "release banao". Follow [RELEASE_PLAYBOOK](docs/RELEASE_PLAYBOOK.md).
 - Only the owner or customer installs on a shop or customer PC. Agents never operate those PCs or their data.
 - Unsigned installers are allowed for known customers delivered privately by the owner. Public distribution needs code signing and a separate owner decision.
-- The automatic updater is in development and stays off until its safety gates pass **and** the owner turns it on ([#25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25)).
+- App updates use the official Tauri updater, turned on by the owner (11 Dec 2026). Every update is signed with the updater key (kept only on the Dell and the owner's backup, never in Git), bound to its version, and installed only after a checked backup. Publishing an update is part of a release.
 
 ## 7. Docs — short and current
 

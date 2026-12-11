@@ -1067,6 +1067,16 @@ export interface LegacyArchivePage {
   totalRows: number;
 }
 /** Development-only synthetic update preview; never an installer API. */
+export interface AppUpdate {
+  version: string;
+  notes: string | null;
+}
+export interface AppUpdateService {
+  /** Returns the newer signed version, or null when the app is up to date. */
+  check: () => Promise<AppUpdate | null>;
+  /** Saves and checks a backup first; only then downloads, verifies and installs. */
+  install: (onStep: (step: string) => void) => Promise<void>;
+}
 export interface UpdatePreviewService {
   check: () => Promise<{ id: string; version: string }>;
   confirm: (offerId: string) => Promise<void>;

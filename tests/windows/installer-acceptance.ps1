@@ -272,7 +272,23 @@ try {
       $root = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
       $result.checks += "PASS: exact restored business visible on launch $attempt ($businessNavigation)"
       $settingsCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Settings')
-      $settings = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $settingsCondition)
+      $showCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Show navigation')
+      # The restored business can be seen in the restore preview just before the
+      # restored workspace reloads, with the icon-only navigation collapsed. Wait
+      # for the reloaded window and expand the navigation when needed.
+      $settings = $null
+      $deadline = [DateTime]::UtcNow.AddSeconds(15)
+      do {
+        $app.Refresh()
+        $root = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+        $settings = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $settingsCondition)
+        if ($null -eq $settings) {
+          $show = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $showCondition)
+          # A control caught mid-reload may not be collapsed yet; try again next loop.
+          if ($null -ne $show) { try { Expand-InstallerNavigationControl -Control $show } catch { } }
+          Start-Sleep -Milliseconds 200
+        }
+      } while ($null -eq $settings -and [DateTime]::UtcNow -lt $deadline)
       if ($null -eq $settings) { throw 'Installed Settings navigation is not accessible' }
       $settings.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
       if ($isolation -eq 'EPHEMERAL_HOSTED_RUNNER') {

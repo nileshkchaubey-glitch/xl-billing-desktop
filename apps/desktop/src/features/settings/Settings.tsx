@@ -9,6 +9,7 @@ import type {
   Health,
   WorkspacePreferences,
   UpdatePreviewService,
+  AppUpdateService,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field } from '../../components/ui';
 import { PageHeader } from '../../components/PageHeader';
@@ -21,6 +22,7 @@ import { InvoiceNumberingSettings } from './InvoiceNumberingSettings';
 import { InvoicePrintSettings } from './InvoicePrintSettings';
 import { EncryptedRestore } from './EncryptedRestore';
 import { UpdateSettings } from './UpdateSettings';
+import { AppUpdates } from './AppUpdates';
 
 const categories: {
   id: string;
@@ -108,10 +110,12 @@ export function Settings({
   previewInvoiceId,
   cloud,
   updatePreview,
+  appUpdates,
   previewBlocked = false,
 }: {
   cloud?: CloudBackupModel;
   updatePreview?: UpdatePreviewService;
+  appUpdates?: AppUpdateService;
   previewBlocked?: boolean;
   onBackupBusy?: (busy: boolean) => void;
   onWorkspaceOpened?: () => void;
@@ -124,6 +128,7 @@ export function Settings({
   preferences?: WorkspacePreferences;
   onPreferences?: (preferences: WorkspacePreferences) => void;
 }) {
+  const hasUpdates = !!(appUpdates || updatePreview);
   const [density, setDensity] = useState(preferences.density);
   const [columns, setColumns] = useState(preferences.salesColumns);
   const [entryColumns, setEntryColumns] = useState<'STANDARD' | 'DETAILS'>(
@@ -138,20 +143,18 @@ export function Settings({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(
-    () => categoryFor(initialSection(!!updatePreview)) === 'settings-business',
+    () => categoryFor(initialSection(hasUpdates)) === 'settings-business',
   );
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(
-    () => initialSection(!!updatePreview) === 'settings-diagnostics',
+    () => initialSection(hasUpdates) === 'settings-diagnostics',
   );
   const [selectedSection, setSelectedSection] = useState(() =>
-    initialSection(!!updatePreview),
+    initialSection(hasUpdates),
   );
   const [operations, setOperations] = useState<Record<string, boolean>>({});
   const operationBusy = Object.values(operations).some(Boolean);
   const activeCategory = categoryFor(selectedSection);
-  const pendingFocus = useRef(
-    initialSection(!!updatePreview) === 'settings-cloud',
-  );
+  const pendingFocus = useRef(initialSection(hasUpdates) === 'settings-cloud');
   const [cloudRestore, setCloudRestore] = useState<{
     preferred?: string;
   } | null>(null);
@@ -182,7 +185,7 @@ export function Settings({
         window.history.replaceState(null, '', `#${selectedSection}`);
         return;
       }
-      const section = initialSection(!!updatePreview);
+      const section = initialSection(hasUpdates);
       pendingFocus.current = true;
       setSelectedSection(section);
       if (categoryFor(section) === 'settings-business') setBusinessOpen(true);
@@ -190,7 +193,7 @@ export function Settings({
     };
     window.addEventListener('hashchange', changed);
     return () => window.removeEventListener('hashchange', changed);
-  }, [operationBusy, selectedSection, updatePreview]);
+  }, [operationBusy, selectedSection, hasUpdates]);
   useEffect(() => {
     if (!pendingFocus.current) return;
     pendingFocus.current = false;
@@ -210,7 +213,7 @@ export function Settings({
       />
       <div className="settings-layout settings-hub">
         <nav className="settings-section-nav" aria-label="Settings sections">
-          {(updatePreview ? [...categories, updateCategory] : categories).map(
+          {(hasUpdates ? [...categories, updateCategory] : categories).map(
             ({ id, label, hint, icon }) => (
               <a
                 key={id}
@@ -440,9 +443,9 @@ export function Settings({
               </form>
             </section>
           </div>
-          {updatePreview && activeCategory === 'settings-updates' && (
-            <UpdateSettings
-              service={updatePreview}
+          {appUpdates && activeCategory === 'settings-updates' && (
+            <AppUpdates
+              service={appUpdates}
               blocked={
                 previewBlocked ||
                 Object.entries(operations).some(
@@ -452,6 +455,20 @@ export function Settings({
               onBusy={(value) => reportBusy('update', value)}
             />
           )}
+          {!appUpdates &&
+            updatePreview &&
+            activeCategory === 'settings-updates' && (
+              <UpdateSettings
+                service={updatePreview}
+                blocked={
+                  previewBlocked ||
+                  Object.entries(operations).some(
+                    ([key, value]) => key !== 'update' && value,
+                  )
+                }
+                onBusy={(value) => reportBusy('update', value)}
+              />
+            )}
           <div hidden={activeCategory !== 'settings-diagnostics'}>
             <details
               id="settings-diagnostics"

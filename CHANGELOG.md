@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- App updates: Settings → App Updates checks for a new version, saves a checked backup first, then downloads, verifies the signature and installs. A small "Update ready" button appears when a new version is found.
+
 - In development: compact Reports navigation and filters with keyboard-accessible results expansion and sticky desktop table context.
 
 - Simplify startup recovery, Settings categories and update preview messages.

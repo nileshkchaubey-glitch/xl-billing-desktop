@@ -18,6 +18,7 @@ import type {
   ReportFilter,
   WorkspacePreferences,
   UpdatePreviewService,
+  AppUpdateService,
 } from '../../../../packages/contracts';
 import { ErrorBanner, Modal } from '../components/ui';
 import { Icon, type IconName } from '../components/Icon';
@@ -134,10 +135,24 @@ function isActiveScreen(current: View, screen: View) {
 export default function App({
   api = nativeBillingApi,
   updatePreview,
+  appUpdates,
 }: {
   api?: BillingApi;
   updatePreview?: UpdatePreviewService;
+  appUpdates?: AppUpdateService;
 }) {
+  const [updateReady, setUpdateReady] = useState<string | null>(null);
+  useEffect(() => {
+    if (!appUpdates) return;
+    // Quiet check a little after start; no network means no message.
+    const timer = window.setTimeout(() => {
+      appUpdates
+        .check()
+        .then((found) => setUpdateReady(found?.version ?? null))
+        .catch(() => undefined);
+    }, 15000);
+    return () => window.clearTimeout(timer);
+  }, [appUpdates]);
   const [preferences, setPreferences] = useState<WorkspacePreferences>({
     density: 'COMFORTABLE',
     salesColumns: 'DETAILED',
@@ -682,6 +697,18 @@ export default function App({
                 }
               }}
             />
+            {updateReady && (
+              <button
+                type="button"
+                className="button update-chip"
+                onClick={() => {
+                  window.location.hash = 'settings-updates';
+                  navigate('settings');
+                }}
+              >
+                Update {updateReady} ready
+              </button>
+            )}
             <span className="local-badge">● Local database</span>
             <span className="phase-badge">XL Billing</span>
           </div>
@@ -920,6 +947,7 @@ export default function App({
               api={api}
               business={data.business}
               updatePreview={updatePreview}
+              appUpdates={appUpdates}
               previewBlocked={
                 dirty || busy || restore || pendingNavigation !== null
               }
