@@ -32,7 +32,7 @@ The owner's time and CI minutes are limited. These rules come before everything 
 2. **Claim it.** Check the issue has no `agent:*` label, no open PR and no active branch. Add your label (`agent:claude`, `agent:codex`), comment "Taking this", then re-read the issue to confirm no one else claimed it. One agent per issue, one writer per checkout. Never edit another agent's branch or PR.
 3. **Branch** from the latest `main`: `<agent>/<issue>-<short-name>`, for example `claude/42-party-search`.
 4. **Build and test** as in section 4. Stay inside the issue's scope.
-5. **Open a PR** with the fields from section 9. Write `Closes #<issue>` and set the risk label. Keep it draft while pushing; mark it ready once.
+5. **Open a PR** with the fields from section 9. Write `Closes #<issue>` and set the risk label. Keep it draft while pushing; mark it ready once, about 30 seconds after the last push (marking ready too soon cancels the new CI runs).
 6. **Merge** by risk level (section 3). Use squash merge and delete the branch.
 7. **The owner tests only at release time** (section 6), not after every PR.
 
