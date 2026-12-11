@@ -283,14 +283,14 @@ try {
         $null = Wait-InstallerAutomationName $root 'OneDrive is not signed in on this PC'
         $result.checks += "PASS: restored workspace shows the signed-out OneDrive message on launch $attempt"
       }
-      # Health is in the current Diagnostics category, not the default Backup page.
-      $diagnosticsCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Diagnostics')
+      # Health is in the current App Checks category, not the default Backup page.
+      $diagnosticsCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'App Checks')
       $deadline = [DateTime]::UtcNow.AddSeconds(15)
       do {
         $diagnostics = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $diagnosticsCondition)
         if ($null -eq $diagnostics) { Start-Sleep -Milliseconds 200 }
       } while ($null -eq $diagnostics -and [DateTime]::UtcNow -lt $deadline)
-      if ($null -eq $diagnostics) { throw 'Installed Diagnostics category is not accessible' }
+      if ($null -eq $diagnostics) { throw 'Installed App Checks category is not accessible' }
       $diagnostics.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
       $healthCondition = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, 'Check database health')
       $deadline = [DateTime]::UtcNow.AddSeconds(15)
