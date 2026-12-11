@@ -81,7 +81,7 @@ describe('Offline Smart Insights', () => {
       screen.getByText('Overdue parties').nextElementSibling,
     ).toHaveTextContent('4');
     expect(
-      screen.getByText('Open parties').nextElementSibling,
+      screen.getByText('Parties with a balance').nextElementSibling,
     ).toHaveTextContent('4');
   });
   it('keeps full Unicode names and exact totals, and never labels today, future or undated balances overdue', async () => {
@@ -120,7 +120,7 @@ describe('Offline Smart Insights', () => {
       screen.getByText('Overdue parties').nextElementSibling,
     ).toHaveTextContent('0');
     expect(
-      screen.getByText('Open parties').nextElementSibling,
+      screen.getByText('Parties with a balance').nextElementSibling,
     ).toHaveTextContent('1');
     expect(screen.getByText('Parties').nextElementSibling).toHaveTextContent(
       '1',
@@ -141,14 +141,14 @@ describe('Offline Smart Insights', () => {
         }),
     );
     render(<OfflineSmartInsights {...p} />);
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Reading local receivables',
-    );
-    expect(screen.queryByText('Open parties')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading balances');
+    expect(
+      screen.queryByText('Parties with a balance'),
+    ).not.toBeInTheDocument();
     await act(async () => finish(report([])));
     expect(screen.getByText('No unpaid balances.')).toBeInTheDocument();
     expect(
-      screen.getByText('Open parties').nextElementSibling,
+      screen.getByText('Parties with a balance').nextElementSibling,
     ).toHaveTextContent('0');
     expect(screen.getByText('₹0.00')).toBeInTheDocument();
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
@@ -194,9 +194,10 @@ describe('Offline Smart Insights', () => {
     render(<OfflineSmartInsights {...p} />);
     await screen.findByText('Party a');
     expect(
-      screen.getByRole('heading', { name: 'Top 3 High Due Parties' }),
+      screen.getByRole('heading', { name: 'Largest balances due' }),
     ).toBeInTheDocument();
-    expect(screen.getAllByText('Outstanding')).toHaveLength(2);
+    expect(screen.getByText('Total due')).toBeInTheDocument();
+    expect(screen.getByText('Outstanding')).toBeInTheDocument();
     expect(
       screen.queryByText('Overdue', { exact: true }),
     ).not.toBeInTheDocument();

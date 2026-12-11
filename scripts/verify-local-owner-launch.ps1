@@ -1,5 +1,5 @@
-# Verify an owner executable against an explicitly selected, existing synthetic
-# recovery profile. This never runs an installer or changes an installation.
+# Historical executable-only QA for pre-0.1.14 synthetic-profile shortcuts,
+# or for a verified synthetic legacy-import profile.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][switch]$SyntheticOnly,
@@ -57,6 +57,11 @@ if (Test-Path -LiteralPath $importMarker) {
     $profileArgument = '--imported-profile'
 } else {
     $null = Read-ProfileMarker $syntheticMarker
+    $file = Get-Item -LiteralPath $application
+    $version = $file.VersionInfo
+    if ([version]::new($version.FileMajorPart, $version.FileMinorPart, $version.FileBuildPart) -ge [version]'0.1.14') {
+        throw 'Production recovery on 0.1.14 and later uses the ordinary shortcut and the GUI. Use tests/windows/installer-acceptance.ps1 from a clean disposable QA account.'
+    }
     $profileArgument = '--synthetic-profile'
 }
 $database = Join-Path $profile 'xl-billing-test-profile.sqlite3'

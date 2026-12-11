@@ -174,11 +174,22 @@ export interface ItemRateHistory {
   ratePaise: Paise;
 }
 export interface ItemSalesTraceRow extends ItemRateHistory {
+  itemName: string;
   partyName: string;
   amountPaise: Paise;
 }
+export type ItemSalesTraceSort = 'date' | 'item' | 'party' | 'rate';
+export interface ItemSalesTraceSearch {
+  itemName?: string;
+  partyName?: string;
+  fromDate?: string;
+  toDate?: string;
+  sort?: ItemSalesTraceSort;
+  descending?: boolean;
+}
 export interface ItemSalesTraceFilter {
-  itemId: string;
+  itemId?: string;
+  search?: ItemSalesTraceSearch;
   offset: number;
   limit: number;
 }
@@ -535,7 +546,303 @@ export interface CloudRestoreListing {
   candidates: CloudRestoreCandidate[];
 }
 
+/** Current-valid issued lines; date window is not historical status replay. */
+export interface PartyItemSalesFilter {
+  fromDate: string;
+  toDate: string;
+  partyId: string | null;
+  itemId: string | null;
+  offset: number;
+  limit: number;
+  expectedDatasetToken: string | null;
+  exportAll?: boolean;
+}
+
+export interface PartyItemSalesRow {
+  partyId: string;
+  partyName: string;
+  itemId: string;
+  itemName: string;
+  unit: string;
+  quantityMicroUnits: string;
+  lineValuePaise: Paise;
+  invoiceCount: number;
+  purchaseDayCount: number;
+  firstPurchaseDate: string;
+  lastPurchaseDate: string;
+  lastPurchaseInvoiceId: string;
+  lastPurchaseInvoiceNumber: string;
+}
+
+export interface PartyItemSalesPage {
+  datasetToken: string;
+  rows: PartyItemSalesRow[];
+  totalRows: number;
+  excludedUnresolvedLinesInWindow: number;
+}
+
+export interface PartyItemSalesDetail {
+  invoiceId: string;
+  invoiceNumber: string;
+  partyId: string;
+  partyName: string;
+  itemId: string;
+  itemName: string;
+  unit: string;
+  date: string;
+  position: number;
+  imported: boolean;
+  quantityMicroUnits: string;
+  ratePaise: Paise;
+  lineValuePaise: Paise;
+}
+
+export interface PartyItemSalesDetailPage {
+  datasetToken: string;
+  rows: PartyItemSalesDetail[];
+  totalRows: number;
+  excludedUnresolvedLinesInWindow: number;
+}
+
+export interface PeriodSalesFilter {
+  partyId: string | null;
+  fromDate: string;
+  toDate: string;
+  asOfDate: string;
+  groupBy: 'DAY' | 'MONTH' | 'YEAR';
+}
+export interface PeriodSalesRow {
+  period: string;
+  fromDate: string;
+  toDate: string;
+  netSalesPaise: Paise;
+  invoiceCount: number;
+  partial: boolean;
+}
+export interface PeriodSalesReport {
+  datasetToken: string;
+  rows: PeriodSalesRow[];
+  netSalesPaise: Paise;
+  invoiceCount: number;
+}
+export type CustomerSignal =
+  'HIGH_VALUE' | 'FREQUENT' | 'NEW_OBSERVED' | 'DECLINING' | 'INACTIVE';
+
+export interface CrossSellFilter {
+  through: string;
+  historyDays: number;
+  partyId: string;
+  offset: number;
+  limit: number;
+  expectedDatasetToken: string | null;
+}
+
+export interface CrossSellInvoiceReference {
+  date: string;
+  id: string;
+  number: string;
+}
+
+export interface CrossSellRow {
+  anchorItemId: string;
+  anchorName: string;
+  suggestedItemId: string;
+  suggestedName: string;
+  supportingInvoices: number;
+  anchorInvoices: number;
+  buyingParties: number;
+  targetInvoice: CrossSellInvoiceReference;
+  supportingInvoice: CrossSellInvoiceReference;
+}
+
+export interface CrossSellReport {
+  partyId: string;
+  fromDate: string;
+  through: string;
+  coverage: {
+    importCutoff: string | null;
+    windowStartsBeforeCutoff: boolean;
+    completeBaskets: number;
+    excludedBaskets: number;
+    unresolvedLines: number;
+    unattributedGap: boolean;
+    targetGap: boolean;
+    targetBaskets: number;
+  };
+  datasetToken: string;
+  totalRows: number;
+  rows: CrossSellRow[];
+}
+
+export interface DemandTrendsFilter {
+  through: string;
+  periodDays: number;
+  itemId: string | null;
+  partyId: string | null;
+  offset: number;
+  limit: number;
+  expectedDatasetToken: string | null;
+}
+
+export interface DemandTrendsWindow {
+  fromDate: string;
+  toDate: string;
+}
+
+export interface DemandTrendsPeriod {
+  quantityMicroUnits: string;
+  lineValuePaise: Paise;
+  invoiceCount: number;
+  purchaseDays: number;
+  latestInvoice: { id: string; number: string; date: string } | null;
+}
+
+export interface DemandTrendsRow {
+  itemId: string;
+  itemName: string;
+  unit: string;
+  current: DemandTrendsPeriod;
+  prior: DemandTrendsPeriod;
+  quantityChange: { absolute: string; percent: string | null };
+  valueChange: { absolute: Paise; percent: string | null };
+  quantityTrend: 'NO_PRIOR_PURCHASES' | 'HIGHER' | 'LOWER' | 'UNCHANGED' | null;
+}
+
+export interface DemandTrendsReport {
+  current: DemandTrendsWindow;
+  prior: DemandTrendsWindow;
+  itemId: string | null;
+  partyId: string | null;
+  coverage: {
+    importCutoff: string | null;
+    startsBeforeCutoff: boolean;
+    unresolvedImportedLines: number;
+    headerOnlyImports: number;
+    unattributedLines: number;
+  };
+  datasetToken: string;
+  totalRows: number;
+  rows: DemandTrendsRow[];
+}
+
+export interface CustomerValueFilter {
+  through: string;
+  periodDays: 30 | 90 | 180;
+  partyId: string | null;
+  signal: CustomerSignal | null;
+  offset: number;
+  limit: number;
+  expectedDatasetToken: string | null;
+}
+
+export interface CustomerValuePeriod {
+  fromDate: string;
+  toDate: string;
+}
+
+export interface CustomerValueTotals {
+  netPaise: Paise;
+  invoiceCount: number;
+  purchaseDays: number;
+}
+
+export interface CustomerValueRow {
+  partyId: string;
+  partyName: string;
+  current: CustomerValueTotals;
+  prior: CustomerValueTotals;
+  changePaise: Paise;
+  changePercent: string | null;
+  firstObservedDate: string;
+  lastPurchaseDate: string;
+  lastInvoiceId: string;
+  lastInvoiceNumber: string;
+  daysSince: number;
+  historyPurchaseDays: number;
+  gaps: {
+    medianDays: number | null;
+    minDays: number | null;
+    maxDays: number | null;
+  };
+  cadenceSupported: boolean;
+  signals: CustomerSignal[];
+}
+
+export interface CustomerValueReport {
+  datasetToken: string;
+  historyFrom: string;
+  current: CustomerValuePeriod;
+  prior: CustomerValuePeriod;
+  importCutoff: string | null;
+  comparisonMayBeIncomplete: boolean;
+  highValueThresholdPaise: Paise | null;
+  totalRows: number;
+  rows: CustomerValueRow[];
+}
+
+export interface ReorderFilter {
+  through: string;
+  historyDays: number;
+  partyId: string | null;
+  offset: number;
+  limit: number;
+  expectedDatasetToken: string | null;
+  followUpOnly?: boolean;
+}
+export interface ReorderRow {
+  partyId: string;
+  partyName: string;
+  itemId: string | null;
+  itemName: string | null;
+  unit: string | null;
+  purchaseDays: number;
+  invoiceCount: number;
+  lastPurchaseDate: string;
+  lastInvoiceId: string;
+  lastInvoiceNumber: string;
+  daysSince: number;
+  medianGapDays: number | null;
+  minGapDays: number | null;
+  maxGapDays: number | null;
+  estimatedNextDate: string | null;
+  daysLate: number | null;
+  status: 'LATE' | 'DUE_SOON' | 'NOT_DUE' | 'HISTORY_ONLY';
+  reason: string;
+  partyBoughtSinceItem: boolean;
+}
+export interface FollowUpRow {
+  party: ReorderRow;
+  overdueItems: number;
+  dueSoonItems: number;
+  maxDaysLate: number;
+  previewItems: ReorderRow[];
+}
+export interface ReorderReport {
+  datasetToken: string;
+  fromDate: string;
+  through: string;
+  rows: ReorderRow[];
+  totalRows: number;
+  lateParties: number;
+  lateItems: number;
+  dueSoon: number;
+  excludedUnresolvedLines: number;
+  incompleteParties: number;
+  unattributedLines: number;
+  scopedUnresolvedLines: number;
+  followUpParties: number;
+  followUps: FollowUpRow[];
+}
 export interface BillingApi {
+  reorderOpportunities(filter: ReorderFilter): Promise<ReorderReport>;
+  crossSell(filter: CrossSellFilter): Promise<CrossSellReport>;
+  demandTrends(filter: DemandTrendsFilter): Promise<DemandTrendsReport>;
+  customerValue(filter: CustomerValueFilter): Promise<CustomerValueReport>;
+  periodSales(filter: PeriodSalesFilter): Promise<PeriodSalesReport>;
+  partyItemSalesDetails(
+    filter: PartyItemSalesFilter,
+  ): Promise<PartyItemSalesDetailPage>;
+  partyItemSales(filter: PartyItemSalesFilter): Promise<PartyItemSalesPage>;
   topSellingItems(through: string): Promise<ItemSalesRanking>;
   exportVisiblePdf(
     kind: PdfExportKind,
@@ -758,4 +1065,10 @@ export interface LegacyArchiveRecord {
 export interface LegacyArchivePage {
   rows: LegacyArchiveRecord[];
   totalRows: number;
+}
+/** Development-only synthetic update preview; never an installer API. */
+export interface UpdatePreviewService {
+  check: () => Promise<{ id: string; version: string }>;
+  confirm: (offerId: string) => Promise<void>;
+  dismiss: (offerId: string) => Promise<void>;
 }

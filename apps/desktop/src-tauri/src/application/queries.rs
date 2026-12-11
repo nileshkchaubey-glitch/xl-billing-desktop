@@ -81,6 +81,29 @@ impl Backend {
         if !(1..=100).contains(&filter.limit) || filter.offset < 0 {
             return Err("Sales trace requires a limit of 1–100 and a non-negative offset".into());
         }
+        if let Some(search) = &filter.search {
+            for name in [&search.item_name, &search.party_name]
+                .into_iter()
+                .flatten()
+            {
+                if name.chars().count() > 160 {
+                    return Err("Item and Party searches accept up to 160 characters".into());
+                }
+            }
+            for (value, field) in [
+                (&search.from_date, "From date"),
+                (&search.to_date, "To date"),
+            ] {
+                if let Some(value) = value {
+                    crate::domain::numbering::date(value, field)?;
+                }
+            }
+            if let (Some(from), Some(to)) = (&search.from_date, &search.to_date) {
+                if from > to {
+                    return Err("From date must be on or before To date".into());
+                }
+            }
+        }
         let connection = self.connection()?;
         let business = queries::business(&connection)?.ok_or("Business is not configured")?;
         let mut rows = queries::item_sales_trace(&connection, &business.id, &filter)?;

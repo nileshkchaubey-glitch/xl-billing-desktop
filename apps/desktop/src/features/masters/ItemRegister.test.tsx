@@ -73,6 +73,61 @@ describe('Item register at scale', () => {
     expect(screen.getAllByRole('row')).toHaveLength(1);
   });
 
+  it('sorts exact paise, filters units and restores hidden columns by keyboard', async () => {
+    const user = userEvent.setup();
+    const rows = [
+      {
+        ...items[0],
+        name: 'Alpha',
+        unit: 'kg',
+        saleRatePaise: '9007199254740994',
+      },
+      {
+        ...items[1],
+        name: 'Bravo',
+        unit: 'kg',
+        saleRatePaise: '9007199254740993',
+      },
+      { ...items[2], name: 'Charlie', saleRatePaise: '100' },
+    ];
+    render(
+      <ItemRegister
+        items={rows}
+        search=""
+        onSearch={vi.fn()}
+        onAddItem={vi.fn()}
+      />,
+    );
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Unit' }),
+      'kg',
+    );
+    expect(screen.queryByText('Charlie')).not.toBeInTheDocument();
+    const rate = screen.getByRole('button', { name: 'Master sale rate' });
+    rate.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('Bravo');
+    expect(
+      screen.getByRole('columnheader', { name: 'Master sale rate' }),
+    ).toHaveAttribute('aria-sort', 'ascending');
+    await user.keyboard('{Enter}');
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('Alpha');
+
+    const columns = screen.getByRole('button', { name: 'Columns' });
+    columns.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: 'Brand' }),
+    ).toHaveFocus();
+    await user.keyboard(' ');
+    expect(
+      screen.queryByRole('columnheader', { name: 'Brand' }),
+    ).not.toBeInTheDocument();
+    await user.keyboard('{End}{Enter}');
+    expect(screen.getByRole('columnheader', { name: 'Brand' })).toBeVisible();
+    expect(columns).toHaveFocus();
+  });
+
   it('shows saved Unit, precision, packing and exact rate and edits the same Item', async () => {
     const user = userEvent.setup();
     const item = {
@@ -92,7 +147,7 @@ describe('Item register at scale', () => {
         onSearch={vi.fn()}
         onAddItem={vi.fn()}
         onEdit={edit}
-        renderTrace={(selected) => <p>Sales trace: {selected.name}</p>}
+        renderTrace={(selected) => <p>Sales trace: {selected?.name}</p>}
       />,
     );
     expect(screen.getByRole('textbox', { name: 'Search Items' })).toHaveFocus();

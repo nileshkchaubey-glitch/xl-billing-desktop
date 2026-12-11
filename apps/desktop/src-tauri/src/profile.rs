@@ -1,6 +1,5 @@
-//! Native workspace selection. Explicit disposable/recovery arguments take
-//! precedence; a GUI-confirmed import may select a verified profile for the
-//! normal shortcut without replacing the original database.
+//! Native workspace selection. Imported-profile shortcuts and test fixtures
+//! take precedence over the verified workspace selected through the GUI.
 use crate::infrastructure::sqlite;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -14,6 +13,7 @@ const DATABASE: &str = "xl-billing-test-profile.sqlite3";
 const ACTIVE_PROFILE: &str = "xl-active-profile.json";
 const MAX_SELECTION_BYTES: u64 = 16 * 1024;
 
+#[cfg(feature = "test-support")]
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SyntheticMarker {
@@ -34,18 +34,24 @@ struct ProfileSelection {
     restored_id: Option<String>,
 }
 
-struct ExplicitProfile {
+pub(crate) struct ExplicitProfile {
     directory: PathBuf,
     imported: bool,
 }
 
-fn explicit_profile(
+pub(crate) fn explicit_profile(
     arguments: impl IntoIterator<Item = OsString>,
 ) -> Result<Option<ExplicitProfile>, String> {
     let mut arguments = arguments.into_iter();
     let mut selected = None;
     while let Some(argument) = arguments.next() {
-        if argument == "--synthetic-profile" || argument == "--imported-profile" {
+        let flag = argument.to_string_lossy();
+        if flag.starts_with("--synthetic-profile") || flag.starts_with("--imported-profile") {
+            let imported = match flag.as_ref() {
+                "--imported-profile" => true,
+                "--synthetic-profile" => false,
+                _ => return Err("Use a profile flag followed by an absolute directory".into()),
+            };
             if selected.is_some() {
                 return Err("Specify a profile argument only once".into());
             }
@@ -54,11 +60,18 @@ fn explicit_profile(
                     .next()
                     .ok_or("A profile argument requires an absolute profile directory")?,
             );
+            if !directory.is_absolute() {
+                return Err("A profile argument requires an absolute profile directory".into());
+            }
             selected = Some(ExplicitProfile {
                 directory,
-                imported: argument == "--imported-profile",
+                imported,
             });
         }
+    }
+    #[cfg(not(feature = "test-support"))]
+    if selected.as_ref().is_some_and(|profile| !profile.imported) {
+        return Err("Synthetic profile launch is unavailable. To recover a backup, start XL Billing without profile arguments and use Restore a Backup.".into());
     }
     Ok(selected)
 }
@@ -159,15 +172,16 @@ pub fn database_path(
     default_data_directory: PathBuf,
     arguments: impl IntoIterator<Item = OsString>,
 ) -> Result<PathBuf, String> {
-    startup_profile(default_data_directory, arguments).map(|(database, _, _)| database)
+    startup_profile(default_data_directory, explicit_profile(arguments)?)
+        .map(|(database, _, _)| database)
 }
 
 /// Resolve the database, selection directory and verified synthetic status together.
 pub(crate) fn startup_profile(
     default_data_directory: PathBuf,
-    arguments: impl IntoIterator<Item = OsString>,
+    explicit: Option<ExplicitProfile>,
 ) -> Result<(PathBuf, PathBuf, bool), String> {
-    if let Some(profile) = explicit_profile(arguments)? {
+    if let Some(profile) = explicit {
         let (database, synthetic) = verify_explicit_profile(&profile)?;
         return Ok((database, profile.directory, synthetic));
     }
@@ -259,6 +273,14 @@ fn verify_explicit_profile(profile: &ExplicitProfile) -> Result<(PathBuf, bool),
         let (database, marker) = verify_imported_profile(directory)?;
         return Ok((database, marker.synthetic_only));
     }
+    #[cfg(feature = "test-support")]
+    return verify_synthetic_profile(directory).map(|database| (database, true));
+    #[cfg(not(feature = "test-support"))]
+    Err("Synthetic profile launch is unavailable".into())
+}
+
+#[cfg(feature = "test-support")]
+fn verify_synthetic_profile(directory: &Path) -> Result<PathBuf, String> {
     if !directory.is_absolute() || !directory.is_dir() {
         return Err("The restored test-profile directory must exist and be absolute".into());
     }
@@ -299,7 +321,7 @@ fn verify_explicit_profile(profile: &ExplicitProfile) -> Result<(PathBuf, bool),
             return Err("A business import cannot be opened as a synthetic profile. Use its imported-profile shortcut.".into());
         }
     }
-    Ok((database, true))
+    Ok(database)
 }
 
 const RESTORED_MARKER: &str = "xl-restored-profile.json";

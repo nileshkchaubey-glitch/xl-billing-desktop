@@ -12,6 +12,8 @@ For new lifecycle coverage, use a disposable Windows 10/11 VM or QA account. Reu
 
 Do not bypass existing-installation safeguards. Record PASS/FAIL/BLOCKED, hashes, OS/WebView2, profile origin, shortcut, evidence and normal exit. Keep [automated installer subset](README.md) distinct from these device checks.
 
+For an older recovery shortcut that uses `--synthetic-profile`, start v0.1.14 normally. If the copy was already selected, the ordinary shortcut reopens it. Otherwise restore a verified backup into a new copy through **Settings → Backup → Choose Backup → Restore Backup → Open Restored Data**. If the old copy contains newer work, use the compatible prior app in an isolated recovery session to make a fresh verified backup of that copy first. On a fresh workspace, use first-run encrypted or OneDrive recovery if applicable, or complete business setup to reach local backup restore. A verified legacy `--imported-profile` shortcut remains supported.
+
 ## Owner hardware gates
 
 Verify 100/125/150% OS scaling, focus, Save/Print clearance, real print dialog and Microsoft Print to PDF cancellation/output. Inspect physical paper, margins, repeated headings, rows and totals. Physical removable-backup full/disconnect testing is HOLD for the current internal scope; when authorized, test on disposable data. Record the deferred scope rather than claiming PASS. See [release gates](../../docs/RELEASE_PLAYBOOK.md) and [update safety](../../docs/WINDOWS_UPDATE_SAFETY_PLAN.md).

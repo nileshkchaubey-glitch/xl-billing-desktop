@@ -112,7 +112,7 @@ export function SmartInsights({
         <div>
           <h2>Smart Insights &amp; Reports</h2>
           <p className="muted">
-            Local analysis Â· No AI API or internet required
+            Local analysis · No AI API or internet required
           </p>
         </div>
         <button
@@ -125,8 +125,8 @@ export function SmartInsights({
         </button>
       </header>
       <ErrorBanner message={error} />
-      {loading && <p role="status">Reading saved local reportsâ€¦</p>}
-      {result && (
+      {loading && <p role="status">Reading saved local reports…</p>}
+      {result && data && (
         <>
           <div
             className="smart-insights-period"
@@ -148,42 +148,51 @@ export function SmartInsights({
               Last 30 days
             </button>
           </div>
+          <p className="report-scope-note report-applied">
+            <strong>Sales and collections scope</strong> · All Parties ·{' '}
+            {data.period.fromDate} to {data.period.toDate}
+          </p>
           <div className="daily-collection-cards">
             <div className="daily-collection-card">
               <span>Sales</span>
-              <strong>{money(data!.salesPaise)}</strong>
-              <small>{data!.invoiceCount} invoices</small>
+              <strong>{money(data.salesPaise)}</strong>
+              <small>{data.invoiceCount} invoices</small>
             </div>
             <div className="daily-collection-card">
               <span>Period trend</span>
-              <strong>{trend(data!)}</strong>
+              <strong>{trend(data)}</strong>
               <small>Compared to prior equal-length period</small>
             </div>
             <div className="daily-collection-card">
               <span>Collections</span>
-              <strong>{money(data!.paymentsReceivedPaise)}</strong>
+              <strong>{money(data.paymentsReceivedPaise)}</strong>
               <small>Native Rust dashboard total</small>
             </div>
             <div className="daily-collection-card">
               <span>Total outstanding</span>
-              <strong>{money(data!.outstandingPaise)}</strong>
-              <small>As reported by SQLite</small>
+              <strong>{money(data.outstandingPaise)}</strong>
+              <small>Outstanding as of {data.period.toDate}</small>
             </div>
           </div>
           <h3>Priority collections</h3>
           <p className="muted">
-            Overdue due-dates or balance at least â‚¹10,000. Suggestions only.
+            Overdue due-dates or balance at least ₹10,000. Suggestions only.
           </p>
           {result.dues.length === 0 ? (
             <p>No priority balances in current records.</p>
           ) : (
-            <div className="register-scroll">
+            <div
+              className="register-scroll report-scroll"
+              role="region"
+              aria-label="Priority collections records"
+              tabIndex={0}
+            >
               <table>
                 <thead>
                   <tr>
                     <th>Party</th>
-                    <th>Outstanding</th>
-                    <th>Overdue</th>
+                    <th className="financial-number">Outstanding</th>
+                    <th className="financial-number">Overdue</th>
                     <th>Reason</th>
                   </tr>
                 </thead>
@@ -193,8 +202,12 @@ export function SmartInsights({
                     .map(({ party, overduePaise, highBalance }) => (
                       <tr key={party.id}>
                         <td>{party.name}</td>
-                        <td>{money(party.outstandingPaise)}</td>
-                        <td>{money(overduePaise.toString())}</td>
+                        <td className="financial-number">
+                          {money(party.outstandingPaise)}
+                        </td>
+                        <td className="financial-number">
+                          {money(overduePaise.toString())}
+                        </td>
                         <td>
                           {overduePaise > 0n
                             ? 'Past due date'
@@ -208,21 +221,26 @@ export function SmartInsights({
               </table>
             </div>
           )}
-          <h3>Top selling items Â· Last 7 / 30 days</h3>
+          <h3>Top selling items · Last 7 / 30 days</h3>
           <p className="muted">
             Saved invoice line quantities and pre-discount line values; not
             stock/profit.
           </p>
           {result.items.length ? (
-            <div className="register-scroll">
+            <div
+              className="register-scroll report-scroll"
+              role="region"
+              aria-label="Top selling items records"
+              tabIndex={0}
+            >
               <table>
                 <thead>
                   <tr>
                     <th>Item</th>
-                    <th>7-day Qty</th>
-                    <th>30-day Qty</th>
-                    <th>7-day value</th>
-                    <th>30-day value</th>
+                    <th className="financial-number">7-day Qty</th>
+                    <th className="financial-number">30-day Qty</th>
+                    <th className="financial-number">7-day value</th>
+                    <th className="financial-number">30-day value</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -232,12 +250,20 @@ export function SmartInsights({
                   ).map((item) => (
                     <tr key={item.id}>
                       <td>
-                        {item.name} Â· {item.unit}
+                        {item.name} · {item.unit}
                       </td>
-                      <td>{quantity(BigInt(item.qty7))}</td>
-                      <td>{quantity(BigInt(item.qty30))}</td>
-                      <td>{money(item.amount7.toString())}</td>
-                      <td>{money(item.amount30.toString())}</td>
+                      <td className="financial-number">
+                        {quantity(BigInt(item.qty7))}
+                      </td>
+                      <td className="financial-number">
+                        {quantity(BigInt(item.qty30))}
+                      </td>
+                      <td className="financial-number">
+                        {money(item.amount7.toString())}
+                      </td>
+                      <td className="financial-number">
+                        {money(item.amount30.toString())}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

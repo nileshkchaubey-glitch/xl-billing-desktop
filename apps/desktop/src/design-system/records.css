@@ -181,14 +181,6 @@
   line-height: 1.7;
   font-size: 12px;
 }
-.setup-note {
-  margin-top: 23px;
-  border-top: 1px solid #e6eaf0;
-  padding-top: 17px;
-  color: #5b687c;
-  font-size: 10px;
-  line-height: 1.7;
-}
 .workflow-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

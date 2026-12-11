@@ -89,6 +89,7 @@ describe('workspace coordination', () => {
             invoiceId: record.id,
             invoiceNumber: record.invoiceNumber,
             invoiceDate: record.invoiceDate,
+            itemName: item.name,
             partyName: party.name,
             imported: false,
             position: 0,
@@ -295,7 +296,7 @@ describe('workspace coordination', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Synthetic database could not open',
     );
-    await user.click(screen.getByRole('button', { name: 'Retry connection' }));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
     await screen.findByRole('heading', { name: 'Set up your business' });
     expect(screen.queryByText(/Import Existing Data/i)).not.toBeInTheDocument();
     fireEvent.change(

@@ -22,10 +22,11 @@ it('exposes the shared Invoice Numbering editor from Settings', async () => {
       onBusiness={vi.fn()}
     />,
   );
-  expect(
-    screen.getByRole('link', { name: 'Invoice Settings' }),
-  ).toHaveAttribute('href', '#settings-numbering');
-  await user.click(screen.getByRole('link', { name: 'Invoice Settings' }));
+  expect(screen.getByRole('link', { name: 'Invoices' })).toHaveAttribute(
+    'href',
+    '#settings-numbering',
+  );
+  await user.click(screen.getByRole('link', { name: 'Invoices' }));
   expect(
     await screen.findByText('Indicative next number: XL/2026-27/000001'),
   ).toBeInTheDocument();
@@ -57,7 +58,7 @@ it('allows a database-health retry after failure and displays the returned resul
       onBusiness={vi.fn()}
     />,
   );
-  await user.click(screen.getByRole('link', { name: 'Diagnostics' }));
+  await user.click(screen.getByRole('link', { name: 'App Checks' }));
   await user.click(
     screen.getByRole('button', { name: 'Check database health' }),
   );
@@ -201,7 +202,7 @@ it('highlights the selected Settings section instead of always highlighting Back
     />,
   );
   const backup = screen.getByRole('link', { name: 'Backup & Restore' });
-  const csv = screen.getByRole('link', { name: 'Data / Excel & CSV' });
+  const csv = screen.getByRole('link', { name: 'Excel & CSV' });
   expect(backup).toHaveAttribute('aria-current', 'location');
   expect(csv).not.toHaveAttribute('aria-current');
   await user.click(csv);
@@ -276,7 +277,7 @@ it('offers keyboard local restore navigation and opens diagnostics from its link
   );
   const restore = screen.getByRole('button', { name: 'Restore a Backup' });
   expect(restore).toBeEnabled();
-  screen.getByRole('link', { name: 'Diagnostics' }).focus();
+  screen.getByRole('link', { name: 'App Checks' }).focus();
   await user.tab();
   expect(restore).toHaveFocus();
   await user.keyboard('{Enter}');
@@ -289,7 +290,7 @@ it('offers keyboard local restore navigation and opens diagnostics from its link
   ).toHaveFocus();
   const details = screen.getByText('Database diagnostics').closest('details');
   expect(details).not.toHaveAttribute('open');
-  await user.click(screen.getByRole('link', { name: 'Diagnostics' }));
+  await user.click(screen.getByRole('link', { name: 'App Checks' }));
   expect(details).toHaveAttribute('open');
   await act(async () => {
     await new Promise<void>((resolve) =>

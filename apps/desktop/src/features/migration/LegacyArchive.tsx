@@ -6,6 +6,7 @@ import type {
   LegacyArchiveRecord,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field } from '../../components/ui';
+import { useCoordinatedPrint } from '../../services/update-activity';
 import { errorMessage, money } from '../../lib/money';
 
 function referenceStatus(record: LegacyArchiveRecord): string {
@@ -85,6 +86,7 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
   const [selected, setSelected] = useState<LegacyArchiveRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const print = useCoordinatedPrint(setError);
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     let active = true;
@@ -235,7 +237,7 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
       {selected && (
         <>
           <div className="print-toolbar card no-print">
-            <button className="button" onClick={() => window.print()}>
+            <button className="button" onClick={print}>
               Print historical snapshot
             </button>
             <button className="button" onClick={() => setSelected(null)}>

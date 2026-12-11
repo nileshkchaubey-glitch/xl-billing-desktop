@@ -2,9 +2,89 @@
 
 ## Unreleased
 
-- Keep the compact billing heading stable during background draft saves, and make the scrollable quick-navigation rail keyboard accessible. Align browser acceptance with the approved collapsed history and responsive billing layout; full corrected release verification remains pending.
+- In development: compact Reports navigation and filters with keyboard-accessible results expansion and sticky desktop table context.
+
+- Simplify startup recovery, Settings categories and update preview messages.
+
+- Show the receipt, Party, amount and balance changes before payment reversal. Give receipt history the full workspace width so actions stay visible on desktop. Simplify wording on Dashboard, Pending Payments, invoices, business setup, opening balances and Recycle Bin.
+
+- Group Reporting Center navigation into Financial, Sales & Purchase History, and Smart Business Intelligence. Move keyboard focus into the selected report, show report-specific applied scope and aggregate labels, and keep column headers visible in scrollable results.
+
+- Reports add Demand Trends & Ranking, with equal-period saved purchase comparisons, exact quantities per saved unit, pre-discount line-value ranking, import coverage and source invoices.
+
+- Reports add Cross-sell Intelligence for a selected Party, with exact co-purchase counts from complete invoice baskets, coverage and cutoff disclosure, and links to the Party purchase and a supporting invoice.
+
+- Reports add Customer Value & Decline Analysis with equal adjacent periods, exact net invoice sales, separate invoice and purchase-day counts, observed cadence, explained signals, import coverage and source-invoice links.
+
+- Reports: consolidate due and overdue reorder signals into a daily Party follow-up view with item previews and Party drill-down; restrict incomplete-history alert suppression to affected Parties when verified attribution is available.
+
+- Reports: add offline smart reorder opportunities with separate Party and Item purchase cadence, days since last purchase, estimated next date, due/overdue signals, evidence and source invoices. Withhold alerts for sparse, irregular or incomplete imported history.
+
+- Reports: add daily, monthly and calendar-year net sales summaries with Party/date/as-of filters, explicit partial-period coverage, invoice counts and consistent full CSV export.
+
+- Reports: switch between purchase summaries and saved invoice-line details, inspect historical rates and source invoices, and export the complete applied result as CSV within the 10,000-row safety limit.
+
+- Reports: add a read-only Party & Item purchase summary with combined search and dates, exact saved quantities, pre-discount line values, purchase counts, first/last purchase dates, invoice links and consistent pagination.
+
+- Reports: add consistent navigation icons, direct Aging access, Party search by name, city or phone, and quick date ranges without silently changing the selected Party, As of date or applied report.
+
+- Reports: clearly identify applied Party and date filters, preserve the selected Party supplied by report navigation, and require applying edited filters before exporting, printing or changing result pages.
+
+- Preserve the applied report scope and dataset checks while the opt-in updater tracks financial and purchase CSV downloads and statement print preparation.
+
+- Keep the compact billing heading stable during background draft saves, and make the scrollable quick-navigation rail keyboard accessible. Align browser acceptance with the approved collapsed history and responsive billing layout; corrected release verification subsequently passed; see docs/RELEASE_0113_ACCEPTANCE.md.
+
+- Redesign the Items register in Modern Purple with keyboard search, unit filtering, exact master-rate sorting and customizable columns. Sales Rate History searches by Item and Party name and filters by invoice date. Rows show saved rates, names, dates and invoice references.
 
 ### Engineering
+
+- Require independent native successor approval and recheck exact staged signed bytes, Windows publisher, current-user installation and recovery before read-only restart assessment. Retain native ownership and recovery guards; never clear the durable fence automatically. Added a synthetic Windows cross-process exclusive-handle transfer probe and version-aligned predecessor fixtures. Updater activation remains disabled.
+
+- Verified the existing, owner-approved synthetic Dell upgrade to the corrected unsigned 0.1.14 manual candidate, ordinary startup, keyboard, native CSV, A5 invoice/statement PDFs and separate-copy restore; all 29 tables and 80 original financial/profile identity files preserved. The clean-user harness remains unchanged; the package is QA only pending release gates.
+
+- Restrict raw synthetic-profile startup to test-support builds. Production refuses unsafe explicit profile flags before workspace initialization. Verified restored copies reopen through the ordinary shortcut after GUI selection, and verified imported-profile shortcuts remain supported. See the [recovery steps](tests/windows/OWNER_TEST.md).
+
+- Align the local manual Windows QA candidate to version 0.1.14 with the production Desktop feature and updater disabled. See the [candidate checkpoint](docs/START_HERE.md#v0114-production-profile-isolation-checkpoint).
+
+- Publish and read back a DPAPI-protected update checkpoint under the native staging reservation. A durable workspace fence blocks normal opt-in restart if the checkpoint is missing or incomplete after publication begins. Installer ownership transfer requires separate authority.
+
+- Stage the exact signed update in a fresh local Windows directory in the opt-in recovery build. Hold the package and recovery reservation while checking Windows publisher trust, fresh release approval and an approved disk budget for the installer.
+
+- Verify current-user NSIS registration and pinned installed-file identity in the opt-in Windows build. Check the exact signed staged package through Windows Authenticode and require an approved certificate fingerprint before issuing publisher evidence.
+
+- Rehearse guarded signed package staging on Windows with non-executable fixtures, fresh release-control checks, grouped volume capacity and safe cleanup. Test-only; no installer launch or activation.
+
+- Add an opt-in independent recovery gate for update preparation. Verify the selected backup drive, restore a fresh verified copy and compare all 29 SQLite tables before issuing recovery evidence for the current update.
+
+- Hold the opt-in synthetic update preview while an invoice editor, draft/save, print preview, PDF or CSV job is active. Reserve native admission before backup and require a fresh check after a refusal. The preview leaves edits and running jobs in place.
+
+- Add opt-in Windows durable restart assessment of a user-bound protected checkpoint, signed release/target identity and read-only-source recovery reconciliation under native ownership. No production publication, installer execution or automatic checkpoint clearance.
+
+- Verify separate release-key-signed installed-target metadata and bounded Windows file identity, and bind synthetic restart assessment to the authenticated release. No installer execution or activation.
+
+- Reserve cooperative Windows workspace ownership before opt-in desktop database startup and transfer ownership safely during restored-workspace switching. No default-build behavior change or updater activation.
+
+- Exercise synthetic updater handoff and post-restart snapshot reconciliation, rejecting changed checkpoint, wrong fixture target and intervening database writes. Test-only; no installer or checkpoint clearance.
+
+- Reserve native database and detached backup jobs in the synthetic update preview build; refuse overlapping update preparation and reconcile verified snapshots while native guards are held. No installer execution or activation.
+
+- Add opt-in read-only recovery reconciliation of verified same-schema snapshots, comparing exact typed stored records and schema objects rather than aggregate totals alone. No workspace selection, checkpoint clearance or installer execution.
+
+- Refuse opt-in startup before opening SQLite when an interrupted-update checkpoint exists, including incomplete markers. Verify synthetic checkpoint identity and recovery-copy integrity without overwrite or automatic clearance; no live updater activation.
+
+- Add synthetic-only App Updates Settings preview, native PDF reservation and mandatory workspace-volume disk budget including SQLite sidecars. Refuse low or unknown capacity before creating a backup. Normal billing hides the preview; no installer execution or activation.
+
+- Add opt-in one-time native update consent and guarded verified backup preview. Reject expired, superseded and duplicate consent, refuse busy workspaces and saved drafts, and verify a separate synthetic recovery copy without launching an installer.
+
+- Add opt-in bounded update feed and verified in-memory download with fresh nonce-bound release approval, pause/revocation checks and fail-closed transport limits. No live updater activation, UI or billing changes.
+
+- Integrate the opt-in signed updater verifier with canonical HTTPS origin and release-path validation, bounded signature input and exact signed release identity. Preserve synthetic fixture bytes and current UI and billing source; no runtime activation.
+
+- Add disabled-by-default pure updater handoff safety policy and conservative disk budget. No updater UI/runtime activation, dependency or schema changes.
+
+- Consolidate current status, approved tasks and documentation navigation. Preserve historical source-specific evidence; no runtime or schema changes.
+
+- Classify proven documentation-only hosted Quality runs before starting Rust, browser or Windows build work. Preserve full fallback, manual diagnostics and the existing Windows acceptance trigger. No runtime or database changes.
 
 - Share Linux Quality checks with an isolated, on-demand Cloud PC runner. Record exact-source suite outcomes and compile the synthetic browser bridge once per run. Retain current risk-based QA, focused invoice-scroll diagnostics and Windows release gates; no application or schema changes.
 

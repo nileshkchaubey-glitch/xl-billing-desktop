@@ -8,6 +8,7 @@ import type {
   Business,
   Health,
   WorkspacePreferences,
+  UpdatePreviewService,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field } from '../../components/ui';
 import { PageHeader } from '../../components/PageHeader';
@@ -19,6 +20,7 @@ import { EntryColumnPreset } from '../../components/EntryColumnPreset';
 import { InvoiceNumberingSettings } from './InvoiceNumberingSettings';
 import { InvoicePrintSettings } from './InvoicePrintSettings';
 import { EncryptedRestore } from './EncryptedRestore';
+import { UpdateSettings } from './UpdateSettings';
 
 const categories: {
   id: string;
@@ -29,34 +31,40 @@ const categories: {
   {
     id: 'settings-backup',
     label: 'Backup & Restore',
-    hint: 'Protect and recover records',
+    hint: 'Save or restore a copy',
     icon: 'archive',
   },
   {
     id: 'settings-master-csv',
-    label: 'Data / Excel & CSV',
+    label: 'Excel & CSV',
     hint: 'Items and Parties',
     icon: 'import',
   },
   {
     id: 'settings-business',
     label: 'Business & Layout',
-    hint: 'Details and workspace defaults',
+    hint: 'Shop details and layout',
     icon: 'settings',
   },
   {
     id: 'settings-numbering',
-    label: 'Invoice Settings',
-    hint: 'Numbering and print options',
+    label: 'Invoices',
+    hint: 'Numbers and printing',
     icon: 'sales',
   },
   {
     id: 'settings-diagnostics',
-    label: 'Diagnostics',
-    hint: 'Database health',
+    label: 'App Checks',
+    hint: 'Database status',
     icon: 'search',
   },
 ];
+const updateCategory = {
+  id: 'settings-updates',
+  label: 'App Updates',
+  hint: 'Test only',
+  icon: 'arrow-down' as const,
+};
 function categoryFor(section: string) {
   if (
     section === 'settings-local-restore' ||
@@ -79,9 +87,10 @@ function focusSection(section: string) {
     target.scrollIntoView?.({ block: 'nearest' });
   }
 }
-function initialSection() {
+function initialSection(preview = false) {
   const section = window.location.hash.slice(1);
-  return categories.some(({ id }) => id === categoryFor(section))
+  return (preview && section === updateCategory.id) ||
+    categories.some(({ id }) => id === categoryFor(section))
     ? section
     : 'settings-backup';
 }
@@ -98,8 +107,12 @@ export function Settings({
   onNumberingBusy,
   previewInvoiceId,
   cloud,
+  updatePreview,
+  previewBlocked = false,
 }: {
   cloud?: CloudBackupModel;
+  updatePreview?: UpdatePreviewService;
+  previewBlocked?: boolean;
   onBackupBusy?: (busy: boolean) => void;
   onWorkspaceOpened?: () => void;
   onMastersUpdated?: () => void;
@@ -125,16 +138,20 @@ export function Settings({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(
-    () => categoryFor(initialSection()) === 'settings-business',
+    () => categoryFor(initialSection(!!updatePreview)) === 'settings-business',
   );
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(
-    () => initialSection() === 'settings-diagnostics',
+    () => initialSection(!!updatePreview) === 'settings-diagnostics',
   );
-  const [selectedSection, setSelectedSection] = useState(initialSection);
+  const [selectedSection, setSelectedSection] = useState(() =>
+    initialSection(!!updatePreview),
+  );
   const [operations, setOperations] = useState<Record<string, boolean>>({});
   const operationBusy = Object.values(operations).some(Boolean);
   const activeCategory = categoryFor(selectedSection);
-  const pendingFocus = useRef(initialSection() === 'settings-cloud');
+  const pendingFocus = useRef(
+    initialSection(!!updatePreview) === 'settings-cloud',
+  );
   const [cloudRestore, setCloudRestore] = useState<{
     preferred?: string;
   } | null>(null);
@@ -165,7 +182,7 @@ export function Settings({
         window.history.replaceState(null, '', `#${selectedSection}`);
         return;
       }
-      const section = initialSection();
+      const section = initialSection(!!updatePreview);
       pendingFocus.current = true;
       setSelectedSection(section);
       if (categoryFor(section) === 'settings-business') setBusinessOpen(true);
@@ -173,7 +190,7 @@ export function Settings({
     };
     window.addEventListener('hashchange', changed);
     return () => window.removeEventListener('hashchange', changed);
-  }, [operationBusy, selectedSection]);
+  }, [operationBusy, selectedSection, updatePreview]);
   useEffect(() => {
     if (!pendingFocus.current) return;
     pendingFocus.current = false;
@@ -193,30 +210,32 @@ export function Settings({
       />
       <div className="settings-layout settings-hub">
         <nav className="settings-section-nav" aria-label="Settings sections">
-          {categories.map(({ id, label, hint, icon }) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              aria-label={label}
-              aria-current={activeCategory === id ? 'location' : undefined}
-              aria-disabled={operationBusy || undefined}
-              onClick={(event) => {
-                event.preventDefault();
-                selectSection(id);
-              }}
-            >
-              <Icon name={icon} />
-              <span>
-                {label}
-                <small>{hint}</small>
-              </span>
-            </a>
-          ))}
-          <p className="settings-nav-note">
-            {operationBusy
-              ? 'Please wait for the current operation to finish.'
-              : 'Your billing works offline.'}
-          </p>
+          {(updatePreview ? [...categories, updateCategory] : categories).map(
+            ({ id, label, hint, icon }) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                aria-label={label}
+                aria-current={activeCategory === id ? 'location' : undefined}
+                aria-disabled={operationBusy || undefined}
+                onClick={(event) => {
+                  event.preventDefault();
+                  selectSection(id);
+                }}
+              >
+                <Icon name={icon} />
+                <span>
+                  {label}
+                  <small>{hint}</small>
+                </span>
+              </a>
+            ),
+          )}
+          {operationBusy && (
+            <p className="settings-nav-note" role="status">
+              Wait for the current task to finish.
+            </p>
+          )}
         </nav>
         <div className="settings-content">
           <div
@@ -421,6 +440,18 @@ export function Settings({
               </form>
             </section>
           </div>
+          {updatePreview && activeCategory === 'settings-updates' && (
+            <UpdateSettings
+              service={updatePreview}
+              blocked={
+                previewBlocked ||
+                Object.entries(operations).some(
+                  ([key, value]) => key !== 'update' && value,
+                )
+              }
+              onBusy={(value) => reportBusy('update', value)}
+            />
+          )}
           <div hidden={activeCategory !== 'settings-diagnostics'}>
             <details
               id="settings-diagnostics"

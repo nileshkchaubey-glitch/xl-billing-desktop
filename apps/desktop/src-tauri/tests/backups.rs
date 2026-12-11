@@ -72,20 +72,59 @@ fn consistent_wal_snapshot_restores_to_fresh_profile_and_survives_restart() {
         })
         .unwrap();
     let restored = root.path().join("restored");
-    backend
+    let restored_result = backend
         .restore_backup(string(&backup), string(&restored), CONFIRM.into())
         .unwrap();
+    let args = [
+        "--synthetic-profile".into(),
+        restored.as_os_str().to_owned(),
+    ];
+    let selection = root.path().join("default-profile");
+    fs::create_dir(&selection).unwrap();
+    let original = selection.join(DB);
+    fs::write(&original, b"untouched default database").unwrap();
+    let workspace = xl_billing_core::workspace::Workspace::new(backend, selection.clone());
+    if cfg!(feature = "test-support") {
+        assert_eq!(
+            restored_result.profile_argument.as_deref(),
+            Some("--synthetic-profile")
+        );
+        assert_eq!(
+            xl_billing_core::profile::database_path(selection.clone(), args).unwrap(),
+            restored.join(DB)
+        );
+    } else {
+        assert_eq!(restored_result.profile_argument, None);
+        assert!(xl_billing_core::profile::database_path(selection.clone(), args).is_err());
+        assert!(!selection.join("xl-active-profile.json").exists());
+    }
     let marker: Value =
         serde_json::from_slice(&fs::read(restored.join("xl-synthetic-profile.json")).unwrap())
             .unwrap();
     assert_eq!(marker["formatVersion"], 1);
     assert_eq!(marker["syntheticOnly"], true);
-    let recovery = Backend::open(restored.join(DB)).unwrap();
-    assert_eq!(recovery.bootstrap().unwrap().parties.len(), 1);
-    assert_eq!(backend.bootstrap().unwrap().parties.len(), 2);
-    drop(recovery);
     assert_eq!(
-        Backend::open(restored.join(DB))
+        workspace
+            .with_backend(|db| Ok(db.bootstrap()?.parties.len()))
+            .unwrap(),
+        2
+    );
+    workspace.open_restored_copy(&restored).unwrap();
+    let pointer: Value =
+        serde_json::from_slice(&fs::read(selection.join("xl-active-profile.json")).unwrap())
+            .unwrap();
+    assert_eq!(pointer["formatVersion"], 2);
+    assert_eq!(
+        workspace
+            .with_backend(|db| Ok(db.bootstrap()?.parties.len()))
+            .unwrap(),
+        1
+    );
+    drop(workspace);
+    let normal_startup = xl_billing_core::profile::database_path(selection, []).unwrap();
+    assert_eq!(normal_startup, restored.canonicalize().unwrap().join(DB));
+    assert_eq!(
+        Backend::open(normal_startup)
             .unwrap()
             .bootstrap()
             .unwrap()
@@ -93,6 +132,7 @@ fn consistent_wal_snapshot_restores_to_fresh_profile_and_survives_restart() {
             .name,
         "Synthetic Recovery Party"
     );
+    assert_eq!(fs::read(original).unwrap(), b"untouched default database");
 }
 
 #[test]

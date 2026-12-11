@@ -1,3 +1,7 @@
+import {
+  useCsvDownload,
+  useUpdateActivity,
+} from '../../services/update-activity';
 import { useState } from 'react';
 import type {
   BillingApi,
@@ -37,6 +41,8 @@ export function MasterCsvExchange({
   api: BillingApi;
   onApplied?: () => void;
 }) {
+  const runActivity = useUpdateActivity();
+  const downloadCsv = useCsvDownload();
   const [kind, setKind] = useState<MasterBatchKind>('ITEMS');
   const [plan, setPlan] = useState<MasterBatchPlan | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -57,20 +63,21 @@ export function MasterCsvExchange({
     setBusy(true);
     reset();
     try {
-      const snapshot = await api.bootstrap();
-      const csv = exportMasterCsv(
-        selected,
-        selected === 'ITEMS' ? snapshot.items : snapshot.parties,
-      );
-      const url = URL.createObjectURL(
-        new Blob([csv], { type: 'text/csv;charset=utf-8' }),
-      );
-      const link = document.createElement('a');
-      link.href = url;
-      link.download =
-        'XL-Billing-' + selected.toLowerCase() + '-' + todayInIndia() + '.csv';
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await runActivity('print', async () => {
+        const snapshot = await api.bootstrap();
+        const csv = exportMasterCsv(
+          selected,
+          selected === 'ITEMS' ? snapshot.items : snapshot.parties,
+        );
+        await downloadCsv(
+          csv,
+          'XL-Billing-' +
+            selected.toLowerCase() +
+            '-' +
+            todayInIndia() +
+            '.csv',
+        );
+      });
       setMessage(
         (selected === 'ITEMS' ? 'Items' : 'Parties') + ' file downloaded.',
       );

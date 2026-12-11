@@ -26,7 +26,7 @@ it('keeps backup recovery and CSV masters reachable from the App without exposin
   expect(
     screen.getByRole('button', { name: /Restore from encrypted file/ }),
   ).toBeVisible();
-  await user.click(screen.getByRole('link', { name: 'Data / Excel & CSV' }));
+  await user.click(screen.getByRole('link', { name: 'Excel & CSV' }));
   expect(screen.getByRole('heading', { name: 'Excel / CSV' })).toBeVisible();
   expect(screen.getByLabelText('Import CSV for preview')).toBeVisible();
   expect(

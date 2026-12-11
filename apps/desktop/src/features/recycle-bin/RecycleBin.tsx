@@ -119,7 +119,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
       <PageHeader
         eyebrow="Utilities"
         title="Recycle Bin"
-        description="Deleted Sales and Payment-In for the current business. Restore is on hold; permanent deletion is not permitted."
+        description="Review deleted sales and payments. Records stay here and cannot be restored yet."
       />
       <div className="recycle-bin-filters">
         <fieldset className="recycle-bin-dates">
@@ -309,7 +309,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
           <p className="muted" id={`${id}-keyboard`}>
             {visible.length > 0
               ? 'Select a row. Use ↑ / ↓ to move, Enter to select, Esc to clear.'
-              : 'Restore is on hold. Permanent deletion is not permitted.'}
+              : 'Financial records stay in the Recycle Bin.'}
           </p>
           <div>
             <button
@@ -322,7 +322,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
             <button
               className="button primary"
               disabled
-              title="Restore execution is on HOLD."
+              title="Restore is on HOLD."
             >
               Restore
             </button>

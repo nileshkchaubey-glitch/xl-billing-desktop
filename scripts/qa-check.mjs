@@ -12,7 +12,7 @@ const npm = (...args) => ['npm', ...args];
 export function selectLinuxScope(paths) {
   return paths.length > 0 &&
     paths.every((path) =>
-      /^(README\.md|CHANGELOG\.md|docs\/.+\.md)$/.test(path),
+      /^(AGENTS\.md|README\.md|CHANGELOG\.md|docs\/.+\.md)$/.test(path),
     )
     ? 'docs'
     : 'full';
@@ -39,6 +39,27 @@ function plan(base) {
       .split('\0')
       .filter(Boolean),
   );
+}
+
+// A missing, non-ancestor or unreadable comparison must never reduce coverage.
+export function selectHostedScope(
+  event,
+  requestedScope,
+  base,
+  readScope = plan,
+) {
+  if (event === 'workflow_dispatch') {
+    if (requestedScope !== 'full' && requestedScope !== 'invoice-scroll')
+      throw new Error('Unsupported manual QA scope');
+    return requestedScope;
+  }
+  if (!['push', 'pull_request'].includes(event) || !base) return 'full';
+  try {
+    return readScope(base) === 'docs' ? 'docs' : 'full';
+  } catch {
+    console.error('Unable to establish docs-only scope; using full QA.');
+    return 'full';
+  }
 }
 
 function run(command, args, options = {}) {
@@ -240,10 +261,18 @@ if (
   try {
     const [mode, base, ...extra] = process.argv.slice(2);
     if (mode === 'plan' && extra.length === 0) console.log(plan(base));
+    else if (mode === 'hosted-plan' && !base)
+      console.log(
+        selectHostedScope(
+          process.env.GITHUB_EVENT_NAME,
+          process.env.XL_QA_REQUESTED_SCOPE,
+          process.env.XL_QA_BASE_SHA,
+        ),
+      );
     else if (Object.hasOwn(suites, mode) && !base) verify(mode);
     else
       throw new Error(
-        'Usage: node scripts/qa-check.mjs plan [base-sha] | docs | core | browser | invoice-scroll | pdf | scale',
+        'Usage: node scripts/qa-check.mjs plan [base-sha] | hosted-plan | docs | core | browser | invoice-scroll | pdf | scale',
       );
   } catch (error) {
     console.error(error.message);

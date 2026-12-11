@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type {
@@ -18,6 +25,7 @@ const row: ItemSalesTraceRow = {
   unit: 'kg',
   ratePaise: '9007199254740993',
   amountPaise: '3377699720527872',
+  itemName: 'Saved Item',
   partyName: 'Saved नमूना 客户',
 };
 
@@ -54,8 +62,8 @@ describe('read-only Item sales trace', () => {
       limit: 25,
     });
     expect(screen.getByRole('button', { name: 'Next sales' })).toBeDisabled();
-    await user.tab();
-    await user.tab();
+    screen.getByRole('region', { name: /Item sales history/ }).focus();
+    for (let step = 0; step < 5; step++) await user.tab();
     expect(buttons[0]).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(open).toHaveBeenCalledExactlyOnceWith(row.invoiceId);
@@ -134,6 +142,97 @@ describe('read-only Item sales trace', () => {
       screen.getByRole('button', { name: 'Previous sales' }),
     ).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Next sales' })).toBeDisabled();
+  });
+
+  it('debounces combined name search, drops late rows and resets filters and paging', async () => {
+    vi.useFakeTimers();
+    try {
+      let resolveEarlier!: (page: ItemSalesTracePage) => void;
+      const lookup = vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise<ItemSalesTracePage>((resolve) => {
+              resolveEarlier = resolve;
+            }),
+        )
+        .mockResolvedValue({
+          rows: [{ ...row, invoiceNumber: 'LATEST' }],
+          hasMore: false,
+        });
+      render(
+        <ItemSalesTrace
+          api={makeApi({ itemSalesTrace: lookup })}
+          item={null}
+          onOpenInvoice={vi.fn()}
+        />,
+      );
+      const itemInput = screen.getByRole('textbox', { name: 'Item name' });
+      const partyInput = screen.getByRole('textbox', { name: 'Party name' });
+      expect(itemInput).toHaveFocus();
+      expect(lookup).not.toHaveBeenCalled();
+      fireEvent.change(itemInput, { target: { value: 'ca' } });
+      fireEvent.change(itemInput, { target: { value: 'carton' } });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(180);
+      });
+      expect(lookup).toHaveBeenCalledTimes(1);
+      fireEvent.change(partyInput, { target: { value: 'Syn cred' } });
+      expect(screen.getByRole('status')).toHaveTextContent('Loading');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(180);
+      });
+      expect(lookup).toHaveBeenCalledTimes(2);
+      expect(lookup).toHaveBeenLastCalledWith({
+        search: expect.objectContaining({
+          itemName: 'carton',
+          partyName: 'Syn cred',
+        }),
+        offset: 0,
+        limit: 25,
+      });
+      expect(screen.getByText('LATEST')).toBeVisible();
+      await act(async () => resolveEarlier({ rows: [row], hasMore: true }));
+      expect(screen.queryByText(row.invoiceNumber)).not.toBeInTheDocument();
+      expect(screen.getByText('LATEST')).toBeVisible();
+      const savedRate = screen.getByRole('button', { name: 'Saved rate' });
+      savedRate.focus();
+      fireEvent.click(savedRate);
+      expect(
+        screen.getByRole('columnheader', { name: 'Saved rate' }),
+      ).toHaveAttribute('aria-sort', 'ascending');
+      expect(savedRate).toHaveFocus();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(lookup).toHaveBeenLastCalledWith({
+        search: expect.objectContaining({ sort: 'rate', descending: false }),
+        offset: 0,
+        limit: 25,
+      });
+      fireEvent.change(screen.getByLabelText('From date'), {
+        target: { value: '2026-12-02' },
+      });
+      fireEvent.change(screen.getByLabelText('To date'), {
+        target: { value: '2026-12-01' },
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(180);
+      });
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'From date must be on or before To date',
+      );
+      expect(lookup).toHaveBeenCalledTimes(3);
+      fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+      expect(itemInput).toHaveFocus();
+      expect(itemInput).toHaveValue('');
+      expect(partyInput).toHaveValue('');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Enter an Item or Party name',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('ignores late results after selecting a different Item', async () => {

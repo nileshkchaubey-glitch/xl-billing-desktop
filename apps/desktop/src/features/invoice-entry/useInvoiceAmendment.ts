@@ -4,6 +4,7 @@ import type {
   Invoice,
   InvoiceInput,
 } from '../../../../../packages/contracts';
+import { useUpdateActivity } from '../../services/update-activity';
 import { errorMessage, invoiceSchema } from '../../lib/money';
 
 // Edit persistence has no draft, numbering, preview command or issue operation.
@@ -27,6 +28,7 @@ export function useInvoiceAmendment({
   onBusy: (busy: boolean) => void;
   onSaved: (invoice: Invoice, print: boolean) => void;
 }) {
+  const runActivity = useUpdateActivity();
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,12 +82,14 @@ export function useInvoiceAmendment({
           );
         lock.current = true;
         setSaving(true);
-        const saved = await api.amendInvoice({
-          invoiceId: invoice.id,
-          expectedRevision: invoice.revision,
-          input,
-          reason,
-        });
+        const saved = await runActivity('invoiceWork', () =>
+          api.amendInvoice({
+            invoiceId: invoice.id,
+            expectedRevision: invoice.revision,
+            input,
+            reason,
+          }),
+        );
         completed.current = true;
         setDirty(false);
         onDirty(false);
@@ -97,7 +101,16 @@ export function useInvoiceAmendment({
         setSaving(false);
       }
     },
-    [api, invoice, reason, inputSnapshot, previewError, onDirty, onSaved],
+    [
+      api,
+      invoice,
+      reason,
+      inputSnapshot,
+      previewError,
+      onDirty,
+      onSaved,
+      runActivity,
+    ],
   );
   return {
     dirty,

@@ -414,7 +414,7 @@ export function SalesRegister({
         title={pendingPayments ? 'Pending Payments' : 'Sales'}
         description={
           pendingPayments
-            ? 'Issued invoices with a remaining balance'
+            ? 'Invoices with money still due'
             : 'Invoices & balances'
         }
         actions={
@@ -1056,9 +1056,6 @@ export function SalesRegister({
           {!invoices.length && pendingPayments && (
             <div className="empty-state">
               <h2>No pending invoice payments</h2>
-              <p className="muted">
-                Issued invoices with a remaining balance appear here.
-              </p>
             </div>
           )}
           {!invoices.length && !pendingPayments && (

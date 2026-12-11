@@ -29,12 +29,22 @@ $markerPath = Join-Path $profile 'xl-synthetic-profile.json'
 [IO.File]::WriteAllText($markerPath, '{"formatVersion":1,"syntheticOnly":true}')
 # A placeholder file tests path prerequisites only, not SQLite or restore integrity.
 [IO.File]::WriteAllText((Join-Path $profile 'xl-billing-test-profile.sqlite3'), 'SYNTHETIC PREFLIGHT FILE; NOT A DATABASE')
+$restoredMarker = Join-Path $profile 'xl-restored-profile.json'
+$restoreIdentity = '{"formatVersion":1,"workspaceId":"6f540189-5ec7-4bfe-999b-818dbdb381aa"}'
+[IO.File]::WriteAllText($restoredMarker, $restoreIdentity)
+$backup = Join-Path $evidence 'original-backup'
+New-Item -ItemType Directory -Path $backup | Out-Null
+$backupDb = Join-Path $backup 'xl-billing-test-profile.sqlite3'
+[IO.File]::WriteAllText($backupDb, 'SYNTHETIC BACKUP PREFLIGHT FILE')
+$backupSha = (Get-FileHash -LiteralPath $backupDb -Algorithm SHA256).Hash.ToLowerInvariant()
+@{ databaseSha256 = $backupSha } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $backup 'manifest.json')
 $source = '1111111111111111111111111111111111111111'
 function Report {
     return @{
         sourceRevision = $source; finishedAt = '2026-10-19T00:00:00Z'
         summary = @{ PASS = 2; FAIL = 0; BLOCKED = 0; SKIP = 15 }
         restoreProfileDirectory = $profile; restoreExpected = @{ businessName = 'Synthetic Installer QA' }
+        restoreBackupDirectory = $backup; restoreBackupSha256 = $backupSha
     }
 }
 function Write-Report($Value) { $Value | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $evidence 'results.json') }
@@ -151,7 +161,14 @@ try {
     Reject 'focused report missing installed-launch prerequisites is rejected early' 'explicitly identify' { Read-InstallerNativeEvidence $evidence $source }
     $bad = Report; $bad.restoreProfileDirectory = $repo; Write-Report $bad
     Reject 'restored profile cannot escape evidence ownership' 'inside the supplied evidence' { Read-InstallerNativeEvidence $evidence $source }
+    $bad = Report; $bad.restoreBackupDirectory = $profile; Write-Report $bad
+    Reject 'original backup must be separate from the selected copy' 'must be separate' { Read-InstallerNativeEvidence $evidence $source }
+    $bad = Report; $bad.restoreBackupSha256 = 'f' * 64; Write-Report $bad
+    Reject 'source checksum must agree with the backup bytes and manifest' 'checksum differs' { Read-InstallerNativeEvidence $evidence $source }
     Write-Report (Report)
+    [IO.File]::WriteAllText($restoredMarker, '{"formatVersion":1,"workspaceId":"invalid"}')
+    Reject 'raw marker without valid restoration identity cannot certify native evidence' 'restored workspace identity' { Read-InstallerNativeEvidence $evidence $source }
+    [IO.File]::WriteAllText($restoredMarker, $restoreIdentity)
     [IO.File]::WriteAllText($markerPath, '{"formatVersion":1,"syntheticOnly":false}')
     Reject 'non-synthetic profile rejected' 'explicitly synthetic' { Read-InstallerNativeEvidence $evidence $source }
     [IO.File]::WriteAllText($markerPath, '{"formatVersion":1,"syntheticOnly":"true"}')
@@ -201,6 +218,53 @@ try {
         $pattern = [pscustomobject]@{ Current = [pscustomobject]@{ ExpandCollapseState = 'Expanded' } }
         $pattern | Add-Member ScriptMethod Expand { throw 'Unexpected expansion' }
         Expand-InstallerNavigationControl -Control 'show-button' -GetExpansionPattern { $pattern }
+    }
+
+    # Same-name UIA labels must never be used as editable inputs or consent checkboxes.
+    Pass 'installer selects the writable Business name edit, not its same-named label' {
+        $label = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Text'; IsEnabled = $true; IsOffscreen = $false } }
+        $hidden = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Edit'; IsEnabled = $true; IsOffscreen = $true } }
+        $disabled = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Edit'; IsEnabled = $false; IsOffscreen = $false } }
+        $missing = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Edit'; IsEnabled = $true; IsOffscreen = $false }; Pattern = $null }
+        $readOnly = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Edit'; IsEnabled = $true; IsOffscreen = $false }; Pattern = [pscustomobject]@{ Current = [pscustomobject]@{ IsReadOnly = $true } } }
+        $value = [pscustomobject]@{ Current = [pscustomobject]@{ IsReadOnly = $false; Value = '' } }
+        $edit = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Edit'; IsEnabled = $true; IsOffscreen = $false }; Pattern = $value }
+        $actual = Wait-InstallerControlPattern -Root 'window' -Name 'Business name' -ControlType 'Edit' -PatternId 'Value' -FindByName { param($root, $name) $label; $hidden; $disabled; $missing; $readOnly; $edit } -GetPattern { param($node, $id) if ($node.Current.ControlType -ne 'Edit' -or $node.Current.IsOffscreen -or -not $node.Current.IsEnabled -or $id -ne 'Value') { throw 'Wrong candidate' }; $node.Pattern } -AcceptPattern { param($pattern) -not $pattern.Current.IsReadOnly } -TimeoutSeconds 0
+        if (-not [object]::ReferenceEquals($actual, $value)) { throw 'Wrong writable value pattern' }
+    }
+    Reject 'a label alone cannot satisfy the installed business name input' 'required enabled visible control and pattern' {
+        $label = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Text'; IsEnabled = $true; IsOffscreen = $false } }
+        Wait-InstallerControlPattern -Root 'window' -Name 'Business name' -ControlType 'Edit' -PatternId 'Value' -FindByName { $label } -GetPattern { throw 'Label must not be queried for ValuePattern' } -TimeoutSeconds 0
+    }
+    Reject 'two writable same-name inputs are ambiguous' 'Ambiguous installed control' {
+        $edit = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Edit'; IsEnabled = $true; IsOffscreen = $false } }
+        Wait-InstallerControlPattern -Root 'window' -Name 'Business name' -ControlType 'Edit' -PatternId 'Value' -FindByName { $edit; $edit } -GetPattern { [pscustomobject]@{ Current = [pscustomobject]@{ IsReadOnly = $false } } } -TimeoutSeconds 0
+    }
+    Pass 'installer selects the real restore consent checkbox instead of label text' {
+        $label = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Consent'; ControlType = 'Text'; IsEnabled = $true; IsOffscreen = $false } }
+        $toggle = [pscustomobject]@{ Current = [pscustomobject]@{ ToggleState = 'Off' } }
+        $checkbox = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Consent'; ControlType = 'CheckBox'; IsEnabled = $true; IsOffscreen = $false }; Pattern = $toggle }
+        $actual = Wait-InstallerControlPattern -Root 'window' -Name 'Consent' -ControlType 'CheckBox' -PatternId 'Toggle' -FindByName { $label; $checkbox } -GetPattern { param($node, $id) if ($id -ne 'Toggle' -or $node.Current.ControlType -ne 'CheckBox') { throw 'Wrong consent control' }; $node.Pattern } -TimeoutSeconds 0
+        if (-not [object]::ReferenceEquals($actual, $toggle)) { throw 'Wrong consent pattern' }
+    }
+
+    # Restore consent may wrap or be below the viewport.
+    Pass 'wrapped offscreen restore consent is selected by normalized name' {
+        $box = [pscustomobject]@{ Current = [pscustomobject]@{ Name = ('I understand this opens a separate saved copy.' + [char]10 + 'Keep my current data safe and unchanged.'); IsEnabled = $true; IsOffscreen = $true } }
+        $unrelated = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Automatic backup'; IsEnabled = $true } }
+        $actual = Select-InstallerRestoreConsent @($unrelated, $box) @() 'I understand this opens a separate saved copy. Keep my current data safe and unchanged.'
+        if (-not [object]::ReferenceEquals($actual, $box)) { throw 'Wrong wrapped consent control' }
+    }
+    Pass 'only the verified preview supplies a unique differently named checkbox' {
+        $box = [pscustomobject]@{ Current = [pscustomobject]@{ Name = ''; IsEnabled = $true } }
+        $unrelated = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Automatic backup'; IsEnabled = $true } }
+        $actual = Select-InstallerRestoreConsent @($box, $unrelated) @($box) 'Consent'
+        if (-not [object]::ReferenceEquals($actual, $box)) { throw 'Wrong scoped checkbox' }
+        if ($null -ne (Select-InstallerRestoreConsent @($unrelated) @() 'Consent')) { throw 'Unrelated checkbox was accepted' }
+    }
+    Reject 'ambiguous consent in verified preview fails closed' 'Ambiguous checkbox in verified backup details' {
+        $box = [pscustomobject]@{ Current = [pscustomobject]@{ Name = ''; IsEnabled = $true } }
+        Select-InstallerRestoreConsent @($box, $box) @($box, $box) 'Consent'
     }
 
     # Exercise the actual entry point on the current owner account. Even forged

@@ -63,9 +63,10 @@ export function OpeningReceivables({
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">OPENING BALANCES</p>
           <h1>Opening receivables</h1>
-          <p className="muted">Unpaid invoices + openings · Audited</p>
+          <p className="muted">
+            Amounts carried forward into your billing records
+          </p>
         </div>
       </div>
       <ErrorBanner message={error} />
@@ -97,11 +98,11 @@ export function OpeningReceivables({
           <table>
             <thead>
               <tr>
-                <th>Party / cutoff</th>
+                <th>Party / as of date</th>
                 <th>Opening amount</th>
-                <th>Allocated receipts</th>
-                <th>Outstanding</th>
-                <th>Provenance</th>
+                <th>Paid</th>
+                <th>Still due</th>
+                <th>Source</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -166,7 +167,7 @@ export function OpeningReceivables({
           if (!open && !busy) setEditing(null);
         }}
         title="Correct opening receivable"
-        description="A correction records an audited change to the opening amount. Receipts and outstanding are derived from valid allocations; you cannot edit the balance directly."
+        description="Change the opening amount and give a reason. The change stays in history. Saved payments stay in place and the app recalculates what is due."
       >
         <ErrorBanner message={error} />
         {editing && (

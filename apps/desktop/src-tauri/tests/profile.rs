@@ -13,6 +13,7 @@ fn default_profile_selection_does_not_create_or_reset_files() {
 }
 
 #[test]
+#[cfg(feature = "test-support")]
 fn restore_selection_requires_absolute_path_marker_and_existing_regular_database() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path();
@@ -43,6 +44,13 @@ fn restore_selection_requires_absolute_path_marker_and_existing_regular_database
         select().unwrap(),
         path.join("xl-billing-test-profile.sqlite3")
     );
+    let imported = imported_fixture(path, "selected-import", "imported-batch");
+    xl_billing_core::profile::activate_imported_profile(path, &imported).unwrap();
+    assert_eq!(
+        select().unwrap(),
+        path.join("xl-billing-test-profile.sqlite3"),
+        "The explicit test fixture takes precedence over its saved selection"
+    );
     std::fs::write(
         path.join("xl-synthetic-profile.json"),
         r#"{"formatVersion":1,"syntheticOnly":false}"#,
@@ -64,6 +72,80 @@ fn restore_selection_requires_absolute_path_marker_and_existing_regular_database
 
 const DATABASE: &str = "xl-billing-test-profile.sqlite3";
 const POINTER: &str = "xl-active-profile.json";
+
+#[test]
+fn malformed_profile_arguments_never_fall_back_to_default() {
+    use xl_billing_core::profile::selection_directory;
+
+    let root = tempfile::tempdir().unwrap();
+    let default = root.path().join("default");
+    let absolute = root.path().as_os_str().to_owned();
+    for args in [
+        vec!["--synthetic-profile".into()],
+        vec!["--imported-profile".into(), "relative".into()],
+        vec!["--synthetic-profile=fixture".into()],
+        vec!["--imported-profile=import".into()],
+        vec![
+            "--imported-profile".into(),
+            "--synthetic-profile".into(),
+            absolute.clone(),
+        ],
+        vec![
+            "--synthetic-profile".into(),
+            absolute.clone(),
+            "--synthetic-profile".into(),
+            absolute.clone(),
+        ],
+        vec![
+            "--imported-profile".into(),
+            absolute.clone(),
+            "--imported-profile".into(),
+            absolute.clone(),
+        ],
+        vec![
+            "--imported-profile".into(),
+            absolute.clone(),
+            "--synthetic-profile".into(),
+            absolute,
+        ],
+    ] {
+        assert!(
+            database_path(default.clone(), args.clone()).is_err(),
+            "{args:?}"
+        );
+        assert!(selection_directory(default.clone(), args).is_err());
+    }
+    assert!(!default.exists());
+}
+
+#[test]
+#[cfg(not(feature = "test-support"))]
+fn production_refuses_a_valid_raw_synthetic_fixture_without_touching_either_workspace() {
+    use xl_billing_core::profile::selection_directory;
+
+    let root = tempfile::tempdir().unwrap();
+    let default = root.path().join("default");
+    let raw = root.path().join("raw");
+    let raw_db = raw.join(DATABASE);
+    drop(xl_billing_core::Backend::open(&raw_db).unwrap());
+    let marker = br#"{"formatVersion":1,"syntheticOnly":true}"#;
+    std::fs::write(raw.join("xl-synthetic-profile.json"), marker).unwrap();
+    std::fs::create_dir(&default).unwrap();
+    let default_db = default.join(DATABASE);
+    std::fs::write(&default_db, b"untouched default").unwrap();
+    let raw_bytes = std::fs::read(&raw_db).unwrap();
+    let args = ["--synthetic-profile".into(), raw.into_os_string()];
+    for error in [
+        database_path(default.clone(), args.clone()).unwrap_err(),
+        selection_directory(default.clone(), args).unwrap_err(),
+    ] {
+        assert!(error.contains("Synthetic profile launch is unavailable"));
+    }
+    assert_eq!(std::fs::read(raw_db).unwrap(), raw_bytes);
+    assert_eq!(std::fs::read(default_db).unwrap(), b"untouched default");
+    assert_eq!(std::fs::read_dir(default).unwrap().count(), 1);
+    assert!(!root.path().join("raw").join(POINTER).exists());
+}
 
 fn imported_fixture(parent: &std::path::Path, name: &str, batch: &str) -> PathBuf {
     let directory = parent.join(name);
@@ -202,27 +284,16 @@ fn explicit_profiles_override_invalid_default_pointer_and_scope_activation() {
         selection_directory(default.clone(), args).unwrap(),
         imported
     );
-    let synthetic = root.path().join("synthetic");
-    std::fs::create_dir(&synthetic).unwrap();
-    std::fs::write(
-        synthetic.join("xl-synthetic-profile.json"),
-        br#"{"formatVersion":1,"syntheticOnly":true}"#,
-    )
-    .unwrap();
-    xl_billing_core::Backend::open(synthetic.join(DATABASE)).unwrap();
-    let args = [
-        OsString::from("--synthetic-profile"),
-        synthetic.as_os_str().to_owned(),
-    ];
+    let other = imported_fixture(root.path(), "other", "batch-two");
+    activate_imported_profile(&imported, &other).unwrap();
     assert_eq!(
-        selection_directory(default.clone(), args.clone()).unwrap(),
-        synthetic
-    );
-    activate_imported_profile(&synthetic, &imported).unwrap();
-    assert_eq!(
-        database_path(default.clone(), args).unwrap(),
-        synthetic.join(DATABASE),
-        "Explicit restored profile still takes precedence over its selection pointer"
+        database_path(
+            default.clone(),
+            ["--imported-profile".into(), imported.into_os_string()]
+        )
+        .unwrap(),
+        root.path().join("imported").join(DATABASE),
+        "The verified legacy shortcut takes precedence over its selection pointer"
     );
     assert_eq!(std::fs::read(default.join(POINTER)).unwrap(), b"invalid");
     assert_eq!(selection_directory(default.clone(), []).unwrap(), default);

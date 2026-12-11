@@ -94,6 +94,14 @@ test('Payment-In validates allocations, saves once, survives restart and reverse
   await expect(
     page.getByText('1 receipts · Active total ₹100.00', { exact: true }),
   ).toBeVisible();
+  const receiptHistory = page.getByRole('region', {
+    name: 'Receipt history records',
+  });
+  await expect
+    .poll(() =>
+      receiptHistory.evaluate((el) => el.scrollWidth - el.clientWidth),
+    )
+    .toBe(0);
   await assertNoSeriousAccessibilityIssues(page);
   await page.screenshot({
     path: testInfo.outputPath('payment-in.png'),

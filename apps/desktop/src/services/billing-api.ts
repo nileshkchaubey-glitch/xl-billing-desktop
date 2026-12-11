@@ -1,6 +1,11 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import type { BillingApi, CloudProgress } from '../../../../packages/contracts';
+import type { UpdateActivityService } from './update-activity';
+import type {
+  BillingApi,
+  CloudProgress,
+  UpdatePreviewService,
+} from '../../../../packages/contracts';
 
 async function command<T>(
   name: string,
@@ -17,6 +22,9 @@ export const nativeBillingApi: BillingApi = {
   restoreEncryptedBackup: (archive, passphrase, confirmed) =>
     command('restore_encrypted_backup', { archive, passphrase, confirmed }),
   topSellingItems: (through) => command('top_selling_items', { through }),
+  partyItemSales: (filter) => command('party_item_sales', { filter }),
+  partyItemSalesDetails: (filter) =>
+    command('party_item_sales_details', { filter }),
   exportVisiblePdf: (kind, fileName) =>
     command('export_visible_pdf', { kind, fileName }),
   revealLastPdf: () => command('reveal_last_pdf'),
@@ -95,6 +103,12 @@ export const nativeBillingApi: BillingApi = {
   cancelInvoice: (input) => command('cancel_invoice', { input }),
   invoiceHistory: (id) => command('invoice_history', { id }),
   financialReport: (filter) => command('financial_report', { filter }),
+  periodSales: (filter) => command('period_sales', { filter }),
+  crossSell: (filter) => command('cross_sell', { filter }),
+  demandTrends: (filter) => command('demand_trends', { filter }),
+  customerValue: (filter) => command('customer_value', { filter }),
+  reorderOpportunities: (filter) =>
+    command('reorder_opportunities', { filter }),
   dashboard: (period, comparison = null) =>
     command('dashboard', { period, comparison }),
   getPreferences: () => command('get_preferences'),
@@ -118,4 +132,32 @@ export const nativeBillingApi: BillingApi = {
       destinationDirectory,
       confirmation,
     }),
+};
+export const nativeUpdatePreview: UpdatePreviewService = {
+  check: () => command('check_update_preview'),
+  confirm: (offerId) =>
+    command('confirm_update_preview', { offerId, coordinatedRenderer: true }),
+  dismiss: (offerId) => command('dismiss_update_preview', { offerId }),
+};
+export const nativeUpdateActivities: UpdateActivityService = {
+  begin: (activity) => command('begin_update_activity', { activity }),
+  end: (id) => command('end_update_activity', { id }),
+  async handOffDownload(url, start) {
+    let started!: () => void;
+    const acknowledgement = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const unlisten = await listen<string>(
+      'update-csv-started',
+      ({ payload }) => {
+        if (payload === url) started();
+      },
+    );
+    try {
+      start();
+      await acknowledgement;
+    } finally {
+      unlisten();
+    }
+  },
 };

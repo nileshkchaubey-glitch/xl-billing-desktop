@@ -1,7 +1,13 @@
 /** Focused real Windows GUI/IPC checks. Only the harness-owned synthetic profile. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readFile,
+  writeFile,
+  copyFile,
+  realpath,
+} from 'node:fs/promises';
 import { resolve } from 'node:path';
 export async function workspaceToolsAcceptance({
   native,
@@ -212,17 +218,53 @@ export async function workspaceToolsAcceptance({
     );
     const restore = await button('Restore Backup');
     assert.equal(await execute((node) => node.disabled, restore), true);
+    // The Windows folder picker may return a real 8.3 alias for a long path.
+    // Require the rendered preview to identify the exact same existing folder,
+    // not merely a matching basename or a literal path representation.
+    const preview = await execute(() => {
+      const details = document.querySelector(
+        '[aria-label="Verified backup details"]',
+      );
+      const folder = details?.querySelector('dd.path-text');
+      return {
+        ready:
+          details?.textContent.includes('Backup is ready to restore') ?? false,
+        folder: folder?.textContent ?? null,
+        visible:
+          !!folder?.getClientRects().length && !folder.closest('[hidden]'),
+      };
+    });
+    await screenshot('restore-preview-before-assertion');
+    assert.equal(preview.ready, true, 'Verified restore preview must be ready');
     assert.ok(
-      await execute((directory) => {
-        const details = document.querySelector(
-          '[aria-label="Verified backup details"]',
-        );
-        return (
-          details?.textContent.includes('Backup is ready to restore') &&
-          details.textContent.includes(directory)
-        );
-      }, second.directory),
-      'Verified restore preview must show the selected backup directory',
+      preview.visible && preview.folder,
+      'Selected backup folder must be rendered',
+    );
+    const expectedDirectory = await realpath(second.directory);
+    const displayedDirectory = await realpath(preview.folder);
+    await writeFile(
+      resolve(output, 'restore-preview-directory-identity.json'),
+      JSON.stringify(
+        {
+          selected: second.directory,
+          displayed: preview.folder,
+          expectedDirectory,
+          displayedDirectory,
+        },
+        null,
+        2,
+      ),
+    );
+    assert.equal(
+      displayedDirectory,
+      expectedDirectory,
+      'Verified restore preview must show the exact selected backup directory',
+    );
+    assert.equal(
+      (await native('validate_backup', { backupDirectory: preview.folder }))
+        .databaseSha256,
+      second.manifest.databaseSha256,
+      'Displayed directory must contain the exact verified backup',
     );
     const sourceState = await native('bootstrap');
     await click(

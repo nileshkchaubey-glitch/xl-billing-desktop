@@ -1,3 +1,4 @@
+import { useCoordinatedPrint } from '../../services/update-activity';
 import { useEffect, useRef, useState } from 'react';
 import type {
   BillingApi,
@@ -53,6 +54,7 @@ export function InvoiceDetail({
   const [historicInvoice, setHistoricInvoice] = useState<Invoice | null>(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const print = useCoordinatedPrint(setError);
   const [busy, setBusy] = useState(false);
   const [templateSelection, setTemplateSelection] = useState<{
     invoiceId: string;
@@ -93,12 +95,12 @@ export function InvoiceDetail({
   useEffect(() => {
     if (autoPrint) {
       const timer = setTimeout(() => {
-        window.print();
+        print();
         onPrintDone();
       }, 200);
       return () => clearTimeout(timer);
     }
-  }, [autoPrint, invoice.id, template, onPrintDone]);
+  }, [autoPrint, invoice.id, template, onPrintDone, print]);
   useEffect(() => {
     function printShortcut(event: KeyboardEvent) {
       if (
@@ -122,11 +124,11 @@ export function InvoiceDetail({
           !event.target.closest('.invoice-detail'))
       )
         return;
-      window.print();
+      print();
     }
     window.addEventListener('keydown', printShortcut);
     return () => window.removeEventListener('keydown', printShortcut);
-  }, [autoPrint, busy]);
+  }, [autoPrint, busy, print]);
   return (
     <div className="invoice-detail">
       <div className="page-heading no-print">
@@ -144,7 +146,7 @@ export function InvoiceDetail({
           </p>
           <p className="muted">
             {invoice.status === 'ISSUED' ? 'Issued' : 'Cancelled'} · Version{' '}
-            {invoice.revision} · Earlier versions are saved.
+            {invoice.revision}
           </p>
         </div>
         <div className="action-buttons">
@@ -213,7 +215,7 @@ export function InvoiceDetail({
         {!mutable && (
           <p className="muted workflow-section">
             {invoice.imported
-              ? 'Imported invoices cannot be edited or cancelled here. Use Payment-In for any remaining payment. To correct imported data, check the old records and import again safely.'
+              ? 'Imported invoices are locked. Use Payment-In to record a payment or Old Import Records to check the original details.'
               : invoice.status === 'CANCELLED'
                 ? 'This invoice is cancelled. Its number and earlier versions are saved.'
                 : 'This invoice has a payment, so editing and cancellation are locked. Reverse an eligible receipt in Payment-In first.'}
@@ -244,7 +246,7 @@ export function InvoiceDetail({
           </Field>
           <button
             className="button"
-            onClick={() => window.print()}
+            onClick={print}
             aria-keyshortcuts="Control+P"
             disabled={busy || autoPrint}
           >
@@ -427,8 +429,8 @@ export function InvoiceDetail({
         template={template}
       />
       <p className="muted no-print print-note">
-        Print on A5 Portrait (148 × 210 mm) using your Windows printer, or
-        choose Microsoft Print to PDF from the system print dialog.
+        Choose your printer or Microsoft Print to PDF in the Windows print
+        dialog.
       </p>
     </div>
   );

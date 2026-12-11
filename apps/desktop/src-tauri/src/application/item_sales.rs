@@ -6,7 +6,7 @@ use crate::{
 };
 use rusqlite::TransactionBehavior;
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -38,7 +38,7 @@ struct Totals {
     amount30: i128,
 }
 
-fn micro_units(value: &str) -> Result<i128, String> {
+pub(crate) fn micro_units(value: &str) -> Result<i128, String> {
     let (whole, fractional) = value.split_once('.').unwrap_or((value, ""));
     if whole.is_empty()
         || !whole.bytes().all(|c| c.is_ascii_digit())
@@ -99,11 +99,149 @@ fn read_line(
     }
     Ok(())
 }
-fn checked_i64(value: i128, title: &str) -> Result<String, String> {
+pub(crate) fn checked_i64(value: i128, title: &str) -> Result<String, String> {
     i64::try_from(value)
         .map(|v| v.to_string())
         .map_err(|_| format!("{title} exceeds the supported 64-bit value range"))
 }
+/// One authoritative current-valid issued line reader for ranking and analytics.
+/// Date bounds select invoice business dates, not historical lifecycle replay.
+/// Imported snapshots are checksum/header verified and unresolved identities excluded.
+pub(crate) fn for_each_resolved_line(
+    connection: &rusqlite::Connection,
+    business_id: &str,
+    from: &str,
+    through: &str,
+    visit: impl FnMut(item_sales::SavedLine) -> Result<(), String>,
+) -> Result<u64, String> {
+    Ok(for_each_resolved_line_with_coverage(connection, business_id, from, through, visit)?.total)
+}
+
+#[derive(Default)]
+pub(crate) struct LineCoverage {
+    pub total: u64,
+    // Keys are verified snapshot Party identities, not Item guesses or names.
+    // An empty identity is explicitly unattributable.
+    pub by_party: BTreeMap<String, u64>,
+    pub incomplete_invoices: BTreeSet<String>,
+    pub empty_imports: BTreeMap<String, String>,
+}
+impl LineCoverage {
+    fn exclude(&mut self, party: &str, invoice: &str) -> Result<(), String> {
+        self.total = self
+            .total
+            .checked_add(1)
+            .ok_or("Unresolved line count overflow")?;
+        let count = self.by_party.entry(party.to_owned()).or_default();
+        *count = count
+            .checked_add(1)
+            .ok_or("Party exclusion count overflow")?;
+        self.incomplete_invoices.insert(invoice.to_owned());
+        Ok(())
+    }
+    pub fn incomplete(&self, party: &str) -> bool {
+        self.by_party.contains_key("") || self.by_party.contains_key(party)
+    }
+}
+
+pub(crate) fn for_each_resolved_line_with_coverage(
+    connection: &rusqlite::Connection,
+    business_id: &str,
+    from: &str,
+    through: &str,
+    visit: impl FnMut(item_sales::SavedLine) -> Result<(), String>,
+) -> Result<LineCoverage, String> {
+    scan_resolved_lines(connection, business_id, from, through, None, visit)
+}
+
+/// A bounded scan charges each native line, imported header and imported line,
+/// including unresolved lines. Existing reports may retain their own scan policy.
+pub(crate) fn scan_resolved_lines(
+    connection: &rusqlite::Connection,
+    business_id: &str,
+    from: &str,
+    through: &str,
+    mut remaining: Option<usize>,
+    mut visit: impl FnMut(item_sales::SavedLine) -> Result<(), String>,
+) -> Result<LineCoverage, String> {
+    let mut charge = |count| -> Result<(), String> {
+        if let Some(left) = &mut remaining {
+            *left = left
+                .checked_sub(count)
+                .ok_or("Invoice scan limit exceeded. Shorten the report window.")?;
+        }
+        Ok(())
+    };
+    item_sales::for_each_native_line(connection, business_id, from, through, |line| {
+        charge(1)?;
+        visit(line)
+    })?;
+    let mut coverage = LineCoverage::default();
+    item_sales::for_each_active_imported_invoice_id(
+        connection,
+        business_id,
+        from,
+        through,
+        |id| {
+            charge(1)?;
+            let snapshot = unified_legacy::snapshot(connection, &id)?
+                .ok_or("Imported Item invoice snapshot is unavailable")?;
+            if snapshot.status != "ISSUED"
+                || snapshot.invoice_date.as_str() < from
+                || snapshot.invoice_date.as_str() > through
+            {
+                return Err("Imported invoice date/status differs from saved identity".into());
+            }
+            let source = snapshot
+                .imported
+                .as_ref()
+                .ok_or("Imported invoice provenance is missing")?;
+            charge(snapshot.lines.len())?;
+            if snapshot.lines.is_empty() {
+                coverage.empty_imports.insert(id, snapshot.party_id);
+                return Ok(());
+            }
+            let unresolved: HashSet<_> = source.unresolved_item_lines.iter().copied().collect();
+            let batch_id = &source.batch_id;
+            for (n, line) in snapshot.lines.into_iter().enumerate() {
+                if line.item_id.is_empty() || unresolved.contains(&(n + 1)) {
+                    coverage.exclude(&snapshot.party_id, &id)?;
+                    continue;
+                }
+                let Some(item_id) =
+                    item_sales::resolved_imported_item_id(connection, batch_id, &line.item_id)?
+                else {
+                    coverage.exclude(&snapshot.party_id, &id)?;
+                    continue;
+                };
+                visit(item_sales::SavedLine {
+                    invoice_id: snapshot.id.clone(),
+                    invoice_number: snapshot.invoice_number.clone(),
+                    party_id: snapshot.party_id.clone(),
+                    party_name: snapshot.party_name.clone(),
+                    position: n,
+                    imported: true,
+                    item_id,
+                    name: line.item_name,
+                    unit: line.unit,
+                    date: snapshot.invoice_date.clone(),
+                    final_qty: line.final_qty,
+                    amount_paise: crate::domain::money::paise(
+                        &line.amount_paise,
+                        "Imported line amount",
+                    )?,
+                    rate_paise: crate::domain::money::paise(
+                        &line.rate_paise,
+                        "Imported line rate",
+                    )?,
+                })?;
+            }
+            Ok(())
+        },
+    )?;
+    Ok(coverage)
+}
+
 impl Backend {
     pub fn top_selling_items(&self, through: String) -> Result<ItemSalesRanking, String> {
         let through_date = numbering::date(&through, "As-of date")?;
@@ -115,57 +253,9 @@ impl Backend {
             .map_err(sqlite::error)?;
         let business = required_business(&tx)?;
         let mut totals = HashMap::<String, Totals>::new();
-        item_sales::for_each_native_line(&tx, &business.id, &from30, &through, |row| {
+        let excluded = for_each_resolved_line(&tx, &business.id, &from30, &through, |row| {
             read_line(&mut totals, row, &from7)
         })?;
-        let mut excluded = 0_u64;
-        for id in item_sales::active_imported_invoice_ids(&tx, &business.id, &from30, &through)? {
-            let snapshot = unified_legacy::snapshot(&tx, &id)?
-                .ok_or("Imported Item invoice snapshot is unavailable")?;
-            if snapshot.status != "ISSUED"
-                || snapshot.invoice_date < from30
-                || snapshot.invoice_date > through
-            {
-                return Err("Imported invoice date/status differs from saved identity".into());
-            }
-            let source = snapshot
-                .imported
-                .as_ref()
-                .ok_or("Imported invoice provenance is missing")?;
-            let unresolved = source.unresolved_item_lines.as_slice();
-            let batch_id = &source.batch_id;
-            for (n, line) in snapshot.lines.into_iter().enumerate() {
-                if line.item_id.is_empty() || unresolved.contains(&(n + 1)) {
-                    excluded = excluded
-                        .checked_add(1)
-                        .ok_or("Unresolved line count exceeded supported range")?;
-                    continue;
-                }
-                let Some(item_id) =
-                    item_sales::resolved_imported_item_id(&tx, batch_id, &line.item_id)?
-                else {
-                    excluded = excluded
-                        .checked_add(1)
-                        .ok_or("Unresolved line count exceeded supported range")?;
-                    continue;
-                };
-                read_line(
-                    &mut totals,
-                    item_sales::SavedLine {
-                        item_id,
-                        name: line.item_name,
-                        unit: line.unit,
-                        date: snapshot.invoice_date.clone(),
-                        final_qty: line.final_qty,
-                        amount_paise: crate::domain::money::paise(
-                            &line.amount_paise,
-                            "Imported line amount",
-                        )?,
-                    },
-                    &from7,
-                )?;
-            }
-        }
         // Sort exact widened native totals before converting to serialized money.
         // Never silently treat malformed strings as zero in financial rankings.
         let mut entries = totals.into_iter().collect::<Vec<_>>();

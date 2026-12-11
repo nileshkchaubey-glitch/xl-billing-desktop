@@ -1,3 +1,4 @@
+import { useUpdateSurface } from '../services/update-activity';
 import {
   useCallback,
   useEffect,
@@ -16,6 +17,7 @@ import type {
   Party,
   ReportFilter,
   WorkspacePreferences,
+  UpdatePreviewService,
 } from '../../../../packages/contracts';
 import { ErrorBanner, Modal } from '../components/ui';
 import { Icon, type IconName } from '../components/Icon';
@@ -129,7 +131,13 @@ function isActiveScreen(current: View, screen: View) {
   );
 }
 
-export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
+export default function App({
+  api = nativeBillingApi,
+  updatePreview,
+}: {
+  api?: BillingApi;
+  updatePreview?: UpdatePreviewService;
+}) {
   const [preferences, setPreferences] = useState<WorkspacePreferences>({
     density: 'COMFORTABLE',
     salesColumns: 'DETAILED',
@@ -150,6 +158,14 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
     setWorkspace((current) => ({ ...current, billingLayout }));
   }, []);
   const billingOpen = view === 'new' || view === 'edit';
+  const surface = useUpdateSurface(
+    view,
+    billingOpen
+      ? 'editor'
+      : ['detail', 'reports', 'payments', 'parties', 'archive'].includes(view)
+        ? 'print'
+        : undefined,
+  );
   const sidebarVisible = !billingOpen || billingLayout === 'expanded';
   const railVisible = !billingOpen || billingLayout !== 'wide';
   const cloud = useCloudBackupStatus(api, !!data?.business);
@@ -382,17 +398,16 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
       <div className="loading-screen">
         <div className="brand-mark">XL</div>
         <h1>Opening your workspace…</h1>
-        <p className="muted">Connecting to the local database.</p>
       </div>
     );
   if (loadError || !data)
     return (
       <div className="loading-screen">
         <div className="brand-mark">XL</div>
-        <h1>Unable to open workspace</h1>
+        <h1>Could not open your workspace</h1>
         <div className="connection-error">
           <ErrorBanner
-            message={loadError ?? 'Database connection unavailable'}
+            message={loadError ?? 'Your workspace is unavailable.'}
           />
         </div>
         <button
@@ -401,7 +416,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
             void load();
           }}
         >
-          Retry connection
+          Try again
         </button>
       </div>
     );
@@ -677,6 +692,21 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
           className={`main-content ${view === 'new' || view === 'edit' ? 'editor-content' : ''}`}
         >
           <ErrorBanner message={banner} />
+          {!surface.ready &&
+            (surface.error ? (
+              <>
+                <ErrorBanner message={surface.error} />
+                <button
+                  className="button"
+                  type="button"
+                  onClick={surface.retry}
+                >
+                  Retry
+                </button>
+              </>
+            ) : (
+              <p role="status">Opening…</p>
+            ))}
           {view === 'dashboard' && (
             <Dashboard
               api={api}
@@ -706,7 +736,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               }}
             />
           )}
-          {view === 'new' && !restore && (
+          {surface.ready && view === 'new' && !restore && (
             <InvoiceEditor
               key={editorVersion}
               ref={editor}
@@ -726,7 +756,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onCancel={() => navigate('sales')}
             />
           )}
-          {view === 'detail' && invoice && (
+          {surface.ready && view === 'detail' && invoice && (
             <InvoiceDetail
               api={api}
               onItem={itemCreated}
@@ -752,7 +782,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onSales={() => navigate('sales')}
             />
           )}
-          {view === 'edit' && invoice && (
+          {surface.ready && view === 'edit' && invoice && (
             <InvoiceEditor
               key={`edit-${invoice.id}-${invoice.revision}`}
               ref={editor}
@@ -806,7 +836,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               }}
             />
           )}
-          {view === 'payments' && (
+          {surface.ready && view === 'payments' && (
             <Payments
               key={`${paymentPartyId || 'all-parties'}:${paymentInvoiceId}`}
               api={api}
@@ -818,7 +848,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onChanged={async () => setData(await api.bootstrap())}
             />
           )}
-          {view === 'reports' && (
+          {surface.ready && view === 'reports' && (
             <Reports
               key={
                 reportFilter
@@ -831,10 +861,12 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               initialPartyId={reportPartyId || undefined}
               onShowPayments={() => navigate('payments')}
               onShowParties={() => navigate('parties')}
+              items={data.items}
+              onOpenInvoice={openInvoice}
               invoiceSummaries={data.invoices}
             />
           )}
-          {view === 'archive' && <LegacyArchive api={api} />}
+          {surface.ready && view === 'archive' && <LegacyArchive api={api} />}
           {view === 'recycle-bin' && <RecycleBin api={api} />}
           {view === 'openings' && (
             <OpeningReceivables
@@ -844,7 +876,7 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onBusy={setBackupBusy}
             />
           )}
-          {view === 'parties' && (
+          {surface.ready && view === 'parties' && (
             <PartyRegister
               parties={data.parties}
               search={search}
@@ -875,7 +907,6 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               onEdit={setEditingItem}
               renderTrace={(item) => (
                 <ItemSalesTrace
-                  key={item.id}
                   api={api}
                   item={item}
                   onOpenInvoice={openInvoice}
@@ -888,6 +919,10 @@ export default function App({ api = nativeBillingApi }: { api?: BillingApi }) {
               cloud={cloud}
               api={api}
               business={data.business}
+              updatePreview={updatePreview}
+              previewBlocked={
+                dirty || busy || restore || pendingNavigation !== null
+              }
               onBackupBusy={setBackupBusy}
               onNumberingBusy={setBusy}
               onWorkspaceOpened={() => window.location.reload()}

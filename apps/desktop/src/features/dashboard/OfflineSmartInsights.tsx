@@ -72,7 +72,7 @@ export function OfflineSmartInsights({
         <h2 id="dashboard-insights-title">Smart Insights</h2>
         <span className="dashboard-offline-badge">Offline</span>
       </div>
-      {!current && <p role="status">Reading local receivables…</p>}
+      {!current && <p role="status">Loading balances…</p>}
       <ErrorBanner message={current?.error ?? null} />
       {current?.error && (
         <button
@@ -95,7 +95,7 @@ export function OfflineSmartInsights({
             </div>
             <div>
               <Icon name="payments" />
-              <dt>Outstanding</dt>
+              <dt>Total due</dt>
               <dd>{money(result.outstandingPaise)}</dd>
             </div>
             <div>
@@ -105,11 +105,11 @@ export function OfflineSmartInsights({
             </div>
             <div>
               <Icon name="sales" />
-              <dt>Open parties</dt>
+              <dt>Parties with a balance</dt>
               <dd>{result.outstandingCount}</dd>
             </div>
           </dl>
-          <h3>Top 3 High Due Parties</h3>
+          <h3>Largest balances due</h3>
           <ol className="dashboard-follow-ups">
             {result.suggestions.map(({ party, overduePaise }) => (
               <li key={party.id}>
