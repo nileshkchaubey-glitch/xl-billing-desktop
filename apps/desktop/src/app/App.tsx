@@ -1,4 +1,3 @@
-import { useUpdateSurface } from '../services/update-activity';
 import {
   useCallback,
   useEffect,
@@ -17,7 +16,6 @@ import type {
   Party,
   ReportFilter,
   WorkspacePreferences,
-  UpdatePreviewService,
   AppUpdateService,
 } from '../../../../packages/contracts';
 import { ErrorBanner, Modal } from '../components/ui';
@@ -134,11 +132,9 @@ function isActiveScreen(current: View, screen: View) {
 
 export default function App({
   api = nativeBillingApi,
-  updatePreview,
   appUpdates,
 }: {
   api?: BillingApi;
-  updatePreview?: UpdatePreviewService;
   appUpdates?: AppUpdateService;
 }) {
   const [updateReady, setUpdateReady] = useState<string | null>(null);
@@ -173,14 +169,6 @@ export default function App({
     setWorkspace((current) => ({ ...current, billingLayout }));
   }, []);
   const billingOpen = view === 'new' || view === 'edit';
-  const surface = useUpdateSurface(
-    view,
-    billingOpen
-      ? 'editor'
-      : ['detail', 'reports', 'payments', 'parties', 'archive'].includes(view)
-        ? 'print'
-        : undefined,
-  );
   const sidebarVisible = !billingOpen || billingLayout === 'expanded';
   const railVisible = !billingOpen || billingLayout !== 'wide';
   const cloud = useCloudBackupStatus(api, !!data?.business);
@@ -719,21 +707,6 @@ export default function App({
           className={`main-content ${view === 'new' || view === 'edit' ? 'editor-content' : ''}`}
         >
           <ErrorBanner message={banner} />
-          {!surface.ready &&
-            (surface.error ? (
-              <>
-                <ErrorBanner message={surface.error} />
-                <button
-                  className="button"
-                  type="button"
-                  onClick={surface.retry}
-                >
-                  Retry
-                </button>
-              </>
-            ) : (
-              <p role="status">Opening…</p>
-            ))}
           {view === 'dashboard' && (
             <Dashboard
               api={api}
@@ -763,7 +736,7 @@ export default function App({
               }}
             />
           )}
-          {surface.ready && view === 'new' && !restore && (
+          {view === 'new' && !restore && (
             <InvoiceEditor
               key={editorVersion}
               ref={editor}
@@ -783,7 +756,7 @@ export default function App({
               onCancel={() => navigate('sales')}
             />
           )}
-          {surface.ready && view === 'detail' && invoice && (
+          {view === 'detail' && invoice && (
             <InvoiceDetail
               api={api}
               onItem={itemCreated}
@@ -809,7 +782,7 @@ export default function App({
               onSales={() => navigate('sales')}
             />
           )}
-          {surface.ready && view === 'edit' && invoice && (
+          {view === 'edit' && invoice && (
             <InvoiceEditor
               key={`edit-${invoice.id}-${invoice.revision}`}
               ref={editor}
@@ -863,7 +836,7 @@ export default function App({
               }}
             />
           )}
-          {surface.ready && view === 'payments' && (
+          {view === 'payments' && (
             <Payments
               key={`${paymentPartyId || 'all-parties'}:${paymentInvoiceId}`}
               api={api}
@@ -875,7 +848,7 @@ export default function App({
               onChanged={async () => setData(await api.bootstrap())}
             />
           )}
-          {surface.ready && view === 'reports' && (
+          {view === 'reports' && (
             <Reports
               key={
                 reportFilter
@@ -893,7 +866,7 @@ export default function App({
               invoiceSummaries={data.invoices}
             />
           )}
-          {surface.ready && view === 'archive' && <LegacyArchive api={api} />}
+          {view === 'archive' && <LegacyArchive api={api} />}
           {view === 'recycle-bin' && <RecycleBin api={api} />}
           {view === 'openings' && (
             <OpeningReceivables
@@ -903,7 +876,7 @@ export default function App({
               onBusy={setBackupBusy}
             />
           )}
-          {surface.ready && view === 'parties' && (
+          {view === 'parties' && (
             <PartyRegister
               parties={data.parties}
               search={search}
@@ -946,7 +919,6 @@ export default function App({
               cloud={cloud}
               api={api}
               business={data.business}
-              updatePreview={updatePreview}
               appUpdates={appUpdates}
               previewBlocked={
                 dirty || busy || restore || pendingNavigation !== null

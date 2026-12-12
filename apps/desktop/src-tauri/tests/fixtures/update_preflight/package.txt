@@ -1,1 +1,0 @@
-Synthetic package bytes for XL Billing update signature tests.

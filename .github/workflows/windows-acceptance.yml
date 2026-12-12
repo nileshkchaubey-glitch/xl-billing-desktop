@@ -44,8 +44,8 @@ jobs:
           key: mvp-release-installer-v1
       - run: npm ci
       - run: npm run test:architecture
-      - name: WebView2 startup and modal readiness regressions
-        run: node --test tests/windows/native-webview-startup.test.mjs tests/windows/native-modal-focus.test.mjs
+      - name: Windows harness unit tests (startup, modal focus, layout cleanup, migration bridge)
+        run: node --test tests/windows/*.test.mjs
       - name: Installer prerequisite regressions (no execution)
         run: |
           New-Item -ItemType Directory -Force artifacts | Out-Null
