@@ -1,20 +1,21 @@
-# Windows update safety plan
+# Update safety
 
-Development approved; activation HOLD. See [source comparison](UPDATE_SYSTEM_COMPARISON.md). Current release authority is in the [release playbook](RELEASE_PLAYBOOK.md). Owner approval is required for version changes, signing, dependency/configuration, hosting and activation.
+App updates use the official Tauri updater (issue [#25](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/25)), live since 0.1.16. Release steps are in the [release playbook](RELEASE_PLAYBOOK.md).
 
-## Implementation stages requiring later authorization
+## How an update stays safe
 
-1. Freeze an increasing consistent SemVer, source/toolchain, schema/ledger and artifact hashes. Keep normal release binaries independent from test features. Retain prior compatible packages.
-2. Separate Authenticode publisher trust from Tauri updater signing. Protect keys, recovery and rotation. Verify actual distribution and Windows trust behavior.
-3. Require explicit checks and narrow Rust-owned install authority. Verify signatures, HTTPS metadata, target architecture, increasing version and compatible schema. Keep normal billing offline.
-4. Finish pending saves, preserve or resolve drafts, acquire workspace/process ownership and verify independent backup before exit/install. Journal the attempt and retain source/data identity. Refuse if backup or quiescence fails.
-5. Use additive schema changes. Preserve financial data, snapshots and ledger. After migration, recover via a compatible verified copy or higher-version repair. Keep original data intact and reconcile intervening writes.
-6. Verify interrupted download, invalid signature, disk/runtime failure, concurrency, migration rollback and restart in a disposable Windows VM. Retain reproducible compatible offline artifacts.
+1. Every update is signed with the updater key and bound to its version. The app refuses an unsigned or wrong-version file.
+2. The key stays only on the Dell and in the owner's backup. It is never in Git, issues or prompts.
+3. The app saves a checked backup first. If that fails, nothing is installed.
+4. Normal billing works offline.
+5. Migrations are additive. An older app must never open a newer database.
+6. Only the owner publishes an update, after "release OK". Publishing is `scripts/publish-update.ps1`.
 
-## Current development boundary
+## Not verified yet
 
-The opt-in `update-preflight` verifier is integrated and locally tested on the current source baseline. Only synthetic signed bytes and trusted configuration inputs are accepted in tests. Opt-in bounded HTTPS feed, release control and verified in-memory download are implemented; no actual endpoint or network acceptance, native consent, production key or installer is enabled. The [comparison](UPDATE_SYSTEM_COMPARISON.md) records exact source and test evidence. Native consent and same-volume backup/recovery preview are integrated in the opt-in library, with saved-draft refusal and retained workspace/backup locks. Synthetic-only Settings/IPC preview and workspace-volume disk gate verified with Windows unit tests; no production runtime wiring. Opt-in startup refusal and synthetic durable checkpoint/readback verified. Publication is test-only; normal feature-disabled binaries do not enforce it. Read-only same-schema reconciliation of verified standalone snapshots is implemented and tested across 29 tables. Synthetic native job reservation now covers queued database, detached cloud/restore, profile switch and startup/scheduled backup jobs; guarded preview reconciles the verified copies under existing PDF/workspace/backup guards. A test-only synthetic handoff/restart assessment now verifies exact retained checkpoint and fixture target identity and reconciles a new read-only-source snapshot; no real restart or clearance. Opt-in Windows desktop process ownership now uses an exclusive workspace-folder handle retained across database lifetime and verified restored-workspace switching. Actual child-process contention tests PASS. Old/default binaries and external writers are not covered; ownership transfer across installer restart remains pending. Signed installed-target metadata verification and read-only Windows file identity are implemented and tested with synthetic fixtures; restart assessment binds the exact release rather than a hard-coded digest. Durable user-bound DPAPI restart assessment is implemented and verified in a separate Windows child process, with cooperative ownership, signed record/target verification, workspace capacity and read-only snapshot reconciliation. Publication is test-only and the assessor never clears the marker. DPAPI does not defend against hostile same-user code or rollback. Trusted installed-path/process resolution, actual publisher trust, full editor/other print jobs, installer-volume capacity, independent recovery, actual handoff/ownership transfer and authorized clearance remain separate gates.
+- The first real automatic update (0.1.16 to 0.1.17) has not run on a shop PC.
+- Authenticode (publisher) signing is not done. Unsigned installers are allowed only for known customers, delivered privately by the owner.
 
-## Activation gate
+## Old custom updater
 
-Require independently verified candidate signing and clean install, normal shortcut, restart, separate recovery, higher-version upgrade, uninstall/reinstall and owner DPI/printer/storage acceptance. See the [original proposal](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/blob/a9867b9332181ab6003214385e8e83a397036810/docs/WINDOWS_UPDATE_SAFETY_PLAN.md).
+An earlier custom updater (`update-preflight` and `update-transport` features) was never enabled in any build. It is being removed in [#42](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/42). Its design notes stay in Git history.
