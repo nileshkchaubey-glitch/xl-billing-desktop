@@ -4,8 +4,6 @@ use std::path::Path;
 
 pub struct NativeSyncProbe;
 
-#[cfg(all(windows, feature = "desktop", feature = "update-transport"))]
-pub(crate) use native::configured_one_drive_folders;
 
 #[cfg(not(all(windows, feature = "desktop")))]
 impl SyncProbe for NativeSyncProbe {
@@ -238,14 +236,6 @@ mod native {
 
     // Avoid sensitive config output and exclude known folders even when they
     // currently have no active Cloud Files registration.
-    #[cfg(feature = "update-transport")]
-    pub(crate) fn configured_one_drive_folders() -> impl Iterator<Item = PathBuf> {
-        ONEDRIVE_FOLDER_VARS
-            .into_iter()
-            .filter_map(env::var_os)
-            .map(PathBuf::from)
-            .chain(accounts().into_iter().map(|(folder, _, _)| folder))
-    }
 
     impl SyncProbe for NativeSyncProbe {
         fn roots(&self) -> Vec<CloudRoot> {

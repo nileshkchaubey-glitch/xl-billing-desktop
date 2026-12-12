@@ -2,12 +2,10 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { check as checkForUpdate } from '@tauri-apps/plugin-updater';
 import { createAppUpdateService } from './app-updater';
 import { listen } from '@tauri-apps/api/event';
-import type { UpdateActivityService } from './update-activity';
 import type {
   AppUpdateService,
   BillingApi,
   CloudProgress,
-  UpdatePreviewService,
 } from '../../../../packages/contracts';
 
 async function command<T>(
@@ -136,35 +134,6 @@ export const nativeBillingApi: BillingApi = {
       confirmation,
     }),
 };
-export const nativeUpdatePreview: UpdatePreviewService = {
-  check: () => command('check_update_preview'),
-  confirm: (offerId) =>
-    command('confirm_update_preview', { offerId, coordinatedRenderer: true }),
-  dismiss: (offerId) => command('dismiss_update_preview', { offerId }),
-};
-export const nativeUpdateActivities: UpdateActivityService = {
-  begin: (activity) => command('begin_update_activity', { activity }),
-  end: (id) => command('end_update_activity', { id }),
-  async handOffDownload(url, start) {
-    let started!: () => void;
-    const acknowledgement = new Promise<void>((resolve) => {
-      started = resolve;
-    });
-    const unlisten = await listen<string>(
-      'update-csv-started',
-      ({ payload }) => {
-        if (payload === url) started();
-      },
-    );
-    try {
-      start();
-      await acknowledgement;
-    } finally {
-      unlisten();
-    }
-  },
-};
-
 /** Signed app updates; only inside the installed desktop app. */
 export const nativeAppUpdates: AppUpdateService | undefined = isTauri()
   ? createAppUpdateService(nativeBillingApi, checkForUpdate)

@@ -8,7 +8,6 @@ import type {
   Business,
   Health,
   WorkspacePreferences,
-  UpdatePreviewService,
   AppUpdateService,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field } from '../../components/ui';
@@ -21,7 +20,6 @@ import { EntryColumnPreset } from '../../components/EntryColumnPreset';
 import { InvoiceNumberingSettings } from './InvoiceNumberingSettings';
 import { InvoicePrintSettings } from './InvoicePrintSettings';
 import { EncryptedRestore } from './EncryptedRestore';
-import { UpdateSettings } from './UpdateSettings';
 import { AppUpdates } from './AppUpdates';
 
 const categories: {
@@ -109,12 +107,10 @@ export function Settings({
   onNumberingBusy,
   previewInvoiceId,
   cloud,
-  updatePreview,
   appUpdates,
   previewBlocked = false,
 }: {
   cloud?: CloudBackupModel;
-  updatePreview?: UpdatePreviewService;
   appUpdates?: AppUpdateService;
   previewBlocked?: boolean;
   onBackupBusy?: (busy: boolean) => void;
@@ -128,7 +124,7 @@ export function Settings({
   preferences?: WorkspacePreferences;
   onPreferences?: (preferences: WorkspacePreferences) => void;
 }) {
-  const hasUpdates = !!(appUpdates || updatePreview);
+  const hasUpdates = !!appUpdates;
   const [density, setDensity] = useState(preferences.density);
   const [columns, setColumns] = useState(preferences.salesColumns);
   const [entryColumns, setEntryColumns] = useState<'STANDARD' | 'DETAILS'>(
@@ -462,20 +458,6 @@ export function Settings({
               onBusy={(value) => reportBusy('update', value)}
             />
           )}
-          {!appUpdates &&
-            updatePreview &&
-            activeCategory === 'settings-updates' && (
-              <UpdateSettings
-                service={updatePreview}
-                blocked={
-                  previewBlocked ||
-                  Object.entries(operations).some(
-                    ([key, value]) => key !== 'update' && value,
-                  )
-                }
-                onBusy={(value) => reportBusy('update', value)}
-              />
-            )}
           <div hidden={activeCategory !== 'settings-diagnostics'}>
             <details
               id="settings-diagnostics"

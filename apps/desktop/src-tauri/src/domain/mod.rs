@@ -4,4 +4,3 @@ pub mod money;
 pub mod numbering;
 
 pub mod legacy_unified;
-pub mod update_policy;

@@ -36,15 +36,6 @@ impl Drop for BusyGuard<'_> {
     }
 }
 
-#[cfg(all(windows, feature = "test-support", feature = "update-transport"))]
-impl PdfExportState {
-    pub(crate) fn reserve_update_preview(&self) -> Option<BusyGuard<'_>> {
-        self.busy
-            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-            .ok()?;
-        Some(BusyGuard(&self.busy))
-    }
-}
 
 struct TemporaryPdf(PathBuf);
 impl Drop for TemporaryPdf {
