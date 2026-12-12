@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings menu: App Updates now says "Signed updates" (it said "Test only" by mistake).
+
 ## 0.1.16 — 12 December 2026
 
 - App updates now come from `workers.dev` (some Indian internet providers block `pages.dev`), with `pages.dev` kept as a backup address. 0.1.15 was not given to customers.

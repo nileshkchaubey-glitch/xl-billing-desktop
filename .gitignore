@@ -13,6 +13,7 @@ artifacts/
 *.log
 
 .cache/
+.wrangler/
 
 apps/desktop/src-tauri/gen/
 

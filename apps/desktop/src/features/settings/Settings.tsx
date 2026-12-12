@@ -213,27 +213,34 @@ export function Settings({
       />
       <div className="settings-layout settings-hub">
         <nav className="settings-section-nav" aria-label="Settings sections">
-          {(hasUpdates ? [...categories, updateCategory] : categories).map(
-            ({ id, label, hint, icon }) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                aria-label={label}
-                aria-current={activeCategory === id ? 'location' : undefined}
-                aria-disabled={operationBusy || undefined}
-                onClick={(event) => {
-                  event.preventDefault();
-                  selectSection(id);
-                }}
-              >
-                <Icon name={icon} />
-                <span>
-                  {label}
-                  <small>{hint}</small>
-                </span>
-              </a>
-            ),
-          )}
+          {(hasUpdates
+            ? [
+                ...categories,
+                {
+                  ...updateCategory,
+                  hint: appUpdates ? 'Signed updates' : updateCategory.hint,
+                },
+              ]
+            : categories
+          ).map(({ id, label, hint, icon }) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              aria-label={label}
+              aria-current={activeCategory === id ? 'location' : undefined}
+              aria-disabled={operationBusy || undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                selectSection(id);
+              }}
+            >
+              <Icon name={icon} />
+              <span>
+                {label}
+                <small>{hint}</small>
+              </span>
+            </a>
+          ))}
           {operationBusy && (
             <p className="settings-nav-note" role="status">
               Wait for the current task to finish.
