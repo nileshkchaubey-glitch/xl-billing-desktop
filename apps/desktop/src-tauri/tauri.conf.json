@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "XL Billing",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "identifier": "in.xlbilling.desktop.preview",
   "build": {
     "beforeDevCommand": "npm --prefix ../.. run dev",
@@ -31,7 +31,10 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJDRjdGRTAzM0NDNDA3NDgKUldSSUI4UThBLzczTEtqbzZFTlRNVTNxUndKYXNMSGxLSTM3bzROVjNOektScFhtODFlbTd5MzgK",
-      "endpoints": ["https://xl-billing-updates.pages.dev/latest.json"],
+      "endpoints": [
+        "https://xl-billing-updates.nileshk-chaubey.workers.dev/latest.json",
+        "https://xl-billing-updates.pages.dev/latest.json"
+      ],
       "requireSignedVersion": true,
       "windows": {
         "installMode": "passive"
