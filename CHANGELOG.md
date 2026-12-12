@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.1.16 — 12 December 2026
+
+- App updates now come from `workers.dev` (some Indian internet providers block `pages.dev`), with `pages.dev` kept as a backup address. 0.1.15 was not given to customers.
+
 ## 0.1.15 — 11 December 2026
 
 - App updates: Settings → App Updates checks for a new version, saves a checked backup first, then downloads, verifies the signature and installs. A small "Update ready" button appears when a new version is found.

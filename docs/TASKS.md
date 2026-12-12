@@ -19,8 +19,6 @@ The backlog lives in [GitHub Issues](https://github.com/nileshkchaubey-glitch/xl
 | [#26](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/26) roadmap and owner policy             | Owner  | Standing decisions; read its comments before release work.                       |
 | [PR #35](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/pull/35) agent rulebook and docs cleanup     | Claude | Draft; docs only.                                                                |
 
-**Small follow-ups that ride along with the next code PR** (its CI runs anyway, so no extra CI minutes): add `CLAUDE.md` (`Follow @AGENTS.md`), issue and PR templates, fix the UI guide link in `.agents/skills/xl-billing-ux/SKILL.md`, fix two archive links in `tests/windows/README.md` and `tests/windows/OWNER_TEST.md`.
-
 ## Waiting for owner decision
 
 - [#16 Payment-In edit](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/16): approve the audited reversal + replacement rule.

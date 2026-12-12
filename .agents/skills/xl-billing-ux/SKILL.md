@@ -5,7 +5,7 @@ description: Design, implement and review XL Billing Desktop UI, shared controls
 
 # XL Billing Desktop UX
 
-Read [AGENTS](../../../AGENTS.md), the [UI foundation](../../../docs/UI_UX_BLUEPRINT.md) and affected source/tests.
+Read [AGENTS](../../../AGENTS.md), the [UI guide](../../../docs/UI_GUIDE.md) and affected source/tests.
 
 ## Foundation
 
