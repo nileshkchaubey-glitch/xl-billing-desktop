@@ -28,13 +28,14 @@ The owner's time and CI minutes are limited. These rules come before everything 
 
 ## 2. How work flows
 
-1. **Issue first.** Work starts from a GitHub Issue labelled `approved`. The owner approves _what_ to build. An agent may draft an issue, but must not start coding until it has `approved`. Exception: a reproducible bug in a green area (section 3) may be fixed straight away; open the issue at the same time.
+1. **Issue first.** Work starts from a GitHub Issue labelled `approved`. The owner approves _what_ to build. An agent may draft an issue, but must not start coding until it has `approved`. Exception (**auto lane**): without waiting for `approved`, an agent may fix a reproducible bug in a green area, fix wrong docs or links, or add a missing test. Open the issue at the same time, label it `auto-fix`, and merge by the green rules. Anything red still waits for the owner.
 2. **Claim it.** Check the issue has no `agent:*` label, no open PR and no active branch. Add your label (`agent:claude`, `agent:codex`), comment "Taking this", then re-read the issue to confirm no one else claimed it. One agent per issue, one writer per checkout. Never edit another agent's branch or PR.
 3. **Branch** from the latest `main`: `<agent>/<issue>-<short-name>`, for example `claude/42-party-search`.
 4. **Build and test** as in section 4. Stay inside the issue's scope.
 5. **Open a PR** with the fields from section 9. Write `Closes #<issue>` and set the risk label. Keep it draft while pushing; mark it ready once, about 30 seconds after the last push (marking ready too soon cancels the new CI runs).
 6. **Merge** by risk level (section 3). Use squash merge and delete the branch.
 7. **The owner tests only at release time** (section 6), not after every PR.
+8. **The agent watches CI, not the owner.** After opening a PR, schedule one follow-up to read the result. Green: report "waits for merge karo" (red) or merge (green). Red: find the cause from the log and source, then push one fix.
 
 **Handoff.** If you stop half way, comment on the issue in three lines: branch, done, left. Remove your `agent:*` label. Another agent may take over an existing branch or PR only after the owner or the previous agent agrees in the issue; it keeps the branch and history.
 
@@ -58,6 +59,8 @@ If unsure, it is red. If CI cannot run, do not merge; tell the owner.
 **Ask the owner first** (in the issue, as numbered choices) only for: a new business or money rule, a schema change, deleting real data, backups or installers, anything on a customer PC or the live shop database, paid services, a release. Label the issue `needs-owner` and continue other work. Decide everything else yourself and mention it in the PR.
 
 ## 4. Testing — enough, not more
+
+Before every push run `npm run check` (typecheck, lint, format, unit tests).
 
 | Change                                              | You run while coding                                   | CI covers                                                    |
 | --------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------ |
@@ -103,6 +106,14 @@ If unsure, it is red. If CI cannot run, do not merge; tell the owner.
 - Deleting anything else needs the owner's approval by name. Before asking, check it is not the only copy of something still needed (code not on GitHub, backups, the delivered installer). Do not follow links or junctions when deleting.
 - Never delete `C:\dev\tools` (shared Node/npm), `C:\dev\Design-Tools` (Catalogue Studio UI tool), `preinstall-backups`, `research` (private Vyapar data, not on GitHub), protected backup ZIPs or data profiles.
 - Do not close the installed billing app or a running session.
+
+## 8a. Windows EC2 (agent build box)
+
+- `Bill-Banao-Build-PC` (`i-0345717adb95559ff`, ap-south-1) is for Windows compile and tests that Linux cannot do (Windows-only Rust, clippy, `cargo test`, native harness). Use it before a Windows CI run when a Windows failure is likely. Never use it for customer data.
+- Drive it through AWS SSM Run Command. Start it only for the task and **stop it when the task ends**, even if the task failed.
+- Get code onto it with a short-lived GitHub archive link for one commit. Never store a GitHub token, the updater key or any password on it.
+- Toolchain lives in `C:\work` (Rust 1.96 in `C:\work\cargo`, target in `C:\work\target`). Reuse it; keep at least 8 GB free.
+- Do not create a new instance, a bigger disk or any paid AWS resource without the owner's approval.
 
 ## 9. Finish every task
 
