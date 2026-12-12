@@ -58,11 +58,6 @@ impl Backend {
         })
     }
 
-
-
-
-
-
     pub(crate) fn ensure_admitted(&self) -> Result<(), String> {
         Ok(())
     }

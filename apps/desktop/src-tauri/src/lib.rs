@@ -24,4 +24,3 @@ pub use commands::run;
 
 #[cfg(all(windows, feature = "desktop", feature = "test-support"))]
 mod printing_acceptance;
-

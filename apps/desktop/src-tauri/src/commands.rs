@@ -214,13 +214,11 @@ async fn database_task<T: Send + 'static>(
     operation: impl FnOnce(&Backend) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     let generation = db.generation();
-    tauri::async_runtime::spawn_blocking(move || {
-        db.with_backend_at(generation, operation)
-    })
-    .await
-    .map_err(|_| {
-        "Database task was interrupted. Restart the application before retrying.".to_string()
-    })?
+    tauri::async_runtime::spawn_blocking(move || db.with_backend_at(generation, operation))
+        .await
+        .map_err(|_| {
+            "Database task was interrupted. Restart the application before retrying.".to_string()
+        })?
 }
 
 #[tauri::command]
@@ -847,27 +845,21 @@ async fn export_visible_pdf(
     kind: String,
     file_name: String,
 ) -> Result<Option<PdfExportResult>, String> {
-    {
-        let app = window.app_handle().clone();
-        pdf_export::export(
-            window,
-            app.state::<PdfExportState>().inner(),
-            kind,
-            file_name,
-            (),
-        )
-        .await
-    }
+    let app = window.app_handle().clone();
+    pdf_export::export(
+        window,
+        app.state::<PdfExportState>().inner(),
+        kind,
+        file_name,
+        (),
+    )
+    .await
 }
 
 #[tauri::command]
 async fn reveal_last_pdf(state: State<'_, PdfExportState>) -> Result<(), String> {
     pdf_export::reveal_last_saved(state.inner())
 }
-
-
-
-
 
 pub fn run() {
     // Refuse unsupported or malformed profile arguments before Tauri can

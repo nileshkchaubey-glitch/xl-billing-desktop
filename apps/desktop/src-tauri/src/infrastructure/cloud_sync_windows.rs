@@ -4,7 +4,6 @@ use std::path::Path;
 
 pub struct NativeSyncProbe;
 
-
 #[cfg(not(all(windows, feature = "desktop")))]
 impl SyncProbe for NativeSyncProbe {
     fn roots(&self) -> Vec<CloudRoot> {

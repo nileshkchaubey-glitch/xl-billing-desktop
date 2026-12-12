@@ -36,7 +36,6 @@ impl Drop for BusyGuard<'_> {
     }
 }
 
-
 struct TemporaryPdf(PathBuf);
 impl Drop for TemporaryPdf {
     fn drop(&mut self) {
