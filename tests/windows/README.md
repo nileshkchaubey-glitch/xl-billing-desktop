@@ -2,6 +2,26 @@
 
 Use a disposable Windows QA account/VM or fresh hosted runner with synthetic fixtures. The harness requires explicit opt-in and refuses an existing business, masters, invoice or draft. It drives the real Tauri WebView2/IPC with matching EdgeDriver. Keep Windows runtime, executable/bridge/driver hashes, revision and profile provenance in evidence. See [owner checks](OWNER_TEST.md).
 
+## Files
+
+`native-acceptance.mjs` is the entry point: it runs the checks in order and writes the report. Shared code and each scenario live in their own files.
+
+| File                                                                                  | What it holds                                                                           |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `native-harness.mjs`                                                                  | Env flags, synthetic fixtures, report, WebDriver session, app start/stop, key helpers   |
+| `default-template-acceptance.mjs`                                                     | Settings default template, restart and F9 auto-print                                    |
+| `invoice-layout-acceptance.mjs`                                                       | 1 to 40 row page scrolling and unclipped choices                                        |
+| `invoice-input-acceptance.mjs`                                                        | Invalid input, unsaved draft and incomplete text across restarts                        |
+| `unicode-acceptance.mjs`                                                              | Unicode masters, entry, snapshots and print text                                        |
+| `payment-acceptance.mjs`                                                              | Receipts, audited reversal, revision history and cancellation                           |
+| `party-lookup-acceptance.mjs`                                                         | City lookup, quick-create from search, balance                                          |
+| `backup-restore-acceptance.mjs`                                                       | Customer backup, manual opening, verified isolated restore                              |
+| `imported-records-acceptance.mjs`                                                     | Retired import IPC absence and supported imported records                               |
+| `master-editing-`, `entry-history-`, `print-final-`, `workspace-tools-acceptance.mjs` | Focused scenarios selected by the flags below                                           |
+| `*.test.mjs`                                                                          | Node unit tests of the harness helpers (CI runs `node --test tests/windows/*.test.mjs`) |
+
+To add a check: write an `export const myCheck = async () => {...}` in the matching scenario file, import helpers from `native-harness.mjs`, and add `await check('Plain name', myCheck)` in `native-acceptance.mjs`.
+
 ## Run on Windows
 
 Install official [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) and [EdgeDriver](https://developer.microsoft.com/en-us/microsoft-edge/tools/webdriver/) matching WebView2. Optionally install `cargo install tauri-driver --version 2.1.0 --locked`. Build the embedded debug acceptance application using the current Windows workflow's `desktop,test-support` command. For owner binaries use the normal config and `desktop` only.
