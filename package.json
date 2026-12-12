@@ -8,6 +8,7 @@
     "dev:test": "node scripts/dev-test.mjs",
     "build": "tsc --noEmit && vite build --config apps/desktop/vite.config.ts",
     "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

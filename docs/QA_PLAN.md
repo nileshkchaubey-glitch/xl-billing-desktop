@@ -5,6 +5,7 @@ What to run for each kind of change is in [AGENTS section 4](../AGENTS.md#4-test
 ## Commands
 
 ```sh
+npm run check           # typecheck + lint + format + unit tests, before every push
 npm run typecheck
 npm run lint
 npm test -- <path>       # Vitest for one area; no path = everything

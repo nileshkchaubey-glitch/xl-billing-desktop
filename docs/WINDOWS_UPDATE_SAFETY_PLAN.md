@@ -18,4 +18,4 @@ App updates use the official Tauri updater (issue [#25](https://github.com/niles
 
 ## Old custom updater
 
-An earlier custom updater (`update-preflight` and `update-transport` features) was never enabled in any build. It is being removed in [#42](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/42). Its design notes stay in Git history.
+An earlier custom updater (`update-preflight` and `update-transport` features) was never enabled in any build. It was removed in [#42](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/42). Its design notes stay in Git history.
