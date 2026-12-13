@@ -6,6 +6,7 @@ export default tseslint.config(
   {
     ignores: [
       '.cache/**',
+      '.worktrees/**',
       'artifacts/**',
       '**/dist/**',
       '**/target/**',
