@@ -56,6 +56,13 @@ The owner's time and CI minutes are limited. These rules come before everything 
 
 If unsure, it is red. If CI cannot run, do not merge; tell the owner.
 
+**Local gate (temporary, owner decision 13 Dec 2026, while GitHub Actions minutes are used up).** Do not push only to start CI. Instead, run the Quality checks on the Dell in the PR's worktree at its final commit. Use one shared `CARGO_TARGET_DIR=C:\dev\xl-billing-desktop\.cache\cargo-target` so the gates for different worktrees take turns.
+
+- Docs-only PR: run `npm run format:check`.
+- Every other PR: run `node scripts/qa-check.mjs core`, then `node scripts/qa-check.mjs browser`, then `node scripts/qa-check.mjs invoice-scroll`, then `npm run desktop:build`.
+
+Post one PR comment with the commit SHA and pass or fail for each command. Put "not checked: PDF inspection, scale drill" in the comment. A passing local gate counts as the Quality run for merge. Remove this paragraph when the minutes reset.
+
 **Ask the owner first** (in the issue, as numbered choices) only for: a new business or money rule, a schema change, deleting real data, backups or installers, anything on a customer PC or the live shop database, paid services, a release. Label the issue `needs-owner` and continue other work. Decide everything else yourself and mention it in the PR.
 
 ## 4. Testing — enough, not more
