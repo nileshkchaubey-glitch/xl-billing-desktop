@@ -17,6 +17,13 @@ import { displayDate, todayInIndia } from '../../lib/money';
 import { SalesRegister } from './SalesRegister';
 import { type SalesPreferencesApi } from './salesColumnWidths';
 
+/** Header and invoice rows; the total row (tfoot) is checked on its own. */
+function tableRows(table: HTMLElement = screen.getByRole('table')) {
+  return within(table)
+    .getAllByRole('row')
+    .filter((row) => row.parentElement?.tagName !== 'TFOOT');
+}
+
 vi.mock('../../services/billing-api', () => ({
   nativeBillingApi: {
     getPreferences: async () => ({
@@ -186,7 +193,7 @@ it('searches, filters, sorts and paginates historical and Desktop invoices toget
     screen.getByText('2 matching / 28 saved invoices'),
   ).toBeInTheDocument();
   await user.selectOptions(screen.getByLabelText('Invoice sort'), 'NUMBER_ASC');
-  const rows = within(screen.getByRole('table')).getAllByRole('row');
+  const rows = tableRows();
   expect(rows[1]).toHaveTextContent('SYN-1');
   await user.type(screen.getByLabelText('Search invoices'), 'SYN-2');
   await user.click(screen.getByRole('button', { name: 'Open invoice SYN-2' }));
@@ -229,7 +236,7 @@ it('numbers the sorted and filtered rows continuously across pages', async () =>
   }
   render(<Register />);
   const table = screen.getByRole('table');
-  const rows = () => within(table).getAllByRole('row').slice(1);
+  const rows = () => tableRows(table).slice(1);
   function expectRow(row: HTMLElement, ordinal: number, number: string) {
     expect(within(row).getAllByRole('cell')[0]).toHaveTextContent(
       new RegExp(`^${ordinal}$`),
@@ -326,22 +333,16 @@ it('sorts paise exactly, toggles headers and preserves input records', async () 
     'aria-sort',
     'ascending',
   );
-  expect(
-    within(screen.getByRole('table')).getAllByRole('row')[1],
-  ).toHaveTextContent('SYN-1');
+  expect(tableRows()[1]).toHaveTextContent('SYN-1');
   await user.click(screen.getByRole('button', { name: 'Sort by Total' }));
-  expect(
-    within(screen.getByRole('table')).getAllByRole('row')[1],
-  ).toHaveTextContent('SYN-2');
+  expect(tableRows()[1]).toHaveTextContent('SYN-2');
   expect(invoices[0].id).toBe('large');
   await user.click(screen.getByRole('button', { name: 'Sort by Due' }));
   expect(screen.getByRole('columnheader', { name: /Due/ })).toHaveAttribute(
     'aria-sort',
     'ascending',
   );
-  expect(
-    within(screen.getByRole('table')).getAllByRole('row')[1],
-  ).toHaveTextContent('SYN-1');
+  expect(tableRows()[1]).toHaveTextContent('SYN-1');
   const actions = screen.getByRole('button', {
     name: 'Invoice actions for SYN-2',
   });
@@ -468,15 +469,14 @@ it('keeps authoritative imported cash and due amounts distinct from non-cash set
     />,
   );
   expect(screen.getByLabelText('Search invoices')).toHaveFocus();
-  const row = within(screen.getByRole('table')).getAllByRole('row')[1];
+  const row = tableRows()[1];
   expect(within(row).getByText('Imported')).toBeVisible();
   expect(within(row).getByText('Partially paid')).toBeVisible();
   expect(within(row).getByText('₹25.00')).toBeVisible();
   expect(within(row).getByText('₹65.00')).toBeVisible();
   expect(screen.queryByText('₹35.00')).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole('button', { name: /Export CSV/ }),
-  ).not.toBeInTheDocument();
+  // Owner decision #47: every register has Export CSV and Print.
+  expect(screen.getByRole('button', { name: /Export CSV/ })).toBeEnabled();
   await user.click(
     screen.getByRole('button', {
       name: `Invoice actions for ${record.invoiceNumber}`,
@@ -536,13 +536,13 @@ it('filters all payment states and finds the displayed short partial-payment lab
     ['Cancelled', 'CANCELLED-1'],
   ]) {
     await user.selectOptions(screen.getByLabelText('Invoice status'), status);
-    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    const rows = tableRows();
     expect(rows).toHaveLength(2);
     expect(rows[1]).toHaveTextContent(number);
   }
   await user.selectOptions(screen.getByLabelText('Invoice status'), 'ALL');
   await user.click(screen.getByRole('button', { name: 'Due (2)' }));
-  expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3);
+  expect(tableRows()).toHaveLength(3);
   expect(
     screen.queryByRole('button', { name: 'Open invoice CANCELLED-1' }),
   ).not.toBeInTheDocument();
@@ -558,7 +558,7 @@ it('filters all payment states and finds the displayed short partial-payment lab
   expect(screen.getByRole('button', { name: 'Unpaid (0)' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Paid (0)' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Due (1)' })).toBeVisible();
-  expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
+  expect(tableRows()).toHaveLength(2);
   expect(
     screen.getByRole('button', { name: 'Open invoice PART-1' }),
   ).toBeInTheDocument();
@@ -627,9 +627,7 @@ it.each([
       const expected = invoices.filter(
         (invoice) => invoice.invoiceDate >= from && invoice.invoiceDate <= to,
       );
-      expect(
-        within(screen.getByRole('table')).getAllByRole('row'),
-      ).toHaveLength(expected.length + 1);
+      expect(tableRows()).toHaveLength(expected.length + 1);
       for (const invoice of expected)
         expect(
           screen.getByRole('button', {
@@ -703,11 +701,9 @@ it('totals all matching active invoices before pagination with exact cash and ne
   expect(totals.getByText('₹9,00,71,99,25,49,909.93')).toBeVisible();
   expect(totals.getByText('₹650.00')).toBeVisible();
   expect(totals.getByText('₹9,00,71,99,25,48,999.93')).toBeVisible();
-  expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(
-    26,
-  );
+  expect(tableRows()).toHaveLength(26);
   await user.click(screen.getByRole('button', { name: 'Next' }));
-  expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3);
+  expect(tableRows()).toHaveLength(3);
   expect(totals.getByText('₹650.00')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Filters & view' }));
   await user.selectOptions(screen.getByLabelText('Invoice source'), 'IMPORTED');
@@ -912,7 +908,7 @@ it('keeps full large money values, Date, row ordinal and actions when narrowed',
   expect(
     screen.getByRole('columnheader', { name: 'Date' }),
   ).toBeInTheDocument();
-  const row = within(screen.getByRole('table')).getAllByRole('row')[1];
+  const row = tableRows()[1];
   expect(within(row).getAllByText('₹92,23,37,20,36,85,47,758.07')).toHaveLength(
     2,
   );
@@ -1001,4 +997,150 @@ it('offers Quick Payment only on active due invoices and passes the exact invoic
     }),
   ).toBeNull();
   expect(onQuickPayInvoice).toHaveBeenCalledTimes(2);
+});
+
+function blobText(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+}
+
+function registerInvoices(count: number): InvoiceSummary[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...record,
+    id: `reg-${index}`,
+    invoiceNumber: `REG-${String(index + 1).padStart(2, '0')}`,
+    invoiceDate: '2026-12-01',
+    status: 'ISSUED' as const,
+    imported: false,
+    totalPaise: '10000',
+    receivedPaise: '2500',
+    balancePaise: '7500',
+  }));
+}
+
+function renderRegister(invoices: InvoiceSummary[], onOpenInvoice = vi.fn()) {
+  render(
+    <SalesRegister
+      invoices={invoices}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={vi.fn()}
+      onOpenInvoice={onOpenInvoice}
+    />,
+  );
+  return onOpenInvoice;
+}
+
+it('shows a total row for all matching active invoices, not only the page', () => {
+  const invoices = [
+    ...registerInvoices(30),
+    {
+      ...registerInvoices(1)[0],
+      id: 'cancelled',
+      invoiceNumber: 'CANCELLED-9',
+      status: 'CANCELLED' as const,
+      totalPaise: '99900',
+      balancePaise: '0',
+    },
+  ];
+  renderRegister(invoices);
+  const footer = screen
+    .getByRole('table')
+    .querySelector('tfoot tr') as HTMLElement;
+  expect(footer).toHaveTextContent('Total (30)');
+  expect(within(footer).getByText('₹3,000.00')).toBeVisible();
+  expect(within(footer).getByText('₹750.00')).toBeVisible();
+  expect(within(footer).getByText('₹2,250.00')).toBeVisible();
+  expect(tableRows()).toHaveLength(26);
+});
+
+it('moves between invoices with the keyboard and opens with Enter', async () => {
+  const user = userEvent.setup();
+  const open = renderRegister(registerInvoices(3));
+  const search = screen.getByLabelText('Search invoices');
+  expect(search).toHaveFocus();
+  await user.keyboard('{ArrowDown}');
+  const first = screen.getByRole('button', { name: 'Open invoice REG-01' });
+  expect(first).toHaveFocus();
+  await user.keyboard('{ArrowDown}');
+  expect(
+    screen.getByRole('button', { name: 'Open invoice REG-02' }),
+  ).toHaveFocus();
+  await user.keyboard('{End}');
+  expect(
+    screen.getByRole('button', { name: 'Open invoice REG-03' }),
+  ).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(open).toHaveBeenCalledWith('reg-2');
+  await user.keyboard('{Home}');
+  expect(first).toHaveFocus();
+  await user.keyboard('{ArrowUp}');
+  expect(search).toHaveFocus();
+  await user.keyboard('{ArrowDown}{Escape}');
+  expect(search).toHaveFocus();
+});
+
+it('exports every matching invoice and the total row as CSV', async () => {
+  const user = userEvent.setup();
+  const blobs: Blob[] = [];
+  vi.stubGlobal('URL', {
+    ...URL,
+    createObjectURL: (blob: Blob) => {
+      blobs.push(blob);
+      return 'blob:register';
+    },
+    revokeObjectURL: () => undefined,
+  });
+  const click = vi
+    .spyOn(HTMLAnchorElement.prototype, 'click')
+    .mockImplementation(() => undefined);
+  try {
+    renderRegister(registerInvoices(27));
+    await user.click(screen.getByRole('button', { name: /Export CSV/ }));
+    expect(blobs).toHaveLength(1);
+    const lines = (await blobText(blobs[0]))
+      .replace(/^\uFEFF/, '')
+      .split('\r\n');
+    expect(lines).toHaveLength(29);
+    expect(lines[0]).toBe(
+      '"Sr. No.","Invoice","Date","Party","Total","Received","Due","Status","Source"',
+    );
+    expect(lines[1]).toBe(
+      '"1","REG-01","01/12/2026","' +
+        record.partyName +
+        '","100.00","25.00","75.00","Partially paid","Desktop"',
+    );
+    for (let index = 1; index <= 27; index += 1)
+      expect(lines.join('\n')).toContain(
+        `"REG-${String(index).padStart(2, '0')}"`,
+      );
+    expect(lines[28]).toBe(
+      '"Total (27 active)","","","","2700.00","675.00","2025.00","",""',
+    );
+  } finally {
+    vi.unstubAllGlobals();
+    click.mockRestore();
+  }
+});
+
+it('prints every matching invoice, then returns to one page', async () => {
+  const user = userEvent.setup();
+  let printedRows = 0;
+  const print = vi.spyOn(window, 'print').mockImplementation(() => {
+    printedRows = tableRows().length - 1;
+  });
+  try {
+    renderRegister(registerInvoices(30));
+    expect(tableRows()).toHaveLength(26);
+    await user.click(screen.getByRole('button', { name: /Print/ }));
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
+    expect(printedRows).toBe(30);
+    await waitFor(() => expect(tableRows()).toHaveLength(26));
+  } finally {
+    print.mockRestore();
+  }
 });

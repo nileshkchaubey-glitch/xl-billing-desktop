@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Settings menu: App Updates now says "Signed updates" (it said "Test only" by mistake).
+- Sales and Pending Payments: a Total row at the bottom, Export CSV and Print of all matching invoices, and ↑ ↓ Home End to move between invoices (Enter opens, Esc returns to search).
 
 ## 0.1.16 — 12 December 2026
 

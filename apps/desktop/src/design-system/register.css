@@ -1,0 +1,57 @@
+/* Shared register pieces (#47): export buttons, total row, keyboard focus, print. */
+@media screen {
+  .register-export {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .register-total-row th,
+  .register-total-row td {
+    position: sticky;
+    bottom: 0;
+    background: var(--surface-muted, #f4f6fa);
+    border-top: 2px solid var(--border-strong, #c9d1de);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .register-total-row th {
+    text-align: left;
+    white-space: nowrap;
+  }
+  [data-row-focus]:focus-visible {
+    outline: 2px solid var(--accent, #2855a3);
+    outline-offset: 2px;
+  }
+  tbody tr:has([data-row-focus]:focus-visible) {
+    background: var(--accent-soft, #e8effb);
+  }
+}
+
+@media print {
+  .register-scroll {
+    overflow: visible !important;
+  }
+  .sales-table--resizable {
+    width: 100% !important;
+    table-layout: auto !important;
+  }
+  .sales-column-resizer,
+  .sales-row-actions,
+  .sales-resize-toolbar,
+  .sales-search-toolbar,
+  .sales-status-filters,
+  #sales-detailed-filters {
+    display: none !important;
+  }
+  .register-total-row th,
+  .register-total-row td {
+    border-top: 2px solid #111;
+    font-weight: 700;
+  }
+  .sales-table thead {
+    display: table-header-group;
+  }
+  .sales-table tr {
+    break-inside: avoid;
+  }
+}

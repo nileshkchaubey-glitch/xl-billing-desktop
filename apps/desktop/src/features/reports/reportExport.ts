@@ -1,3 +1,4 @@
+import { csvCell } from '../../lib/csv';
 import type {
   BillingApi,
   FinancialReport,
@@ -5,11 +6,8 @@ import type {
   ReportRow,
 } from '../../../../../packages/contracts';
 
-// Neutralize spreadsheet formulas in customer-entered text as well as quoting CSV.
-export function csvCell(value: string): string {
-  const safe = /^[\s]*[=+@-]/.test(value) ? `'${value}` : value;
-  return `"${safe.replaceAll('"', '""')}"`;
-}
+// Kept for existing imports; the helper lives in lib/csv.ts.
+export { csvCell };
 
 export async function completeReport(
   api: BillingApi,
