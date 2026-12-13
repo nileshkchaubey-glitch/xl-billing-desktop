@@ -76,9 +76,8 @@ for (const viewport of [
       page.getByRole('menuitem', { name: 'Apply', exact: true }),
     ).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(
-      page.getByRole('button', { name: 'Filters & view' }),
-    ).toBeFocused();
+    // #47 layout: Columns sits in the Transactions header, before Excel.
+    await expect(page.getByRole('button', { name: /^Excel$/ })).toBeFocused();
     await expect(page.getByRole('menu')).toHaveCount(0);
     await page.getByRole('button', { name: 'Columns', exact: true }).click();
     await page
