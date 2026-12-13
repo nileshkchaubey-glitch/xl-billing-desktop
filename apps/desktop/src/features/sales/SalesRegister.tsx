@@ -12,7 +12,23 @@ import {
   invoicePaymentStatus,
   invoicePaymentTone,
 } from '../invoices/invoicePaymentStatus';
-import { displayDate, money, todayInIndia } from '../../lib/money';
+import { displayDate, money, rupees, todayInIndia } from '../../lib/money';
+import { useRegisterDateRange } from '../../components/register/dateRange';
+import {
+  nextSort,
+  SortHeader,
+  type RegisterSort,
+} from '../../components/register/SortHeader';
+import {
+  focusFirstRow,
+  registerRowKeys,
+  ROW_FOCUS,
+} from '../../components/register/rowKeyboard';
+import {
+  RegisterExport,
+  useRegisterPrint,
+} from '../../components/register/RegisterExport';
+import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
 import { nativeBillingApi } from '../../services/billing-api';
 import {
   clampSalesColumnWidth,
@@ -112,14 +128,18 @@ export function SalesRegister({
   const [dueDateFilter, setDueDateFilter] =
     useState<DueDateFilter>('All due dates');
   const [source, setSource] = useState('ALL');
-  const [datePreset, setDatePreset] = useState('All dates');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
-  const [sort, setSort] = useState<{ field: SortField; descending: boolean }>({
+  const [page, setPage] = useState(0);
+  const dates = useRegisterDateRange(() => setPage(0));
+  const fromDate = dates.from;
+  const toDate = dates.to;
+  const [sort, setSort] = useState<RegisterSort<SortField>>({
     field: 'DATE',
     descending: true,
   });
-  const [page, setPage] = useState(0);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const { printing, startPrint } = useRegisterPrint(setExportError);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [columnOverrides, setColumnOverrides] = useState<ColumnVisibility>({});
   const [columnDraft, setColumnDraft] = useState<ColumnVisibility>({});
   const [density, setDensity] = useState('DEFAULT');
@@ -271,7 +291,7 @@ export function SalesRegister({
     toDate ||
     hasDueDateFilter,
   );
-  const invalidDates = Boolean(fromDate && toDate && fromDate > toDate);
+  const invalidDates = dates.invalid;
   const scopedInvoices = useMemo(() => {
     const query = search.toLocaleLowerCase();
     return invoices.filter(
@@ -334,27 +354,8 @@ export function SalesRegister({
           },
     { sales: 0n, received: 0n, due: 0n, count: 0 },
   );
-  const previous = new Date(`${today}T12:00:00Z`);
-  previous.setUTCDate(previous.getUTCDate() - 1);
-  const yesterday = previous.toISOString().slice(0, 10);
-  const monthStart = `${today.slice(0, 7)}-01`;
-  const datePresets = [
-    ['All dates', '', ''],
-    ['Today', today, today],
-    ['Yesterday', yesterday, yesterday],
-    ['This month', monthStart, today],
-  ];
-  function chooseRange(label: string, from: string, to: string) {
-    setDatePreset(label);
-    setFromDate(from);
-    setToDate(to);
-    setPage(0);
-  }
   function changeSort(field: SortField) {
-    setSort({
-      field,
-      descending: sort.field === field ? !sort.descending : false,
-    });
+    setSort(nextSort(sort, field));
     setPage(0);
   }
   function header(
@@ -363,48 +364,65 @@ export function SalesRegister({
     key: SalesColumnKey,
     numeric = false,
   ) {
-    const direction =
-      sort.field === field
-        ? sort.descending
-          ? 'descending'
-          : 'ascending'
-        : 'none';
     return (
-      <th
-        scope="col"
-        aria-label={label}
-        aria-sort={direction}
-        className={numeric ? 'text-right' : undefined}
+      <SortHeader
+        label={label}
+        field={field}
+        sort={sort}
+        onSort={changeSort}
+        numeric={numeric}
       >
-        <button
-          type="button"
-          className="sort-header"
-          aria-label={`Sort by ${label}`}
-          onClick={() => changeSort(field)}
-        >
-          {label}
-          <Icon
-            name={
-              direction === 'ascending'
-                ? 'arrow-up'
-                : direction === 'descending'
-                  ? 'arrow-down'
-                  : 'sort'
-            }
-          />
-        </button>
         {resizeHandle(key)}
-      </th>
+      </SortHeader>
     );
   }
+  function exportRows(): string[][] {
+    return [
+      [
+        'Sr. No.',
+        'Invoice',
+        'Date',
+        'Party',
+        'Total',
+        'Received',
+        'Due',
+        'Status',
+        'Source',
+      ],
+      ...filtered.map((record, index) => [
+        String(index + 1),
+        record.invoiceNumber,
+        displayDate(record.invoiceDate),
+        record.partyName,
+        rupees(record.totalPaise),
+        rupees(record.receivedPaise),
+        rupees(record.balancePaise),
+        invoicePaymentStatus(record),
+        record.imported ? 'Imported' : 'Desktop',
+      ]),
+      [
+        `Total (${totals.count} active)`,
+        '',
+        '',
+        '',
+        rupees(totals.sales),
+        rupees(totals.received),
+        rupees(totals.due),
+        '',
+        '',
+      ],
+    ];
+  }
+  const shownRows = printing
+    ? filtered
+    : filtered.slice(currentPage * 25, (currentPage + 1) * 25);
+  const firstShown = printing ? 0 : currentPage * 25;
   function clearFilters() {
     onSearch('');
     setStatus('ALL');
     setDueDateFilter('All due dates');
     setSource('ALL');
-    setDatePreset('All dates');
-    setFromDate('');
-    setToDate('');
+    dates.clear();
     setPage(0);
   }
   return (
@@ -441,6 +459,11 @@ export function SalesRegister({
               placeholder="Invoice no. or party"
               autoFocus
               autoComplete="off"
+              ref={searchRef}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' && focusFirstRow(tableRef))
+                  event.preventDefault();
+              }}
               value={search}
               onChange={(event) => {
                 onSearch(event.target.value);
@@ -452,19 +475,12 @@ export function SalesRegister({
             <Icon name="calendar" />
             <span className="sr-only">Invoice date range</span>
             <select
-              value={datePreset}
+              value={dates.preset}
               onChange={(event) => {
-                const preset = datePresets.find(
-                  ([label]) => label === event.target.value,
-                );
-                if (preset) chooseRange(preset[0], preset[1], preset[2]);
-                else {
-                  setDatePreset('Custom dates');
-                  setAdvanced(true);
-                }
+                if (!dates.choose(event.target.value)) setAdvanced(true);
               }}
             >
-              {datePresets.map(([label]) => (
+              {dates.presets.map(([label]) => (
                 <option key={label}>{label}</option>
               ))}
               <option value="Custom dates">Choose dates</option>
@@ -531,7 +547,18 @@ export function SalesRegister({
           >
             Filters &amp; view
           </button>
+          <RegisterExport
+            name={pendingPayments ? 'Pending payments' : 'Sales'}
+            rows={exportRows}
+            onPrint={startPrint}
+            disabled={!filtered.length}
+          />
         </div>
+        {exportError && (
+          <p className="field-error no-print" role="alert">
+            {exportError}
+          </p>
+        )}
         <div
           className="sales-status-filters"
           role="group"
@@ -692,11 +719,7 @@ export function SalesRegister({
                 value={fromDate}
                 aria-invalid={invalidDates || undefined}
                 aria-describedby={invalidDates ? 'sales-date-error' : undefined}
-                onChange={(event) => {
-                  setDatePreset('Custom dates');
-                  setFromDate(event.target.value);
-                  setPage(0);
-                }}
+                onChange={(event) => dates.setFrom(event.target.value)}
               />
             </label>
             <label>
@@ -707,11 +730,7 @@ export function SalesRegister({
                 value={toDate}
                 aria-invalid={invalidDates || undefined}
                 aria-describedby={invalidDates ? 'sales-date-error' : undefined}
-                onChange={(event) => {
-                  setDatePreset('Custom dates');
-                  setToDate(event.target.value);
-                  setPage(0);
-                }}
+                onChange={(event) => dates.setTo(event.target.value)}
               />
             </label>
             <label>
@@ -824,6 +843,8 @@ export function SalesRegister({
           >
             <table
               id="sales-invoice-table"
+              ref={tableRef}
+              onKeyDown={registerRowKeys(tableRef, searchRef)}
               className="sales-table sales-table--resizable"
               style={{
                 width: visibleColumns.reduce(
@@ -833,7 +854,8 @@ export function SalesRegister({
               }}
             >
               <caption className="sr-only">
-                Sales invoices. Activate a sortable column heading to sort.
+                Sales invoices. Activate a sortable column heading to sort. Use
+                Up and Down arrows to move between invoices.
               </caption>
               <colgroup>
                 {visibleColumns.map((key) => (
@@ -887,131 +909,150 @@ export function SalesRegister({
                 </tr>
               </thead>
               <tbody>
-                {filtered
-                  .slice(currentPage * 25, (currentPage + 1) * 25)
-                  .map((record, rowIndex) => {
-                    const state = invoicePaymentStatus(record);
-                    const followUp = pendingPayments
-                      ? dueDateStatus(record.dueDate, today)
-                      : null;
-                    return (
-                      <tr
-                        key={record.id}
-                        data-invoice-state={record.status}
-                        data-payment-state={state}
-                      >
-                        {isColumnVisible('srNo') && (
-                          <td className="sales-ordinal-cell">
-                            {currentPage * 25 + rowIndex + 1}
-                          </td>
+                {shownRows.map((record, rowIndex) => {
+                  const state = invoicePaymentStatus(record);
+                  const followUp = pendingPayments
+                    ? dueDateStatus(record.dueDate, today)
+                    : null;
+                  return (
+                    <tr
+                      key={record.id}
+                      data-invoice-state={record.status}
+                      data-payment-state={state}
+                    >
+                      {isColumnVisible('srNo') && (
+                        <td className="sales-ordinal-cell">
+                          {firstShown + rowIndex + 1}
+                        </td>
+                      )}
+                      <td className="sales-invoice-cell">
+                        <button
+                          className="invoice-link"
+                          {...{ [ROW_FOCUS]: '' }}
+                          aria-label={`Open invoice ${record.invoiceNumber}`}
+                          onClick={() => onOpenInvoice(record.id)}
+                        >
+                          {record.invoiceNumber}
+                        </button>
+                        {record.imported && (
+                          <span className="imported-label">Imported</span>
                         )}
-                        <td className="sales-invoice-cell">
-                          <button
-                            className="invoice-link"
-                            aria-label={`Open invoice ${record.invoiceNumber}`}
-                            onClick={() => onOpenInvoice(record.id)}
+                      </td>
+                      {isColumnVisible('date') && (
+                        <td className="sales-date-cell">
+                          {displayDate(record.invoiceDate)}
+                        </td>
+                      )}
+                      {isColumnVisible('party') && (
+                        <td className="sales-party-cell">
+                          <span title={record.partyName}>
+                            {record.partyName}
+                          </span>
+                        </td>
+                      )}
+                      {isColumnVisible('total') && (
+                        <td className="text-right sales-money sales-total">
+                          {money(record.totalPaise)}
+                        </td>
+                      )}
+                      {isColumnVisible('received') && (
+                        <td className="text-right sales-money">
+                          {money(record.receivedPaise)}
+                        </td>
+                      )}
+                      {isColumnVisible('due') && (
+                        <td className="text-right sales-money sales-balance">
+                          <span
+                            className={`balance-pill ${record.status === 'CANCELLED' ? 'balance-pill--neutral' : BigInt(record.balancePaise) > 0n ? 'balance-pill--due' : 'balance-pill--paid'}`}
                           >
-                            {record.invoiceNumber}
-                          </button>
-                          {record.imported && (
-                            <span className="imported-label">Imported</span>
+                            {money(record.balancePaise)}
+                          </span>
+                          {followUp && (
+                            <small
+                              className="record-subtitle sales-due-date"
+                              data-overdue={followUp === 'Overdue'}
+                            >
+                              {followUp}
+                              {record.dueDate && (
+                                <>
+                                  {' · '}
+                                  <time dateTime={record.dueDate}>
+                                    {displayDate(record.dueDate)}
+                                  </time>
+                                </>
+                              )}
+                            </small>
                           )}
                         </td>
-                        {isColumnVisible('date') && (
-                          <td className="sales-date-cell">
-                            {displayDate(record.invoiceDate)}
-                          </td>
-                        )}
-                        {isColumnVisible('party') && (
-                          <td className="sales-party-cell">
-                            <span title={record.partyName}>
-                              {record.partyName}
-                            </span>
-                          </td>
-                        )}
-                        {isColumnVisible('total') && (
-                          <td className="text-right sales-money sales-total">
-                            {money(record.totalPaise)}
-                          </td>
-                        )}
-                        {isColumnVisible('received') && (
-                          <td className="text-right sales-money">
-                            {money(record.receivedPaise)}
-                          </td>
-                        )}
-                        {isColumnVisible('due') && (
-                          <td className="text-right sales-money sales-balance">
-                            <span
-                              className={`balance-pill ${record.status === 'CANCELLED' ? 'balance-pill--neutral' : BigInt(record.balancePaise) > 0n ? 'balance-pill--due' : 'balance-pill--paid'}`}
-                            >
-                              {money(record.balancePaise)}
-                            </span>
-                            {followUp && (
-                              <small
-                                className="record-subtitle sales-due-date"
-                                data-overdue={followUp === 'Overdue'}
-                              >
-                                {followUp}
-                                {record.dueDate && (
-                                  <>
-                                    {' · '}
-                                    <time dateTime={record.dueDate}>
-                                      {displayDate(record.dueDate)}
-                                    </time>
-                                  </>
-                                )}
-                              </small>
-                            )}
-                          </td>
-                        )}
-                        {isColumnVisible('status') && (
-                          <td>
-                            <StatusBadge tone={invoicePaymentTone(state)}>
-                              {state}
-                            </StatusBadge>
-                            {record.status === 'CANCELLED' && (
-                              <small className="record-subtitle">
-                                No amount due
-                              </small>
-                            )}
-                          </td>
-                        )}
-                        <td className="sales-actions-cell">
-                          <div className="sales-row-actions">
-                            <button
-                              type="button"
-                              className="sales-open-invoice text-button"
-                              aria-label={`Open details for ${record.invoiceNumber}`}
-                              onClick={() => onOpenInvoice(record.id)}
-                            >
-                              Open
-                            </button>
-                            <ActionMenu
-                              label={`Invoice actions for ${record.invoiceNumber}`}
-                              items={[
-                                {
-                                  label: 'Open invoice',
-                                  onSelect: () => onOpenInvoice(record.id),
-                                },
-                                ...(onQuickPayInvoice &&
-                                record.status === 'ISSUED' &&
-                                BigInt(record.balancePaise) > 0n
-                                  ? [
-                                      {
-                                        label: 'Receive payment',
-                                        onSelect: () =>
-                                          onQuickPayInvoice(record.id),
-                                      },
-                                    ]
-                                  : []),
-                              ]}
-                            />
-                          </div>
+                      )}
+                      {isColumnVisible('status') && (
+                        <td>
+                          <StatusBadge tone={invoicePaymentTone(state)}>
+                            {state}
+                          </StatusBadge>
+                          {record.status === 'CANCELLED' && (
+                            <small className="record-subtitle">
+                              No amount due
+                            </small>
+                          )}
                         </td>
-                      </tr>
-                    );
-                  })}
+                      )}
+                      <td className="sales-actions-cell">
+                        <div className="sales-row-actions">
+                          <button
+                            type="button"
+                            className="sales-open-invoice text-button"
+                            aria-label={`Open details for ${record.invoiceNumber}`}
+                            onClick={() => onOpenInvoice(record.id)}
+                          >
+                            Open
+                          </button>
+                          <ActionMenu
+                            label={`Invoice actions for ${record.invoiceNumber}`}
+                            items={[
+                              {
+                                label: 'Open invoice',
+                                onSelect: () => onOpenInvoice(record.id),
+                              },
+                              ...(onQuickPayInvoice &&
+                              record.status === 'ISSUED' &&
+                              BigInt(record.balancePaise) > 0n
+                                ? [
+                                    {
+                                      label: 'Receive payment',
+                                      onSelect: () =>
+                                        onQuickPayInvoice(record.id),
+                                    },
+                                  ]
+                                : []),
+                            ]}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
+              {filtered.length > 0 && (
+                <RegisterTotalRow
+                  label={`Total (${totals.count})`}
+                  cells={visibleColumns
+                    .filter((key) => key !== visibleColumns[0])
+                    .map((key) => ({
+                      key,
+                      numeric:
+                        key === 'total' || key === 'received' || key === 'due',
+                      content:
+                        key === 'total'
+                          ? money(totals.sales)
+                          : key === 'received'
+                            ? money(totals.received)
+                            : key === 'due'
+                              ? money(totals.due)
+                              : null,
+                    }))}
+                />
+              )}
             </table>
           </div>
           {invoices.length > 0 && !filtered.length && (
@@ -1025,7 +1066,7 @@ export function SalesRegister({
             </div>
           )}
           {filtered.length > 0 && (
-            <div className="sales-pagination">
+            <div className="sales-pagination no-print">
               <span className="muted">
                 Showing {currentPage * 25 + 1}–
                 {Math.min((currentPage + 1) * 25, filtered.length)} of{' '}
