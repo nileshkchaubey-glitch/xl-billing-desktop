@@ -239,7 +239,7 @@ test('Sales view preferences and invoice actions preserve keyboard access', asyn
     'COMFORTABLE',
   );
   // Owner decision #47: every register has Export CSV, Print and a total row.
-  await expect(page.getByRole('button', { name: /Export CSV/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /^Excel$/ })).toBeEnabled();
   await expect(page.getByRole('button', { name: /^Print$/ })).toBeEnabled();
   await expect(page.locator('.sales-table tfoot tr')).toContainText('Total (');
   await page

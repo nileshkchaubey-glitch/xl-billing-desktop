@@ -1,5 +1,113 @@
 /* Shared register pieces (#47): export buttons, total row, keyboard focus, print. */
 @media screen {
+  /* Filter bar: one row of pills, like Vyapar's "Filter by". */
+  .register-filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: #fff;
+    border: 1px solid #e1e5ee;
+    border-radius: 10px;
+  }
+  .register-filterbar__label {
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .register-filterbar select {
+    border: 0;
+    border-radius: 999px;
+    background: #e7eeff;
+    color: #1846b8;
+    font-weight: 500;
+    padding: 8px 14px;
+  }
+  .register-filterbar label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  /* Summary: one box, the main amount big. */
+  .register-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px 32px;
+    padding: 14px 18px;
+    background: #fff;
+    border: 1px solid #e1e5ee;
+    border-radius: 10px;
+  }
+  .register-summary > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .register-summary span {
+    font-size: 13px;
+    color: #5d667a;
+  }
+  .register-summary strong {
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+  }
+  .register-summary__main strong {
+    font-size: 24px;
+  }
+  .register-amount--in {
+    color: #137a4b;
+  }
+  .register-amount--due {
+    color: #b3261e;
+  }
+  /* Card header: title, search and list actions in one row. */
+  .register-card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #e6e9f0;
+  }
+  .register-card-title {
+    margin: 0 auto 0 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .register-card-search {
+    flex: 0 1 320px;
+  }
+  .register-card-header .register-export {
+    margin-left: 0;
+  }
+  .register-width-status {
+    margin: 8px 16px;
+  }
+  /* Table: fills the card, grey header, thin lines, visible resize edge. */
+  .sales-table--resizable {
+    min-width: 100%;
+  }
+  .sales-register .sales-table thead th {
+    background: #eef1f6;
+    color: #4a5468;
+    font-weight: 600;
+  }
+  .sales-register .sales-table td {
+    border-bottom: 1px solid #e6e9f0;
+  }
+  .sales-column-resizer::after {
+    content: '';
+    position: absolute;
+    top: 25%;
+    bottom: 25%;
+    right: 3px;
+    border-right: 2px solid #c9d1de;
+  }
+  .sales-column-resizer:hover::after,
+  .sales-column-resizer:focus-visible::after {
+    border-right-color: #1f5ae6;
+  }
   .register-export {
     display: flex;
     gap: 8px;
@@ -7,6 +115,7 @@
   }
   .register-total-row th,
   .register-total-row td {
+    background: #f3f5f9 !important;
     position: sticky;
     bottom: 0;
     background: var(--surface-muted, #f4f6fa);
@@ -37,7 +146,8 @@
   }
   .sales-column-resizer,
   .sales-row-actions,
-  .sales-resize-toolbar,
+  .register-card-header,
+  .register-filterbar,
   .sales-search-toolbar,
   .sales-status-filters,
   #sales-detailed-filters {

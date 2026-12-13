@@ -55,15 +55,17 @@ export function RegisterExport({
         type="button"
         className="button"
         disabled={disabled}
+        title="Export the list for Excel (CSV)"
         onClick={() => void download(toCsv(rows()), fileName)}
       >
         <Icon name="download" />
-        Export CSV
+        Excel
       </button>
       <button
         type="button"
         className="button"
         disabled={disabled}
+        title="Print the whole list"
         onClick={onPrint}
       >
         <Icon name="print" />

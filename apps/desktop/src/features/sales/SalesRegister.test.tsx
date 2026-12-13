@@ -475,8 +475,8 @@ it('keeps authoritative imported cash and due amounts distinct from non-cash set
   expect(within(row).getByText('₹25.00')).toBeVisible();
   expect(within(row).getByText('₹65.00')).toBeVisible();
   expect(screen.queryByText('₹35.00')).not.toBeInTheDocument();
-  // Owner decision #47: every register has Export CSV and Print.
-  expect(screen.getByRole('button', { name: /Export CSV/ })).toBeEnabled();
+  // Owner decision #47: every register has Excel (CSV) export and Print.
+  expect(screen.getByRole('button', { name: /^Excel$/ })).toBeEnabled();
   await user.click(
     screen.getByRole('button', {
       name: `Invoice actions for ${record.invoiceNumber}`,
@@ -1100,7 +1100,7 @@ it('exports every matching invoice and the total row as CSV', async () => {
     .mockImplementation(() => undefined);
   try {
     renderRegister(registerInvoices(27));
-    await user.click(screen.getByRole('button', { name: /Export CSV/ }));
+    await user.click(screen.getByRole('button', { name: /^Excel$/ }));
     expect(blobs).toHaveLength(1);
     const lines = (await blobText(blobs[0]))
       .replace(/^\uFEFF/, '')

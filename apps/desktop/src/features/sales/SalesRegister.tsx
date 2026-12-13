@@ -450,27 +450,8 @@ export function SalesRegister({
         }
       />
       <div className="sales-register" data-table-density={density}>
-        <div className="sales-search-toolbar">
-          <div className="search-control">
-            <Icon name="search" />
-            <input
-              className="search-input"
-              aria-label="Search invoices"
-              placeholder="Invoice no. or party"
-              autoFocus
-              autoComplete="off"
-              ref={searchRef}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowDown' && focusFirstRow(tableRef))
-                  event.preventDefault();
-              }}
-              value={search}
-              onChange={(event) => {
-                onSearch(event.target.value);
-                setPage(0);
-              }}
-            />
-          </div>
+        <div className="register-filterbar" role="group" aria-label="Filter by">
+          <span className="register-filterbar__label">Filter by:</span>
           <label className="sales-date-control">
             <Icon name="calendar" />
             <span className="sr-only">Invoice date range</span>
@@ -510,34 +491,6 @@ export function SalesRegister({
               ))}
             </select>
           </label>
-          <ActionMenu
-            label="Columns"
-            text="Columns"
-            icon="columns"
-            showChevron
-            onOpen={() => setColumnDraft(columnOverrides)}
-            items={optionalColumns.map(([key, label]) => ({
-              label,
-              checked: isColumnVisible(key, columnDraft),
-              onSelect: () =>
-                setColumnDraft((current) => ({
-                  ...current,
-                  [key]: !isColumnVisible(key, current),
-                })),
-            }))}
-            footerItems={[
-              {
-                label: 'Reset columns',
-                keepOpen: true,
-                onSelect: () => setColumnDraft({}),
-              },
-              {
-                label: 'Apply',
-                primary: true,
-                onSelect: () => setColumnOverrides(columnDraft),
-              },
-            ]}
-          />
           <button
             className="button sales-more-filters"
             type="button"
@@ -547,12 +500,6 @@ export function SalesRegister({
           >
             Filters &amp; view
           </button>
-          <RegisterExport
-            name={pendingPayments ? 'Pending payments' : 'Sales'}
-            rows={exportRows}
-            onPrint={startPrint}
-            disabled={!filtered.length}
-          />
         </div>
         {exportError && (
           <p className="field-error no-print" role="alert">
@@ -775,42 +722,102 @@ export function SalesRegister({
         )}
         <section
           aria-label="Filtered invoice totals"
-          className="invoice-totals-section"
+          className="register-summary"
         >
-          <span className="register-count-pill">
-            {totals.count}{' '}
-            {pendingPayments
-              ? totals.count === 1
-                ? 'pending bill'
-                : 'pending bills'
-              : 'Active'}
-          </span>
-          <div className="invoice-total-cards">
-            <div className="card">
-              <span>Sales</span>
-              <strong>{money(totals.sales)}</strong>
+          <div className="register-summary__main">
+            <span>
+              {pendingPayments ? 'Pending amount' : 'Total sale amount'}
+            </span>
+            <strong>
+              {money(pendingPayments ? totals.due : totals.sales)}
+            </strong>
+          </div>
+          <div>
+            <span>Received</span>
+            <strong className="register-amount--in">
+              {money(totals.received)}
+            </strong>
+          </div>
+          {!pendingPayments && (
+            <div>
+              <span>Balance</span>
+              <strong className="register-amount--due">
+                {money(totals.due)}
+              </strong>
             </div>
-            <div className="card">
-              <span>Invoice cash received</span>
-              <strong>{money(totals.received)}</strong>
-            </div>
-            <div className="card">
-              <span>
-                {pendingPayments ? 'Remaining balance' : 'Invoice due'}
-              </span>
-              <strong>{money(totals.due)}</strong>
-            </div>
+          )}
+          <div>
+            <span>Bills</span>
+            <strong>
+              {totals.count}{' '}
+              {pendingPayments
+                ? totals.count === 1
+                  ? 'pending bill'
+                  : 'pending bills'
+                : 'Active'}
+            </strong>
           </div>
         </section>
         <div className="card register sales-table-card">
-          <div className="sales-resize-toolbar">
-            <span id="sales-resize-help">
-              Drag header dividers or focus one and use ← / →. Width buttons are
-              in Filters &amp; view.
-            </span>
+          <div className="register-card-header no-print">
+            <h2 className="register-card-title">Transactions</h2>
+            <div className="search-control register-card-search">
+              <Icon name="search" />
+              <input
+                className="search-input"
+                aria-label="Search invoices"
+                placeholder="Invoice no. or party"
+                autoFocus
+                autoComplete="off"
+                ref={searchRef}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowDown' && focusFirstRow(tableRef))
+                    event.preventDefault();
+                }}
+                value={search}
+                onChange={(event) => {
+                  onSearch(event.target.value);
+                  setPage(0);
+                }}
+              />
+            </div>
+            <ActionMenu
+              label="Columns"
+              text="Columns"
+              icon="columns"
+              showChevron
+              onOpen={() => setColumnDraft(columnOverrides)}
+              items={optionalColumns.map(([key, label]) => ({
+                label,
+                checked: isColumnVisible(key, columnDraft),
+                onSelect: () =>
+                  setColumnDraft((current) => ({
+                    ...current,
+                    [key]: !isColumnVisible(key, current),
+                  })),
+              }))}
+              footerItems={[
+                {
+                  label: 'Reset columns',
+                  keepOpen: true,
+                  onSelect: () => setColumnDraft({}),
+                },
+                {
+                  label: 'Apply',
+                  primary: true,
+                  onSelect: () => setColumnOverrides(columnDraft),
+                },
+              ]}
+            />
+            <RegisterExport
+              name={pendingPayments ? 'Pending payments' : 'Sales'}
+              rows={exportRows}
+              onPrint={startPrint}
+              disabled={!filtered.length}
+            />
             <button
               type="button"
-              className="button"
+              className="text-button"
               disabled={!columnWidths.ready}
               onClick={() => {
                 cancelDrag();
@@ -819,12 +826,20 @@ export function SalesRegister({
             >
               Reset column widths
             </button>
-            <span
-              role="status"
-              className={columnWidths.failed ? 'field-error' : 'muted'}
-            >
-              {columnWidths.message}
-            </span>
+          </div>
+          <p id="sales-resize-help" className="sr-only">
+            Drag a column edge, or focus it and use Left and Right arrows, to
+            change its width. The width is remembered.
+          </p>
+          <p
+            role="status"
+            className={
+              columnWidths.failed
+                ? 'field-error register-width-status'
+                : 'sr-only'
+            }
+          >
+            {columnWidths.message}
             {columnWidths.failed && (
               <button
                 type="button"
@@ -834,7 +849,7 @@ export function SalesRegister({
                 Retry column widths
               </button>
             )}
-          </div>
+          </p>
           <div
             className="register-scroll"
             role="region"
