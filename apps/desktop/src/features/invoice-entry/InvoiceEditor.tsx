@@ -52,6 +52,8 @@ interface Props {
   parties: Party[];
   items: Item[];
   initialDraft: InvoiceInput | null;
+  /** Status text when initialDraft is a copy rather than a saved draft. */
+  draftLabel?: string;
   editingInvoice?: Invoice;
   workspaceControls?: ReactNode;
   entryColumns?: 'STANDARD' | 'DETAILS';
@@ -75,6 +77,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       parties,
       items,
       initialDraft,
+      draftLabel,
       editingInvoice,
       workspaceControls,
       entryColumns,
@@ -229,6 +232,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       enabled: !editingInvoice,
       api,
       restored: !!initialDraft,
+      restoredLabel: draftLabel,
       inputSnapshot,
       partyId,
       previewError,

@@ -24,7 +24,10 @@ import {
   InvoiceEditor,
   type EditorHandle,
 } from '../features/invoice-entry/InvoiceEditor';
-import { InvoiceDetail } from '../features/invoices/InvoiceDetail';
+import {
+  InvoiceDetail,
+  type InvoiceOpenAction,
+} from '../features/invoices/InvoiceDetail';
 import {
   ItemDialog,
   PartyCityDialog,
@@ -34,6 +37,7 @@ import { errorMessage, todayInIndia } from '../lib/money';
 import { nativeBillingApi } from '../services/billing-api';
 import { BusinessSetup } from '../features/business/BusinessSetup';
 import { SalesRegister } from '../features/sales/SalesRegister';
+import { duplicateInvoiceInput } from '../features/invoice-entry/duplicateInvoice';
 import { PartyRegister } from '../features/masters/PartyRegister';
 import { ItemRegister } from '../features/masters/ItemRegister';
 import { ItemSalesTrace } from '../features/masters/ItemSalesTrace';
@@ -179,6 +183,7 @@ export default function App({
   const [saleSettingsDate, setSaleSettingsDate] = useState<string | null>(null);
   const [numberingRevision, setNumberingRevision] = useState(0);
   const [initialDraft, setInitialDraft] = useState<InvoiceInput | null>(null);
+  const [draftLabel, setDraftLabel] = useState<string | undefined>(undefined);
   const [restore, setRestore] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<{
     view: View;
@@ -188,6 +193,9 @@ export default function App({
   const [discarding, setDiscarding] = useState(false);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [autoPrint, setAutoPrint] = useState(false);
+  const [detailAction, setDetailAction] = useState<InvoiceOpenAction | null>(
+    null,
+  );
   const [banner, setBanner] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const pendingInvoices = useMemo(
@@ -344,6 +352,7 @@ export default function App({
     }
     if (next === 'new' && view !== 'new') {
       setInitialDraft(null);
+      setDraftLabel(undefined);
       setEditorVersion((current) => current + 1);
     }
     setView(next);
@@ -386,12 +395,32 @@ export default function App({
       setBanner(errorMessage(cause));
     }
   }
-  async function openInvoice(id: string) {
+  async function openInvoice(
+    id: string,
+    action: InvoiceOpenAction | 'print' | null = null,
+  ) {
     setBanner(null);
     try {
       const record = await api.getInvoice(id);
       setInvoice(record);
+      setAutoPrint(action === 'print');
+      setDetailAction(action === 'print' ? null : action);
       setView('detail');
+    } catch (cause) {
+      setBanner(errorMessage(cause));
+    }
+  }
+  const clearDetailAction = useCallback(() => setDetailAction(null), []);
+  // Opens New Sale filled from an existing bill; nothing is saved until Save.
+  async function duplicateInvoice(id: string) {
+    if (busy || backupBusy || dirty) return;
+    setBanner(null);
+    try {
+      const record = await api.getInvoice(id);
+      setInitialDraft(duplicateInvoiceInput(record, todayInIndia()));
+      setDraftLabel(`Copy of ${record.invoiceNumber} - not saved yet`);
+      setEditorVersion((current) => current + 1);
+      setView('new');
     } catch (cause) {
       setBanner(errorMessage(cause));
     }
@@ -744,6 +773,7 @@ export default function App({
               parties={data.parties}
               items={data.items}
               initialDraft={initialDraft}
+              draftLabel={draftLabel}
               workspaceControls={billingControls}
               entryColumns={preferences.entryColumns ?? 'STANDARD'}
               onSettings={setSaleSettingsDate}
@@ -778,6 +808,8 @@ export default function App({
               }}
               autoPrint={autoPrint}
               onPrintDone={printDone}
+              initialAction={detailAction}
+              onInitialActionDone={clearDetailAction}
               onNew={() => navigate('new')}
               onSales={() => navigate('sales')}
             />
@@ -830,7 +862,12 @@ export default function App({
               search={search}
               onSearch={setSearch}
               onNewSale={() => navigate('new')}
-              onOpenInvoice={openInvoice}
+              onOpenInvoice={(id) => void openInvoice(id)}
+              onInvoiceAction={(id, action) =>
+                void (action === 'duplicate'
+                  ? duplicateInvoice(id)
+                  : openInvoice(id, action))
+              }
               onQuickPayInvoice={(id) => {
                 void quickPayInvoice(id);
               }}
@@ -1055,6 +1092,7 @@ export default function App({
             className="button primary"
             onClick={() => {
               setInitialDraft(data.draft);
+              setDraftLabel(undefined);
               setRestore(false);
               setView('new');
             }}

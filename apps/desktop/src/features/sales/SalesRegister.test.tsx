@@ -1144,3 +1144,23 @@ it('prints every matching invoice, then returns to one page', async () => {
     print.mockRestore();
   }
 });
+
+it('prints one invoice from its row print icon', async () => {
+  const user = userEvent.setup();
+  const onInvoiceAction = vi.fn();
+  const [first] = registerInvoices(1);
+  render(
+    <SalesRegister
+      invoices={[first]}
+      search=""
+      onSearch={vi.fn()}
+      onNewSale={vi.fn()}
+      onOpenInvoice={vi.fn()}
+      onInvoiceAction={onInvoiceAction}
+    />,
+  );
+  await user.click(
+    screen.getByRole('button', { name: `Print ${first.invoiceNumber}` }),
+  );
+  expect(onInvoiceAction).toHaveBeenCalledWith(first.id, 'print');
+});

@@ -17,6 +17,8 @@ interface Options {
   enabled?: boolean;
   api: BillingApi;
   restored: boolean;
+  /** Status shown for a seeded form, for example a duplicated bill. */
+  restoredLabel?: string;
   inputSnapshot: (includeEmpty?: boolean) => InvoiceInput;
   partyId: string;
   previewError: string | null;
@@ -32,6 +34,7 @@ export function useInvoicePersistence({
   enabled = true,
   api,
   restored,
+  restoredLabel = 'Draft restored',
   inputSnapshot,
   partyId,
   previewError,
@@ -45,7 +48,7 @@ export function useInvoicePersistence({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draftStatus, setDraftStatus] = useState(
-    restored ? 'Draft restored' : 'Not yet saved',
+    restored ? restoredLabel : 'Not yet saved',
   );
   const saveLock = useRef(false);
   const draftTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
