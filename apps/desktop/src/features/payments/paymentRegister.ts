@@ -5,7 +5,8 @@ import type {
 } from '../../../../../packages/contracts';
 import { displayDate, rupees } from '../../lib/money';
 
-export type PaymentSortField = 'DATE' | 'PARTY' | 'AMOUNT' | 'METHOD' | 'STATUS';
+export type PaymentSortField =
+  'DATE' | 'PARTY' | 'AMOUNT' | 'METHOD' | 'STATUS';
 
 /** Every receipt matching the Rust filter, in Rust order, with Rust's active total. */
 export interface PaymentRegisterData {

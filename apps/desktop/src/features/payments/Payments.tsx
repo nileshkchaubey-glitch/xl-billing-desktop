@@ -715,8 +715,8 @@ export function Payments({
               }
             >
               <caption className="sr-only">
-                Receipts. Activate a sortable column heading to sort. Use Up
-                and Down arrows to move between receipts.
+                Receipts. Activate a sortable column heading to sort. Use Up and
+                Down arrows to move between receipts.
               </caption>
               {columnWidths.sized && (
                 <colgroup>

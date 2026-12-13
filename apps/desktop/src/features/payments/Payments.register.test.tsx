@@ -163,7 +163,10 @@ it('uses Today as a Rust date filter', async () => {
   const user = userEvent.setup();
   const listPayments = renderRegister();
   await screen.findByText('Total (28 active)');
-  await user.selectOptions(screen.getByLabelText('Receipt date range'), 'Today');
+  await user.selectOptions(
+    screen.getByLabelText('Receipt date range'),
+    'Today',
+  );
   const today = todayInIndia();
   await waitFor(() =>
     expect(listPayments).toHaveBeenLastCalledWith(
@@ -191,9 +194,7 @@ it('exports every matching receipt and the total row as CSV', async () => {
   await user.click(screen.getByRole('button', { name: 'Export CSV' }));
   expect(click).toHaveBeenCalledOnce();
   expect(blobs).toHaveLength(1);
-  const lines = (await blobText(blobs[0]))
-    .replace(/^﻿/, '')
-    .split('\r\n');
+  const lines = (await blobText(blobs[0])).replace(/^\uFEFF/, '').split('\r\n');
   expect(lines).toHaveLength(31);
   expect(lines[0]).toBe(
     '"Sr. No.","Receipt date","Party","Receipt ID","Amount","Method","Reference","Status","Allocations","Source"',
