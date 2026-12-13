@@ -36,6 +36,95 @@
   .sales-row-actions .sales-print-invoice:hover {
     color: var(--ui-accent, #2855a3);
   }
+  /* Column funnel filters (#47 step C). */
+  th:has(> .column-filter-trigger) > .sort-header {
+    display: inline-flex;
+    width: calc(100% - 24px);
+    vertical-align: middle;
+  }
+  .column-filter-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    vertical-align: middle;
+    color: var(--ui-secondary, #74849a);
+    background: transparent;
+    cursor: pointer;
+  }
+  .column-filter-trigger .ui-icon {
+    width: 13px;
+    height: 13px;
+  }
+  .column-filter-trigger:hover,
+  .column-filter-trigger[aria-expanded='true'] {
+    background: #eaf0f9;
+    color: var(--primary, #2855a3);
+  }
+  .column-filter-trigger.is-active {
+    color: #fff;
+    background: var(--ui-accent, #2855a3);
+  }
+  .column-filter-box {
+    position: fixed;
+    z-index: 60;
+    display: grid;
+    gap: 8px;
+    min-width: 220px;
+    max-width: calc(100vw - 16px);
+    padding: 10px;
+    border: 1px solid var(--border, #d5dbe5);
+    border-radius: 8px;
+    background: var(--surface, #fff);
+    color: var(--text-primary, #172033);
+    box-shadow: var(--shadow-popup, 0 8px 24px rgb(0 0 0 / 0.16));
+    font-size: 14px;
+    font-weight: 400;
+    text-align: left;
+  }
+  .column-filter-box form {
+    display: grid;
+    gap: 8px;
+  }
+  .column-filter-range {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .column-filter-range input {
+    width: 100%;
+  }
+  .column-filter-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .column-filter-choice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 8px 4px 26px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+  }
+  .column-filter-choice[aria-pressed='true'] {
+    padding-left: 8px;
+    color: var(--ui-accent-hover, #2855a3);
+    font-weight: 700;
+  }
+  .column-filter-choice:hover,
+  .column-filter-choice:focus-visible {
+    background: #eaf0f9;
+  }
 }
 
 @media print {
