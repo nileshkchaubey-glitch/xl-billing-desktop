@@ -82,10 +82,8 @@ for (const [width, height] of [
       path: testInfo.outputPath('financial-results.png'),
     });
 
-    const intelligence = picker.getByRole('region', {
-      name: 'Smart Business Intelligence',
-    });
-    await intelligence.getByRole('button', { name: /^Demand trends/ }).click();
+    const tips = picker.getByRole('region', { name: 'Business tips' });
+    await tips.getByRole('button', { name: 'Top Selling Items' }).click();
     await page
       .getByRole('button', { name: /Run (report|comparison)/i })
       .click();
