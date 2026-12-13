@@ -697,7 +697,7 @@ it('totals all matching active invoices before pagination with exact cash and ne
   const totals = within(
     screen.getByRole('region', { name: 'Filtered invoice totals' }),
   );
-  expect(totals.getByText('26 Active')).toBeVisible();
+  expect(totals.getByText('26', { selector: 'strong' })).toBeVisible();
   expect(totals.getByText('₹9,00,71,99,25,49,909.93')).toBeVisible();
   expect(totals.getByText('₹650.00')).toBeVisible();
   expect(totals.getByText('₹9,00,71,99,25,48,999.93')).toBeVisible();
@@ -707,7 +707,7 @@ it('totals all matching active invoices before pagination with exact cash and ne
   expect(totals.getByText('₹650.00')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Filters & view' }));
   await user.selectOptions(screen.getByLabelText('Invoice source'), 'IMPORTED');
-  expect(totals.getByText('1 Active')).toBeVisible();
+  expect(totals.getByText('1', { selector: 'strong' })).toBeVisible();
   expect(totals.getByText('₹25.00')).toBeVisible();
   expect(totals.queryByText('₹35.00')).toBeNull();
   expect(totals.queryByText('₹650.00')).toBeNull();
@@ -715,7 +715,7 @@ it('totals all matching active invoices before pagination with exact cash and ne
     screen.getByLabelText('Invoice status'),
     'Cancelled',
   );
-  expect(totals.getByText('0 Active')).toBeVisible();
+  expect(totals.getByText('0', { selector: 'strong' })).toBeVisible();
   expect(totals.getAllByText('₹0.00')).toHaveLength(3);
 });
 

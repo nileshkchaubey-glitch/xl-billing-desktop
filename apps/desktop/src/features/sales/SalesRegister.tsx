@@ -749,12 +749,9 @@ export function SalesRegister({
           <div>
             <span>Bills</span>
             <strong>
-              {totals.count}{' '}
               {pendingPayments
-                ? totals.count === 1
-                  ? 'pending bill'
-                  : 'pending bills'
-                : 'Active'}
+                ? `${totals.count} ${totals.count === 1 ? 'pending bill' : 'pending bills'}`
+                : totals.count}
             </strong>
           </div>
         </section>
@@ -862,10 +859,11 @@ export function SalesRegister({
               onKeyDown={registerRowKeys(tableRef, searchRef)}
               className="sales-table sales-table--resizable"
               style={{
-                width: visibleColumns.reduce(
+                // Fill the card; wider than the card scrolls sideways.
+                width: `max(100%, ${visibleColumns.reduce(
                   (sum, key) => sum + actualWidth(key),
                   0,
-                ),
+                )}px)`,
               }}
             >
               <caption className="sr-only">
