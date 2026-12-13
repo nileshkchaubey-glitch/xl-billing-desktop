@@ -1798,56 +1798,7 @@
   .reports-workspace {
     min-width: 0;
   }
-  .report-families {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-  .report-family-group {
-    min-width: 0;
-    padding: 8px;
-  }
-  .report-family-group h2 {
-    margin: 4px 8px 6px;
-    color: var(--text-secondary);
-    font-size: 13px;
-  }
-  .report-family {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    min-height: 44px;
-    padding: 4px 8px;
-    text-align: left;
-    color: var(--text-primary);
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: var(--radius-control);
-  }
-  .report-family .ui-icon {
-    flex: 0 0 18px;
-    color: var(--primary);
-  }
-  .report-family strong,
-  .report-family small {
-    display: block;
-  }
-  .report-family small {
-    color: var(--text-secondary);
-    font-size: 12px;
-    line-height: 1.3;
-  }
-  .report-family:hover {
-    background: var(--surface-subtle);
-  }
-  .report-family[aria-pressed='true'] {
-    color: var(--primary);
-    background: var(--accent-soft);
-    border-color: var(--primary);
-  }
-  .report-family:focus-visible,
+  .report-list-item:focus-visible,
   .report-panel:focus-visible {
     outline-offset: 1px;
   }
@@ -2026,11 +1977,6 @@
   }
   .reports-embedded .report-totals strong {
     margin-left: 0;
-  }
-  @media (max-width: 1000px) {
-    .report-families {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
   }
   @media (max-width: 790px) {
     .report-filter-fields {
@@ -4074,52 +4020,83 @@
 
 /* Keep report selection and filters compact without changing report semantics. */
 @media screen {
-  .report-families.report-picker-compact {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-    margin-block: 0 8px;
-    padding: 6px 8px;
+  /* Report list on the left, the open report on the right (#55). */
+  .reports-layout {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+
+  .reports-main {
+    min-width: 0;
+  }
+
+  .report-list {
+    position: sticky;
+    top: 0;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+    padding: 6px;
     border: 1px solid var(--border);
     border-radius: var(--radius-control);
+    background: var(--surface);
+  }
+
+  .report-list-search {
+    width: 100%;
+    min-height: 32px;
+    margin-block-end: 4px;
+    box-sizing: border-box;
+  }
+
+  .report-list-group h2 {
+    margin: 10px 8px 4px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .report-list-item {
+    display: block;
+    width: 100%;
+    min-height: 32px;
+    padding: 5px 8px;
+    text-align: left;
+    font-size: 13px;
+    color: var(--text-primary);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+  }
+
+  .report-list-item:hover {
     background: var(--surface-subtle);
   }
 
-  .report-picker-compact .report-family-group {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 3px 4px;
-    padding: 0;
+  .report-list-item[aria-pressed='true'] {
+    color: var(--primary);
+    font-weight: 600;
+    background: var(--accent-soft);
+    border-color: var(--primary);
   }
 
-  .report-picker-compact .report-family-group h2 {
-    margin: 0 4px 0 0;
+  .report-list-empty {
+    margin: 8px;
     font-size: 12px;
   }
 
-  .report-picker-compact .report-family {
-    width: auto;
-    min-height: 32px;
-    padding: 3px 6px;
-    gap: 4px;
-    font-size: 12px;
-  }
+  @media (max-width: 900px) {
+    .reports-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
 
-  .report-picker-compact .report-family small {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .report-picker-compact .report-family .ui-icon {
-    flex-basis: 14px;
-    width: 14px;
-    height: 14px;
+    .report-list {
+      position: static;
+      max-height: none;
+    }
   }
 
   .report-panel:not(.reports-embedded) .report-filters {

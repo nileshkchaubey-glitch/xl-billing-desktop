@@ -90,7 +90,7 @@ it('routes between collection view and existing native financial reports', async
   );
   await user.click(
     screen.getByRole('button', {
-      name: /Daily collection Cash, UPI and Bank by date/,
+      name: 'Daily Cash Collection',
     }),
   );
   expect(await screen.findByText('No receipts in this period.')).toBeVisible();
@@ -100,7 +100,7 @@ it('routes between collection view and existing native financial reports', async
   ).not.toBeInTheDocument();
   await user.click(
     screen.getByRole('button', {
-      name: /Who owes me Outstanding invoices and openings/,
+      name: 'Who has to pay (Outstanding)',
     }),
   );
   expect(screen.getByLabelText('Report')).toHaveValue('RECEIVABLES');

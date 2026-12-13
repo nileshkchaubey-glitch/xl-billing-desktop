@@ -7,6 +7,7 @@
 - Sales rows: a Print icon, and the ⋮ menu now has Edit, Print, Duplicate, View history, Cancel invoice and Move to Recycle Bin. Duplicate opens a new unsaved sale with the same party, items, rates and discount, dated today.
 - Sales column filters: a funnel on Invoice, Date, Party, Total, Received, Due and Status narrows the list, the Total row, CSV and Print. Clear filters resets them.
 - One dark sidebar with an icon and name for every page (Home, New Sale, Sale, Payment-In, Parties, Items, Reports, Settings and more); the thin icon rail is gone. "Open anything (Ctrl+K)" at the top jumps to a page, party, item or invoice.
+- Reports: the report list is now on the left in simple groups (Sales, Parties, Payments, Business tips) with short names like Sale Report, Party Statement and Who has to pay, plus a Find a report box. Report figures are unchanged.
 
 ## 0.1.16 — 12 December 2026
 

@@ -78,7 +78,7 @@ it('expands and restores the report viewport without rerunning the report', asyn
   expect(financialReport).not.toHaveBeenCalled();
 });
 
-it('groups every existing report and keeps the receipt ledger as an action', () => {
+it('lists every existing report in simple groups and keeps the Payment-In register as an action', () => {
   render(
     <Reports api={makeApi()} parties={[party]} onShowPayments={vi.fn()} />,
   );
@@ -86,27 +86,26 @@ it('groups every existing report and keeps the receipt ledger as an action', () 
   const groups = within(picker).getAllByRole('region');
   const reportsByGroup = [
     [
-      'Financial',
+      'Sales',
+      ['Sale Report', 'Day / Month Sale Summary', 'Party / Item wise Sale'],
+    ],
+    [
+      'Parties',
       [
-        'Who owes me',
-        'Aging',
-        'Party statement',
-        'Daily collection',
-        'Payments received',
+        'Party Statement',
+        'Who has to pay (Outstanding)',
+        'Overdue by days (Ageing)',
       ],
     ],
+    ['Payments', ['Payment-In Report', 'Daily Cash Collection']],
     [
-      'Sales & Purchase History',
-      ['Sales', 'Sales summary', 'Party & Item sales'],
-    ],
-    [
-      'Smart Business Intelligence',
+      'Business tips',
       [
-        'Smart insights',
-        'Smart reorder opportunities',
-        'Customer value & decline',
-        'Cross-sell intelligence',
-        'Demand trends & ranking',
+        'Business Summary',
+        'Best Customers / Buying less',
+        'Items sold together',
+        'Top Selling Items',
+        'Items to order again',
       ],
     ],
   ] as const;
@@ -115,19 +114,77 @@ it('groups every existing report and keeps the receipt ledger as an action', () 
     const group = groups[index];
     expect(group).toHaveAccessibleName(label);
     const buttons = within(group).getAllByRole('button');
-    expect(buttons).toHaveLength(reports.length);
-    for (const [reportIndex, title] of reports.entries()) {
-      expect(buttons[reportIndex]).toHaveAccessibleName(
-        new RegExp('^' + title),
-      );
-    }
+    expect(buttons.map((button) => button.textContent)).toEqual(reports);
   }
   expect(within(picker).getAllByRole('button', { pressed: true })).toHaveLength(
     1,
   );
   expect(
-    within(picker).getByRole('button', { name: /^Payments received/ }),
+    within(picker).getByRole('button', { name: 'Payment-In Report' }),
   ).not.toHaveAttribute('aria-pressed');
+});
+
+it('opens the same report view from every new report name', async () => {
+  const user = userEvent.setup();
+  const financialReport = vi.fn().mockResolvedValue(empty);
+  render(
+    <Reports
+      api={makeApi({ financialReport })}
+      parties={[party]}
+      onShowPayments={vi.fn()}
+    />,
+  );
+  const financial = [
+    ['Sale Report', 'SALES'],
+    ['Party Statement', 'STATEMENT'],
+    ['Who has to pay (Outstanding)', 'RECEIVABLES'],
+    ['Overdue by days (Ageing)', 'AGING'],
+  ] as const;
+  for (const [name, kind] of financial) {
+    await user.click(screen.getByRole('button', { name }));
+    expect(screen.getByRole('button', { name })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByLabelText('Report')).toHaveValue(kind);
+  }
+  const views = [
+    ['Day / Month Sale Summary', 'Net sales summary'],
+    ['Party / Item wise Sale', 'Party and Item sales analytics'],
+    ['Daily Cash Collection', 'Daily collection summary'],
+    ['Business Summary', 'Smart Insights and Reports'],
+    ['Best Customers / Buying less', 'Customer value and decline analysis'],
+    ['Items sold together', 'Cross-sell intelligence'],
+    ['Top Selling Items', 'Demand trends and ranking'],
+    ['Items to order again', 'Smart reorder opportunities'],
+  ] as const;
+  for (const [name, region] of views) {
+    await user.click(screen.getByRole('button', { name }));
+    expect(
+      await screen.findByRole('region', { name: region }),
+    ).toBeInTheDocument();
+  }
+});
+
+it('finds a report by name and clears the search with Escape', async () => {
+  const user = userEvent.setup();
+  render(<Reports api={makeApi()} parties={[party]} />);
+  const picker = screen.getByRole('group', { name: 'Choose a report' });
+  const search = within(picker).getByRole('searchbox', {
+    name: 'Find a report',
+  });
+  await user.type(search, 'party');
+  expect(
+    within(picker)
+      .getAllByRole('button')
+      .map((button) => button.textContent),
+  ).toEqual(['Party / Item wise Sale', 'Party Statement']);
+  await user.keyboard('{Escape}');
+  expect(search).toHaveValue('');
+  expect(search).toHaveFocus();
+  await user.type(search, 'zzz');
+  expect(within(picker).queryAllByRole('button')).toHaveLength(0);
+  expect(within(picker).getByText('No report matches.')).toBeVisible();
 });
 
 it('selects supported report families by keyboard and runs the selected filters explicitly', async () => {
@@ -135,7 +192,7 @@ it('selects supported report families by keyboard and runs the selected filters 
   const financialReport = vi.fn().mockResolvedValue(empty);
   render(<Reports api={makeApi({ financialReport })} parties={[party]} />);
   const sales = screen.getByRole('button', {
-    name: /Sales Saved sales by their original dates/,
+    name: 'Sale Report',
   });
   sales.focus();
   await user.keyboard('{Enter}');
@@ -244,7 +301,7 @@ it('opens the existing receipt ledger without inventing a Payments report or Pri
   );
   await user.click(
     screen.getByRole('button', {
-      name: /Payments received Open receipt ledger/,
+      name: 'Payment-In Report',
     }),
   );
   expect(onShowPayments).toHaveBeenCalledOnce();
@@ -253,7 +310,7 @@ it('opens the existing receipt ledger without inventing a Payments report or Pri
     screen.queryByRole('button', { name: 'Print' }),
   ).not.toBeInTheDocument();
   expect(
-    screen.queryByRole('option', { name: 'Payments received' }),
+    screen.queryByRole('option', { name: 'Payment-In Report' }),
   ).not.toBeInTheDocument();
 });
 
@@ -320,7 +377,7 @@ it('keeps date and Party validation before issuing a report request', async () =
   await user.clear(screen.getByLabelText('From date'));
   await user.click(
     screen.getByRole('button', {
-      name: /Party statement Bills, receipts and adjustments/,
+      name: 'Party Statement',
     }),
   );
   await user.click(screen.getByRole('button', { name: 'Run report' }));
@@ -515,7 +572,7 @@ it('explains receivable-level scope and routes to existing current Party balance
   expect(
     within(screen.getByRole('group', { name: 'Choose a report' })).getByRole(
       'button',
-      { name: /Who owes me/ },
+      { name: 'Who has to pay (Outstanding)' },
     ),
   ).toHaveAttribute('aria-pressed', 'true');
 });

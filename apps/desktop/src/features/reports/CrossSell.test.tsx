@@ -67,9 +67,7 @@ it('opens from Reports, searches Parties and shows the applied dates and both in
       onOpenInvoice={open}
     />,
   );
-  await user.click(
-    screen.getByRole('button', { name: /Cross-sell intelligence/i }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Items sold together' }));
   expect(crossSell).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Run report' })).toBeDisabled();
   await user.type(screen.getByLabelText('Find Party'), 'surat');

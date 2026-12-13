@@ -516,7 +516,7 @@ test('final review Reports uses real report results, complete CSV and receipt le
   const csv = Buffer.concat(chunks).toString('utf8');
   expect(csv).toContain(fixture.party.name);
   expect(csv).toContain(fixture.invoices[2].invoiceNumber);
-  await page.getByRole('button', { name: /^Payments received/ }).click();
+  await page.getByRole('button', { name: 'Payment-In Report' }).click();
   await expect(
     page.getByRole('heading', { name: 'Payment-In', exact: true }),
   ).toBeVisible();

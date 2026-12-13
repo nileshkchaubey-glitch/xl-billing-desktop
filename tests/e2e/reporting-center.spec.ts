@@ -29,15 +29,13 @@ for (const [width, height] of [
     await page.goto('/');
     await goToPage(page, 'Reports');
     const picker = page.getByRole('group', { name: 'Choose a report' });
-    await expect(picker.getByRole('region')).toHaveCount(3);
+    await expect(picker.getByRole('region')).toHaveCount(4);
     await page.screenshot({
       path: testInfo.outputPath('grouped-navigation.png'),
     });
 
-    const salesGroup = picker.getByRole('region', {
-      name: 'Sales & Purchase History',
-    });
-    const sales = salesGroup.getByRole('button', { name: /^Sales Saved/ });
+    const salesGroup = picker.getByRole('region', { name: 'Sales' });
+    const sales = salesGroup.getByRole('button', { name: 'Sale Report' });
     await sales.focus();
     await page.keyboard.press('Enter');
     await expect(sales).toHaveAttribute('aria-pressed', 'true');
