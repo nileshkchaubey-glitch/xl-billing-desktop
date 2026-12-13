@@ -128,6 +128,22 @@ for (const viewport of [
     await page
       .getByRole('button', { name: 'Clear filters', exact: true })
       .click();
+    // Column funnel filter (#47 step C).
+    await page
+      .getByRole('button', { name: 'Filter Invoice', exact: true })
+      .click();
+    await page
+      .getByRole('dialog', { name: 'Filter Invoice' })
+      .getByLabel('Invoice contains')
+      .fill(invoices[27].invoiceNumber);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.sales-table tbody tr')).toHaveCount(1);
+    await expect(
+      page.getByRole('button', { name: 'Filter Invoice (on)', exact: true }),
+    ).toBeFocused();
+    await page
+      .getByRole('button', { name: 'Clear filters', exact: true })
+      .click();
     await page
       .getByRole('button', { name: 'Sort by Total', exact: true })
       .click();

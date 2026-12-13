@@ -7,6 +7,16 @@ import { ActionMenu } from '../../components/ActionMenu';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
 import { salesRowMenu, type SalesRowAction } from './salesRowMenu';
+import {
+  AmountColumnFilter,
+  ChoiceColumnFilter,
+  TextColumnFilter,
+} from '../../components/register/ColumnFilter';
+import {
+  amountMatches,
+  textMatches,
+  type AmountRange,
+} from '../../components/register/columnFilters';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import {
@@ -132,6 +142,10 @@ export function SalesRegister({
   const [dueDateFilter, setDueDateFilter] =
     useState<DueDateFilter>('All due dates');
   const [source, setSource] = useState('ALL');
+  const [textFilters, setTextFilters] = useState({ invoice: '', party: '' });
+  const [amountFilters, setAmountFilters] = useState<
+    Partial<Record<'total' | 'received' | 'due', AmountRange>>
+  >({});
   const [page, setPage] = useState(0);
   const dates = useRegisterDateRange(() => setPage(0));
   const fromDate = dates.from;
@@ -287,7 +301,13 @@ export function SalesRegister({
   }
   const today = todayInIndia();
   const hasDueDateFilter = pendingPayments && dueDateFilter !== 'All due dates';
+  const hasColumnFilters = Boolean(
+    textFilters.invoice ||
+    textFilters.party ||
+    Object.keys(amountFilters).length,
+  );
   const hasFilters = Boolean(
+    hasColumnFilters ||
     search ||
     status !== 'ALL' ||
     source !== 'ALL' ||
@@ -296,6 +316,16 @@ export function SalesRegister({
     hasDueDateFilter,
   );
   const invalidDates = dates.invalid;
+  const statusOptions: [string, string][] = [
+    ['ALL', 'All statuses'],
+    ...(!pendingPayments
+      ? [['DUE', 'Due (active invoices)'] as [string, string]]
+      : []),
+    ...(pendingPayments
+      ? ['Partially paid', 'Unpaid']
+      : ['Paid', 'Partially paid', 'Unpaid', 'Cancelled']
+    ).map((value): [string, string] => [value, value]),
+  ];
   const scopedInvoices = useMemo(() => {
     const query = search.toLocaleLowerCase();
     return invoices.filter(
@@ -308,10 +338,17 @@ export function SalesRegister({
         (!fromDate || record.invoiceDate >= fromDate) &&
         (!toDate || record.invoiceDate <= toDate) &&
         (!hasDueDateFilter ||
-          dueDateStatus(record.dueDate, today) === dueDateFilter),
+          dueDateStatus(record.dueDate, today) === dueDateFilter) &&
+        textMatches(record.invoiceNumber, textFilters.invoice) &&
+        textMatches(record.partyName, textFilters.party) &&
+        amountMatches(record.totalPaise, amountFilters.total) &&
+        amountMatches(record.receivedPaise, amountFilters.received) &&
+        amountMatches(record.balancePaise, amountFilters.due),
     );
   }, [
     invoices,
+    textFilters,
+    amountFilters,
     search,
     source,
     fromDate,
@@ -376,9 +413,51 @@ export function SalesRegister({
         onSort={changeSort}
         numeric={numeric}
       >
+        {columnFilter(key, label)}
         {resizeHandle(key)}
       </SortHeader>
     );
+  }
+  // Funnel filters in the column headings; they narrow rows, totals and exports.
+  function columnFilter(key: SalesColumnKey, label: string) {
+    if (key === 'invoice' || key === 'party')
+      return (
+        <TextColumnFilter
+          label={label}
+          value={textFilters[key]}
+          onApply={(value) => {
+            setTextFilters((current) => ({ ...current, [key]: value }));
+            setPage(0);
+          }}
+        />
+      );
+    if (key === 'total' || key === 'received' || key === 'due')
+      return (
+        <AmountColumnFilter
+          label={label}
+          value={amountFilters[key]}
+          onApply={(value) => {
+            setAmountFilters((current) => {
+              const next = { ...current };
+              if (value) next[key] = value;
+              else delete next[key];
+              return next;
+            });
+            setPage(0);
+          }}
+        />
+      );
+    if (key === 'date')
+      return (
+        <ChoiceColumnFilter
+          label={label}
+          value={dates.preset}
+          allValue="All dates"
+          options={dates.presets.map(([name]) => [name, name])}
+          onApply={(value) => dates.choose(value)}
+        />
+      );
+    return null;
   }
   function exportRows(): string[][] {
     return [
@@ -427,6 +506,8 @@ export function SalesRegister({
     setDueDateFilter('All due dates');
     setSource('ALL');
     dates.clear();
+    setTextFilters({ invoice: '', party: '' });
+    setAmountFilters({});
     setPage(0);
   }
   return (
@@ -500,16 +581,9 @@ export function SalesRegister({
                 setPage(0);
               }}
             >
-              <option value="ALL">All statuses</option>
-              {!pendingPayments && (
-                <option value="DUE">Due (active invoices)</option>
-              )}
-              {(pendingPayments
-                ? ['Partially paid', 'Unpaid']
-                : ['Paid', 'Partially paid', 'Unpaid', 'Cancelled']
-              ).map((value) => (
+              {statusOptions.map(([value, text]) => (
                 <option key={value} value={value}>
-                  {value}
+                  {text}
                 </option>
               ))}
             </select>
@@ -899,7 +973,18 @@ export function SalesRegister({
                     )}
                   {isColumnVisible('status') && (
                     <th scope="col" aria-label="Status">
-                      Status{resizeHandle('status')}
+                      Status
+                      <ChoiceColumnFilter
+                        label="Status"
+                        value={status}
+                        allValue="ALL"
+                        options={statusOptions}
+                        onApply={(value) => {
+                          setStatus(value);
+                          setPage(0);
+                        }}
+                      />
+                      {resizeHandle('status')}
                     </th>
                   )}
                   <th

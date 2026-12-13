@@ -1087,14 +1087,14 @@ it('moves between invoices with the keyboard and opens with Enter', async () => 
 it('exports every matching invoice and the total row as CSV', async () => {
   const user = userEvent.setup();
   const blobs: Blob[] = [];
-  vi.stubGlobal('URL', {
-    ...URL,
-    createObjectURL: (blob: Blob) => {
-      blobs.push(blob);
-      return 'blob:register';
-    },
-    revokeObjectURL: () => undefined,
-  });
+  // jsdom has no object URLs. The download revokes its URL 1 s later, after
+  // this test ends, so the no-op revoke stays in place.
+  const createObjectURL = URL.createObjectURL;
+  URL.createObjectURL = (blob: Blob) => {
+    blobs.push(blob);
+    return 'blob:register';
+  };
+  URL.revokeObjectURL = () => undefined;
   const click = vi
     .spyOn(HTMLAnchorElement.prototype, 'click')
     .mockImplementation(() => undefined);
@@ -1122,7 +1122,7 @@ it('exports every matching invoice and the total row as CSV', async () => {
       '"Total (27 active)","","","","2700.00","675.00","2025.00","",""',
     );
   } finally {
-    vi.unstubAllGlobals();
+    URL.createObjectURL = createObjectURL;
     click.mockRestore();
   }
 });
@@ -1163,4 +1163,106 @@ it('prints one invoice from its row print icon', async () => {
     screen.getByRole('button', { name: `Print ${first.invoiceNumber}` }),
   );
   expect(onInvoiceAction).toHaveBeenCalledWith(first.id, 'print');
+});
+
+function filterInvoices(): InvoiceSummary[] {
+  const [base] = registerInvoices(1);
+  return [
+    {
+      ...base,
+      id: 'f1',
+      invoiceNumber: 'F-1',
+      partyName: 'Asha Stores',
+      totalPaise: '50000',
+      receivedPaise: '0',
+      balancePaise: '50000',
+    },
+    {
+      ...base,
+      id: 'f2',
+      invoiceNumber: 'F-2',
+      partyName: 'Bharat Kirana',
+      totalPaise: '150000',
+      receivedPaise: '150000',
+      balancePaise: '0',
+    },
+    {
+      ...base,
+      id: 'f3',
+      invoiceNumber: 'F-3',
+      partyName: 'Asha Caterers',
+      totalPaise: '300000',
+      receivedPaise: '100000',
+      balancePaise: '200000',
+    },
+  ];
+}
+
+it('filters a text column from its funnel and totals only the matching rows', async () => {
+  const user = userEvent.setup();
+  renderRegister(filterInvoices());
+  await user.click(screen.getByRole('button', { name: 'Filter Party' }));
+  const box = screen.getByRole('dialog', { name: 'Filter Party' });
+  await user.type(within(box).getByLabelText('Party contains'), 'asha');
+  await user.click(within(box).getByRole('button', { name: 'Apply' }));
+  expect(tableRows()).toHaveLength(3);
+  expect(screen.getByText('Total (2)')).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: 'Filter Party (on)' }),
+  ).toHaveFocus();
+});
+
+it('filters a money column by a rupee range, both ends included', async () => {
+  const user = userEvent.setup();
+  renderRegister(filterInvoices());
+  await user.click(screen.getByRole('button', { name: 'Filter Total' }));
+  const box = screen.getByRole('dialog', { name: 'Filter Total' });
+  await user.type(within(box).getByLabelText('Total from ₹'), '500');
+  await user.type(within(box).getByLabelText('Total to ₹'), '1500');
+  await user.click(within(box).getByRole('button', { name: 'Apply' }));
+  expect(tableRows()).toHaveLength(3);
+  expect(screen.queryByText('F-3')).not.toBeInTheDocument();
+});
+
+it('keeps the box open with a message for a wrong amount', async () => {
+  const user = userEvent.setup();
+  renderRegister(filterInvoices());
+  await user.click(screen.getByRole('button', { name: 'Filter Due' }));
+  const box = screen.getByRole('dialog', { name: 'Filter Due' });
+  await user.type(within(box).getByLabelText('Due from ₹'), '900');
+  await user.type(within(box).getByLabelText('Due to ₹'), '100');
+  await user.click(within(box).getByRole('button', { name: 'Apply' }));
+  expect(within(box).getByRole('alert')).toHaveTextContent(
+    'From must not be more than To.',
+  );
+  expect(tableRows()).toHaveLength(4);
+});
+
+it('filters Status from its funnel and clears every column filter at once', async () => {
+  const user = userEvent.setup();
+  renderRegister(filterInvoices());
+  await user.click(screen.getByRole('button', { name: 'Filter Status' }));
+  await user.click(screen.getByRole('button', { name: 'Paid' }));
+  expect(tableRows()).toHaveLength(2);
+  await user.click(screen.getByRole('button', { name: 'Filter Invoice' }));
+  const box = screen.getByRole('dialog', { name: 'Filter Invoice' });
+  await user.type(within(box).getByLabelText('Invoice contains'), 'zzz');
+  await user.keyboard('{Enter}');
+  expect(tableRows()).toHaveLength(1);
+  await user.click(screen.getAllByRole('button', { name: 'Clear filters' })[0]);
+  expect(tableRows()).toHaveLength(4);
+  expect(
+    screen.getByRole('button', { name: 'Filter Invoice' }),
+  ).toBeInTheDocument();
+});
+
+it('closes a filter box with Escape without changing rows', async () => {
+  const user = userEvent.setup();
+  renderRegister(filterInvoices());
+  await user.click(screen.getByRole('button', { name: 'Filter Party' }));
+  await user.type(screen.getByLabelText('Party contains'), 'asha');
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(tableRows()).toHaveLength(4);
+  expect(screen.getByRole('button', { name: 'Filter Party' })).toHaveFocus();
 });

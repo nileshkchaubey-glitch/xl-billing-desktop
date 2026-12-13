@@ -22,7 +22,8 @@ export type IconName =
   | 'expand'
   | 'check'
   | 'download'
-  | 'print';
+  | 'print'
+  | 'filter';
 
 const paths: Record<IconName, string> = {
   dashboard: 'M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z',
@@ -42,6 +43,7 @@ const paths: Record<IconName, string> = {
   more: 'M5 11v2M12 11v2M19 11v2',
   download: 'M12 3v12m-5-5 5 5 5-5M5 21h14',
   print: 'M7 8V3h10v5M7 17H4v-7h16v7h-3M7 14h10v7H7v-7Z',
+  filter: 'M4 5h16l-6 7v6l-4 2v-8L4 5Z',
   'arrow-up': 'm7 10 5-5 5 5M12 5v14',
   'arrow-down': 'm7 14 5 5 5-5M12 5v14',
   sort: 'm8 9 4-4 4 4m-8 6 4 4 4-4',
