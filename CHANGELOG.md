@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Settings menu: App Updates now says "Signed updates" (it said "Test only" by mistake).
+- Sales and Pending Payments: new look like the approved design: one "Filter by" bar, one total box (Total sale, Received, Balance, Bills), and a Transactions card with search, Columns, Excel, Print and Reset column widths; the table fills the width. The help text about dragging columns is gone from the screen.
 - Sales and Pending Payments: a Total row at the bottom, Export CSV and Print of all matching invoices, and ↑ ↓ Home End to move between invoices (Enter opens, Esc returns to search).
 
 ## 0.1.16 — 12 December 2026
