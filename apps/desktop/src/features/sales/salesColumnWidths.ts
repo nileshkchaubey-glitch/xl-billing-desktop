@@ -16,7 +16,7 @@ export const salesColumnSpecs: Record<
   received: { label: 'Received', min: 160, max: 480, default: 160 },
   due: { label: 'Due', min: 160, max: 480, default: 160 },
   status: { label: 'Status', min: 140, max: 280, default: 140 },
-  actions: { label: 'Actions', min: 64, max: 120, default: 64 },
+  actions: { label: 'Actions', min: 64, max: 120, default: 100 },
 };
 export const salesColumnKeys: SalesColumnKey[] = [
   'srNo',
@@ -47,7 +47,7 @@ export function resolveSalesColumnWidths(widths: SalesColumnWidths = {}) {
     received: 160,
     due: 160,
     status: 140,
-    actions: 64,
+    actions: 100,
   };
   for (const key of salesColumnKeys) {
     resolved[key] = clampSalesColumnWidth(

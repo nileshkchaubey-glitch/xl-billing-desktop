@@ -6,6 +6,7 @@ import type {
 import { ActionMenu } from '../../components/ActionMenu';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
+import { salesRowMenu, type SalesRowAction } from './salesRowMenu';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import {
@@ -109,6 +110,7 @@ export function SalesRegister({
   onSearch,
   onNewSale,
   onOpenInvoice,
+  onInvoiceAction,
   onQuickPayInvoice,
   pendingPayments = false,
   onViewAging,
@@ -120,6 +122,8 @@ export function SalesRegister({
   onSearch: (search: string) => void;
   onNewSale: () => void;
   onOpenInvoice: (id: string) => void;
+  /** Row menu actions; the invoice page runs its usual checks for each. */
+  onInvoiceAction?: (id: string, action: SalesRowAction) => void;
   onQuickPayInvoice?: (id: string) => void;
   pendingPayments?: boolean;
   onViewAging?: () => void;
@@ -1007,25 +1011,26 @@ export function SalesRegister({
                           >
                             Open
                           </button>
+                          {onInvoiceAction && (
+                            <button
+                              type="button"
+                              className="sales-print-invoice icon-button"
+                              aria-label={`Print ${record.invoiceNumber}`}
+                              title="Print"
+                              onClick={() =>
+                                onInvoiceAction(record.id, 'print')
+                              }
+                            >
+                              <Icon name="print" />
+                            </button>
+                          )}
                           <ActionMenu
                             label={`Invoice actions for ${record.invoiceNumber}`}
-                            items={[
-                              {
-                                label: 'Open invoice',
-                                onSelect: () => onOpenInvoice(record.id),
-                              },
-                              ...(onQuickPayInvoice &&
-                              record.status === 'ISSUED' &&
-                              BigInt(record.balancePaise) > 0n
-                                ? [
-                                    {
-                                      label: 'Receive payment',
-                                      onSelect: () =>
-                                        onQuickPayInvoice(record.id),
-                                    },
-                                  ]
-                                : []),
-                            ]}
+                            items={salesRowMenu(record, {
+                              onOpenInvoice,
+                              onInvoiceAction,
+                              onQuickPayInvoice,
+                            })}
                           />
                         </div>
                       </td>

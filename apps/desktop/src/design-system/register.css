@@ -25,6 +25,17 @@
   tbody tr:has([data-row-focus]:focus-visible) {
     background: var(--accent-soft, #e8effb);
   }
+  .sales-row-actions .sales-print-invoice {
+    min-width: 23px;
+    width: 23px;
+    height: 25px;
+    padding: 0;
+    font-size: 15px;
+    color: var(--ui-accent-hover, #2855a3);
+  }
+  .sales-row-actions .sales-print-invoice:hover {
+    color: var(--ui-accent, #2855a3);
+  }
 }
 
 @media print {

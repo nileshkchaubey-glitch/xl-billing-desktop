@@ -22,6 +22,9 @@ import {
   invoicePaymentTone,
 } from './invoicePaymentStatus';
 
+/** What a register row menu asks the invoice page to start. */
+export type InvoiceOpenAction = 'edit' | 'cancel' | 'delete' | 'history';
+
 export function InvoiceDetail({
   api,
   invoice,
@@ -33,6 +36,8 @@ export function InvoiceDetail({
   onSales,
   onPrintDone,
   onEdit,
+  initialAction,
+  onInitialActionDone,
 }: {
   api: BillingApi;
   invoice: Invoice;
@@ -46,6 +51,9 @@ export function InvoiceDetail({
   onPrintDone: () => void;
   onItem?: (item: Item) => void;
   onEdit?: (invoice: Invoice) => void;
+  /** A row-menu choice from a register, run once when the invoice opens. */
+  initialAction?: InvoiceOpenAction | null;
+  onInitialActionDone?: () => void;
 }) {
   const [cancelling, setCancelling] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -101,6 +109,53 @@ export function InvoiceDetail({
       return () => clearTimeout(timer);
     }
   }, [autoPrint, invoice.id, template, onPrintDone, print]);
+  function startCancel() {
+    setReason('');
+    cancelKey.current = crypto.randomUUID();
+    setError(null);
+    setCancelling(true);
+  }
+  function startDelete() {
+    if (cancelLock.current || binRestriction) return;
+    setError(null);
+    setMoving(true);
+  }
+  async function openHistory() {
+    setBusy(true);
+    setError(null);
+    setHistoricInvoice(null);
+    try {
+      setHistory(await api.invoiceHistory(invoice.id));
+      setHistoryOpen(true);
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+  // A register's row menu opens the invoice with one action; the same checks
+  // as the buttons below apply, and every change still needs confirming.
+  const pendingAction = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialAction) return;
+    const key = `${invoice.id}:${initialAction}`;
+    if (pendingAction.current === key) return;
+    pendingAction.current = key;
+    onInitialActionDone?.();
+    if (initialAction === 'history') void openHistory();
+    else if (initialAction === 'edit') {
+      if (mutable && onEdit) onEdit(invoice);
+      else setError('This invoice can no longer be edited.');
+    } else if (initialAction === 'cancel') {
+      if (mutable) startCancel();
+      else setError('This invoice can no longer be cancelled.');
+    } else if (initialAction === 'delete') {
+      if (binRestriction) setError(binRestriction);
+      else startDelete();
+    }
+    // Run once per invoice and action; handlers read current state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialAction, invoice.id]);
   useEffect(() => {
     function printShortcut(event: KeyboardEvent) {
       if (
@@ -171,12 +226,7 @@ export function InvoiceDetail({
           <button
             className="button danger-button"
             disabled={!mutable || busy}
-            onClick={() => {
-              setReason('');
-              cancelKey.current = crypto.randomUUID();
-              setError(null);
-              setCancelling(true);
-            }}
+            onClick={startCancel}
           >
             Cancel invoice
           </button>
@@ -184,30 +234,14 @@ export function InvoiceDetail({
             className="button danger-button"
             disabled={busy || !!binRestriction}
             title={binRestriction}
-            onClick={() => {
-              if (cancelLock.current || binRestriction) return;
-              setError(null);
-              setMoving(true);
-            }}
+            onClick={startDelete}
           >
             Delete
           </button>
           <button
             className="button"
             disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              setError(null);
-              setHistoricInvoice(null);
-              try {
-                setHistory(await api.invoiceHistory(invoice.id));
-                setHistoryOpen(true);
-              } catch (cause) {
-                setError(errorMessage(cause));
-              } finally {
-                setBusy(false);
-              }
-            }}
+            onClick={() => void openHistory()}
           >
             Invoice History
           </button>

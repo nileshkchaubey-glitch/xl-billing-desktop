@@ -4,6 +4,7 @@
 
 - Settings menu: App Updates now says "Signed updates" (it said "Test only" by mistake).
 - Sales and Pending Payments: a Total row at the bottom, Export CSV and Print of all matching invoices, and ↑ ↓ Home End to move between invoices (Enter opens, Esc returns to search).
+- Sales rows: a Print icon, and the ⋮ menu now has Edit, Print, Duplicate, View history, Cancel invoice and Move to Recycle Bin. Duplicate opens a new unsaved sale with the same party, items, rates and discount, dated today.
 
 ## 0.1.16 — 12 December 2026
 
