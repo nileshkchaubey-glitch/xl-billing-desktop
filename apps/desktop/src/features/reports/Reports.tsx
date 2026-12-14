@@ -35,11 +35,13 @@ import {
   type StatementPrintData,
 } from './StatementPrintPreview';
 
+// Same names as the report list below (#57, #70). Only labels; the
+// report kinds, queries and figures are unchanged.
 const financialKinds = {
-  RECEIVABLES: 'Receivables',
-  AGING: 'Aging',
-  STATEMENT: 'Party statement',
-  SALES: 'Sales',
+  RECEIVABLES: 'Who has to pay (Outstanding)',
+  AGING: 'Overdue by days (Ageing)',
+  STATEMENT: 'Party Statement',
+  SALES: 'Sale Report',
 } satisfies Record<ReportFilter['kind'], string>;
 
 type ReportView =

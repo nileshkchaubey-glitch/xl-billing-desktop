@@ -49,7 +49,7 @@ it('automatically opens the selected Party statement across all historical dates
   expect(screen.getByLabelText('Party')).toHaveValue(party.id);
   expect(screen.getByLabelText('Report')).toHaveValue('STATEMENT');
   expect(
-    await screen.findByRole('heading', { name: 'Party statement' }),
+    await screen.findByRole('heading', { name: 'Party Statement' }),
   ).toBeVisible();
 });
 
@@ -147,6 +147,11 @@ it('opens the same report view from every new report name', async () => {
       'true',
     );
     expect(screen.getByLabelText('Report')).toHaveValue(kind);
+    // The Report dropdown shows the same short name as the list (#70).
+    expect(
+      (screen.getByLabelText('Report') as HTMLSelectElement).selectedOptions[0]
+        ?.textContent,
+    ).toBe(name);
   }
   const views = [
     ['Day / Month Sale Summary', 'Net sales summary'],
@@ -250,7 +255,7 @@ it('keeps keyboard focus at report results when a page loads or fails', async ()
   render(<Reports api={makeApi({ financialReport })} parties={[party]} />);
   await user.click(screen.getByRole('button', { name: 'Run report' }));
   const heading = await screen.findByRole('heading', {
-    name: /^Receivables$/,
+    name: /^Who has to pay \(Outstanding\)$/,
   });
   const next = await screen.findByRole('button', { name: 'Next' });
   next.focus();
@@ -344,7 +349,7 @@ it('embeds the real Party statement and exact amounts without duplicate page hea
     />,
   );
   expect(
-    await screen.findByRole('heading', { name: 'Party statement' }),
+    await screen.findByRole('heading', { name: 'Party Statement' }),
   ).toBeVisible();
   expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   expect(
@@ -696,10 +701,10 @@ it('keeps old report scope explicit and blocks export and pagination until edite
   expect(summary).toHaveTextContent('Outstanding₹0.00');
   expect(summary).not.toHaveTextContent('Opening');
   const scope = screen.getByRole('region', { name: 'Applied report filters' });
-  expect(scope).toHaveTextContent('Receivables');
+  expect(scope).toHaveTextContent('Who has to pay (Outstanding)');
   await user.selectOptions(screen.getByLabelText('Report'), 'SALES');
   await user.selectOptions(screen.getByLabelText('Party'), party.id);
-  expect(scope).toHaveTextContent('Receivables');
+  expect(scope).toHaveTextContent('Who has to pay (Outstanding)');
   expect(scope).toHaveTextContent('All Parties');
   expect(scope).toHaveTextContent('Filters changed.');
   expect(summary).toHaveTextContent('Debit on outstanding records');
@@ -709,7 +714,7 @@ it('keeps old report scope explicit and blocks export and pagination until edite
   expect(financialReport).toHaveBeenLastCalledWith(
     expect.objectContaining({ kind: 'SALES', partyId: party.id, offset: 0 }),
   );
-  expect(scope).toHaveTextContent('Sales');
+  expect(scope).toHaveTextContent('Sale Report');
   expect(scope).toHaveTextContent(party.name);
   expect(scope).not.toHaveTextContent('Filters changed.');
   expect(
