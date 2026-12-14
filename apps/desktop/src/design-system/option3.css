@@ -61,6 +61,17 @@
   .app-shell.premium-workspace .sidebar .sidebar-search input[role='combobox'] {
     color: #fff;
     font-size: 12px;
+    background: transparent;
+    caret-color: #fff;
+  }
+
+  /* Keep typed text readable while focused (a global focus rule sets a light background). */
+  .app-shell.premium-workspace
+    .sidebar
+    .sidebar-search
+    input[role='combobox']:focus {
+    background: transparent;
+    color: #fff;
   }
 
   .app-shell.premium-workspace
