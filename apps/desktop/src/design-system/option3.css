@@ -58,12 +58,15 @@
     outline-offset: 2px;
   }
 
-  .app-shell.premium-workspace .sidebar .sidebar-search input {
+  .app-shell.premium-workspace .sidebar .sidebar-search input[role='combobox'] {
     color: #fff;
     font-size: 12px;
   }
 
-  .app-shell.premium-workspace .sidebar .sidebar-search input::placeholder {
+  .app-shell.premium-workspace
+    .sidebar
+    .sidebar-search
+    input[role='combobox']::placeholder {
     color: var(--sidebar-muted);
     opacity: 1;
   }

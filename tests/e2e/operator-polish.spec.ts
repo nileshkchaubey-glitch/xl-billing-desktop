@@ -193,7 +193,7 @@ test('shared typography preserves Sales, Items and Settings layouts', async ({
     ['Items', 'items'],
     ['Settings', 'settings'],
   ] as const) {
-    await page.getByRole('button', { name: route, exact: true }).click();
+    await goToPage(page, route);
     await capture(page, screen);
   }
 });
