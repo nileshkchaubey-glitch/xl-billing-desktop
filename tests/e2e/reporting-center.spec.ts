@@ -56,7 +56,7 @@ for (const [width, height] of [
     await expect(records.getByRole('row')).toHaveCount(25);
     await expect(
       page.getByRole('region', { name: 'Applied report filters' }),
-    ).toContainText('Sales');
+    ).toContainText('Sale Report');
     const amounts = records.getByRole('columnheader', { name: 'Debit' });
     await expect(amounts).toHaveCSS('text-align', 'right');
     await records.focus();
