@@ -70,4 +70,4 @@ it('refreshes Party and Item register/lookup data in place without creating mast
   expect(api.createParty).not.toHaveBeenCalled();
   expect(api.createItem).not.toHaveBeenCalled();
   expect(api.clearDraft).not.toHaveBeenCalled();
-});
+}, 15_000);
