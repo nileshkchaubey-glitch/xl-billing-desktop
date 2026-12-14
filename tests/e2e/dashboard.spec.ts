@@ -6,6 +6,7 @@ import type { Invoice, Party } from '../../packages/contracts';
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  goToPage,
   seedMasters,
   syntheticInvoice,
 } from './helpers';
@@ -90,7 +91,7 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
   await mkdir(output, { recursive: true });
   const identity = applicationIdentity();
   await page.goto('/');
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+  await goToPage(page, 'Home');
   await expect(
     page.getByRole('combobox', { name: 'Period', exact: true }),
   ).toHaveValue('This week');
@@ -224,7 +225,7 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
   await expect(
     page.getByRole('cell', { name: invoices[0].invoiceNumber, exact: true }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+  await goToPage(page, 'Home');
   await page.getByRole('button', { name: 'View invoices →' }).click();
   await expect(page.getByLabel('From date', { exact: true })).toHaveValue(
     '2026-10-19',
@@ -232,7 +233,7 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
   await expect(page.getByLabel('To date', { exact: true })).toHaveValue(
     '2026-10-21',
   );
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+  await goToPage(page, 'Home');
   await page
     .getByRole('combobox', { name: 'Compare with', exact: true })
     .selectOption('Custom range');

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { openPage } from './testNavigation';
 import {
   business,
   draft,
@@ -16,7 +17,7 @@ describe('Dashboard workspace navigation', () => {
     const api = makeApi();
     const user = userEvent.setup();
     render(<App api={api} />);
-    await user.click(await screen.findByRole('button', { name: 'Dashboard' }));
+    await openPage(user, 'Home');
     await user.selectOptions(screen.getByLabelText('Period'), 'Previous month');
     await waitFor(() =>
       expect(screen.queryByRole('status')).not.toBeInTheDocument(),
@@ -34,7 +35,7 @@ describe('Dashboard workspace navigation', () => {
         limit: 50,
       }),
     );
-    await user.click(screen.getByRole('button', { name: 'Dashboard' }));
+    await openPage(user, 'Home');
     expect(screen.getByLabelText('Period')).toHaveValue('Previous month');
     await user.keyboard('{F2}');
     expect(
@@ -59,14 +60,14 @@ describe('Dashboard workspace navigation', () => {
     fireEvent.change(screen.getByLabelText('Qty 1', { exact: true }), {
       target: { value: '26' },
     });
-    await user.click(screen.getByRole('button', { name: 'Dashboard' }));
+    await openPage(user, 'Home');
     expect(
       screen.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Continue editing' }));
     expect(screen.getByLabelText('Qty 1', { exact: true })).toHaveValue('26');
     expect(api.clearDraft).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Dashboard' }));
+    await openPage(user, 'Home');
     await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
     await screen.findByRole('heading', { name: 'Dashboard' });
     expect(api.clearDraft).toHaveBeenCalledOnce();
@@ -104,7 +105,7 @@ it('prefills Payment-In and statements from dashboard overdue follow-ups', async
   });
   const user = userEvent.setup();
   render(<App api={api} />);
-  await user.click(await screen.findByRole('button', { name: 'Dashboard' }));
+  await openPage(user, 'Home');
   await user.click(
     await screen.findByRole('button', {
       name: `Receive payment from ${party.name}`,
@@ -115,7 +116,7 @@ it('prefills Payment-In and statements from dashboard overdue follow-ups', async
   );
   expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue('');
   expect(api.createPayment).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Dashboard' }));
+  await openPage(user, 'Home');
   await user.click(
     await screen.findByRole('button', {
       name: `View statement for ${party.name}`,
@@ -182,7 +183,7 @@ it.each(['ISSUED', 'CANCELLED'] as const)(
     });
     const user = userEvent.setup();
     render(<App api={api} />);
-    await user.click(await screen.findByRole('button', { name: 'Dashboard' }));
+    await openPage(user, 'Home');
     await user.click(
       await screen.findByRole('button', {
         name: `Receive payment for invoice ${record.invoiceNumber}`,

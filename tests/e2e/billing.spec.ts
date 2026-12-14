@@ -15,6 +15,7 @@ import {
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  goToPage,
   seedMasters,
   syntheticInvoice,
 } from './helpers';
@@ -234,7 +235,7 @@ test('five-line keyboard sale persists through Rust restart and matches print to
     id: stored.id,
   });
   expect(after).toEqual(stored);
-  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await goToPage(page, 'Sale');
   await page
     .getByRole('button', {
       name: `Open invoice ${stored.invoiceNumber}`,
@@ -336,7 +337,7 @@ test('customer and item markup stays plain text in saved and printed invoices', 
     input: syntheticInvoice(party, item, 'xss-invoice'),
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await goToPage(page, 'Sale');
   await page
     .getByRole('button', {
       name: `Open invoice ${invoice.invoiceNumber}`,
@@ -373,7 +374,7 @@ test('synthetic one, five and forty-line invoices produce both A5 template PDF s
   }
   await page.goto('/');
   for (const invoice of invoices) {
-    await page.getByRole('button', { name: 'Sales', exact: true }).click();
+    await goToPage(page, 'Sale');
     await page
       .getByRole('button', {
         name: `Open invoice ${invoice.invoiceNumber}`,

@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import type { Invoice, Item } from '../../packages/contracts';
-import { backendCommand, seedMasters, syntheticInvoice } from './helpers';
+import {
+  backendCommand,
+  goToPage,
+  seedMasters,
+  syntheticInvoice,
+} from './helpers';
 
 test('valid long units and large quantities stay inside both A5 template printable widths', async ({
   page,
@@ -26,7 +31,7 @@ test('valid long units and large quantities stay inside both A5 template printab
     input,
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await goToPage(page, 'Sale');
   await page
     .getByRole('button', {
       name: `Open invoice ${invoice.invoiceNumber}`,

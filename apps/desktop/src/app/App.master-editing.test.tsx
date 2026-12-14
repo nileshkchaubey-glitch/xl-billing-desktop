@@ -7,6 +7,7 @@ import {
   party,
 } from '../features/invoice-entry/InvoiceEditor.fixtures';
 import App from './App';
+import { openPage } from './testNavigation';
 
 it('refreshes Party and Item register/lookup data in place without creating masters or clearing a draft', async () => {
   const user = userEvent.setup();
@@ -21,7 +22,7 @@ it('refreshes Party and Item register/lookup data in place without creating mast
     updateItem: vi.fn().mockResolvedValue(changedItem),
   });
   render(<App api={api} />);
-  await user.click(await screen.findByRole('button', { name: 'Parties' }));
+  await openPage(user, 'Parties');
   await user.click(
     screen.getByRole('button', { name: `Edit Party ${party.name}` }),
   );
@@ -37,7 +38,7 @@ it('refreshes Party and Item register/lookup data in place without creating mast
   expect(
     screen.getByRole('button', { name: `Edit City for ${changedParty.name}` }),
   ).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Items' }));
+  await openPage(user, 'Items');
   await user.click(
     screen.getByRole('button', { name: `Edit Item ${item.name}` }),
   );
@@ -52,7 +53,7 @@ it('refreshes Party and Item register/lookup data in place without creating mast
   expect(
     screen.getByRole('button', { name: `Edit Item ${changedItem.name}` }),
   ).toBeVisible();
-  await user.click(screen.getByRole('button', { name: /New Sale/ }));
+  await openPage(user, /^New Sale/);
   const partyPicker = screen.getByRole('combobox', { name: 'Party' });
   await user.type(partyPicker, 'Corrected');
   await user.click(

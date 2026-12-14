@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import type { Bootstrap, Item } from '../../packages/contracts';
-import { backendCommand, seedMasters, syntheticInvoice } from './helpers';
+import {
+  backendCommand,
+  goToPage,
+  seedMasters,
+  syntheticInvoice,
+} from './helpers';
 
 test('long units stay in their entry cell and saving allows the next invoice without restart', async ({
   page,
@@ -74,9 +79,9 @@ test('long units stay in their entry cell and saving allows the next invoice wit
   ).toBe(2);
   expect(saved.draft).toBeNull();
   await expect(
-    page.getByRole('button', { name: 'Sales', exact: true }),
+    page.getByRole('button', { name: 'Sale', exact: true }),
   ).toBeEnabled();
-  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await goToPage(page, 'Sale');
   await expect(
     page.getByRole('button', { name: /^Open invoice / }),
   ).toHaveCount(2);

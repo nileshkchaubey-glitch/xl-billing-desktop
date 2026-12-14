@@ -6,7 +6,12 @@ import type {
   ItemRateHistory,
   PartyInvoiceHistory,
 } from '../../packages/contracts';
-import { backendCommand, seedMasters, syntheticInvoice } from './helpers';
+import {
+  backendCommand,
+  goToPage,
+  seedMasters,
+  syntheticInvoice,
+} from './helpers';
 
 test('master correction preserves identity/history and refreshes invoice lookup through real SQLite bridge', async ({
   page,
@@ -18,7 +23,7 @@ test('master correction preserves identity/history and refreshes invoice lookup 
     input: syntheticInvoice(party, items[0], 'master-edit-history'),
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Parties', exact: true }).click();
+  await goToPage(page, 'Parties');
   await page
     .getByRole('button', { name: `Edit Party ${party.name}`, exact: true })
     .click();
@@ -56,7 +61,7 @@ test('master correction preserves identity/history and refreshes invoice lookup 
   await page.screenshot({
     path: 'artifacts/master-editing/screenshots/party-register.png',
   });
-  await page.getByRole('button', { name: 'Items', exact: true }).click();
+  await goToPage(page, 'Items');
   await page
     .getByRole('button', { name: `Edit Item ${items[0].name}`, exact: true })
     .click();
@@ -112,10 +117,7 @@ test('master correction preserves identity/history and refreshes invoice lookup 
   );
   expect(rates[0].ratePaise).toBe('420');
   await page.reload();
-  await page
-    .getByRole('navigation', { name: 'Quick navigation', exact: true })
-    .getByRole('button', { name: /^(New Sale|Create invoice)$/ })
-    .click();
+  await goToPage(page, /^New Sale/);
   await page
     .getByRole('combobox', { name: 'Party', exact: true })
     .fill('Corrected Synthetic');

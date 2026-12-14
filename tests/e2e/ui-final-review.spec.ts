@@ -16,6 +16,7 @@ import type {
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  goToPage,
   seedMasters,
   syntheticInvoice,
 } from './helpers';
@@ -148,15 +149,15 @@ async function captureScreen(page: Page, name: string) {
     sidebar: shell.querySelector('.sidebar')!.getBoundingClientRect().width,
     navigation: getComputedStyle(shell.querySelector('.sidebar')!)
       .backgroundColor,
-    rail: getComputedStyle(shell.querySelector('.workspace-rail')!)
-      .backgroundColor,
+    rail: shell.querySelector('.workspace-rail'),
   }));
   expect(foundation.family).toContain('Segoe UI');
   expect(foundation.primary).toBe('#1545e8');
   expect(foundation.heading).toBeGreaterThanOrEqual(23);
-  expect(foundation.sidebar).toBe(name === 'new-sale' ? 54 : 250);
-  expect(foundation.navigation).toBe('rgb(235, 231, 251)');
-  expect(foundation.rail).toBe('rgb(33, 16, 97)');
+  // #54: one 230px dark sidebar; New Sale Focus Mode hides it (no icon rail).
+  expect(foundation.sidebar).toBe(name === 'new-sale' ? 0 : 230);
+  expect(foundation.navigation).toBe('rgb(36, 26, 92)');
+  expect(foundation.rail).toBeNull();
   for (const viewport of viewports) {
     await page.setViewportSize({
       width: viewport.width,
@@ -258,7 +259,7 @@ test('final review Sales V2 keeps exact saved records and keyboard invoice actio
 }) => {
   const fixture = await seedReview(request);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await goToPage(page, 'Sale');
   await expect(page.locator('.sales-table tbody tr')).toHaveCount(8);
   await expect(page.getByLabel('Invoice source')).toBeHidden();
   await captureScreen(page, 'sales-v2');
@@ -309,7 +310,7 @@ test('final review Payment-In keeps blank entry, manual mixed allocation and sav
 }) => {
   const fixture = await seedReview(request);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Payment-In', exact: true }).click();
+  await goToPage(page, 'Payment-In');
   await page
     .getByRole('combobox', { name: 'Party', exact: true })
     .selectOption(fixture.party.id);
@@ -372,7 +373,7 @@ test('final review Parties exposes selected history and safe Receive Payment pre
 }) => {
   const fixture = await seedReview(request);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Parties', exact: true }).click();
+  await goToPage(page, 'Parties');
   await page
     .getByRole('button', {
       name: `Select Party ${fixture.party.name}`,
@@ -426,7 +427,7 @@ test('final review Items preserves master editing and filters saved rates', asyn
 }) => {
   const fixture = await seedReview(request);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Items', exact: true }).click();
+  await goToPage(page, 'Items');
   await expect(page.locator('.item-table tbody tr')).toHaveCount(8);
   await captureScreen(page, 'items');
   const edit = page.getByRole('button', {
@@ -494,7 +495,7 @@ test('final review Reports uses real report results, complete CSV and receipt le
 }) => {
   const fixture = await seedReview(request);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Reports', exact: true }).click();
+  await goToPage(page, 'Reports');
   await page
     .getByRole('combobox', { name: 'Report', exact: true })
     .selectOption('RECEIVABLES');
@@ -527,7 +528,7 @@ test('final review Settings keeps verified backup entry and section navigation i
 }) => {
   await seedReview(request);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await goToPage(page, 'Settings');
   const backup = page.getByRole('region', {
     name: 'Backup & Restore',
     exact: true,
@@ -595,7 +596,7 @@ test('shared shell preserves supporting recovery and retained history navigation
       width: node.getBoundingClientRect().width,
       color: getComputedStyle(node).backgroundColor,
     }));
-    expect(shell).toEqual({ width: 250, color: 'rgb(235, 231, 251)' });
+    expect(shell).toEqual({ width: 230, color: 'rgb(36, 26, 92)' });
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(1366);

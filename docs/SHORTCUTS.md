@@ -11,5 +11,6 @@
 | Advance editable invoice cells or add a row where supported | Enter           |
 | Close lookup or dialog and return focus                     | Escape          |
 | Traverse controls in visible order                          | Tab / Shift+Tab |
+| Open anything: jump to a page, party, item or invoice       | Ctrl+K          |
 
 Source owners include `useInvoiceShortcuts.ts`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).

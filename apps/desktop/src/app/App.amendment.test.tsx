@@ -17,6 +17,7 @@ import {
   record,
 } from '../features/invoice-entry/InvoiceEditor.fixtures';
 import App from './App';
+import { openPage, showNavigation } from './testNavigation';
 
 const native = vi.hoisted(() => ({
   isTauri: vi.fn(),
@@ -35,7 +36,7 @@ async function enterEdit(api = makeApi()) {
   const user = userEvent.setup();
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
-  await user.click(screen.getByRole('button', { name: 'Sales' }));
+  await openPage(user, 'Sale');
   await user.click(
     screen.getByRole('button', {
       name: `Open invoice ${record.invoiceNumber}`,
@@ -170,6 +171,8 @@ it('requires a reason and saves once with Ctrl+S and the expected revision', asy
       }),
   );
   const user = await enterEdit(api);
+  // Focus Mode hides the sidebar; open it so the page links can be checked.
+  await showNavigation(user);
   fireEvent.keyDown(window, { key: 'F8' });
   expect(await screen.findByRole('alert')).toHaveTextContent('Enter a reason');
   expect(api.amendInvoice).not.toHaveBeenCalled();
@@ -186,7 +189,7 @@ it('requires a reason and saves once with Ctrl+S and the expected revision', asy
   });
   fireEvent.keyDown(window, { key: 'F8' });
   await waitFor(() => expect(api.amendInvoice).toHaveBeenCalledOnce());
-  expect(screen.getByRole('button', { name: 'Sales' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Sale' })).toBeDisabled();
   expect(api.amendInvoice).toHaveBeenCalledWith({
     invoiceId: record.id,
     expectedRevision: record.revision,
@@ -210,7 +213,7 @@ it('requires a reason and saves once with Ctrl+S and the expected revision', asy
   ).not.toBeInTheDocument();
   expect(screen.getByText(/Issued · Version 2/)).toBeVisible();
   await waitFor(() => expect(api.bootstrap).toHaveBeenCalledTimes(2));
-  expect(screen.getByRole('button', { name: 'Sales' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Sale' })).toBeEnabled();
   expectNoNewSaleWrites(api);
 });
 
@@ -239,7 +242,7 @@ it.each([
   },
 );
 
-it.each(['Cancel / Back', 'Sales', 'New Sale'])(
+it.each(['Cancel / Back', 'Sale', 'New Sale'])(
   'guards dirty navigation via %s and discards edits without mutating a draft',
   async (destination) => {
     const api = editApi();
@@ -250,6 +253,8 @@ it.each(['Cancel / Back', 'Sales', 'New Sale'])(
     const unload = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(true);
+    // Page links live in the sidebar, which Focus Mode hides.
+    if (destination !== 'Cancel / Back') await showNavigation(user);
     await user.click(
       screen.getByRole('button', {
         name: destination === 'New Sale' ? /^New Sale/ : destination,
@@ -313,7 +318,7 @@ it.each(['paid', 'cancelled', 'imported'])(
     const api = editApi(invoice);
     const user = userEvent.setup();
     render(<App api={api} />);
-    await user.click(await screen.findByRole('button', { name: 'Sales' }));
+    await openPage(user, 'Sale');
     await user.click(
       screen.getByRole('button', {
         name: `Open invoice ${record.invoiceNumber}`,
@@ -388,7 +393,7 @@ it('keeps an Item created during amendment in the App catalog after cancelling t
   });
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
-  await user.click(screen.getByRole('button', { name: 'Sales' }));
+  await openPage(user, 'Sale');
   await user.click(
     screen.getByRole('button', {
       name: `Open invoice ${record.invoiceNumber}`,
@@ -410,7 +415,7 @@ it('keeps an Item created during amendment in the App catalog after cancelling t
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
-  await user.click(screen.getByRole('button', { name: 'Items' }));
+  await openPage(user, 'Items');
   expect(screen.getByRole('cell', { name: created.name })).toBeVisible();
   expect(api.createItem).toHaveBeenCalledOnce();
   expect(api.bootstrap).toHaveBeenCalledOnce();

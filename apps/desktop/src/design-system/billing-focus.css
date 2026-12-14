@@ -6,22 +6,16 @@
     min-height: 0;
   }
 
-  .app-shell.premium-workspace
-    :is(.sidebar, .workspace-navigation, .workspace-rail)[hidden] {
+  .app-shell.premium-workspace :is(.sidebar, .workspace-navigation)[hidden] {
     display: none;
   }
 
-  .app-shell.premium-workspace[data-billing-layout='focus'] {
-    --navigation-width: var(--rail-width);
-  }
-
-  .app-shell.premium-workspace[data-billing-layout='wide'] {
+  /* Focus and Full width hide the sidebar; Show navigation or Ctrl+K opens it. */
+  .app-shell.premium-workspace:is(
+      [data-billing-layout='focus'],
+      [data-billing-layout='wide']
+    ) {
     --navigation-width: 0px;
-  }
-
-  .app-shell.premium-workspace[data-billing-layout='focus'] .sidebar {
-    padding: 0;
-    border-right: 0;
   }
 
   .app-shell.premium-workspace[data-billing-layout] .editor-content {

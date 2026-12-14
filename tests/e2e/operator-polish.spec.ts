@@ -15,6 +15,7 @@ import type {
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  goToPage,
   seedMasters,
   syntheticInvoice,
 } from './helpers';
@@ -111,7 +112,7 @@ test('operator polish captures readable screens and saved statement references w
 }) => {
   const fixture = await seedPolish(request);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Parties', exact: true }).click();
+  await goToPage(page, 'Parties');
   await page
     .getByRole('button', {
       name: `Select Party ${fixture.party.name}`,
@@ -142,7 +143,7 @@ test('operator polish captures readable screens and saved statement references w
   ).toBeHidden();
   await capture(page, 'parties');
 
-  await page.getByRole('button', { name: 'Reports', exact: true }).click();
+  await goToPage(page, 'Reports');
   await page.getByRole('button', { name: 'Run report', exact: true }).click();
   await expect(page.locator('.report-table tbody tr')).toHaveCount(9);
   await expect(
@@ -155,7 +156,7 @@ test('operator polish captures readable screens and saved statement references w
   await expect(
     page.getByRole('heading', { name: 'Parties', exact: true }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Reports', exact: true }).click();
+  await goToPage(page, 'Reports');
   await page
     .getByRole('combobox', { name: 'Report', exact: true })
     .selectOption('STATEMENT');
@@ -188,11 +189,11 @@ test('shared typography preserves Sales, Items and Settings layouts', async ({
   await seedPolish(request);
   await page.goto('/');
   for (const [route, screen] of [
-    ['Sales', 'sales'],
+    ['Sale', 'sales'],
     ['Items', 'items'],
     ['Settings', 'settings'],
   ] as const) {
-    await page.getByRole('button', { name: route, exact: true }).click();
+    await goToPage(page, route);
     await capture(page, screen);
   }
 });
@@ -241,7 +242,7 @@ test('Payment-In save stays reachable in narrow and short windows with last-row 
   const fixture = await seedPolish(request);
   const before = await backendCommand<Bootstrap>(request, 'bootstrap');
   await page.goto('/');
-  await page.getByRole('button', { name: 'Payment-In', exact: true }).click();
+  await goToPage(page, 'Payment-In');
   await page
     .getByRole('combobox', { name: 'Party', exact: true })
     .selectOption(fixture.party.id);

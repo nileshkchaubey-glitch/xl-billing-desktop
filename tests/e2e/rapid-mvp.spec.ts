@@ -21,6 +21,7 @@ import type {
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  goToPage,
   seedMasters,
   syntheticInvoice,
 } from './helpers';
@@ -49,7 +50,7 @@ test('Payment-In validates allocations, saves once, survives restart and reverse
     page.getByRole('heading', { name: 'New Sale', exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
-  await page.getByRole('button', { name: 'Payment-In', exact: true }).click();
+  await goToPage(page, 'Payment-In');
   await expect(
     page.getByRole('heading', { name: 'Payment-In', exact: true }),
   ).toBeVisible();
@@ -117,7 +118,7 @@ test('Payment-In validates allocations, saves once, survives restart and reverse
   ).toBe('15000');
   await request.post('/__test/restart');
   await page.reload();
-  await page.getByRole('button', { name: 'Payment-In', exact: true }).click();
+  await goToPage(page, 'Payment-In');
   await expect(
     page.getByRole('heading', { name: 'Payment-In', exact: true }),
   ).toBeVisible();
@@ -187,7 +188,7 @@ test('Party statement filters dates and exports the same saved numerical totals'
     page.getByRole('heading', { name: 'New Sale', exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
-  await page.getByRole('button', { name: 'Reports', exact: true }).click();
+  await goToPage(page, 'Reports');
   await expect(
     page.getByRole('heading', { name: 'Reports & statements', exact: true }),
   ).toBeVisible();
@@ -246,7 +247,7 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
     page.getByRole('heading', { name: 'New Sale', exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
-  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await goToPage(page, 'Sale');
   await page
     .getByRole('button', {
       name: `Open invoice ${invoice.invoiceNumber}`,
@@ -347,7 +348,7 @@ test('unpaid invoice amendment keeps old printable revision and cancellation res
     page.getByRole('heading', { name: 'New Sale', exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
-  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await goToPage(page, 'Sale');
   const cancelledRow = page.getByRole('row').filter({
     has: page.getByRole('button', {
       name: `Open invoice ${invoice.invoiceNumber}`,
@@ -419,7 +420,7 @@ test('Settings verifies backup, refuses an occupied restore target and restores 
       page.getByRole('heading', { name: 'New Sale', exact: true }),
     ).toBeVisible();
     await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await goToPage(page, 'Settings');
     const backup = page.getByRole('region', { name: 'Backup & Restore' });
     await backup
       .getByRole('button', { name: 'Backup Now', exact: true })
@@ -569,7 +570,7 @@ test('Owner backup workflow uses selected folders, preserves cancellation and cr
       } else await route.continue();
     });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await goToPage(page, 'Settings');
     const backup = page.getByRole('region', { name: 'Backup & Restore' });
     const create = backup.getByRole('button', {
       name: 'Backup Now',
