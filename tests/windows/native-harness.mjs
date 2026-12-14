@@ -760,41 +760,41 @@ async function showNavigation() {
 }
 export async function button(name) {
   const sidebarOnly = sidebarPages.has(name);
-  if (sidebarOnly) await showNavigation();
-  return until(
-    () =>
-      execute(
-        (text, inSidebar) =>
-          [...document.querySelectorAll('button')].find((node) => {
-            if (!node.getClientRects().length || node.closest('[hidden]'))
-              return false;
-            if (inSidebar && !node.closest('nav[aria-label="Main navigation"]'))
-              return false;
-            const accessibleName = node.getAttribute('aria-label');
-            if (accessibleName === text) return true;
-            if (
-              text === '+ New Sale' &&
-              node.closest('nav') &&
-              accessibleName === 'New Sale'
-            )
-              return true;
-            const label = node.cloneNode(true);
-            label
-              .querySelectorAll('[aria-hidden="true"], kbd')
-              .forEach((decoration) => decoration.remove());
-            const name = label.textContent.trim();
-            return (
-              name === text ||
-              (text === '+ New Sale' &&
-                name === 'New Sale' &&
-                node.closest('nav') !== null)
-            );
-          }) ?? null,
-        name,
-        sidebarOnly,
-      ),
-    `Missing button ${name}`,
-  );
+  return until(async () => {
+    // After a reload the app can open New Sale in Focus Mode a moment
+    // later, so look for Show navigation on every try, not only once.
+    if (sidebarOnly) await showNavigation();
+    return execute(
+      (text, inSidebar) =>
+        [...document.querySelectorAll('button')].find((node) => {
+          if (!node.getClientRects().length || node.closest('[hidden]'))
+            return false;
+          if (inSidebar && !node.closest('nav[aria-label="Main navigation"]'))
+            return false;
+          const accessibleName = node.getAttribute('aria-label');
+          if (accessibleName === text) return true;
+          if (
+            text === '+ New Sale' &&
+            node.closest('nav') &&
+            accessibleName === 'New Sale'
+          )
+            return true;
+          const label = node.cloneNode(true);
+          label
+            .querySelectorAll('[aria-hidden="true"], kbd')
+            .forEach((decoration) => decoration.remove());
+          const name = label.textContent.trim();
+          return (
+            name === text ||
+            (text === '+ New Sale' &&
+              name === 'New Sale' &&
+              node.closest('nav') !== null)
+          );
+        }) ?? null,
+      name,
+      sidebarOnly,
+    );
+  }, `Missing button ${name}`);
 }
 export async function click(element) {
   await command('POST', `/element/${element[elementKey]}/click`, {});
