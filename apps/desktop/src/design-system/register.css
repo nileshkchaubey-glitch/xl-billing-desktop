@@ -130,6 +130,60 @@
   .column-filter-choice:focus-visible {
     background: #eaf0f9;
   }
+  /* Column resize handle shared by registers that keep widths for the session. */
+  .receipt-history-table th {
+    position: relative;
+  }
+  .receipt-history-table th:has(.sort-header) {
+    padding: 0;
+  }
+  .receipt-history-table th:has(.register-column-resizer) .sort-header,
+  .receipt-history-table th:not(:has(.sort-header)) {
+    padding-right: 24px;
+  }
+  .receipt-history .receipt-history-table.register-table--sized {
+    table-layout: fixed;
+    min-width: 0;
+    max-width: none;
+  }
+  .register-table--sized td {
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .register-column-resizer {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 16px;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+  }
+  .register-column-resizer::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    right: 3px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--text-secondary);
+    opacity: 0.6;
+  }
+  .register-column-resizer:hover,
+  .register-column-resizer:focus-visible {
+    background: #dbeafe;
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
+  }
+  .receipt-history-toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .receipt-history-toolbar label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
 }
 
 @media print {
@@ -157,6 +211,25 @@
     display: table-header-group;
   }
   .sales-table tr {
+    break-inside: avoid;
+  }
+  .payments-workspace {
+    display: block !important;
+  }
+  .register-table--sized {
+    width: 100% !important;
+    table-layout: auto !important;
+  }
+  .receipt-action-cell {
+    display: none !important;
+  }
+  .receipt-history .register-scroll {
+    max-height: none !important;
+  }
+  .receipt-history-table thead {
+    display: table-header-group;
+  }
+  .receipt-history-table tr {
     break-inside: avoid;
   }
 }

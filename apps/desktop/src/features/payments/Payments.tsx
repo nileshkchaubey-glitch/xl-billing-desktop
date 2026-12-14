@@ -2,14 +2,13 @@ import {
   useCsvDownload,
   useUpdateActivity,
 } from '../../services/update-activity';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   BillingApi,
   InvoiceInput,
   InvoiceSummary,
   Party,
   Payment,
-  PaymentPage,
   ReportRow,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
@@ -18,12 +17,57 @@ import { MoveToBinDialog } from '../../components/MoveToBinDialog';
 import { receiptHistoryCsv } from './receiptExport';
 import { ReceiptPrintPreview } from './ReceiptPrintPreview';
 import {
+  displayDate,
   errorMessage,
   money,
   parseRupees,
   rupees,
   todayInIndia,
 } from '../../lib/money';
+import {
+  CUSTOM_DATES,
+  useRegisterDateRange,
+} from '../../components/register/dateRange';
+import {
+  nextSort,
+  SortHeader,
+  type RegisterSort,
+} from '../../components/register/SortHeader';
+import {
+  registerRowKeys,
+  ROW_FOCUS,
+} from '../../components/register/rowKeyboard';
+import {
+  RegisterExport,
+  useRegisterPrint,
+} from '../../components/register/RegisterExport';
+import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
+import {
+  ColumnResizeHandle,
+  useSessionColumnWidths,
+  type ColumnSpec,
+} from '../../components/register/columnResize';
+import {
+  loadPaymentRegister,
+  paymentMethodLabel,
+  paymentRegisterRows,
+  paymentStatusLabel,
+  sortPayments,
+  type PaymentRegisterData,
+  type PaymentSortField,
+} from './paymentRegister';
+
+const PAGE_SIZE = 25;
+const receiptColumns = {
+  date: { label: 'Receipt date', min: 96, max: 220 },
+  party: { label: 'Party / receipt', min: 140, max: 560 },
+  amount: { label: 'Amount', min: 120, max: 320 },
+  method: { label: 'Method / reference', min: 120, max: 400 },
+  status: { label: 'Status', min: 100, max: 300 },
+  allocations: { label: 'Allocations', min: 110, max: 400 },
+  action: { label: 'Action', min: 120, max: 320 },
+} satisfies Record<string, ColumnSpec>;
+type ReceiptColumn = keyof typeof receiptColumns;
 
 export function Payments({
   api,
@@ -54,8 +98,19 @@ export function Payments({
   const [invoices, setInvoices] = useState<ReportRow[]>([]);
   const [receivablesPartyId, setReceivablesPartyId] = useState('');
   const quickPayApplied = useRef(false);
-  const [page, setPage] = useState<PaymentPage | null>(null);
-  const [offset, setOffset] = useState(0);
+  const [records, setRecords] = useState<PaymentRegisterData | null>(null);
+  const [page, setPage] = useState(0);
+  const dates = useRegisterDateRange(() => setPage(0));
+  const [sort, setSort] = useState<RegisterSort<PaymentSortField>>({
+    field: 'DATE',
+    descending: true,
+  });
+  const tableRef = useRef<HTMLTableElement>(null);
+  const columnWidths = useSessionColumnWidths(
+    'payment-in',
+    receiptColumns,
+    tableRef,
+  );
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -69,6 +124,7 @@ export function Payments({
   const [reversing, setReversing] = useState<Payment | null>(null);
   const [moving, setMoving] = useState<Payment | null>(null);
   const [printingReceipt, setPrintingReceipt] = useState<Payment | null>(null);
+  const { printing, startPrint } = useRegisterPrint(setError);
   const [reason, setReason] = useState('');
   const requestKey = useRef(crypto.randomUUID());
   const requestIdentity = useRef('');
@@ -82,20 +138,22 @@ export function Payments({
         (row) => row.id === initialInvoiceId && row.kind !== 'OPENING',
       )
     : null;
+  const invalidDates = dates.invalid;
   useEffect(() => {
     let active = true;
+    setRecords(null);
+    if (invalidDates) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
-    setPage(null);
-    api
-      .listPayments({
-        partyId: partyId || null,
-        fromDate: null,
-        toDate: null,
-        offset,
-        limit: 25,
-      })
+    loadPaymentRegister(api, {
+      partyId: partyId || null,
+      fromDate: dates.from || null,
+      toDate: dates.to || null,
+    })
       .then((result) => {
-        if (active) setPage(result);
+        if (active) setRecords(result);
       })
       .catch((cause) => {
         if (active) setError(errorMessage(cause));
@@ -106,7 +164,63 @@ export function Payments({
     return () => {
       active = false;
     };
-  }, [api, partyId, offset, refresh]);
+  }, [api, partyId, dates.from, dates.to, invalidDates, refresh]);
+  const sorted = useMemo(
+    () => (records ? sortPayments(records.rows, sort) : []),
+    [records, sort],
+  );
+  const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const shownRows = printing
+    ? sorted
+    : sorted.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const activeCount = sorted.filter(
+    (payment) => payment.status === 'ACTIVE',
+  ).length;
+  function invoiceLabel(invoiceId: string) {
+    return (
+      invoices.find(
+        (invoice) => invoice.kind !== 'OPENING' && invoice.id === invoiceId,
+      )?.reference ??
+      invoiceSummaries.find((invoice) => invoice.id === invoiceId)
+        ?.invoiceNumber ??
+      invoiceId
+    );
+  }
+  function changeSort(field: PaymentSortField) {
+    setSort(nextSort(sort, field));
+    setPage(0);
+  }
+  function resizeHandle(key: ReceiptColumn) {
+    const spec = receiptColumns[key];
+    return (
+      <ColumnResizeHandle
+        label={spec.label}
+        min={spec.min}
+        max={spec.max}
+        value={() => columnWidths.width(key)}
+        tableId="receipt-history-table"
+        onResize={(width) => columnWidths.resize(key, width)}
+      />
+    );
+  }
+  function header(
+    key: ReceiptColumn,
+    field: PaymentSortField,
+    numeric = false,
+  ) {
+    return (
+      <SortHeader
+        label={receiptColumns[key].label}
+        field={field}
+        sort={sort}
+        onSort={changeSort}
+        numeric={numeric}
+      >
+        {resizeHandle(key)}
+      </SortHeader>
+    );
+  }
   useEffect(() => {
     let active = true;
     setInvoices([]);
@@ -271,18 +385,18 @@ export function Payments({
       />
       <ErrorBanner message={error} />
       {quickPayTarget && receivablesPartyId === partyId && (
-        <p className="scope-callout">
+        <p className="scope-callout no-print">
           Quick Pay: {quickPayTarget.reference} · Due{' '}
           {money(quickPayTarget.balancePaise)}
         </p>
       )}
       {message && (
-        <p className="scope-callout" role="status">
+        <p className="scope-callout no-print" role="status">
           {message}
         </p>
       )}
       <div className="payments-workspace">
-        <section className="card payment-entry-card">
+        <section className="card payment-entry-card no-print">
           <h2 className="sr-only">Record a receipt</h2>
           <form
             id="payment-entry-form"
@@ -305,7 +419,7 @@ export function Payments({
                         setAmount('');
                       }
                       setPartyId(event.target.value);
-                      setOffset(0);
+                      setPage(0);
                       setError(null);
                     }}
                   >
@@ -432,7 +546,10 @@ export function Payments({
             </fieldset>
           </form>
         </section>
-        <aside className="payment-summary" aria-label="Receipt summary">
+        <aside
+          className="payment-summary no-print"
+          aria-label="Receipt summary"
+        >
           <div className="card">
             <h2>Payment summary</h2>
             <dl>
@@ -482,16 +599,73 @@ export function Payments({
           </div>
         </aside>
         <section className="card register workflow-section receipt-history">
-          <div className="register-toolbar">
+          <div className="register-toolbar receipt-history-toolbar">
             <h2>Receipt history</h2>
             <span>
-              {page?.totalRows ?? 0} receipts · Active total{' '}
-              {money(page?.activeTotalPaise ?? '0')}
+              {records?.totalRows ?? 0} receipts · Active total{' '}
+              {money(records?.activeTotalPaise ?? '0')}
             </span>
+            {(dates.from || dates.to) && (
+              <span className="receipt-date-range">
+                {dates.from ? displayDate(dates.from) : 'Through'}
+                {dates.to
+                  ? `${dates.from ? ' – ' : ' '}${displayDate(dates.to)}`
+                  : ' onwards'}
+              </span>
+            )}
+            <label className="sales-date-control no-print">
+              <span className="sr-only">Receipt date range</span>
+              <select
+                aria-label="Receipt date range"
+                value={dates.preset}
+                onChange={(event) => dates.choose(event.target.value)}
+              >
+                {dates.presets.map(([label]) => (
+                  <option key={label}>{label}</option>
+                ))}
+                <option value={CUSTOM_DATES}>Choose dates</option>
+              </select>
+            </label>
+            {dates.preset === CUSTOM_DATES && (
+              <>
+                <label className="no-print">
+                  From
+                  <input
+                    aria-label="Receipt from date"
+                    type="date"
+                    value={dates.from}
+                    aria-invalid={invalidDates || undefined}
+                    onChange={(event) => dates.setFrom(event.target.value)}
+                  />
+                </label>
+                <label className="no-print">
+                  To
+                  <input
+                    aria-label="Receipt to date"
+                    type="date"
+                    value={dates.to}
+                    aria-invalid={invalidDates || undefined}
+                    onChange={(event) => dates.setTo(event.target.value)}
+                  />
+                </label>
+              </>
+            )}
+            <RegisterExport
+              name="Payment-In"
+              rows={() =>
+                paymentRegisterRows(
+                  sorted,
+                  records?.activeTotalPaise ?? '0',
+                  invoiceLabel,
+                )
+              }
+              onPrint={startPrint}
+              disabled={loading || !sorted.length}
+            />
             <button
               type="button"
-              className="button"
-              disabled={loading || exportingReceipts || !page}
+              className="button no-print"
+              disabled={loading || exportingReceipts || !records}
               onClick={async () => {
                 setExportingReceipts(true);
                 setError(null);
@@ -513,6 +687,11 @@ export function Payments({
               {exportingReceipts ? 'Exporting…' : 'Export receipts (CSV)'}
             </button>
           </div>
+          {invalidDates && (
+            <p className="field-error no-print" role="alert">
+              Choose a From date on or before the To date.
+            </p>
+          )}
           {loading && <p role="status">Loading receipts…</p>}
           <div
             className="register-scroll"
@@ -520,22 +699,60 @@ export function Payments({
             aria-label="Receipt history records"
             tabIndex={0}
           >
-            <table>
+            <table
+              id="receipt-history-table"
+              ref={tableRef}
+              onKeyDown={registerRowKeys(tableRef)}
+              className={
+                columnWidths.sized
+                  ? 'receipt-history-table register-table--sized'
+                  : 'receipt-history-table'
+              }
+              style={
+                columnWidths.tableWidth
+                  ? { width: columnWidths.tableWidth }
+                  : undefined
+              }
+            >
+              <caption className="sr-only">
+                Receipts. Activate a sortable column heading to sort. Use Up and
+                Down arrows to move between receipts.
+              </caption>
+              {columnWidths.sized && (
+                <colgroup>
+                  {(Object.keys(receiptColumns) as ReceiptColumn[]).map(
+                    (key) => (
+                      <col
+                        key={key}
+                        style={{ width: columnWidths.width(key) }}
+                      />
+                    ),
+                  )}
+                </colgroup>
+              )}
               <thead>
                 <tr>
-                  <th scope="col">Receipt date</th>
-                  <th scope="col">Party / receipt</th>
-                  <th scope="col" className="text-right">
-                    Amount
+                  {header('date', 'DATE')}
+                  {header('party', 'PARTY')}
+                  {header('amount', 'AMOUNT', true)}
+                  {header('method', 'METHOD')}
+                  {header('status', 'STATUS')}
+                  <th scope="col" aria-label="Allocations">
+                    Allocations
+                    {resizeHandle('allocations')}
                   </th>
-                  <th scope="col">Method / reference</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Allocations</th>
-                  <th scope="col">Action</th>
+                  <th
+                    scope="col"
+                    className="receipt-action-cell"
+                    aria-label="Action"
+                  >
+                    Action
+                    {resizeHandle('action')}
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {page?.rows.map((payment) => (
+                {shownRows.map((payment) => (
                   <tr key={payment.id}>
                     <td>{payment.paymentDate}</td>
                     <td>
@@ -558,7 +775,7 @@ export function Payments({
                       <span
                         className={`payment-method-pill payment-method-pill--${payment.method.toLowerCase()}`}
                       >
-                        {payment.sourceMode || payment.method}
+                        {paymentMethodLabel(payment)}
                       </span>
                       {payment.notes && (
                         <small className="record-subtitle">
@@ -573,11 +790,7 @@ export function Payments({
                       <span
                         className={`receipt-status-pill ${payment.status === 'ACTIVE' ? 'receipt-status-pill--active' : 'receipt-status-pill--reversed'}`}
                       >
-                        {payment.status === 'ACTIVE'
-                          ? 'Active'
-                          : payment.status === 'REVERSED'
-                            ? 'Reversed'
-                            : payment.status}
+                        {paymentStatusLabel(payment)}
                       </span>
                       {payment.reversalReason && (
                         <small className="record-subtitle">
@@ -594,16 +807,8 @@ export function Payments({
                         </summary>
                         {payment.allocations.map((row) => (
                           <p key={row.invoiceId}>
-                            {invoices.find(
-                              (invoice) =>
-                                invoice.kind !== 'OPENING' &&
-                                invoice.id === row.invoiceId,
-                            )?.reference ??
-                              invoiceSummaries.find(
-                                (invoice) => invoice.id === row.invoiceId,
-                              )?.invoiceNumber ??
-                              row.invoiceId}
-                            : {money(row.amountPaise)}
+                            {invoiceLabel(row.invoiceId)}:{' '}
+                            {money(row.amountPaise)}
                           </p>
                         ))}
                         {payment.openingAllocations?.map((row) => (
@@ -614,10 +819,11 @@ export function Payments({
                         ))}
                       </details>
                     </td>
-                    <td>
+                    <td className="receipt-action-cell">
                       <button
                         className="text-button"
                         type="button"
+                        {...{ [ROW_FOCUS]: '' }}
                         onClick={() => setPrintingReceipt(payment)}
                       >
                         Print / PDF…
@@ -672,29 +878,55 @@ export function Payments({
                   </tr>
                 ))}
               </tbody>
+              {sorted.length > 0 && (
+                <RegisterTotalRow
+                  label={`Total (${activeCount} active)`}
+                  cells={[
+                    { key: 'party' },
+                    {
+                      key: 'amount',
+                      numeric: true,
+                      content: money(records?.activeTotalPaise ?? '0'),
+                    },
+                    { key: 'method' },
+                    { key: 'status' },
+                    { key: 'allocations' },
+                    { key: 'action' },
+                  ]}
+                />
+              )}
             </table>
           </div>
-          {page && !page.rows.length && (
+          {records && !records.rows.length && (
             <p className="settings-card muted">No receipts found.</p>
           )}
-          <div className="register-toolbar">
+          <div className="register-toolbar no-print">
             <button
               className="button"
-              disabled={loading || offset === 0}
-              onClick={() => setOffset((value) => Math.max(0, value - 25))}
+              disabled={loading || currentPage === 0}
+              onClick={() => setPage(currentPage - 1)}
             >
               Previous
             </button>
-            <span>Page {Math.floor(offset / 25) + 1}</span>
+            <span>
+              Page {currentPage + 1} of {pageCount}
+            </span>
             <button
               className="button"
-              disabled={
-                loading || !page || offset + page.rows.length >= page.totalRows
-              }
-              onClick={() => setOffset((value) => value + 25)}
+              disabled={loading || currentPage + 1 >= pageCount}
+              onClick={() => setPage(currentPage + 1)}
             >
               Next
             </button>
+            {columnWidths.sized && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={columnWidths.reset}
+              >
+                Reset column widths
+              </button>
+            )}
           </div>
         </section>
       </div>

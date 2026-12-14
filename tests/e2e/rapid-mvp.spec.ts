@@ -103,6 +103,53 @@ test('Payment-In validates allocations, saves once, survives restart and reverse
       receiptHistory.evaluate((el) => el.scrollWidth - el.clientWidth),
     )
     .toBe(0);
+  // #53: Payment-In register has a total row, sort, Export CSV and Print.
+  const receiptTotal = receiptHistory.locator('tfoot tr');
+  await expect(receiptTotal).toContainText('Total (1 active)');
+  await expect(receiptTotal).toContainText('₹100.00');
+  const amountHeading = receiptHistory.getByRole('columnheader', {
+    name: 'Amount',
+    exact: true,
+  });
+  await expect(amountHeading).toHaveAttribute('aria-sort', 'none');
+  await receiptHistory
+    .getByRole('button', { name: 'Sort by Amount', exact: true })
+    .click();
+  await expect(amountHeading).toHaveAttribute('aria-sort', 'ascending');
+  const receiptCsv = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV', exact: true }).click();
+  const receiptFile = await receiptCsv;
+  expect(receiptFile.suggestedFilename()).toBe('XL-Payment-In-register.csv');
+  const receiptChunks: Buffer[] = [];
+  for await (const chunk of await receiptFile.createReadStream())
+    receiptChunks.push(Buffer.from(chunk));
+  const receiptLines = Buffer.concat(receiptChunks)
+    .toString('utf8')
+    .replace(/^\uFEFF/, '')
+    .split('\r\n');
+  expect(receiptLines).toHaveLength(3);
+  expect(receiptLines[0]).toContain('"Receipt date","Party","Receipt ID"');
+  expect(receiptLines[1]).toContain('"100.00"');
+  expect(receiptLines[2]).toBe(
+    '"Total (1 active)","","","","100.00","","","","",""',
+  );
+  await page.evaluate(() => {
+    const calls = { count: 0 };
+    (window as unknown as { __printCalls: typeof calls }).__printCalls = calls;
+    window.print = () => {
+      calls.count += 1;
+    };
+  });
+  await page.getByRole('button', { name: 'Print', exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as unknown as { __printCalls: { count: number } })
+            .__printCalls.count,
+      ),
+    )
+    .toBe(1);
   await assertNoSeriousAccessibilityIssues(page);
   await page.screenshot({
     path: testInfo.outputPath('payment-in.png'),

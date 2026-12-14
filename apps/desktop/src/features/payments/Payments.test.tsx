@@ -219,7 +219,10 @@ it('shows imported receipts with source mode and notes, and prevents rewriting t
   await user.tab();
   expect(history).toHaveFocus();
   await user.tab();
-  expect(within(history).getByText('1 receivables')).toHaveFocus();
+  // #53: the register headings are sort buttons, reached before the rows.
+  expect(
+    within(history).getByRole('button', { name: 'Sort by Receipt date' }),
+  ).toHaveFocus();
   expect(screen.getByText('Cheque')).toBeInTheDocument();
   expect(screen.getByText('Original source note')).toBeVisible();
   expect(screen.getByRole('button', { name: 'Reverse' })).toBeDisabled();
