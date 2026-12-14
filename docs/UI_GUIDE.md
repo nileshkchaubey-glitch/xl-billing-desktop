@@ -21,7 +21,7 @@ Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBa
 
 ## New Sale and Edit Invoice
 
-- Open in Focus Mode (icon rail); the user can expand navigation or use full width.
+- Open in Focus Mode (sidebar hidden); Show navigation or Ctrl+K opens the sidebar, Full width keeps it hidden.
 - Focus starts on Party; choose by keyboard; quick-create keeps the draft. Bill date shows India-local date as DD/MM/YYYY.
 - An invoice number is reserved only on successful save. Suggest the Party's last rate or the master rate; the user can override.
 - Show Packs, Qty, Final Qty and Rate separately. Totals, discount, Received now and balance stay visible. The opaque Save/Print bar keeps clearance; `revealRow` keeps the focused row above it.

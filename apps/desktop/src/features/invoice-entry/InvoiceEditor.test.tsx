@@ -12,6 +12,7 @@ import type {
   InvoiceInput,
 } from '../../../../../packages/contracts';
 import App from '../../app/App';
+import { openPage } from '../../app/testNavigation';
 import {
   business,
   draft,
@@ -349,7 +350,7 @@ describe('invoice editor safety', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Resume draft' }),
     );
-    await user.click(screen.getByRole('button', { name: 'Sales' }));
+    await openPage(user, 'Sale');
     expect(
       screen.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
     ).toBeInTheDocument();

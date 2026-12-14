@@ -6,6 +6,7 @@ import { SYNTHETIC_PARTY } from '../fixtures/synthetic';
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  goToPage,
   seedMasters,
   syntheticInvoice,
 } from './helpers';
@@ -42,7 +43,7 @@ for (const viewport of [
     });
     await page.setViewportSize(viewport);
     await page.goto('/');
-    await page.getByRole('button', { name: 'Sales', exact: true }).click();
+    await goToPage(page, 'Sale');
     await expect(page.locator('.register tbody tr')).toHaveCount(25);
     const directory = resolve('artifacts/ui-modernization/after');
     await mkdir(directory, { recursive: true });
@@ -186,7 +187,7 @@ test('narrow Sales retains long names, large amounts and keyboard horizontal acc
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await goToPage(page, 'Sale');
   await expect(page.getByText(party.name, { exact: true })).toBeVisible();
   const region = page.getByRole('region', { name: /Sales invoices/ });
   await region.focus();

@@ -51,7 +51,7 @@ it('opens an empty Bin without reading payments or reclassifying cancelled/impor
   expect(api.reversePayment).not.toHaveBeenCalled();
   expect(api.createPayment).not.toHaveBeenCalled();
   expect(api.createInvoice).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Sales' }));
+  await user.click(screen.getByRole('button', { name: 'Sale' }));
   expect(screen.getByRole('heading', { name: 'Sales' })).toBeVisible();
   await user.click(navigation);
   await waitFor(() =>

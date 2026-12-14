@@ -16,6 +16,7 @@ import {
   record,
 } from '../features/invoice-entry/InvoiceEditor.fixtures';
 import App from './App';
+import { openPage } from './testNavigation';
 
 describe('workspace coordination', () => {
   it('finds Pending Payments by keyboard and shows only issued bills with a balance', async () => {
@@ -53,10 +54,10 @@ describe('workspace coordination', () => {
     render(<App api={api} />);
     await screen.findByRole('heading', { name: 'New Sale' });
     await user.keyboard('{Control>}k{/Control}');
-    const search = screen.getByRole('textbox', { name: 'Search screens' });
+    const search = screen.getByRole('combobox', { name: 'Open anything' });
     expect(search).toHaveFocus();
     await user.type(search, 'pending');
-    expect(screen.queryByRole('button', { name: 'Sales' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sale' })).toBeNull();
     await user.keyboard('{Enter}');
     expect(
       await screen.findByRole('heading', { name: 'Pending Payments' }),
@@ -103,7 +104,7 @@ describe('workspace coordination', () => {
       }),
     });
     render(<App api={api} />);
-    await user.click(await screen.findByRole('button', { name: 'Items' }));
+    await openPage(user, 'Items');
     await user.type(
       screen.getByRole('textbox', { name: 'Search Items' }),
       item.name,
@@ -142,7 +143,7 @@ describe('workspace coordination', () => {
     });
     render(<App api={api} />);
     await screen.findByRole('heading', { name: 'New Sale' });
-    await user.click(screen.getByRole('button', { name: 'Sales' }));
+    await openPage(user, 'Sale');
     await user.type(
       screen.getByRole('textbox', { name: 'Search invoices' }),
       'no matching invoice',
@@ -153,7 +154,7 @@ describe('workspace coordination', () => {
       }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Parties' }));
+    await openPage(user, 'Parties');
     expect(screen.getByRole('textbox', { name: 'Search Parties' })).toHaveValue(
       '',
     );
@@ -168,7 +169,7 @@ describe('workspace coordination', () => {
       screen.queryByRole('button', { name: `Select Party ${party.name}` }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Items' }));
+    await openPage(user, 'Items');
     expect(screen.getByRole('textbox', { name: 'Search Items' })).toHaveValue(
       '',
     );
@@ -179,7 +180,7 @@ describe('workspace coordination', () => {
     );
     expect(screen.getByRole('cell', { name: item.name })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Sales' }));
+    await openPage(user, 'Sale');
     expect(
       screen.getByRole('textbox', { name: 'Search invoices' }),
     ).toHaveValue('');
@@ -225,7 +226,7 @@ describe('workspace coordination', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Resume draft' }));
     expect(screen.getByRole('textbox', { name: 'Qty 1' })).toHaveValue('25');
-    await user.click(screen.getByRole('button', { name: 'Parties' }));
+    await openPage(user, 'Parties');
     expect(
       screen.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
     ).toBeInTheDocument();
@@ -238,7 +239,7 @@ describe('workspace coordination', () => {
       screen.getByRole('heading', { name: 'New Sale' }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Parties' }));
+    await openPage(user, 'Parties');
     await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
     expect(
       await screen.findByRole('heading', { name: 'Parties' }),
@@ -271,8 +272,8 @@ describe('workspace coordination', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Invoice saved. List refresh failed: Synthetic refresh failed',
     );
-    expect(screen.getByRole('button', { name: 'Sales' })).toBeEnabled();
-    await user.click(screen.getByRole('button', { name: 'Sales' }));
+    expect(screen.getByRole('button', { name: 'Sale' })).toBeEnabled();
+    await openPage(user, 'Sale');
     expect(screen.getByRole('heading', { name: 'Sales' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(api.clearDraft).not.toHaveBeenCalled();
@@ -337,7 +338,7 @@ it('reloads the saved entry preset and keeps billing inputs in their existing ta
   expect(
     screen.queryByRole('columnheader', { name: 'Brand / packing' }),
   ).not.toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Settings' }));
+  await openPage(user, 'Settings');
   await user.click(screen.getByRole('link', { name: 'Business & Layout' }));
   await user.selectOptions(
     screen.getByRole('combobox', { name: 'Entry column preset' }),
@@ -375,7 +376,7 @@ it('refreshes the invoice Party picker from the City update result without chang
   });
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
-  await user.click(screen.getByRole('button', { name: 'Parties' }));
+  await openPage(user, 'Parties');
   await user.click(
     screen.getByRole('button', { name: `Edit City for ${party.name}` }),
   );
@@ -400,7 +401,7 @@ it('refreshes the invoice Party picker from the City update result without chang
     partyId: party.id,
     city: 'New Example City',
   });
-  await user.click(screen.getByRole('button', { name: /New Sale/ }));
+  await openPage(user, /^New Sale/);
   await user.type(
     screen.getByRole('combobox', { name: 'Party' }),
     'New Example City',
@@ -435,7 +436,7 @@ it('keeps workspace navigation disabled during backup verification and unlocks a
   });
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
-  await user.click(screen.getByRole('button', { name: 'Settings' }));
+  await openPage(user, 'Settings');
   await user.click(screen.getByRole('link', { name: 'Backup & Restore' }));
   await user.click(screen.getByText('Technical Details'));
   await user.type(
@@ -455,8 +456,7 @@ it('keeps dashboard presentation choices when moving between workspace screens',
   const user = userEvent.setup();
   render(<App api={makeApi()} />);
   await screen.findByRole('heading', { name: 'New Sale' });
-  const openDashboard = () =>
-    user.click(screen.getByRole('button', { name: /^Dashboard$/ }));
+  const openDashboard = () => openPage(user, /^Home$/);
   const openCustomization = () =>
     user.click(screen.getByText('Customize dashboard', { exact: true }));
   await openDashboard();
@@ -474,7 +474,7 @@ it('keeps dashboard presentation choices when moving between workspace screens',
   expect(screen.queryByRole('heading', { name: 'Recent invoices' })).toBeNull();
   expect(screen.getByRole('region', { name: 'Period summary' })).toBeVisible();
 
-  await user.click(screen.getByRole('button', { name: /^Sales$/ }));
+  await openPage(user, /^Sale$/);
   await openDashboard();
   await openCustomization();
   expect(

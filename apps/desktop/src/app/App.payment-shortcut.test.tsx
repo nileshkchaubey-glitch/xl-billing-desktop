@@ -11,6 +11,7 @@ import {
   record,
 } from '../features/invoice-entry/InvoiceEditor.fixtures';
 import App from './App';
+import { openPage } from './testNavigation';
 
 const owedParty = {
   ...party,
@@ -69,7 +70,7 @@ it('opens the chosen Party with unpaid invoices/openings and empty entry, then k
     financialReport: vi.fn().mockResolvedValue(receivables),
   });
   render(<App api={api} />);
-  await user.click(await screen.findByRole('button', { name: 'Parties' }));
+  await openPage(user, 'Parties');
   expect(
     screen.queryByRole('button', { name: `Receive Payment for ${party.name}` }),
   ).not.toBeInTheDocument();
@@ -106,9 +107,9 @@ it('opens the chosen Party with unpaid invoices/openings and empty entry, then k
   expect(api.createPayment).not.toHaveBeenCalled();
   expect(api.clearDraft).not.toHaveBeenCalled();
 
-  await user.click(screen.getByRole('button', { name: 'Parties' }));
+  await openPage(user, 'Parties');
   vi.mocked(api.financialReport).mockClear();
-  await user.click(screen.getByRole('button', { name: 'Payment-In' }));
+  await openPage(user, 'Payment-In');
   expect(screen.getByRole('combobox', { name: 'Party' })).toHaveValue('');
   expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue('');
   expect(
@@ -138,7 +139,7 @@ it('cancelled navigation preserves an unsaved invoice and cannot preselect a Par
   const quantity = screen.getByRole('textbox', { name: 'Qty 1' });
   await user.clear(quantity);
   await user.type(quantity, '27');
-  await user.click(screen.getByRole('button', { name: 'Parties' }));
+  await openPage(user, 'Parties');
   expect(
     screen.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
   ).toBeVisible();
@@ -151,12 +152,12 @@ it('cancelled navigation preserves an unsaved invoice and cannot preselect a Par
   expect(api.createPayment).not.toHaveBeenCalled();
   expect(api.financialReport).not.toHaveBeenCalled();
 
-  await user.click(screen.getByRole('button', { name: 'Parties' }));
+  await openPage(user, 'Parties');
   await user.keyboard('{Escape}');
   expect(quantity).toHaveValue('27');
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(api.clearDraft).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Payment-In' }));
+  await openPage(user, 'Payment-In');
   await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
   expect(
     await screen.findByRole('heading', { name: 'Payment-In' }),
@@ -194,7 +195,7 @@ it('routes Sales Quick Payment using the saved invoice Party ID and prefills onl
     financialReport: vi.fn().mockResolvedValue(receivables),
   });
   render(<App api={api} />);
-  await user.click(await screen.findByRole('button', { name: 'Sales' }));
+  await openPage(user, 'Sale');
   await user.click(
     screen.getByRole('button', { name: 'Invoice actions for SYN/001' }),
   );
@@ -214,8 +215,8 @@ it('routes Sales Quick Payment using the saved invoice Party ID and prefills onl
     '',
   );
   expect(createPayment).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Sales' }));
-  await user.click(screen.getByRole('button', { name: 'Payment-In' }));
+  await openPage(user, 'Sale');
+  await openPage(user, 'Payment-In');
   expect(screen.getByRole('combobox', { name: 'Party' })).toHaveValue('');
   expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue('');
 });
@@ -238,7 +239,7 @@ it('refuses stale Sales Quick Payment when Rust reports a cancelled invoice', as
     getInvoice: vi.fn().mockResolvedValue(invoice),
   });
   render(<App api={api} />);
-  await user.click(await screen.findByRole('button', { name: 'Sales' }));
+  await openPage(user, 'Sale');
   await user.click(
     screen.getByRole('button', {
       name: `Invoice actions for ${record.invoiceNumber}`,

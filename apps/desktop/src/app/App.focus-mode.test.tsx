@@ -6,6 +6,7 @@ import {
   record,
 } from '../features/invoice-entry/InvoiceEditor.fixtures';
 import App from './App';
+import { openPage } from './testNavigation';
 
 it('keeps the billing form while switching between Focus, expanded and full-width views', async () => {
   const user = userEvent.setup();
@@ -18,9 +19,8 @@ it('keeps the billing form while switching between Focus, expanded and full-widt
   expect(
     screen.queryByRole('navigation', { name: 'Main navigation' }),
   ).toBeNull();
-  expect(
-    screen.getByRole('navigation', { name: 'Quick navigation' }),
-  ).toBeVisible();
+  // The icon rail is gone (#54): Focus Mode shows no sidebar at all.
+  expect(screen.getByRole('button', { name: 'Show navigation' })).toBeVisible();
   expect(input).toHaveFocus();
 
   await user.type(input, 'Synthetic search');
@@ -31,23 +31,19 @@ it('keeps the billing form while switching between Focus, expanded and full-widt
   ).toBeVisible();
   expect(input).toHaveFocus();
   expect(input).toHaveValue('Synthetic search');
-  // The redundant icon rail can scroll even when its buttons are outside the tab order.
-  expect(
-    screen.getByRole('navigation', { name: 'Quick navigation' }),
-  ).toHaveAttribute('tabindex', '0');
   await user.click(screen.getByRole('button', { name: 'Hide navigation' }));
   expect(shell).toHaveAttribute('data-billing-layout', 'focus');
   expect(input).toHaveFocus();
   expect(
-    screen.getByRole('navigation', { name: 'Quick navigation' }),
-  ).not.toHaveAttribute('tabindex');
+    screen.queryByRole('navigation', { name: 'Main navigation' }),
+  ).toBeNull();
 
   const wide = screen.getByRole('button', { name: 'Full width' });
   act(() => wide.focus());
   await user.keyboard('{Enter}');
   expect(shell).toHaveAttribute('data-billing-layout', 'wide');
   expect(
-    screen.queryByRole('navigation', { name: 'Quick navigation' }),
+    screen.queryByRole('navigation', { name: 'Main navigation' }),
   ).toBeNull();
   expect(screen.getByRole('button', { name: 'Exit full width' })).toHaveFocus();
   expect(screen.getByRole('combobox', { name: 'Party' })).toBe(input);
@@ -56,12 +52,12 @@ it('keeps the billing form while switching between Focus, expanded and full-widt
   expect(screen.getByRole('button', { name: 'Full width' })).toHaveFocus();
 
   await user.keyboard('{Control>}k{/Control}');
-  const search = screen.getByRole('textbox', { name: 'Search screens' });
+  const search = screen.getByRole('combobox', { name: 'Open anything' });
   expect(search).toHaveFocus();
   await user.type(search, 'Opening receivables');
   await user.click(screen.getByRole('button', { name: 'Hide navigation' }));
   expect(screen.getByRole('button', { name: 'Show navigation' })).toHaveFocus();
-  expect(screen.getByRole('button', { name: 'Sales' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Show navigation' })).toBeVisible();
   await user.keyboard('{Control>}k{/Control}');
   expect(search).toHaveFocus();
   await user.clear(search);
@@ -90,7 +86,7 @@ it('opens Edit Invoice in Focus Mode and restores navigation after Cancel', asyn
   });
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
-  await user.click(screen.getByRole('button', { name: 'Sales' }));
+  await openPage(user, 'Sale');
   await user.click(
     await screen.findByRole('button', {
       name: 'Open invoice ' + record.invoiceNumber,

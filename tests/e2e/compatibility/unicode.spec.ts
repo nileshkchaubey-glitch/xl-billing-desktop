@@ -6,7 +6,7 @@ import type {
   Item,
   Party,
 } from '../../../packages/contracts';
-import { backendCommand } from '../helpers';
+import { backendCommand, goToPage } from '../helpers';
 
 // Deliberately isolated from ordinary English synthetic acceptance fixtures.
 const businessInput = {
@@ -148,7 +148,7 @@ test('Unicode business data survives draft restart, issue and saved print views 
     await backendCommand<Invoice>(request, 'get_invoice', { id: saved.id }),
   ).toEqual(saved);
   await page.reload();
-  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await goToPage(page, 'Sale');
   await page
     .getByRole('button', {
       name: `Open invoice ${saved.invoiceNumber}`,

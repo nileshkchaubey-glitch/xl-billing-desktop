@@ -3794,44 +3794,6 @@
     margin-top: auto;
   }
 
-  .premium-workspace:not([data-screen='new'], [data-screen='edit']) .sidebar {
-    background: #f2effc;
-    color: #4b4275;
-    border-left: 5px solid #2d1b69;
-    border-right: 1px solid #ded7f2;
-  }
-
-  .premium-workspace:not([data-screen='new'], [data-screen='edit'])
-    .sidebar
-    :is(.brand strong, .business-switch strong, .nav-button) {
-    color: #342a5b;
-  }
-
-  .premium-workspace:not([data-screen='new'], [data-screen='edit'])
-    .sidebar
-    .nav-button:hover {
-    background: #e7e0f8;
-  }
-
-  .premium-workspace:not([data-screen='new'], [data-screen='edit'])
-    .sidebar
-    .nav-button.active {
-    background: #ddd9fb;
-    color: #31217e;
-    box-shadow: inset 3px 0 #4c36bc;
-  }
-
-  .premium-workspace:not([data-screen='new'], [data-screen='edit'])
-    .sidebar-status {
-    background: #e7e0f6;
-  }
-
-  .premium-workspace:not([data-screen='new'], [data-screen='edit'])
-    .sidebar-status
-    :is(strong, small) {
-    color: #453971;
-  }
-
   .premium-workspace .sales-status-filters {
     display: flex;
     flex-wrap: wrap;

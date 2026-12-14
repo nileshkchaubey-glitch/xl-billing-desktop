@@ -25,6 +25,26 @@ export async function backendCommand<T>(
   return body.result as T;
 }
 
+/**
+ * Clicks a page link in the sidebar. New Sale and Edit Invoice open in Focus
+ * Mode without the sidebar, so this presses Show navigation first when needed.
+ */
+export async function goToPage(page: Page, name: string | RegExp) {
+  await page.locator('.app-shell').waitFor();
+  const show = page.getByRole('button', {
+    name: 'Show navigation',
+    exact: true,
+  });
+  if (await show.isVisible()) await show.click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation', exact: true })
+    .getByRole(
+      'button',
+      typeof name === 'string' ? { name, exact: true } : { name },
+    )
+    .click();
+}
+
 export async function seedMasters(request: APIRequestContext) {
   const business = await backendCommand<Business>(request, 'save_business', {
     input: SYNTHETIC_BUSINESS,

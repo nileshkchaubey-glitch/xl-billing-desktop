@@ -3,6 +3,7 @@ import type { Bootstrap, Invoice, Party } from '../../../packages/contracts';
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  goToPage,
   seedMasters,
   syntheticInvoice,
 } from '../helpers';
@@ -28,7 +29,7 @@ test('structured Unicode City creation, maintenance and keyboard lookup preserve
   await expect(legacyOption).toContainText('Current outstanding: ₹0.00');
   await expect(legacyOption).toContainText(`Address: ${legacy.address}`);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Parties', exact: true }).click();
+  await goToPage(page, 'Parties');
   await page.getByRole('button', { name: 'Add Party', exact: true }).click();
   const create = page.getByRole('dialog', { name: 'Add Party', exact: true });
   const name = 'Synthetic City QA — શ્રી ट्रेडिंग';
@@ -206,7 +207,7 @@ test('Party dropdown current outstanding refreshes from Rust after GUI receipt, 
     page.getByRole('option', { name: new RegExp(party.name) }),
   ).toContainText('Current outstanding: ₹210.00');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Payment-In', exact: true }).click();
+  await goToPage(page, 'Payment-In');
   await page.getByRole('combobox', { name: /^Party/ }).selectOption(party.id);
   await page.getByLabel('Receipt amount (₹)', { exact: true }).fill('100.00');
   await page
@@ -233,7 +234,7 @@ test('Party dropdown current outstanding refreshes from Rust after GUI receipt, 
     )?.outstandingPaise,
   ).toBe('11000');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Payment-In', exact: true }).click();
+  await goToPage(page, 'Payment-In');
   await page.getByRole('button', { name: 'Reverse', exact: true }).click();
   const reversal = page.getByRole('dialog', { name: 'Reverse receipt?' });
   await reversal

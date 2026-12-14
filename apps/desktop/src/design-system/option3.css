@@ -1,66 +1,87 @@
 @media screen {
+  /* One dark sidebar for every page (#54). */
   .app-shell.premium-workspace {
-    --rail-width: 54px;
-    --nav-width: 196px;
-    --navigation-width: calc(var(--rail-width) + var(--nav-width));
+    --nav-width: 230px;
+    --navigation-width: var(--nav-width);
+    --sidebar-bg: #241a5c;
+    --sidebar-hover: #34297a;
+    --sidebar-active: #4a3cb0;
+    --sidebar-text: #ece8ff;
+    --sidebar-muted: #bdb5e6;
   }
 
   .app-shell.premium-workspace .sidebar {
     width: var(--navigation-width);
-    padding: 18px 8px 8px calc(var(--rail-width) + 8px);
+    padding: 16px 10px 10px;
     border: 0;
-    border-right: 1px solid var(--ui-outline);
-    background: var(--ui-nav-panel);
-    color: var(--ui-ink);
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
   }
 
   .app-shell.premium-workspace .sidebar .brand {
-    padding: 0 5px;
-    margin: 0 0 7px;
+    padding: 0 6px;
+    margin: 0 0 2px;
   }
 
   .app-shell.premium-workspace .sidebar .brand strong {
-    color: var(--ui-ink);
-    font-size: 17px;
+    color: #fff;
+    font-size: 18px;
     letter-spacing: -0.04em;
     font-weight: 750;
   }
 
-  .app-shell.premium-workspace .sidebar .brand small {
-    display: block;
-    color: var(--ui-secondary);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: normal;
-  }
-
   .app-shell.premium-workspace .sidebar .business-switch {
     display: flex;
-    padding: 0 5px 10px;
+    padding: 0 6px 12px;
   }
 
   .app-shell.premium-workspace .sidebar .business-switch strong {
-    color: var(--ui-secondary);
+    color: var(--sidebar-muted);
     font-size: 11px;
+    font-weight: 500;
   }
 
   .app-shell.premium-workspace .sidebar .sidebar-search {
-    min-height: 34px;
-    margin-bottom: 8px;
-    border-color: var(--ui-outline);
-    border-radius: var(--ui-control-radius);
+    min-height: 36px;
+    margin-bottom: 10px;
+    padding-inline: 12px;
+    border: 1px solid #ffffff38;
+    border-radius: 999px;
+    background: #ffffff17;
+    color: var(--sidebar-muted);
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-search:focus-within {
+    border-color: #fff;
+    background: #ffffff24;
+    outline: 2px solid #fff;
+    outline-offset: 2px;
   }
 
   .app-shell.premium-workspace .sidebar .sidebar-search input {
-    font-size: 11px;
+    color: #fff;
+    font-size: 12px;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-search input::placeholder {
+    color: var(--sidebar-muted);
+    opacity: 1;
+  }
+
+  .app-shell.premium-workspace .sidebar nav {
+    gap: 2px;
+    scrollbar-color: #6a5fb0 transparent;
   }
 
   .app-shell.premium-workspace .sidebar .nav-button {
-    min-height: 34px;
-    padding: 4px 7px;
-    gap: 7px;
-    color: var(--ui-ink);
+    min-height: 36px;
+    padding: 6px 10px;
+    gap: 10px;
+    border-color: transparent;
+    border-radius: 8px;
+    color: var(--sidebar-text);
     font-size: 13px;
+    font-weight: 500;
     white-space: nowrap;
   }
 
@@ -69,15 +90,20 @@
   }
 
   .app-shell.premium-workspace .sidebar .nav-button:hover {
-    background: var(--ui-nav-hover);
+    background: var(--sidebar-hover);
   }
 
   .app-shell.premium-workspace .sidebar .nav-button.active {
-    box-shadow: inset 3px 0 var(--ui-accent);
+    box-shadow: inset 3px 0 #fff;
     border-color: transparent;
-    background: var(--ui-nav-active);
-    color: var(--ui-accent-hover);
+    background: var(--sidebar-active);
+    color: #fff;
     font-weight: 700;
+  }
+
+  .app-shell.premium-workspace .sidebar .nav-button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
   }
 
   .app-shell.premium-workspace .sidebar :is(kbd, .sidebar-count) {
@@ -86,89 +112,89 @@
   }
 
   .app-shell.premium-workspace .sidebar .nav-button kbd {
-    color: var(--ui-secondary);
-    background: var(--ui-panel);
-    border-color: var(--ui-outline);
+    margin-left: auto;
+    color: var(--sidebar-text);
+    background: #ffffff14;
+    border-color: #ffffff40;
   }
 
   .app-shell.premium-workspace .sidebar .sidebar-group-label {
-    padding: 4px 7px 2px;
-    color: var(--ui-secondary);
-    font-size: 9px;
-  }
-
-  .app-shell.premium-workspace .sidebar .sidebar-group + .sidebar-group {
-    margin-top: 5px;
-    padding-top: 5px;
-    border-top: 1px solid var(--ui-outline);
-  }
-
-  .app-shell.premium-workspace .sidebar .sidebar-status {
-    padding: 8px;
-    margin: auto 0 0;
-    background: var(--ui-nav-hover);
-  }
-
-  .app-shell.premium-workspace .sidebar .sidebar-status :is(strong, small) {
-    color: var(--ui-secondary);
-  }
-
-  .app-shell.premium-workspace .sidebar .workspace-rail {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: var(--rail-width);
-    padding: 16px 5px 10px;
-    align-items: center;
-    gap: 4px;
-    background: var(--ui-nav-rail);
-    color: var(--ui-nav-rail-text);
-    scrollbar-width: thin;
-  }
-
-  .rail-brand {
-    width: 100%;
-    padding-bottom: 14px;
-    margin-bottom: 8px;
-    border-bottom: 1px solid #ffffff59;
-    line-height: 1.2;
-    text-align: center;
-  }
-
-  .rail-brand strong {
-    display: block;
-    margin-bottom: 2px;
-    font-size: 25px;
-    font-weight: 750;
-  }
-
-  .rail-brand span {
+    padding: 4px 10px 2px;
+    color: var(--sidebar-muted);
     font-size: 10px;
   }
 
-  .rail-button {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 100%;
-    min-height: 39px;
+  .app-shell.premium-workspace .sidebar .sidebar-group + .sidebar-group {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid #ffffff1f;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-status {
+    padding: 8px 10px;
+    margin: auto 0 0;
     border: 0;
-    border-radius: var(--ui-control-radius);
-    background: transparent;
-    color: inherit;
+    border-radius: 8px;
+    background: #ffffff12;
   }
 
-  .rail-button:is(:hover, [aria-current='page']) {
-    background: var(--ui-nav-rail-active);
+  .app-shell.premium-workspace .sidebar .sidebar-status strong {
+    color: #fff;
   }
 
-  .app-shell.premium-workspace .rail-button:focus-visible {
-    outline: 2px solid var(--ui-nav-rail-text);
-    outline-offset: -3px;
+  .app-shell.premium-workspace .sidebar .sidebar-status small {
+    color: var(--sidebar-muted);
   }
 
-  .rail-button .ui-icon {
-    width: 21px;
-    height: 21px;
+  /* Ctrl+K "Open anything" results replace the page list while typing. */
+  .app-shell.premium-workspace .sidebar .open-anything-results {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .app-shell.premium-workspace .sidebar .open-anything-option {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    padding: 6px 10px;
+    border-radius: 8px;
+    color: var(--sidebar-text);
+    cursor: pointer;
+  }
+
+  .app-shell.premium-workspace .sidebar .open-anything-option.active {
+    background: var(--sidebar-active);
+    color: #fff;
+    box-shadow: inset 3px 0 #fff;
+  }
+
+  .app-shell.premium-workspace .sidebar .open-anything-option :is(span, small) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-shell.premium-workspace .sidebar .open-anything-label {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .app-shell.premium-workspace .sidebar .open-anything-option small {
+    color: var(--sidebar-muted);
+    font-size: 11px;
+  }
+
+  .app-shell.premium-workspace .sidebar .open-anything-option.active small {
+    color: #e9e5ff;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-empty {
+    color: var(--sidebar-muted);
   }
 
   .app-shell.premium-workspace[data-screen='sales'] {
@@ -548,24 +574,15 @@
 
   @media (max-width: 1150px) {
     .app-shell.premium-workspace {
-      --rail-width: 42px;
-      --nav-width: 172px;
+      --nav-width: 200px;
     }
 
     .app-shell.premium-workspace .sidebar {
-      padding-inline: calc(var(--rail-width) + 5px) 5px;
+      padding-inline: 6px;
     }
 
     .app-shell.premium-workspace .sidebar .brand strong {
       font-size: 15px;
-    }
-
-    .app-shell.premium-workspace .sidebar .workspace-rail {
-      padding-inline: 3px;
-    }
-
-    .rail-button {
-      min-height: 34px;
     }
   }
 

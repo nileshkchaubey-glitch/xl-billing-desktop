@@ -4,6 +4,7 @@ import type { Invoice, Party } from '../../packages/contracts';
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  goToPage,
   seedMasters,
   syntheticInvoice,
 } from './helpers';
@@ -83,7 +84,7 @@ for (const viewport of [
     const { invoices, longParty } = await seedSales(request);
     await page.setViewportSize(viewport);
     await page.goto('/');
-    await page.getByRole('button', { name: 'Sales', exact: true }).click();
+    await goToPage(page, 'Sale');
     await expect(page.locator('.sales-table tbody tr')).toHaveCount(25);
     await expect(page.getByText(longParty.name, { exact: true })).toBeVisible();
     await expect(
@@ -223,7 +224,7 @@ test('Sales view preferences and invoice actions preserve keyboard access', asyn
 }) => {
   const { invoices } = await seedSales(request);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sales', exact: true }).click();
+  await goToPage(page, 'Sale');
   await expect(page.getByLabel('Search invoices')).toBeFocused();
   await expect(page.getByLabel('Invoice source')).toBeHidden();
   await page

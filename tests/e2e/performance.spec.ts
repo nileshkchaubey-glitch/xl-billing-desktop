@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Bootstrap, Invoice, Item, Party } from '../../packages/contracts';
+import { goToPage } from './helpers';
 import { scaleCommand as command } from './scaleTransport';
 
 async function painted(page: Page) {
@@ -124,7 +125,7 @@ test('synthetic 10k item and 5k invoice browser search and save timings', async 
   });
   expect(invoice.totalPaise).toBe('100');
   const registerStart = performance.now();
-  await page.getByRole('button', { name: 'Items', exact: true }).click();
+  await goToPage(page, 'Items');
   await expect(
     page.getByRole('heading', { name: 'Items', exact: true }),
   ).toBeVisible();

@@ -19,7 +19,8 @@ import type {
   AppUpdateService,
 } from '../../../../packages/contracts';
 import { ErrorBanner, Modal } from '../components/ui';
-import { Icon, type IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
+import { Sidebar, type SidebarGroup } from './Sidebar';
 import {
   InvoiceEditor,
   type EditorHandle,
@@ -75,57 +76,63 @@ type View =
   | 'items'
   | 'settings'
   | 'detail';
-type NavigationEntry = { view: View; label: string; icon: IconName };
 type BillingLayout = 'focus' | 'expanded' | 'wide';
 
-const navigationGroups: { label: string; entries: NavigationEntry[] }[] = [
+const navigationGroups: SidebarGroup<View>[] = [
   {
-    label: 'Daily work',
     entries: [
-      { view: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-      { view: 'new', label: 'New Sale', icon: 'plus' },
-      { view: 'sales', label: 'Sales', icon: 'sales' },
-      { view: 'payments', label: 'Payment-In', icon: 'payments' },
-      { view: 'pending-payments', label: 'Pending Payments', icon: 'payments' },
-    ],
-  },
-  {
-    label: 'Records',
-    entries: [
+      {
+        view: 'dashboard',
+        label: 'Home',
+        icon: 'dashboard',
+        keywords: ['dashboard'],
+      },
+      {
+        view: 'new',
+        label: 'New Sale',
+        icon: 'plus',
+        shortcut: 'F2',
+        keywords: ['invoice', 'bill'],
+      },
+      {
+        view: 'sales',
+        label: 'Sale',
+        icon: 'sales',
+        keywords: ['sales', 'invoices', 'bills'],
+      },
+      {
+        view: 'payments',
+        label: 'Payment-In',
+        icon: 'payments',
+        keywords: ['receipt'],
+      },
       { view: 'parties', label: 'Parties', icon: 'parties' },
       { view: 'items', label: 'Items', icon: 'items' },
-    ],
-  },
-  {
-    label: 'Workspace',
-    entries: [
       { view: 'reports', label: 'Reports', icon: 'reports' },
       { view: 'settings', label: 'Settings', icon: 'settings' },
     ],
   },
   {
-    label: 'More records',
+    label: 'Money due',
     entries: [
+      {
+        view: 'pending-payments',
+        label: 'Pending Payments',
+        icon: 'payments',
+        keywords: ['due', 'outstanding'],
+      },
       { view: 'openings', label: 'Opening receivables', icon: 'payments' },
+    ],
+  },
+  {
+    label: 'Old records',
+    entries: [
       { view: 'archive', label: 'Old Import Records', icon: 'archive' },
       { view: 'recycle-bin', label: 'Recycle Bin', icon: 'trash' },
     ],
   },
 ];
 const navigation = navigationGroups.flatMap((group) => group.entries);
-const railViews: View[] = [
-  'dashboard',
-  'new',
-  'sales',
-  'payments',
-  'parties',
-  'items',
-  'reports',
-  'settings',
-];
-const railNavigation = navigation.filter((entry) =>
-  railViews.includes(entry.view),
-);
 
 function isActiveScreen(current: View, screen: View) {
   return (
@@ -174,7 +181,6 @@ export default function App({
   }, []);
   const billingOpen = view === 'new' || view === 'edit';
   const sidebarVisible = !billingOpen || billingLayout === 'expanded';
-  const railVisible = !billingOpen || billingLayout !== 'wide';
   const cloud = useCloudBackupStatus(api, !!data?.business);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -189,6 +195,7 @@ export default function App({
     view: View;
     partyId: string;
     invoiceId: string;
+    registerSearch: string;
   } | null>(null);
   const [discarding, setDiscarding] = useState(false);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
@@ -206,9 +213,7 @@ export default function App({
       ) ?? [],
     [data?.invoices],
   );
-  const [screenQuery, setScreenQuery] = useState('');
   const screenSearchRef = useRef<HTMLInputElement>(null);
-  const screenListRef = useRef<HTMLElement>(null);
   const focusNavigationSearch = useRef(false);
 
   useLayoutEffect(() => {
@@ -329,18 +334,28 @@ export default function App({
       ),
     [],
   );
-  function navigate(next: View, initialPartyId = '', initialInvoiceId = '') {
+  function navigate(
+    next: View,
+    initialPartyId = '',
+    initialInvoiceId = '',
+    registerSearch = '',
+  ) {
     if (busy || backupBusy) return;
-    if (next === view && next !== 'new') return;
+    if (next === view && next !== 'new') {
+      // Ctrl+K on an open register only changes its search text.
+      if (registerSearch) setSearch(registerSearch);
+      return;
+    }
     if (dirty) {
       setPendingNavigation({
         view: next,
         partyId: initialPartyId,
         invoiceId: initialInvoiceId,
+        registerSearch,
       });
       return;
     }
-    setSearch('');
+    setSearch(registerSearch);
     setBanner(null);
     if (next === 'reports') {
       setReportPartyId(initialPartyId);
@@ -411,6 +426,20 @@ export default function App({
     }
   }
   const clearDetailAction = useCallback(() => setDetailAction(null), []);
+  // Ctrl+K invoice result: the same unsaved-work guard as any other page.
+  function openSearchedInvoice(id: string) {
+    if (busy || backupBusy) return;
+    if (dirty) {
+      setPendingNavigation({
+        view: 'detail',
+        partyId: '',
+        invoiceId: id,
+        registerSearch: '',
+      });
+      return;
+    }
+    void openInvoice(id);
+  }
   // Opens New Sale filled from an existing bill; nothing is saved until Save.
   async function duplicateInvoice(id: string) {
     if (busy || backupBusy || dirty) return;
@@ -477,15 +506,6 @@ export default function App({
         }
       />
     );
-  const normalizedScreenQuery = screenQuery.trim().toLocaleLowerCase();
-  const matchesScreen = (entry: NavigationEntry) =>
-    entry.label.toLocaleLowerCase().includes(normalizedScreenQuery);
-  const hasScreenMatch = navigation.some(matchesScreen);
-  function selectScreen(next: View) {
-    setScreenQuery('');
-    navigate(next);
-  }
-
   function keepEditorFocus(event: MouseEvent<HTMLButtonElement>) {
     if (
       event.currentTarget
@@ -545,151 +565,24 @@ export default function App({
       <a className="skip-link no-print" href="#main-content">
         Skip to main content
       </a>
-      <aside
-        className="sidebar no-print"
-        hidden={!sidebarVisible && !railVisible}
-      >
-        <div
-          id="workspace-navigation"
-          className="workspace-navigation"
+      <aside className="sidebar no-print" hidden={!sidebarVisible}>
+        <Sidebar
           hidden={!sidebarVisible}
-        >
-          <div className="brand">
-            <div className="brand-mark">XL</div>
-            <div>
-              <strong>XL Billing Desktop</strong>
-              <small>Wholesale Billing (Offline)</small>
-            </div>
-          </div>
-          <div className="business-switch">
-            <span className="business-avatar">
-              {data.business.name.charAt(0).toUpperCase()}
-            </span>
-            <div>
-              <strong title={data.business.name}>{data.business.name}</strong>
-              <small>Local business</small>
-            </div>
-          </div>
-          <div className="sidebar-search">
-            <Icon name="search" />
-            <input
-              ref={screenSearchRef}
-              aria-label="Search screens"
-              aria-keyshortcuts="Control+K"
-              placeholder="Search screens"
-              autoComplete="off"
-              disabled={busy || backupBusy}
-              value={screenQuery}
-              onChange={(event) => setScreenQuery(event.target.value)}
-              onKeyDown={(event) => {
-                const first = navigation.find(matchesScreen);
-                if (event.key === 'Escape' && screenQuery) {
-                  event.preventDefault();
-                  setScreenQuery('');
-                } else if (
-                  event.key === 'Enter' &&
-                  normalizedScreenQuery &&
-                  first
-                ) {
-                  event.preventDefault();
-                  selectScreen(first.view);
-                } else if (event.key === 'ArrowDown' && hasScreenMatch) {
-                  event.preventDefault();
-                  screenListRef.current
-                    ?.querySelector<HTMLButtonElement>('button:not(:disabled)')
-                    ?.focus();
-                }
-              }}
-            />
-            <kbd aria-hidden="true">Ctrl+K</kbd>
-          </div>
-          <nav ref={screenListRef} aria-label="Main navigation">
-            {navigationGroups.map((group) => {
-              const entries = group.entries.filter(matchesScreen);
-              if (!entries.length) return null;
-              return (
-                <div className="sidebar-group" key={group.label}>
-                  <div className="sidebar-group-label">{group.label}</div>
-                  {entries.map((entry) => {
-                    const active = isActiveScreen(view, entry.view);
-                    return (
-                      <button
-                        key={entry.view}
-                        className={`nav-button${active ? ' active' : ''}`}
-                        aria-current={active ? 'page' : undefined}
-                        onClick={() => selectScreen(entry.view)}
-                        disabled={busy || backupBusy}
-                      >
-                        <span className="nav-icon" aria-hidden="true">
-                          <Icon name={entry.icon} />
-                        </span>
-                        <span className="nav-label">{entry.label}</span>
-                        {entry.view === 'pending-payments' && (
-                          <span className="sidebar-count" aria-hidden="true">
-                            {pendingInvoices.length}
-                          </span>
-                        )}
-                        {entry.view === 'new' && <kbd>F2</kbd>}
-                      </button>
-                    );
-                  })}
-                </div>
-              );
-            })}
-            {!hasScreenMatch && (
-              <p className="sidebar-empty" role="status">
-                No matching screens
-              </p>
-            )}
-          </nav>
-          <div className="sidebar-status">
-            <span className="status-dot" />
-            <div>
-              <strong>Offline ready</strong>
-              <small>SQLite on this device</small>
-            </div>
-          </div>
-        </div>
-        <nav
-          className="workspace-rail"
-          aria-label="Quick navigation"
-          tabIndex={sidebarVisible || busy || backupBusy ? 0 : undefined}
-          hidden={!railVisible}
-        >
-          <div className="rail-brand" aria-hidden="true">
-            <strong>XL</strong>
-            <span>
-              Billing
-              <br />
-              Desktop
-            </span>
-          </div>
-          {railNavigation
-            .filter((entry) => !sidebarVisible || matchesScreen(entry))
-            .map((entry) => (
-              <button
-                key={entry.view}
-                type="button"
-                className="rail-button"
-                tabIndex={billingOpen && !sidebarVisible ? 0 : -1}
-                aria-label={
-                  !sidebarVisible
-                    ? entry.label
-                    : entry.view === 'new'
-                      ? 'Create invoice'
-                      : `Go to ${entry.label}`
-                }
-                title={entry.label}
-                aria-current={
-                  isActiveScreen(view, entry.view) ? 'page' : undefined
-                }
-                disabled={busy || backupBusy}
-                onClick={() => selectScreen(entry.view)}
-              >
-                <Icon name={entry.icon} />
-              </button>
-            ))}
-        </nav>
+          groups={navigationGroups}
+          isActive={(screen) => isActiveScreen(view, screen)}
+          businessName={data.business.name}
+          pendingCount={pendingInvoices.length}
+          pendingView="pending-payments"
+          disabled={busy || backupBusy}
+          searchRef={screenSearchRef}
+          parties={data.parties}
+          items={data.items}
+          invoices={data.invoices}
+          onPage={(next) => navigate(next)}
+          onParty={(party) => navigate('parties', '', '', party.name)}
+          onItem={(item) => navigate('items', '', '', item.name)}
+          onInvoice={(record) => openSearchedInvoice(record.id)}
+        />
       </aside>
       <div className="app-main">
         <header className="topbar no-print">
@@ -1141,8 +1034,15 @@ export default function App({
                   setPaymentPartyId(pendingNavigation.partyId);
                   setPaymentInvoiceId(pendingNavigation.invoiceId);
                 }
-                setView(pendingNavigation?.view ?? 'sales');
-                setSearch('');
+                if (
+                  pendingNavigation?.view === 'detail' &&
+                  pendingNavigation.invoiceId
+                ) {
+                  void openInvoice(pendingNavigation.invoiceId);
+                } else {
+                  setView(pendingNavigation?.view ?? 'sales');
+                }
+                setSearch(pendingNavigation?.registerSearch ?? '');
                 setPendingNavigation(null);
               } catch (cause) {
                 setBanner(errorMessage(cause));

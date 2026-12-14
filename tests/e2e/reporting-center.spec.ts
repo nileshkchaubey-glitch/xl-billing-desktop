@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { backendCommand, seedMasters, syntheticInvoice } from './helpers';
+import {
+  backendCommand,
+  goToPage,
+  seedMasters,
+  syntheticInvoice,
+} from './helpers';
 
 for (const [width, height] of [
   [1024, 680],
@@ -22,7 +27,7 @@ for (const [width, height] of [
     }
 
     await page.goto('/');
-    await page.getByRole('button', { name: 'Reports', exact: true }).click();
+    await goToPage(page, 'Reports');
     const picker = page.getByRole('group', { name: 'Choose a report' });
     await expect(picker.getByRole('region')).toHaveCount(3);
     await page.screenshot({
