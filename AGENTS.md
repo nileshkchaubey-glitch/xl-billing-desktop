@@ -11,13 +11,16 @@ Talk to the owner in short, simple Hinglish. Code, UI text, commits, PRs and doc
 The owner's time and CI minutes are limited. These rules come before everything else in this file except money and data safety (section 5).
 
 - **Check before you start.** Read the issue, its linked PRs, merged PRs, closed issues and `CHANGELOG.md`. If it is already done, say so and stop.
+- **Check the impact before you change anything.** Before you rename or change a label, button, route, function, shared component or data field, search the whole repo for it: app code, `tests/e2e`, `tests/windows` and docs. Fix every use in the same PR, and list in the PR what you searched. A change that breaks a script elsewhere is not finished.
 - **A check that passed is never run again on the same code.** Same commit, or a later commit where only docs changed, reuses the earlier result. Link it in the PR.
 - **Do not run locally what CI will run anyway**, except quick checks you need while coding (typecheck and the tests of the file you changed).
 - **One build per release**, and the installer that was tested is the installer that is delivered. No second build "to confirm".
 - **When CI fails, fix the cause, then push once.** No exploratory reruns, no repeated "focused" hosted runs. Infrastructure failure: rerun only the failed job, once.
-- **A failing Windows or installer test: find the cause from the CI log, and check the later steps against the source** (labels, buttons, paths the script waits for) so one push fixes everything. Never use hosted CI to debug step by step; each Windows run costs about 100 billable minutes. Run the script on the Dell only when the cause is still unclear after that; the installer lifecycle needs the `xl-billing-qa` Windows account, so ask the owner to switch only in that case.
+- **Root cause first.** When a test fails, first decide whether the app or the test is wrong, and fix that cause (section 4: never weaken a test).
+- **A failing Windows or installer test: find the cause from the CI log and the failure screenshots in the run's evidence artifact, and check the later steps against the source** (labels, buttons, paths the script waits for) so one push fixes everything. Never use hosted CI to debug step by step; each Windows run costs about 100 billable minutes. Run the script on the Dell only when the cause is still unclear after that; the installer lifecycle needs the `xl-billing-qa` Windows account, so ask the owner to switch only in that case.
 - **No new evidence files.** No local receipts, hash lists, inventories, checkpoint reports or long status comments. The PR description and the CI link are the record.
 - **Do not rewrite docs that are already correct**, re-audit closed work, or re-investigate a closed issue unless the problem comes back.
+- **Check before you report.** Say "green", "merged" or "deleted" only after you saw it on GitHub for that exact commit or branch. If CI did not run, say so.
 - **Do only the approved scope.** No extra features, refactors, cleanups or "improvements" that nobody asked for. Write them as a new issue instead.
 
 ## 1. Source of truth
@@ -33,9 +36,11 @@ The owner's time and CI minutes are limited. These rules come before everything 
 3. **Branch** from the latest `main`: `<agent>/<issue>-<short-name>`, for example `claude/42-party-search`.
 4. **Build and test** as in section 4. Stay inside the issue's scope.
 5. **Open a PR** with the fields from section 9. Write `Closes #<issue>` and set the risk label. Keep it draft while pushing; mark it ready once, about 30 seconds after the last push (marking ready too soon cancels the new CI runs).
-6. **Merge** by risk level (section 3). Use squash merge and delete the branch.
+6. **Merge** by risk level (section 3). Use squash merge. Right after the merge, delete the PR's own branch only if its last commit is the merged PR head. Every other delete (other branches, worktrees, folders) needs the owner's approval by name.
 7. **The owner tests only at release time** (section 6), not after every PR.
 8. **The agent watches CI, not the owner.** After opening a PR, schedule one follow-up to read the result. Green: report "waits for merge karo" (red) or merge (green). Red: find the cause from the log and source, then push one fix.
+
+**Big work (for example stock or purchase).** First write a short spec: screens, data, money and quantity rules, and the owner's business questions as numbered choices. The owner approves it once. Then split the work into sections with one issue each (for example data and Rust rules, entry screen, register, reports). One issue = one session = one PR. Two sessions never change the same files at the same time. The plan and status live in the issues, not in chats, so a new session continues from the issue and nothing is done twice.
 
 **Handoff.** If you stop half way, comment on the issue in three lines: branch, done, left. Remove your `agent:*` label. Another agent may take over an existing branch or PR only after the owner or the previous agent agrees in the issue; it keeps the branch and history.
 
@@ -103,6 +108,7 @@ Before every push run `npm run check` (typecheck, lint, format, unit tests).
 - Caches go in `.cache/`, test output in `artifacts/`, installers in `releases/` (all ignored by Git). Reuse existing dependencies and builds; do not create new folders under `C:\dev`.
 - Keep only the current and the previous release installer in `releases/`. Delete test output in `artifacts/` when its PR is merged.
 - Check free disk space before a build. Clean regenerable build output when a task ends if disk is low.
+- To remove a worktree: delete its `node_modules` junction first with `cmd /c rmdir <worktree>\node_modules` (removes only the link), then `git worktree remove`, then check the main `node_modules` still has its folders.
 - Deleting anything else needs the owner's approval by name. Look inside a folder before deleting it, even under `artifacts/`; a name with "backup", "safe" or "profile" is treated as a backup. Before asking, check it is not the only copy of something still needed (code not on GitHub, backups, the delivered installer). Do not follow links or junctions when deleting.
 - Never delete `C:\dev\tools` (shared Node/npm), `C:\dev\Design-Tools` (Catalogue Studio UI tool), `preinstall-backups`, `research` (private Vyapar data, not on GitHub), protected backup ZIPs or data profiles.
 - Do not close the installed billing app or a running session.
@@ -117,4 +123,6 @@ Before every push run `npm run check` (typecheck, lint, format, unit tests).
 
 ## 9. Finish every task
 
-In the PR description, briefly: what changed · risk level · CI result · anything not checked · next step. The owner reads only this.
+In the PR description, briefly: what changed · what was searched for impact · risk level · CI result · anything not checked · next step. The owner reads only this.
+
+When you ask the owner to merge, also say in simple Hinglish what this could break and what happens if it goes wrong.
