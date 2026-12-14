@@ -189,7 +189,7 @@ test('shared typography preserves Sales, Items and Settings layouts', async ({
   await seedPolish(request);
   await page.goto('/');
   for (const [route, screen] of [
-    ['Sales', 'sales'],
+    ['Sale', 'sales'],
     ['Items', 'items'],
     ['Settings', 'settings'],
   ] as const) {
