@@ -181,7 +181,7 @@ it('marks only native stages and credits manual confirmation separately from Saf
       cloudBackupConfirm: confirm,
       cloudBackupSubscribe: async (callback) => {
         progress = callback;
-        return vi.fn();
+        return vi.fn<() => void>();
       },
     }),
   );
