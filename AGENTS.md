@@ -56,13 +56,6 @@ The owner's time and CI minutes are limited. These rules come before everything 
 
 If unsure, it is red. If CI cannot run, do not merge; tell the owner.
 
-**Local gate (temporary, owner decision 13 Dec 2026, while GitHub Actions minutes are used up).** Do not push only to start CI. Instead, run the Quality checks on the Dell in the PR's worktree at its final commit. Use one shared `CARGO_TARGET_DIR=C:\dev\xl-billing-desktop\.cache\cargo-target` so the gates for different worktrees take turns.
-
-- Docs-only PR: run `npm run format:check`.
-- Every other PR: run `node scripts/qa-check.mjs core`, then `node scripts/qa-check.mjs browser`, then `node scripts/qa-check.mjs invoice-scroll`, then `npm run desktop:build`.
-
-Post one PR comment with the commit SHA and pass or fail for each command. Put "not checked: PDF inspection, scale drill" in the comment. A passing local gate counts as the Quality run for merge. Remove this paragraph when the minutes reset.
-
 **Ask the owner first** (in the issue, as numbered choices) only for: a new business or money rule, a schema change, deleting real data, backups or installers, anything on a customer PC or the live shop database, paid services, a release. Label the issue `needs-owner` and continue other work. Decide everything else yourself and mention it in the PR.
 
 ## 4. Testing — enough, not more
@@ -110,13 +103,13 @@ Before every push run `npm run check` (typecheck, lint, format, unit tests).
 - Caches go in `.cache/`, test output in `artifacts/`, installers in `releases/` (all ignored by Git). Reuse existing dependencies and builds; do not create new folders under `C:\dev`.
 - Keep only the current and the previous release installer in `releases/`. Delete test output in `artifacts/` when its PR is merged.
 - Check free disk space before a build. Clean regenerable build output when a task ends if disk is low.
-- Deleting anything else needs the owner's approval by name. Before asking, check it is not the only copy of something still needed (code not on GitHub, backups, the delivered installer). Do not follow links or junctions when deleting.
+- Deleting anything else needs the owner's approval by name. Look inside a folder before deleting it, even under `artifacts/`; a name with "backup", "safe" or "profile" is treated as a backup. Before asking, check it is not the only copy of something still needed (code not on GitHub, backups, the delivered installer). Do not follow links or junctions when deleting.
 - Never delete `C:\dev\tools` (shared Node/npm), `C:\dev\Design-Tools` (Catalogue Studio UI tool), `preinstall-backups`, `research` (private Vyapar data, not on GitHub), protected backup ZIPs or data profiles.
 - Do not close the installed billing app or a running session.
 
 ## 8a. Windows EC2 (agent build box)
 
-- `Bill-Banao-Build-PC` (`i-0345717adb95559ff`, ap-south-1) is for Windows compile and tests that Linux cannot do (Windows-only Rust, clippy, `cargo test`, native harness). Use it before a Windows CI run when a Windows failure is likely. Never use it for customer data.
+- `Bill-Banao-Build-PC` (ap-south-1; the instance ID is in the owner's AWS console, not in Git) is for Windows compile and tests that Linux cannot do (Windows-only Rust, clippy, `cargo test`, native harness). Use it before a Windows CI run when a Windows failure is likely. Never use it for customer data.
 - Drive it through AWS SSM Run Command. Start it only for the task and **stop it when the task ends**, even if the task failed.
 - Get code onto it with a short-lived GitHub archive link for one commit. Never store a GitHub token, the updater key or any password on it.
 - Toolchain lives in `C:\work` (Rust 1.96 in `C:\work\cargo`, target in `C:\work\target`). Reuse it; keep at least 8 GB free.
