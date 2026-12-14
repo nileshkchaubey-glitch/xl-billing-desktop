@@ -25,7 +25,9 @@ it('runs grouped sales with an explicit Party and disables export for edited sco
   const user = userEvent.setup();
   const periodSales = vi.fn().mockResolvedValue(report);
   render(<Reports api={makeApi({ periodSales })} parties={[party]} />);
-  await user.click(screen.getByRole('button', { name: /Sales summary/ }));
+  await user.click(
+    screen.getByRole('button', { name: 'Day / Month Sale Summary' }),
+  );
   await user.selectOptions(screen.getByLabelText('Party'), party.id);
   await user.selectOptions(screen.getByLabelText('Group by'), 'MONTH');
   expect(periodSales).not.toHaveBeenCalled();

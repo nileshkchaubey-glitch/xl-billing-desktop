@@ -55,7 +55,7 @@ it('shows explained reorder signals and protects stale scope', async () => {
     />,
   );
   await user.click(
-    screen.getByRole('button', { name: /Smart reorder opportunities/ }),
+    screen.getByRole('button', { name: 'Items to order again' }),
   );
   await user.selectOptions(screen.getByLabelText('Party'), party.id);
   await user.click(screen.getByRole('button', { name: 'Find opportunities' }));
@@ -138,7 +138,7 @@ it('shows one Party follow-up with bounded item previews and opens the full Part
     });
   render(<Reports api={makeApi({ reorderOpportunities })} parties={[party]} />);
   await user.click(
-    screen.getByRole('button', { name: /Smart reorder opportunities/ }),
+    screen.getByRole('button', { name: 'Items to order again' }),
   );
   await user.selectOptions(screen.getByLabelText('View'), 'follow-up');
   await user.click(screen.getByRole('button', { name: 'Find opportunities' }));

@@ -52,7 +52,7 @@ it('opens the report from Reports and displays the applied dates, coverage and e
     />,
   );
   await user.click(
-    screen.getByRole('button', { name: /Customer value & decline/ }),
+    screen.getByRole('button', { name: 'Best Customers / Buying less' }),
   );
   expect(customerValue).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText('Reference date'), {

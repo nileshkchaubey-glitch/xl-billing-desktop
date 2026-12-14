@@ -26,9 +26,11 @@ These are inspiration, not imported models or validated accuracy claims for XL. 
 
 ## Reporting Center V2 navigation and results
 
-- **Financial** includes Who owes me, Aging, Party statement, Daily collection and the Payments received shortcut to the receipt ledger. Party statement also opens with the caller's Party and supports the embedded view.
-- **Sales & Purchase History** includes Sales, Sales summary, and Party & Item sales with purchase summaries and saved line details.
-- **Smart Business Intelligence** includes Smart insights, Smart reorder opportunities, Customer value & decline, Cross-sell intelligence, and Demand trends & ranking.
+- **Sales** includes Sale Report, Day / Month Sale Summary, and Party / Item wise Sale with purchase summaries and saved line details.
+- **Parties** includes Party Statement, Who has to pay (Outstanding) and Overdue by days (Ageing). Party Statement also opens with the caller's Party and supports the embedded view.
+- **Payments** includes Payment-In Report (opens the Payment-In register) and Daily Cash Collection.
+- **Business tips** includes Business Summary, Best Customers / Buying less, Items sold together, Top Selling Items, and Items to order again.
+- The list sits on the left with a Find a report box; the open report shows on the right.
 
 The workspace uses Modern Purple tokens, local icons and keyboard-selectable report buttons. Results show the applied dates and Party, plus report-specific view, grouping or comparison windows where relevant. KPI cards use authoritative report totals for the applied scope. Coverage and source references remain visible, with horizontal and vertical scrolling confined to the result table where needed. Existing dataset-token and unapplied-filter checks continue to govern the relevant pagination, invoice drill-down, CSV and statement print actions.
 

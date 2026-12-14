@@ -39,7 +39,9 @@ it('opens the new workspace and runs exact Party and Item filters explicitly', a
       onOpenInvoice={onOpenInvoice}
     />,
   );
-  await user.click(screen.getByRole('button', { name: /Party & Item sales/ }));
+  await user.click(
+    screen.getByRole('button', { name: 'Party / Item wise Sale' }),
+  );
   const region = screen.getByRole('region', {
     name: 'Party and Item sales analytics',
   });
@@ -76,7 +78,9 @@ it('opens the new workspace and runs exact Party and Item filters explicitly', a
   expect(invoice).toBeDisabled();
   expect(within(region).getByText(/Filters changed/)).toBeInTheDocument();
   expect(financialReport).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: /Who owes me/ }));
+  await user.click(
+    screen.getByRole('button', { name: 'Who has to pay (Outstanding)' }),
+  );
   expect(screen.getByLabelText('Report')).toBeInTheDocument();
   expect(
     screen.queryByRole('region', { name: 'Party and Item sales analytics' }),
@@ -111,7 +115,9 @@ it('passes the dataset token to the next page and rejects changed results', asyn
       items={[item]}
     />,
   );
-  await user.click(screen.getByRole('button', { name: /Party & Item sales/ }));
+  await user.click(
+    screen.getByRole('button', { name: 'Party / Item wise Sale' }),
+  );
   await user.click(screen.getByRole('button', { name: 'Run sales summary' }));
   await user.click(await screen.findByRole('button', { name: 'Next' }));
   expect(partyItemSales).toHaveBeenLastCalledWith(
@@ -142,7 +148,9 @@ it('does not present a partial page as a complete result', async () => {
       items={[item]}
     />,
   );
-  await user.click(screen.getByRole('button', { name: /Party & Item sales/ }));
+  await user.click(
+    screen.getByRole('button', { name: 'Party / Item wise Sale' }),
+  );
   await user.click(screen.getByRole('button', { name: 'Run sales summary' }));
   expect(
     await screen.findByText(/Sales data changed or the page is incomplete/),
@@ -189,7 +197,9 @@ it('switches to token-pinned purchase details and opens the saved invoice', asyn
       onOpenInvoice={open}
     />,
   );
-  await user.click(screen.getByRole('button', { name: /Party & Item sales/ }));
+  await user.click(
+    screen.getByRole('button', { name: 'Party / Item wise Sale' }),
+  );
   await user.click(screen.getByRole('button', { name: 'Run sales summary' }));
   await user.click(await screen.findByRole('button', { name: 'Details' }));
   expect(partyItemSalesDetails).toHaveBeenCalledWith(

@@ -79,9 +79,7 @@ it('opens from Reports and applies searchable Item and Party scope with exact sa
       onOpenInvoice={open}
     />,
   );
-  await user.click(
-    screen.getByRole('button', { name: /Demand trends & ranking/i }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Top Selling Items' }));
   await user.type(screen.getByLabelText('Find Item'), 'brand');
   expect(screen.queryByRole('option', { name: /Other Item/ })).toBeNull();
   await user.selectOptions(screen.getByLabelText('Item'), item.id);
