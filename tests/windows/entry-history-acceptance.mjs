@@ -324,7 +324,7 @@ export async function entryHistoryAcceptance({
     (await native('get_invoice', { id: savedF9.id })).totalPaise,
     '840',
   );
-  await click(await button('Sales'));
+  await click(await button('Sale'));
   await click(await button(savedF9.invoiceNumber));
   await until(
     () =>

@@ -38,7 +38,7 @@ export const pageScrollingAndChoices = async () => {
     phase: 'open-sales',
   };
   try {
-    await click(await button('Sales'));
+    await click(await button('Sale'));
     for (const entryColumns of ['STANDARD', 'DETAILS']) {
       progress.entryColumns = entryColumns;
       progress.rowCount = null;

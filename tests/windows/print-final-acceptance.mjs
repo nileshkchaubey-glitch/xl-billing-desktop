@@ -67,7 +67,7 @@ export async function printFinalAcceptance(h) {
     return state;
   };
   const open = async (invoice) => {
-    const sales = await button('Sales');
+    const sales = await button('Sale');
     await execute((node) => node.focus(), sales);
     await press('Enter');
     await until(

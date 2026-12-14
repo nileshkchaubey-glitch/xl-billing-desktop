@@ -420,7 +420,7 @@ export const importedRecordsAcceptance = async () => {
     );
     await screenshot('native-old-import-records');
     await click(await button('Close snapshot'));
-    await click(await button('Sales'));
+    await click(await button('Sale'));
     await fill('Search invoices', 'LEGACY-');
     for (const number of [
       'LEGACY-ACTIVE-1',
@@ -499,7 +499,7 @@ export const importedRecordsAcceptance = async () => {
       'New invoice number collided with source history',
     );
     await command('POST', '/refresh', {});
-    await click(await button('Sales'));
+    await click(await button('Sale'));
     await fill('Search invoices', '');
     assert.ok(await button(`Open invoice ${invoice.invoiceNumber}`));
     assert.ok(await button('Open invoice LEGACY-ACTIVE-1'));

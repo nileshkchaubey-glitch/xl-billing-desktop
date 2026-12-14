@@ -731,13 +731,44 @@ export async function field(label) {
     `Missing field ${label}`,
   );
 }
+// Page links in the sidebar (Main navigation). New Sale and Edit Invoice open
+// in Focus Mode without the sidebar, so these first press Show navigation.
+const sidebarPages = new Set([
+  'Home',
+  'Sale',
+  'Payment-In',
+  'Parties',
+  'Items',
+  'Reports',
+  'Settings',
+  'Pending Payments',
+  'Opening receivables',
+  'Old Import Records',
+  'Recycle Bin',
+]);
+async function showNavigation() {
+  const show = await execute(
+    () =>
+      [...document.querySelectorAll('button')].find(
+        (node) =>
+          node.getClientRects().length > 0 &&
+          !node.closest('[hidden]') &&
+          node.textContent.trim() === 'Show navigation',
+      ) ?? null,
+  );
+  if (show) await click(show);
+}
 export async function button(name) {
+  const sidebarOnly = sidebarPages.has(name);
+  if (sidebarOnly) await showNavigation();
   return until(
     () =>
       execute(
-        (text) =>
+        (text, inSidebar) =>
           [...document.querySelectorAll('button')].find((node) => {
             if (!node.getClientRects().length || node.closest('[hidden]'))
+              return false;
+            if (inSidebar && !node.closest('nav[aria-label="Main navigation"]'))
               return false;
             const accessibleName = node.getAttribute('aria-label');
             if (accessibleName === text) return true;
@@ -760,6 +791,7 @@ export async function button(name) {
             );
           }) ?? null,
         name,
+        sidebarOnly,
       ),
     `Missing button ${name}`,
   );

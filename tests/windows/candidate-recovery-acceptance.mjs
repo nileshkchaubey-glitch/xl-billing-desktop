@@ -57,6 +57,19 @@ export async function candidateRecoveryAcceptance({
 }) {
   const page = () => getPage();
   const button = (name) => page().getByRole('button', { name, exact: true });
+  // Sidebar page links. New Sale opens in Focus Mode without the sidebar, so
+  // press Show navigation first when it is visible.
+  const goTo = async (name) => {
+    const show = button('Show navigation');
+    if (await show.isVisible()) await show.click();
+    await page()
+      .getByRole('navigation', { name: 'Main navigation', exact: true })
+      .getByRole(
+        'button',
+        typeof name === 'string' ? { name, exact: true } : { name },
+      )
+      .click();
+  };
   const field = (name) =>
     page().getByLabel(
       new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
@@ -217,7 +230,7 @@ export async function candidateRecoveryAcceptance({
           city: 'Test City',
         },
       });
-      await button('Settings').click();
+      await goTo('Settings');
       original = await native('bootstrap');
       originalHash = sha(await readFile(database));
       report.originalTables = await readOwnedDatabase(database);
@@ -351,7 +364,7 @@ export async function candidateRecoveryAcceptance({
       assert.equal(historical.openings.length, 1);
       assert.equal(historical.openings[0].amountPaise, '250000');
       assert.equal(historical.payments.totalRows, 1);
-      await button('Sales').click();
+      await goTo('Sale');
       await field('Search invoices').fill('LEGACY-');
       for (const invoice of historical.invoices)
         await expect(
@@ -371,9 +384,7 @@ export async function candidateRecoveryAcceptance({
   await check(
     'Recovery: draft close/restart, F8 exact sale and immutable historical snapshots',
     async () => {
-      await page()
-        .getByRole('button', { name: /^New Sale/ })
-        .click();
+      await goTo(/^New Sale/);
       const partyInput = page().getByRole('combobox', {
         name: 'Party',
         exact: true,
@@ -457,7 +468,7 @@ export async function candidateRecoveryAcceptance({
   await check(
     'Recovery: GUI mixed receipt, exact 1051000-paise debt and original-date Reports',
     async () => {
-      await button('Payment-In').click();
+      await goTo('Payment-In');
       await field('Party').selectOption(party.id);
       await field('Receipt amount (₹)').fill('90.00');
       await field('Payment date').fill('2026-10-21');
@@ -521,7 +532,7 @@ export async function candidateRecoveryAcceptance({
       finalPayments = receipts;
       report.records = { historical, saved, draft, finalState };
       await capture('mixed-receipt-allocations');
-      await button('Reports').click();
+      await goTo('Reports');
       await capture('reconciled-reports');
     },
   );
@@ -529,7 +540,7 @@ export async function candidateRecoveryAcceptance({
   await check(
     'Recovery: verified GUI backups, unique versions and corruption rejection preserve bytes',
     async () => {
-      await button('Settings').click();
+      await goTo('Settings');
       const backupCard = page().locator('.backup-card');
       await backupCard.getByText('Technical Details', { exact: true }).click();
       await field('Backup location (advanced)').fill(output);
@@ -786,7 +797,7 @@ export async function candidateRecoveryAcceptance({
         };
       }
       await checkBackupBytes();
-      await button('Settings').click();
+      await goTo('Settings');
       await capture('restored-restart-settings');
       await closeNormally();
       assert.deepEqual(

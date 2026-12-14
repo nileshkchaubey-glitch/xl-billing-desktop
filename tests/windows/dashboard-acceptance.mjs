@@ -83,6 +83,19 @@ function command(command, args = {}) {
   });
 }
 let app, browser, page;
+// Clicks a sidebar page link. New Sale opens in Focus Mode without the
+// sidebar, so press Show navigation first when it is visible.
+async function goToPage(name) {
+  const show = page.getByRole('button', {
+    name: 'Show navigation',
+    exact: true,
+  });
+  if (await show.isVisible()) await show.click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation', exact: true })
+    .getByRole('button', { name, exact: true })
+    .click();
+}
 async function native(command, args = {}) {
   return page.evaluate(
     ({ command, args }) => window.__TAURI_INTERNALS__.invoke(command, args),
@@ -369,7 +382,7 @@ try {
   assert.equal(report.display.monitors[0].scalePercent, 100);
   assert.equal(report.display.monitors[0].effectiveDpiX, 96);
   const nativeDpr = await page.evaluate(() => devicePixelRatio);
-  await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+  await goToPage('Home');
   async function customPeriod(from, to) {
     await page
       .getByRole('combobox', { name: 'Period', exact: true })
@@ -521,9 +534,7 @@ try {
       await expect(page.getByLabel('As of date', { exact: true })).toHaveValue(
         baselineEnd,
       );
-      await page
-        .getByRole('button', { name: 'Dashboard', exact: true })
-        .click();
+      await goToPage('Home');
       await page.getByRole('button', { name: 'View invoices →' }).click();
       await expect(page.getByLabel('From date', { exact: true })).toHaveValue(
         weekStart,
@@ -531,9 +542,7 @@ try {
       await expect(page.getByLabel('To date', { exact: true })).toHaveValue(
         today,
       );
-      await page
-        .getByRole('button', { name: 'Dashboard', exact: true })
-        .click();
+      await goToPage('Home');
     },
   );
   await check(
@@ -612,9 +621,7 @@ try {
           exact: true,
         }),
       ).toBeVisible();
-      await page
-        .getByRole('button', { name: 'Dashboard', exact: true })
-        .click();
+      await goToPage('Home');
     },
   );
   await check('Empty Dashboard and local explanation', async () => {
@@ -645,9 +652,7 @@ try {
       await partyInput.fill('Aster');
       await partyInput.press('ArrowDown');
       await partyInput.press('Enter');
-      await page
-        .getByRole('button', { name: 'Dashboard', exact: true })
-        .click();
+      await goToPage('Home');
       await expect(
         page.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
       ).toBeVisible();
@@ -696,9 +701,7 @@ try {
       await page.screenshot({
         path: join(output, 'restart-resumed-available-window.png'),
       });
-      await page
-        .getByRole('button', { name: 'Dashboard', exact: true })
-        .click();
+      await goToPage('Home');
       await page
         .getByRole('button', { name: 'Discard invoice', exact: true })
         .click();
