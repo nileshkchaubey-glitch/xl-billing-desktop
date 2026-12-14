@@ -1088,9 +1088,35 @@ export async function persistReport() {
 }
 export async function newSale() {
   const target = await button('+ New Sale');
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    if ((await active())[elementKey] === target[elementKey]) break;
-    await press('Tab');
+  const inSidebar = await execute(
+    (node) => !!node.closest('nav[aria-label="Main navigation"]'),
+    target,
+  );
+  if (inSidebar) {
+    // Registers such as Payment-In receipt history hold many Tab stops, so
+    // reach the sidebar the way a keyboard user does: Ctrl+K moves focus to
+    // "Open anything", and ArrowDown walks the sidebar links to New Sale.
+    await press('k', 'Control');
+    await until(
+      () =>
+        execute(
+          () =>
+            document.activeElement?.getAttribute('aria-label') ===
+            'Open anything',
+        ),
+      'Ctrl+K did not focus Open anything',
+    );
+    if (await execute(() => document.activeElement.value !== ''))
+      await press('Escape');
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      await press('ArrowDown');
+      if ((await active())[elementKey] === target[elementKey]) break;
+    }
+  } else {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      if ((await active())[elementKey] === target[elementKey]) break;
+      await press('Tab');
+    }
   }
   assert.equal(
     (await active())[elementKey],
