@@ -99,6 +99,19 @@ function command(command, args = {}) {
   });
 }
 let app, browser, page;
+// Clicks a sidebar page link. New Sale opens in Focus Mode without the
+// sidebar, so press Show navigation first when it is visible.
+async function goToPage(name) {
+  const show = page.getByRole('button', {
+    name: 'Show navigation',
+    exact: true,
+  });
+  if (await show.isVisible()) await show.click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation', exact: true })
+    .getByRole('button', { name, exact: true })
+    .click();
+}
 async function native(command, args = {}) {
   return page.evaluate(
     ({ command, args }) => window.__TAURI_INTERNALS__.invoke(command, args),
@@ -357,7 +370,7 @@ try {
       continue;
     }
     await check(`Sales ${width}x768 OS100`, async () => {
-      await page.getByRole('button', { name: 'Sales', exact: true }).click();
+      await goToPage('Sale');
       await expect(page.locator('.sales-table tbody tr')).toHaveCount(8);
       await page
         .getByRole('button', { name: 'Sort by Total', exact: true })
@@ -375,9 +388,7 @@ try {
       await capture('sales', width);
     });
     await check(`Payment-In ${width}x768 OS100`, async () => {
-      await page
-        .getByRole('button', { name: 'Payment-In', exact: true })
-        .click();
+      await goToPage('Payment-In');
       await page
         .getByRole('combobox', { name: 'Party', exact: true })
         .selectOption(party.id);
@@ -407,7 +418,7 @@ try {
       await capture('payment-in', width);
     });
     await check(`Parties ${width}x768 OS100`, async () => {
-      await page.getByRole('button', { name: 'Parties', exact: true }).click();
+      await goToPage('Parties');
       await expect(
         page
           .locator('.statement-reference summary')
@@ -461,7 +472,7 @@ try {
       await expect(edit).toBeFocused();
     });
     await check(`Items ${width}x768 OS100`, async () => {
-      await page.getByRole('button', { name: 'Items', exact: true }).click();
+      await goToPage('Items');
       await capture('items', width);
       const edit = page.getByRole('button', {
         name: `Edit Item ${items[0].name}`,
@@ -486,9 +497,7 @@ try {
     await check(
       'Reports ' + width + 'x768, current display settings',
       async () => {
-        await page
-          .getByRole('button', { name: 'Reports', exact: true })
-          .click();
+        await goToPage('Reports');
         await page
           .getByRole('button', { name: 'Run report', exact: true })
           .click();
@@ -522,7 +531,7 @@ try {
       },
     );
     await check(`Settings ${width}x768 OS100`, async () => {
-      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await goToPage('Settings');
       await expect(
         page.getByRole('button', { name: /Backup Now/ }),
       ).toBeVisible();

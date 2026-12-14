@@ -31,7 +31,7 @@ export const receiptAndReversal = async () => {
   const party = state.parties.find((row) => row.name === partyInput.name);
   const selected = report.invoices.slice(0, 2);
   assert.equal(selected.length, 2);
-  await click(await button('Sales'));
+  await click(await button('Sale'));
   await click(await button(`Open invoice ${selected[0].invoiceNumber}`));
   for (const name of ['Edit Invoice', 'Cancel invoice']) {
     const element = await button(name);
@@ -294,7 +294,7 @@ export const revisionHistoryAndCancellation = async () => {
   await stop();
   await start();
   assert.deepEqual(await native('get_invoice', { id: summary.id }), cancelled);
-  await click(await button('Sales'));
+  await click(await button('Sale'));
   await click(await button(`Open invoice ${original.invoiceNumber}`));
   await until(
     () =>

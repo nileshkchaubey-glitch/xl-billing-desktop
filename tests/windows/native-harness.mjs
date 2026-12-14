@@ -731,38 +731,70 @@ export async function field(label) {
     `Missing field ${label}`,
   );
 }
-export async function button(name) {
-  return until(
+// Page links in the sidebar (Main navigation). New Sale and Edit Invoice open
+// in Focus Mode without the sidebar, so these first press Show navigation.
+const sidebarPages = new Set([
+  'Home',
+  'Sale',
+  'Payment-In',
+  'Parties',
+  'Items',
+  'Reports',
+  'Settings',
+  'Pending Payments',
+  'Opening receivables',
+  'Old Import Records',
+  'Recycle Bin',
+]);
+async function showNavigation() {
+  const show = await execute(
     () =>
-      execute(
-        (text) =>
-          [...document.querySelectorAll('button')].find((node) => {
-            if (!node.getClientRects().length || node.closest('[hidden]'))
-              return false;
-            const accessibleName = node.getAttribute('aria-label');
-            if (accessibleName === text) return true;
-            if (
-              text === '+ New Sale' &&
-              node.closest('nav') &&
-              accessibleName === 'New Sale'
-            )
-              return true;
-            const label = node.cloneNode(true);
-            label
-              .querySelectorAll('[aria-hidden="true"], kbd')
-              .forEach((decoration) => decoration.remove());
-            const name = label.textContent.trim();
-            return (
-              name === text ||
-              (text === '+ New Sale' &&
-                name === 'New Sale' &&
-                node.closest('nav') !== null)
-            );
-          }) ?? null,
-        name,
-      ),
-    `Missing button ${name}`,
+      [...document.querySelectorAll('button')].find(
+        (node) =>
+          node.getClientRects().length > 0 &&
+          !node.closest('[hidden]') &&
+          node.textContent.trim() === 'Show navigation',
+      ) ?? null,
   );
+  if (show) await click(show);
+}
+export async function button(name) {
+  const sidebarOnly = sidebarPages.has(name);
+  return until(async () => {
+    // After a reload the app can open New Sale in Focus Mode a moment
+    // later, so look for Show navigation on every try, not only once.
+    if (sidebarOnly) await showNavigation();
+    return execute(
+      (text, inSidebar) =>
+        [...document.querySelectorAll('button')].find((node) => {
+          if (!node.getClientRects().length || node.closest('[hidden]'))
+            return false;
+          if (inSidebar && !node.closest('nav[aria-label="Main navigation"]'))
+            return false;
+          const accessibleName = node.getAttribute('aria-label');
+          if (accessibleName === text) return true;
+          if (
+            text === '+ New Sale' &&
+            node.closest('nav') &&
+            accessibleName === 'New Sale'
+          )
+            return true;
+          const label = node.cloneNode(true);
+          label
+            .querySelectorAll('[aria-hidden="true"], kbd')
+            .forEach((decoration) => decoration.remove());
+          const name = label.textContent.trim();
+          return (
+            name === text ||
+            (text === '+ New Sale' &&
+              name === 'New Sale' &&
+              node.closest('nav') !== null)
+          );
+        }) ?? null,
+      name,
+      sidebarOnly,
+    );
+  }, `Missing button ${name}`);
 }
 export async function click(element) {
   await command('POST', `/element/${element[elementKey]}/click`, {});
@@ -1056,9 +1088,35 @@ export async function persistReport() {
 }
 export async function newSale() {
   const target = await button('+ New Sale');
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    if ((await active())[elementKey] === target[elementKey]) break;
-    await press('Tab');
+  const inSidebar = await execute(
+    (node) => !!node.closest('nav[aria-label="Main navigation"]'),
+    target,
+  );
+  if (inSidebar) {
+    // Registers such as Payment-In receipt history hold many Tab stops, so
+    // reach the sidebar the way a keyboard user does: Ctrl+K moves focus to
+    // "Open anything", and ArrowDown walks the sidebar links to New Sale.
+    await press('k', 'Control');
+    await until(
+      () =>
+        execute(
+          () =>
+            document.activeElement?.getAttribute('aria-label') ===
+            'Open anything',
+        ),
+      'Ctrl+K did not focus Open anything',
+    );
+    if (await execute(() => document.activeElement.value !== ''))
+      await press('Escape');
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      await press('ArrowDown');
+      if ((await active())[elementKey] === target[elementKey]) break;
+    }
+  } else {
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      if ((await active())[elementKey] === target[elementKey]) break;
+      await press('Tab');
+    }
   }
   assert.equal(
     (await active())[elementKey],

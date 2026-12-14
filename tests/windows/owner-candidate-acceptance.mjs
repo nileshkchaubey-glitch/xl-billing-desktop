@@ -137,6 +137,22 @@ const report = {
   exits: [],
 };
 let app, browser, page, currentCheck;
+// Clicks a sidebar page link. New Sale opens in Focus Mode without the
+// sidebar, so press Show navigation first when it is visible.
+async function goToPage(name) {
+  const show = page.getByRole('button', {
+    name: 'Show navigation',
+    exact: true,
+  });
+  if (await show.isVisible()) await show.click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation', exact: true })
+    .getByRole(
+      'button',
+      typeof name === 'string' ? { name, exact: true } : { name },
+    )
+    .click();
+}
 async function until(check, label, timeout = 15000) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
@@ -396,19 +412,14 @@ try {
         '6000',
       );
       await page.reload();
-      await page
-        .getByRole('button', { name: 'Dashboard', exact: true })
-        .click();
+      await goToPage('Home');
       await expect(page.getByTestId('dashboard-sales')).toHaveText('₹0.00');
       await expect(page.getByTestId('dashboard-payments')).toHaveText('₹0.00');
       await expect(page.getByTestId('dashboard-outstanding')).toHaveText(
         '₹150.00',
       );
       await capture('dashboard-before');
-      await page
-        .getByRole('navigation', { name: 'Main navigation' })
-        .getByRole('button', { name: /^New Sale/ })
-        .click();
+      await goToPage(/^New Sale/);
       await page
         .getByRole('combobox', { name: 'Party', exact: true })
         .fill(party.name);
@@ -585,9 +596,7 @@ try {
   await check(
     'Dashboard and Reports reconcile saved sale, cash receipt and full debt',
     async () => {
-      await page
-        .getByRole('button', { name: 'Dashboard', exact: true })
-        .click();
+      await goToPage('Home');
       await expect(page.getByTestId('dashboard-sales')).toHaveText('₹177.76');
       await expect(page.getByTestId('dashboard-payments')).toHaveText('₹50.00');
       await expect(page.getByTestId('dashboard-outstanding')).toHaveText(
@@ -625,7 +634,7 @@ try {
       );
       const originalBytes = await readFile(payload);
       assert.equal(sha(originalBytes), firstBackup.manifest.databaseSha256);
-      await page.getByRole('button', { name: 'Settings', exact: true }).click();
+      await goToPage('Settings');
       await expect(
         page.getByText('Last successful backup — Verified at creation'),
       ).toBeVisible();
