@@ -3,6 +3,8 @@ import { useEffect, type RefObject } from 'react';
 interface Options {
   save: (print: boolean) => Promise<void>;
   onPrint: () => void;
+  // Same as the Cancel / Back button; the parent asks before discarding.
+  onBack: () => void;
   editing: boolean;
   saving: boolean;
   partyInput: RefObject<HTMLInputElement | null>;
@@ -15,6 +17,7 @@ interface Options {
 export function useInvoiceShortcuts({
   save,
   onPrint,
+  onBack,
   editing,
   saving,
   partyInput,
@@ -55,6 +58,23 @@ export function useInvoiceShortcuts({
           return;
         if (printShortcut) onPrint();
         else void save(event.shiftKey);
+      } else if (event.key === 'Escape') {
+        // Open lists, price popups and dialogs consume the first Escape.
+        // With nothing open, Escape works like Cancel / Back (#75).
+        const target = event.target;
+        if (
+          saving ||
+          event.repeat ||
+          (target instanceof Element &&
+            target !== document.body &&
+            (!target.closest('.invoice-workspace') ||
+              target.closest(
+                '[data-escape-layer], [role=combobox][aria-expanded=true]',
+              )))
+        )
+          return;
+        event.preventDefault();
+        onBack();
       } else if (event.key === 'F2') {
         event.preventDefault();
         partyInput.current?.focus();
@@ -76,6 +96,7 @@ export function useInvoiceShortcuts({
   }, [
     save,
     onPrint,
+    onBack,
     editing,
     saving,
     partyInput,

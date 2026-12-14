@@ -273,6 +273,7 @@ export function renderEditor(
   const editor = createRef<EditorHandle>();
   const onDirty = vi.fn();
   const onBusy = vi.fn();
+  const onCancel = vi.fn();
   const view = render(
     <InvoiceEditor
       ref={editor}
@@ -285,8 +286,8 @@ export function renderEditor(
       onDirty={onDirty}
       onBusy={onBusy}
       onSaved={saved}
-      onCancel={vi.fn()}
+      onCancel={onCancel}
     />,
   );
-  return { saved, editor, onDirty, onBusy, ...view };
+  return { saved, editor, onDirty, onBusy, onCancel, ...view };
 }

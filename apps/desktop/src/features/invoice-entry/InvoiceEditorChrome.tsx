@@ -110,7 +110,12 @@ export function InvoiceActions({
         </div>
       )}
       <div className="action-buttons">
-        <button className="button" onClick={onCancel} disabled={saving}>
+        <button
+          className="button"
+          aria-keyshortcuts="Escape"
+          onClick={onCancel}
+          disabled={saving}
+        >
           Cancel / Back
         </button>
         <button
@@ -255,9 +260,15 @@ export function InvoiceKeyboardHelp({
           </dd>
         </div>
         <div>
-          <dt>Close dialog</dt>
+          <dt>Close list or dialog</dt>
           <dd>
             <kbd>Esc</kbd>
+          </dd>
+        </div>
+        <div>
+          <dt>Cancel / Back (asks before discarding changes)</dt>
+          <dd>
+            <kbd>Esc</kbd> when nothing is open
           </dd>
         </div>
       </dl>

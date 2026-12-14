@@ -10,6 +10,7 @@
 | Move within a lookup and select                             | Up/Down, Enter  |
 | Advance editable invoice cells or add a row where supported | Enter           |
 | Close lookup or dialog and return focus                     | Escape          |
+| New Sale / Edit Invoice: Cancel / Back when nothing is open | Escape          |
 | Traverse controls in visible order                          | Tab / Shift+Tab |
 | Open anything: jump to a page, party, item or invoice       | Ctrl+K          |
 
