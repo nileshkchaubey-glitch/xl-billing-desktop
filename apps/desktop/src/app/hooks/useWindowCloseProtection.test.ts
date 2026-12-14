@@ -14,12 +14,12 @@ vi.mock('@tauri-apps/api/window', () => ({
 
 type CloseEvent = { preventDefault: () => void };
 let requestClose: (event: CloseEvent) => void;
-let stop: ReturnType<typeof vi.fn>;
+let stop: ReturnType<typeof vi.fn<() => void>>;
 beforeEach(() => {
   vi.resetAllMocks();
   native.isTauri.mockReturnValue(true);
   native.close.mockResolvedValue(undefined);
-  stop = vi.fn();
+  stop = vi.fn<() => void>();
   native.onCloseRequested.mockImplementation(
     (listener: typeof requestClose) => {
       requestClose = listener;
