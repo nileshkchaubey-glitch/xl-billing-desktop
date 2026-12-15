@@ -8,8 +8,16 @@ function renderUpdates(
   blocked = false,
 ) {
   const onBusy = vi.fn();
-  render(<AppUpdates service={service} blocked={blocked} onBusy={onBusy} />);
-  return { onBusy };
+  const onOpenBackupSettings = vi.fn();
+  render(
+    <AppUpdates
+      service={service}
+      blocked={blocked}
+      onBusy={onBusy}
+      onOpenBackupSettings={onOpenBackupSettings}
+    />,
+  );
+  return { onBusy, onOpenBackupSettings };
 }
 
 describe('AppUpdates', () => {
@@ -71,6 +79,35 @@ describe('AppUpdates', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Disk full')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Open Backup Settings' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('names a missing backup folder and opens Backup settings', async () => {
+    const user = userEvent.setup();
+    const missing =
+      'Backup folder not found: E:\\Pendrive. Choose a folder in Settings → Backup & Restore, then try again.';
+    const { onOpenBackupSettings } = renderUpdates({
+      check: vi.fn(async () => ({ version: '0.1.18', notes: null })),
+      install: vi.fn(async () => {
+        throw missing;
+      }),
+    });
+    await user.click(
+      screen.getByRole('button', { name: /check for updates/i }),
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Back up and install 0.1.18' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(missing);
+    expect(
+      screen.getByText('The update was not installed. Your data is unchanged.'),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Open Backup Settings' }),
+    );
+    expect(onOpenBackupSettings).toHaveBeenCalledTimes(1);
   });
 
   it('is disabled while other work is open', () => {

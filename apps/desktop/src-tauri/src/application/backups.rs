@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File, OpenOptions},
-    io::{Read, Write},
+    io::{ErrorKind, Read, Write},
     path::{Path, PathBuf},
 };
 
@@ -16,6 +16,10 @@ pub(crate) const DATABASE_FILE: &str = "xl-billing-test-profile.sqlite3";
 pub(crate) const MANIFEST_FILE: &str = "manifest.json";
 const PROFILE_MARKER: &str = "xl-synthetic-profile.json";
 pub(crate) const RESTORE_CONFIRMATION: &str = "RESTORE TO NEW TEST PROFILE";
+/// Start of the error shown when the saved backup folder is gone (deleted
+/// folder, removed pendrive). The app matches this text to offer a way to
+/// choose another folder, so keep it in step with `features/settings/backupErrors.ts`.
+pub(crate) const BACKUP_FOLDER_MISSING: &str = "Backup folder not found:";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -518,11 +522,17 @@ fn snapshot(
 
 fn unique_destination(parent_directory: &str, kind: &str) -> Result<String, String> {
     let parent = absolute_path(parent_directory)?;
-    if !fs::symlink_metadata(&parent)
-        .map_err(|_| "Choose an existing destination folder that you can write to")?
-        .file_type()
-        .is_dir()
-    {
+    let metadata = fs::symlink_metadata(&parent).map_err(|error| {
+        if kind == "Backup" && error.kind() == ErrorKind::NotFound {
+            format!(
+                "{BACKUP_FOLDER_MISSING} {}. Choose a folder in Settings → Backup & Restore, then try again.",
+                parent.display()
+            )
+        } else {
+            "Choose an existing destination folder that you can write to".to_string()
+        }
+    })?;
+    if !metadata.file_type().is_dir() {
         return Err("The destination must be an existing folder, not a file or link".into());
     }
     // Naming does not reserve or overwrite anything. The existing service's

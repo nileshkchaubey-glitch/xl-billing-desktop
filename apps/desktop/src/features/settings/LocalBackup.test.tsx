@@ -84,7 +84,8 @@ it.each([
   },
   {
     failure: 'unavailable',
-    message: 'Choose an existing destination folder that you can write to',
+    message:
+      'Backup folder not found: C:\\Synthetic. Choose a folder in Settings → Backup & Restore, then try again.',
   },
 ])(
   'loads the previous success, preserves it after $failure and retries without losing the location',
@@ -141,6 +142,52 @@ it.each([
     );
   },
 );
+it('names a missing backup folder and lets the owner choose another one before retrying', async () => {
+  const user = userEvent.setup();
+  const missing =
+    'Backup folder not found: E:\\Pendrive. Choose a folder in Settings → Backup & Restore, then try again.';
+  const api = makeApi({
+    backupStatus: vi.fn().mockResolvedValue({
+      destination: 'E:\\Pendrive',
+      lastBackup: result,
+      automaticStatus: 'Automatic backup verified',
+    }),
+    selectBackupFolder: vi.fn().mockResolvedValue('D:\\Backups'),
+    createManualBackup: vi
+      .fn()
+      .mockRejectedValueOnce(missing)
+      .mockResolvedValueOnce(result),
+  });
+  render(<LocalBackup api={api} />);
+  await screen.findByText('Last backup saved safely');
+  expect(
+    screen.queryByRole('button', { name: 'Choose Backup Folder' }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Backup Now' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(missing);
+  await user.click(
+    screen.getByRole('button', { name: 'Choose Backup Folder' }),
+  );
+  expect(
+    await screen.findByText(
+      'Folder chosen. Click Backup Now to save a backup.',
+    ),
+  ).toBeVisible();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'Choose Backup Folder' }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Backup Now' }));
+  expect(
+    await screen.findByText(
+      'Backup saved and checked. Next time, just click Backup Now.',
+    ),
+  ).toBeVisible();
+  expect(vi.mocked(api.createManualBackup).mock.calls).toEqual([
+    ['E:\\Pendrive'],
+    ['D:\\Backups'],
+  ]);
+});
 it('automatically verifies the chosen backup, requires clear confirmation and switches only after Open Restored Data', async () => {
   const user = userEvent.setup();
   const opened = vi.fn();

@@ -263,13 +263,26 @@ fn unavailable_backup_destination_preserves_verified_copy_and_retries_after_fold
         .unwrap_err();
     assert_eq!(
         error,
-        "Choose an existing destination folder that you can write to"
+        format!(
+            "Backup folder not found: {}. Choose a folder in Settings → Backup & Restore, then try again.",
+            missing.display()
+        )
     );
     assert_eq!(snapshot(&db.connection().unwrap()), before);
     assert_eq!(backup_bytes(&first.directory), protected);
     assert_eq!(
         db.backup_status().unwrap().last_backup.unwrap().directory,
         first.directory
+    );
+    // Restore-test copies keep their own wording; only backups name the folder.
+    assert_eq!(
+        db.restore_backup_in(
+            first.directory.clone(),
+            missing.to_str().unwrap().into(),
+            "RESTORE TO NEW TEST PROFILE".into(),
+        )
+        .unwrap_err(),
+        "Choose an existing destination folder that you can write to"
     );
     fs::create_dir(&missing).unwrap();
     let second = db
