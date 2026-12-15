@@ -89,8 +89,15 @@ test('New Sale visual checkpoint retains Party history, opening due and real pay
   // Empty price history leaves the operator in Rate without an empty popup.
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByLabel('Rate 2', { exact: true })).toBeFocused();
+  // Nothing is open, so Esc works like Cancel / Back (#75). The restored
+  // draft is unsaved: it asks first, and Esc again keeps the bill.
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByLabel('Rate 2', { exact: true })).toBeFocused();
   await page.getByLabel('Rate 1', { exact: true }).focus();
   await page.keyboard.press('Alt+ArrowDown');
   await expect(

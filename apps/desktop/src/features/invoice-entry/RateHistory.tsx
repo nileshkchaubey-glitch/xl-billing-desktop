@@ -76,7 +76,7 @@ export function RateHistory({
   return (
     <div
       ref={anchor}
-      data-escape-layer={open && historyEnabled ? '' : undefined}
+      data-escape-layer={visible ? '' : undefined}
       onBlur={(event) => {
         const next = event.relatedTarget;
         if (
@@ -87,8 +87,12 @@ export function RateHistory({
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
+          // Only a shown popup consumes Escape; otherwise it reaches the
+          // editor, where it works like Cancel / Back (#75).
+          if (visible) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
           close(popup.current?.contains(event.target as Node));
         }
       }}

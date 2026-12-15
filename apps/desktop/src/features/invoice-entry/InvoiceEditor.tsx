@@ -332,6 +332,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
         if (editingInvoice && !dirty && onPrintSaved) onPrintSaved();
         else setConfirmPrint(true);
       },
+      onBack: onCancel,
       editing: !!editingInvoice,
       saving,
       partyInput,

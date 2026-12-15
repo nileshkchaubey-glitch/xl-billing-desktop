@@ -181,9 +181,35 @@ export function InvoiceDetail({
         return;
       print();
     }
+    // #75: with nothing open, Esc works like Back to Sales. Dialogs, menus
+    // and typing fields keep their own Esc.
+    function backShortcut(event: KeyboardEvent) {
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.repeat ||
+        busy ||
+        autoPrint ||
+        document.querySelector(
+          '[role=dialog]:not([aria-modal="false"]), [role=alertdialog], [role=menu], [data-escape-layer]',
+        ) ||
+        (event.target instanceof Element &&
+          event.target !== document.body &&
+          (!event.target.closest('.invoice-detail') ||
+            event.target.matches('input, textarea, select, [contenteditable]')))
+      )
+        return;
+      event.preventDefault();
+      onSales();
+    }
     window.addEventListener('keydown', printShortcut);
-    return () => window.removeEventListener('keydown', printShortcut);
-  }, [autoPrint, busy, print]);
+    window.addEventListener('keydown', backShortcut);
+    return () => {
+      window.removeEventListener('keydown', printShortcut);
+      window.removeEventListener('keydown', backShortcut);
+    };
+  }, [autoPrint, busy, print, onSales]);
   return (
     <div className="invoice-detail">
       <div className="page-heading no-print">
@@ -205,7 +231,11 @@ export function InvoiceDetail({
           </p>
         </div>
         <div className="action-buttons">
-          <button className="button" onClick={onSales}>
+          <button
+            className="button"
+            aria-keyshortcuts="Escape"
+            onClick={onSales}
+          >
             Back to Sales
           </button>
           <button className="button primary" onClick={onNew}>
