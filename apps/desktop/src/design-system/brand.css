@@ -11,6 +11,31 @@
     --ui-overlay: #21154266;
     --ui-subtle: #f5f2fc;
 
+    /* Work-type colours (#89). Text colours keep at least 4.5:1 on white and
+       on their -soft tint; -dot is for the dark sidebar. Always pair a colour
+       with a text label. */
+    --work-sale: #1d4ed8;
+    --work-sale-soft: #e3ebff;
+    --work-sale-dot: #60a5fa;
+    --work-purchase: #0f766e;
+    --work-purchase-soft: #d5f3ef;
+    --work-purchase-dot: #2dd4bf;
+    --work-payment-out: #a14a06;
+    --work-payment-out-soft: #fdecc8;
+    --work-payment-out-dot: #fbbf24;
+    --work-payment-in: #166534;
+    --work-payment-in-soft: #dcf5e4;
+    --work-payment-in-dot: #4ade80;
+    --work-stock: #7e22ce;
+    --work-stock-soft: #f0e4fd;
+    --work-stock-dot: #c084fc;
+    --work-reports: #7a4a05;
+    --work-reports-soft: #fef6c7;
+    --work-reports-dot: #facc15;
+    --work-old: #525b6b;
+    --work-old-soft: #eceef2;
+    --work-old-dot: #a3abba;
+
     --background: var(--ui-canvas);
     --foreground: var(--ui-ink);
     --primary: var(--ui-accent);
