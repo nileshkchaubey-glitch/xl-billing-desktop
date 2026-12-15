@@ -456,6 +456,7 @@ export function Settings({
                 )
               }
               onBusy={(value) => reportBusy('update', value)}
+              onOpenBackupSettings={() => selectSection('settings-backup')}
             />
           )}
           <div hidden={activeCategory !== 'settings-diagnostics'}>

@@ -9,6 +9,7 @@ import type {
 import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
 import { BackupPath } from './BackupPath';
+import { isBackupFolderMissing } from './backupErrors';
 
 export function LocalBackup({
   api,
@@ -71,6 +72,14 @@ export function LocalBackup({
     setPreview(checked);
     setMessage('Backup checked. Review the details before restoring.');
   }
+  function chooseFolder(afterChoice?: string) {
+    void perform('Choosing your backup folder…', async () => {
+      const selected = await api.selectBackupFolder('BACKUP_DESTINATION');
+      if (!selected) return;
+      setDestination(selected);
+      if (afterChoice) setMessage(afterChoice);
+    });
+  }
   const location = destination || status?.destination || '';
   return (
     <section
@@ -102,6 +111,19 @@ export function LocalBackup({
             : null)
         }
       />
+      {isBackupFolderMissing(error) && (
+        <div className="dialog-actions">
+          <button
+            className="button"
+            disabled={busy}
+            onClick={() =>
+              chooseFolder('Folder chosen. Click Backup Now to save a backup.')
+            }
+          >
+            <Icon name="archive" /> Choose Backup Folder
+          </button>
+        </div>
+      )}
       <p className="backup-feedback" role="status" aria-live="polite">
         {progress || message}
       </p>
@@ -140,16 +162,7 @@ export function LocalBackup({
               >
                 Backup Now
               </button>
-              <button
-                className="button"
-                onClick={() => {
-                  void perform('Choosing your backup folder…', async () => {
-                    const selected =
-                      await api.selectBackupFolder('BACKUP_DESTINATION');
-                    if (selected) setDestination(selected);
-                  });
-                }}
-              >
+              <button className="button" onClick={() => chooseFolder()}>
                 Change Folder
               </button>
             </div>

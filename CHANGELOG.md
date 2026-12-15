@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Backup Now and App Updates: when the saved backup folder is gone (deleted folder or removed pendrive), the message now names the missing folder. Backup Now shows a Choose Backup Folder button, and App Updates shows Open Backup Settings. Nothing is saved or installed until a folder that exists is chosen.
+
 ## 0.1.17 — 15 December 2026
 
 - Sale, Pending Payments, Parties and Items now keep their search, filters, sort, page and selected row while the app is open. The invoice page's Back (and Esc) returns to the page the invoice was opened from, and that invoice's row gets focus again.

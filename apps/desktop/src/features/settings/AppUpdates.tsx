@@ -6,15 +6,18 @@ import type {
 import { Icon } from '../../components/Icon';
 import { ErrorBanner } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
+import { isBackupFolderMissing } from './backupErrors';
 
 export function AppUpdates({
   service,
   blocked,
   onBusy,
+  onOpenBackupSettings,
 }: {
   service: AppUpdateService;
   blocked: boolean;
   onBusy: (value: boolean) => void;
+  onOpenBackupSettings?: () => void;
 }) {
   const [offer, setOffer] = useState<AppUpdate | null>(null);
   const [busy, setBusy] = useState(false);
@@ -71,6 +74,17 @@ export function AppUpdates({
         <p role="status">Finish your work before updating.</p>
       )}
       <ErrorBanner message={error} />
+      {onOpenBackupSettings && !busy && isBackupFolderMissing(error) && (
+        <div className="dialog-actions">
+          <button
+            type="button"
+            className="button"
+            onClick={onOpenBackupSettings}
+          >
+            <Icon name="settings" /> Open Backup Settings
+          </button>
+        </div>
+      )}
       <div className="dialog-actions">
         <button
           type="button"
