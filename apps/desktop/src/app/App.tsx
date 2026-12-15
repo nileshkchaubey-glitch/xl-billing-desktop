@@ -54,6 +54,7 @@ import { LegacyArchive } from '../features/migration/LegacyArchive';
 import { OpeningReceivables } from '../features/migration/OpeningReceivables';
 import { RecycleBin } from '../features/recycle-bin/RecycleBin';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
+import { PageMemoryProvider } from '../components/pageMemory';
 import { Dashboard } from '../features/dashboard/Dashboard';
 import { defaultPresentation } from '../features/dashboard/dashboardView';
 import {
@@ -141,7 +142,40 @@ function isActiveScreen(current: View, screen: View) {
   );
 }
 
-export default function App({
+type DetailReturn =
+  | 'dashboard'
+  | 'sales'
+  | 'pending-payments'
+  | 'parties'
+  | 'items'
+  | 'reports'
+  | 'payments';
+const detailReturnLabels: Record<DetailReturn, string> = {
+  dashboard: 'Back to Home',
+  sales: 'Back to Sales',
+  'pending-payments': 'Back to Pending Payments',
+  parties: 'Back to Parties',
+  items: 'Back to Items',
+  reports: 'Back to Reports',
+  payments: 'Back to Payment-In',
+};
+function detailReturnFor(view: View): DetailReturn {
+  return view in detailReturnLabels ? (view as DetailReturn) : 'sales';
+}
+
+// Page memory lives as long as the app window, above every page (#77).
+export default function App(props: {
+  api?: BillingApi;
+  appUpdates?: AppUpdateService;
+}) {
+  return (
+    <PageMemoryProvider>
+      <Workspace {...props} />
+    </PageMemoryProvider>
+  );
+}
+
+function Workspace({
   api = nativeBillingApi,
   appUpdates,
 }: {
@@ -204,7 +238,20 @@ export default function App({
     null,
   );
   const [banner, setBanner] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
+  // Each page keeps its own search text while the app is open (#77).
+  const [searches, setSearches] = useState<Partial<Record<View, string>>>({});
+  const search = searches[view] ?? '';
+  const setSearchFor = useCallback(
+    (page: View, text: string) =>
+      setSearches((current) => ({ ...current, [page]: text })),
+    [],
+  );
+  const setSearch = useCallback(
+    (text: string) => setSearchFor(view, text),
+    [setSearchFor, view],
+  );
+  // Invoice page Back returns to the page the invoice was opened from.
+  const [detailReturn, setDetailReturn] = useState<DetailReturn>('sales');
   const pendingInvoices = useMemo(
     () =>
       data?.invoices.filter(
@@ -355,7 +402,7 @@ export default function App({
       });
       return;
     }
-    setSearch(registerSearch);
+    if (registerSearch) setSearchFor(next, registerSearch);
     setBanner(null);
     if (next === 'reports') {
       setReportPartyId(initialPartyId);
@@ -420,6 +467,8 @@ export default function App({
       setInvoice(record);
       setAutoPrint(action === 'print');
       setDetailAction(action === 'print' ? null : action);
+      if (view !== 'detail' && view !== 'edit')
+        setDetailReturn(detailReturnFor(view));
       setView('detail');
     } catch (cause) {
       setBanner(errorMessage(cause));
@@ -704,7 +753,13 @@ export default function App({
               initialAction={detailAction}
               onInitialActionDone={clearDetailAction}
               onNew={() => navigate('new')}
-              onSales={() => navigate('sales')}
+              onSales={() => {
+                // Back keeps the page as it was: no reset of its filters.
+                if (busy || backupBusy) return;
+                setBanner(null);
+                setView(detailReturn);
+              }}
+              backLabel={detailReturnLabels[detailReturn]}
             />
           )}
           {view === 'edit' && invoice && (
@@ -734,6 +789,7 @@ export default function App({
           {(view === 'sales' || view === 'pending-payments') && (
             <SalesRegister
               key={view}
+              memoryPage={view}
               api={api}
               columns={preferences.salesColumns}
               invoices={
@@ -1042,7 +1098,11 @@ export default function App({
                 } else {
                   setView(pendingNavigation?.view ?? 'sales');
                 }
-                setSearch(pendingNavigation?.registerSearch ?? '');
+                if (pendingNavigation?.registerSearch)
+                  setSearchFor(
+                    pendingNavigation.view,
+                    pendingNavigation.registerSearch,
+                  );
                 setPendingNavigation(null);
               } catch (cause) {
                 setBanner(errorMessage(cause));

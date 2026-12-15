@@ -34,6 +34,7 @@ export function InvoiceDetail({
   autoPrint,
   onNew,
   onSales,
+  backLabel = 'Back to Sales',
   onPrintDone,
   onEdit,
   initialAction,
@@ -48,6 +49,8 @@ export function InvoiceDetail({
   autoPrint: boolean;
   onNew: () => void;
   onSales: () => void;
+  /** The page Back returns to, for example "Back to Parties" (#77). */
+  backLabel?: string;
   onPrintDone: () => void;
   onItem?: (item: Item) => void;
   onEdit?: (invoice: Invoice) => void;
@@ -181,7 +184,7 @@ export function InvoiceDetail({
         return;
       print();
     }
-    // #75: with nothing open, Esc works like Back to Sales. Dialogs, menus
+    // #75: with nothing open, Esc works like the Back button. Dialogs, menus
     // and typing fields keep their own Esc.
     function backShortcut(event: KeyboardEvent) {
       if (
@@ -236,7 +239,7 @@ export function InvoiceDetail({
             aria-keyshortcuts="Escape"
             onClick={onSales}
           >
-            Back to Sales
+            {backLabel}
           </button>
           <button className="button primary" onClick={onNew}>
             + New Sale

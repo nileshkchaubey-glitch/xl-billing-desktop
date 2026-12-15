@@ -127,7 +127,7 @@ describe('workspace coordination', () => {
       limit: 25,
     });
   });
-  it('resets register search on navigation and keeps the register visible when opening an invoice fails', async () => {
+  it('keeps each register search separately on navigation and keeps the register visible when opening an invoice fails', async () => {
     const user = userEvent.setup();
     const api = makeApi({
       bootstrap: vi.fn().mockResolvedValue({
@@ -180,10 +180,18 @@ describe('workspace coordination', () => {
     );
     expect(screen.getByRole('cell', { name: item.name })).toBeInTheDocument();
 
+    // #77: each register keeps its own search while the app is open.
     await openPage(user, 'Sale');
-    expect(
-      screen.getByRole('textbox', { name: 'Search invoices' }),
-    ).toHaveValue('');
+    const invoiceSearch = screen.getByRole('textbox', {
+      name: 'Search invoices',
+    });
+    expect(invoiceSearch).toHaveValue('no matching invoice');
+    await openPage(user, 'Parties');
+    expect(screen.getByRole('textbox', { name: 'Search Parties' })).toHaveValue(
+      'no matching party',
+    );
+    await openPage(user, 'Sale');
+    await user.clear(screen.getByRole('textbox', { name: 'Search invoices' }));
     await user.click(
       screen.getByRole('button', {
         name: `Open invoice ${record.invoiceNumber}`,

@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import { usePageMemory } from '../../components/pageMemory';
 import type { Party } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
@@ -30,8 +31,13 @@ export function PartyRegister({
   onReceivePayment?: (party: Party) => void;
   renderHistory?: (partyId: string) => ReactNode;
 }) {
-  const [selectedId, setSelectedId] = useState(parties[0]?.id ?? '');
-  const [onlyDue, setOnlyDue] = useState(false);
+  // Selected party and the due filter stay while the app is open (#77).
+  const [selectedId, setSelectedId] = usePageMemory(
+    'parties',
+    'selected',
+    parties[0]?.id ?? '',
+  );
+  const [onlyDue, setOnlyDue] = usePageMemory('parties', 'onlyDue', false);
   const searchInput = useRef<HTMLInputElement>(null);
   const searchMatches = filterRegisterRows(parties, search, (party) => [
     party.name,

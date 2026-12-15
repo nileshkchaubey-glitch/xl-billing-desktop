@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
+import { usePageMemory } from '../../components/pageMemory';
 import type { Item } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
@@ -92,14 +93,24 @@ export function ItemRegister({
   onEdit?: (item: Item) => void;
   renderTrace?: (item: Item | null) => ReactNode;
 }) {
-  const [trace, setTrace] = useState<{ item: Item | null } | null>(null);
-  const [pagination, setPagination] = useState({ search, page: 0 });
-  const [unit, setUnit] = useState('');
-  const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({
-    key: 'name',
-    descending: false,
+  // Filters, sort, page, columns and the open item history stay while the
+  // app is open, so Back from an invoice returns to the same place (#77).
+  const [trace, setTrace] = usePageMemory<{ item: Item | null } | null>(
+    'items',
+    'trace',
+    null,
+  );
+  const [pagination, setPagination] = usePageMemory('items', 'pagination', {
+    search,
+    page: 0,
   });
-  const [hidden, setHidden] = useState<string[]>([]);
+  const [unit, setUnit] = usePageMemory('items', 'unit', '');
+  const [sort, setSort] = usePageMemory<{ key: SortKey; descending: boolean }>(
+    'items',
+    'sort',
+    { key: 'name', descending: false },
+  );
+  const [hidden, setHidden] = usePageMemory<string[]>('items', 'hidden', []);
   const searchInput = useRef<HTMLInputElement>(null);
   const visibleColumns = columns.filter(
     (column) => !hidden.includes(column.label),

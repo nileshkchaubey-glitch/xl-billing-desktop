@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { usePageMemory } from '../../components/pageMemory';
 import type {
   InvoiceSummary,
   SalesColumnKey,
@@ -124,6 +125,7 @@ export function SalesRegister({
   onQuickPayInvoice,
   pendingPayments = false,
   onViewAging,
+  memoryPage,
 }: {
   api?: SalesPreferencesApi;
   invoices: InvoiceSummary[];
@@ -137,31 +139,80 @@ export function SalesRegister({
   onQuickPayInvoice?: (id: string) => void;
   pendingPayments?: boolean;
   onViewAging?: () => void;
+  /** Page name under which filters, sort and place are remembered (#77). */
+  memoryPage?: string;
 }) {
-  const [status, setStatus] = useState('ALL');
-  const [dueDateFilter, setDueDateFilter] =
-    useState<DueDateFilter>('All due dates');
-  const [source, setSource] = useState('ALL');
-  const [textFilters, setTextFilters] = useState({ invoice: '', party: '' });
-  const [amountFilters, setAmountFilters] = useState<
+  const memory = memoryPage;
+  const [status, setStatus] = usePageMemory(memory, 'status', 'ALL');
+  const [dueDateFilter, setDueDateFilter] = usePageMemory<DueDateFilter>(
+    memory,
+    'dueDate',
+    'All due dates',
+  );
+  const [source, setSource] = usePageMemory(memory, 'source', 'ALL');
+  const [textFilters, setTextFilters] = usePageMemory(memory, 'text', {
+    invoice: '',
+    party: '',
+  });
+  const [amountFilters, setAmountFilters] = usePageMemory<
     Partial<Record<'total' | 'received' | 'due', AmountRange>>
-  >({});
-  const [page, setPage] = useState(0);
-  const dates = useRegisterDateRange(() => setPage(0));
+  >(memory, 'amounts', {});
+  const [page, setPage] = usePageMemory(memory, 'page', 0);
+  const dates = useRegisterDateRange(() => setPage(0), memory);
   const fromDate = dates.from;
   const toDate = dates.to;
-  const [sort, setSort] = useState<RegisterSort<SortField>>({
-    field: 'DATE',
-    descending: true,
-  });
+  const [sort, setSort] = usePageMemory<RegisterSort<SortField>>(
+    memory,
+    'sort',
+    { field: 'DATE', descending: true },
+  );
+  // The invoice opened last gets focus again when the list comes back.
+  const [lastInvoiceId, setLastInvoiceId] = usePageMemory<string | null>(
+    memory,
+    'lastInvoice',
+    null,
+  );
+  function openInvoice(id: string) {
+    setLastInvoiceId(id);
+    onOpenInvoice(id);
+  }
+  const invoiceAction =
+    onInvoiceAction &&
+    ((id: string, action: SalesRowAction) => {
+      setLastInvoiceId(id);
+      onInvoiceAction(id, action);
+    });
+  const quickPay =
+    onQuickPayInvoice &&
+    ((id: string) => {
+      setLastInvoiceId(id);
+      onQuickPayInvoice(id);
+    });
   const [exportError, setExportError] = useState<string | null>(null);
   const { printing, startPrint } = useRegisterPrint(setExportError);
   const tableRef = useRef<HTMLTableElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const [columnOverrides, setColumnOverrides] = useState<ColumnVisibility>({});
+  // Back from an invoice: focus its row again, once (#77).
+  useEffect(() => {
+    if (!lastInvoiceId) return;
+    const row = tableRef.current?.querySelector<HTMLElement>(
+      `tr[data-invoice-id="${CSS.escape(lastInvoiceId)}"] [${ROW_FOCUS}]`,
+    );
+    setLastInvoiceId(null);
+    if (!row) return;
+    row.focus();
+    row.scrollIntoView?.({ block: 'center' });
+    // Runs once when the list opens; later opens set the id again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [columnOverrides, setColumnOverrides] = usePageMemory<ColumnVisibility>(
+    memory,
+    'columns',
+    {},
+  );
   const [columnDraft, setColumnDraft] = useState<ColumnVisibility>({});
-  const [density, setDensity] = useState('DEFAULT');
-  const [advanced, setAdvanced] = useState(false);
+  const [density, setDensity] = usePageMemory(memory, 'density', 'DEFAULT');
+  const [advanced, setAdvanced] = usePageMemory(memory, 'advanced', false);
   function isColumnVisible(key: SalesColumnKey, overrides = columnOverrides) {
     return (
       key === 'invoice' ||
@@ -1006,6 +1057,7 @@ export function SalesRegister({
                   return (
                     <tr
                       key={record.id}
+                      data-invoice-id={record.id}
                       data-invoice-state={record.status}
                       data-payment-state={state}
                     >
@@ -1019,7 +1071,7 @@ export function SalesRegister({
                           className="invoice-link"
                           {...{ [ROW_FOCUS]: '' }}
                           aria-label={`Open invoice ${record.invoiceNumber}`}
-                          onClick={() => onOpenInvoice(record.id)}
+                          onClick={() => openInvoice(record.id)}
                         >
                           {record.invoiceNumber}
                         </button>
@@ -1092,19 +1144,17 @@ export function SalesRegister({
                             type="button"
                             className="sales-open-invoice text-button"
                             aria-label={`Open details for ${record.invoiceNumber}`}
-                            onClick={() => onOpenInvoice(record.id)}
+                            onClick={() => openInvoice(record.id)}
                           >
                             Open
                           </button>
-                          {onInvoiceAction && (
+                          {invoiceAction && (
                             <button
                               type="button"
                               className="sales-print-invoice icon-button"
                               aria-label={`Print ${record.invoiceNumber}`}
                               title="Print"
-                              onClick={() =>
-                                onInvoiceAction(record.id, 'print')
-                              }
+                              onClick={() => invoiceAction(record.id, 'print')}
                             >
                               <Icon name="print" />
                             </button>
@@ -1112,9 +1162,9 @@ export function SalesRegister({
                           <ActionMenu
                             label={`Invoice actions for ${record.invoiceNumber}`}
                             items={salesRowMenu(record, {
-                              onOpenInvoice,
-                              onInvoiceAction,
-                              onQuickPayInvoice,
+                              onOpenInvoice: openInvoice,
+                              onInvoiceAction: invoiceAction,
+                              onQuickPayInvoice: quickPay,
                             })}
                           />
                         </div>
