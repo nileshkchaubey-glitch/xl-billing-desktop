@@ -26,7 +26,7 @@ Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBa
 - Open in Focus Mode (sidebar hidden); Show navigation or Ctrl+K opens the sidebar, Full width keeps it hidden.
 - Focus starts on Party; choose by keyboard; quick-create keeps the draft. Bill date shows India-local date as DD/MM/YYYY.
 - An invoice number is reserved only on successful save. Suggest the Party's last rate or the master rate; the user can override.
-- Show Packs, Qty, Final Qty and Rate separately. Totals, discount, Received now and balance stay visible. The opaque Save/Print bar keeps clearance; `revealRow` keeps the focused row above it.
+- Show Packs, Qty, Final Qty and Rate separately. After stock starts, the Item cell shows "Stock now" and a text "Short: will be …" label as plain text (never focusable, never blocks Save); saved-bill stock warnings use the existing message above the saved invoice. Totals, discount, Received now and balance stay visible. The opaque Save/Print bar keeps clearance; `revealRow` keeps the focused row above it.
 - Inputs keep stable focus during live calculation. Reject invalid quantity precision, dates, overpayment and negative values through the existing rules.
 - Drafts survive debounce, guarded navigation and save errors with explicit Resume or Discard. Save submits once while pending, clears the matching draft, then opens the saved invoice. Print only confirmed saved data.
 
