@@ -1,6 +1,6 @@
 # Release playbook
 
-A release is made only when the owner asks ("release banao"). Many merged PRs go into one release, so the owner tests once. Agents do the technical checks once; the owner does a short check on the shop PC.
+A release is made only when the owner asks ("release banao"). Many merged PRs go into one release, so the owner tests once. Agents do the technical checks once; the owner does a short check on the customer PC.
 
 ## Release types
 
@@ -18,10 +18,11 @@ A release is made only when the owner asks ("release banao"). Many merged PRs go
 4. **Upgrade check, only if the release has a schema migration:** on the Dell synthetic profile, install over the previous release and confirm the same data opens after restart.
 5. **Owner approves and the version PR is merged.** Create a draft GitHub Release `v<version>` with the CHANGELOG notes, commit SHA, installer SHA-256, "unsigned", and a short "not checked" line (for example printer, pendrive, real DPI). Put the installer in `releases/<version>/` on the Dell and remove releases older than the previous one.
 6. **Send the owner** the installer, its SHA-256, what is new and the checklist below.
+7. **Dell first (if the owner wants).** The Dell has the app with test data only. The agent may install the tested installer over the previous version there after making entries, and compare every table before and after. After publishing, test the automatic update on the Dell (previous version → Update ready → Back up and install) before the customer presses Update. Before any update, Backup Now must work: a missing backup folder stops the update.
 
 Never rebuild or change an installer after it was given to the owner. Fix problems with a new version.
 
-## Owner checklist (about 15 minutes, on the shop PC)
+## Owner checklist (about 15 minutes, on the customer PC)
 
 1. **Backup.** Settings → Backup & Restore → Backup Now. Wait for "verified". Copy that backup folder to a pendrive or another PC as well.
 2. **Write down** (a phone photo is fine): last invoice number, number of invoices and total sales today, number of receipts and total received today, total outstanding (Party Outstanding report).
