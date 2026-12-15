@@ -307,6 +307,11 @@ function Workspace({
   const [dashboardComparison, setDashboardComparison] =
     useState(defaultComparison);
   const [reportFilter, setReportFilter] = useState<ReportFilter | null>(null);
+  // Each way into Reports (sidebar, a party, a Home or Sale shortcut) keeps
+  // its own remembered report and filters (#77).
+  const reportKey = reportFilter
+    ? JSON.stringify(reportFilter)
+    : reportPartyId || 'all-parties';
   const [paymentPartyId, setPaymentPartyId] = useState('');
   const [paymentInvoiceId, setPaymentInvoiceId] = useState('');
   const [partyDialog, setPartyDialog] = useState(false);
@@ -836,11 +841,8 @@ function Workspace({
           )}
           {view === 'reports' && (
             <Reports
-              key={
-                reportFilter
-                  ? JSON.stringify(reportFilter)
-                  : reportPartyId || 'all-parties'
-              }
+              key={reportKey}
+              memoryPage={`reports:${reportKey}`}
               api={api}
               initialFilter={reportFilter ?? undefined}
               parties={data.parties}
@@ -875,6 +877,7 @@ function Workspace({
               renderHistory={(partyId) => (
                 <Reports
                   key={partyId}
+                  memoryPage={`party-history:${partyId}`}
                   api={api}
                   parties={data.parties}
                   initialPartyId={partyId}

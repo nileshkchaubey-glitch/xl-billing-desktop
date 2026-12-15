@@ -1,3 +1,4 @@
+import { usePageMemory } from '../../components/pageMemory';
 import {
   useCsvDownload,
   useUpdateActivity,
@@ -99,12 +100,15 @@ export function Payments({
   const [receivablesPartyId, setReceivablesPartyId] = useState('');
   const quickPayApplied = useRef(false);
   const [records, setRecords] = useState<PaymentRegisterData | null>(null);
-  const [page, setPage] = useState(0);
-  const dates = useRegisterDateRange(() => setPage(0));
-  const [sort, setSort] = useState<RegisterSort<PaymentSortField>>({
-    field: 'DATE',
-    descending: true,
-  });
+  // Receipt history page, dates and sort stay while the app is open (#77).
+  // The receipt form itself starts fresh, so no old amount is reused.
+  const [page, setPage] = usePageMemory('payments', 'page', 0);
+  const dates = useRegisterDateRange(() => setPage(0), 'payments');
+  const [sort, setSort] = usePageMemory<RegisterSort<PaymentSortField>>(
+    'payments',
+    'sort',
+    { field: 'DATE', descending: true },
+  );
   const tableRef = useRef<HTMLTableElement>(null);
   const columnWidths = useSessionColumnWidths(
     'payment-in',

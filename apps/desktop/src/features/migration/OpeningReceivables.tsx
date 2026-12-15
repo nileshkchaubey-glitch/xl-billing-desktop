@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { usePageMemory } from '../../components/pageMemory';
 import type {
   BillingApi,
   OpeningReceivable,
@@ -23,7 +24,8 @@ export function OpeningReceivables({
   onChanged: () => Promise<void>;
   onBusy?: (busy: boolean) => void;
 }) {
-  const [partyId, setPartyId] = useState('');
+  // The Party filter stays while the app is open (#77).
+  const [partyId, setPartyId] = usePageMemory('openings', 'party', '');
   const [rows, setRows] = useState<OpeningReceivable[]>([]);
   const [loading, setLoading] = useState(false);
   const [refresh, setRefresh] = useState(0);
