@@ -10,7 +10,7 @@ Use **Settings → Backup & Restore** on an approved workspace. Store verified c
 
 ## Restore an encrypted backup on Windows
 
-The app can recover a downloaded .xlbenc archive for the current database schema (11). Use **Restore from encrypted file** in Business Setup before creating a business, or open **Settings → Backup & Restore → Cloud → Restore an old encrypted backup (.xlbenc)**. Enter the original passphrase and confirm creation of a separate copy. **Open verified restored data** is a separate, explicit step.
+The app can recover a downloaded .xlbenc archive made by this or an older app version. An older backup is upgraded only in the new restored copy; the .xlbenc file is never changed. A backup from a newer app version is refused: update the app first. Use **Restore from encrypted file** in Business Setup before creating a business, or open **Settings → Backup & Restore → Cloud → Restore an old encrypted backup (.xlbenc)**. Enter the original passphrase and confirm creation of a separate copy. **Open verified restored data** is a separate, explicit step.
 
 ## Restore Backup
 
