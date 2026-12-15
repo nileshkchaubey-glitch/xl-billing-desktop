@@ -18,6 +18,8 @@ Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBa
 - `PageHeader` holds the title and main action. Search and view controls stay visible above the table; secondary filters go in a disclosure.
 - Wide tables sit in a labelled, keyboard-focusable `register-scroll` region with semantic headers, `aria-sort`, stable ties and a useful empty state.
 - Search placeholders name the fields searched. Clear or Escape resets the search and returns focus to it. Search is independent of balance filters. A paginated register resets to page 1 when the query changes.
+- Every list page (and any new one) keeps its search, filters, sort, page and selected row with `usePageMemory` from [`pageMemory`](../apps/desktop/src/components/pageMemory.tsx), not `useState`, so they survive opening an invoice and coming back. Memory lasts until the app closes and is never written to disk. Forms that enter money (Payment-In receipt, opening amounts) start fresh instead.
+- The invoice page's Back button and Esc return to the page the invoice was opened from; App tracks it, so a new page that opens invoices only needs a label in `detailReturnLabels`.
 
 ## New Sale and Edit Invoice
 

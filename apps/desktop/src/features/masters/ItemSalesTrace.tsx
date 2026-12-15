@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { usePageMemory } from '../../components/pageMemory';
 import type {
   BillingApi,
   Item,
@@ -30,13 +31,16 @@ export function ItemSalesTrace({
   const itemInput = useRef<HTMLInputElement>(null);
   const exactItem = useRef(item);
   const [selected, setSelected] = useState(item);
-  const [filters, setFilters] = useState(emptyFilters);
-  const [sort, setSort] = useState<{
+  // Filters, sort, columns and page stay per item while the app is open,
+  // so Back from an invoice returns to the same history (#77).
+  const memory = `item-trace:${item?.id ?? 'all'}`;
+  const [filters, setFilters] = usePageMemory(memory, 'filters', emptyFilters);
+  const [sort, setSort] = usePageMemory<{
     key: ItemSalesTraceSort;
     descending: boolean;
-  }>(initialSort);
-  const [hidden, setHidden] = useState<string[]>([]);
-  const [offset, setOffset] = useState(0);
+  }>(memory, 'sort', initialSort);
+  const [hidden, setHidden] = usePageMemory<string[]>(memory, 'hidden', []);
+  const [offset, setOffset] = usePageMemory(memory, 'offset', 0);
   const [retry, setRetry] = useState(0);
   const [delay, setDelay] = useState(0);
   const [response, setResponse] = useState<{

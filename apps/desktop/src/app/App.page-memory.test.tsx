@@ -132,3 +132,41 @@ it('returns to Items with the sales history still open', async () => {
   );
   expect(await screen.findByRole('button', { name: traceRow })).toBeVisible();
 });
+
+it('keeps the chosen report and its filters when coming back to Reports', async () => {
+  const user = userEvent.setup();
+  const api = memoryApi();
+  render(<App api={api} />);
+  await screen.findByRole('heading', { name: 'New Sale' });
+  await openPage(user, 'Reports');
+  await user.click(screen.getByRole('button', { name: 'Sale Report' }));
+  await user.selectOptions(screen.getByLabelText('Report'), 'AGING');
+  await user.click(screen.getByRole('button', { name: 'Run report' }));
+  await screen.findByText('No records match these filters.');
+
+  await openPage(user, 'Sale');
+  vi.mocked(api.financialReport).mockClear();
+  await openPage(user, 'Reports');
+  expect(screen.getByLabelText('Report')).toHaveValue('AGING');
+  // The shown report is loaded again with fresh data.
+  expect(
+    await screen.findByText('No records match these filters.'),
+  ).toBeVisible();
+  expect(api.financialReport).toHaveBeenCalledWith(
+    expect.objectContaining({ kind: 'AGING' }),
+  );
+});
+
+it('keeps the Recycle Bin search when coming back', async () => {
+  const user = await start();
+  await openPage(user, 'Recycle Bin');
+  await user.type(
+    screen.getByRole('textbox', { name: 'Search party or reference' }),
+    'Synthetic',
+  );
+  await openPage(user, 'Sale');
+  await openPage(user, 'Recycle Bin');
+  expect(
+    screen.getByRole('textbox', { name: 'Search party or reference' }),
+  ).toHaveValue('Synthetic');
+});

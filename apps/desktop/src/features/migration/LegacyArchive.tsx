@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { usePageMemory } from '../../components/pageMemory';
 import type { ReactNode } from 'react';
 import type {
   BillingApi,
@@ -79,9 +80,14 @@ function ArchivedSnapshot({ record }: { record: LegacyArchiveRecord }) {
 }
 
 export function LegacyArchive({ api }: { api: BillingApi }) {
-  const [search, setSearch] = useState('');
-  const [collection, setCollection] = useState('');
-  const [offset, setOffset] = useState(0);
+  // Search, record type and page stay while the app is open (#77).
+  const [search, setSearch] = usePageMemory('archive', 'search', '');
+  const [collection, setCollection] = usePageMemory(
+    'archive',
+    'collection',
+    '',
+  );
+  const [offset, setOffset] = usePageMemory('archive', 'offset', 0);
   const [page, setPage] = useState<LegacyArchivePage | null>(null);
   const [selected, setSelected] = useState<LegacyArchiveRecord | null>(null);
   const [loading, setLoading] = useState(false);

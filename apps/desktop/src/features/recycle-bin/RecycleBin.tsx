@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { usePageMemory } from '../../components/pageMemory';
 import type {
   BillingApi,
   RecycleBinEntry,
@@ -12,14 +13,19 @@ const pageSize = 25;
 export function RecycleBin({ api }: { api: BillingApi }) {
   const id = useId();
   const radios = useRef(new Map<string, HTMLInputElement>());
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
-  const [type, setType] = useState<'ALL' | RecycleBinEntry['transactionType']>(
-    'ALL',
+  // Filters, page and the chosen row stay while the app is open (#77).
+  const [fromDate, setFromDate] = usePageMemory('recycle-bin', 'from', '');
+  const [toDate, setToDate] = usePageMemory('recycle-bin', 'to', '');
+  const [type, setType] = usePageMemory<
+    'ALL' | RecycleBinEntry['transactionType']
+  >('recycle-bin', 'type', 'ALL');
+  const [search, setSearch] = usePageMemory('recycle-bin', 'search', '');
+  const [selectedId, setSelectedId] = usePageMemory<string | null>(
+    'recycle-bin',
+    'selected',
+    null,
   );
-  const [search, setSearch] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = usePageMemory('recycle-bin', 'offset', 0);
   const [refresh, setRefresh] = useState(0);
   const [response, setResponse] = useState<{
     identity: string;

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { usePageMemory } from '../../components/pageMemory';
 import {
   useCsvDownload,
   useUpdateActivity,
@@ -163,6 +164,7 @@ export function Reports({
   onShowPayments,
   onShowParties,
   embedded = false,
+  memoryPage,
 }: {
   api: BillingApi;
   parties: Party[];
@@ -174,23 +176,48 @@ export function Reports({
   onShowPayments?: () => void;
   onShowParties?: () => void;
   embedded?: boolean;
+  /** Page name under which choices and filters are remembered (#77). */
+  memoryPage?: string;
 }) {
   const runActivity = useUpdateActivity();
   const downloadCsv = useCsvDownload();
-  const [kind, setKind] = useState<ReportFilter['kind']>(
+  // The chosen report, its filters and search stay while the app is open,
+  // so Back from an invoice shows the same report (#77).
+  const memory = memoryPage;
+  const [kind, setKind] = usePageMemory<ReportFilter['kind']>(
+    memory,
+    'kind',
     initialFilter?.kind ?? (initialPartyId ? 'STATEMENT' : 'RECEIVABLES'),
   );
-  const [partyId, setPartyId] = useState(
+  const [partyId, setPartyId] = usePageMemory(
+    memory,
+    'party',
     initialFilter ? (initialFilter.partyId ?? '') : (initialPartyId ?? ''),
   );
-  const [partySearch, setPartySearch] = useState('');
+  const [partySearch, setPartySearch] = usePageMemory(
+    memory,
+    'partySearch',
+    '',
+  );
   const visibleParties = matchingReportParties(parties, partySearch, partyId);
-  const [fromDate, setFromDate] = useState(initialFilter?.fromDate ?? '');
-  const [toDate, setToDate] = useState(initialFilter?.toDate ?? '');
-  const [asOfDate, setAsOfDate] = useState(
+  const [fromDate, setFromDate] = usePageMemory(
+    memory,
+    'from',
+    initialFilter?.fromDate ?? '',
+  );
+  const [toDate, setToDate] = usePageMemory(
+    memory,
+    'to',
+    initialFilter?.toDate ?? '',
+  );
+  const [asOfDate, setAsOfDate] = usePageMemory(
+    memory,
+    'asOf',
     initialFilter?.asOfDate ?? todayInIndia(),
   );
-  const [filter, setFilter] = useState<ReportFilter | null>(
+  const [filter, setFilter] = usePageMemory<ReportFilter | null>(
+    memory,
+    'filter',
     () =>
       initialFilter ??
       (initialPartyId
@@ -213,9 +240,17 @@ export function Reports({
   const [preparingPrint, setPreparingPrint] = useState(false);
   const [printData, setPrintData] = useState<StatementPrintData | null>(null);
   const [receipts, setReceipts] = useState<Payment[]>([]);
-  const [reportView, setReportView] = useState<ReportView | null>(null);
-  const [expanded, setExpanded] = useState(false);
-  const [reportSearch, setReportSearch] = useState('');
+  const [reportView, setReportView] = usePageMemory<ReportView | null>(
+    memory,
+    'view',
+    null,
+  );
+  const [expanded, setExpanded] = usePageMemory(memory, 'expanded', false);
+  const [reportSearch, setReportSearch] = usePageMemory(
+    memory,
+    'reportSearch',
+    '',
+  );
   const visibleReportGroups = matchingReportGroups(
     reportSearch,
     Boolean(onShowPayments),
