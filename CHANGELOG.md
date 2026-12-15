@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Encrypted backups (.xlbenc) made by an older app version stay restorable after updates: the restored copy is upgraded, and the backup file is not changed. A backup from a newer app version is refused with a message to update the app.
 - Backup Now and App Updates: when the saved backup folder is gone (deleted folder or removed pendrive), the message now names the missing folder. Backup Now shows a Choose Backup Folder button, and App Updates shows Open Backup Settings. Nothing is saved or installed until a folder that exists is chosen.
 
 ## 0.1.17 — 15 December 2026

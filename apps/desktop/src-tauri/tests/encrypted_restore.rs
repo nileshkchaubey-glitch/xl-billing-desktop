@@ -1,7 +1,12 @@
 #![cfg(all(windows, feature = "desktop"))]
+#[path = "support/schema_two.rs"]
+mod schema_two;
 use std::{fs, path::Path};
 use xl_billing_core::{
-    backup_crypto, encrypted_backup_format, encrypted_backup_restore, Backend, BusinessInput,
+    application::backups::{BackupManifest, NEWER_BACKUP_SCHEMA},
+    backup_crypto, encrypted_backup_format, encrypted_backup_restore,
+    infrastructure::sqlite::SCHEMA_VERSION,
+    Backend, BusinessInput,
 };
 const WORDS: &str = "Synthetic recovery words for release 2026";
 const DB: &str = "xl-billing-test-profile.sqlite3";
@@ -169,4 +174,98 @@ fn pre_change_schema11_archive_restores_to_a_separate_verified_workspace() {
     assert!(backend.bootstrap().unwrap().business.is_none());
     assert_eq!(fs::read(archive).unwrap(), ARCHIVE);
     assert!(!temp.path().join("xl-active-profile.json").exists());
+}
+
+/// A genuine schema-2 database (built from the immutable migrations 1-2), sealed
+/// as an .xlbenc archive exactly like a backup from an older app version.
+fn older_schema_archive(root: &Path) -> (std::path::PathBuf, BackupManifest) {
+    let database = root.join("schema-two.sqlite3");
+    schema_two::fixture(&database);
+    let bytes = fs::read(&database).unwrap();
+    let manifest = BackupManifest {
+        format_version: 1,
+        schema_version: 2,
+        created_at: "2026-10-16T00:00:00.000Z".into(),
+        database_sha256: backup_crypto::sha256(&bytes),
+        database_bytes: bytes.len() as u64,
+    };
+    let packed = encrypted_backup_format::package_snapshot(&manifest, &bytes).unwrap();
+    let archive = root.join("schema-two.xlbenc");
+    fs::write(&archive, backup_crypto::encrypt(&packed, WORDS).unwrap()).unwrap();
+    (archive, manifest)
+}
+
+#[test]
+fn older_schema_archive_restores_into_an_upgraded_copy_and_leaves_the_source_unchanged() {
+    let temp = tempfile::tempdir().unwrap();
+    let active = temp.path().join(DB);
+    let backend = Backend::open(&active).unwrap();
+    let (archive, manifest) = older_schema_archive(temp.path());
+    let before = schema_two::records(&temp.path().join("schema-two.sqlite3"));
+    let archive_before = fs::read(&archive).unwrap();
+    let cache = temp.path().join("private-cache");
+    assert!(encrypted_backup_restore::restore(
+        &backend,
+        &archive,
+        &cache,
+        "Incorrect synthetic words",
+        true
+    )
+    .is_err());
+    let restored =
+        encrypted_backup_restore::restore(&backend, &archive, &cache, WORDS, true).unwrap();
+    // The new copy is upgraded to the app's schema; the source identity is kept.
+    assert_eq!(restored.manifest.schema_version, SCHEMA_VERSION);
+    assert_eq!(restored.source_manifest.as_ref(), Some(&manifest));
+    assert_ne!(restored.manifest.database_sha256, manifest.database_sha256);
+    let directory = Path::new(&restored.directory);
+    assert_eq!(
+        backend.validate_backup(restored.directory.clone()).unwrap(),
+        restored.manifest
+    );
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(
+            &fs::read(directory.join("source-manifest.json")).unwrap()
+        )
+        .unwrap()["schemaVersion"],
+        2
+    );
+    // Every table and row survives; later migrations only add columns.
+    let after = schema_two::records(&directory.join(DB));
+    assert_eq!(
+        after.keys().collect::<Vec<_>>(),
+        before.keys().collect::<Vec<_>>()
+    );
+    for (table, rows) in &before {
+        assert_eq!(after[table].len(), rows.len(), "{table}");
+    }
+    let boot = Backend::open(directory.join(DB))
+        .unwrap()
+        .bootstrap()
+        .unwrap();
+    assert_eq!(boot.business.unwrap().name, "Synthetic Schema Two");
+    assert_eq!(boot.parties[0].outstanding_paise, "29000");
+    // Source archive, private cache and the active workspace stay untouched.
+    assert_eq!(fs::read(&archive).unwrap(), archive_before);
+    assert!(fs::read_dir(&cache).unwrap().next().is_none());
+    assert!(backend.bootstrap().unwrap().business.is_none());
+    assert!(!temp.path().join("xl-active-profile.json").exists());
+}
+
+#[test]
+fn newer_schema_archive_is_refused_with_an_update_message() {
+    let temp = tempfile::tempdir().unwrap();
+    let (backend, archive) = fixture(temp.path());
+    let packed = backup_crypto::decrypt(&fs::read(&archive).unwrap(), WORDS).unwrap();
+    let (mut manifest, database) = encrypted_backup_format::unpack_snapshot(&packed).unwrap();
+    manifest.schema_version = SCHEMA_VERSION + 1;
+    let repacked = encrypted_backup_format::package_snapshot(&manifest, &database).unwrap();
+    fs::write(&archive, backup_crypto::encrypt(&repacked, WORDS).unwrap()).unwrap();
+    let cache = temp.path().join("private-cache");
+    assert_eq!(
+        encrypted_backup_restore::restore(&backend, &archive, &cache, WORDS, true).unwrap_err(),
+        NEWER_BACKUP_SCHEMA
+    );
+    assert!(!cache.exists());
+    assert!(!temp.path().join("restored-workspaces").exists());
 }
