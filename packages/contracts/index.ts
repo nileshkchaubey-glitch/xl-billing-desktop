@@ -929,6 +929,12 @@ export interface BillingApi {
   itemRateHistory(partyId: string, itemId: string): Promise<ItemRateHistory[]>;
   itemSalesTrace(filter: ItemSalesTraceFilter): Promise<ItemSalesTracePage>;
   saveOpeningStock(input: OpeningStockInput): Promise<StockCorrection>;
+  adjustStock(input: StockAdjustInput): Promise<StockCorrection>;
+  saveStockCount(input: StockCountInput): Promise<StockCorrection>;
+  fixCost(input: FixCostInput): Promise<StockCorrection>;
+  listStockCorrections(
+    filter: StockCorrectionFilter,
+  ): Promise<StockCorrectionPage>;
   itemStock(): Promise<ItemStockList>;
   itemStockMovements(filter: StockMovementFilter): Promise<StockMovementPage>;
   invoiceStockWarnings(invoiceId: string): Promise<StockWarning[]>;
@@ -1112,18 +1118,79 @@ export interface StockCorrectionLine {
   itemId: string;
   itemName: string;
   unit: string;
+  /** Entered qty: opening or counted qty; for Fix Cost the stock qty that was revalued. */
   qty: string;
-  costRatePaise: Paise | null;
-  valuePaise: Paise;
-  costStatus: StockCostStatus;
+  /** Paise per unit (up to 3 decimals) entered for this line, if any. */
+  costRatePaise: string | null;
+  /** Signed value change posted by this line ("0" when nothing was posted). */
+  valuePaise: string;
+  /** NONE: the line posted nothing (counted qty equal to stock). */
+  costStatus: StockCostStatus | 'NONE';
+  qtyChange: string;
+  beforeQty: string;
+  afterQty: string;
+  /** Millipaise per unit; null when unknown or when nothing was posted. */
+  beforeUnitCostMillipaise: string | null;
+  afterUnitCostMillipaise: string | null;
 }
+export type StockCorrectionKind = 'OPENING' | 'ADJUST' | 'COUNT' | 'FIX_COST';
 export interface StockCorrection {
   id: string;
-  kind: 'OPENING' | 'ADJUST' | 'COUNT' | 'FIX_COST';
+  kind: StockCorrectionKind;
+  /** `SC/<FY>/0001` for Stock Count; null for the other kinds. */
+  number: string | null;
   businessDate: string;
   reason: string;
   createdAt: string;
+  /** Sum of the lines' signed value changes (paise). */
+  valueChangePaise: string;
   lines: StockCorrectionLine[];
+}
+/** Fixed reason list (owner, 15 Dec 2026). OTHER needs a note. */
+export type StockCorrectionReason =
+  'DAMAGED' | 'LOST_MISSING' | 'COUNT_DIFFERENCE' | 'OPENING_MISTAKE' | 'OTHER';
+/** Adjust Stock: one Item set to the counted qty, dated today. */
+export interface StockAdjustInput {
+  idempotencyKey: string;
+  itemId: string;
+  countedQty: string;
+  /** Paise per unit (up to 3 decimals) for added units only; blank uses the current average. */
+  costRatePaise?: string | null;
+  reason: StockCorrectionReason;
+  note?: string;
+}
+export interface StockCountLineInput {
+  itemId: string;
+  countedQty: string;
+  costRatePaise?: string | null;
+}
+/** Stock Count: 1–500 counted Items, one `SC/<FY>/0001` record; Items not listed stay unchanged. */
+export interface StockCountInput {
+  idempotencyKey: string;
+  reason: StockCorrectionReason;
+  note?: string;
+  lines: StockCountLineInput[];
+}
+/** Fix Cost: new average cost, paise per unit with up to 3 decimals. */
+export interface FixCostInput {
+  idempotencyKey: string;
+  itemId: string;
+  costRatePaise: string;
+  reason: StockCorrectionReason;
+  note?: string;
+}
+export interface StockCorrectionFilter {
+  kind?: StockCorrectionKind | null;
+  /** Inclusive YYYY-MM-DD range; null means open. */
+  fromDate?: string | null;
+  toDate?: string | null;
+  offset: number;
+  /** 1–100 records per page. */
+  limit: number;
+}
+export interface StockCorrectionPage {
+  rows: StockCorrection[];
+  totalRows: number;
 }
 export interface ItemStockRow {
   itemId: string;

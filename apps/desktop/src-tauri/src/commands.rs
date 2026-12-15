@@ -381,6 +381,41 @@ async fn save_opening_stock(
 }
 
 #[tauri::command]
+async fn adjust_stock(
+    db: State<'_, Arc<Workspace>>,
+    input: StockAdjustInput,
+) -> Result<StockCorrection, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.adjust_stock(input)).await
+}
+
+#[tauri::command]
+async fn save_stock_count(
+    db: State<'_, Arc<Workspace>>,
+    input: StockCountInput,
+) -> Result<StockCorrection, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.save_stock_count(input)).await
+}
+
+#[tauri::command]
+async fn fix_cost(
+    db: State<'_, Arc<Workspace>>,
+    input: FixCostInput,
+) -> Result<StockCorrection, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.fix_cost(input)).await
+}
+
+#[tauri::command]
+async fn list_stock_corrections(
+    db: State<'_, Arc<Workspace>>,
+    filter: StockCorrectionFilter,
+) -> Result<StockCorrectionPage, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.list_stock_corrections(filter)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn item_stock(db: State<'_, Arc<Workspace>>) -> Result<ItemStockList, String> {
     database_task(Arc::clone(db.inner()), move |db| db.item_stock()).await
 }
@@ -971,6 +1006,10 @@ pub fn run() {
         item_rate_history,
         item_sales_trace,
         save_opening_stock,
+        adjust_stock,
+        save_stock_count,
+        fix_cost,
+        list_stock_corrections,
         item_stock,
         item_stock_movements,
         invoice_stock_warnings,

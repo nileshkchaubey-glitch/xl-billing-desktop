@@ -87,6 +87,11 @@ export const nativeBillingApi: BillingApi = {
     command('item_rate_history', { partyId, itemId }),
   itemSalesTrace: (filter) => command('item_sales_trace', { filter }),
   saveOpeningStock: (input) => command('save_opening_stock', { input }),
+  adjustStock: (input) => command('adjust_stock', { input }),
+  saveStockCount: (input) => command('save_stock_count', { input }),
+  fixCost: (input) => command('fix_cost', { input }),
+  listStockCorrections: (filter) =>
+    command('list_stock_corrections', { filter }),
   itemStock: () => command('item_stock'),
   itemStockMovements: (filter) => command('item_stock_movements', { filter }),
   invoiceStockWarnings: (invoiceId) =>
