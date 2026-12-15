@@ -3,7 +3,7 @@ import {
   parsePartyTypeText,
   partyTypeLabel,
   partyTypeOf,
-} from '../masters/partyType';
+} from '../../lib/partyType';
 
 export type MasterKind = 'ITEMS' | 'PARTIES';
 export type MasterRow = Item | Party;
