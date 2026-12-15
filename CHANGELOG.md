@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.17 — 15 December 2026
+
 - Sale, Pending Payments, Parties and Items now keep their search, filters, sort, page and selected row while the app is open. The invoice page's Back (and Esc) returns to the page the invoice was opened from, and that invoice's row gets focus again.
 - Payment-In history, Reports (also the statement on Parties), Item sales history, Recycle Bin, Old Import Records and Opening receivables also keep their filters and place while the app is open. The Payment-In receipt form still starts empty.
 - New Sale and Edit Invoice: Esc now goes back like the Cancel / Back button once no list, price popup or dialog is open. Unsaved changes still ask "Discard?" first, and Esc there keeps the bill.
