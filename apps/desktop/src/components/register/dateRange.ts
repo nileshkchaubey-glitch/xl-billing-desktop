@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { usePageMemory } from '../../app/pageMemory';
 import { todayInIndia } from '../../lib/money';
 
 export const CUSTOM_DATES = 'Custom dates';
@@ -20,10 +20,11 @@ export function registerDatePresets(
 }
 
 /** Date range state for a register: preset label, From and To. */
-export function useRegisterDateRange(onChange?: () => void) {
-  const [preset, setPreset] = useState('All dates');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+export function useRegisterDateRange(onChange?: () => void, page?: string) {
+  // With a page name the range is remembered while the app is open (#77).
+  const [preset, setPreset] = usePageMemory(page, 'datePreset', 'All dates');
+  const [from, setFrom] = usePageMemory(page, 'dateFrom', '');
+  const [to, setTo] = usePageMemory(page, 'dateTo', '');
   const presets = registerDatePresets();
   return {
     preset,
