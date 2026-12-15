@@ -63,6 +63,7 @@ describe('sidebar', () => {
       'Payment-In',
       'Parties',
       'Items',
+      'Opening stock',
       'Reports',
       'Settings',
       'Pending Payments',

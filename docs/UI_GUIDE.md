@@ -30,6 +30,14 @@ Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBa
 - Inputs keep stable focus during live calculation. Reject invalid quantity precision, dates, overpayment and negative values through the existing rules.
 - Drafts survive debounce, guarded navigation and save errors with explicit Resume or Discard. Save submits once while pending, clears the matching draft, then opens the saved invoice. Print only confirmed saved data.
 
+## Opening stock
+
+- One page (`features/stock/OpeningStock.tsx`) for the stock start date and a grid of active items: Qty (item qty precision) and an optional Cost rate in ₹ per unit, prefilled from the last buy rate. A blank cost shows a Cost missing chip. Value is a labelled preview (qty × rate, half-up like Rust); Rust saves the real numbers.
+- Before stock starts, the start date is typed as DD/MM/YYYY and cannot be after today; afterwards it is shown read-only. Items that already have stock rows are read-only ("Already started", use Adjust Stock).
+- CSV import (`item_id` or `item_name`, `qty`, `cost_rate` in ₹) shows a preview first; unknown, inactive, started or duplicate items and bad numbers block it. Confirm only fills the grid; nothing is saved until Save.
+- Save (F8 / Ctrl+S) sends all filled lines in one `save_opening_stock` request; a retry of the same lines reuses the request key. Rust errors are shown as they are. The sticky Save bar never hides the focused row.
+- Stock screens use the purple stock colour through `var(--work-stock, #7e22ce)` in `stock-purchase.css`.
+
 ## Print
 
 Saved Classic and Compact A5 use the stored invoice snapshot and totals. Check long rows, headers, page breaks, packing, Unicode and margins when print styles change.

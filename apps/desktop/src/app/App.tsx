@@ -52,6 +52,7 @@ import { Payments } from '../features/payments/Payments';
 import { Reports } from '../features/reports/Reports';
 import { LegacyArchive } from '../features/migration/LegacyArchive';
 import { OpeningReceivables } from '../features/migration/OpeningReceivables';
+import { OpeningStock } from '../features/stock/OpeningStock';
 import { RecycleBin } from '../features/recycle-bin/RecycleBin';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 import { PageMemoryProvider } from '../components/pageMemory';
@@ -75,6 +76,7 @@ type View =
   | 'openings'
   | 'parties'
   | 'items'
+  | 'opening-stock'
   | 'settings'
   | 'detail';
 type BillingLayout = 'focus' | 'expanded' | 'wide';
@@ -109,6 +111,13 @@ const navigationGroups: SidebarGroup<View>[] = [
       },
       { view: 'parties', label: 'Parties', icon: 'parties' },
       { view: 'items', label: 'Items', icon: 'items' },
+      // #94: moves under the "Items & Stock" group once the grouped sidebar (#89) is in.
+      {
+        view: 'opening-stock',
+        label: 'Opening stock',
+        icon: 'items',
+        keywords: ['stock', 'count', 'opening qty'],
+      },
       { view: 'reports', label: 'Reports', icon: 'reports' },
       { view: 'settings', label: 'Settings', icon: 'settings' },
     ],
@@ -901,6 +910,13 @@ function Workspace({
                   onOpenInvoice={openInvoice}
                 />
               )}
+            />
+          )}
+          {view === 'opening-stock' && (
+            <OpeningStock
+              api={api}
+              onBack={() => navigate('items')}
+              onBusy={setBackupBusy}
             />
           )}
           {view === 'settings' && (
