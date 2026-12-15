@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Parties now have a type: Customer, Supplier or Both (new Parties start as Customer; all existing Parties are Customers). Add/Edit Party has a Party type box, the Parties list has a type filter and shows the type, and New Sale lists only Customer and Both Parties. A Party with sale bills, an opening balance or Payment-In cannot become Supplier only (choose Both). The Parties CSV has a new `type` column (blank means Customer; older files without it still import and keep the saved type). Database schema 12.
+- Encrypted backups (.xlbenc) made by an older app version stay restorable after updates: the restored copy is upgraded, and the backup file is not changed. A backup from a newer app version is refused with a message to update the app.
 - Backup Now and App Updates: when the saved backup folder is gone (deleted folder or removed pendrive), the message now names the missing folder. Backup Now shows a Choose Backup Folder button, and App Updates shows Open Backup Settings. Nothing is saved or installed until a folder that exists is chosen.
 
 ## 0.1.17 — 15 December 2026

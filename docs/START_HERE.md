@@ -20,7 +20,7 @@ Read [AGENTS](../AGENTS.md) first. This page says what is true now; resolve live
 - Parties and Items registers with search; quick-create from New Sale; CSV exchange.
 - Reports workspace (0.1.14): compact report groups and filters, expand action, sticky first column; Daily Collections, Party Outstanding, Aging, Smart Insights; customizable Dashboard. Design notes: [P3_BUSINESS_INTELLIGENCE](P3_BUSINESS_INTELLIGENCE.md).
 - A5 Classic and Compact print.
-- Local verified backup and isolated restore; OneDrive backup with schedule; encrypted `.xlbenc` restore (schema 11).
+- Local verified backup and isolated restore; OneDrive backup with schedule; encrypted `.xlbenc` restore (schema 11 or older; older is upgraded in the restored copy).
 
 ## Known limits
 

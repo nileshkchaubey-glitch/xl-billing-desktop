@@ -65,12 +65,9 @@ pub fn restore(
     }
     let plain = backup_crypto::decrypt(&encrypted, passphrase)?;
     let (manifest, database) = encrypted_backup_format::unpack_snapshot(&plain)?;
-    if manifest.schema_version != crate::infrastructure::sqlite::SCHEMA_VERSION {
-        return Err(
-            "Encrypted recovery requires the current database schema. Use the matching app version for this backup."
-                .into(),
-        );
-    }
+    // Older verified schemas are accepted; restore_backup_copy upgrades only the
+    // new restored copy (SYS-03). A newer schema is refused before staging.
+    crate::application::backups::ensure_restorable_schema(manifest.schema_version)?;
     fs::create_dir_all(cache).map_err(|_| "Private recovery cache unavailable")?;
     regular_local_path(cache)?;
     let stage = cache.join(format!("encrypted-restore-{}", uuid::Uuid::new_v4()));
@@ -95,7 +92,8 @@ pub fn restore(
                 .map_err(|_| "Cannot flush recovery data")?;
         }
         // Reuses checksum/size, migration ledger, SQLite integrity/FK checks,
-        // unique sibling destination and original import/restored identity.
+        // the older-schema upgrade of only the new copy, unique sibling
+        // destination and original import/restored identity.
         backend.restore_backup_copy(
             stage.to_string_lossy().into_owned(),
             manifest.database_sha256,
