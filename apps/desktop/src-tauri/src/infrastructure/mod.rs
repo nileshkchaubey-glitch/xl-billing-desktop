@@ -9,6 +9,7 @@ pub(crate) mod writes;
 pub(crate) mod finance;
 pub(crate) mod item_sales;
 pub(crate) mod recycle_bin;
+pub(crate) mod stock;
 
 pub(crate) mod legacy;
 pub(crate) mod openings;

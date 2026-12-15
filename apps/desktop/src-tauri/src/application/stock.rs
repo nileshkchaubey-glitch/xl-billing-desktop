@@ -1,0 +1,321 @@
+//! Stock ledger posting and opening stock (#92, spec #48 sections 3, 4 and 7; FIN-12).
+//! Every posting runs inside the caller's document transaction and uses only
+//! `domain::stock` math on the item's current cached balance.
+use super::{
+    dto::*,
+    support::{audit, json, required_business, text},
+    Backend,
+};
+use crate::{
+    domain::{
+        money, numbering,
+        stock::{self as math, Balance},
+    },
+    infrastructure::{finance, queries, sqlite, stock},
+};
+use rusqlite::{Transaction, TransactionBehavior};
+
+const INVOICE: &str = "INVOICE";
+const CORRECTION: &str = "STOCK_CORRECTION";
+const MAX_OPENING_LINES: usize = 5000;
+const MAX_MOVEMENT_PAGE: i64 = 500;
+
+/// How a sale reached posting.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum SaleEvent {
+    /// Issued in this transaction: always after any stock start that exists now.
+    Issued,
+    /// Unpaid amendment: only bills that were inside stock keep posting.
+    Amended,
+}
+
+fn today() -> Result<String, String> {
+    Ok(chrono::Utc::now()
+        .with_timezone(&chrono::FixedOffset::east_opt(19_800).ok_or("Invalid business timezone")?)
+        .format("%Y-%m-%d")
+        .to_string())
+}
+
+fn negate(value: i64, what: &str) -> Result<i64, String> {
+    value
+        .checked_neg()
+        .ok_or_else(|| format!("{what} exceeds the supported limit"))
+}
+
+/// SALE row per line, cost frozen in the row. Imported, cancelled, pre-start bills
+/// and bills saved before stock started post nothing.
+pub(super) fn post_sale(
+    tx: &Transaction<'_>,
+    business_id: &str,
+    invoice: &Invoice,
+    event: SaleEvent,
+) -> Result<(), String> {
+    if invoice.imported.is_some() || invoice.status != "ISSUED" {
+        return Ok(());
+    }
+    let Some(settings) = stock::settings(tx, business_id)? else {
+        return Ok(());
+    };
+    if invoice.invoice_date < settings.start_date {
+        return Ok(());
+    }
+    if event == SaleEvent::Amended
+        && !stock::has_source_movements(tx, business_id, INVOICE, &invoice.id)?
+        && finance::invoice_created_at(tx, &invoice.id)? < settings.started_at
+    {
+        // Saved before stock started: the opening count already reflects it.
+        return Ok(());
+    }
+    for (position, line) in invoice.lines.iter().enumerate() {
+        let qty = money::decimal(&line.final_qty, 3, "Final Qty")?;
+        let sale = math::sell(stock::balance(tx, business_id, &line.item_id)?, qty)?;
+        stock::post(
+            tx,
+            stock::NewMovement {
+                business_id,
+                item_id: &line.item_id,
+                business_date: &invoice.invoice_date,
+                kind: "SALE",
+                source_type: INVOICE,
+                source_id: &invoice.id,
+                source_revision: invoice.revision,
+                source_position: position as i64,
+                qty_milli: negate(qty, "Sale qty")?,
+                value_paise: negate(sale.cost_paise, "Sale cost")?,
+                cost_status: stock::status_text(sale.status),
+                after: sale.after,
+                reverses_id: None,
+                reason: "",
+            },
+        )?;
+    }
+    Ok(())
+}
+
+/// SALE_REVERSAL once for every active SALE row of the invoice, at its frozen cost.
+/// Already reversed rows are skipped, so a retry can never reverse twice.
+pub(super) fn reverse_sales(
+    tx: &Transaction<'_>,
+    business_id: &str,
+    invoice: &Invoice,
+    reason: &str,
+) -> Result<(), String> {
+    for sale in stock::active_sales(tx, business_id, &invoice.id)? {
+        let qty = negate(sale.qty_milli, "Sale qty")?;
+        let cost = negate(sale.value_paise, "Sale cost")?;
+        let after = math::reverse_sale(stock::balance(tx, business_id, &sale.item_id)?, qty, cost)?;
+        stock::post(
+            tx,
+            stock::NewMovement {
+                business_id,
+                item_id: &sale.item_id,
+                // Same business date as the row it reverses: "stock as on date" shows the bill as it is now.
+                business_date: &sale.business_date,
+                kind: "SALE_REVERSAL",
+                source_type: INVOICE,
+                source_id: &invoice.id,
+                source_revision: invoice.revision,
+                source_position: sale.source_position,
+                qty_milli: qty,
+                value_paise: cost,
+                cost_status: &sale.cost_status,
+                after,
+                reverses_id: Some(&sale.id),
+                reason,
+            },
+        )?;
+    }
+    Ok(())
+}
+
+/// Item qty in thousandths; 0 is allowed for an opening that only sets a cost rate.
+fn opening_qty(value: &str, precision: u8) -> Result<i64, String> {
+    money::decimal(value.trim(), precision, "Opening qty")?
+        .checked_mul(10_i64.pow(u32::from(3 - precision.min(3))))
+        .ok_or_else(|| "Opening qty exceeds the supported limit".into())
+}
+
+fn canonical_opening(input: &OpeningStockInput) -> Result<OpeningStockInput, String> {
+    if input.lines.is_empty() || input.lines.len() > MAX_OPENING_LINES {
+        return Err(format!(
+            "Opening stock needs between 1 and {MAX_OPENING_LINES} item lines"
+        ));
+    }
+    let lines = input
+        .lines
+        .iter()
+        .map(|line| {
+            Ok(OpeningStockLine {
+                item_id: text(&line.item_id, "Item", 128, true)?,
+                qty: line.qty.trim().to_string(),
+                cost_rate_paise: line
+                    .cost_rate_paise
+                    .as_deref()
+                    .map(|rate| money::paise(rate.trim(), "Cost rate").map(|r| r.to_string()))
+                    .transpose()?,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(OpeningStockInput {
+        idempotency_key: text(&input.idempotency_key, "Request key", 128, true)?,
+        start_date: input.start_date.trim().to_string(),
+        lines,
+    })
+}
+
+impl Backend {
+    /// Opening stock: OPENING once per item at the stock start date. The first save
+    /// sets the start date; it can never change afterwards.
+    pub fn save_opening_stock(&self, input: OpeningStockInput) -> Result<StockCorrection, String> {
+        let input = canonical_opening(&input)?;
+        numbering::date(&input.start_date, "Stock start date")?;
+        if input.start_date > today()? {
+            return Err("Stock start date cannot be after today".into());
+        }
+        let hash = sqlite::checksum(json(&("OPENING_STOCK", &input))?.as_bytes());
+        let mut c = self.connection()?;
+        let tx = c
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(sqlite::error)?;
+        if let Some((previous, snapshot)) = stock::replay(&tx, &input.idempotency_key)? {
+            if previous != hash {
+                return Err("This request key already saved different stock data".into());
+            }
+            return serde_json::from_str(&snapshot)
+                .map_err(|_| "Stored opening stock is unreadable".into());
+        }
+        let business = required_business(&tx)?;
+        match stock::settings(&tx, &business.id)? {
+            Some(settings) if settings.start_date != input.start_date => {
+                return Err(format!(
+                    "Stock already started on {}. The start date cannot change.",
+                    settings.start_date
+                ))
+            }
+            Some(_) => {}
+            None => {
+                stock::insert_settings(&tx, &business.id, &input.start_date, &sqlite::timestamp())?
+            }
+        }
+        let id = sqlite::id();
+        stock::insert_correction(
+            &tx,
+            &id,
+            &business.id,
+            "OPENING",
+            &input.start_date,
+            "Opening stock",
+        )?;
+        let mut seen = std::collections::BTreeSet::new();
+        for (position, line) in input.lines.iter().enumerate() {
+            let item = queries::item(&tx, &line.item_id, &business.id)?;
+            if !seen.insert(item.id.clone()) {
+                return Err(format!("{} is listed twice", item.name));
+            }
+            let qty = opening_qty(&line.qty, item.qty_precision)?;
+            let rate = line
+                .cost_rate_paise
+                .as_deref()
+                .map(|rate| money::paise(rate, "Cost rate"))
+                .transpose()?;
+            if qty == 0 && rate.is_none() {
+                return Err(format!(
+                    "{}: enter an opening qty or a cost rate",
+                    item.name
+                ));
+            }
+            let (any, opening) = stock::item_history(&tx, &business.id, &item.id)?;
+            if opening {
+                return Err(format!(
+                    "Opening stock for {} is already saved. Later changes use Adjust Stock.",
+                    item.name
+                ));
+            }
+            if any {
+                return Err(format!(
+                    "{} already has stock entries. Opening stock must be its first entry; use Adjust Stock.",
+                    item.name
+                ));
+            }
+            let after = Balance::opening(qty, rate)?;
+            let rate_millipaise = rate
+                .map(|r| {
+                    r.checked_mul(1000)
+                        .ok_or_else(|| "Cost rate exceeds the supported limit".to_string())
+                })
+                .transpose()?;
+            stock::insert_correction_line(
+                &tx,
+                &id,
+                position as i64,
+                &item.id,
+                Some(qty),
+                rate_millipaise,
+            )?;
+            stock::post(
+                &tx,
+                stock::NewMovement {
+                    business_id: &business.id,
+                    item_id: &item.id,
+                    business_date: &input.start_date,
+                    kind: "OPENING",
+                    source_type: CORRECTION,
+                    source_id: &id,
+                    source_revision: 1,
+                    source_position: position as i64,
+                    qty_milli: qty,
+                    value_paise: after.value_paise,
+                    cost_status: if rate.is_some() { "EXACT" } else { "MISSING" },
+                    after,
+                    reverses_id: None,
+                    reason: "Opening stock",
+                },
+            )?;
+        }
+        let saved = stock::correction(&tx, &id)?;
+        audit(
+            &tx,
+            &business.id,
+            "stock_correction",
+            &id,
+            "OPENING_STOCK_SAVED",
+            None,
+            &serde_json::json!({"correction":saved,"startDate":input.start_date,"actor":"local-owner"}),
+        )?;
+        stock::record_operation(&tx, &input.idempotency_key, &hash, &id, &json(&saved)?)?;
+        tx.commit().map_err(sqlite::error)?;
+        Ok(saved)
+    }
+
+    /// Every Item with its cached stock (qty, value, average cost, Cost missing).
+    pub fn item_stock(&self) -> Result<ItemStockList, String> {
+        let c = self.connection()?;
+        let business = required_business(&c)?;
+        stock::item_stock_list(&c, &business.id)
+    }
+
+    /// One Item's stock ledger, newest first.
+    pub fn item_stock_movements(
+        &self,
+        filter: StockMovementFilter,
+    ) -> Result<StockMovementPage, String> {
+        text(&filter.item_id, "Item", 128, true)?;
+        if filter.offset < 0 || filter.limit < 1 || filter.limit > MAX_MOVEMENT_PAGE {
+            return Err(format!(
+                "Stock movement page must have offset 0 or more and limit 1–{MAX_MOVEMENT_PAGE}"
+            ));
+        }
+        let c = self.connection()?;
+        let business = required_business(&c)?;
+        stock::movements(&c, &business.id, &filter)
+    }
+
+    /// Lines of a saved Sale that took an Item below zero ("Foil roll: 8 → −4").
+    /// Separate from the Sale save response so that response stays unchanged.
+    pub fn invoice_stock_warnings(&self, invoice_id: &str) -> Result<Vec<StockWarning>, String> {
+        text(invoice_id, "Invoice", 128, true)?;
+        let c = self.connection()?;
+        let business = required_business(&c)?;
+        stock::invoice_warnings(&c, &business.id, invoice_id)
+    }
+}

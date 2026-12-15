@@ -283,7 +283,7 @@ export const cityLookupAndBalance = async () => {
     await native('invoice_history', { id: invoice.id }),
     originalHistory,
   );
-  assert.equal((await native('health')).schemaVersion, 12);
+  assert.equal((await native('health')).schemaVersion, 13);
   return {
     partyId: party.id,
     unicodeCity: city,

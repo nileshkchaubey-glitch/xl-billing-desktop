@@ -26,7 +26,7 @@ $health = $initialized[1] | ConvertFrom-Json
 if ($initial.error -or $health.error -or $null -eq $initial.result -or $null -eq $health.result) { throw 'Initializer returned an invalid response' }
 $state = $initial.result
 if ($null -ne $state.business -or $null -ne $state.draft -or $state.parties.Count -ne 0 -or $state.items.Count -ne 0 -or $state.invoices.Count -ne 0) { throw 'Synthetic profile must start empty' }
-if ($health.result.schemaVersion -ne 12 -or [IO.Path]::GetFullPath($health.result.databasePath) -ine $database -or $health.result.integrity -ne 'ok' -or $health.result.foreignKeyViolations -ne 0) { throw 'Initializer opened an unexpected or invalid database' }
+if ($health.result.schemaVersion -ne 13 -or [IO.Path]::GetFullPath($health.result.databasePath) -ine $database -or $health.result.integrity -ne 'ok' -or $health.result.foreignKeyViolations -ne 0) { throw 'Initializer opened an unexpected or invalid database' }
 [IO.File]::WriteAllText((Join-Path $profile 'xl-synthetic-profile.json'), '{"formatVersion":1,"syntheticOnly":true}', [Text.UTF8Encoding]::new($false))
 $env:XL_WINDOWS_PROFILE_DIR = $profile
 $env:XL_WINDOWS_EVIDENCE = $evidence

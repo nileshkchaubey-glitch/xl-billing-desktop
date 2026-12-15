@@ -91,6 +91,15 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
                 .map_err(|e| e.to_string())?,
         )?),
+        "save_opening_stock" => {
+            ser(db.save_opening_stock(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "item_stock" => ser(db.item_stock()?),
+        "item_stock_movements" => ser(db.item_stock_movements(
+            serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
+        "invoice_stock_warnings" => ser(db.invoice_stock_warnings(&parse(&args, "invoiceId")?)?),
         "last_rate" => {
             serde_json::to_value(db.last_rate(&parse(&args, "partyId")?, &parse(&args, "itemId")?)?)
                 .map_err(|e| e.to_string())

@@ -119,8 +119,13 @@ impl Backend {
             foreign_key_violations,
             schema_version,
             invalid_payments,
+            stock_mismatches,
         } = queries::health(&connection)?;
-        if integrity != "ok" || foreign_key_violations != 0 || invalid_payments != 0 {
+        if integrity != "ok"
+            || foreign_key_violations != 0
+            || invalid_payments != 0
+            || stock_mismatches != 0
+        {
             return Err(
                 "Database health checks failed; stop billing and use the recovery guide".into(),
             );

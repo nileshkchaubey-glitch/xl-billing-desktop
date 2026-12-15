@@ -370,6 +370,44 @@ async fn item_sales_trace(
 }
 
 #[tauri::command]
+async fn save_opening_stock(
+    db: State<'_, Arc<Workspace>>,
+    input: OpeningStockInput,
+) -> Result<StockCorrection, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.save_opening_stock(input)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn item_stock(db: State<'_, Arc<Workspace>>) -> Result<ItemStockList, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.item_stock()).await
+}
+
+#[tauri::command]
+async fn item_stock_movements(
+    db: State<'_, Arc<Workspace>>,
+    filter: StockMovementFilter,
+) -> Result<StockMovementPage, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.item_stock_movements(filter)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn invoice_stock_warnings(
+    db: State<'_, Arc<Workspace>>,
+    invoice_id: String,
+) -> Result<Vec<StockWarning>, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.invoice_stock_warnings(&invoice_id)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn preview_invoice(
     db: State<'_, Arc<Workspace>>,
     input: InvoiceInput,
@@ -932,6 +970,10 @@ pub fn run() {
         party_invoice_history,
         item_rate_history,
         item_sales_trace,
+        save_opening_stock,
+        item_stock,
+        item_stock_movements,
+        invoice_stock_warnings,
         preview_invoice,
         create_invoice,
         get_invoice,

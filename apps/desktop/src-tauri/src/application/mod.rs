@@ -26,6 +26,7 @@ pub mod reorder;
 mod reports;
 mod revisions;
 pub mod sales_analytics;
+mod stock;
 #[cfg(test)]
 mod storage_failure_tests;
 mod support;
