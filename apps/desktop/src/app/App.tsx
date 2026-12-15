@@ -54,7 +54,7 @@ import { LegacyArchive } from '../features/migration/LegacyArchive';
 import { OpeningReceivables } from '../features/migration/OpeningReceivables';
 import { RecycleBin } from '../features/recycle-bin/RecycleBin';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
-import { PageMemoryProvider } from './pageMemory';
+import { PageMemoryProvider } from '../components/pageMemory';
 import { Dashboard } from '../features/dashboard/Dashboard';
 import { defaultPresentation } from '../features/dashboard/dashboardView';
 import {

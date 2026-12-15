@@ -1,4 +1,4 @@
-import { usePageMemory } from '../../app/pageMemory';
+import { usePageMemory } from '../pageMemory';
 import { todayInIndia } from '../../lib/money';
 
 export const CUSTOM_DATES = 'Custom dates';

@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { usePageMemory } from '../../app/pageMemory';
+import { usePageMemory } from '../../components/pageMemory';
 import type { Party } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
