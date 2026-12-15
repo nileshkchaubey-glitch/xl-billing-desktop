@@ -19,4 +19,4 @@ See the [development guide](docs/DEVELOPMENT_GUIDE.md) for prerequisites and syn
 
 ## Safety, QA and deployment
 
-Use only synthetic data for routine verification. Follow the [QA plan](docs/QA_PLAN.md) and [Windows acceptance guide](tests/windows/README.md).
+Use only synthetic data for routine verification. Follow the [QA plan](docs/QA_PLAN.md) and [Windows acceptance guide](tests/windows/README.md). Report security problems privately as described in the [security policy](SECURITY.md).
