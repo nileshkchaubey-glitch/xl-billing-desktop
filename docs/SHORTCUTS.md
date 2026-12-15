@@ -14,5 +14,7 @@
 | Invoice detail: Back to Sales when nothing is open          | Escape          |
 | Traverse controls in visible order                          | Tab / Shift+Tab |
 | Open anything: jump to a page, party, item or invoice       | Ctrl+K          |
+| Sidebar: move between groups and pages                      | Up/Down         |
+| Sidebar: open or close the focused group                    | Enter / Space   |
 
 Source owners include `useInvoiceShortcuts.ts`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).
