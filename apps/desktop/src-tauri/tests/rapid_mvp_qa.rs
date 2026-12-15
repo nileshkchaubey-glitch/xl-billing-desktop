@@ -14,6 +14,7 @@ fn fixture(path: &std::path::Path) -> (Backend, InvoiceInput) {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "QA Synthetic Party".into(),
@@ -577,6 +578,7 @@ fn same_receipt_key_race_creates_one_receipt_and_invalid_allocations_leave_no_ro
     assert!(backend.create_payment(duplicate).is_err());
     let other = backend
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "QA Unrelated Synthetic Party".into(),

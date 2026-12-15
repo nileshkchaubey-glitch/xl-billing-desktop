@@ -1,4 +1,9 @@
 import type { Item, Party } from '../../../../../packages/contracts';
+import {
+  parsePartyTypeText,
+  partyTypeLabel,
+  partyTypeOf,
+} from '../masters/partyType';
 
 export type MasterKind = 'ITEMS' | 'PARTIES';
 export type MasterRow = Item | Party;
@@ -10,7 +15,16 @@ const itemFields = [
   'packing',
   'sale_rate_paise',
 ] as const;
-const partyFields = ['record_id', 'name', 'phone', 'address', 'city'] as const;
+const partyFields = [
+  'record_id',
+  'name',
+  'phone',
+  'address',
+  'city',
+  'type',
+] as const;
+// Party files exported before #90 have no type column; they keep the saved type.
+const oldPartyFields = partyFields.slice(0, -1);
 export function masterFields(kind: MasterKind): readonly string[] {
   return kind === 'ITEMS' ? itemFields : partyFields;
 }
@@ -34,6 +48,10 @@ export function exportMasterCsv(
             if (field === 'record_id') return cell(row.id);
             if (field === 'sale_rate_paise')
               return cell('saleRatePaise' in row ? row.saleRatePaise : '');
+            if (field === 'type')
+              return cell(
+                'phone' in row ? partyTypeLabel(partyTypeOf(row)) : '',
+              );
             return cell(String(row[field as keyof typeof row] ?? ''));
           })
           .join(','),
@@ -78,8 +96,12 @@ export function parseMasterCsv(
     row.push(current.replace(/\r$/, ''));
     records.push(row);
   }
-  const headers = masterFields(kind);
-  if (records[0]?.join(',') !== headers.join(',')) {
+  const header = records[0]?.join(',');
+  const headers =
+    kind === 'PARTIES' && header === oldPartyFields.join(',')
+      ? oldPartyFields
+      : masterFields(kind);
+  if (header !== headers.join(',')) {
     throw new Error('Wrong master template. Use the exported column headers.');
   }
   const ids = new Set<string>();
@@ -107,6 +129,8 @@ export function parseMasterCsv(
           'Item rates require non-negative signed-64-bit integer paise',
         );
     }
+    // Blank Type means Customer; the saved value is always the upper-case code.
+    if ('type' in values) values.type = parsePartyTypeText(values.type);
     if (Object.values(values).some((v) => v.length > 2000))
       throw new Error('Oversized CSV value');
     return values;
@@ -143,6 +167,9 @@ export function previewMasterCsv(
     const changes = masterFields(kind)
       .filter((key) => key !== 'record_id')
       .filter((key) => {
+        if (!(key in row)) return false;
+        if (key === 'type')
+          return 'phone' in master && partyTypeOf(master) !== row.type;
         const internal = key === 'sale_rate_paise' ? 'saleRatePaise' : key;
         return (
           String(master[internal as keyof typeof master] ?? '') !== row[key]

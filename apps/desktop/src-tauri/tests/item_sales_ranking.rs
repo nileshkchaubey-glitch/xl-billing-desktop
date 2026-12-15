@@ -13,6 +13,7 @@ fn setup() -> (tempfile::TempDir, Backend, Party, Item, Item) {
     .unwrap();
     let party = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             name: "Synthetic café".into(),
             phone: String::new(),
             address: String::new(),
@@ -256,6 +257,7 @@ fn imported_source_ids_map_to_verified_local_items_and_unresolved_lines_are_disc
     // belonging to another verified Party identity.
     let other = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             name: "Another synthetic Party".into(),
             phone: "".into(),
             address: "".into(),
@@ -423,6 +425,7 @@ fn customer_value_ranks_full_scope_and_withholds_unsupported_signals() {
     {
         let customer = db
             .create_party(PartyInput {
+                party_type: Default::default(),
                 name: format!("Synthetic customer {n}"),
                 phone: "".into(),
                 address: "".into(),
@@ -573,6 +576,7 @@ fn analytics_scope_is_exact_and_invalid_ranges_fail_closed() {
     let (_tmp, db, party, item, spoon) = setup();
     let other = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             name: "Second synthetic party".into(),
             phone: String::new(),
             address: String::new(),
@@ -858,6 +862,7 @@ fn follow_up_groups_full_dataset_before_paging_and_limits_previews() {
     let (_tmp, db, party, item, spoon) = setup();
     let other = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             name: "Another synthetic Party".into(),
             phone: "".into(),
             address: "".into(),
@@ -931,6 +936,7 @@ fn follow_up_groups_full_dataset_before_paging_and_limits_previews() {
 
 fn cross_sell_party(db: &Backend, name: &str) -> Party {
     db.create_party(PartyInput {
+        party_type: Default::default(),
         name: name.into(),
         phone: String::new(),
         address: String::new(),

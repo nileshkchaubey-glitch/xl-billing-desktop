@@ -314,6 +314,7 @@ mod party_item_sales_tests {
         .unwrap();
         let party = db
             .create_party(xl_billing_core::PartyInput {
+                party_type: Default::default(),
                 name: "Synthetic party".into(),
                 phone: String::new(),
                 address: String::new(),

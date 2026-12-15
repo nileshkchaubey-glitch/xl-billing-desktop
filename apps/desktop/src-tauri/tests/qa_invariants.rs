@@ -13,6 +13,7 @@ fn masters(backend: &Backend) -> (String, String) {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "QA Party — Synthetic".into(),
@@ -405,6 +406,7 @@ fn last_rate_is_party_specific_and_orders_by_business_date() {
     let (party, item) = masters(&backend);
     let other = backend
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "QA Other Synthetic Party".into(),

@@ -69,3 +69,39 @@ it('supports exact 64-bit paise and rejects overflow with no float conversion', 
     ),
   ).toThrow(/64-bit/);
 });
+
+it('round-trips the Party Type column; blank Type means Customer (#90)', () => {
+  const supplier = { ...party, partyType: 'SUPPLIER' as const };
+  const csv = exportMasterCsv('PARTIES', [supplier]);
+  expect(csv.split('\r\n')[0]).toBe('﻿record_id,name,phone,address,city,type');
+  expect(csv).toContain('"Supplier"');
+  expect(parseMasterCsv(csv, 'PARTIES')[0].type).toBe('SUPPLIER');
+  expect(previewMasterCsv('PARTIES', csv, [supplier])).toMatchObject([
+    { status: 'UNCHANGED' },
+  ]);
+  const blank = csv.replace('"Supplier"', '""');
+  expect(parseMasterCsv(blank, 'PARTIES')[0].type).toBe('CUSTOMER');
+  expect(previewMasterCsv('PARTIES', blank, [supplier])).toMatchObject([
+    { status: 'UPDATE', changes: ['type'] },
+  ]);
+  expect(
+    parseMasterCsv(csv.replace('"Supplier"', '"both"'), 'PARTIES')[0].type,
+  ).toBe('BOTH');
+  expect(() =>
+    parseMasterCsv(csv.replace('"Supplier"', '"Vendor"'), 'PARTIES'),
+  ).toThrow(/Customer, Supplier or Both/);
+});
+
+it('accepts a Party file from before the Type column and keeps the saved type', () => {
+  const supplier = { ...party, partyType: 'SUPPLIER' as const };
+  const old = exportMasterCsv('PARTIES', [supplier])
+    .split('\r\n')
+    .map((line) => line.replace(/,[^,]*$/, ''))
+    .join('\r\n');
+  expect(old.split('\r\n')[0]).toBe('﻿record_id,name,phone,address,city');
+  const rows = parseMasterCsv(old, 'PARTIES');
+  expect(rows[0]).not.toHaveProperty('type');
+  expect(previewMasterCsv('PARTIES', old, [supplier])).toMatchObject([
+    { status: 'UNCHANGED' },
+  ]);
+});

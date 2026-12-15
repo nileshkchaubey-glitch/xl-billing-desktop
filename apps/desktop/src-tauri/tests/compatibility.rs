@@ -14,6 +14,7 @@ fn fixture(path: &std::path::Path) -> (Backend, InvoiceInput) {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "Unicode party ग्राहक".into(),
@@ -169,6 +170,7 @@ fn structured_city_preserves_trimmed_unicode_and_counts_characters_not_bytes() {
     let city = "नगर અમદાવાદ 東京 🧾 café";
     let created = backend
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             name: "Synthetic Unicode City Creation".into(),
             phone: "".into(),

@@ -17,6 +17,7 @@ const party = (id: string, name: string, city = ''): Party => ({
   city,
   phone: '',
   address: '',
+  partyType: 'CUSTOMER',
   outstandingPaise: '0',
 });
 const item = (id: string, name: string, brand = ''): Item => ({

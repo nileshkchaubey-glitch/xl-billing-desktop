@@ -11,12 +11,15 @@ export interface BusinessInput {
   address: string;
   phone: string;
 }
+/** Stored in `parties.party_type` (schema 12). Missing in old data means CUSTOMER. */
+export type PartyType = 'CUSTOMER' | 'SUPPLIER' | 'BOTH';
 export interface Party {
   city: string;
   id: string;
   name: string;
   phone: string;
   address: string;
+  partyType: PartyType;
   outstandingPaise: Paise;
 }
 export interface PartyInput {
@@ -26,6 +29,8 @@ export interface PartyInput {
     openingDate: string;
   };
   city?: string;
+  /** Defaults to CUSTOMER. */
+  partyType?: PartyType;
   name: string;
   phone: string;
   address: string;
@@ -40,6 +45,8 @@ export interface PartyUpdateInput {
   phone: string;
   address: string;
   city: string;
+  /** Missing keeps the saved type. */
+  partyType?: PartyType;
 }
 export interface ItemUpdateInput {
   itemId: string;
@@ -445,6 +452,8 @@ export interface MasterBatchRow {
   phone?: string;
   address?: string;
   city?: string;
+  /** Parties only. Missing keeps the saved type. */
+  partyType?: PartyType;
   brand?: string;
   packing?: string;
   saleRatePaise?: string;

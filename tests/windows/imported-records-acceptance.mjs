@@ -624,7 +624,7 @@ export const importedRecordsAcceptance = async () => {
     const backup = await native('create_backup', {
       destinationDirectory: resolve(output, 'native-migrated-backup'),
     });
-    assert.equal(backup.manifest.schemaVersion, 11);
+    assert.equal(backup.manifest.schemaVersion, 12);
     recoveredDirectory = resolve(output, 'native-migrated-recovery');
     await native('restore_backup', {
       backupDirectory: backup.directory,
@@ -683,7 +683,7 @@ export const importedRecordsAcceptance = async () => {
     retiredImportGuiAbsent: true,
     activeProfilePointerUnchanged: true,
     nativeRestartAndRecovery: true,
-    backupManifestSchemaVersion: 11,
+    backupManifestSchemaVersion: 12,
     guiActivation:
       'NOT_RUN: explicit harness profile launch; independent profile tests cover activation',
     retiredImportIpcAbsence,

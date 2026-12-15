@@ -156,7 +156,11 @@ fn pre_change_schema11_archive_restores_to_a_separate_verified_workspace() {
         true,
     )
     .unwrap();
-    assert_eq!(restored.manifest.schema_version, 11);
+    // The restored copy is upgraded to the app's schema (SYS-03, #88/#90).
+    assert_eq!(
+        restored.manifest.schema_version,
+        xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION
+    );
     let restored_file = Path::new(&restored.directory).join(DB);
     assert_ne!(restored_file, active);
     let recovered = Backend::open(restored_file)

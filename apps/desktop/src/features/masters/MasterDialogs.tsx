@@ -4,6 +4,7 @@ import type {
   BillingApi,
   Item,
   Party,
+  PartyType,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
 import {
@@ -12,6 +13,7 @@ import {
   rupees,
   todayInIndia,
 } from '../../lib/money';
+import { PARTY_TYPES, partyTypeOf } from './partyType';
 
 const nameSchema = z
   .string()
@@ -33,6 +35,8 @@ interface PartyDialogProps {
   api: BillingApi;
   existing: Party[];
   onCreated: (party: Party) => void;
+  /** Types offered in the form. New Sale quick-create offers Customer and Both only. */
+  typeOptions?: readonly PartyType[];
 }
 export function PartyDialog(props: PartyDialogProps) {
   return props.open ? (
@@ -48,11 +52,23 @@ function PartyCreateForm({
   api,
   existing,
   onCreated,
+  typeOptions,
 }: PartyDialogProps) {
   const [name, setName] = useState(() => editing?.name ?? initialName.trim());
   const [phone, setPhone] = useState(editing?.phone ?? '');
   const [address, setAddress] = useState(editing?.address ?? '');
   const [city, setCity] = useState(editing?.city ?? '');
+  const [partyType, setPartyType] = useState<PartyType>(
+    editing ? partyTypeOf(editing) : 'CUSTOMER',
+  );
+  const typeChoices = PARTY_TYPES.filter(
+    (choice) =>
+      !typeOptions ||
+      typeOptions.includes(choice.value) ||
+      choice.value === partyType,
+  );
+  // Opening balance is money a customer owes; a Supplier only Party has none.
+  const showOpening = !editing && partyType !== 'SUPPLIER';
   const [opening, setOpening] = useState('0.00');
   const [openingDate, setOpeningDate] = useState(todayInIndia);
   const requestKey = useRef(crypto.randomUUID());
@@ -100,7 +116,7 @@ function PartyCreateForm({
                   ? 'A Party with this name already exists. Choose a different name; records cannot be merged here.'
                   : 'A Party with this name already exists. Choose the existing Party.',
               );
-            const openingPaise = editing ? '0' : parseRupees(opening);
+            const openingPaise = showOpening ? parseRupees(opening) : '0';
             submitLock.current = true;
             setBusy(true);
             const contact = {
@@ -108,6 +124,7 @@ function PartyCreateForm({
               phone: phone.trim(),
               address: address.trim(),
               city: cleanCity,
+              partyType,
             };
             const party = editing
               ? await api.updateParty({ ...contact, partyId: editing.id })
@@ -152,6 +169,21 @@ function PartyCreateForm({
               onChange={(event) => setCity(event.target.value)}
             />
           </Field>
+          <Field label="Party type">
+            <select
+              aria-label="Party type"
+              value={partyType}
+              onChange={(event) =>
+                setPartyType(event.target.value as PartyType)
+              }
+            >
+              {typeChoices.map((choice) => (
+                <option key={choice.value} value={choice.value}>
+                  {choice.label}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Field label="Phone (optional)">
             <input
               type="tel"
@@ -167,7 +199,7 @@ function PartyCreateForm({
               onChange={(event) => setAddress(event.target.value)}
             />
           </Field>
-          {!editing && (
+          {showOpening && (
             <>
               <Field
                 label="Opening Balance (INR)"

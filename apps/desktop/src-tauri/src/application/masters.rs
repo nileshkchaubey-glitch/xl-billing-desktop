@@ -80,8 +80,12 @@ impl Backend {
             phone: text(&input.phone, "Party phone", 60, false)?,
             address: text(&input.address, "Party address", 2000, false)?,
             city: text(&input.city, "City", 160, false)?,
+            party_type: input.party_type,
             outstanding_paise: "0".into(),
         };
+        if party.party_type == PartyType::Supplier && amount != 0 {
+            return Err("Opening balance is money a customer owes you. A Supplier only Party cannot have one; choose Customer or Both.".into());
+        }
         let mut connection = self.connection()?;
         let transaction = connection
             .transaction_with_behavior(TransactionBehavior::Immediate)
@@ -196,11 +200,13 @@ impl Backend {
             phone,
             address,
             city,
+            party_type: input.party_type.unwrap_or(previous.party_type),
             ..previous.clone()
         };
         if party == previous {
             return Ok(previous);
         }
+        check_party_type_change(&tx, &business.id, &previous, &party)?;
         writes::update_party(&tx, &business.id, &party, &sqlite::timestamp())?;
         audit(
             &tx,
@@ -289,4 +295,25 @@ impl Backend {
         transaction.commit().map_err(sqlite::error)?;
         Ok(item)
     }
+}
+
+/// A Party with sale bills, an opening receivable or Payment-In cannot become
+/// Supplier only, because its bills and dues would disappear from sale screens.
+/// The reverse guard (purchases blocking Customer only) comes with purchases (#97).
+pub(super) fn check_party_type_change(
+    connection: &rusqlite::Connection,
+    business_id: &str,
+    previous: &Party,
+    next: &Party,
+) -> Result<(), String> {
+    if next.party_type == PartyType::Supplier
+        && previous.party_type != PartyType::Supplier
+        && writes::party_has_sales_history(connection, business_id, &previous.id)?
+    {
+        return Err(format!(
+            "{} has sale bills, an opening balance or Payment-In, so it cannot be Supplier only. Choose Both instead.",
+            previous.name
+        ));
+    }
+    Ok(())
 }

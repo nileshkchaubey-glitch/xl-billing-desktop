@@ -68,6 +68,7 @@ it('edits the same Party without opening input, preserves errors and locks dupli
     phone: '123',
     address: 'Changed address',
     city: 'Changed City',
+    partyType: 'CUSTOMER',
   });
   await user.keyboard('{Escape}');
   expect(close).not.toHaveBeenCalled();

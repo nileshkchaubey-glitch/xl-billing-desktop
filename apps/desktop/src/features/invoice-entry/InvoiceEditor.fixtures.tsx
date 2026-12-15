@@ -18,6 +18,7 @@ export const party = {
   address: '',
   city: '',
   phone: '',
+  partyType: 'CUSTOMER' as const,
   outstandingPaise: '0',
 };
 export const item = {

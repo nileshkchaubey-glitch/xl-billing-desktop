@@ -34,6 +34,7 @@ pub fn fixture(path: &Path) {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             name: "Synthetic Legacy Party".into(),
             city: "".into(),
@@ -213,7 +214,8 @@ pub fn fixture(path: &Path) {
 fn columns(connection: &Connection, table: &str) -> String {
     connection
         .prepare(&format!(
-            "SELECT name FROM pragma_table_info('{table}') WHERE name != 'city' ORDER BY cid"
+            // Columns added by later migrations (0003 city, 0012 party_type).
+            "SELECT name FROM pragma_table_info('{table}') WHERE name NOT IN ('city','party_type') ORDER BY cid"
         ))
         .unwrap()
         .query_map([], |r| r.get::<_, String>(0))

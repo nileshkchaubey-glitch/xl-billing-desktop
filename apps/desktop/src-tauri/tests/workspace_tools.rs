@@ -21,6 +21,7 @@ fn fixture(path: &Path) -> Backend {
 }
 fn party(name: &str, amount: &str, key: &str) -> PartyInput {
     PartyInput {
+        party_type: Default::default(),
         name: name.into(),
         phone: "".into(),
         address: "".into(),

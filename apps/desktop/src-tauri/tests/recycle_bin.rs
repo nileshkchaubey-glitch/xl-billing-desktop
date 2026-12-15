@@ -45,6 +45,7 @@ fn fixture(path: &Path) -> (Backend, InvoiceInput) {
     .unwrap();
     let party = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             name: "Synthetic ग्राहक 商店".into(),
             city: "".into(),
             address: "".into(),
@@ -172,15 +173,18 @@ fn schema_nine_upgrade_preserves_financial_history_and_fresh_current_is_empty() 
     assert!(count(&c, "payments") > 0);
     drop(c);
     let db = Backend::open(&path).unwrap();
-    assert_eq!(db.health().unwrap().schema_version, 11);
+    assert_eq!(db.health().unwrap().schema_version, sqlite::SCHEMA_VERSION);
     assert!(db.list_recycle_bin_entries(filter()).unwrap().is_empty());
     assert_eq!(schema_two::records(&path), history);
     let c = Connection::open(&path).unwrap();
     assert_eq!(&original_rows(&c, "schema_migrations")[..9], ledger);
-    assert_eq!(count(&c, "schema_migrations"), 11);
+    assert_eq!(count(&c, "schema_migrations"), sqlite::SCHEMA_VERSION);
     assert!(dir.path().join("verified-backups").exists());
     let (fresh, _) = fixture(&dir.path().join("fresh.sqlite3"));
-    assert_eq!(fresh.health().unwrap().schema_version, 11);
+    assert_eq!(
+        fresh.health().unwrap().schema_version,
+        sqlite::SCHEMA_VERSION
+    );
     assert!(fresh.list_recycle_bin_entries(filter()).unwrap().is_empty());
 }
 
@@ -1117,13 +1121,13 @@ fn schema_ten_to_eleven_preserves_payment_bin_ledger_history_and_immutable_guard
     let guards:Vec<(String,String)>=c.prepare("SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name!='recycle_bin_payment_guard' ORDER BY name").unwrap().query_map([],|r|Ok((r.get(0)?,r.get(1)?))).unwrap().map(Result::unwrap).collect();
     drop(c);
     let db = Backend::open(&path).unwrap();
-    assert_eq!(db.health().unwrap().schema_version, 11);
+    assert_eq!(db.health().unwrap().schema_version, sqlite::SCHEMA_VERSION);
     let c = Connection::open(&path).unwrap();
     for (n, t) in tables.iter().enumerate() {
         let rows = original_rows(&c, t);
         if *t == "schema_migrations" {
             assert_eq!(&rows[..10], records[n]);
-            assert_eq!(rows.len(), 11);
+            assert_eq!(rows.len() as i64, sqlite::SCHEMA_VERSION);
         } else {
             assert_eq!(rows, records[n], "{t}");
         }
@@ -1141,7 +1145,7 @@ fn schema_ten_to_eleven_preserves_payment_bin_ledger_history_and_immutable_guard
     assert_eq!(entries[0].id, id);
     assert_eq!(entries[0].deleted_on, "2026-11-05");
     assert!(dir.path().join("verified-backups").exists());
-    sqlite::validate_database_version(&c, 11).unwrap();
+    sqlite::validate_database_version(&c, sqlite::SCHEMA_VERSION).unwrap();
     for sql in [
         "UPDATE recycle_bin_entries SET reason='rewrite'",
         "DELETE FROM recycle_bin_entries",
@@ -1149,7 +1153,10 @@ fn schema_ten_to_eleven_preserves_payment_bin_ledger_history_and_immutable_guard
         assert!(c.execute(sql, []).is_err());
     }
     let (fresh, _) = fixture(&dir.path().join("fresh-eleven.sqlite3"));
-    assert_eq!(fresh.health().unwrap().schema_version, 11);
+    assert_eq!(
+        fresh.health().unwrap().schema_version,
+        sqlite::SCHEMA_VERSION
+    );
     assert!(fresh.list_recycle_bin_entries(filter()).unwrap().is_empty());
 }
 
@@ -1433,6 +1440,7 @@ fn specialized_read_filter_wire_defaults_and_unicode_case_matching() {
     let (db, mut input) = fixture(&path);
     let p = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             name: "Synthetic Café दुकान".into(),
             city: "".into(),
             address: "".into(),

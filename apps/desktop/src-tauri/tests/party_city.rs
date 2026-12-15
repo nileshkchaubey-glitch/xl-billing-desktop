@@ -78,6 +78,7 @@ fn legacy_create_city_validation_and_duplicates_keep_existing_semantics() {
         assert!(update(&db, &party.id, &city).unwrap_err().contains("City"));
         assert!(db
             .create_party(PartyInput {
+                party_type: Default::default(),
                 creation: None,
                 name: "Invalid Synthetic City".into(),
                 phone: "".into(),
@@ -92,6 +93,7 @@ fn legacy_create_city_validation_and_duplicates_keep_existing_semantics() {
     // identities, and updating City must not merge or rewrite either row.
     assert!(db
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             name: party.name.clone(),
             phone: party.phone.clone(),

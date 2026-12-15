@@ -44,6 +44,7 @@ fn fixture(path: &Path) -> (Backend, String, String) {
     .unwrap();
     let party = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             name: "Synthetic Recovery Path Party".into(),
             phone: "".into(),
             address: "".into(),
@@ -375,6 +376,7 @@ fn startup_backup_failure_preserves_selection_and_pristine_clone_then_same_copy_
     let current = Backend::open(Path::new(&baseline.directory).join(DB)).unwrap();
     current
         .create_party(PartyInput {
+            party_type: Default::default(),
             name: "Synthetic Original-Only Party".into(),
             phone: "".into(),
             address: "".into(),
