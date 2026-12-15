@@ -630,6 +630,24 @@ pub(crate) fn hash_file(path: &Path) -> Result<(String, u64), String> {
     Ok((format!("{:x}", digest.finalize()), length))
 }
 
+/// Shown when a backup comes from a newer app. Keep the wording short and
+/// actionable: the owner updates the app, then restores again.
+pub const NEWER_BACKUP_SCHEMA: &str =
+    "This backup was made by a newer XL Billing version. Update the app, then restore it.";
+
+/// Schema gate for restore inputs (SYS-03). Any verified schema from 1 up to the
+/// app's own schema is accepted; an older one is upgraded only in the new copy.
+/// A newer schema is always refused, so an older app never opens newer data.
+pub fn ensure_restorable_schema(schema_version: i64) -> Result<(), String> {
+    if schema_version > sqlite::SCHEMA_VERSION {
+        return Err(NEWER_BACKUP_SCHEMA.into());
+    }
+    if schema_version < 1 {
+        return Err("Backup schema version is invalid; recovery was refused".into());
+    }
+    Ok(())
+}
+
 pub(crate) fn read_manifest(directory: &Path) -> Result<BackupManifest, String> {
     let manifest_path = directory.join(MANIFEST_FILE);
     regular_file(&manifest_path)?;

@@ -672,3 +672,17 @@ fn owner_workflow_rejects_symlink_parent_and_read_only_disk() {
     assert!(backend.create_backup_in("/sys".into()).is_err());
     assert_eq!(backend.bootstrap().unwrap().parties.len(), 1);
 }
+
+#[test]
+fn restore_schema_gate_accepts_every_older_schema_and_refuses_a_newer_one() {
+    use xl_billing_core::application::backups::{ensure_restorable_schema, NEWER_BACKUP_SCHEMA};
+    use xl_billing_core::infrastructure::sqlite::SCHEMA_VERSION;
+    for version in 1..=SCHEMA_VERSION {
+        assert_eq!(ensure_restorable_schema(version), Ok(()), "{version}");
+    }
+    assert_eq!(
+        ensure_restorable_schema(SCHEMA_VERSION + 1).unwrap_err(),
+        NEWER_BACKUP_SCHEMA
+    );
+    assert!(ensure_restorable_schema(0).is_err());
+}
