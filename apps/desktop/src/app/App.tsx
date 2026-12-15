@@ -163,7 +163,19 @@ function detailReturnFor(view: View): DetailReturn {
   return view in detailReturnLabels ? (view as DetailReturn) : 'sales';
 }
 
-export default function App({
+// Page memory lives as long as the app window, above every page (#77).
+export default function App(props: {
+  api?: BillingApi;
+  appUpdates?: AppUpdateService;
+}) {
+  return (
+    <PageMemoryProvider>
+      <Workspace {...props} />
+    </PageMemoryProvider>
+  );
+}
+
+function Workspace({
   api = nativeBillingApi,
   appUpdates,
 }: {
@@ -588,579 +600,577 @@ export default function App({
   );
 
   return (
-    <PageMemoryProvider>
-      <div
-        className="app-shell premium-workspace"
-        data-billing-layout={billingOpen ? billingLayout : undefined}
-        data-screen={view === 'pending-payments' ? 'sales' : view}
-        data-density={preferences.density}
-      >
-        {savingCloud && (
-          <p className="cloud-close-notice no-print" role="status">
-            Saving your backup before closing…
-          </p>
-        )}
-        <a className="skip-link no-print" href="#main-content">
-          Skip to main content
-        </a>
-        <aside className="sidebar no-print" hidden={!sidebarVisible}>
-          <Sidebar
-            hidden={!sidebarVisible}
-            groups={navigationGroups}
-            isActive={(screen) => isActiveScreen(view, screen)}
-            businessName={data.business.name}
-            pendingCount={pendingInvoices.length}
-            pendingView="pending-payments"
-            disabled={busy || backupBusy}
-            searchRef={screenSearchRef}
-            parties={data.parties}
-            items={data.items}
-            invoices={data.invoices}
-            onPage={(next) => navigate(next)}
-            onParty={(party) => navigate('parties', '', '', party.name)}
-            onItem={(item) => navigate('items', '', '', item.name)}
-            onInvoice={(record) => openSearchedInvoice(record.id)}
-          />
-        </aside>
-        <div className="app-main">
-          <header className="topbar no-print">
-            <span>
-              Billing workspace <span className="topbar-separator">/</span>{' '}
-              {navigation.find((entry) => entry.view === view)?.label ??
-                (view === 'edit' ? 'Edit Invoice' : 'Invoice detail')}
-            </span>
-            <div>
-              <CloudBackupChip
-                model={cloud}
-                disabled={busy || backupBusy}
-                onOpen={() => {
-                  if (
-                    view === 'settings' &&
-                    window.location.hash === '#settings-cloud'
-                  ) {
-                    document.getElementById('settings-cloud')?.focus();
-                  } else {
-                    window.location.hash = 'settings-cloud';
-                    navigate('settings');
-                  }
+    <div
+      className="app-shell premium-workspace"
+      data-billing-layout={billingOpen ? billingLayout : undefined}
+      data-screen={view === 'pending-payments' ? 'sales' : view}
+      data-density={preferences.density}
+    >
+      {savingCloud && (
+        <p className="cloud-close-notice no-print" role="status">
+          Saving your backup before closing…
+        </p>
+      )}
+      <a className="skip-link no-print" href="#main-content">
+        Skip to main content
+      </a>
+      <aside className="sidebar no-print" hidden={!sidebarVisible}>
+        <Sidebar
+          hidden={!sidebarVisible}
+          groups={navigationGroups}
+          isActive={(screen) => isActiveScreen(view, screen)}
+          businessName={data.business.name}
+          pendingCount={pendingInvoices.length}
+          pendingView="pending-payments"
+          disabled={busy || backupBusy}
+          searchRef={screenSearchRef}
+          parties={data.parties}
+          items={data.items}
+          invoices={data.invoices}
+          onPage={(next) => navigate(next)}
+          onParty={(party) => navigate('parties', '', '', party.name)}
+          onItem={(item) => navigate('items', '', '', item.name)}
+          onInvoice={(record) => openSearchedInvoice(record.id)}
+        />
+      </aside>
+      <div className="app-main">
+        <header className="topbar no-print">
+          <span>
+            Billing workspace <span className="topbar-separator">/</span>{' '}
+            {navigation.find((entry) => entry.view === view)?.label ??
+              (view === 'edit' ? 'Edit Invoice' : 'Invoice detail')}
+          </span>
+          <div>
+            <CloudBackupChip
+              model={cloud}
+              disabled={busy || backupBusy}
+              onOpen={() => {
+                if (
+                  view === 'settings' &&
+                  window.location.hash === '#settings-cloud'
+                ) {
+                  document.getElementById('settings-cloud')?.focus();
+                } else {
+                  window.location.hash = 'settings-cloud';
+                  navigate('settings');
+                }
+              }}
+            />
+            {updateReady && (
+              <button
+                type="button"
+                className="button update-chip"
+                onClick={() => {
+                  window.location.hash = 'settings-updates';
+                  navigate('settings');
                 }}
-              />
-              {updateReady && (
-                <button
-                  type="button"
-                  className="button update-chip"
-                  onClick={() => {
-                    window.location.hash = 'settings-updates';
-                    navigate('settings');
-                  }}
-                >
-                  Update {updateReady} ready
-                </button>
+              >
+                Update {updateReady} ready
+              </button>
+            )}
+            <span className="local-badge">● Local database</span>
+            <span className="phase-badge">XL Billing</span>
+          </div>
+        </header>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={`main-content ${view === 'new' || view === 'edit' ? 'editor-content' : ''}`}
+        >
+          <ErrorBanner message={banner} />
+          {view === 'dashboard' && (
+            <Dashboard
+              api={api}
+              parties={data.parties}
+              onPartyPayment={(id) => navigate('payments', id)}
+              onViewStatement={(id) => navigate('reports', id)}
+              onQuickPayInvoice={quickPayInvoice}
+              selection={dashboardPeriod}
+              presentation={dashboardPresentation}
+              onPresentation={setDashboardPresentation}
+              comparisonSelection={dashboardComparison}
+              onComparison={setDashboardComparison}
+              onSelection={setDashboardPeriod}
+              onNewSale={() => navigate('new')}
+              onReceivePayment={() => navigate('payments')}
+              onOpenInvoice={openInvoice}
+              onViewInvoices={(period) => {
+                navigate('reports');
+                setReportFilter({
+                  kind: 'SALES',
+                  partyId: null,
+                  ...period,
+                  asOfDate: period.toDate,
+                  offset: 0,
+                  limit: 50,
+                });
+              }}
+            />
+          )}
+          {view === 'new' && !restore && (
+            <InvoiceEditor
+              key={editorVersion}
+              ref={editor}
+              api={api}
+              parties={data.parties}
+              items={data.items}
+              initialDraft={initialDraft}
+              draftLabel={draftLabel}
+              workspaceControls={billingControls}
+              entryColumns={preferences.entryColumns ?? 'STANDARD'}
+              onSettings={setSaleSettingsDate}
+              numberingRevision={numberingRevision}
+              onParty={partyCreated}
+              onItem={itemCreated}
+              onDirty={setDirty}
+              onBusy={setBusy}
+              onSaved={saved}
+              onCancel={() => navigate('sales')}
+            />
+          )}
+          {view === 'detail' && invoice && (
+            <InvoiceDetail
+              api={api}
+              onItem={itemCreated}
+              onBusy={setBusy}
+              onEdit={() => {
+                if (busy || backupBusy) return;
+                setAutoPrint(false);
+                setView('edit');
+              }}
+              invoice={invoice}
+              items={data.items}
+              printOptions={preferences.printOptions}
+              onChanged={(record) => {
+                setInvoice(record);
+                void api
+                  .bootstrap()
+                  .then(setData)
+                  .catch((cause) => setBanner(errorMessage(cause)));
+              }}
+              autoPrint={autoPrint}
+              onPrintDone={printDone}
+              initialAction={detailAction}
+              onInitialActionDone={clearDetailAction}
+              onNew={() => navigate('new')}
+              onSales={() => {
+                // Back keeps the page as it was: no reset of its filters.
+                if (busy || backupBusy) return;
+                setBanner(null);
+                setView(detailReturn);
+              }}
+              backLabel={detailReturnLabels[detailReturn]}
+            />
+          )}
+          {view === 'edit' && invoice && (
+            <InvoiceEditor
+              key={`edit-${invoice.id}-${invoice.revision}`}
+              ref={editor}
+              api={api}
+              parties={data.parties}
+              items={data.items}
+              initialDraft={null}
+              editingInvoice={invoice}
+              workspaceControls={billingControls}
+              entryColumns={preferences.entryColumns ?? 'STANDARD'}
+              onParty={partyCreated}
+              onItem={itemCreated}
+              onDirty={setDirty}
+              onBusy={setBusy}
+              onSaved={saved}
+              onCancel={() => navigate('detail')}
+              onPrintSaved={() => {
+                if (busy || backupBusy) return;
+                setAutoPrint(true);
+                setView('detail');
+              }}
+            />
+          )}
+          {(view === 'sales' || view === 'pending-payments') && (
+            <SalesRegister
+              key={view}
+              memoryPage={view}
+              api={api}
+              columns={preferences.salesColumns}
+              invoices={
+                view === 'pending-payments' ? pendingInvoices : data.invoices
+              }
+              pendingPayments={view === 'pending-payments'}
+              onViewAging={() => {
+                navigate('reports');
+                setReportFilter({
+                  kind: 'AGING',
+                  partyId: null,
+                  fromDate: null,
+                  toDate: null,
+                  asOfDate: todayInIndia(),
+                  offset: 0,
+                  limit: 50,
+                });
+              }}
+              search={search}
+              onSearch={setSearch}
+              onNewSale={() => navigate('new')}
+              onOpenInvoice={(id) => void openInvoice(id)}
+              onInvoiceAction={(id, action) =>
+                void (action === 'duplicate'
+                  ? duplicateInvoice(id)
+                  : openInvoice(id, action))
+              }
+              onQuickPayInvoice={(id) => {
+                void quickPayInvoice(id);
+              }}
+            />
+          )}
+          {view === 'payments' && (
+            <Payments
+              key={`${paymentPartyId || 'all-parties'}:${paymentInvoiceId}`}
+              api={api}
+              parties={data.parties}
+              initialPartyId={paymentPartyId || undefined}
+              initialInvoiceId={paymentInvoiceId || undefined}
+              invoiceSummaries={data.invoices}
+              onBusy={setBusy}
+              onChanged={async () => setData(await api.bootstrap())}
+            />
+          )}
+          {view === 'reports' && (
+            <Reports
+              key={
+                reportFilter
+                  ? JSON.stringify(reportFilter)
+                  : reportPartyId || 'all-parties'
+              }
+              api={api}
+              initialFilter={reportFilter ?? undefined}
+              parties={data.parties}
+              initialPartyId={reportPartyId || undefined}
+              onShowPayments={() => navigate('payments')}
+              onShowParties={() => navigate('parties')}
+              items={data.items}
+              onOpenInvoice={openInvoice}
+              invoiceSummaries={data.invoices}
+            />
+          )}
+          {view === 'archive' && <LegacyArchive api={api} />}
+          {view === 'recycle-bin' && <RecycleBin api={api} />}
+          {view === 'openings' && (
+            <OpeningReceivables
+              api={api}
+              parties={data.parties}
+              onChanged={async () => setData(await api.bootstrap())}
+              onBusy={setBackupBusy}
+            />
+          )}
+          {view === 'parties' && (
+            <PartyRegister
+              parties={data.parties}
+              search={search}
+              onSearch={setSearch}
+              onAddParty={() => setPartyDialog(true)}
+              onEditCity={setEditingParty}
+              onEdit={setEditingMasterParty}
+              onViewHistory={(party) => navigate('reports', party.id)}
+              onReceivePayment={(party) => navigate('payments', party.id)}
+              renderHistory={(partyId) => (
+                <Reports
+                  key={partyId}
+                  api={api}
+                  parties={data.parties}
+                  initialPartyId={partyId}
+                  invoiceSummaries={data.invoices}
+                  embedded
+                />
               )}
-              <span className="local-badge">● Local database</span>
-              <span className="phase-badge">XL Billing</span>
-            </div>
-          </header>
-          <main
-            id="main-content"
-            tabIndex={-1}
-            className={`main-content ${view === 'new' || view === 'edit' ? 'editor-content' : ''}`}
-          >
-            <ErrorBanner message={banner} />
-            {view === 'dashboard' && (
-              <Dashboard
-                api={api}
-                parties={data.parties}
-                onPartyPayment={(id) => navigate('payments', id)}
-                onViewStatement={(id) => navigate('reports', id)}
-                onQuickPayInvoice={quickPayInvoice}
-                selection={dashboardPeriod}
-                presentation={dashboardPresentation}
-                onPresentation={setDashboardPresentation}
-                comparisonSelection={dashboardComparison}
-                onComparison={setDashboardComparison}
-                onSelection={setDashboardPeriod}
-                onNewSale={() => navigate('new')}
-                onReceivePayment={() => navigate('payments')}
-                onOpenInvoice={openInvoice}
-                onViewInvoices={(period) => {
-                  navigate('reports');
-                  setReportFilter({
-                    kind: 'SALES',
-                    partyId: null,
-                    ...period,
-                    asOfDate: period.toDate,
-                    offset: 0,
-                    limit: 50,
-                  });
-                }}
-              />
-            )}
-            {view === 'new' && !restore && (
-              <InvoiceEditor
-                key={editorVersion}
-                ref={editor}
-                api={api}
-                parties={data.parties}
-                items={data.items}
-                initialDraft={initialDraft}
-                draftLabel={draftLabel}
-                workspaceControls={billingControls}
-                entryColumns={preferences.entryColumns ?? 'STANDARD'}
-                onSettings={setSaleSettingsDate}
-                numberingRevision={numberingRevision}
-                onParty={partyCreated}
-                onItem={itemCreated}
-                onDirty={setDirty}
-                onBusy={setBusy}
-                onSaved={saved}
-                onCancel={() => navigate('sales')}
-              />
-            )}
-            {view === 'detail' && invoice && (
-              <InvoiceDetail
-                api={api}
-                onItem={itemCreated}
-                onBusy={setBusy}
-                onEdit={() => {
-                  if (busy || backupBusy) return;
-                  setAutoPrint(false);
-                  setView('edit');
-                }}
-                invoice={invoice}
-                items={data.items}
-                printOptions={preferences.printOptions}
-                onChanged={(record) => {
-                  setInvoice(record);
-                  void api
-                    .bootstrap()
-                    .then(setData)
-                    .catch((cause) => setBanner(errorMessage(cause)));
-                }}
-                autoPrint={autoPrint}
-                onPrintDone={printDone}
-                initialAction={detailAction}
-                onInitialActionDone={clearDetailAction}
-                onNew={() => navigate('new')}
-                onSales={() => {
-                  // Back keeps the page as it was: no reset of its filters.
-                  if (busy || backupBusy) return;
-                  setBanner(null);
-                  setView(detailReturn);
-                }}
-                backLabel={detailReturnLabels[detailReturn]}
-              />
-            )}
-            {view === 'edit' && invoice && (
-              <InvoiceEditor
-                key={`edit-${invoice.id}-${invoice.revision}`}
-                ref={editor}
-                api={api}
-                parties={data.parties}
-                items={data.items}
-                initialDraft={null}
-                editingInvoice={invoice}
-                workspaceControls={billingControls}
-                entryColumns={preferences.entryColumns ?? 'STANDARD'}
-                onParty={partyCreated}
-                onItem={itemCreated}
-                onDirty={setDirty}
-                onBusy={setBusy}
-                onSaved={saved}
-                onCancel={() => navigate('detail')}
-                onPrintSaved={() => {
-                  if (busy || backupBusy) return;
-                  setAutoPrint(true);
-                  setView('detail');
-                }}
-              />
-            )}
-            {(view === 'sales' || view === 'pending-payments') && (
-              <SalesRegister
-                key={view}
-                memoryPage={view}
-                api={api}
-                columns={preferences.salesColumns}
-                invoices={
-                  view === 'pending-payments' ? pendingInvoices : data.invoices
-                }
-                pendingPayments={view === 'pending-payments'}
-                onViewAging={() => {
-                  navigate('reports');
-                  setReportFilter({
-                    kind: 'AGING',
-                    partyId: null,
-                    fromDate: null,
-                    toDate: null,
-                    asOfDate: todayInIndia(),
-                    offset: 0,
-                    limit: 50,
-                  });
-                }}
-                search={search}
-                onSearch={setSearch}
-                onNewSale={() => navigate('new')}
-                onOpenInvoice={(id) => void openInvoice(id)}
-                onInvoiceAction={(id, action) =>
-                  void (action === 'duplicate'
-                    ? duplicateInvoice(id)
-                    : openInvoice(id, action))
-                }
-                onQuickPayInvoice={(id) => {
-                  void quickPayInvoice(id);
-                }}
-              />
-            )}
-            {view === 'payments' && (
-              <Payments
-                key={`${paymentPartyId || 'all-parties'}:${paymentInvoiceId}`}
-                api={api}
-                parties={data.parties}
-                initialPartyId={paymentPartyId || undefined}
-                initialInvoiceId={paymentInvoiceId || undefined}
-                invoiceSummaries={data.invoices}
-                onBusy={setBusy}
-                onChanged={async () => setData(await api.bootstrap())}
-              />
-            )}
-            {view === 'reports' && (
-              <Reports
-                key={
-                  reportFilter
-                    ? JSON.stringify(reportFilter)
-                    : reportPartyId || 'all-parties'
-                }
-                api={api}
-                initialFilter={reportFilter ?? undefined}
-                parties={data.parties}
-                initialPartyId={reportPartyId || undefined}
-                onShowPayments={() => navigate('payments')}
-                onShowParties={() => navigate('parties')}
-                items={data.items}
-                onOpenInvoice={openInvoice}
-                invoiceSummaries={data.invoices}
-              />
-            )}
-            {view === 'archive' && <LegacyArchive api={api} />}
-            {view === 'recycle-bin' && <RecycleBin api={api} />}
-            {view === 'openings' && (
-              <OpeningReceivables
-                api={api}
-                parties={data.parties}
-                onChanged={async () => setData(await api.bootstrap())}
-                onBusy={setBackupBusy}
-              />
-            )}
-            {view === 'parties' && (
-              <PartyRegister
-                parties={data.parties}
-                search={search}
-                onSearch={setSearch}
-                onAddParty={() => setPartyDialog(true)}
-                onEditCity={setEditingParty}
-                onEdit={setEditingMasterParty}
-                onViewHistory={(party) => navigate('reports', party.id)}
-                onReceivePayment={(party) => navigate('payments', party.id)}
-                renderHistory={(partyId) => (
-                  <Reports
-                    key={partyId}
-                    api={api}
-                    parties={data.parties}
-                    initialPartyId={partyId}
-                    invoiceSummaries={data.invoices}
-                    embedded
-                  />
-                )}
-              />
-            )}
-            {view === 'items' && (
-              <ItemRegister
-                items={data.items}
-                search={search}
-                onSearch={setSearch}
-                onAddItem={() => setItemDialog(true)}
-                onEdit={setEditingItem}
-                renderTrace={(item) => (
-                  <ItemSalesTrace
-                    api={api}
-                    item={item}
-                    onOpenInvoice={openInvoice}
-                  />
-                )}
-              />
-            )}
-            {view === 'settings' && (
-              <Settings
-                cloud={cloud}
-                api={api}
-                business={data.business}
-                appUpdates={appUpdates}
-                previewBlocked={
-                  dirty || busy || restore || pendingNavigation !== null
-                }
-                onBackupBusy={setBackupBusy}
-                onNumberingBusy={setBusy}
-                onWorkspaceOpened={() => window.location.reload()}
-                onMastersUpdated={() => window.location.reload()}
-                preferences={preferences}
-                previewInvoiceId={data.invoices[0]?.id}
-                onPreferences={setPreferences}
-                onBusiness={(business) =>
-                  setData((current) =>
-                    current ? { ...current, business } : current,
-                  )
-                }
-              />
-            )}
-          </main>
-        </div>
-        {saleSettingsDate !== null && (
-          <NewSaleSettingsDialog
-            api={api}
-            invoiceDate={saleSettingsDate}
-            preferences={preferences}
-            onPreferences={setPreferences}
-            onNumberingSaved={() => setNumberingRevision((value) => value + 1)}
-            onBusy={setBusy}
-            onClose={() => setSaleSettingsDate(null)}
-          />
-        )}
+            />
+          )}
+          {view === 'items' && (
+            <ItemRegister
+              items={data.items}
+              search={search}
+              onSearch={setSearch}
+              onAddItem={() => setItemDialog(true)}
+              onEdit={setEditingItem}
+              renderTrace={(item) => (
+                <ItemSalesTrace
+                  api={api}
+                  item={item}
+                  onOpenInvoice={openInvoice}
+                />
+              )}
+            />
+          )}
+          {view === 'settings' && (
+            <Settings
+              cloud={cloud}
+              api={api}
+              business={data.business}
+              appUpdates={appUpdates}
+              previewBlocked={
+                dirty || busy || restore || pendingNavigation !== null
+              }
+              onBackupBusy={setBackupBusy}
+              onNumberingBusy={setBusy}
+              onWorkspaceOpened={() => window.location.reload()}
+              onMastersUpdated={() => window.location.reload()}
+              preferences={preferences}
+              previewInvoiceId={data.invoices[0]?.id}
+              onPreferences={setPreferences}
+              onBusiness={(business) =>
+                setData((current) =>
+                  current ? { ...current, business } : current,
+                )
+              }
+            />
+          )}
+        </main>
+      </div>
+      {saleSettingsDate !== null && (
+        <NewSaleSettingsDialog
+          api={api}
+          invoiceDate={saleSettingsDate}
+          preferences={preferences}
+          onPreferences={setPreferences}
+          onNumberingSaved={() => setNumberingRevision((value) => value + 1)}
+          onBusy={setBusy}
+          onClose={() => setSaleSettingsDate(null)}
+        />
+      )}
+      <PartyDialog
+        open={partyDialog}
+        onClose={() => setPartyDialog(false)}
+        api={api}
+        existing={data.parties}
+        onCreated={partyCreated}
+      />
+      <ItemDialog
+        open={itemDialog}
+        onClose={() => setItemDialog(false)}
+        api={api}
+        existing={data.items}
+        onCreated={itemCreated}
+      />
+      {editingParty && (
+        <PartyCityDialog
+          key={editingParty.id}
+          party={editingParty}
+          api={api}
+          onClose={() => setEditingParty(null)}
+          onUpdated={(updated) =>
+            setData((current) =>
+              current
+                ? {
+                    ...current,
+                    parties: current.parties.map((party) =>
+                      party.id === updated.id ? updated : party,
+                    ),
+                  }
+                : current,
+            )
+          }
+        />
+      )}
+      {editingMasterParty && (
         <PartyDialog
-          open={partyDialog}
-          onClose={() => setPartyDialog(false)}
+          open
+          editing={editingMasterParty}
           api={api}
           existing={data.parties}
-          onCreated={partyCreated}
+          onClose={() => setEditingMasterParty(null)}
+          onCreated={(updated) =>
+            setData((current) =>
+              current
+                ? {
+                    ...current,
+                    parties: current.parties.map((party) =>
+                      party.id === updated.id ? updated : party,
+                    ),
+                  }
+                : current,
+            )
+          }
         />
+      )}
+      {editingItem && (
         <ItemDialog
-          open={itemDialog}
-          onClose={() => setItemDialog(false)}
+          open
+          editing={editingItem}
           api={api}
           existing={data.items}
-          onCreated={itemCreated}
+          onClose={() => setEditingItem(null)}
+          onCreated={(updated) =>
+            setData((current) =>
+              current
+                ? {
+                    ...current,
+                    items: current.items.map((item) =>
+                      item.id === updated.id ? updated : item,
+                    ),
+                  }
+                : current,
+            )
+          }
         />
-        {editingParty && (
-          <PartyCityDialog
-            key={editingParty.id}
-            party={editingParty}
-            api={api}
-            onClose={() => setEditingParty(null)}
-            onUpdated={(updated) =>
-              setData((current) =>
-                current
-                  ? {
-                      ...current,
-                      parties: current.parties.map((party) =>
-                        party.id === updated.id ? updated : party,
-                      ),
-                    }
-                  : current,
-              )
-            }
-          />
-        )}
-        {editingMasterParty && (
-          <PartyDialog
-            open
-            editing={editingMasterParty}
-            api={api}
-            existing={data.parties}
-            onClose={() => setEditingMasterParty(null)}
-            onCreated={(updated) =>
-              setData((current) =>
-                current
-                  ? {
-                      ...current,
-                      parties: current.parties.map((party) =>
-                        party.id === updated.id ? updated : party,
-                      ),
-                    }
-                  : current,
-              )
-            }
-          />
-        )}
-        {editingItem && (
-          <ItemDialog
-            open
-            editing={editingItem}
-            api={api}
-            existing={data.items}
-            onClose={() => setEditingItem(null)}
-            onCreated={(updated) =>
-              setData((current) =>
-                current
-                  ? {
-                      ...current,
-                      items: current.items.map((item) =>
-                        item.id === updated.id ? updated : item,
-                      ),
-                    }
-                  : current,
-              )
-            }
-          />
-        )}
-        <Modal
-          open={restore}
-          onOpenChange={() => undefined}
-          title="Resume your saved draft?"
-          description="An unfinished invoice is saved on this device. No new invoice number has been assigned."
-        >
-          <div className="dialog-actions">
-            <button
-              className="button"
-              disabled={discarding}
-              onClick={async () => {
-                setDiscarding(true);
-                try {
-                  await api.clearDraft();
-                  setInitialDraft(null);
-                  setRestore(false);
-                } catch (cause) {
-                  setBanner(errorMessage(cause));
-                } finally {
-                  setDiscarding(false);
-                }
-              }}
-            >
-              Discard saved draft
-            </button>
-            <button
-              className="button primary"
-              onClick={() => {
-                setInitialDraft(data.draft);
-                setDraftLabel(undefined);
+      )}
+      <Modal
+        open={restore}
+        onOpenChange={() => undefined}
+        title="Resume your saved draft?"
+        description="An unfinished invoice is saved on this device. No new invoice number has been assigned."
+      >
+        <div className="dialog-actions">
+          <button
+            className="button"
+            disabled={discarding}
+            onClick={async () => {
+              setDiscarding(true);
+              try {
+                await api.clearDraft();
+                setInitialDraft(null);
                 setRestore(false);
-                setView('new');
-              }}
-            >
-              Resume draft
-            </button>
-          </div>
-        </Modal>
-        <Modal
-          open={pendingNavigation !== null}
-          onOpenChange={(open) => {
-            if (!open && !discarding) setPendingNavigation(null);
-          }}
-          title={
-            view === 'edit'
-              ? 'Discard invoice changes?'
-              : 'Discard unsaved invoice?'
-          }
-          description={
-            view === 'edit'
-              ? 'Discard these unsaved changes and keep the saved invoice. Your New Sale draft is preserved.'
-              : 'This invoice has not been saved. Discarding removes its working draft.'
-          }
-        >
-          <div className="dialog-actions">
-            <button
-              className="button"
-              onClick={() => setPendingNavigation(null)}
-              disabled={discarding}
-            >
-              Continue editing
-            </button>
-            <button
-              className="button danger-button"
-              disabled={discarding}
-              onClick={async () => {
-                setDiscarding(true);
-                try {
-                  await editor.current?.discard();
-                  setDirty(false);
-                  setInitialDraft(null);
-                  setEditorVersion((current) => current + 1);
-                  if (pendingNavigation?.view === 'reports')
-                    setReportPartyId(pendingNavigation.partyId);
-                  if (pendingNavigation?.view === 'payments') {
-                    setPaymentPartyId(pendingNavigation.partyId);
-                    setPaymentInvoiceId(pendingNavigation.invoiceId);
-                  }
-                  if (
-                    pendingNavigation?.view === 'detail' &&
-                    pendingNavigation.invoiceId
-                  ) {
-                    void openInvoice(pendingNavigation.invoiceId);
-                  } else {
-                    setView(pendingNavigation?.view ?? 'sales');
-                  }
-                  if (pendingNavigation?.registerSearch)
-                    setSearchFor(
-                      pendingNavigation.view,
-                      pendingNavigation.registerSearch,
-                    );
-                  setPendingNavigation(null);
-                } catch (cause) {
-                  setBanner(errorMessage(cause));
-                  setPendingNavigation(null);
-                } finally {
-                  setDiscarding(false);
+              } catch (cause) {
+                setBanner(errorMessage(cause));
+              } finally {
+                setDiscarding(false);
+              }
+            }}
+          >
+            Discard saved draft
+          </button>
+          <button
+            className="button primary"
+            onClick={() => {
+              setInitialDraft(data.draft);
+              setDraftLabel(undefined);
+              setRestore(false);
+              setView('new');
+            }}
+          >
+            Resume draft
+          </button>
+        </div>
+      </Modal>
+      <Modal
+        open={pendingNavigation !== null}
+        onOpenChange={(open) => {
+          if (!open && !discarding) setPendingNavigation(null);
+        }}
+        title={
+          view === 'edit'
+            ? 'Discard invoice changes?'
+            : 'Discard unsaved invoice?'
+        }
+        description={
+          view === 'edit'
+            ? 'Discard these unsaved changes and keep the saved invoice. Your New Sale draft is preserved.'
+            : 'This invoice has not been saved. Discarding removes its working draft.'
+        }
+      >
+        <div className="dialog-actions">
+          <button
+            className="button"
+            onClick={() => setPendingNavigation(null)}
+            disabled={discarding}
+          >
+            Continue editing
+          </button>
+          <button
+            className="button danger-button"
+            disabled={discarding}
+            onClick={async () => {
+              setDiscarding(true);
+              try {
+                await editor.current?.discard();
+                setDirty(false);
+                setInitialDraft(null);
+                setEditorVersion((current) => current + 1);
+                if (pendingNavigation?.view === 'reports')
+                  setReportPartyId(pendingNavigation.partyId);
+                if (pendingNavigation?.view === 'payments') {
+                  setPaymentPartyId(pendingNavigation.partyId);
+                  setPaymentInvoiceId(pendingNavigation.invoiceId);
                 }
-              }}
-            >
-              {discarding
-                ? 'Discarding…'
-                : view === 'edit'
-                  ? 'Discard changes'
-                  : 'Discard invoice'}
-            </button>
-          </div>
-        </Modal>
-        <Modal
-          open={closeDialog}
-          onOpenChange={(open) => {
-            if (!closing) setCloseDialog(open);
-          }}
-          title={
-            backupBusy
-              ? 'Backup or recovery in progress'
+                if (
+                  pendingNavigation?.view === 'detail' &&
+                  pendingNavigation.invoiceId
+                ) {
+                  void openInvoice(pendingNavigation.invoiceId);
+                } else {
+                  setView(pendingNavigation?.view ?? 'sales');
+                }
+                if (pendingNavigation?.registerSearch)
+                  setSearchFor(
+                    pendingNavigation.view,
+                    pendingNavigation.registerSearch,
+                  );
+                setPendingNavigation(null);
+              } catch (cause) {
+                setBanner(errorMessage(cause));
+                setPendingNavigation(null);
+              } finally {
+                setDiscarding(false);
+              }
+            }}
+          >
+            {discarding
+              ? 'Discarding…'
               : view === 'edit'
-                ? 'Discard invoice changes and close?'
-                : 'Keep your unfinished invoice?'
-          }
-          description={
-            backupBusy
-              ? 'Keep XL Billing open until verification finishes. You can close it normally afterwards.'
-              : view === 'edit'
-                ? 'Closing discards unsaved edits. The saved invoice and your New Sale draft are preserved.'
-                : 'Keep a working draft on this device before closing. It does not create a saved sale.'
-          }
-        >
-          <ErrorBanner message={closeError} />
-          {(busy || backupBusy) && (
-            <p className="muted">
-              {backupBusy
-                ? 'Please wait for the backup or recovery operation to finish.'
-                : 'Please wait for the invoice save to finish.'}
-            </p>
-          )}
-          <div className="dialog-actions">
-            <button
-              className="button"
-              disabled={closing}
-              onClick={() => setCloseDialog(false)}
-            >
-              {backupBusy ? 'Return to Settings' : 'Continue editing'}
-            </button>
-            <button
-              className="button primary"
-              disabled={busy || backupBusy || closing}
-              onClick={keepDraftAndClose}
-            >
-              {view === 'edit'
-                ? closing
-                  ? 'Closing…'
-                  : 'Discard changes & close'
-                : closing
-                  ? 'Saving draft…'
-                  : 'Keep draft & close'}
-            </button>
-          </div>
-        </Modal>
-      </div>
-    </PageMemoryProvider>
+                ? 'Discard changes'
+                : 'Discard invoice'}
+          </button>
+        </div>
+      </Modal>
+      <Modal
+        open={closeDialog}
+        onOpenChange={(open) => {
+          if (!closing) setCloseDialog(open);
+        }}
+        title={
+          backupBusy
+            ? 'Backup or recovery in progress'
+            : view === 'edit'
+              ? 'Discard invoice changes and close?'
+              : 'Keep your unfinished invoice?'
+        }
+        description={
+          backupBusy
+            ? 'Keep XL Billing open until verification finishes. You can close it normally afterwards.'
+            : view === 'edit'
+              ? 'Closing discards unsaved edits. The saved invoice and your New Sale draft are preserved.'
+              : 'Keep a working draft on this device before closing. It does not create a saved sale.'
+        }
+      >
+        <ErrorBanner message={closeError} />
+        {(busy || backupBusy) && (
+          <p className="muted">
+            {backupBusy
+              ? 'Please wait for the backup or recovery operation to finish.'
+              : 'Please wait for the invoice save to finish.'}
+          </p>
+        )}
+        <div className="dialog-actions">
+          <button
+            className="button"
+            disabled={closing}
+            onClick={() => setCloseDialog(false)}
+          >
+            {backupBusy ? 'Return to Settings' : 'Continue editing'}
+          </button>
+          <button
+            className="button primary"
+            disabled={busy || backupBusy || closing}
+            onClick={keepDraftAndClose}
+          >
+            {view === 'edit'
+              ? closing
+                ? 'Closing…'
+                : 'Discard changes & close'
+              : closing
+                ? 'Saving draft…'
+                : 'Keep draft & close'}
+          </button>
+        </div>
+      </Modal>
+    </div>
   );
 }
