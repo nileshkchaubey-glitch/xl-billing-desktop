@@ -15,7 +15,7 @@ import {
   partyTypeLabel,
   partyTypeOf,
   type PartyTypeFilter,
-} from './partyType';
+} from '../../lib/partyType';
 
 export function PartyRegister({
   parties,

@@ -13,7 +13,7 @@ import {
   rupees,
   todayInIndia,
 } from '../../lib/money';
-import { PARTY_TYPES, partyTypeOf } from './partyType';
+import { PARTY_TYPES, partyTypeOf } from '../../lib/partyType';
 
 const nameSchema = z
   .string()

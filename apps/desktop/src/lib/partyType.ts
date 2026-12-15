@@ -1,4 +1,4 @@
-import type { Party, PartyType } from '../../../../../packages/contracts';
+import type { Party, PartyType } from '../../../../packages/contracts';
 
 /** Party type choices in the order the form and CSV show them (#90). */
 export const PARTY_TYPES: readonly { value: PartyType; label: string }[] = [

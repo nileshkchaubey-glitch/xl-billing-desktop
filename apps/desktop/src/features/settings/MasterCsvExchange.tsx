@@ -10,7 +10,7 @@ import type {
   MasterBatchRow,
   PartyType,
 } from '../../../../../packages/contracts';
-import { partyTypeLabel } from '../masters/partyType';
+import { partyTypeLabel } from '../../lib/partyType';
 import { ErrorBanner } from '../../components/ui';
 import { errorMessage, todayInIndia } from '../../lib/money';
 import { exportMasterCsv, parseMasterCsv, previewMasterCsv } from './masterCsv';

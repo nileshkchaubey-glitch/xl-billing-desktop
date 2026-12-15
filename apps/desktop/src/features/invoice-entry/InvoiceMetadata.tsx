@@ -3,7 +3,7 @@ import type { Party } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { Field } from '../../components/ui';
 import { money } from '../../lib/money';
-import { isSaleParty } from '../masters/partyType';
+import { isSaleParty } from '../../lib/partyType';
 
 interface Props {
   fixedPartyName?: string;
