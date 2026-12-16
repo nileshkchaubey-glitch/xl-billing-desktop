@@ -9,6 +9,13 @@ Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISI
 - Money is right-aligned with tabular figures, never wrapped, and sorts by exact value.
 - Check at 1024×768, 1366×768 and 1920×1080. Page-level vertical scroll; horizontal overflow stays inside the grid or table. Real Windows scaling is checked once on a release candidate, only if that release changed billing screen layout.
 
+## Sidebar
+
+- Pages sit in `navigationGroups` in `app/App.tsx`. Plain pages (Home, Parties, Items, Reports, Settings) have no header; work groups (Sale, Old records) have a header button with a colour dot and chevron (`aria-expanded`; Enter or Space opens or closes it).
+- Groups start open. The group of the open page opens by itself. A closed group is remembered with `usePageMemory` until the app closes (never on disk); its pages leave the Tab and arrow-key order. Ctrl+K still finds every page.
+- A `quickNew` name adds a small "+" button that opens the page's new-entry form (Payment-In now; New Sale is itself the new-entry page).
+- Work-type colours are CSS tokens in `brand.css`: `--work-<type>`, `--work-<type>-soft` and `--work-<type>-dot` for sale, purchase, payment-out, payment-in, stock, reports and old. Text colours keep at least 4.5:1 on white and on their soft tint. Always show a text label next to a colour.
+
 ## Reuse components
 
 Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBanner`, `Modal`, `EmptyState` and the shared [`RegisterSearch`](../apps/desktop/src/components/RegisterSearch.tsx). Do not build a second version of an existing control.
