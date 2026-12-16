@@ -117,7 +117,7 @@ try {
       await readFile(resolve(output, 'local-run-identity.json'), 'utf8'),
     );
     assert.equal(identity.defaultTemplateSelection, 'DEFAULT_TEMPLATE_ONLY');
-    assert.equal(identity.initializedSchemaVersion, 12);
+    assert.equal(identity.initializedSchemaVersion, 13);
     assert.match(identity.initialDatabaseSha256, /^[a-f0-9]{64}$/);
     assert.equal(
       identity.applicationSha256,
@@ -158,7 +158,7 @@ try {
       const health = await native('health');
       assert.equal(health.integrity, 'ok');
       assert.equal(health.foreignKeyViolations, 0);
-      assert.equal(health.schemaVersion, 12);
+      assert.equal(health.schemaVersion, 13);
       const state = await native('bootstrap');
       assert.equal(
         state.business,
@@ -478,7 +478,7 @@ try {
   await check(
     retiredIpcOnly
       ? 'Retired legacy JSON import IPC is absent from the production-feature QA binary'
-      : 'Native supported imported records, unified Sales and Payments, reversal, restart and schema-12 recovery',
+      : 'Native supported imported records, unified Sales and Payments, reversal, restart and schema-13 recovery',
     importedRecordsAcceptance,
   );
 } catch (error) {

@@ -928,6 +928,10 @@ export interface BillingApi {
   partyInvoiceHistory(partyId: string): Promise<PartyInvoiceHistory>;
   itemRateHistory(partyId: string, itemId: string): Promise<ItemRateHistory[]>;
   itemSalesTrace(filter: ItemSalesTraceFilter): Promise<ItemSalesTracePage>;
+  saveOpeningStock(input: OpeningStockInput): Promise<StockCorrection>;
+  itemStock(): Promise<ItemStockList>;
+  itemStockMovements(filter: StockMovementFilter): Promise<StockMovementPage>;
+  invoiceStockWarnings(invoiceId: string): Promise<StockWarning[]>;
   previewInvoice(input: InvoiceInput): Promise<Totals>;
   createInvoice(input: InvoiceInput): Promise<Invoice>;
   getInvoice(id: string): Promise<Invoice>;
@@ -1085,4 +1089,105 @@ export interface AppUpdateService {
   check: () => Promise<AppUpdate | null>;
   /** Saves and checks a backup first; only then downloads, verifies and installs. */
   install: (onStep: (step: string) => void) => Promise<void>;
+}
+
+// Stock ledger (#92, schema 13). Quantities are decimal strings in item units
+// (negative stock allowed), money is decimal-string paise (signed on ledger rows),
+// unit cost is millipaise per unit.
+export type StockCostStatus = 'EXACT' | 'ESTIMATED' | 'MISSING';
+export interface OpeningStockLine {
+  itemId: string;
+  qty: string;
+  /** Paise per unit; null means "Cost missing" until Fix Cost. */
+  costRatePaise?: Paise | null;
+}
+export interface OpeningStockInput {
+  idempotencyKey: string;
+  /** YYYY-MM-DD; set by the first save, never after today, never changes. */
+  startDate: string;
+  lines: OpeningStockLine[];
+}
+export interface StockCorrectionLine {
+  position: number;
+  itemId: string;
+  itemName: string;
+  unit: string;
+  qty: string;
+  costRatePaise: Paise | null;
+  valuePaise: Paise;
+  costStatus: StockCostStatus;
+}
+export interface StockCorrection {
+  id: string;
+  kind: 'OPENING' | 'ADJUST' | 'COUNT' | 'FIX_COST';
+  businessDate: string;
+  reason: string;
+  createdAt: string;
+  lines: StockCorrectionLine[];
+}
+export interface ItemStockRow {
+  itemId: string;
+  itemName: string;
+  unit: string;
+  qtyPrecision: number;
+  active: boolean;
+  qty: string;
+  valuePaise: Paise;
+  unitCostMillipaise: string | null;
+  costMissing: boolean;
+  hasOpening: boolean;
+  hasMovements: boolean;
+  purchaseRatePaise: Paise | null;
+  minStock: string | null;
+}
+export interface ItemStockList {
+  /** Null until opening stock is saved: no stock is posted before that. */
+  startDate: string | null;
+  rows: ItemStockRow[];
+}
+export interface StockMovementFilter {
+  itemId: string;
+  offset: number;
+  limit: number;
+}
+export type StockMovementKind =
+  | 'OPENING'
+  | 'PURCHASE'
+  | 'PURCHASE_REVERSAL'
+  | 'SALE'
+  | 'SALE_REVERSAL'
+  | 'ADJUSTMENT'
+  | 'COST_ADJUSTMENT';
+export interface StockMovementRow {
+  id: string;
+  seq: number;
+  businessDate: string;
+  kind: StockMovementKind;
+  sourceType: 'INVOICE' | 'STOCK_CORRECTION' | 'PURCHASE';
+  sourceId: string;
+  sourceReference: string;
+  sourceRevision: number;
+  qty: string;
+  valuePaise: string;
+  costStatus: StockCostStatus;
+  balanceQty: string;
+  balanceValuePaise: string;
+  balanceUnitCostMillipaise: string | null;
+  balanceCostMissing: boolean;
+  reversesId: string | null;
+  reason: string;
+  createdAt: string;
+}
+export interface StockMovementPage {
+  rows: StockMovementRow[];
+  totalRows: number;
+}
+/** A saved sale line that took an item below zero, e.g. "Foil roll: 8 → -4". */
+export interface StockWarning {
+  itemId: string;
+  itemName: string;
+  unit: string;
+  beforeQty: string;
+  afterQty: string;
+  costStatus: StockCostStatus;
 }

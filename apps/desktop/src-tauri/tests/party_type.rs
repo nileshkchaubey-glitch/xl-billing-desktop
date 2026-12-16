@@ -125,8 +125,8 @@ fn schema_eleven_parties_read_as_customer_after_migration_0012() {
     drop(c);
 
     let db = Backend::open(&path).unwrap();
-    assert_eq!(db.health().unwrap().schema_version, 12);
-    assert_eq!(sqlite::SCHEMA_VERSION, 12);
+    // Upgraded to the current schema (13 since the stock ledger, #92).
+    assert_eq!(db.health().unwrap().schema_version, sqlite::SCHEMA_VERSION);
     let parties = db.bootstrap().unwrap().parties;
     assert_eq!(parties.len(), 2);
     assert!(parties
@@ -134,7 +134,7 @@ fn schema_eleven_parties_read_as_customer_after_migration_0012() {
         .all(|party| party.party_type == PartyType::Customer));
     assert_eq!(stored_type(&path, "p1"), "CUSTOMER");
     let c = Connection::open(&path).unwrap();
-    sqlite::validate_database_version(&c, 12).unwrap();
+    sqlite::validate_database_version(&c, sqlite::SCHEMA_VERSION).unwrap();
     // The database itself refuses any other value.
     for bad in ["VENDOR", "customer", ""] {
         assert!(c

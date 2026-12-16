@@ -105,6 +105,12 @@ impl Backend {
             )?;
         }
         let invoice = load_invoice(&transaction, &id)?;
+        super::stock::post_sale(
+            &transaction,
+            &business.id,
+            &invoice,
+            super::stock::SaleEvent::Issued,
+        )?;
         super::revisions::remember(&transaction, &invoice, "ISSUED", "Original issued snapshot")?;
         audit(
             &transaction,

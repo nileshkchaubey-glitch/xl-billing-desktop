@@ -578,3 +578,92 @@ dto!(LegacyImportResult { invoice_count: usize, payment_count: usize, directory:
 dto!(LegacyArchiveFilter { search: String, collection: Option<String>, offset: i64, limit: i64 });
 dto!(LegacyArchiveRecord { id: String, batch_id: String, collection: String, source_id: String, reference: String, date: Option<String>, party_name: String, status: String, total_paise: String, paid_paise: String, body_json: String });
 dto!(LegacyArchivePage { rows: Vec<LegacyArchiveRecord>, total_rows: i64 });
+
+// Stock ledger (#92, migration 0013). Quantities are decimal strings in item units,
+// money is decimal-string paise (signed for ledger rows), unit cost is millipaise per unit.
+dto!(OpeningStockLine {
+    item_id: String,
+    qty: String,
+    /// Paise per unit. None means "Cost missing" until Fix Cost (owner answer 6b).
+    #[serde(default)]
+    cost_rate_paise: Option<String>
+});
+dto!(OpeningStockInput {
+    idempotency_key: String,
+    start_date: String,
+    lines: Vec<OpeningStockLine>
+});
+dto!(StockCorrectionLine {
+    position: i64,
+    item_id: String,
+    item_name: String,
+    unit: String,
+    qty: String,
+    cost_rate_paise: Option<String>,
+    value_paise: String,
+    cost_status: String
+});
+dto!(StockCorrection {
+    id: String,
+    kind: String,
+    business_date: String,
+    reason: String,
+    created_at: String,
+    lines: Vec<StockCorrectionLine>
+});
+dto!(ItemStockRow {
+    item_id: String,
+    item_name: String,
+    unit: String,
+    qty_precision: u8,
+    active: bool,
+    qty: String,
+    value_paise: String,
+    unit_cost_millipaise: Option<String>,
+    cost_missing: bool,
+    has_opening: bool,
+    has_movements: bool,
+    purchase_rate_paise: Option<String>,
+    min_stock: Option<String>
+});
+dto!(ItemStockList {
+    start_date: Option<String>,
+    rows: Vec<ItemStockRow>
+});
+dto!(StockMovementFilter {
+    item_id: String,
+    offset: i64,
+    limit: i64
+});
+dto!(StockMovementRow {
+    id: String,
+    seq: i64,
+    business_date: String,
+    kind: String,
+    source_type: String,
+    source_id: String,
+    source_reference: String,
+    source_revision: i64,
+    qty: String,
+    value_paise: String,
+    cost_status: String,
+    balance_qty: String,
+    balance_value_paise: String,
+    balance_unit_cost_millipaise: Option<String>,
+    balance_cost_missing: bool,
+    reverses_id: Option<String>,
+    reason: String,
+    created_at: String
+});
+dto!(StockMovementPage {
+    rows: Vec<StockMovementRow>,
+    total_rows: i64
+});
+dto!(StockWarning {
+    item_id: String,
+    item_name: String,
+    unit: String,
+    before_qty: String,
+    after_qty: String,
+    cost_status: String
+});

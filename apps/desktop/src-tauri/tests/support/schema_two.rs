@@ -214,8 +214,8 @@ pub fn fixture(path: &Path) {
 fn columns(connection: &Connection, table: &str) -> String {
     connection
         .prepare(&format!(
-            // Columns added by later migrations (0003 city, 0012 party_type).
-            "SELECT name FROM pragma_table_info('{table}') WHERE name NOT IN ('city','party_type') ORDER BY cid"
+            // Columns added by later migrations (0003 city, 0012 party_type, 0013 item stock fields).
+            "SELECT name FROM pragma_table_info('{table}') WHERE name NOT IN ('city','party_type','purchase_rate_paise','min_stock_milli') ORDER BY cid"
         ))
         .unwrap()
         .query_map([], |r| r.get::<_, String>(0))

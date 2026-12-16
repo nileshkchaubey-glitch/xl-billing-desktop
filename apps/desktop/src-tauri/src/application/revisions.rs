@@ -74,6 +74,8 @@ pub(super) fn cancel_invoice_in(
     finance::begin_edit(tx, &before.id, before.revision, "CANCELLED")?;
     finance::cancel_header(tx, &before.id)?;
     let after = load_invoice(tx, &before.id)?;
+    // Cancel and move-to-bin both come here: the bill's stock goes back exactly once.
+    super::stock::reverse_sales(tx, &before.business.id, &after, &input.reason)?;
     finance::end_edit(tx, &before.id)?;
     remember(tx, &after, "CANCELLED", &input.reason)?;
     record(tx, &input.idempotency_key, hash, &after)?;
@@ -151,6 +153,14 @@ impl Backend {
             )?;
         }
         let after = load_invoice(&tx, &before.id)?;
+        // FIN-06 + FIN-12: old lines go back at their frozen cost, then the new lines post.
+        super::stock::reverse_sales(&tx, &before.business.id, &after, &reason)?;
+        super::stock::post_sale(
+            &tx,
+            &before.business.id,
+            &after,
+            super::stock::SaleEvent::Amended,
+        )?;
         finance::end_edit(&tx, &before.id)?;
         remember(&tx, &after, "AMENDED", &reason)?;
         record(&tx, &canonical.idempotency_key, &hash, &after)?;
