@@ -1,6 +1,7 @@
 import {
   type KeyboardEvent,
   type RefObject,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -11,6 +12,7 @@ import type {
   Party,
 } from '../../../../packages/contracts';
 import { Icon, type IconName } from '../components/Icon';
+import { usePageMemory } from '../components/pageMemory';
 import {
   OPEN_GROUP_LABELS,
   type OpenPage,
@@ -21,12 +23,31 @@ import {
 export type SidebarEntry<View extends string> = OpenPage<View> & {
   icon: IconName;
   shortcut?: string;
+  /** Name of a small "+" button that opens this page's new-entry form. */
+  quickNew?: string;
 };
-export type SidebarGroup<View extends string> = {
-  /** Groups without a label are shown first, as the main page list. */
-  label?: string;
-  entries: SidebarEntry<View>[];
-};
+/** Work-type colours from brand.css (`--work-<tone>`). */
+export type SidebarTone =
+  | 'sale'
+  | 'purchase'
+  | 'payment-out'
+  | 'payment-in'
+  | 'stock'
+  | 'reports'
+  | 'old';
+export type SidebarGroup<View extends string> =
+  /** Plain page links, shown in list order without a header. */
+  | { id?: undefined; label?: undefined; entries: SidebarEntry<View>[] }
+  /**
+   * A collapsible group: a header button with a colour dot opens or closes
+   * it. Groups start open; the group of the open page opens by itself.
+   */
+  | {
+      id: string;
+      label: string;
+      tone: SidebarTone;
+      entries: SidebarEntry<View>[];
+    };
 
 const RESULTS_ID = 'open-anything-results';
 const optionId = (id: string) => `open-anything-${id}`;
@@ -44,6 +65,7 @@ export function Sidebar<View extends string>({
   items,
   invoices,
   onPage,
+  onQuickNew,
   onParty,
   onItem,
   onInvoice,
@@ -60,6 +82,7 @@ export function Sidebar<View extends string>({
   items: readonly Item[];
   invoices: readonly InvoiceSummary[];
   onPage: (view: View) => void;
+  onQuickNew: (view: View) => void;
   onParty: (party: Party) => void;
   onItem: (item: Item) => void;
   onInvoice: (invoice: InvoiceSummary) => void;
@@ -77,6 +100,22 @@ export function Sidebar<View extends string>({
   );
   const open = query.trim() !== '';
   const activeResult = open ? results[active] : undefined;
+  // Closed groups are remembered while the app is open (never on disk), so
+  // Focus Mode and page changes keep the owner's choice.
+  const [closed, setClosed] = usePageMemory<Record<string, boolean>>(
+    'sidebar',
+    'closed-groups',
+    {},
+  );
+  const activeGroup = groups.find(
+    (group) => group.id && group.entries.some((entry) => isActive(entry.view)),
+  )?.id;
+  useEffect(() => {
+    if (!activeGroup) return;
+    setClosed((current) =>
+      current[activeGroup] ? { ...current, [activeGroup]: false } : current,
+    );
+  }, [activeGroup, setClosed]);
 
   function choose(result: OpenResult<View>) {
     setQuery('');
@@ -112,11 +151,12 @@ export function Sidebar<View extends string>({
   }
 
   function navButtons() {
+    // Entries of a closed group are hidden and skipped.
     return Array.from(
       navRef.current?.querySelectorAll<HTMLButtonElement>(
         'button:not(:disabled)',
       ) ?? [],
-    );
+    ).filter((button) => !button.closest('.sidebar-group-entries[hidden]'));
   }
 
   function focusNavButton(index: number) {
@@ -135,6 +175,47 @@ export function Sidebar<View extends string>({
     }
     const step = event.key === 'ArrowDown' ? 1 : -1;
     buttons[(current + step + buttons.length) % buttons.length].focus();
+  }
+
+  function renderEntry(entry: SidebarEntry<View>) {
+    const current = isActive(entry.view);
+    const link = (
+      <button
+        type="button"
+        key={entry.view}
+        className={`nav-button${current ? ' active' : ''}`}
+        aria-current={current ? 'page' : undefined}
+        onClick={() => onPage(entry.view)}
+        disabled={disabled}
+      >
+        <span className="nav-icon" aria-hidden="true">
+          <Icon name={entry.icon} />
+        </span>
+        <span className="nav-label">{entry.label}</span>
+        {entry.view === pendingView && (
+          <span className="sidebar-count" aria-hidden="true">
+            {pendingCount}
+          </span>
+        )}
+        {entry.shortcut && <kbd>{entry.shortcut}</kbd>}
+      </button>
+    );
+    if (!entry.quickNew) return link;
+    return (
+      <div className="nav-row" key={entry.view}>
+        {link}
+        <button
+          type="button"
+          className="nav-quick-new"
+          aria-label={entry.quickNew}
+          title={entry.quickNew}
+          onClick={() => onQuickNew(entry.view)}
+          disabled={disabled}
+        >
+          <Icon name="plus" />
+        </button>
+      </div>
+    );
   }
 
   const resultGroups = (
@@ -249,37 +330,59 @@ export function Sidebar<View extends string>({
         hidden={open}
         onKeyDown={onNavKeyDown}
       >
-        {groups.map((group, index) => (
-          <div className="sidebar-group" key={group.label ?? index}>
-            {group.label && (
-              <div className="sidebar-group-label">{group.label}</div>
-            )}
-            {group.entries.map((entry) => {
-              const current = isActive(entry.view);
-              return (
-                <button
-                  type="button"
-                  key={entry.view}
-                  className={`nav-button${current ? ' active' : ''}`}
-                  aria-current={current ? 'page' : undefined}
-                  onClick={() => onPage(entry.view)}
-                  disabled={disabled}
-                >
-                  <span className="nav-icon" aria-hidden="true">
-                    <Icon name={entry.icon} />
-                  </span>
-                  <span className="nav-label">{entry.label}</span>
-                  {entry.view === pendingView && (
-                    <span className="sidebar-count" aria-hidden="true">
-                      {pendingCount}
-                    </span>
-                  )}
-                  {entry.shortcut && <kbd>{entry.shortcut}</kbd>}
-                </button>
-              );
-            })}
-          </div>
-        ))}
+        {groups.map((group, index) => {
+          if (!group.id)
+            return (
+              <div className="sidebar-group" key={`pages-${index}`}>
+                {group.entries.map(renderEntry)}
+              </div>
+            );
+          const expanded = !closed[group.id];
+          const headerId = `sidebar-group-${group.id}`;
+          return (
+            <div
+              className="sidebar-group sidebar-collapsible"
+              data-tone={group.tone}
+              key={group.id}
+            >
+              <button
+                type="button"
+                id={headerId}
+                className="sidebar-group-toggle"
+                // "Sale group", so it never clashes with the "Sale" page.
+                aria-label={`${group.label} group`}
+                aria-expanded={expanded}
+                aria-controls={`${headerId}-entries`}
+                onClick={() =>
+                  setClosed((current) => ({
+                    ...current,
+                    [group.id]: expanded,
+                  }))
+                }
+              >
+                <span className="sidebar-group-dot" aria-hidden="true" />
+                {/* The name comes from aria-label; the visible text is hidden
+                    from it so scripts that match a button by its text never
+                    mistake the Sale header for the Sale page. */}
+                <span className="sidebar-group-name" aria-hidden="true">
+                  {group.label}
+                </span>
+                <span className="sidebar-group-chevron" aria-hidden="true">
+                  <Icon name="chevron-down" />
+                </span>
+              </button>
+              <div
+                id={`${headerId}-entries`}
+                role="group"
+                aria-labelledby={headerId}
+                className="sidebar-group-entries"
+                hidden={!expanded}
+              >
+                {group.entries.map(renderEntry)}
+              </div>
+            </div>
+          );
+        })}
       </nav>
       <div className="sidebar-status">
         <span className="status-dot" />

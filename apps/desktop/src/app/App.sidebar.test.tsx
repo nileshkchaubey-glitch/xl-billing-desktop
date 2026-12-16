@@ -53,24 +53,44 @@ describe('sidebar', () => {
       name: 'Main navigation',
     });
     expect(
-      within(navigation)
-        .getAllByRole('button')
-        .map((button) => button.querySelector('.nav-label')?.textContent),
+      Array.from(navigation.querySelectorAll('.nav-label')).map(
+        (label) => label.textContent,
+      ),
     ).toEqual([
       'Home',
       'New Sale',
       'Sale',
       'Payment-In',
-      'Parties',
-      'Items',
-      'Opening stock',
-      'Reports',
-      'Settings',
       'Pending Payments',
       'Opening receivables',
+      'Items',
+      'Opening stock',
+      'Parties',
+      'Reports',
+      'Settings',
       'Old Import Records',
       'Recycle Bin',
     ]);
+    // Three groups, each a real button that says whether it is open.
+    expect(
+      within(navigation).getByRole('button', { name: 'Sale group' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(navigation).getByRole('button', { name: 'Items & Stock group' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(navigation).getByRole('group', { name: 'Items & Stock group' }),
+    ).toContainElement(
+      within(navigation).getByRole('button', { name: 'Opening stock' }),
+    );
+    expect(
+      within(navigation).getByRole('button', { name: 'Old records group' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(navigation).getByRole('group', { name: 'Sale group' }),
+    ).toContainElement(
+      within(navigation).getByRole('button', { name: 'Pending Payments' }),
+    );
     expect(
       within(navigation).getByRole('button', { name: 'Home' }),
     ).toHaveAttribute('aria-current', 'page');
@@ -82,8 +102,12 @@ describe('sidebar', () => {
       screen.queryByRole('navigation', { name: 'Quick navigation' }),
     ).toBeNull();
 
-    // Arrow keys move between page links.
+    // Arrow keys move between group headers and page links.
     within(navigation).getByRole('button', { name: 'Home' }).focus();
+    await user.keyboard('{ArrowDown}');
+    expect(
+      within(navigation).getByRole('button', { name: 'Sale group' }),
+    ).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(
       within(navigation).getByRole('button', { name: /^New Sale/ }),
@@ -93,6 +117,158 @@ describe('sidebar', () => {
     expect(
       within(navigation).getByRole('button', { name: 'Sale' }),
     ).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('opens and closes a group with Enter and Space and skips its hidden pages', async () => {
+    const user = userEvent.setup();
+    render(<App api={sidebarApi()} />);
+    await screen.findByRole('heading', { name: 'New Sale' });
+    await openPage(user, 'Parties');
+    const navigation = screen.getByRole('navigation', {
+      name: 'Main navigation',
+    });
+    const oldRecords = within(navigation).getByRole('button', {
+      name: 'Old records group',
+    });
+    oldRecords.focus();
+    await user.keyboard('{Enter}');
+    expect(oldRecords).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      within(navigation).queryByRole('button', { name: 'Recycle Bin' }),
+    ).toBeNull();
+    expect(
+      screen.getByText('Recycle Bin', { selector: '.nav-label' }),
+    ).not.toBeVisible();
+    // Closed pages are not in the Tab order or the arrow-key order.
+    await user.tab();
+    expect(document.activeElement?.closest('nav')).toBeNull();
+    oldRecords.focus();
+    await user.keyboard('{ArrowUp}');
+    expect(
+      within(navigation).getByRole('button', { name: 'Settings' }),
+    ).toHaveFocus();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(
+      within(navigation).getByRole('button', { name: 'Home' }),
+    ).toHaveFocus();
+
+    oldRecords.focus();
+    await user.keyboard(' ');
+    expect(oldRecords).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{ArrowDown}');
+    expect(
+      within(navigation).getByRole('button', { name: 'Old Import Records' }),
+    ).toHaveFocus();
+  });
+
+  it('opens the group of the page that opens and remembers closed groups', async () => {
+    const user = userEvent.setup();
+    render(<App api={sidebarApi()} />);
+    await screen.findByRole('heading', { name: 'New Sale' });
+    await openPage(user, 'Home');
+    let navigation = screen.getByRole('navigation', {
+      name: 'Main navigation',
+    });
+    await user.click(
+      within(navigation).getByRole('button', { name: 'Sale group' }),
+    );
+    await user.click(
+      within(navigation).getByRole('button', { name: 'Old records group' }),
+    );
+    expect(
+      within(navigation).queryByRole('button', { name: 'Pending Payments' }),
+    ).toBeNull();
+
+    // A closed group stays closed on other pages.
+    await openPage(user, 'Parties');
+    navigation = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(
+      within(navigation).getByRole('button', { name: 'Sale group' }),
+    ).toHaveAttribute('aria-expanded', 'false');
+
+    // Opening New Sale opens the Sale group; Old records stays closed
+    // through Focus Mode.
+    let search = await openSearch(user);
+    await user.type(search, 'New Sale');
+    await user.keyboard('{Enter}');
+    await screen.findByRole('heading', { name: 'New Sale' });
+    await openPage(user, 'Items');
+    navigation = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(
+      within(navigation).getByRole('button', { name: 'Sale group' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(navigation).getByRole('button', { name: 'Old records group' }),
+    ).toHaveAttribute('aria-expanded', 'false');
+
+    // Ctrl+K still finds a page inside a closed group, and its group opens.
+    search = await openSearch(user);
+    await user.type(search, 'Recycle');
+    await user.keyboard('{Enter}');
+    await screen.findByRole('heading', { name: 'Recycle Bin' });
+    navigation = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(
+      within(navigation).getByRole('button', { name: 'Old records group' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(navigation).getByRole('button', { name: 'Recycle Bin' }),
+    ).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('finds every page with Ctrl+K', async () => {
+    const user = userEvent.setup();
+    render(<App api={sidebarApi()} />);
+    await screen.findByRole('heading', { name: 'New Sale' });
+    for (const page of [
+      'Home',
+      'New Sale',
+      'Sale',
+      'Payment-In',
+      'Pending Payments',
+      'Opening receivables',
+      'Items',
+      'Opening stock',
+      'Parties',
+      'Reports',
+      'Settings',
+      'Old Import Records',
+      'Recycle Bin',
+    ]) {
+      const search = await openSearch(user);
+      await user.clear(search);
+      await user.type(search, page);
+      expect(
+        within(
+          screen.getByRole('listbox', { name: 'Search results' }),
+        ).getByRole('option', { name: `${page}Page` }),
+      ).toBeVisible();
+      await user.keyboard('{Escape}');
+    }
+  });
+
+  it('opens an empty Payment-In from its + button', async () => {
+    const user = userEvent.setup();
+    render(<App api={sidebarApi()} />);
+    await screen.findByRole('heading', { name: 'New Sale' });
+    await openPage(user, 'Home');
+    const navigation = screen.getByRole('navigation', {
+      name: 'Main navigation',
+    });
+    await user.click(
+      within(navigation).getByRole('button', { name: 'New Payment-In' }),
+    );
+    await screen.findByRole('heading', { name: 'Payment-In' });
+    const partyField = screen.getByRole('combobox', { name: 'Party' });
+    expect(partyField).toHaveValue('');
+    expect(partyField).toHaveFocus();
+    expect(
+      within(navigation).getByRole('button', { name: 'Payment-In' }),
+    ).toHaveAttribute('aria-current', 'page');
+
+    // Already on Payment-In: + moves focus back to Party.
+    within(navigation).getByRole('button', { name: 'New Payment-In' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('combobox', { name: 'Party' })).toHaveFocus();
   });
 
   it('opens a party, an item and an invoice from Ctrl+K', async () => {

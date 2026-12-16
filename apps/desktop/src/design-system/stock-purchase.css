@@ -1,10 +1,9 @@
-/* Stock and purchase screens (#48 spec section 9). Stock work colour is purple.
-   The --work-stock tokens come with the grouped sidebar (#89); the fallbacks
-   keep the same colours until then. Text is always shown next to colour. */
+/* Stock and purchase screens (#48 spec section 9). Stock work colour is purple
+   (--work-stock tokens in brand.css). Text is always shown next to colour. */
 @media screen {
   .opening-stock-page {
-    --stock: var(--work-stock, #7e22ce);
-    --stock-soft: var(--work-stock-soft, #f0e4fd);
+    --stock: var(--work-stock);
+    --stock-soft: var(--work-stock-soft);
     border-top: 4px solid var(--stock);
     padding-top: 12px;
   }
@@ -104,8 +103,8 @@
     font-size: 12px;
   }
   .button.primary.opening-stock-save {
-    background: var(--work-stock, #7e22ce);
-    border-color: var(--work-stock, #7e22ce);
+    background: var(--work-stock);
+    border-color: var(--work-stock);
     color: #fff;
   }
 }

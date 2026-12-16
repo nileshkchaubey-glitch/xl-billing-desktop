@@ -81,6 +81,8 @@ type View =
   | 'detail';
 type BillingLayout = 'focus' | 'expanded' | 'wide';
 
+// Grouped sidebar (#89): Sale work, Items & Stock (#94) and old records in
+// groups. Later issues add Purchase and Reports groups.
 const navigationGroups: SidebarGroup<View>[] = [
   {
     entries: [
@@ -90,6 +92,13 @@ const navigationGroups: SidebarGroup<View>[] = [
         icon: 'dashboard',
         keywords: ['dashboard'],
       },
+    ],
+  },
+  {
+    id: 'sale',
+    label: 'Sale',
+    tone: 'sale',
+    entries: [
       {
         view: 'new',
         label: 'New Sale',
@@ -108,23 +117,8 @@ const navigationGroups: SidebarGroup<View>[] = [
         label: 'Payment-In',
         icon: 'payments',
         keywords: ['receipt'],
+        quickNew: 'New Payment-In',
       },
-      { view: 'parties', label: 'Parties', icon: 'parties' },
-      { view: 'items', label: 'Items', icon: 'items' },
-      // #94: moves under the "Items & Stock" group once the grouped sidebar (#89) is in.
-      {
-        view: 'opening-stock',
-        label: 'Opening stock',
-        icon: 'items',
-        keywords: ['stock', 'count', 'opening qty'],
-      },
-      { view: 'reports', label: 'Reports', icon: 'reports' },
-      { view: 'settings', label: 'Settings', icon: 'settings' },
-    ],
-  },
-  {
-    label: 'Money due',
-    entries: [
       {
         view: 'pending-payments',
         label: 'Pending Payments',
@@ -135,7 +129,30 @@ const navigationGroups: SidebarGroup<View>[] = [
     ],
   },
   {
+    id: 'items-stock',
+    label: 'Items & Stock',
+    tone: 'stock',
+    entries: [
+      { view: 'items', label: 'Items', icon: 'items' },
+      {
+        view: 'opening-stock',
+        label: 'Opening stock',
+        icon: 'items',
+        keywords: ['stock', 'count', 'opening qty'],
+      },
+    ],
+  },
+  {
+    entries: [
+      { view: 'parties', label: 'Parties', icon: 'parties' },
+      { view: 'reports', label: 'Reports', icon: 'reports' },
+      { view: 'settings', label: 'Settings', icon: 'settings' },
+    ],
+  },
+  {
+    id: 'old-records',
     label: 'Old records',
+    tone: 'old',
     entries: [
       { view: 'archive', label: 'Old Import Records', icon: 'archive' },
       { view: 'recycle-bin', label: 'Recycle Bin', icon: 'trash' },
@@ -433,6 +450,17 @@ function Workspace({
     }
     setView(next);
   }
+  // Sidebar "+": open the page's new-entry form. Payment-In always opens an
+  // empty receipt; if it is already open, focus goes to its Party field.
+  function quickNew(next: View) {
+    if (next === 'payments' && view === 'payments' && !busy && !backupBusy) {
+      document
+        .querySelector<HTMLElement>('#payment-entry-form select')
+        ?.focus();
+      return;
+    }
+    navigate(next);
+  }
   const saved = useCallback(
     (record: Invoice, print: boolean, warning?: string) => {
       setInvoice(record);
@@ -642,6 +670,7 @@ function Workspace({
           items={data.items}
           invoices={data.invoices}
           onPage={(next) => navigate(next)}
+          onQuickNew={quickNew}
           onParty={(party) => navigate('parties', '', '', party.name)}
           onItem={(item) => navigate('items', '', '', item.name)}
           onInvoice={(record) => openSearchedInvoice(record.id)}
