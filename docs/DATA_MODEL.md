@@ -1,6 +1,6 @@
 # Data model
 
-Schema 14. Exact DDL and triggers are in [migrations 0001–0014](../apps/desktop/src-tauri/migrations/). The [migration registry](../apps/desktop/src-tauri/src/infrastructure/sqlite.rs) verifies applied versions and checksums. See [Decisions](DECISIONS.md) for financial invariants.
+Schema 15. Exact DDL and triggers are in [migrations 0001–0015](../apps/desktop/src-tauri/migrations/). The [migration registry](../apps/desktop/src-tauri/src/infrastructure/sqlite.rs) verifies applied versions and checksums. See [Decisions](DECISIONS.md) for financial invariants.
 
 ## Tables and storage policy
 
@@ -13,6 +13,7 @@ Schema 14. Exact DDL and triggers are in [migrations 0001–0014](../apps/deskto
 | Openings              | `opening_receivables`, `opening_versions`, `opening_allocations` and `opening_operations` preserve imported and manual debt separately. A Party may have one manual opening. `party_creation_operations` protects creation replay.                                    |
 | Stock                 | `stock_movements` is the append-only stock ledger; `item_stock` caches each Item's latest balance. `stock_settings`, `stock_corrections` (+ lines) and `stock_operations` hold the stock start date, opening stock and replay keys. See schema 13 below.              |
 | Purchases             | `purchase_series` (yearly `PUR/<FY>/000001`), `purchase_bills` + `purchase_lines` (supplier and item snapshots), `purchase_revisions`, `purchase_operations`, `purchase_edit_context`, `purchase_drafts` (singleton) and `purchase_bin_entries`. See schema 14 below. |
+| Payment-Out           | `supplier_payments` (+ `supplier_payment_allocations` to a purchase bill or the opening To pay), `opening_payables` + `opening_payable_versions` (one per supplier), `payment_out_operations` and `supplier_payment_bin_entries`. See schema 15 below.                |
 | Audit and maintenance | `audit_events` is append-only. `schema_migrations` stores the verified ledger. `local_backup_settings` stores profile preferences and the last verified result.                                                                                                       |
 
 `invoice_revisions` and `invoice_operations` record guarded actions. `recycle_bin_entries` stores protected originals and removal intent. `workspace_preferences` and `invoice_numbering_configuration` own user settings and series configuration.
@@ -41,7 +42,7 @@ A positive explicit Party opening creates its immutable version and audit atomic
 
 ## Party type - schema 12
 
-Migration 0012 adds `parties.party_type` (`CUSTOMER`, `SUPPLIER`, `BOTH`; default `CUSTOMER`, checked by SQLite). Existing and imported Parties are customers. Rust refuses a change to `SUPPLIER` while the Party has any sale invoice, opening receivable or Payment-In, a change to `CUSTOMER` while it has any purchase bill (schema 14), and an opening receivable on a new Supplier only Party. New Sale lists only Customer and Both Parties (display filter).
+Migration 0012 adds `parties.party_type` (`CUSTOMER`, `SUPPLIER`, `BOTH`; default `CUSTOMER`, checked by SQLite). Existing and imported Parties are customers. Rust refuses a change to `SUPPLIER` while the Party has any sale invoice, opening receivable or Payment-In, a change to `CUSTOMER` while it has any purchase bill (schema 14), opening To pay or Payment-Out (schema 15), and an opening receivable on a new Supplier only Party. New Sale lists only Customer and Both Parties (display filter).
 
 ## Stock ledger - schema 13
 
@@ -77,3 +78,20 @@ Migration 0014 adds these tables (no change to existing tables):
 SQLite refuses: deleting a bill, series, revision, operation or bin entry; changing a bill outside an edit context for its current revision (number, supplier, FY, snapshots and request key never change; a cancel keeps the date, total and bill no.); changing lines outside an edit; a second active bill with the same supplier, FY and bill no. key; totals that do not add up; a bin entry without a matching cancellation. `items.purchase_rate_paise` is the unit rate of the newest active purchase line (bill date, then save time), recalculated on save, edit and cancel; NULL when none.
 
 Stock rows (FIN-14) use `source_type = 'PURCHASE'`: `PURCHASE` per line (value = line amount only), `PURCHASE_REVERSAL` mirroring it on edit, cancel or bin, and a `COST_ADJUSTMENT` (qty 0, same source and line) when a purchase fills negative stock or a reversal normalises the value. These purchase adjustment rows are the Profit report's "Stock cost adjustments"; corrections keep `source_type = 'STOCK_CORRECTION'`.
+
+Each bill's paid amount is its active Payment-Out allocations (schema 15); To pay = total − paid, and 0 once cancelled.
+
+## Payment-Out - schema 15
+
+Migration 0015 adds these tables (no change to existing tables, CHECKs or triggers):
+
+| Table                          | Purpose                                                                                                                                                                                                                                        |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `opening_payables`             | One opening "To pay" per supplier (unique per business and supplier): date, notes, request key and hash. Supplier or Both party only.                                                                                                          |
+| `opening_payable_versions`     | Immutable amount history. Revision 1 is the opening (more than 0); a correction adds a revision dated today, never below what is paid and never before an earlier version.                                                                     |
+| `supplier_payments`            | Payment-Out: supplier, date, amount, method `CASH`/`BANK`/`UPI`/`OTHER`, reference, notes, source `PAYMENT_OUT` or `PAID_NOW` (with its purchase bill), status `ACTIVE`/`REVERSED`, request key and hash, reversal reason, time, key and hash. |
+| `supplier_payment_allocations` | Exactly one target per row: a purchase bill or an opening To pay; amount more than 0; one row per target per payment.                                                                                                                          |
+| `payment_out_operations`       | Request key, hash and result of opening To pay corrections.                                                                                                                                                                                    |
+| `supplier_payment_bin_entries` | Reversed Payment-Out with the original snapshot and its hash. Separate from `recycle_bin_entries`.                                                                                                                                             |
+
+SQLite refuses: deleting any of these rows; changing a payment except one reversal of an active payment; changing an allocation, opening or version; a payment for a Customer only party; an allocation to another supplier's or business's bill, to a cancelled bill, dated before the bill or opening date, beyond the target's due or beyond the payment's unallocated amount; a bin entry without a matching reversal. A purchase bill with an active Payment-Out cannot be updated and its lines cannot be deleted. Rust also checks that allocations add up to the amount exactly, that each due the screen showed is still current, and that To pay stays within the money limit (FIN-15). Health counts a payment whose allocations do not add up to its amount.

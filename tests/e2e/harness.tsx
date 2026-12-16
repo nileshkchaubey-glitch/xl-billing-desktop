@@ -130,6 +130,19 @@ const api: SyntheticBillingApi = {
   savePurchaseDraft: (input) => command('save_purchase_draft', { input }),
   purchaseDraft: () => command('purchase_draft'),
   clearPurchaseDraft: () => command('clear_purchase_draft'),
+  createOpeningPayable: (input) => command('create_opening_payable', { input }),
+  correctOpeningPayable: (input) =>
+    command('correct_opening_payable', { input }),
+  listOpeningPayables: (supplierId) =>
+    command('list_opening_payables', { supplierId }),
+  createPaymentOut: (input) => command('create_payment_out', { input }),
+  reversePaymentOut: (input) => command('reverse_payment_out', { input }),
+  getPaymentOut: (id) => command('get_payment_out', { id }),
+  listPaymentsOut: (filter) => command('list_payments_out', { filter }),
+  supplierToPay: (supplierId) => command('supplier_to_pay', { supplierId }),
+  supplierOpenBills: (supplierId) =>
+    command('supplier_open_bills', { supplierId }),
+  supplierStatement: (filter) => command('supplier_statement', { filter }),
   lastRate: (partyId, itemId) => command('last_rate', { partyId, itemId }),
   previewInvoice: (input) => command('preview_invoice', { input }),
   createInvoice: (input) => command('create_invoice', { input }),

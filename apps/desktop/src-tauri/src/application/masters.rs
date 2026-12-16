@@ -299,8 +299,8 @@ impl Backend {
 
 /// A Party with sale bills, an opening receivable or Payment-In cannot become
 /// Supplier only, because its bills and dues would disappear from sale screens.
-/// A Party with purchase bills cannot become Customer only, for the same reason on
-/// purchase screens (#97).
+/// A Party with purchase bills, an opening To pay or Payment-Out cannot become Customer
+/// only, for the same reason on purchase screens (#97, #100).
 pub(super) fn check_party_type_change(
     connection: &rusqlite::Connection,
     business_id: &str,
@@ -318,14 +318,18 @@ pub(super) fn check_party_type_change(
     }
     if next.party_type == PartyType::Customer
         && previous.party_type != PartyType::Customer
-        && crate::infrastructure::purchases::party_has_purchases(
+        && (crate::infrastructure::purchases::party_has_purchases(
             connection,
             business_id,
             &previous.id,
-        )?
+        )? || crate::infrastructure::payments_out::party_has_payables(
+            connection,
+            business_id,
+            &previous.id,
+        )?)
     {
         return Err(format!(
-            "{} has purchase bills, so it cannot be Customer only. Choose Both instead.",
+            "{} has purchase bills, an opening To pay or Payment-Out, so it cannot be Customer only. Choose Both instead.",
             previous.name
         ));
     }

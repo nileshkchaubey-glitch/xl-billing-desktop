@@ -19,6 +19,7 @@ mod masters;
 mod numbering;
 mod openings;
 mod payments;
+mod payments_out;
 pub mod period_sales;
 mod purchases;
 mod queries;

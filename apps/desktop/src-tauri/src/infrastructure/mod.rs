@@ -13,6 +13,7 @@ pub(crate) mod stock;
 
 pub(crate) mod legacy;
 pub(crate) mod openings;
+pub(crate) mod payments_out;
 pub(crate) mod purchases;
 mod upgrade_snapshot;
 

@@ -950,6 +950,22 @@ export interface BillingApi {
   savePurchaseDraft(input: PurchaseInput): Promise<void>;
   purchaseDraft(): Promise<PurchaseInput | null>;
   clearPurchaseDraft(): Promise<void>;
+  createOpeningPayable(input: OpeningPayableInput): Promise<OpeningPayable>;
+  correctOpeningPayable(
+    input: OpeningPayableCorrectionInput,
+  ): Promise<OpeningPayable>;
+  listOpeningPayables(supplierId: string | null): Promise<OpeningPayable[]>;
+  createPaymentOut(input: SupplierPaymentInput): Promise<SupplierPayment>;
+  reversePaymentOut(
+    input: ReversePaymentOutInput,
+  ): Promise<SupplierPaymentDetail>;
+  getPaymentOut(id: string): Promise<SupplierPaymentDetail>;
+  listPaymentsOut(filter: SupplierPaymentFilter): Promise<SupplierPaymentPage>;
+  supplierToPay(supplierId: string): Promise<SupplierToPay>;
+  supplierOpenBills(supplierId: string): Promise<SupplierDue[]>;
+  supplierStatement(
+    filter: SupplierStatementFilter,
+  ): Promise<SupplierStatement>;
   previewInvoice(input: InvoiceInput): Promise<Totals>;
   createInvoice(input: InvoiceInput): Promise<Invoice>;
   getInvoice(id: string): Promise<Invoice>;
@@ -1300,6 +1316,8 @@ export interface PurchaseInput {
   roundOffPaise?: string | null;
   /** Screen-only draft data; never part of the saved bill. */
   editorState?: unknown;
+  /** "Paid now" on a new bill: an allocated Payment-Out in the same save. Not on edit. */
+  paidNow?: PaidNowInput | null;
 }
 export interface PurchaseLine {
   itemId: string;
@@ -1346,8 +1364,9 @@ export interface PurchaseBill {
   otherChargesPaise: Paise;
   roundOffPaise: string;
   totalPaise: Paise;
-  /** Always "0" until Payment-Out (#100). */
+  /** Active Payment-Out allocated to this bill. */
   paidPaise: Paise;
+  /** Total − paid; 0 for a cancelled bill. */
   toPayPaise: Paise;
 }
 export interface PurchaseRevision {
@@ -1439,4 +1458,173 @@ export interface ItemPurchaseRates {
   lastRatePaise: Paise | null;
   /** Up to 5 newest active purchase lines (Alt+Down history). */
   history: PurchaseRateHistory[];
+}
+
+// Payment-Out (#100, schema 15, FIN-15). Money is decimal-string paise.
+export type PaymentOutMethod = 'CASH' | 'BANK' | 'UPI' | 'OTHER';
+export interface PaidNowInput {
+  /** More than 0 and at most the bill total. */
+  amountPaise: Paise;
+  method: PaymentOutMethod;
+  reference?: string;
+}
+export interface OpeningPayableInput {
+  idempotencyKey: string;
+  supplierId: string;
+  /** Not in the future. One opening To pay per supplier. */
+  openingDate: string;
+  amountPaise: Paise;
+  notes?: string;
+}
+export interface OpeningPayable {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  openingDate: string;
+  amountPaise: Paise;
+  paidPaise: Paise;
+  duePaise: Paise;
+  revision: number;
+  notes: string;
+  updatedAt: string;
+}
+export interface OpeningPayableCorrectionInput {
+  id: string;
+  expectedRevision: number;
+  amountPaise: Paise;
+  reason: string;
+  idempotencyKey: string;
+}
+export type SupplierDueKind = 'PURCHASE' | 'OPENING';
+export interface SupplierPaymentAllocationInput {
+  kind: SupplierDueKind;
+  /** Purchase bill id or opening To pay id. */
+  targetId: string;
+  amountPaise: Paise;
+  /** The due the screen showed; refused when the bill changed since. */
+  expectedDuePaise: Paise;
+}
+export interface SupplierPaymentInput {
+  idempotencyKey: string;
+  supplierId: string;
+  paymentDate: string;
+  amountPaise: Paise;
+  method: PaymentOutMethod;
+  reference?: string;
+  notes?: string;
+  /** 1–500 targets; the sum must equal the amount exactly (no advance). */
+  allocations: SupplierPaymentAllocationInput[];
+}
+export interface SupplierPaymentAllocation {
+  kind: SupplierDueKind;
+  targetId: string;
+  /** Purchase no. or "Opening To pay". */
+  reference: string;
+  date: string;
+  amountPaise: Paise;
+}
+export interface SupplierPayment {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  paymentDate: string;
+  amountPaise: Paise;
+  method: PaymentOutMethod;
+  reference: string;
+  notes: string;
+  source: 'PAYMENT_OUT' | 'PAID_NOW';
+  purchaseId: string | null;
+  status: 'ACTIVE' | 'REVERSED';
+  idempotencyKey: string;
+  createdAt: string;
+  reversalReason: string | null;
+  reversedAt: string | null;
+  allocations: SupplierPaymentAllocation[];
+}
+export interface SupplierPaymentBinEntry {
+  id: string;
+  paymentId: string;
+  paymentDate: string;
+  reference: string;
+  supplierName: string;
+  method: PaymentOutMethod;
+  amountPaise: Paise;
+  reason: string;
+  deletedAt: string;
+}
+export interface SupplierPaymentDetail {
+  payment: SupplierPayment;
+  binEntry: SupplierPaymentBinEntry | null;
+}
+export interface ReversePaymentOutInput {
+  paymentId: string;
+  idempotencyKey: string;
+  reason: string;
+}
+export interface SupplierPaymentFilter {
+  supplierId?: string | null;
+  fromDate?: string | null;
+  toDate?: string | null;
+  status?: 'ACTIVE' | 'REVERSED' | null;
+  offset: number;
+  /** 1–500 rows per page. */
+  limit: number;
+}
+export interface SupplierPaymentPage {
+  rows: SupplierPayment[];
+  totalRows: number;
+  activeTotalPaise: Paise;
+}
+export interface SupplierToPay {
+  supplierId: string;
+  supplierName: string;
+  purchasesPaise: Paise;
+  openingPaise: Paise;
+  paidPaise: Paise;
+  /** purchases + opening − paid. Never netted with To receive. */
+  toPayPaise: Paise;
+}
+export interface SupplierDue {
+  kind: SupplierDueKind;
+  id: string;
+  reference: string;
+  supplierBillNo: string | null;
+  date: string;
+  dueDate: string | null;
+  totalPaise: Paise;
+  paidPaise: Paise;
+  duePaise: Paise;
+}
+export interface SupplierStatementFilter {
+  supplierId: string;
+  fromDate?: string | null;
+  toDate?: string | null;
+}
+export interface SupplierStatementRow {
+  id: string;
+  date: string;
+  kind:
+    | 'OPENING_PAYABLE'
+    | 'OPENING_PAYABLE_CORRECTION'
+    | 'PURCHASE'
+    | 'PURCHASE_CANCELLED'
+    | 'PAYMENT_OUT'
+    | 'PAYMENT_OUT_REVERSED';
+  reference: string;
+  /** Raises To pay. */
+  addedPaise: Paise;
+  /** Lowers To pay. */
+  paidPaise: Paise;
+  /** Running To pay after this row. */
+  balancePaise: Paise;
+}
+export interface SupplierStatement {
+  supplierId: string;
+  supplierName: string;
+  rows: SupplierStatementRow[];
+  /** To pay before the from date. */
+  openingBalancePaise: Paise;
+  addedPaise: Paise;
+  paidPaise: Paise;
+  closingBalancePaise: Paise;
 }
