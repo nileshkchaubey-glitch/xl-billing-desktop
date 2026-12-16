@@ -37,7 +37,7 @@ import {
   openingStockTemplate,
   prefillRate,
   previewOpeningCsv,
-} from './openingStock';
+} from './openingStockModel';
 
 type Cell = 'qty' | 'rate';
 

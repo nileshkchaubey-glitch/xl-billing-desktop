@@ -7,7 +7,7 @@ import {
   parseOpeningQty,
   previewOpeningCsv,
   valuePreview,
-} from './openingStock';
+} from './openingStockModel';
 
 function row(overrides: Partial<ItemStockRow>): ItemStockRow {
   return {

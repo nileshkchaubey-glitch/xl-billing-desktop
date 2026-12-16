@@ -3,7 +3,7 @@
 use super::sqlite;
 use crate::contracts::*;
 use crate::domain::{
-    money,
+    money, numbering,
     stock::{Balance, CostStatus},
 };
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
@@ -214,20 +214,47 @@ pub(crate) fn item_history(
     .map_err(sqlite::error)
 }
 
-pub(crate) fn insert_correction(
-    tx: &Transaction<'_>,
-    id: &str,
-    business_id: &str,
-    kind: &str,
-    business_date: &str,
-    reason: &str,
-) -> Result<(), String> {
+pub(crate) struct NewCorrection<'a> {
+    pub(crate) id: &'a str,
+    pub(crate) business_id: &'a str,
+    pub(crate) kind: &'a str,
+    pub(crate) number: Option<&'a str>,
+    pub(crate) business_date: &'a str,
+    pub(crate) reason: &'a str,
+}
+
+pub(crate) fn insert_correction(tx: &Transaction<'_>, c: NewCorrection<'_>) -> Result<(), String> {
     tx.execute(
-        "INSERT INTO stock_corrections(id,business_id,kind,number,business_date,reason,created_at) VALUES(?1,?2,?3,NULL,?4,?5,?6)",
-        params![id, business_id, kind, business_date, reason, sqlite::timestamp()],
+        "INSERT INTO stock_corrections(id,business_id,kind,number,business_date,reason,created_at) VALUES(?1,?2,?3,?4,?5,?6,?7)",
+        params![c.id, c.business_id, c.kind, c.number, c.business_date, c.reason, sqlite::timestamp()],
     )
     .map_err(sqlite::error)?;
     Ok(())
+}
+
+/// Next Stock Count serial for one prefix (`SC/<FY>/`). Corrections are never deleted,
+/// so numeric max + 1 never reuses a number; the caller's IMMEDIATE transaction makes
+/// it gap-free (a failed save rolls the number back). Never uses SQLite CAST/MAX on text.
+pub(crate) fn next_count_serial(
+    c: &Connection,
+    business_id: &str,
+    prefix: &str,
+) -> Result<i64, String> {
+    let mut s = c
+        .prepare("SELECT number FROM stock_corrections WHERE business_id=?1 AND kind='COUNT' AND number IS NOT NULL AND substr(number,1,?3)=?2")
+        .map_err(sqlite::error)?;
+    let mut rows = s
+        .query(params![business_id, prefix, prefix.len() as i64])
+        .map_err(sqlite::error)?;
+    let mut last = 0_i64;
+    while let Some(row) = rows.next().map_err(sqlite::error)? {
+        let number: String = row.get(0).map_err(sqlite::error)?;
+        if let Some(serial) = numbering::stock_count_serial(&number, prefix)? {
+            last = last.max(serial);
+        }
+    }
+    last.checked_add(1)
+        .ok_or_else(|| "Stock Count number limit reached".into())
 }
 
 pub(crate) fn insert_correction_line(
@@ -288,46 +315,113 @@ fn optional_text(value: Option<i64>) -> Option<String> {
     value.map(|v| v.to_string())
 }
 
+type CorrectionLineRow = (
+    i64,
+    String,
+    String,
+    String,
+    Option<i64>,
+    Option<i64>,
+    Option<i64>,
+    Option<i64>,
+    Option<String>,
+    Option<i64>,
+    Option<i64>,
+    Option<i64>,
+);
+
+/// One correction with every line. Lines that posted nothing (a counted qty equal to
+/// stock) show qty change 0, value 0 and cost status NONE.
 pub(crate) fn correction(c: &Connection, id: &str) -> Result<StockCorrection, String> {
-    let (kind, business_date, reason, created_at): (String, String, String, String) = c
+    let (kind, number, business_date, reason, created_at): (
+        String,
+        Option<String>,
+        String,
+        String,
+        String,
+    ) = c
         .query_row(
-            "SELECT kind,business_date,reason,created_at FROM stock_corrections WHERE id=?1",
+            "SELECT kind,number,business_date,reason,created_at FROM stock_corrections WHERE id=?1",
             [id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
         )
         .map_err(sqlite::error)?;
     let mut s = c
-        .prepare("SELECT l.position,l.item_id,i.name,i.unit,l.entered_qty_milli,l.cost_rate_millipaise,m.value_paise,m.cost_status FROM stock_correction_lines l JOIN items i ON i.id=l.item_id JOIN stock_movements m ON m.source_type='STOCK_CORRECTION' AND m.source_id=l.correction_id AND m.source_position=l.position WHERE l.correction_id=?1 ORDER BY l.position")
+        .prepare("SELECT l.position,l.item_id,i.name,i.unit,l.entered_qty_milli,l.cost_rate_millipaise,m.qty_milli,m.value_paise,m.cost_status,m.balance_qty_milli,m.balance_unit_cost_millipaise,(SELECT p.balance_unit_cost_millipaise FROM stock_movements p WHERE p.business_id=m.business_id AND p.item_id=m.item_id AND p.seq<m.seq ORDER BY p.seq DESC LIMIT 1) FROM stock_correction_lines l JOIN stock_corrections h ON h.id=l.correction_id JOIN items i ON i.id=l.item_id LEFT JOIN stock_movements m ON m.business_id=h.business_id AND m.source_type='STOCK_CORRECTION' AND m.source_id=l.correction_id AND m.source_position=l.position WHERE l.correction_id=?1 ORDER BY l.position")
         .map_err(sqlite::error)?;
-    let rows = s
+    let rows: Vec<CorrectionLineRow> = s
         .query_map([id], |r| {
             Ok((
-                r.get::<_, i64>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
-                r.get::<_, String>(3)?,
-                r.get::<_, Option<i64>>(4)?,
-                r.get::<_, Option<i64>>(5)?,
-                r.get::<_, i64>(6)?,
-                r.get::<_, String>(7)?,
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+                r.get(6)?,
+                r.get(7)?,
+                r.get(8)?,
+                r.get(9)?,
+                r.get(10)?,
+                r.get(11)?,
             ))
         })
         .map_err(sqlite::error)?
         .collect::<Result<Vec<_>, _>>()
         .map_err(sqlite::error)?;
+    let mut total = 0_i64;
     let lines = rows
         .into_iter()
         .map(
-            |(position, item_id, item_name, unit, qty, rate, value, status)| {
+            |(
+                position,
+                item_id,
+                item_name,
+                unit,
+                entered,
+                rate,
+                moved,
+                value,
+                status,
+                balance,
+                after_cost,
+                before_cost,
+            )| {
+                let value = value.unwrap_or(0);
+                total = total
+                    .checked_add(value)
+                    .ok_or("Stored stock value exceeds the supported limit")?;
+                let (change, after) = match (moved, balance) {
+                    (Some(moved), Some(balance)) => (moved, balance),
+                    // Nothing posted: the counted qty was the stock.
+                    _ => (0, entered.unwrap_or(0)),
+                };
+                let before = after
+                    .checked_sub(change)
+                    .ok_or("Stored stock quantity exceeds the supported limit")?;
+                let posted = status.is_some();
                 Ok(StockCorrectionLine {
                     position,
                     item_id,
                     item_name,
                     unit,
-                    qty: qty_text(qty.unwrap_or(0))?,
-                    cost_rate_paise: rate.map(|r| (r / 1000).to_string()),
+                    qty: qty_text(entered.unwrap_or(after))?,
+                    cost_rate_paise: rate.map(|r| money::display_decimal(r, 3)),
                     value_paise: value.to_string(),
-                    cost_status: status,
+                    cost_status: status.unwrap_or_else(|| "NONE".into()),
+                    qty_change: qty_text(change)?,
+                    before_qty: qty_text(before)?,
+                    after_qty: qty_text(after)?,
+                    before_unit_cost_millipaise: if posted {
+                        optional_text(before_cost)
+                    } else {
+                        None
+                    },
+                    after_unit_cost_millipaise: if posted {
+                        optional_text(after_cost)
+                    } else {
+                        None
+                    },
                 })
             },
         )
@@ -335,11 +429,53 @@ pub(crate) fn correction(c: &Connection, id: &str) -> Result<StockCorrection, St
     Ok(StockCorrection {
         id: id.into(),
         kind,
+        number,
         business_date,
         reason,
         created_at,
+        value_change_paise: total.to_string(),
         lines,
     })
+}
+
+/// Corrections newest first (business date, then save order), each with its lines.
+pub(crate) fn corrections(
+    c: &Connection,
+    business_id: &str,
+    filter: &StockCorrectionFilter,
+) -> Result<StockCorrectionPage, String> {
+    const WHERE: &str = "business_id=?1 AND (?2 IS NULL OR kind=?2) AND (?3 IS NULL OR business_date>=?3) AND (?4 IS NULL OR business_date<=?4)";
+    let args = params![business_id, filter.kind, filter.from_date, filter.to_date];
+    let total_rows: i64 = c
+        .query_row(
+            &format!("SELECT count(*) FROM stock_corrections WHERE {WHERE}"),
+            args,
+            |r| r.get(0),
+        )
+        .map_err(sqlite::error)?;
+    let mut s = c
+        .prepare(&format!("SELECT id FROM stock_corrections WHERE {WHERE} ORDER BY business_date DESC, rowid DESC LIMIT ?5 OFFSET ?6"))
+        .map_err(sqlite::error)?;
+    let ids = s
+        .query_map(
+            params![
+                business_id,
+                filter.kind,
+                filter.from_date,
+                filter.to_date,
+                filter.limit,
+                filter.offset
+            ],
+            |r| r.get::<_, String>(0),
+        )
+        .map_err(sqlite::error)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(sqlite::error)?;
+    let rows = ids
+        .iter()
+        .map(|id| correction(c, id))
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(StockCorrectionPage { rows, total_rows })
 }
 
 type StockListRow = (
