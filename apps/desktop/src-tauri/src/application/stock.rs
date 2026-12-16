@@ -128,6 +128,179 @@ pub(super) fn reverse_sales(
     Ok(())
 }
 
+const PURCHASE: &str = "PURCHASE";
+const FILL_REASON: &str = "Purchase into negative stock: short units filled at the new rate";
+const REMOVE_REASON: &str = "Purchase removed: stock value reset to qty x last average";
+
+struct Inbound<'a> {
+    business_id: &'a str,
+    item_id: &'a str,
+    business_date: &'a str,
+    kind: &'a str,
+    source_id: &'a str,
+    source_revision: i64,
+    source_position: i64,
+    qty_milli: i64,
+    value_paise: i64,
+    cost_status: &'a str,
+    reverses_id: Option<&'a str>,
+    reason: &'a str,
+    adjustment_reason: &'a str,
+}
+
+/// One PURCHASE or PURCHASE_REVERSAL row, plus a COST_ADJUSTMENT row (qty 0, same source
+/// and line) when `domain::stock` returned a value correction. The first row keeps the
+/// ledger chain exact (previous value + its own value); the second moves the value to the
+/// posting's balance, so `item_stock` always equals the latest row.
+fn post_inbound(
+    tx: &Transaction<'_>,
+    m: Inbound<'_>,
+    posting: math::Posting,
+) -> Result<(), String> {
+    let adjustment = posting.adjustment_paise;
+    let first = Balance {
+        value_paise: posting
+            .after
+            .value_paise
+            .checked_sub(adjustment)
+            .ok_or("Stock value exceeds the supported limit")?,
+        ..posting.after
+    };
+    stock::post(
+        tx,
+        stock::NewMovement {
+            business_id: m.business_id,
+            item_id: m.item_id,
+            business_date: m.business_date,
+            kind: m.kind,
+            source_type: PURCHASE,
+            source_id: m.source_id,
+            source_revision: m.source_revision,
+            source_position: m.source_position,
+            qty_milli: m.qty_milli,
+            value_paise: m.value_paise,
+            cost_status: m.cost_status,
+            after: first,
+            reverses_id: m.reverses_id,
+            reason: m.reason,
+        },
+    )?;
+    if adjustment != 0 {
+        stock::post(
+            tx,
+            stock::NewMovement {
+                business_id: m.business_id,
+                item_id: m.item_id,
+                business_date: m.business_date,
+                kind: "COST_ADJUSTMENT",
+                source_type: PURCHASE,
+                source_id: m.source_id,
+                source_revision: m.source_revision,
+                source_position: m.source_position,
+                qty_milli: 0,
+                value_paise: adjustment,
+                cost_status: "EXACT",
+                after: posting.after,
+                reverses_id: None,
+                reason: m.adjustment_reason,
+            },
+        )?;
+    }
+    Ok(())
+}
+
+/// PURCHASE row per line; stock value = the line amount only (owner answer 2b). Bills
+/// dated before the stock start, bills saved before stock started, cancelled bills and
+/// anything before opening stock post nothing (FIN-12 / FIN-14).
+pub(super) fn post_purchase(
+    tx: &Transaction<'_>,
+    business_id: &str,
+    bill: &PurchaseBill,
+    created_at: &str,
+    event: SaleEvent,
+) -> Result<(), String> {
+    if bill.status != "ACTIVE" {
+        return Ok(());
+    }
+    let Some(settings) = stock::settings(tx, business_id)? else {
+        return Ok(());
+    };
+    if bill.bill_date < settings.start_date {
+        return Ok(());
+    }
+    if event == SaleEvent::Amended
+        && !stock::has_source_movements(tx, business_id, PURCHASE, &bill.id)?
+        && created_at < settings.started_at.as_str()
+    {
+        // Saved before stock started: the opening count already includes it.
+        return Ok(());
+    }
+    for (position, line) in bill.lines.iter().enumerate() {
+        let qty = money::decimal(&line.final_qty, 3, "Final Qty")?;
+        let amount = money::paise(&line.amount_paise, "Amount")?;
+        let posting = math::receive(stock::balance(tx, business_id, &line.item_id)?, qty, amount)?;
+        post_inbound(
+            tx,
+            Inbound {
+                business_id,
+                item_id: &line.item_id,
+                business_date: &bill.bill_date,
+                kind: "PURCHASE",
+                source_id: &bill.id,
+                source_revision: bill.revision,
+                source_position: position as i64,
+                qty_milli: qty,
+                value_paise: amount,
+                cost_status: "EXACT",
+                reverses_id: None,
+                reason: "",
+                adjustment_reason: FILL_REASON,
+            },
+            posting,
+        )?;
+    }
+    Ok(())
+}
+
+/// PURCHASE_REVERSAL once for every active PURCHASE row of the bill (with the normalising
+/// adjustment from `reverse_receive`). Reversed rows are skipped, so a retry never doubles.
+pub(super) fn reverse_purchases(
+    tx: &Transaction<'_>,
+    business_id: &str,
+    purchase_id: &str,
+    revision: i64,
+    reason: &str,
+) -> Result<(), String> {
+    for row in stock::active_purchases(tx, business_id, purchase_id)? {
+        let posting = math::reverse_receive(
+            stock::balance(tx, business_id, &row.item_id)?,
+            row.qty_milli,
+            row.value_paise,
+        )?;
+        post_inbound(
+            tx,
+            Inbound {
+                business_id,
+                item_id: &row.item_id,
+                // Same business date as the row it reverses.
+                business_date: &row.business_date,
+                kind: "PURCHASE_REVERSAL",
+                source_id: purchase_id,
+                source_revision: revision,
+                source_position: row.source_position,
+                qty_milli: negate(row.qty_milli, "Purchase qty")?,
+                value_paise: negate(row.value_paise, "Purchase value")?,
+                cost_status: &row.cost_status,
+                reverses_id: Some(&row.id),
+                reason,
+                adjustment_reason: REMOVE_REASON,
+            },
+            posting,
+        )?;
+    }
+    Ok(())
+}
+
 /// Item qty in thousandths at the Item's precision; 0 is allowed (an opening that only
 /// sets a cost rate, or a count of zero).
 pub(super) fn stock_qty(value: &str, precision: u8, field: &str) -> Result<i64, String> {

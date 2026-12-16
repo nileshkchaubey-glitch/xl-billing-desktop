@@ -739,3 +739,196 @@ dto!(StockWarning {
     after_qty: String,
     cost_status: String
 });
+
+// Purchase bills (#97, migration 0014, spec #48 section 5, FIN-14). Money is decimal-string
+// paise; round-off is signed ("-40", "40"). Nothing is paid yet: Payment-Out comes in #100.
+dto!(PurchaseLineInput {
+    item_id: String,
+    /// Blank means Open Box (FIN-02). Required for a PACK rate.
+    packs: String,
+    /// Qty per pack (or the Open Box qty) at the Item's precision.
+    qty: String,
+    /// UNIT: rate per final unit, amount = round(final qty × rate). PACK: rate per pack,
+    /// amount = packs × rate (owner answer 1b).
+    rate_kind: String,
+    rate_paise: String
+});
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PurchaseInput {
+    pub idempotency_key: String,
+    pub supplier_id: String,
+    /// Supplier's own bill no.; optional. A typed duplicate for the same supplier in the
+    /// same financial year is refused (case and spaces ignored; owner answer 3b).
+    #[serde(default)]
+    pub supplier_bill_no: String,
+    pub bill_date: String,
+    #[serde(default)]
+    pub due_date: Option<String>,
+    #[serde(default)]
+    pub notes: String,
+    pub lines: Vec<PurchaseLineInput>,
+    pub discount: DiscountInput,
+    #[serde(default)]
+    pub other_charges_label: String,
+    /// Blank means 0.
+    #[serde(default)]
+    pub other_charges_paise: String,
+    /// Signed paise between -99 and 99. None: auto to the nearest rupee.
+    #[serde(default)]
+    pub round_off_paise: Option<String>,
+    /// Screen-only draft data (raw typed text); never part of the saved bill or its hash.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub editor_state: Option<serde_json::Value>,
+}
+dto!(PurchaseLine {
+    item_id: String,
+    item_name: String,
+    unit: String,
+    brand: String,
+    packing: String,
+    packs: String,
+    qty: String,
+    final_qty: String,
+    rate_kind: String,
+    rate_paise: String,
+    amount_paise: String,
+    /// Rate per final unit (half-up); equals the rate for UNIT lines.
+    unit_rate_paise: String
+});
+dto!(PurchaseTotals {
+    lines: Vec<PurchaseLine>,
+    subtotal_paise: String,
+    discount_paise: String,
+    other_charges_paise: String,
+    round_off_paise: String,
+    total_paise: String
+});
+dto!(PurchaseBill {
+    id: String,
+    purchase_number: String,
+    supplier_id: String,
+    supplier_name: String,
+    supplier_phone: String,
+    supplier_address: String,
+    supplier_bill_no: Option<String>,
+    bill_date: String,
+    due_date: Option<String>,
+    notes: String,
+    /// ACTIVE or CANCELLED.
+    status: String,
+    revision: i64,
+    lines: Vec<PurchaseLine>,
+    subtotal_paise: String,
+    discount: DiscountInput,
+    discount_paise: String,
+    other_charges_label: String,
+    other_charges_paise: String,
+    round_off_paise: String,
+    total_paise: String,
+    /// Always "0" until Payment-Out (#100).
+    paid_paise: String,
+    to_pay_paise: String
+});
+dto!(PurchaseRevision {
+    revision: i64,
+    /// SAVED, AMENDED or CANCELLED.
+    action: String,
+    reason: String,
+    created_at: String,
+    purchase: PurchaseBill
+});
+dto!(PurchaseBinEntry {
+    id: String,
+    purchase_id: String,
+    purchase_number: String,
+    bill_date: String,
+    supplier_name: String,
+    total_paise: String,
+    reason: String,
+    deleted_at: String
+});
+dto!(PurchaseDetail {
+    purchase: PurchaseBill,
+    /// Oldest first.
+    revisions: Vec<PurchaseRevision>,
+    bin_entry: Option<PurchaseBinEntry>,
+    /// False for bills outside stock (dated before the stock start, or saved before stock started).
+    stock_posted: bool
+});
+dto!(AmendPurchaseInput {
+    purchase_id: String,
+    expected_revision: i64,
+    /// The edited bill; its idempotency key is this edit's request key.
+    input: PurchaseInput,
+    reason: String
+});
+dto!(CancelPurchaseInput {
+    purchase_id: String,
+    expected_revision: i64,
+    idempotency_key: String,
+    reason: String
+});
+dto!(MovePurchaseToBinInput {
+    purchase_id: String,
+    expected_revision: i64,
+    idempotency_key: String,
+    reason: String
+});
+dto!(PurchaseFilter {
+    #[serde(default)]
+    supplier_id: Option<String>,
+    /// Inclusive bill date range (YYYY-MM-DD); null means open.
+    #[serde(default)]
+    from_date: Option<String>,
+    #[serde(default)]
+    to_date: Option<String>,
+    /// ACTIVE or CANCELLED (includes Recycle Bin); null lists both.
+    #[serde(default)]
+    status: Option<String>,
+    /// Our purchase no. or the supplier's bill no. (case and spaces ignored).
+    #[serde(default)]
+    search: Option<String>,
+    offset: i64,
+    limit: i64
+});
+dto!(PurchaseSummary {
+    id: String,
+    purchase_number: String,
+    bill_date: String,
+    due_date: Option<String>,
+    supplier_id: String,
+    supplier_name: String,
+    supplier_bill_no: Option<String>,
+    status: String,
+    in_bin: bool,
+    revision: i64,
+    line_count: i64,
+    total_paise: String,
+    paid_paise: String,
+    to_pay_paise: String
+});
+dto!(PurchasePage {
+    rows: Vec<PurchaseSummary>,
+    total_rows: i64,
+    /// Sum of active bills' totals in this filter.
+    active_total_paise: String
+});
+dto!(PurchaseRateHistory {
+    purchase_id: String,
+    purchase_number: String,
+    bill_date: String,
+    supplier_name: String,
+    final_qty: String,
+    unit: String,
+    rate_kind: String,
+    rate_paise: String,
+    unit_rate_paise: String
+});
+dto!(ItemPurchaseRates {
+    item_id: String,
+    /// Last buy rate per unit from the newest active purchase; null if none.
+    last_rate_paise: Option<String>,
+    /// Up to 5 newest active purchase lines (Alt+Down history).
+    history: Vec<PurchaseRateHistory>
+});

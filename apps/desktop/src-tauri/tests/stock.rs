@@ -846,8 +846,7 @@ fn schema_twelve_upgrade_keeps_existing_data_and_starts_without_stock() {
     drop(c);
 
     let db = Backend::open(&path).unwrap();
-    assert_eq!(db.health().unwrap().schema_version, 13);
-    assert_eq!(sqlite::SCHEMA_VERSION, 13);
+    assert_eq!(db.health().unwrap().schema_version, sqlite::SCHEMA_VERSION);
     let c = Connection::open(&path).unwrap();
     for (table, rows) in tables.iter().zip(&before) {
         let after = table_rows(&c, table);
@@ -874,7 +873,7 @@ fn schema_twelve_upgrade_keeps_existing_data_and_starts_without_stock() {
         assert_eq!(n, 0, "{table}");
     }
     assert!(dir.path().join("verified-backups").exists());
-    sqlite::validate_database_version(&c, 13).unwrap();
+    sqlite::validate_database_version(&c, sqlite::SCHEMA_VERSION).unwrap();
     let list = db.item_stock().unwrap();
     assert!(list.start_date.is_none());
     assert_eq!(list.rows[0].qty, "0");
@@ -901,8 +900,8 @@ fn schema_twelve_upgrade_keeps_existing_data_and_starts_without_stock() {
     assert_eq!(db.item_stock().unwrap().rows[0].qty, "10");
     // An older app refuses the upgraded file (existing rule, rechecked for 13).
     c.execute(
-        "INSERT INTO schema_migrations VALUES(14,'future','2026-12-01T00:00:00.000Z')",
-        [],
+        "INSERT INTO schema_migrations VALUES(?1,'future','2026-12-01T00:00:00.000Z')",
+        [sqlite::SCHEMA_VERSION + 1],
     )
     .unwrap();
     drop(db);

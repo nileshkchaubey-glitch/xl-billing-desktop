@@ -20,6 +20,7 @@ mod numbering;
 mod openings;
 mod payments;
 pub mod period_sales;
+mod purchases;
 mod queries;
 mod recycle_bin;
 pub mod reorder;
