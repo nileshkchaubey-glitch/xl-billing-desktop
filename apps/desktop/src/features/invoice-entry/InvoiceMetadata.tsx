@@ -3,6 +3,7 @@ import type { Party } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { Field } from '../../components/ui';
 import { money } from '../../lib/money';
+import { isSaleParty } from '../../lib/partyType';
 
 interface Props {
   fixedPartyName?: string;
@@ -33,22 +34,28 @@ export function InvoiceMetadata({
   onInvoiceDateChange,
   onDueDateChange,
 }: Props) {
+  // Display filter only (#90): Supplier only Parties are not offered for a
+  // sale. The chosen Party always stays, so an old draft still shows it.
   const partyOptions = useMemo(
     () =>
-      parties.map((candidate) => ({
-        ...candidate,
-        searchText: `${candidate.name} ${candidate.city}`,
-        detail: [
-          candidate.city ? `City: ${candidate.city}` : 'City not provided',
-          `Current outstanding: ${money(candidate.outstandingPaise)}`,
-          candidate.address.trim()
-            ? `Address: ${candidate.address.replace(/\s+/g, ' ').trim().slice(0, 70)}`
-            : null,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-      })),
-    [parties],
+      parties
+        .filter(
+          (candidate) => isSaleParty(candidate) || candidate.id === partyId,
+        )
+        .map((candidate) => ({
+          ...candidate,
+          searchText: `${candidate.name} ${candidate.city}`,
+          detail: [
+            candidate.city ? `City: ${candidate.city}` : 'City not provided',
+            `Current outstanding: ${money(candidate.outstandingPaise)}`,
+            candidate.address.trim()
+              ? `Address: ${candidate.address.replace(/\s+/g, ' ').trim().slice(0, 70)}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        })),
+    [parties, partyId],
   );
   const party = parties.find((candidate) => candidate.id === partyId);
   return (

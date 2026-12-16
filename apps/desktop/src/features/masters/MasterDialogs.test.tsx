@@ -54,6 +54,7 @@ it('creates optional trimmed City and preserves all input after a failed save', 
   expect(api.createParty).toHaveBeenLastCalledWith({
     name: party.name,
     city: 'Example City',
+    partyType: 'CUSTOMER',
     phone: '',
     address: 'Different Address',
     creation: {
@@ -302,4 +303,58 @@ it('rejects negative and fractional paise before creating Party or debt', async 
     expect(await screen.findByRole('alert')).toBeVisible();
   }
   expect(api.createParty).not.toHaveBeenCalled();
+});
+
+it('defaults Party type to Customer and hides opening balance for a Supplier (#90)', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    createParty: vi.fn().mockResolvedValue({ ...party, partyType: 'SUPPLIER' }),
+  });
+  render(
+    <PartyDialog
+      open
+      api={api}
+      existing={[]}
+      onCreated={vi.fn()}
+      onClose={vi.fn()}
+    />,
+  );
+  const type = screen.getByRole('combobox', { name: 'Party type' });
+  expect(type).toHaveValue('CUSTOMER');
+  expect(
+    Array.from((type as HTMLSelectElement).options).map((o) => o.text),
+  ).toEqual(['Customer', 'Supplier', 'Both']);
+  expect(screen.getByLabelText('Opening Balance (INR)')).toBeVisible();
+  await user.type(
+    screen.getByRole('textbox', { name: 'Party name' }),
+    'Synthetic Supplier',
+  );
+  await user.selectOptions(type, 'SUPPLIER');
+  expect(screen.queryByLabelText('Opening Balance (INR)')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Create Party' }));
+  expect(api.createParty).toHaveBeenCalledWith(
+    expect.objectContaining({
+      name: 'Synthetic Supplier',
+      partyType: 'SUPPLIER',
+      creation: expect.objectContaining({ openingBalancePaise: '0' }),
+    }),
+  );
+});
+
+it('offers only Customer and Both when quick-creating from New Sale (#90)', () => {
+  render(
+    <PartyDialog
+      open
+      api={makeApi()}
+      existing={[]}
+      onCreated={vi.fn()}
+      onClose={vi.fn()}
+      typeOptions={['CUSTOMER', 'BOTH']}
+    />,
+  );
+  const type = screen.getByRole('combobox', { name: 'Party type' });
+  expect(type).toHaveValue('CUSTOMER');
+  expect(
+    Array.from((type as HTMLSelectElement).options).map((o) => o.value),
+  ).toEqual(['CUSTOMER', 'BOTH']);
 });

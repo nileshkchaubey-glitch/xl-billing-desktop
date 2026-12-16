@@ -489,7 +489,7 @@ test('Settings verifies backup, refuses an occupied restore target and restores 
     const backupBytes = await readFile(
       join(backupDirectory, 'xl-billing-test-profile.sqlite3'),
     );
-    expect(manifest.schemaVersion).toBe(11);
+    expect(manifest.schemaVersion).toBe(12);
     expect(manifest.databaseSha256).toMatch(/^[a-f0-9]{64}$/);
     expect(createHash('sha256').update(backupBytes).digest('hex')).toBe(
       manifest.databaseSha256,
@@ -639,7 +639,7 @@ test('Owner backup workflow uses selected folders, preserves cancellation and cr
       join(first, 'xl-billing-test-profile.sqlite3'),
     );
     expect((JSON.parse(originalManifest) as BackupManifest).schemaVersion).toBe(
-      11,
+      12,
     );
     await create.click();
     await expect(backup.getByRole('status')).toContainText(

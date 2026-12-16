@@ -11,6 +11,7 @@ fn fixture(path: &std::path::Path) -> (Backend, String, String) {
     .unwrap();
     let party = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "Synthetic Party".into(),
@@ -289,6 +290,7 @@ fn dashboard_reconciles_whole_history_and_future_events_without_pagination_loss(
     })
     .unwrap();
     db.create_party(PartyInput {
+        party_type: Default::default(),
         creation: Some(PartyCreation {
             idempotency_key: "dash-opening".into(),
             opening_balance_paise: "5000".into(),

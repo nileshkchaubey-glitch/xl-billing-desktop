@@ -8,7 +8,9 @@ import type {
   MasterBatchKind,
   MasterBatchPlan,
   MasterBatchRow,
+  PartyType,
 } from '../../../../../packages/contracts';
+import { partyTypeLabel } from '../../lib/partyType';
 import { ErrorBanner } from '../../components/ui';
 import { errorMessage, todayInIndia } from '../../lib/money';
 import { exportMasterCsv, parseMasterCsv, previewMasterCsv } from './masterCsv';
@@ -18,12 +20,14 @@ const labels: Record<string, string> = {
   phone: 'Phone',
   address: 'Address',
   city: 'City',
+  partyType: 'Type',
   brand: 'Brand',
   packing: 'Packing',
   saleRatePaise: 'Sale price',
 };
 function displayValue(field: string, value: string | undefined): string {
   if (!field || value === undefined) return '—';
+  if (field === 'partyType') return partyTypeLabel(value as PartyType);
   if (field !== 'saleRatePaise' || !/^\d+$/.test(value)) return value || '—';
   const amount = BigInt(value);
   return (
@@ -119,6 +123,7 @@ export function MasterCsvExchange({
         phone: row.phone ?? '',
         address: row.address ?? '',
         city: row.city ?? '',
+        ...(row.type ? { partyType: row.type as PartyType } : {}),
         brand: row.brand ?? '',
         packing: row.packing ?? '',
         saleRatePaise: row.sale_rate_paise ?? '',

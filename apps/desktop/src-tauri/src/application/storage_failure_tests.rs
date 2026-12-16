@@ -15,6 +15,7 @@ fn fixture(path: &Path) -> (Backend, InvoiceInput) {
     .unwrap();
     let party = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             name: "Synthetic Recovery Party".into(),
             phone: "".into(),

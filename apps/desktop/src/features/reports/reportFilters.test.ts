@@ -47,6 +47,7 @@ describe('report Party search', () => {
       city: 'Surat',
       phone: '12345',
       address: '',
+      partyType: 'CUSTOMER',
       outstandingPaise: '0',
     },
     {
@@ -55,6 +56,7 @@ describe('report Party search', () => {
       city: 'Delhi',
       phone: '67890',
       address: '',
+      partyType: 'CUSTOMER',
       outstandingPaise: '0',
     },
     {
@@ -63,6 +65,7 @@ describe('report Party search', () => {
       city: 'Surat',
       phone: '98765',
       address: '',
+      partyType: 'CUSTOMER',
       outstandingPaise: '0',
     },
   ];

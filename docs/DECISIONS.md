@@ -23,7 +23,7 @@
 | ID     | Rule                                                                                                                                                                                                        |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | SYS-01 | Tauri 2, React/TypeScript, Rust and SQLite in this repo. Rust owns saved money.                                                                                                                             |
-| SYS-02 | Schema 11. Keep applied migrations 0001–0011 immutable. Approve and verify any additive upgrade.                                                                                                            |
+| SYS-02 | Schema 12. Keep applied migrations 0001–0012 immutable. Approve and verify any additive upgrade.                                                                                                            |
 | SYS-03 | Verify hash, ledger and integrity. Restore to a new copy, upgrade verified older schema only in that copy, then switch explicitly.                                                                          |
 | SYS-04 | Preserve existing text handling, keyboard focus and drafts. Saved print uses immutable snapshots and the chosen A5 Classic/Compact default.                                                                 |
 | SYS-05 | Live-account testing and customer uploads require separate approval. Encrypted recovery: current or older schema (SYS-03), never newer. Any new cloud provider or app-connected AI requires separate scope. |

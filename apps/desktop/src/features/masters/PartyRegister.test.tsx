@@ -232,3 +232,50 @@ it('keeps the selected identity and real edit callbacks when master details refr
     screen.queryByRole('button', { name: /Export CSV|New Sale/ }),
   ).toBeNull();
 });
+
+it('filters Parties by type and shows each type (#90)', async () => {
+  const user = userEvent.setup();
+  const supplier = {
+    ...party,
+    id: 'supplier',
+    name: 'Synthetic Supplier',
+    partyType: 'SUPPLIER' as const,
+  };
+  const both = {
+    ...party,
+    id: 'both',
+    name: 'Synthetic Both',
+    partyType: 'BOTH' as const,
+  };
+  render(
+    <PartyRegister
+      parties={[party, supplier, both]}
+      search=""
+      onSearch={vi.fn()}
+      onAddParty={vi.fn()}
+      onEditCity={vi.fn()}
+    />,
+  );
+  const names = () =>
+    screen
+      .getAllByRole('button', { name: /^Select Party / })
+      .map((button) => button.getAttribute('aria-label'));
+  const filter = screen.getByRole('combobox', { name: 'Party type filter' });
+  expect(filter).toHaveValue('ALL');
+  expect(names()).toHaveLength(3);
+  expect(
+    screen.getByRole('button', { name: 'Select Party Synthetic Supplier' }),
+  ).toHaveTextContent('Supplier');
+  await user.selectOptions(filter, 'SUPPLIERS');
+  expect(names()).toEqual([
+    'Select Party Synthetic Supplier',
+    'Select Party Synthetic Both',
+  ]);
+  await user.selectOptions(filter, 'CUSTOMERS');
+  expect(names()).toEqual([
+    `Select Party ${party.name}`,
+    'Select Party Synthetic Both',
+  ]);
+  const detail = screen.getByRole('region', { name: 'Selected Party' });
+  expect(within(detail).getByText('Customer')).toBeVisible();
+});

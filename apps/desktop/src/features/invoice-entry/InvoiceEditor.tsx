@@ -17,6 +17,7 @@ import type {
 import { PartyHistory } from './PartyHistory';
 import { ErrorBanner, Field } from '../../components/ui';
 import { PartyDialog, ItemDialog } from '../masters/MasterDialogs';
+import { SALE_PARTY_TYPES } from '../../lib/partyType';
 import {
   blankLine,
   clientPreview,
@@ -507,6 +508,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           onCloseAutoFocus={restoreCreateFocus}
           api={api}
           existing={parties}
+          typeOptions={SALE_PARTY_TYPES}
           onCreated={(created) => {
             onParty(created);
             selectParty(created.id);

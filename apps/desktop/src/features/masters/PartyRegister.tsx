@@ -9,6 +9,13 @@ import {
   RegisterSearch,
 } from '../../components/RegisterSearch';
 import { money } from '../../lib/money';
+import {
+  matchesPartyTypeFilter,
+  PARTY_TYPE_FILTERS,
+  partyTypeLabel,
+  partyTypeOf,
+  type PartyTypeFilter,
+} from '../../lib/partyType';
 
 export function PartyRegister({
   parties,
@@ -38,15 +45,22 @@ export function PartyRegister({
     parties[0]?.id ?? '',
   );
   const [onlyDue, setOnlyDue] = usePageMemory('parties', 'onlyDue', false);
+  const [typeFilter, setTypeFilter] = usePageMemory<PartyTypeFilter>(
+    'parties',
+    'type',
+    'ALL',
+  );
   const searchInput = useRef<HTMLInputElement>(null);
   const searchMatches = filterRegisterRows(parties, search, (party) => [
     party.name,
     party.city,
     party.phone,
   ]);
-  const matchingParties = onlyDue
-    ? searchMatches.filter((party) => BigInt(party.outstandingPaise) > 0n)
-    : searchMatches;
+  const matchingParties = searchMatches.filter(
+    (party) =>
+      matchesPartyTypeFilter(party, typeFilter) &&
+      (!onlyDue || BigInt(party.outstandingPaise) > 0n),
+  );
   const selectedParty =
     matchingParties.find((party) => party.id === selectedId) ??
     matchingParties[0];
@@ -94,6 +108,21 @@ export function PartyRegister({
                 Due
               </button>
             </div>
+            <select
+              className="party-type-filter"
+              aria-label="Party type filter"
+              title="Both type Parties show under Customers and Suppliers"
+              value={typeFilter}
+              onChange={(event) =>
+                setTypeFilter(event.target.value as PartyTypeFilter)
+              }
+            >
+              {PARTY_TYPE_FILTERS.map((choice) => (
+                <option key={choice.value} value={choice.value}>
+                  {choice.label}
+                </option>
+              ))}
+            </select>
           </div>
           <div
             className="register-scroll"
@@ -128,6 +157,8 @@ export function PartyRegister({
                         <strong>{party.name}</strong>
                         <span className="record-subtitle">
                           {party.city || 'City not provided'}
+                          {partyTypeOf(party) !== 'CUSTOMER' &&
+                            ` · ${partyTypeLabel(partyTypeOf(party))}`}
                         </span>
                       </button>
                     </td>
@@ -158,6 +189,7 @@ export function PartyRegister({
                 onClick={() => {
                   onSearch('');
                   setOnlyDue(false);
+                  setTypeFilter('ALL');
                   searchInput.current?.focus();
                 }}
               >
@@ -230,6 +262,10 @@ export function PartyRegister({
                 <strong>{money(selectedParty.outstandingPaise)}</strong>
               </div>
               <dl className="party-contact-details">
+                <div>
+                  <dt>Type</dt>
+                  <dd>{partyTypeLabel(partyTypeOf(selectedParty))}</dd>
+                </div>
                 <div>
                   <dt>Phone</dt>
                   <dd>{selectedParty.phone || 'Not provided'}</dd>

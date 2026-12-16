@@ -14,6 +14,7 @@ fn setup() -> (tempfile::TempDir, Backend, Party, Item, Item) {
     .unwrap();
     let p = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             name: "Synthetic ग्राहक".into(),
             phone: "111".into(),
             address: "A".into(),
@@ -53,6 +54,7 @@ fn row(i: &Item, name: &str, rate: &str) -> MasterBatchRow {
         phone: String::new(),
         address: String::new(),
         city: String::new(),
+        party_type: None,
     }
 }
 fn party_row(p: &Party, name: &str) -> MasterBatchRow {
@@ -62,6 +64,7 @@ fn party_row(p: &Party, name: &str) -> MasterBatchRow {
         phone: p.phone.clone(),
         address: p.address.clone(),
         city: p.city.clone(),
+        party_type: None,
         brand: String::new(),
         packing: String::new(),
         sale_rate_paise: String::new(),

@@ -1,12 +1,12 @@
 # Data model
 
-Schema 11. Exact DDL and triggers are in [migrations 0001–0011](../apps/desktop/src-tauri/migrations/). The [migration registry](../apps/desktop/src-tauri/src/infrastructure/sqlite.rs) verifies applied versions and checksums. See [Decisions](DECISIONS.md) for financial invariants.
+Schema 12. Exact DDL and triggers are in [migrations 0001–0012](../apps/desktop/src-tauri/migrations/). The [migration registry](../apps/desktop/src-tauri/src/infrastructure/sqlite.rs) verifies applied versions and checksums. See [Decisions](DECISIONS.md) for financial invariants.
 
 ## Tables and storage policy
 
 | Area                  | Tables and purpose                                                                                                                                                                                                                 |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Profile and masters   | `businesses` is a singleton per profile. `parties` and `items` use stable IDs, active flags and restricted references. Item precision is 0–3.                                                                                      |
+| Profile and masters   | `businesses` is a singleton per profile. `parties` and `items` use stable IDs, active flags and restricted references. Item precision is 0–3. `parties.party_type` is `CUSTOMER`, `SUPPLIER` or `BOTH` (default `CUSTOMER`).       |
 | Sales                 | `invoice_series` tracks financial-year serials. `invoices` and `invoice_lines` keep immutable identities, input and final quantities, amounts, and revision history. Draft JSON lives in `invoice_drafts` and consumes no serial.  |
 | Payments              | `payments` holds positive receipts and state. `payment_allocations` uses unique payment/invoice pairs and guards Party, business, availability and active status.                                                                  |
 | Imported history      | `imported_invoice_snapshots` and `imported_payment_sources` bind immutable original documents and receipt provenance. `invoice_adjustments` accounts for noncash settlements.                                                      |
@@ -36,3 +36,7 @@ Preserve source tax and line descriptions without inventing Item links or cash. 
 ## Manual openings and workspace tools - schema 6
 
 A positive explicit Party opening creates its immutable version and audit atomically. Zero creates no opening. Legacy openings retain their import batch and manual openings have none. Current workspace selection serializes changes and rejects requests from the previous generation.
+
+## Party type - schema 12
+
+Migration 0012 adds `parties.party_type` (`CUSTOMER`, `SUPPLIER`, `BOTH`; default `CUSTOMER`, checked by SQLite). Existing and imported Parties are customers. Rust refuses a change to `SUPPLIER` while the Party has any sale invoice, opening receivable or Payment-In, and refuses an opening receivable on a new Supplier only Party. New Sale lists only Customer and Both Parties (display filter). The reverse guard (purchases) comes with purchases.

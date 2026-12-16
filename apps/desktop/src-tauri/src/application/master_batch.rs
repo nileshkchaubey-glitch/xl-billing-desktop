@@ -2,6 +2,7 @@
 use super::{
     dto::*,
     invoices::party_outstanding,
+    masters::check_party_type_change,
     support::{audit, json, required_business, text},
     Backend,
 };
@@ -24,6 +25,9 @@ pub struct MasterBatchRow {
     pub address: String,
     #[serde(default)]
     pub city: String,
+    /// Parties only. Missing keeps the saved type (CSV files from before #90).
+    #[serde(default)]
+    pub party_type: Option<PartyType>,
     #[serde(default)]
     pub brand: String,
     #[serde(default)]
@@ -81,6 +85,7 @@ fn new_party(before: &Party, row: &MasterBatchRow) -> Result<Party, String> {
         phone: text(&row.phone, "Party phone", 60, false)?,
         address: text(&row.address, "Party address", 2000, false)?,
         city: text(&row.city, "City", 160, false)?,
+        party_type: row.party_type.unwrap_or(before.party_type),
         ..before.clone()
     })
 }
@@ -103,6 +108,7 @@ fn changes(before: &serde_json::Value, after: &serde_json::Value) -> Vec<String>
         "phone",
         "address",
         "city",
+        "partyType",
         "brand",
         "packing",
         "saleRatePaise",
@@ -165,6 +171,7 @@ impl Backend {
             let (before, after) = if entity == "party" {
                 let before = queries::party(&tx, &row.id, &business.id)?;
                 let after = new_party(&before, row)?;
+                check_party_type_change(&tx, &business.id, &before, &after)?;
                 (serde_json::to_value(before), serde_json::to_value(after))
             } else {
                 let before = queries::item(&tx, &row.id, &business.id)?;
@@ -227,6 +234,7 @@ impl Backend {
                     phone: after.phone,
                     address: after.address,
                     city: after.city,
+                    party_type: Some(after.party_type),
                     brand: String::new(),
                     packing: String::new(),
                     sale_rate_paise: String::new(),
@@ -246,11 +254,13 @@ impl Backend {
                     phone: String::new(),
                     address: String::new(),
                     city: String::new(),
+                    party_type: None,
                 }
             };
             let (before, after) = if entity == "party" {
                 let before = queries::party(&tx, &row.id, &business.id)?;
                 let after = new_party(&before, &row)?;
+                check_party_type_change(&tx, &business.id, &before, &after)?;
                 (serde_json::to_value(before), serde_json::to_value(after))
             } else {
                 let before = queries::item(&tx, &row.id, &business.id)?;

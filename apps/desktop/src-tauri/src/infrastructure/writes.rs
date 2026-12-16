@@ -21,7 +21,7 @@ pub(crate) fn insert_party(
     party: &Party,
     now: &str,
 ) -> Result<(), String> {
-    transaction.execute("INSERT INTO parties(id, business_id, name, phone, address, city, created_at, updated_at) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)", params![party.id, business_id, party.name, party.phone, party.address, party.city, now]).map_err(sqlite::error)?;
+    transaction.execute("INSERT INTO parties(id, business_id, name, phone, address, city, party_type, created_at, updated_at) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)", params![party.id, business_id, party.name, party.phone, party.address, party.city, party.party_type.as_str(), now]).map_err(sqlite::error)?;
     Ok(())
 }
 
@@ -39,6 +39,23 @@ pub(crate) fn update_party_city(
         return Err("Party is missing or inactive; select an active Party".into());
     }
     Ok(())
+}
+
+/// Sale bills (any status, imported too), opening receivables or Payment-In
+/// rows for this Party. Such a Party must stay visible as a customer.
+pub(crate) fn party_has_sales_history(
+    c: &Connection,
+    business: &str,
+    party: &str,
+) -> Result<bool, String> {
+    c.query_row(
+        "SELECT EXISTS(SELECT 1 FROM invoices WHERE business_id=?1 AND party_id=?2)
+          OR EXISTS(SELECT 1 FROM opening_receivables WHERE business_id=?1 AND party_id=?2)
+          OR EXISTS(SELECT 1 FROM payments WHERE business_id=?1 AND party_id=?2)",
+        params![business, party],
+        |r| r.get(0),
+    )
+    .map_err(sqlite::error)
 }
 
 pub(crate) fn other_party_name_exists(
@@ -65,7 +82,7 @@ pub(crate) fn update_party(
     party: &Party,
     now: &str,
 ) -> Result<(), String> {
-    let changed = tx.execute("UPDATE parties SET name=?1,phone=?2,address=?3,city=?4,updated_at=?5 WHERE id=?6 AND business_id=?7 AND is_active=1", params![party.name,party.phone,party.address,party.city,now,party.id,business]).map_err(sqlite::error)?;
+    let changed = tx.execute("UPDATE parties SET name=?1,phone=?2,address=?3,city=?4,party_type=?5,updated_at=?6 WHERE id=?7 AND business_id=?8 AND is_active=1", params![party.name,party.phone,party.address,party.city,party.party_type.as_str(),now,party.id,business]).map_err(sqlite::error)?;
     if changed != 1 {
         return Err("Party is missing or inactive; select an active Party".into());
     }

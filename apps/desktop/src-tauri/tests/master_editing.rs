@@ -12,6 +12,7 @@ fn fixture(path: &std::path::Path) -> (Backend, Party, Item) {
     .unwrap();
     let party = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             name: "Synthetic Party".into(),
             phone: "111".into(),
             address: "Original address".into(),
@@ -37,6 +38,7 @@ fn fixture(path: &std::path::Path) -> (Backend, Party, Item) {
 }
 fn party_edit(p: &Party) -> PartyUpdateInput {
     PartyUpdateInput {
+        party_type: None,
         party_id: p.id.clone(),
         name: "Synthetic Party renamed".into(),
         phone: "222".into(),

@@ -14,6 +14,7 @@ fn fixture(path: &std::path::Path) -> (Backend, InvoiceInput) {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "Synthetic architecture party".into(),

@@ -10,6 +10,7 @@ fn masters(backend: &Backend) -> (String, String) {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "QA Party — Synthetic".into(),
@@ -61,6 +62,7 @@ fn item_sales_trace_pages_saved_occurrences_across_parties_without_writes() {
     let (party, item) = masters(&db);
     let other = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "नमूना 客户".into(),
@@ -173,6 +175,7 @@ fn trace_search_combines_master_names_and_dates_with_exact_stable_rate_sort() {
         .unwrap();
     let other_party = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "Other Buyer".into(),
@@ -198,6 +201,7 @@ fn trace_search_combines_master_names_and_dates_with_exact_stable_rate_sort() {
     db.create_invoice(outside).unwrap();
 
     db.update_party(PartyUpdateInput {
+        party_type: None,
         party_id: party,
         name: "Renamed Élite Buyer".into(),
         phone: "".into(),
@@ -351,6 +355,7 @@ fn bounded_party_and_item_history_is_exact_deterministic_and_survives_restart() 
     assert!(db.item_rate_history(&party, &item).unwrap().is_empty());
     let other = db
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: String::new(),
             name: "Other synthetic Party".into(),

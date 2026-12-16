@@ -11,6 +11,7 @@ fn fixture() -> (Backend, String, String) {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "Synthetic Party".into(),
@@ -125,6 +126,7 @@ fn restart_preserves_snapshots_and_next_number() {
             .unwrap();
         let party = backend
             .create_party(PartyInput {
+                party_type: Default::default(),
                 creation: None,
                 city: "".into(),
                 name: "Original Synthetic Party".into(),
@@ -244,6 +246,7 @@ fn receivable_aggregate_overflow_preserves_draft_audit_and_next_number() {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "Synthetic Party".into(),
@@ -341,6 +344,7 @@ fn locked_database_fails_visibly_preserves_draft_and_retries_once_unlocked() {
         .unwrap();
     let party = backend
         .create_party(PartyInput {
+            party_type: Default::default(),
             creation: None,
             city: "".into(),
             name: "Synthetic Party".into(),

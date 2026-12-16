@@ -36,6 +36,8 @@ pub(crate) fn populate(
             phone: p.phone.clone(),
             address: p.address.clone(),
             city: p.city.clone(),
+            // Imported parties come from sales history: always customers.
+            party_type: PartyType::Customer,
             outstanding_paise: p.opening_paise.clone(),
         };
         writes::insert_party(tx, &business.id, &party, &now)?;

@@ -89,6 +89,7 @@ fn master_corrections_preserve_imported_documents_receipts_and_verified_rate_lin
     assert!(rates[0].imported);
     let changed = db
         .update_party(PartyUpdateInput {
+            party_type: None,
             party_id: party.id.clone(),
             name: "Corrected Synthetic Party".into(),
             phone: "123".into(),
@@ -939,8 +940,11 @@ fn opening_record_bytes(connection: &Connection) -> BTreeMap<String, Vec<String>
     ] {
         // Schema 6 adds an origin column; compare every original field byte for
         // byte, and assert the added origin separately below.
+        // Schema 12 adds parties.party_type; it is asserted separately below.
         let projection = if table == "opening_receivables" {
             "id,business_id,party_id,batch_id,cutoff_date,source_references"
+        } else if table == "parties" {
+            "id,business_id,name,phone,address,opening_balance_paise,is_active,created_at,updated_at,city"
         } else {
             "*"
         };
@@ -1021,6 +1025,14 @@ fn schema_four_opening_history_upgrades_without_conversion_or_record_mutation() 
     assert_eq!(opening.paid_paise, "25000");
     let connection = Connection::open(&path).unwrap();
     assert_eq!(opening_record_bytes(&connection), before);
+    assert_eq!(
+        connection
+            .query_row("SELECT party_type FROM parties WHERE id='p'", [], |r| {
+                r.get::<_, String>(0)
+            })
+            .unwrap(),
+        "CUSTOMER"
+    );
     assert_eq!(
         connection
             .query_row("SELECT count(*) FROM imported_invoice_snapshots", [], |r| r

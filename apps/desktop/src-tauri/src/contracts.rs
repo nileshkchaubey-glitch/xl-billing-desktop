@@ -11,6 +11,38 @@ pub enum InvoiceNumberingMode {
     InvContinuous,
 }
 
+/// Who a Party is to the business. Stored in `parties.party_type` (migration 0012).
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum PartyType {
+    #[default]
+    Customer,
+    Supplier,
+    Both,
+}
+
+impl PartyType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Customer => "CUSTOMER",
+            Self::Supplier => "SUPPLIER",
+            Self::Both => "BOTH",
+        }
+    }
+    pub fn parse(value: &str) -> Result<Self, String> {
+        match value {
+            "CUSTOMER" => Ok(Self::Customer),
+            "SUPPLIER" => Ok(Self::Supplier),
+            "BOTH" => Ok(Self::Both),
+            _ => Err("Party type must be Customer, Supplier or Both".into()),
+        }
+    }
+    /// Keeps request hashes of Customer parties identical to schema 11 requests.
+    pub fn is_customer(&self) -> bool {
+        *self == Self::Customer
+    }
+}
+
 macro_rules! dto {
     ($name:ident { $($(#[$meta:meta])* $field:ident: $ty:ty),* $(,)? }) => {
         #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -87,6 +119,9 @@ dto!(Party {
     name: String,
     phone: String,
     address: String,
+    // Audit snapshots written before schema 12 have no type: they were customers.
+    #[serde(default)]
+    party_type: PartyType,
     outstanding_paise: String
 });
 dto!(PartyCreation {
@@ -99,6 +134,8 @@ dto!(PartyInput {
     creation: Option<PartyCreation>,
     #[serde(default)]
     city: String,
+    #[serde(default, skip_serializing_if = "PartyType::is_customer")]
+    party_type: PartyType,
     name: String,
     phone: String,
     address: String
@@ -112,7 +149,10 @@ dto!(PartyUpdateInput {
     name: String,
     phone: String,
     address: String,
-    city: String
+    city: String,
+    /// Missing keeps the saved type.
+    #[serde(default)]
+    party_type: Option<PartyType>
 });
 dto!(ItemUpdateInput {
     item_id: String,
