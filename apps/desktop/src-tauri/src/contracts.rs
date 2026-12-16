@@ -598,18 +598,90 @@ dto!(StockCorrectionLine {
     item_id: String,
     item_name: String,
     unit: String,
+    /// Entered qty: opening or counted qty; for Fix Cost the stock qty that was revalued.
     qty: String,
+    /// Paise per unit (up to 3 decimals) entered for this line, if any.
     cost_rate_paise: Option<String>,
+    /// Signed value change posted by this line ("0" when nothing was posted).
     value_paise: String,
-    cost_status: String
+    /// EXACT, ESTIMATED or MISSING; NONE when the line posted nothing (counted = stock).
+    cost_status: String,
+    #[serde(default)]
+    qty_change: String,
+    #[serde(default)]
+    before_qty: String,
+    #[serde(default)]
+    after_qty: String,
+    /// Average cost before and after the line (millipaise per unit); null if unknown or nothing posted.
+    #[serde(default)]
+    before_unit_cost_millipaise: Option<String>,
+    #[serde(default)]
+    after_unit_cost_millipaise: Option<String>
 });
 dto!(StockCorrection {
     id: String,
     kind: String,
+    /// `SC/<FY>/0001` for Stock Count; null for the other kinds.
+    #[serde(default)]
+    number: Option<String>,
     business_date: String,
     reason: String,
     created_at: String,
+    /// Sum of the lines' signed value changes, in paise.
+    #[serde(default)]
+    value_change_paise: String,
     lines: Vec<StockCorrectionLine>
+});
+// Manual corrections (#93, spec #48 section 4, FIN-13). Reason is one of DAMAGED,
+// LOST_MISSING, COUNT_DIFFERENCE, OPENING_MISTAKE or OTHER; OTHER needs a note.
+// Cost rates are paise per unit with up to 3 decimals ("48", "0.333").
+dto!(StockAdjustInput {
+    idempotency_key: String,
+    item_id: String,
+    counted_qty: String,
+    /// Rate for added units only; blank uses the current average, or Cost missing if none.
+    #[serde(default)]
+    cost_rate_paise: Option<String>,
+    reason: String,
+    #[serde(default)]
+    note: String
+});
+dto!(StockCountLineInput {
+    item_id: String,
+    counted_qty: String,
+    #[serde(default)]
+    cost_rate_paise: Option<String>
+});
+dto!(StockCountInput {
+    idempotency_key: String,
+    reason: String,
+    #[serde(default)]
+    note: String,
+    lines: Vec<StockCountLineInput>
+});
+dto!(FixCostInput {
+    idempotency_key: String,
+    item_id: String,
+    cost_rate_paise: String,
+    reason: String,
+    #[serde(default)]
+    note: String
+});
+dto!(StockCorrectionFilter {
+    /// OPENING, ADJUST, COUNT or FIX_COST; null lists every kind.
+    #[serde(default)]
+    kind: Option<String>,
+    /// Inclusive business date range (YYYY-MM-DD); null means open.
+    #[serde(default)]
+    from_date: Option<String>,
+    #[serde(default)]
+    to_date: Option<String>,
+    offset: i64,
+    limit: i64
+});
+dto!(StockCorrectionPage {
+    rows: Vec<StockCorrection>,
+    total_rows: i64
 });
 dto!(ItemStockRow {
     item_id: String,

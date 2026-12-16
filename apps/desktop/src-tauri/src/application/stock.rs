@@ -16,7 +16,7 @@ use crate::{
 use rusqlite::{Transaction, TransactionBehavior};
 
 const INVOICE: &str = "INVOICE";
-const CORRECTION: &str = "STOCK_CORRECTION";
+pub(super) const CORRECTION: &str = "STOCK_CORRECTION";
 const MAX_OPENING_LINES: usize = 5000;
 const MAX_MOVEMENT_PAGE: i64 = 500;
 
@@ -29,7 +29,7 @@ pub(super) enum SaleEvent {
     Amended,
 }
 
-fn today() -> Result<String, String> {
+pub(super) fn today() -> Result<String, String> {
     Ok(chrono::Utc::now()
         .with_timezone(&chrono::FixedOffset::east_opt(19_800).ok_or("Invalid business timezone")?)
         .format("%Y-%m-%d")
@@ -128,11 +128,12 @@ pub(super) fn reverse_sales(
     Ok(())
 }
 
-/// Item qty in thousandths; 0 is allowed for an opening that only sets a cost rate.
-fn opening_qty(value: &str, precision: u8) -> Result<i64, String> {
-    money::decimal(value.trim(), precision, "Opening qty")?
+/// Item qty in thousandths at the Item's precision; 0 is allowed (an opening that only
+/// sets a cost rate, or a count of zero).
+pub(super) fn stock_qty(value: &str, precision: u8, field: &str) -> Result<i64, String> {
+    money::decimal(value.trim(), precision, field)?
         .checked_mul(10_i64.pow(u32::from(3 - precision.min(3))))
-        .ok_or_else(|| "Opening qty exceeds the supported limit".into())
+        .ok_or_else(|| format!("{field} exceeds the supported limit"))
 }
 
 fn canonical_opening(input: &OpeningStockInput) -> Result<OpeningStockInput, String> {
@@ -200,11 +201,14 @@ impl Backend {
         let id = sqlite::id();
         stock::insert_correction(
             &tx,
-            &id,
-            &business.id,
-            "OPENING",
-            &input.start_date,
-            "Opening stock",
+            stock::NewCorrection {
+                id: &id,
+                business_id: &business.id,
+                kind: "OPENING",
+                number: None,
+                business_date: &input.start_date,
+                reason: "Opening stock",
+            },
         )?;
         let mut seen = std::collections::BTreeSet::new();
         for (position, line) in input.lines.iter().enumerate() {
@@ -212,7 +216,7 @@ impl Backend {
             if !seen.insert(item.id.clone()) {
                 return Err(format!("{} is listed twice", item.name));
             }
-            let qty = opening_qty(&line.qty, item.qty_precision)?;
+            let qty = stock_qty(&line.qty, item.qty_precision, "Opening qty")?;
             let rate = line
                 .cost_rate_paise
                 .as_deref()

@@ -61,3 +61,50 @@ pub fn financial_year(date: NaiveDate) -> String {
     };
     format!("{start}-{:02}", (start + 1) % 100)
 }
+
+/// Stock Count record prefix for one financial year, e.g. `SC/2026-27/`.
+pub fn stock_count_prefix(financial_year: &str) -> String {
+    format!("SC/{financial_year}/")
+}
+
+/// Serial of a stored Stock Count number with this prefix; `None` for any other text.
+pub fn stock_count_serial(number: &str, prefix: &str) -> Result<Option<i64>, String> {
+    let Some(digits) = number.strip_prefix(prefix) else {
+        return Ok(None);
+    };
+    if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Ok(None);
+    }
+    let mut serial = 0_i64;
+    for digit in digits.bytes() {
+        serial = serial
+            .checked_mul(10)
+            .and_then(|value| value.checked_add(i64::from(digit - b'0')))
+            .ok_or("Stock Count number limit reached")?;
+    }
+    Ok(Some(serial))
+}
+
+/// `SC/2026-27/0001`: four digits, wider only after 9999.
+pub fn stock_count_number(prefix: &str, serial: i64) -> String {
+    format!("{prefix}{serial:04}")
+}
+
+#[cfg(test)]
+mod stock_count_tests {
+    use super::*;
+
+    #[test]
+    fn stock_count_numbers_follow_the_financial_year() {
+        let date = super::date("2027-03-31", "Date").unwrap();
+        let prefix = stock_count_prefix(&financial_year(date));
+        assert_eq!(prefix, "SC/2026-27/");
+        assert_eq!(stock_count_number(&prefix, 1), "SC/2026-27/0001");
+        assert_eq!(stock_count_number(&prefix, 12_345), "SC/2026-27/12345");
+        assert_eq!(stock_count_serial("SC/2026-27/0042", &prefix), Ok(Some(42)));
+        assert_eq!(stock_count_serial("SC/2025-26/0042", &prefix), Ok(None));
+        assert_eq!(stock_count_serial("SC/2026-27/4x", &prefix), Ok(None));
+        assert_eq!(stock_count_serial("SC/2026-27/", &prefix), Ok(None));
+        assert!(stock_count_serial("SC/2026-27/99999999999999999999", &prefix).is_err());
+    }
+}
