@@ -56,6 +56,8 @@ function correction(input: OpeningStockInput): StockCorrection {
   return {
     id: 'c1',
     kind: 'OPENING',
+    number: null,
+    valueChangePaise: '0',
     businessDate: input.startDate,
     reason: 'Opening stock',
     createdAt: '2026-12-16T10:00:00Z',
@@ -68,6 +70,11 @@ function correction(input: OpeningStockInput): StockCorrection {
       costRatePaise: line.costRatePaise ?? null,
       valuePaise: line.costRatePaise ? '3000' : '0',
       costStatus: line.costRatePaise ? 'EXACT' : 'MISSING',
+      qtyChange: line.qty,
+      beforeQty: '0',
+      afterQty: line.qty,
+      beforeUnitCostMillipaise: null,
+      afterUnitCostMillipaise: null,
     })),
   };
 }
