@@ -1,0 +1,110 @@
+/* Stock and purchase screens (#48 spec section 9). Stock work colour is purple
+   (--work-stock tokens in brand.css). Text is always shown next to colour. */
+@media screen {
+  .opening-stock-page {
+    --stock: var(--work-stock);
+    --stock-soft: var(--work-stock-soft);
+    border-top: 4px solid var(--stock);
+    padding-top: 12px;
+  }
+  .opening-stock-page .stock-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--stock-soft);
+    color: var(--stock);
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .opening-stock-start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    background: var(--stock-soft);
+  }
+  .opening-stock-date input {
+    max-width: 160px;
+  }
+  .opening-stock-date small {
+    display: block;
+    max-width: 520px;
+  }
+  .opening-stock-csv {
+    display: flex;
+    gap: 8px;
+  }
+  .opening-stock-toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .opening-stock-grid thead th {
+    background: var(--stock-soft);
+    color: var(--stock);
+  }
+  .opening-stock-grid td.numeric,
+  .opening-stock-grid th.numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .opening-stock-grid input {
+    width: 120px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .opening-stock-grid input[aria-invalid='true'] {
+    border-color: #b42318;
+  }
+  .opening-stock-done th,
+  .opening-stock-done td {
+    color: #4b5563;
+  }
+  .opening-stock-error {
+    color: #b42318;
+    font-weight: 600;
+  }
+  .opening-stock-preview {
+    max-height: 50vh;
+    overflow: auto;
+  }
+  .opening-stock-empty {
+    padding: 12px;
+  }
+  /* Opaque sticky Save bar; revealAboveFooter keeps focused rows above it. */
+  .opening-stock-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: #fff;
+    border-top: 3px solid var(--stock);
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 8%);
+  }
+  .opening-stock-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 0;
+    flex: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .opening-stock-keys {
+    font-size: 12px;
+  }
+  .button.primary.opening-stock-save {
+    background: var(--work-stock);
+    border-color: var(--work-stock);
+    color: #fff;
+  }
+}

@@ -8,3 +8,43 @@ export function csvCell(value: string): string {
 export function toCsv(rows: string[][]): string {
   return '﻿' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
 }
+
+/**
+ * Reads CSV text into rows of cells (quotes, "" escapes, CRLF, BOM).
+ * Limits: 2 MB of text and 2,000 data rows after the header.
+ */
+export function parseCsvRecords(text: string): string[][] {
+  if (text.length > 2_000_000) throw new Error('CSV must be under 2 MB');
+  const records: string[][] = [];
+  let row: string[] = [];
+  let current = '';
+  let quoted = false;
+  const input = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < input.length; i++) {
+    const c = input[i];
+    if (quoted) {
+      if (c === '"' && input[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else if (c === '"') quoted = false;
+      else current += c;
+    } else if (c === '"' && current === '') quoted = true;
+    else if (c === ',') {
+      row.push(current);
+      current = '';
+    } else if (c === '\n') {
+      row.push(current.replace(/\r$/, ''));
+      current = '';
+      records.push(row);
+      row = [];
+      if (records.length > 2001)
+        throw new Error('Limit 2,000 data rows per file');
+    } else current += c;
+  }
+  if (quoted) throw new Error('CSV has an unmatched quote');
+  if (current || row.length) {
+    row.push(current.replace(/\r$/, ''));
+    records.push(row);
+  }
+  return records;
+}
