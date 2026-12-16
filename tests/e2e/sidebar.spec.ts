@@ -48,15 +48,19 @@ test('one sidebar names every page, highlights the current one and has no icon r
     'New Sale',
     'Sale',
     'Payment-In',
+    'Pending Payments',
+    'Opening receivables',
     'Parties',
     'Items',
     'Reports',
     'Settings',
-    'Pending Payments',
-    'Opening receivables',
     'Old Import Records',
     'Recycle Bin',
   ]);
+  for (const group of ['Sale group', 'Old records group'])
+    await expect(
+      navigation.getByRole('button', { name: group, exact: true }),
+    ).toHaveAttribute('aria-expanded', 'true');
   const sidebar = await page.locator('.sidebar').evaluate((node) => ({
     width: node.getBoundingClientRect().width,
     color: getComputedStyle(node).backgroundColor,
@@ -86,8 +90,12 @@ test('one sidebar names every page, highlights the current one and has no icon r
     ).toHaveAttribute('aria-current', 'page');
   }
 
-  // Keyboard: Tab reaches the search box, arrows move through page links.
+  // Keyboard: arrows move through group headers and page links.
   await navigation.getByRole('button', { name: 'Home', exact: true }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(
+    navigation.getByRole('button', { name: 'Sale group', exact: true }),
+  ).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(
     navigation.getByRole('button', { name: /^New Sale/ }),
@@ -98,6 +106,36 @@ test('one sidebar names every page, highlights the current one and has no icon r
     'data-screen',
     'sales',
   );
+
+  // Enter closes a group: its pages leave the page and the arrow order.
+  const oldRecords = navigation.getByRole('button', {
+    name: 'Old records group',
+    exact: true,
+  });
+  await oldRecords.focus();
+  await page.keyboard.press('Enter');
+  await expect(oldRecords).toHaveAttribute('aria-expanded', 'false');
+  await expect(
+    navigation.getByRole('button', { name: 'Recycle Bin', exact: true }),
+  ).toBeHidden();
+  await page.keyboard.press('ArrowDown');
+  await expect(
+    navigation.getByRole('button', { name: 'Home', exact: true }),
+  ).toBeFocused();
+  // Space opens it again; Ctrl+K still finds a page in a closed group.
+  await oldRecords.focus();
+  await page.keyboard.press('Space');
+  await expect(oldRecords).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Enter');
+  await expect(oldRecords).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('Recycle');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.app-shell')).toHaveAttribute(
+    'data-screen',
+    'recycle-bin',
+  );
+  await expect(oldRecords).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('Ctrl+K opens a party, an item and an invoice through the real bridge', async ({

@@ -144,6 +144,158 @@
     border-top: 1px solid #ffffff1f;
   }
 
+  /* Grouped, collapsible sidebar (#89). */
+  .app-shell.premium-workspace .sidebar nav .sidebar-group {
+    display: grid;
+    gap: 2px;
+  }
+
+  .app-shell.premium-workspace .sidebar nav .sidebar-group + .sidebar-group {
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group[data-tone='sale'] {
+    --group-dot: var(--work-sale-dot);
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group[data-tone='purchase'] {
+    --group-dot: var(--work-purchase-dot);
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group[data-tone='stock'] {
+    --group-dot: var(--work-stock-dot);
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group[data-tone='reports'] {
+    --group-dot: var(--work-reports-dot);
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group[data-tone='old'] {
+    --group-dot: var(--work-old-dot);
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--sidebar-muted);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group-toggle:hover {
+    background: var(--sidebar-hover);
+    color: #fff;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group-toggle:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--group-dot, var(--sidebar-muted));
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group-name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group-chevron {
+    display: inline-flex;
+    flex: none;
+    transition: transform 120ms ease;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group-chevron svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .app-shell.premium-workspace
+    .sidebar
+    .sidebar-group-toggle[aria-expanded='false']
+    .sidebar-group-chevron {
+    transform: rotate(-90deg);
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group-entries {
+    display: grid;
+    gap: 2px;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group-entries[hidden] {
+    display: none;
+  }
+
+  /* An entry with a "+" quick-new button beside it. */
+  .app-shell.premium-workspace .sidebar .nav-row {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  .app-shell.premium-workspace .sidebar .nav-row .nav-button {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .app-shell.premium-workspace .sidebar .nav-quick-new {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    padding: 0;
+    border: 1px solid #ffffff40;
+    border-radius: 8px;
+    background: #ffffff14;
+    color: var(--sidebar-text);
+    cursor: pointer;
+  }
+
+  .app-shell.premium-workspace .sidebar .nav-quick-new svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .app-shell.premium-workspace .sidebar .nav-quick-new:hover {
+    background: var(--sidebar-hover);
+    color: #fff;
+  }
+
+  .app-shell.premium-workspace .sidebar .nav-quick-new:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+  }
+
+  .app-shell.premium-workspace .sidebar .nav-quick-new:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-shell.premium-workspace .sidebar .sidebar-group-chevron {
+      transition: none;
+    }
+  }
+
   .app-shell.premium-workspace .sidebar .sidebar-status {
     padding: 8px 10px;
     margin: auto 0 0;
