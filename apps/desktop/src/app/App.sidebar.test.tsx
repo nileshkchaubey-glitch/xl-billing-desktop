@@ -63,17 +63,26 @@ describe('sidebar', () => {
       'Payment-In',
       'Pending Payments',
       'Opening receivables',
-      'Parties',
       'Items',
+      'Opening stock',
+      'Parties',
       'Reports',
       'Settings',
       'Old Import Records',
       'Recycle Bin',
     ]);
-    // Two groups, each a real button that says whether it is open.
+    // Three groups, each a real button that says whether it is open.
     expect(
       within(navigation).getByRole('button', { name: 'Sale group' }),
     ).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(navigation).getByRole('button', { name: 'Items & Stock group' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(navigation).getByRole('group', { name: 'Items & Stock group' }),
+    ).toContainElement(
+      within(navigation).getByRole('button', { name: 'Opening stock' }),
+    );
     expect(
       within(navigation).getByRole('button', { name: 'Old records group' }),
     ).toHaveAttribute('aria-expanded', 'true');
@@ -217,8 +226,9 @@ describe('sidebar', () => {
       'Payment-In',
       'Pending Payments',
       'Opening receivables',
-      'Parties',
       'Items',
+      'Opening stock',
+      'Parties',
       'Reports',
       'Settings',
       'Old Import Records',

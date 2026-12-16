@@ -16,5 +16,8 @@
 | Open anything: jump to a page, party, item or invoice       | Ctrl+K          |
 | Sidebar: move between groups and pages                      | Up/Down         |
 | Sidebar: open or close the focused group                    | Enter / Space   |
+| Opening stock: save all lines                               | F8 / Ctrl+S     |
+| Opening stock: Qty → Cost rate → next item                  | Enter           |
+| Opening stock: back to Items (asks if something is typed)   | Escape          |
 
-Source owners include `useInvoiceShortcuts.ts`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).
+Source owners include `useInvoiceShortcuts.ts`, `features/stock/OpeningStock.tsx`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).
