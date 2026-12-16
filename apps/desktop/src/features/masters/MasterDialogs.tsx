@@ -58,8 +58,10 @@ function PartyCreateForm({
   const [phone, setPhone] = useState(editing?.phone ?? '');
   const [address, setAddress] = useState(editing?.address ?? '');
   const [city, setCity] = useState(editing?.city ?? '');
+  // A new Party starts as the first offered type: Customer on New Sale,
+  // Supplier on New Purchase (#98).
   const [partyType, setPartyType] = useState<PartyType>(
-    editing ? partyTypeOf(editing) : 'CUSTOMER',
+    editing ? partyTypeOf(editing) : (typeOptions?.[0] ?? 'CUSTOMER'),
   );
   const typeChoices = PARTY_TYPES.filter(
     (choice) =>
@@ -99,7 +101,9 @@ function PartyCreateForm({
       description={
         editing
           ? 'Update contact details. Existing invoices, payments and opening balances stay unchanged.'
-          : 'Create a customer without leaving your invoice.'
+          : typeOptions?.[0] === 'SUPPLIER'
+            ? 'Create a supplier without leaving your purchase.'
+            : 'Create a customer without leaving your invoice.'
       }
     >
       <form

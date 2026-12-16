@@ -17,4 +17,18 @@
 | Sidebar: move between groups and pages                      | Up/Down         |
 | Sidebar: open or close the focused group                    | Enter / Space   |
 
-Source owners include `useInvoiceShortcuts.ts`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).
+## New Purchase
+
+| Action                                                    | Key               |
+| --------------------------------------------------------- | ----------------- |
+| Focus Supplier                                            | F2                |
+| Create Supplier or Item from its search field             | Alt+N             |
+| Next cell: Supplier → bill no. → Item; Packs → Qty → Rate | Enter             |
+| Next item (adds a row) from Rate                          | Enter             |
+| Last 5 buy rates of the Item from Rate                    | Alt+Down          |
+| Save purchase                                             | F8 / Ctrl+S       |
+| Save & New (fresh form at once)                           | F9 / Ctrl+Shift+S |
+| Close list, rate history or dialog; then Cancel / Back    | Escape            |
+| Keys overlay                                              | ?                 |
+
+Source owners include `useInvoiceShortcuts.ts`, `usePurchaseShortcuts.ts` (New Purchase only; New Sale keys are separate), `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).

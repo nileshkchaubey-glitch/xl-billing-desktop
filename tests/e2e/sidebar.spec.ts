@@ -50,6 +50,7 @@ test('one sidebar names every page, highlights the current one and has no icon r
     'Payment-In',
     'Pending Payments',
     'Opening receivables',
+    'New Purchase',
     'Parties',
     'Items',
     'Reports',
@@ -57,7 +58,7 @@ test('one sidebar names every page, highlights the current one and has no icon r
     'Old Import Records',
     'Recycle Bin',
   ]);
-  for (const group of ['Sale group', 'Old records group'])
+  for (const group of ['Sale group', 'Purchase group', 'Old records group'])
     await expect(
       navigation.getByRole('button', { name: group, exact: true }),
     ).toHaveAttribute('aria-expanded', 'true');

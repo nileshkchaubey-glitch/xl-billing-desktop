@@ -743,6 +743,7 @@ const sidebarPages = new Set([
   'Settings',
   'Pending Payments',
   'Opening receivables',
+  'New Purchase',
   'Old Import Records',
   'Recycle Bin',
 ]);
