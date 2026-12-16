@@ -12,11 +12,14 @@ import { Autocomplete } from '../../components/Autocomplete';
 import { money, rupees, type EditorLine } from '../../lib/money';
 import type { InvoicePreview } from './invoiceSnapshot';
 import { createLocalItemSearch } from './localItemSearch';
+import { lineStockHints, type StockNow } from './stockHint';
 
 interface Props {
   manualRateHistory?: boolean;
   lines: EditorLine[];
   items: Item[];
+  /** Stock now per Item (display only); null hides every stock hint. */
+  stock?: StockNow | null;
   preview: InvoicePreview | null;
   saving: boolean;
   entryColumns?: 'STANDARD' | 'DETAILS';
@@ -95,6 +98,7 @@ export function InvoiceLines({
   manualRateHistory = false,
   lines,
   items,
+  stock = null,
   preview,
   saving,
   entryColumns = 'STANDARD',
@@ -117,6 +121,7 @@ export function InvoiceLines({
     () => new Map(items.map((candidate) => [candidate.id, candidate])),
     [items],
   );
+  const stockHints = lineStockHints(lines, itemById, stock);
   const itemOptions = useMemo(
     () =>
       items.map((candidate) => ({
@@ -189,6 +194,7 @@ export function InvoiceLines({
           <tbody>
             {lines.map((line, index) => {
               const item = itemById.get(line.itemId);
+              const stockHint = stockHints[index];
               return (
                 <tr key={index}>
                   <td className="row-number">{index + 1}</td>
@@ -226,6 +232,17 @@ export function InvoiceLines({
                           ? 'Open box or parcel quantity'
                           : 'Choose an item to enter quantity')}
                     </small>
+                    {stockHint && (
+                      // Text only: not focusable, no role, no keys. Never blocks save.
+                      <small className="line-stock">
+                        <span className="line-stock-now">{stockHint.now}</span>
+                        {stockHint.short && (
+                          <span className="line-stock-short">
+                            {stockHint.short}
+                          </span>
+                        )}
+                      </small>
+                    )}
                   </td>
                   <td>
                     <input
