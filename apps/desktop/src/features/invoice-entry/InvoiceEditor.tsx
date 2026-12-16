@@ -12,6 +12,7 @@ import type {
   Invoice,
   InvoiceInput,
   Item,
+  ItemStockList,
   Party,
 } from '../../../../../packages/contracts';
 import { PartyHistory } from './PartyHistory';
@@ -43,6 +44,7 @@ import { useInvoicePersistence } from './useInvoicePersistence';
 import { useInvoiceAmendment } from './useInvoiceAmendment';
 import { useInvoiceShortcuts } from './useInvoiceShortcuts';
 import { useLastRate } from './useLastRate';
+import { savedStockWarning, stockNow } from './stockHint';
 
 export interface EditorHandle {
   discard: () => Promise<void>;
@@ -184,6 +186,36 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
         current = false;
       };
     }, [api, invoiceDate, numberingRevision, editingInvoice]);
+    // Stock now for display only (New Sale). Read once when the editor opens;
+    // the editor opens fresh after every save, so that is also the refresh.
+    const [stockList, setStockList] = useState<ItemStockList | null>(null);
+    useEffect(() => {
+      if (editingInvoice) return;
+      let current = true;
+      void Promise.resolve()
+        .then(() => api.itemStock())
+        .then((list) => {
+          if (current) setStockList(list ?? null);
+        })
+        .catch(() => {
+          /* Stock hints are optional; billing works without them. */
+        });
+      return () => {
+        current = false;
+      };
+    }, [api, editingInvoice]);
+    let billDate: string | null = null;
+    try {
+      billDate = parseDisplayDate(invoiceDate);
+    } catch {
+      /* No stock hint until the bill date is valid. */
+    }
+    const stock = editingInvoice ? null : stockNow(stockList, billDate);
+    const stockStarted = !editingInvoice && !!stockList?.startDate;
+    const stockWarning = useCallback(
+      (invoiceId: string) => savedStockWarning(api, invoiceId),
+      [api],
+    );
     const partyInput = useRef<HTMLInputElement | null>(null);
     const reasonInput = useRef<HTMLTextAreaElement | null>(null);
     const itemInputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -241,6 +273,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       onDirty,
       onBusy: reportBusy,
       onSaved,
+      stockWarning: stockStarted ? stockWarning : undefined,
     });
     const amendment = useInvoiceAmendment({
       api,
@@ -436,6 +469,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
               entryColumns={entryColumns}
               lines={lines}
               items={items}
+              stock={stock}
               preview={preview}
               saving={saving}
               rateHistory={rateHistory}

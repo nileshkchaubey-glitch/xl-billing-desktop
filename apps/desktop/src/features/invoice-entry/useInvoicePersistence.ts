@@ -26,6 +26,8 @@ interface Options {
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
   onSaved: (invoice: Invoice, print: boolean, warning?: string) => void;
+  /** Only after stock started: one short line for the saved-bill message. */
+  stockWarning?: (invoiceId: string) => Promise<string | undefined>;
 }
 
 // One queue orders background drafts, explicit flush/discard, and invoice save.
@@ -42,6 +44,7 @@ export function useInvoicePersistence({
   onDirty,
   onBusy,
   onSaved,
+  stockWarning,
 }: Options) {
   const runActivity = useUpdateActivity();
   const [dirty, setDirty] = useState(restored);
@@ -161,7 +164,12 @@ export function useInvoicePersistence({
         discarded.current = true;
         setDirty(false);
         onDirty(false);
-        onSaved(invoice, print);
+        // Never throws: the bill is saved, a failed read only drops the line.
+        const warning = stockWarning
+          ? await stockWarning(invoice.id).catch(() => undefined)
+          : undefined;
+        if (warning) onSaved(invoice, print, warning);
+        else onSaved(invoice, print);
       } catch (cause) {
         setError(errorMessage(cause));
       } finally {
@@ -179,6 +187,7 @@ export function useInvoicePersistence({
       previewError,
       onDirty,
       onSaved,
+      stockWarning,
     ],
   );
 
