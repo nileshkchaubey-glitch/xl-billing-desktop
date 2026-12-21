@@ -639,7 +639,7 @@ test('Owner backup workflow uses selected folders, preserves cancellation and cr
       join(first, 'xl-billing-test-profile.sqlite3'),
     );
     expect((JSON.parse(originalManifest) as BackupManifest).schemaVersion).toBe(
-      13,
+      15,
     );
     await create.click();
     await expect(backup.getByRole('status')).toContainText(

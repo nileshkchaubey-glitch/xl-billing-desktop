@@ -739,6 +739,7 @@ const sidebarPages = new Set([
   'Payment-In',
   'Parties',
   'Items',
+  'Opening stock',
   'Reports',
   'Settings',
   'Pending Payments',
