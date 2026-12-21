@@ -26,6 +26,7 @@ export function Autocomplete({
   placeholder,
   disabled,
   searchIds,
+  recordType: recordTypeName,
 }: {
   label: string;
   value: string;
@@ -37,6 +38,8 @@ export function Autocomplete({
   placeholder?: string;
   disabled?: boolean;
   searchIds?: (query: string) => readonly string[];
+  /** Name in "+ Add new …"; defaults to Party or Item from the label. */
+  recordType?: string;
 }) {
   const id = useId();
   const selected = options.find((option) => option.id === value);
@@ -48,7 +51,8 @@ export function Autocomplete({
   const container = useRef<HTMLDivElement>(null);
   const focused = useRef(false);
   const createQuery = useRef<string | null>(null);
-  const recordType = label.startsWith('Party') ? 'Party' : 'Item';
+  const recordType =
+    recordTypeName ?? (label.startsWith('Party') ? 'Party' : 'Item');
   const optionsById = useMemo(
     () => new Map(options.map((option) => [option.id, option])),
     [options],

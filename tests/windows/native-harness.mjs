@@ -740,10 +740,12 @@ const sidebarPages = new Set([
   'Parties',
   'Items',
   'Opening stock',
+  'Stock Count',
   'Reports',
   'Settings',
   'Pending Payments',
   'Opening receivables',
+  'New Purchase',
   'Old Import Records',
   'Recycle Bin',
 ]);

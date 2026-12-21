@@ -63,18 +63,28 @@ describe('sidebar', () => {
       'Payment-In',
       'Pending Payments',
       'Opening receivables',
+      'New Purchase',
       'Items',
       'Opening stock',
+      'Stock Count',
       'Parties',
       'Reports',
       'Settings',
       'Old Import Records',
       'Recycle Bin',
     ]);
-    // Three groups, each a real button that says whether it is open.
+    // Four groups, each a real button that says whether it is open.
     expect(
       within(navigation).getByRole('button', { name: 'Sale group' }),
     ).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(navigation).getByRole('button', { name: 'Purchase group' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(navigation).getByRole('group', { name: 'Purchase group' }),
+    ).toContainElement(
+      within(navigation).getByRole('button', { name: 'New Purchase' }),
+    );
     expect(
       within(navigation).getByRole('button', { name: 'Items & Stock group' }),
     ).toHaveAttribute('aria-expanded', 'true');
@@ -82,6 +92,11 @@ describe('sidebar', () => {
       within(navigation).getByRole('group', { name: 'Items & Stock group' }),
     ).toContainElement(
       within(navigation).getByRole('button', { name: 'Opening stock' }),
+    );
+    expect(
+      within(navigation).getByRole('group', { name: 'Items & Stock group' }),
+    ).toContainElement(
+      within(navigation).getByRole('button', { name: 'Stock Count' }),
     );
     expect(
       within(navigation).getByRole('button', { name: 'Old records group' }),
@@ -226,8 +241,10 @@ describe('sidebar', () => {
       'Payment-In',
       'Pending Payments',
       'Opening receivables',
+      'New Purchase',
       'Items',
       'Opening stock',
+      'Stock Count',
       'Parties',
       'Reports',
       'Settings',
@@ -244,6 +261,41 @@ describe('sidebar', () => {
       ).toBeVisible();
       await user.keyboard('{Escape}');
     }
+  });
+
+  it('opens New Purchase in Focus Mode from the sidebar and from Ctrl+K', async () => {
+    const user = userEvent.setup();
+    render(<App api={sidebarApi()} />);
+    await screen.findByRole('heading', { name: 'New Sale' });
+    await openPage(user, 'New Purchase');
+    expect(
+      await screen.findByRole('heading', { name: 'New Purchase' }),
+    ).toBeVisible();
+    // Focus Mode: the sidebar is hidden and Supplier has focus.
+    expect(
+      screen.queryByRole('navigation', { name: 'Main navigation' }),
+    ).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Supplier' })).toHaveFocus();
+
+    await openPage(user, 'Home');
+    const search = await openSearch(user);
+    await user.type(search, 'purchase');
+    expect(
+      within(screen.getByRole('listbox', { name: 'Search results' })).getByRole(
+        'option',
+        { name: 'New PurchasePage' },
+      ),
+    ).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{Enter}');
+    expect(
+      await screen.findByRole('heading', { name: 'New Purchase' }),
+    ).toBeVisible();
+    await openPage(user, 'Home');
+    expect(
+      within(
+        screen.getByRole('navigation', { name: 'Main navigation' }),
+      ).getByRole('button', { name: 'Purchase group' }),
+    ).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('opens an empty Payment-In from its + button', async () => {
