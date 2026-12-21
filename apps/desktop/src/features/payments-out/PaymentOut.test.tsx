@@ -244,8 +244,12 @@ describe('Payment-Out', () => {
         `Quick Pay: ${olderBill.reference} · To pay ₹1,000.00`,
       ),
     ).toBeVisible();
-    expect(screen.getByRole('textbox', { name: 'Amount (₹)' })).toHaveValue(
-      '1000.00',
+    // The notice and the prefilled amount come from the same fresh read but
+    // can paint a moment apart, so wait for the amount itself.
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Amount (₹)' })).toHaveValue(
+        '1000.00',
+      ),
     );
     // Starts on Amount, so the supplier list does not cover the form.
     expect(screen.getByRole('textbox', { name: 'Amount (₹)' })).toHaveFocus();
