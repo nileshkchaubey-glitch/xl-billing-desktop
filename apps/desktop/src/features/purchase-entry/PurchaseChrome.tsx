@@ -5,12 +5,14 @@ import { displayDate, money } from '../../lib/money';
 import { signedMoney } from './purchaseModel';
 
 export function PurchaseHeading({
+  title = 'New Purchase',
   draftStatus,
   saving,
   numberPreview,
   workspaceControls,
   onHelp,
 }: {
+  title?: string;
   draftStatus: string;
   saving: boolean;
   numberPreview: string;
@@ -21,7 +23,7 @@ export function PurchaseHeading({
     <header className="page-heading new-sale-heading purchase-heading">
       <div className="new-sale-title">
         <span className="work-chip">Purchase</span>
-        <h1>New Purchase</h1>
+        <h1>{title}</h1>
         <span
           className={`draft-chip ${draftStatus.startsWith('Draft not') ? 'draft-chip--error' : ''}`}
           role="status"
@@ -54,12 +56,15 @@ const KEY_HINTS: [string, string][] = [
 ];
 
 export function PurchaseActions({
+  editing = false,
   dirty,
   saving,
   total,
   onCancel,
   onSave,
 }: {
+  /** Edit Purchase: one Save changes button, no Save & New. */
+  editing?: boolean;
   dirty: boolean;
   saving: boolean;
   total: string | null;
@@ -70,8 +75,14 @@ export function PurchaseActions({
     <footer className="invoice-actions purchase-actions">
       <div className="draft-status">
         <span className="status-dot" />
-        <span>{dirty ? 'Draft pending' : 'Ready'}</span>
-        {dirty && <span className="unsaved-label">Unsaved purchase</span>}
+        <span>
+          {dirty ? (editing ? 'Changes pending' : 'Draft pending') : 'Ready'}
+        </span>
+        {dirty && (
+          <span className="unsaved-label">
+            {editing ? 'Unsaved changes' : 'Unsaved purchase'}
+          </span>
+        )}
       </div>
       <div
         className="invoice-action-totals purchase-action-totals"
@@ -92,15 +103,17 @@ export function PurchaseActions({
         >
           Cancel / Back
         </button>
-        <button
-          type="button"
-          className="button purchase-save-new"
-          aria-keyshortcuts="Control+Shift+S F9"
-          onClick={() => void onSave(true)}
-          disabled={saving}
-        >
-          Save &amp; New <kbd>F9</kbd>
-        </button>
+        {!editing && (
+          <button
+            type="button"
+            className="button purchase-save-new"
+            aria-keyshortcuts="Control+Shift+S F9"
+            onClick={() => void onSave(true)}
+            disabled={saving}
+          >
+            Save &amp; New <kbd>F9</kbd>
+          </button>
+        )}
         <button
           type="button"
           className="button primary purchase-save"
@@ -108,11 +121,14 @@ export function PurchaseActions({
           onClick={() => void onSave(false)}
           disabled={saving}
         >
-          {saving ? 'Saving…' : 'Save purchase'} <kbd>F8</kbd>
+          {saving ? 'Saving…' : editing ? 'Save changes' : 'Save purchase'}{' '}
+          <kbd>F8</kbd>
         </button>
       </div>
       <ul className="key-hint-bar" aria-label="Purchase keys">
-        {KEY_HINTS.map(([key, action]) => (
+        {KEY_HINTS.filter(
+          ([key]) => !editing || (key !== 'F9' && key !== 'F2'),
+        ).map(([key, action]) => (
           <li key={key}>
             <kbd>{key}</kbd> {action}
           </li>

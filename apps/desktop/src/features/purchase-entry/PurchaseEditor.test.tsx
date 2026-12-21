@@ -426,7 +426,7 @@ describe('New Purchase', () => {
     expect(api.createPurchase).not.toHaveBeenCalled();
   });
 
-  it('Esc goes back, asking first when the purchase is not saved; F2 focuses Supplier; ? opens the keys', async () => {
+  it('Esc goes back to Purchases, asking first when the purchase is not saved; F2 focuses Supplier; ? opens the keys', async () => {
     const api = purchaseApi();
     const user = await openPurchase(api);
     // Supplier's open list takes the first Esc; with nothing typed the
@@ -435,7 +435,7 @@ describe('New Purchase', () => {
     expect(screen.getByRole('heading', { name: 'New Purchase' })).toBeVisible();
     await user.keyboard('{Escape}');
     expect(
-      await screen.findByRole('heading', { name: 'Dashboard' }),
+      await screen.findByRole('heading', { name: 'Purchases' }),
     ).toBeVisible();
 
     await openPage(user, 'New Purchase');
@@ -481,7 +481,7 @@ describe('New Purchase', () => {
       await screen.findByRole('button', { name: 'Discard purchase' }),
     );
     expect(
-      await screen.findByRole('heading', { name: 'Dashboard' }),
+      await screen.findByRole('heading', { name: 'Purchases' }),
     ).toBeVisible();
     expect(api.clearPurchaseDraft).toHaveBeenCalled();
     expect(api.clearDraft).not.toHaveBeenCalled();
