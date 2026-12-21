@@ -143,6 +143,12 @@ const api: SyntheticBillingApi = {
   supplierOpenBills: (supplierId) =>
     command('supplier_open_bills', { supplierId }),
   supplierStatement: (filter) => command('supplier_statement', { filter }),
+  stockSummary: (filter) => command('stock_summary', { filter }),
+  itemStockLedger: (filter) => command('item_stock_ledger', { filter }),
+  purchaseReport: (filter) => command('purchase_report', { filter }),
+  paymentOutReport: (filter) => command('payment_out_report', { filter }),
+  payablesReport: (filter) => command('payables_report', { filter }),
+  stockPurchaseOverview: () => command('stock_purchase_overview'),
   lastRate: (partyId, itemId) => command('last_rate', { partyId, itemId }),
   previewInvoice: (input) => command('preview_invoice', { input }),
   createInvoice: (input) => command('create_invoice', { input }),

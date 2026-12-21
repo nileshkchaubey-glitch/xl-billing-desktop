@@ -32,6 +32,17 @@ import { CustomerValue } from './CustomerValue';
 import { CrossSell } from './CrossSell';
 import { DemandTrends } from './DemandTrends';
 import {
+  ItemStockLedgerReport,
+  StockCorrectionsReport,
+  StockSummaryReport,
+} from './StockReports';
+import {
+  PayablesReportView,
+  PaymentOutReportView,
+  PurchaseReportView,
+} from './PurchaseReports';
+import type { StockPurchaseView } from './stockPurchaseReportModel';
+import {
   StatementPrintPreview,
   type StatementPrintData,
 } from './StatementPrintPreview';
@@ -53,7 +64,8 @@ type ReportView =
   | 'REORDER'
   | 'CUSTOMER_VALUE'
   | 'CROSS_SELL'
-  | 'DEMAND_TRENDS';
+  | 'DEMAND_TRENDS'
+  | StockPurchaseView;
 
 type ReportChoice = ReportFilter['kind'] | ReportView | 'PAYMENTS';
 
@@ -96,6 +108,41 @@ const reportGroups: {
     reports: [
       ['PAYMENTS', 'Payment-In Report', 'Opens the Payment-In register'],
       ['COLLECTIONS', 'Daily Cash Collection', 'Cash, UPI and Bank by date'],
+    ],
+  },
+  // Stock and purchase reports (#102). Customer reports above keep their
+  // existing "purchase" wording; these name Purchase bills and Suppliers.
+  {
+    name: 'Purchase',
+    reports: [
+      [
+        'PURCHASE_REPORT',
+        'Purchase Report',
+        'Purchase bills by date with discount, charges and totals',
+      ],
+      [
+        'PAYMENT_OUT_REPORT',
+        'Payment-Out Report',
+        'Payments to suppliers by date and method',
+      ],
+      ['PAYABLES', 'Who I have to pay', 'Supplier To pay by age of bill'],
+    ],
+  },
+  {
+    name: 'Stock',
+    reports: [
+      ['STOCK_SUMMARY', 'Stock Summary', 'Qty, average cost and stock value'],
+      ['STOCK_LEDGER', 'Item Stock Ledger', 'In, out and balance of one item'],
+      [
+        'STOCK_ATTENTION',
+        'Low / Short / Cost missing',
+        'Items below zero, below min stock or without cost',
+      ],
+      [
+        'STOCK_CORRECTIONS',
+        'Stock corrections',
+        'Opening, Adjust stock, Stock count and Fix cost',
+      ],
     ],
   },
   {
@@ -477,6 +524,31 @@ export function Reports({
             )}
             {reportView === 'INSIGHTS' && !embedded && (
               <SmartInsights api={api} parties={parties} />
+            )}
+            {reportView === 'STOCK_SUMMARY' && !embedded && (
+              <StockSummaryReport api={api} memory={memory} />
+            )}
+            {reportView === 'STOCK_ATTENTION' && !embedded && (
+              <StockSummaryReport api={api} memory={memory} attentionOnly />
+            )}
+            {reportView === 'STOCK_LEDGER' && !embedded && (
+              <ItemStockLedgerReport api={api} items={items} memory={memory} />
+            )}
+            {reportView === 'STOCK_CORRECTIONS' && !embedded && (
+              <StockCorrectionsReport api={api} memory={memory} />
+            )}
+            {reportView === 'PURCHASE_REPORT' && !embedded && (
+              <PurchaseReportView api={api} parties={parties} memory={memory} />
+            )}
+            {reportView === 'PAYMENT_OUT_REPORT' && !embedded && (
+              <PaymentOutReportView
+                api={api}
+                parties={parties}
+                memory={memory}
+              />
+            )}
+            {reportView === 'PAYABLES' && !embedded && (
+              <PayablesReportView api={api} memory={memory} />
             )}
             {!reportView && (
               <>

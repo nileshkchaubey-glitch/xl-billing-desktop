@@ -169,6 +169,27 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
                 .map_err(|e| e.to_string())?,
         )?),
+        "stock_summary" => ser(db.stock_summary(
+            serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
+        "item_stock_ledger" => ser(db.item_stock_ledger(
+            serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
+        "purchase_report" => ser(db.purchase_report(
+            serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
+        "payment_out_report" => ser(db.payment_out_report(
+            serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
+        "payables_report" => ser(db.payables_report(
+            serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
+        "stock_purchase_overview" => ser(db.stock_purchase_overview()?),
         "last_rate" => {
             serde_json::to_value(db.last_rate(&parse(&args, "partyId")?, &parse(&args, "itemId")?)?)
                 .map_err(|e| e.to_string())

@@ -84,6 +84,13 @@ Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBa
 - The Parties list has a To pay column (Rust `supplier_to_pay` per Supplier and Both party; "—" for Customers). A Both party shows To receive and To pay as two separate cards, never netted.
 - A Supplier or Both party has a supplier panel: Pay supplier, opening To pay (set once with date and amount; a correction needs a reason and the current version) and the supplier statement (opening, purchases, cancellations, Payment-Out, reversals and the running To pay). Print supplier statement reuses `StatementPrintPreview` with a supplier view. A Supplier only party shows no customer statement.
 
+## Stock and purchase reports
+
+- The Reports list has a Purchase group (Purchase Report, Payment-Out Report, Who I have to pay) and a Stock group (Stock Summary, Item Stock Ledger, Low / Short / Cost missing, Stock corrections). Customer reports keep their old "purchase" wording; these say Purchase bill and Supplier.
+- Each report has a coloured heading with a text chip (purple STOCK, teal PURCHASE, amber PAYMENT-OUT / TO PAY), its filters and Run report, summary cards and a `ReportTable` (shared `SortHeader`, pinned `RegisterTotalRow`, `RegisterExport` CSV and Print). Wide tables scroll inside their own region.
+- Every row and total comes from Rust; React only filters the Stock Summary list by item name or status, and then totals the shown rows exactly (BigInt). Filters stay with `usePageMemory` while the app is open. Styles live in `stock-purchase.css`.
+- The Dashboard shows To pay (amber) and Stock value (purple) cards from `stock_purchase_overview`, current and not tied to the chosen period. The Dashboard has no hide-amounts eye, so they show plainly; if the read fails the cards stay hidden.
+
 ## Print
 
 Saved Classic and Compact A5 use the stored invoice snapshot and totals. Check long rows, headers, page breaks, packing, Unicode and margins when print styles change.

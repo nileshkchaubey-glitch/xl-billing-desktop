@@ -99,6 +99,19 @@ it('lists every existing report in simple groups and keeps the Payment-In regist
     ],
     ['Payments', ['Payment-In Report', 'Daily Cash Collection']],
     [
+      'Purchase',
+      ['Purchase Report', 'Payment-Out Report', 'Who I have to pay'],
+    ],
+    [
+      'Stock',
+      [
+        'Stock Summary',
+        'Item Stock Ledger',
+        'Low / Short / Cost missing',
+        'Stock corrections',
+      ],
+    ],
+    [
       'Business tips',
       [
         'Business Summary',
@@ -809,4 +822,67 @@ it('applies quick dates only when explicitly run and preserves As of date', asyn
   expect(
     screen.getByRole('button', { name: 'Export all rows (CSV)' }),
   ).toBeEnabled();
+});
+
+it('opens the stock and purchase reports from the Purchase and Stock groups', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    stockSummary: vi.fn().mockResolvedValue({
+      startDate: null,
+      asOfDate: null,
+      rows: [],
+      totalValuePaise: '0',
+      shortCount: 0,
+      lowCount: 0,
+      costMissingCount: 0,
+    }),
+    listStockCorrections: vi.fn().mockResolvedValue({ rows: [], totalRows: 0 }),
+    purchaseReport: vi.fn().mockResolvedValue({
+      rows: [],
+      billCount: 0,
+      subtotalPaise: '0',
+      discountPaise: '0',
+      otherChargesPaise: '0',
+      roundOffPaise: '0',
+      totalPaise: '0',
+      paidPaise: '0',
+      toPayPaise: '0',
+    }),
+    paymentOutReport: vi.fn().mockResolvedValue({
+      rows: [],
+      paymentCount: 0,
+      totalPaise: '0',
+      byMethod: [],
+    }),
+    payablesReport: vi.fn().mockResolvedValue({
+      asOfDate: '2026-12-21',
+      rows: [],
+      toPayPaise: '0',
+      days0To30Paise: '0',
+      days31To60Paise: '0',
+      days61To90Paise: '0',
+      days90PlusPaise: '0',
+    }),
+  });
+  render(<Reports api={api} parties={[party]} />);
+  for (const [name, region] of [
+    ['Stock Summary', 'Stock Summary'],
+    ['Item Stock Ledger', 'Item stock ledger'],
+    ['Low / Short / Cost missing', 'Low / Short / Cost missing'],
+    ['Stock corrections', 'Stock corrections list'],
+    ['Purchase Report', 'Purchase report'],
+    ['Payment-Out Report', 'Payment-Out report'],
+    ['Who I have to pay', 'Who I have to pay'],
+  ] as const) {
+    await user.click(screen.getByRole('button', { name }));
+    expect(screen.getByRole('button', { name })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(
+      await screen.findByRole('region', { name: region }),
+    ).toBeInTheDocument();
+  }
+  expect(api.purchaseReport).toHaveBeenCalledOnce();
+  expect(api.payablesReport).toHaveBeenCalledOnce();
 });

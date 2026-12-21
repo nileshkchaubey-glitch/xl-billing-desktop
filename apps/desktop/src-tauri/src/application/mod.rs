@@ -30,6 +30,7 @@ mod revisions;
 pub mod sales_analytics;
 mod stock;
 mod stock_corrections;
+mod stock_purchase_reports;
 #[cfg(test)]
 mod storage_failure_tests;
 mod support;
