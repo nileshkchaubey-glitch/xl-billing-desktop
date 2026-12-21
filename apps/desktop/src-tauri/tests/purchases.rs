@@ -107,6 +107,7 @@ fn bill(supplier: &str, key: &str, date: &str, lines: &[L<'_>]) -> PurchaseInput
         other_charges_paise: "".into(),
         round_off_paise: None,
         editor_state: None,
+        paid_now: None,
     }
 }
 
@@ -1147,8 +1148,7 @@ fn schema_thirteen_upgrade_keeps_existing_data() {
     drop(c);
 
     let db = Backend::open(&path).unwrap();
-    assert_eq!(db.health().unwrap().schema_version, 14);
-    assert_eq!(sqlite::SCHEMA_VERSION, 14);
+    assert_eq!(db.health().unwrap().schema_version, sqlite::SCHEMA_VERSION);
     let c = Connection::open(&path).unwrap();
     for (table, rows) in tables.iter().zip(&before) {
         assert_eq!(&table_rows(&c, table), rows, "{table}");
@@ -1169,7 +1169,7 @@ fn schema_thirteen_upgrade_keeps_existing_data() {
         assert_eq!(n, 0, "{table}");
     }
     assert!(dir.path().join("verified-backups").exists());
-    sqlite::validate_database_version(&c, 14).unwrap();
+    sqlite::validate_database_version(&c, sqlite::SCHEMA_VERSION).unwrap();
     // The upgraded file works for purchases at once.
     let p = db
         .create_purchase(bill(
@@ -1183,8 +1183,8 @@ fn schema_thirteen_upgrade_keeps_existing_data() {
     assert_eq!(db.item_stock().unwrap().rows[0].qty, "10");
     // An older app refuses the upgraded file.
     c.execute(
-        "INSERT INTO schema_migrations VALUES(15,'future','2026-12-01T00:00:00.000Z')",
-        [],
+        "INSERT INTO schema_migrations VALUES(?1,'future','2026-12-01T00:00:00.000Z')",
+        [sqlite::SCHEMA_VERSION + 1],
     )
     .unwrap();
     drop(db);

@@ -186,11 +186,12 @@ pub(crate) fn insert_line(tx: &Transaction<'_>, l: NewLine<'_>) -> Result<(), St
 
 pub(crate) fn header(c: &Connection, id: &str) -> Result<Stored, String> {
     c.query_row(
-        "SELECT id,purchase_number,supplier_id,supplier_name_snapshot,supplier_phone_snapshot,supplier_address_snapshot,supplier_bill_no,bill_date,due_date,notes,status,revision,subtotal_paise,discount_kind,discount_value,discount_paise,other_charges_label,other_charges_paise,round_off_paise,total_paise,business_id,financial_year,created_at FROM purchase_bills WHERE id=?1",
+        &format!("SELECT id,purchase_number,supplier_id,supplier_name_snapshot,supplier_phone_snapshot,supplier_address_snapshot,supplier_bill_no,bill_date,due_date,notes,status,revision,subtotal_paise,discount_kind,discount_value,discount_paise,other_charges_label,other_charges_paise,round_off_paise,total_paise,business_id,financial_year,created_at,{PAID} FROM purchase_bills b WHERE id=?1"),
         [id],
         |r| {
             let total: i64 = r.get(19)?;
-            Ok(Stored {
+            let paid: i64 = r.get(23)?;
+            Ok((Stored {
                 bill: PurchaseBill {
                     id: r.get(0)?,
                     purchase_number: r.get(1)?,
@@ -215,18 +216,25 @@ pub(crate) fn header(c: &Connection, id: &str) -> Result<Stored, String> {
                     other_charges_paise: r.get::<_, i64>(17)?.to_string(),
                     round_off_paise: r.get::<_, i64>(18)?.to_string(),
                     total_paise: total.to_string(),
-                    paid_paise: "0".into(),
-                    to_pay_paise: total.to_string(),
+                    paid_paise: String::new(),
+                    to_pay_paise: String::new(),
                 },
                 business_id: r.get(20)?,
                 financial_year: r.get(21)?,
                 created_at: r.get(22)?,
-            })
+            }, total, paid))
         },
     )
     .optional()
     .map_err(sqlite::error)?
-    .ok_or_else(|| "Purchase bill was not found".into())
+    .ok_or("Purchase bill was not found")
+    .map_err(String::from)
+    .and_then(|(mut stored, total, paid)| {
+        let (paid, to_pay) = paid_and_to_pay(&stored.bill.status, total, paid)?;
+        stored.bill.paid_paise = paid;
+        stored.bill.to_pay_paise = to_pay;
+        Ok(stored)
+    })
 }
 
 /// Saved lines with the item precision snapshot and final qty in thousandths.
@@ -392,11 +400,23 @@ pub(crate) fn record_operation(
     Ok(())
 }
 
-/// Payment-Out allocations against this bill. Payment-Out comes in #100, which extends
-/// this check; until then no purchase can have one, so it is always false.
-pub(crate) fn payment_out_allocated(_c: &Connection, _purchase_id: &str) -> Result<bool, String> {
-    Ok(false)
+/// An active Payment-Out is allocated to this bill (FIN-06 mirror: edit, cancel and
+/// Recycle Bin wait until it is reversed).
+pub(crate) fn payment_out_allocated(c: &Connection, purchase_id: &str) -> Result<bool, String> {
+    Ok(super::payments_out::purchase_paid(c, purchase_id)? > 0)
 }
+
+/// (paid, to pay) of a bill: to pay is 0 once cancelled.
+fn paid_and_to_pay(status: &str, total: i64, paid: i64) -> Result<(String, String), String> {
+    let due = total
+        .checked_sub(paid)
+        .filter(|n| *n >= 0 && paid >= 0)
+        .ok_or("Stored purchase payment invariant failed; use the recovery guide")?;
+    let to_pay = if status == "ACTIVE" { due } else { 0 };
+    Ok((paid.to_string(), to_pay.to_string()))
+}
+
+const PAID: &str = "COALESCE((SELECT sum(a.amount_paise) FROM supplier_payment_allocations a JOIN supplier_payments p ON p.id=a.payment_id WHERE a.purchase_id=b.id AND p.status='ACTIVE'),0)";
 
 /// Any purchase bill (any status) for this Party: it must stay visible as a supplier.
 pub(crate) fn party_has_purchases(
@@ -499,7 +519,7 @@ pub(crate) fn list(c: &Connection, a: ListArgs<'_>) -> Result<PurchasePage, Stri
         )
         .map_err(sqlite::error)?;
     let mut s = c
-        .prepare(&format!("SELECT b.id,b.purchase_number,b.bill_date,b.due_date,b.supplier_id,b.supplier_name_snapshot,b.supplier_bill_no,b.status,EXISTS(SELECT 1 FROM purchase_bin_entries e WHERE e.purchase_id=b.id),b.revision,(SELECT count(*) FROM purchase_lines l WHERE l.purchase_id=b.id),b.total_paise FROM purchase_bills b WHERE {LIST_WHERE} ORDER BY b.bill_date DESC,b.created_at DESC,b.id DESC LIMIT ?8 OFFSET ?9"))
+        .prepare(&format!("SELECT b.id,b.purchase_number,b.bill_date,b.due_date,b.supplier_id,b.supplier_name_snapshot,b.supplier_bill_no,b.status,EXISTS(SELECT 1 FROM purchase_bin_entries e WHERE e.purchase_id=b.id),b.revision,(SELECT count(*) FROM purchase_lines l WHERE l.purchase_id=b.id),b.total_paise,{PAID} FROM purchase_bills b WHERE {LIST_WHERE} ORDER BY b.bill_date DESC,b.created_at DESC,b.id DESC LIMIT ?8 OFFSET ?9"))
         .map_err(sqlite::error)?;
     let rows = s
         .query_map(
@@ -516,27 +536,37 @@ pub(crate) fn list(c: &Connection, a: ListArgs<'_>) -> Result<PurchasePage, Stri
             ],
             |r| {
                 let total: i64 = r.get(11)?;
-                Ok(PurchaseSummary {
-                    id: r.get(0)?,
-                    purchase_number: r.get(1)?,
-                    bill_date: r.get(2)?,
-                    due_date: r.get(3)?,
-                    supplier_id: r.get(4)?,
-                    supplier_name: r.get(5)?,
-                    supplier_bill_no: r.get(6)?,
-                    status: r.get(7)?,
-                    in_bin: r.get(8)?,
-                    revision: r.get(9)?,
-                    line_count: r.get(10)?,
-                    total_paise: total.to_string(),
-                    paid_paise: "0".into(),
-                    to_pay_paise: total.to_string(),
-                })
+                Ok((
+                    total,
+                    r.get::<_, i64>(12)?,
+                    PurchaseSummary {
+                        id: r.get(0)?,
+                        purchase_number: r.get(1)?,
+                        bill_date: r.get(2)?,
+                        due_date: r.get(3)?,
+                        supplier_id: r.get(4)?,
+                        supplier_name: r.get(5)?,
+                        supplier_bill_no: r.get(6)?,
+                        status: r.get(7)?,
+                        in_bin: r.get(8)?,
+                        revision: r.get(9)?,
+                        line_count: r.get(10)?,
+                        total_paise: total.to_string(),
+                        paid_paise: String::new(),
+                        to_pay_paise: String::new(),
+                    },
+                ))
             },
         )
         .map_err(sqlite::error)?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(sqlite::error)?;
+        .map_err(sqlite::error)?
+        .into_iter()
+        .map(|(total, paid, mut row)| {
+            (row.paid_paise, row.to_pay_paise) = paid_and_to_pay(&row.status, total, paid)?;
+            Ok(row)
+        })
+        .collect::<Result<Vec<_>, String>>()?;
     Ok(PurchasePage {
         rows,
         total_rows,

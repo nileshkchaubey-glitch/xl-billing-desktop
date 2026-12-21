@@ -185,10 +185,42 @@ pub fn totals(input: &PurchaseInput, lines: Vec<PurchaseLine>) -> Result<Purchas
 
 /// Canonical request intent for the replay hash, independent of master records and
 /// screen-only draft data.
+/// Payment-Out methods (#100, FIN-15).
+pub const PAYMENT_METHODS: [&str; 4] = ["CASH", "BANK", "UPI", "OTHER"];
+const MAX_REFERENCE: usize = 160;
+
+pub fn payment_method(value: &str) -> Result<String, String> {
+    let method = value.trim().to_ascii_uppercase();
+    if !PAYMENT_METHODS.contains(&method.as_str()) {
+        return Err("Choose a payment method: Cash, Bank, UPI or Other".into());
+    }
+    Ok(method)
+}
+
+pub fn payment_reference(value: &str) -> Result<String, String> {
+    let reference = value.trim();
+    plain_text(reference, "Payment reference", MAX_REFERENCE)?;
+    Ok(reference.into())
+}
+
+/// "Paid now" on a new bill: amount more than 0 (the at-most-total check needs the total).
+pub fn paid_now(input: &PaidNowInput) -> Result<PaidNowInput, String> {
+    let amount = money::paise(input.amount_paise.trim(), "Paid now")?;
+    if amount == 0 {
+        return Err("Paid now must be more than 0; leave it out when nothing is paid".into());
+    }
+    Ok(PaidNowInput {
+        amount_paise: amount.to_string(),
+        method: payment_method(&input.method)?,
+        reference: payment_reference(&input.reference)?,
+    })
+}
+
 pub fn canonical(input: &PurchaseInput) -> Result<PurchaseInput, String> {
     validate_header(input)?;
     let mut normalized = input.clone();
     normalized.editor_state = None;
+    normalized.paid_now = input.paid_now.as_ref().map(paid_now).transpose()?;
     normalized.supplier_id = input.supplier_id.trim().to_string();
     normalized.supplier_bill_no = input.supplier_bill_no.trim().to_string();
     normalized.due_date = input.due_date.clone().filter(|d| !d.is_empty());
@@ -281,6 +313,7 @@ mod tests {
             other_charges_paise: "15000".into(),
             round_off_paise: None,
             editor_state: None,
+            paid_now: None,
         }
     }
 

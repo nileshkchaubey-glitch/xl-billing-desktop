@@ -142,6 +142,33 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             db.clear_purchase_draft()?;
             Ok(Value::Null)
         }
+        "create_opening_payable" => ser(
+            db.create_opening_payable(serde_json::from_value(input).map_err(|e| e.to_string())?)?
+        ),
+        "correct_opening_payable" => ser(
+            db.correct_opening_payable(serde_json::from_value(input).map_err(|e| e.to_string())?)?
+        ),
+        "list_opening_payables" => ser(db.list_opening_payables(
+            serde_json::from_value(args.get("supplierId").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
+        "create_payment_out" => {
+            ser(db.create_payment_out(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "reverse_payment_out" => {
+            ser(db.reverse_payment_out(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "get_payment_out" => ser(db.get_payment_out(&parse(&args, "id")?)?),
+        "list_payments_out" => ser(db.list_payments_out(
+            serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
+        "supplier_to_pay" => ser(db.supplier_to_pay(&parse(&args, "supplierId")?)?),
+        "supplier_open_bills" => ser(db.supplier_open_bills(&parse(&args, "supplierId")?)?),
+        "supplier_statement" => ser(db.supplier_statement(
+            serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
         "last_rate" => {
             serde_json::to_value(db.last_rate(&parse(&args, "partyId")?, &parse(&args, "itemId")?)?)
                 .map_err(|e| e.to_string())

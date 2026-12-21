@@ -780,6 +780,10 @@ pub struct PurchaseInput {
     /// Screen-only draft data (raw typed text); never part of the saved bill or its hash.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub editor_state: Option<serde_json::Value>,
+    /// "Paid now" on a new bill: an allocated Payment-Out to this bill in the same save
+    /// (#100). Not allowed on an edit. Omitted when nothing is paid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paid_now: Option<PaidNowInput>,
 }
 dto!(PurchaseLine {
     item_id: String,
@@ -826,8 +830,9 @@ dto!(PurchaseBill {
     other_charges_paise: String,
     round_off_paise: String,
     total_paise: String,
-    /// Always "0" until Payment-Out (#100).
+    /// Active Payment-Out allocated to this bill.
     paid_paise: String,
+    /// Total − paid; 0 for a cancelled bill.
     to_pay_paise: String
 });
 dto!(PurchaseRevision {
@@ -931,4 +936,190 @@ dto!(ItemPurchaseRates {
     last_rate_paise: Option<String>,
     /// Up to 5 newest active purchase lines (Alt+Down history).
     history: Vec<PurchaseRateHistory>
+});
+
+// Payment-Out (#100, migration 0015, spec #48 section 6, FIN-15). Money is decimal-string
+// paise. Method is CASH, BANK, UPI or OTHER.
+dto!(PaidNowInput {
+    /// More than 0 and at most the bill total.
+    amount_paise: String,
+    method: String,
+    #[serde(default)]
+    reference: String
+});
+dto!(OpeningPayableInput {
+    idempotency_key: String,
+    supplier_id: String,
+    /// YYYY-MM-DD, not in the future.
+    opening_date: String,
+    /// More than 0.
+    amount_paise: String,
+    #[serde(default)]
+    notes: String
+});
+dto!(OpeningPayable {
+    id: String,
+    supplier_id: String,
+    supplier_name: String,
+    opening_date: String,
+    /// Latest version.
+    amount_paise: String,
+    paid_paise: String,
+    due_paise: String,
+    revision: i64,
+    notes: String,
+    updated_at: String
+});
+dto!(OpeningPayableCorrectionInput {
+    id: String,
+    expected_revision: i64,
+    amount_paise: String,
+    reason: String,
+    idempotency_key: String
+});
+dto!(SupplierPaymentAllocationInput {
+    /// PURCHASE or OPENING.
+    kind: String,
+    /// Purchase bill id or opening To pay id.
+    target_id: String,
+    amount_paise: String,
+    /// The due the screen showed; refused when the bill changed since (stale balance).
+    expected_due_paise: String
+});
+dto!(SupplierPaymentInput {
+    idempotency_key: String,
+    supplier_id: String,
+    payment_date: String,
+    amount_paise: String,
+    method: String,
+    #[serde(default)]
+    reference: String,
+    #[serde(default)]
+    notes: String,
+    /// 1–500 unique targets; the sum must equal the amount exactly (no advance).
+    allocations: Vec<SupplierPaymentAllocationInput>
+});
+dto!(SupplierPaymentAllocation {
+    kind: String,
+    target_id: String,
+    /// Purchase no. or "Opening To pay".
+    reference: String,
+    /// Bill date or opening date.
+    date: String,
+    amount_paise: String
+});
+dto!(SupplierPayment {
+    id: String,
+    supplier_id: String,
+    supplier_name: String,
+    payment_date: String,
+    amount_paise: String,
+    method: String,
+    reference: String,
+    notes: String,
+    /// PAYMENT_OUT, or PAID_NOW when saved with its purchase bill.
+    source: String,
+    purchase_id: Option<String>,
+    /// ACTIVE or REVERSED.
+    status: String,
+    idempotency_key: String,
+    created_at: String,
+    reversal_reason: Option<String>,
+    reversed_at: Option<String>,
+    allocations: Vec<SupplierPaymentAllocation>
+});
+dto!(SupplierPaymentBinEntry {
+    id: String,
+    payment_id: String,
+    payment_date: String,
+    reference: String,
+    supplier_name: String,
+    method: String,
+    amount_paise: String,
+    reason: String,
+    deleted_at: String
+});
+dto!(SupplierPaymentDetail {
+    payment: SupplierPayment,
+    bin_entry: Option<SupplierPaymentBinEntry>
+});
+dto!(ReversePaymentOutInput {
+    payment_id: String,
+    idempotency_key: String,
+    reason: String
+});
+dto!(SupplierPaymentFilter {
+    #[serde(default)]
+    supplier_id: Option<String>,
+    /// Inclusive payment date range; null means open.
+    #[serde(default)]
+    from_date: Option<String>,
+    #[serde(default)]
+    to_date: Option<String>,
+    /// ACTIVE or REVERSED; null lists both.
+    #[serde(default)]
+    status: Option<String>,
+    offset: i64,
+    limit: i64
+});
+dto!(SupplierPaymentPage {
+    rows: Vec<SupplierPayment>,
+    total_rows: i64,
+    /// Sum of active payments in this filter.
+    active_total_paise: String
+});
+dto!(SupplierToPay {
+    supplier_id: String,
+    supplier_name: String,
+    /// Active purchase bill totals.
+    purchases_paise: String,
+    /// Opening To pay (latest version).
+    opening_paise: String,
+    /// Active Payment-Out allocations.
+    paid_paise: String,
+    /// purchases + opening − paid. Never netted with To receive.
+    to_pay_paise: String
+});
+dto!(SupplierDue {
+    /// OPENING or PURCHASE.
+    kind: String,
+    id: String,
+    reference: String,
+    supplier_bill_no: Option<String>,
+    date: String,
+    due_date: Option<String>,
+    total_paise: String,
+    paid_paise: String,
+    due_paise: String
+});
+dto!(SupplierStatementFilter {
+    supplier_id: String,
+    #[serde(default)]
+    from_date: Option<String>,
+    #[serde(default)]
+    to_date: Option<String>
+});
+dto!(SupplierStatementRow {
+    id: String,
+    date: String,
+    /// OPENING_PAYABLE, OPENING_PAYABLE_CORRECTION, PURCHASE, PURCHASE_CANCELLED,
+    /// PAYMENT_OUT or PAYMENT_OUT_REVERSED.
+    kind: String,
+    reference: String,
+    /// Raises To pay.
+    added_paise: String,
+    /// Lowers To pay.
+    paid_paise: String,
+    /// Running To pay after this row.
+    balance_paise: String
+});
+dto!(SupplierStatement {
+    supplier_id: String,
+    supplier_name: String,
+    rows: Vec<SupplierStatementRow>,
+    /// To pay before the from date.
+    opening_balance_paise: String,
+    added_paise: String,
+    paid_paise: String,
+    closing_balance_paise: String
 });

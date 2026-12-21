@@ -1,10 +1,12 @@
 //! Purchase bills (#97, spec #48 section 5, FIN-14). Save, edit, cancel and move-to-bin
 //! each run in ONE immediate transaction: replay check, supplier and bill no. checks,
 //! numbering, snapshots, stock posting, last buy rate, revision, audit and draft clearance.
-//! Edit and cancel mirror FIN-06 (reason, expected revision, request key). Nothing is paid
-//! yet: Payment-Out (#100) adds payments and extends `store::payment_out_allocated`.
+//! Edit and cancel mirror FIN-06 (reason, expected revision, request key) and wait while an
+//! active Payment-Out is allocated (#100). "Paid now" on a new bill saves an allocated
+//! Payment-Out in the same transaction.
 use super::{
     dto::*,
+    payments_out,
     stock::{post_purchase, reverse_purchases, SaleEvent},
     support::{audit, json, required_business, text},
     Backend,
@@ -21,8 +23,8 @@ const RATE_HISTORY: i64 = 5;
 const MAX_SEARCH: usize = 100;
 const MAX_DRAFT_BYTES: usize = 1_000_000;
 
-/// Purchases are for Supplier and Both parties only.
-fn supplier(c: &Connection, business_id: &str, id: &str) -> Result<Party, String> {
+/// Purchases and Payment-Out are for Supplier and Both parties only.
+pub(super) fn supplier(c: &Connection, business_id: &str, id: &str) -> Result<Party, String> {
     let party = queries::party(c, id, business_id)?;
     if party.party_type == PartyType::Customer {
         return Err(format!(
@@ -45,7 +47,15 @@ fn calculate(
         .iter()
         .map(|line| purchase::line(line, &queries::item(c, &line.item_id, business_id)?))
         .collect::<Result<Vec<_>, _>>()?;
-    purchase::totals(input, lines)
+    let totals = purchase::totals(input, lines)?;
+    if let Some(paid) = &input.paid_now {
+        if money::paise(&paid.amount_paise, "Paid now")?
+            > money::paise(&totals.total_paise, "Total")?
+        {
+            return Err("Paid now cannot be more than the bill total".into());
+        }
+    }
+    Ok(totals)
 }
 
 fn amounts(t: &PurchaseTotals) -> Result<store::Amounts, String> {
@@ -160,6 +170,7 @@ pub(super) fn load(c: &Connection, id: &str) -> Result<store::Stored, String> {
         other_charges_paise: bill.other_charges_paise.clone(),
         round_off_paise: Some(bill.round_off_paise.clone()),
         editor_state: None,
+        paid_now: None,
     };
     let checked = purchase::totals(&verification, bill.lines.clone())?;
     if checked.subtotal_paise != bill.subtotal_paise
@@ -320,6 +331,12 @@ impl Backend {
             &canonical.supplier_bill_no,
             None,
         )?;
+        payments_out::check_room(
+            &tx,
+            &business.id,
+            &supplier.id,
+            money::paise(&totals.total_paise, "Total")?,
+        )?;
         let (series_id, serial) = store::allocate(&tx, &business.id, &year)?;
         let number = purchase::number(&year, serial);
         let id = sqlite::id();
@@ -359,7 +376,11 @@ impl Backend {
             None,
             &serde_json::json!({"purchase":saved.bill,"actor":"local-owner"}),
         )?;
+        if let Some(paid) = &canonical.paid_now {
+            payments_out::record_paid_now(&tx, &business.id, &saved.bill, paid)?;
+        }
         store::clear_saved_draft(&tx, &canonical.idempotency_key)?;
+        let saved = load(&tx, &id)?;
         tx.commit().map_err(sqlite::error)?;
         Ok(saved.bill)
     }
@@ -370,6 +391,11 @@ impl Backend {
         let reason = text(&input.reason, "Edit reason", 1000, true)?;
         let purchase_id = text(&input.purchase_id, "Purchase", 128, true)?;
         let canonical = purchase::canonical(&input.input)?;
+        if canonical.paid_now.is_some() {
+            return Err(
+                "Paid now is only for a new bill; pay an edited bill with Payment-Out".into(),
+            );
+        }
         let hash = sqlite::checksum(
             json(&(
                 "AMEND_PURCHASE",
@@ -403,6 +429,14 @@ impl Backend {
             &year,
             &canonical.supplier_bill_no,
             Some(&purchase_id),
+        )?;
+        // Unpaid bill: its To pay is its old total, replaced by the new total.
+        payments_out::check_room(
+            &tx,
+            &business.id,
+            &supplier.id,
+            money::paise(&totals.total_paise, "Total")?
+                .saturating_sub(money::paise(&before.bill.total_paise, "Total")?),
         )?;
         store::begin_edit(&tx, &purchase_id, before.bill.revision, "AMENDED")?;
         store::delete_lines(&tx, &purchase_id)?;

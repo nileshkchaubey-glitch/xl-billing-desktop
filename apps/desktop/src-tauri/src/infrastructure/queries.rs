@@ -460,6 +460,9 @@ pub(crate) fn health(connection: &Connection) -> Result<DatabaseHealth, String> 
         })
         .map_err(sqlite::error)?;
     let invalid_payments: i64 = connection.query_row("SELECT (SELECT count(*) FROM payments p WHERE p.amount_paise != COALESCE((SELECT sum(a.amount_paise) FROM payment_allocations a WHERE a.payment_id = p.id), 0) + COALESCE((SELECT sum(a.amount_paise) FROM opening_allocations a WHERE a.payment_id = p.id), 0)) + (SELECT count(*) FROM invoice_edit_context) + (SELECT count(*) FROM purchase_edit_context)", [], |row| row.get(0)).map_err(sqlite::error)?;
+    let invalid_payments = invalid_payments
+        .checked_add(super::payments_out::invalid_payments(connection)?)
+        .ok_or("Health count overflow")?;
     let stock_mismatches = super::stock::ledger_mismatches(connection)?;
     Ok(DatabaseHealth {
         integrity,

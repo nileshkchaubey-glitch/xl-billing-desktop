@@ -515,6 +515,113 @@ async fn clear_purchase_draft(db: State<'_, Arc<Workspace>>) -> Result<(), Strin
 }
 
 #[tauri::command]
+async fn create_opening_payable(
+    db: State<'_, Arc<Workspace>>,
+    input: OpeningPayableInput,
+) -> Result<OpeningPayable, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.create_opening_payable(input)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn correct_opening_payable(
+    db: State<'_, Arc<Workspace>>,
+    input: OpeningPayableCorrectionInput,
+) -> Result<OpeningPayable, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.correct_opening_payable(input)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn list_opening_payables(
+    db: State<'_, Arc<Workspace>>,
+    supplier_id: Option<String>,
+) -> Result<Vec<OpeningPayable>, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.list_opening_payables(supplier_id)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn create_payment_out(
+    db: State<'_, Arc<Workspace>>,
+    input: SupplierPaymentInput,
+) -> Result<SupplierPayment, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.create_payment_out(input)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn reverse_payment_out(
+    db: State<'_, Arc<Workspace>>,
+    input: ReversePaymentOutInput,
+) -> Result<SupplierPaymentDetail, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.reverse_payment_out(input)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn get_payment_out(
+    db: State<'_, Arc<Workspace>>,
+    id: String,
+) -> Result<SupplierPaymentDetail, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.get_payment_out(&id)).await
+}
+
+#[tauri::command]
+async fn list_payments_out(
+    db: State<'_, Arc<Workspace>>,
+    filter: SupplierPaymentFilter,
+) -> Result<SupplierPaymentPage, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.list_payments_out(filter)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn supplier_to_pay(
+    db: State<'_, Arc<Workspace>>,
+    supplier_id: String,
+) -> Result<SupplierToPay, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.supplier_to_pay(&supplier_id)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn supplier_open_bills(
+    db: State<'_, Arc<Workspace>>,
+    supplier_id: String,
+) -> Result<Vec<SupplierDue>, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.supplier_open_bills(&supplier_id)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn supplier_statement(
+    db: State<'_, Arc<Workspace>>,
+    filter: SupplierStatementFilter,
+) -> Result<SupplierStatement, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.supplier_statement(filter)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn item_stock(db: State<'_, Arc<Workspace>>) -> Result<ItemStockList, String> {
     database_task(Arc::clone(db.inner()), move |db| db.item_stock()).await
 }
@@ -1124,6 +1231,16 @@ pub fn run() {
         save_purchase_draft,
         purchase_draft,
         clear_purchase_draft,
+        create_opening_payable,
+        correct_opening_payable,
+        list_opening_payables,
+        create_payment_out,
+        reverse_payment_out,
+        get_payment_out,
+        list_payments_out,
+        supplier_to_pay,
+        supplier_open_bills,
+        supplier_statement,
         preview_invoice,
         create_invoice,
         get_invoice,

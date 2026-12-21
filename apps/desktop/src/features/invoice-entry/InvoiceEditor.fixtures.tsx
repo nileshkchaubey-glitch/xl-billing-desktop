@@ -158,6 +158,18 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     savePurchaseDraft: vi.fn(),
     purchaseDraft: vi.fn().mockResolvedValue(null),
     clearPurchaseDraft: vi.fn(),
+    createOpeningPayable: vi.fn(),
+    correctOpeningPayable: vi.fn(),
+    listOpeningPayables: vi.fn().mockResolvedValue([]),
+    createPaymentOut: vi.fn(),
+    reversePaymentOut: vi.fn(),
+    getPaymentOut: vi.fn(),
+    listPaymentsOut: vi
+      .fn()
+      .mockResolvedValue({ rows: [], totalRows: 0, activeTotalPaise: '0' }),
+    supplierToPay: vi.fn(),
+    supplierOpenBills: vi.fn().mockResolvedValue([]),
+    supplierStatement: vi.fn(),
     lastRate: vi.fn().mockResolvedValue(null),
     previewInvoice: vi.fn().mockResolvedValue(totals),
     createInvoice: vi.fn().mockResolvedValue(record),
