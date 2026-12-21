@@ -56,6 +56,8 @@ import { OpeningStock } from '../features/stock/OpeningStock';
 import { StockCount } from '../features/stock/StockCount';
 import { ItemStockActions } from '../features/stock/StockCorrectionDialogs';
 import { RecycleBin } from '../features/recycle-bin/RecycleBin';
+import { NewPurchasePage } from '../features/purchase-entry/NewPurchasePage';
+import type { PurchaseEditorHandle } from '../features/purchase-entry/PurchaseEditor';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 import { PageMemoryProvider } from '../components/pageMemory';
 import { Dashboard } from '../features/dashboard/Dashboard';
@@ -69,6 +71,7 @@ type View =
   | 'dashboard'
   | 'new'
   | 'edit'
+  | 'new-purchase'
   | 'sales'
   | 'pending-payments'
   | 'payments'
@@ -84,8 +87,8 @@ type View =
   | 'detail';
 type BillingLayout = 'focus' | 'expanded' | 'wide';
 
-// Grouped sidebar (#89): Sale work, Items & Stock (#94, #95) and old records in
-// groups. Later issues add Purchase and Reports groups.
+// Grouped sidebar (#89): Sale work, Purchase work (#98), Items & Stock (#94,
+// #95) and old records in groups. A later issue adds the Reports group.
 const navigationGroups: SidebarGroup<View>[] = [
   {
     entries: [
@@ -129,6 +132,19 @@ const navigationGroups: SidebarGroup<View>[] = [
         keywords: ['due', 'outstanding'],
       },
       { view: 'openings', label: 'Opening receivables', icon: 'payments' },
+    ],
+  },
+  {
+    id: 'purchase',
+    label: 'Purchase',
+    tone: 'purchase',
+    entries: [
+      {
+        view: 'new-purchase',
+        label: 'New Purchase',
+        icon: 'plus',
+        keywords: ['purchase', 'supplier', 'buy', 'bill'],
+      },
     ],
   },
   {
@@ -255,7 +271,9 @@ function Workspace({
   const setBillingLayout = useCallback((billingLayout: BillingLayout) => {
     setWorkspace((current) => ({ ...current, billingLayout }));
   }, []);
-  const billingOpen = view === 'new' || view === 'edit';
+  // New Sale, Edit Invoice and New Purchase open in Focus Mode.
+  const billingOpen =
+    view === 'new' || view === 'edit' || view === 'new-purchase';
   const sidebarVisible = !billingOpen || billingLayout === 'expanded';
   const cloud = useCloudBackupStatus(api, !!data?.business);
   const [dirty, setDirty] = useState(false);
@@ -364,7 +382,17 @@ function Workspace({
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [itemDialog, setItemDialog] = useState(false);
   const editor = useRef<EditorHandle>(null);
-  const flushDraft = useCallback(() => editor.current?.flushDraft(), []);
+  const purchaseEditor = useRef<PurchaseEditorHandle>(null);
+  // Purchase work keeps its own draft, separate from the sale draft (#98).
+  const purchaseOpen = view === 'new-purchase';
+  const flushDraft = useCallback(
+    () =>
+      purchaseOpen
+        ? purchaseEditor.current?.flushDraft()
+        : editor.current?.flushDraft(),
+    [purchaseOpen],
+  );
+  const [purchaseVersion, setPurchaseVersion] = useState(0);
   const {
     closeDialog,
     setCloseDialog,
@@ -435,6 +463,11 @@ function Workspace({
     registerSearch = '',
   ) {
     if (busy || backupBusy) return;
+    if (next === 'new-purchase' && view === 'new-purchase') {
+      // From the saved purchase: a fresh form. Unsaved work stays as it is.
+      if (!dirty) setPurchaseVersion((current) => current + 1);
+      return;
+    }
     if (next === view && next !== 'new') {
       // Ctrl+K on an open register only changes its search text.
       if (registerSearch) setSearch(registerSearch);
@@ -464,6 +497,7 @@ function Workspace({
       setDraftLabel(undefined);
       setEditorVersion((current) => current + 1);
     }
+    if (next === 'new-purchase') setPurchaseVersion((current) => current + 1);
     setView(next);
   }
   // Sidebar "+": open the page's new-entry form. Payment-In always opens an
@@ -734,7 +768,7 @@ function Workspace({
         <main
           id="main-content"
           tabIndex={-1}
-          className={`main-content ${view === 'new' || view === 'edit' ? 'editor-content' : ''}`}
+          className={`main-content ${billingOpen ? 'editor-content' : ''}`}
         >
           <ErrorBanner message={banner} />
           {view === 'dashboard' && (
@@ -785,6 +819,21 @@ function Workspace({
               onBusy={setBusy}
               onSaved={saved}
               onCancel={() => navigate('sales')}
+            />
+          )}
+          {view === 'new-purchase' && (
+            <NewPurchasePage
+              key={purchaseVersion}
+              ref={purchaseEditor}
+              api={api}
+              parties={data.parties}
+              items={data.items}
+              workspaceControls={billingControls}
+              onParty={partyCreated}
+              onItem={itemCreated}
+              onDirty={setDirty}
+              onBusy={setBusy}
+              onBack={() => navigate('dashboard')}
             />
           )}
           {view === 'detail' && invoice && (
@@ -1134,14 +1183,18 @@ function Workspace({
           if (!open && !discarding) setPendingNavigation(null);
         }}
         title={
-          view === 'edit'
-            ? 'Discard invoice changes?'
-            : 'Discard unsaved invoice?'
+          purchaseOpen
+            ? 'Discard unsaved purchase?'
+            : view === 'edit'
+              ? 'Discard invoice changes?'
+              : 'Discard unsaved invoice?'
         }
         description={
-          view === 'edit'
-            ? 'Discard these unsaved changes and keep the saved invoice. Your New Sale draft is preserved.'
-            : 'This invoice has not been saved. Discarding removes its working draft.'
+          purchaseOpen
+            ? 'This purchase has not been saved. Discarding removes its working draft.'
+            : view === 'edit'
+              ? 'Discard these unsaved changes and keep the saved invoice. Your New Sale draft is preserved.'
+              : 'This invoice has not been saved. Discarding removes its working draft.'
         }
       >
         <div className="dialog-actions">
@@ -1158,7 +1211,9 @@ function Workspace({
             onClick={async () => {
               setDiscarding(true);
               try {
-                await editor.current?.discard();
+                await (purchaseOpen
+                  ? purchaseEditor.current?.discard()
+                  : editor.current?.discard());
                 setDirty(false);
                 setInitialDraft(null);
                 setEditorVersion((current) => current + 1);
@@ -1192,9 +1247,11 @@ function Workspace({
           >
             {discarding
               ? 'Discarding…'
-              : view === 'edit'
-                ? 'Discard changes'
-                : 'Discard invoice'}
+              : purchaseOpen
+                ? 'Discard purchase'
+                : view === 'edit'
+                  ? 'Discard changes'
+                  : 'Discard invoice'}
           </button>
         </div>
       </Modal>
@@ -1206,16 +1263,20 @@ function Workspace({
         title={
           backupBusy
             ? 'Backup or recovery in progress'
-            : view === 'edit'
-              ? 'Discard invoice changes and close?'
-              : 'Keep your unfinished invoice?'
+            : purchaseOpen
+              ? 'Keep your unfinished purchase?'
+              : view === 'edit'
+                ? 'Discard invoice changes and close?'
+                : 'Keep your unfinished invoice?'
         }
         description={
           backupBusy
             ? 'Keep XL Billing open until verification finishes. You can close it normally afterwards.'
-            : view === 'edit'
-              ? 'Closing discards unsaved edits. The saved invoice and your New Sale draft are preserved.'
-              : 'Keep a working draft on this device before closing. It does not create a saved sale.'
+            : purchaseOpen
+              ? 'Keep a working draft on this device before closing. It does not create a saved purchase.'
+              : view === 'edit'
+                ? 'Closing discards unsaved edits. The saved invoice and your New Sale draft are preserved.'
+                : 'Keep a working draft on this device before closing. It does not create a saved sale.'
         }
       >
         <ErrorBanner message={closeError} />
@@ -1223,7 +1284,9 @@ function Workspace({
           <p className="muted">
             {backupBusy
               ? 'Please wait for the backup or recovery operation to finish.'
-              : 'Please wait for the invoice save to finish.'}
+              : purchaseOpen
+                ? 'Please wait for the purchase save to finish.'
+                : 'Please wait for the invoice save to finish.'}
           </p>
         )}
         <div className="dialog-actions">

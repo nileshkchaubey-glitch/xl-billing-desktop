@@ -1,0 +1,360 @@
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Page,
+} from '@playwright/test';
+import type {
+  Item,
+  Party,
+  PurchaseBill,
+  PurchaseInput,
+  PurchasePage,
+} from '../../packages/contracts';
+import { backendCommand, goToPage, seedMasters } from './helpers';
+
+// New Purchase (#98) through the real Rust bridge: keys, last buy rate,
+// draft resume/discard, F8/F9 and Rust errors. Synthetic data only.
+
+const SUPPLIER = 'Demo Supplier — Synthetic';
+
+function todayIso() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+async function seed(request: APIRequestContext) {
+  expect((await request.post('/__test/reset')).ok()).toBe(true);
+  const { items } = await seedMasters(request);
+  const supplier = await backendCommand<Party>(request, 'create_party', {
+    input: {
+      name: SUPPLIER,
+      city: 'Sample City',
+      phone: '0000000003',
+      address: '',
+      partyType: 'SUPPLIER',
+    },
+  });
+  return { items, supplier };
+}
+
+function purchaseInput(
+  supplier: Party,
+  item: Item,
+  key: string,
+  ratePaise: string,
+  supplierBillNo = '',
+): PurchaseInput {
+  return {
+    idempotencyKey: key,
+    supplierId: supplier.id,
+    supplierBillNo,
+    billDate: todayIso(),
+    dueDate: null,
+    notes: '',
+    lines: [
+      { itemId: item.id, packs: '', qty: '10', rateKind: 'UNIT', ratePaise },
+    ],
+    discount: { kind: 'AMOUNT', value: '0' },
+    otherChargesLabel: '',
+    otherChargesPaise: '0',
+    roundOffPaise: null,
+  };
+}
+
+async function openNewPurchase(page: Page) {
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: 'New Sale', exact: true }),
+  ).toBeVisible();
+  await goToPage(page, 'New Purchase');
+  await expect(
+    page.getByRole('heading', { name: 'New Purchase', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('.app-shell')).toHaveAttribute(
+    'data-screen',
+    'new-purchase',
+  );
+  // Focus Mode: no sidebar; Supplier has focus.
+  await expect(
+    page.getByRole('navigation', { name: 'Main navigation', exact: true }),
+  ).toBeHidden();
+  await expect(
+    page.getByRole('combobox', { name: 'Supplier', exact: true }),
+  ).toBeFocused();
+}
+
+async function enterLine(
+  page: Page,
+  itemName: string,
+  qty: string,
+  rate: string,
+) {
+  await page.keyboard.type(itemName);
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('textbox', { name: 'Packs 1', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('textbox', { name: 'Qty 1', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type(qty);
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('textbox', { name: 'Rate 1', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type(rate);
+}
+
+async function chooseSupplier(page: Page) {
+  await page.keyboard.type('Demo Supplier');
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('textbox', {
+      name: 'Supplier bill no. (optional)',
+      exact: true,
+    }),
+  ).toBeFocused();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+});
+
+test('New Purchase keys, last buy rate, F8 and F9 through the real bridge', async ({
+  page,
+  request,
+}) => {
+  const { items, supplier } = await seed(request);
+  // An earlier purchase at ₹1.00 per unit gives the last buy rate.
+  await backendCommand<PurchaseBill>(request, 'create_purchase', {
+    input: purchaseInput(supplier, items[0], 'e2e-earlier', '100'),
+  });
+
+  await openNewPurchase(page);
+  await expect(
+    page.getByText(/^PUR\/\d{4}-\d{2}\/000002 given on save$/),
+  ).toBeVisible();
+  await expect(page.locator('.purchase-workspace .work-chip')).toHaveText(
+    'Purchase',
+  );
+  // Only Supplier and Both parties are offered.
+  await page.keyboard.type('Demo');
+  const choices = page.getByRole('listbox', {
+    name: 'Supplier choices',
+    exact: true,
+  });
+  await expect(choices.getByRole('option')).toHaveCount(1);
+  await expect(choices.getByRole('option')).toContainText(SUPPLIER);
+  await page.keyboard.press('Control+a');
+  await chooseSupplier(page);
+  await page.keyboard.type('SB-9');
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('combobox', { name: 'Item 1', exact: true }),
+  ).toBeFocused();
+  await enterLine(page, items[0].name, '10', '1.30');
+
+  // Rust preview: 10 × ₹1.30 = ₹13.00; last buy ₹1.00 → 30% jump warning.
+  await expect(page.getByLabel('Amount 1', { exact: true })).toHaveText(
+    '₹13.00',
+  );
+  await expect(page.getByTestId('purchase-total')).toHaveText('₹13.00');
+  await expect(page.locator('.line-buy-last').first()).toContainText(
+    'Last buy ₹1.00 /unit',
+  );
+  await expect(page.getByRole('note')).toHaveText(
+    'Rate jump: 30.0% higher than last buy — check before saving',
+  );
+
+  // Alt+Down shows the last rates; the first Escape only closes them.
+  await page.keyboard.press('Alt+ArrowDown');
+  const rates = page.getByRole('dialog', { name: 'Last buy rates · row 1' });
+  await expect(rates).toBeVisible();
+  await expect(rates.getByRole('row')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await expect(rates).toHaveCount(0);
+  await expect(
+    page.getByRole('textbox', { name: 'Rate 1', exact: true }),
+  ).toBeFocused();
+
+  // F8 saves through Rust and shows the saved bill.
+  await page.keyboard.press('F8');
+  await expect(
+    page.getByRole('heading', { name: 'Purchase saved', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('.purchase-saved-number')).toHaveText(
+    /^Saved as PUR\/\d{4}-\d{2}\/000002$/,
+  );
+  let list = await backendCommand<PurchasePage>(request, 'list_purchases', {
+    filter: { offset: 0, limit: 10 },
+  });
+  expect(list.totalRows).toBe(2);
+  const saved = list.rows.find((row) => row.supplierBillNo === 'SB-9');
+  expect(saved?.totalPaise).toBe('1300');
+  expect(await backendCommand(request, 'purchase_draft')).toBeNull();
+
+  // Next purchase, then F9: saved and a fresh form at once.
+  await page
+    .getByRole('button', { name: 'Start next purchase', exact: true })
+    .click();
+  await expect(
+    page.getByRole('combobox', { name: 'Supplier', exact: true }),
+  ).toBeFocused();
+  await chooseSupplier(page);
+  await page.keyboard.press('Enter');
+  await enterLine(page, items[1].name, '4', '2');
+  await expect(page.getByTestId('purchase-total')).toHaveText('₹8.00');
+  await page.keyboard.press('F9');
+  await expect(page.locator('.purchase-notice')).toHaveText(
+    new RegExp(`^Saved PUR/\\d{4}-\\d{2}/000003 · ${SUPPLIER} · Total ₹8.00$`),
+  );
+  await expect(
+    page.getByRole('combobox', { name: 'Supplier', exact: true }),
+  ).toHaveValue('');
+  list = await backendCommand<PurchasePage>(request, 'list_purchases', {
+    filter: { offset: 0, limit: 10 },
+  });
+  expect(list.totalRows).toBe(3);
+
+  // Focus is never hidden under the sticky Save bar (WCAG 2.2, 2.4.11).
+  await chooseSupplier(page);
+  await page.keyboard.press('Enter');
+  for (let row = 1; row <= 9; row++) {
+    await page
+      .getByRole('textbox', { name: `Rate ${row}`, exact: true })
+      .focus();
+    await page.keyboard.press('Enter');
+    const next = page.getByRole('combobox', {
+      name: `Item ${row + 1}`,
+      exact: true,
+    });
+    await expect(next).toBeFocused();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const focused = document.activeElement!.getBoundingClientRect();
+          const footer = document
+            .querySelector('.purchase-actions')!
+            .getBoundingClientRect();
+          return focused.bottom <= footer.top && focused.top >= 0;
+        }),
+      )
+      .toBe(true);
+  }
+
+  // Esc with unsaved work asks first; Discard goes back to Home.
+  await page.getByRole('textbox', { name: 'Qty 1', exact: true }).focus();
+  await page.keyboard.press('Escape');
+  const prompt = page.getByRole('dialog', {
+    name: 'Discard unsaved purchase?',
+  });
+  await expect(prompt).toBeVisible();
+  await prompt.getByRole('button', { name: 'Discard purchase' }).click();
+  await expect(page.locator('.app-shell')).toHaveAttribute(
+    'data-screen',
+    'dashboard',
+  );
+  expect(await backendCommand(request, 'purchase_draft')).toBeNull();
+});
+
+test('purchase draft resumes after a reload and stays separate from the sale draft', async ({
+  page,
+  request,
+}) => {
+  const { items } = await seed(request);
+  await openNewPurchase(page);
+  await chooseSupplier(page);
+  await page.keyboard.press('Enter');
+  await enterLine(page, items[0].name, '7', '3.25');
+  await expect(page.locator('.draft-chip')).toHaveText(
+    'Draft saved on this device',
+  );
+  const draft = await backendCommand<PurchaseInput | null>(
+    request,
+    'purchase_draft',
+  );
+  expect(draft?.lines).toEqual([
+    {
+      itemId: items[0].id,
+      packs: '',
+      qty: '7',
+      rateKind: 'UNIT',
+      ratePaise: '325',
+    },
+  ]);
+  const boot = await backendCommand<{ draft: unknown }>(request, 'bootstrap');
+  expect(boot.draft).toBeNull();
+
+  // Reload: New Sale opens without a sale-draft prompt.
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'New Sale', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('dialog', { name: 'Resume your saved draft?' }),
+  ).toHaveCount(0);
+  await goToPage(page, 'New Purchase');
+  const prompt = page.getByRole('dialog', {
+    name: 'Resume your purchase draft?',
+  });
+  await expect(prompt).toBeVisible();
+  await prompt
+    .getByRole('button', { name: 'Resume draft', exact: true })
+    .click();
+  await expect(
+    page.getByRole('combobox', { name: 'Supplier', exact: true }),
+  ).toHaveValue(SUPPLIER);
+  await expect(
+    page.getByRole('textbox', { name: 'Qty 1', exact: true }),
+  ).toHaveValue('7');
+  await expect(
+    page.getByRole('textbox', { name: 'Rate 1', exact: true }),
+  ).toHaveValue('3.25');
+  await expect(page.getByTestId('purchase-total')).toHaveText('₹23.00');
+
+  // Discard from the prompt clears only the purchase draft.
+  await page.reload();
+  await goToPage(page, 'New Purchase');
+  await page
+    .getByRole('dialog', { name: 'Resume your purchase draft?' })
+    .getByRole('button', { name: 'Discard saved draft', exact: true })
+    .click();
+  await expect(
+    page.getByRole('combobox', { name: 'Supplier', exact: true }),
+  ).toHaveValue('');
+  expect(await backendCommand(request, 'purchase_draft')).toBeNull();
+});
+
+test('a duplicate supplier bill no. shows the Rust message and keeps the bill', async ({
+  page,
+  request,
+}) => {
+  const { items, supplier } = await seed(request);
+  await backendCommand<PurchaseBill>(request, 'create_purchase', {
+    input: purchaseInput(supplier, items[0], 'e2e-dup', '100', 'INV 77'),
+  });
+  await openNewPurchase(page);
+  await chooseSupplier(page);
+  await page.keyboard.type('inv77');
+  await page.keyboard.press('Enter');
+  await enterLine(page, items[0].name, '2', '1');
+  await page.keyboard.press('Control+s');
+  await expect(page.getByRole('alert')).toContainText(
+    'Supplier bill no. inv77 is already saved for',
+  );
+  await expect(
+    page.getByRole('textbox', { name: 'Qty 1', exact: true }),
+  ).toHaveValue('2');
+  const list = await backendCommand<PurchasePage>(request, 'list_purchases', {
+    filter: { offset: 0, limit: 10 },
+  });
+  expect(list.totalRows).toBe(1);
+});

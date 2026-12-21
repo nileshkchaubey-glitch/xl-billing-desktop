@@ -11,7 +11,7 @@ Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISI
 
 ## Sidebar
 
-- Pages sit in `navigationGroups` in `app/App.tsx`. Plain pages (Home, Parties, Reports, Settings) have no header; work groups (Sale, Items & Stock, Old records) have a header button with a colour dot and chevron (`aria-expanded`; Enter or Space opens or closes it).
+- Pages sit in `navigationGroups` in `app/App.tsx`. Plain pages (Home, Parties, Reports, Settings) have no header; work groups (Sale, Purchase, Items & Stock, Old records) have a header button with a colour dot and chevron (`aria-expanded`; Enter or Space opens or closes it).
 - Groups start open. The group of the open page opens by itself. A closed group is remembered with `usePageMemory` until the app closes (never on disk); its pages leave the Tab and arrow-key order. Ctrl+K still finds every page.
 - A `quickNew` name adds a small "+" button that opens the page's new-entry form (Payment-In now; New Sale is itself the new-entry page).
 - Work-type colours are CSS tokens in `brand.css`: `--work-<type>`, `--work-<type>-soft` and `--work-<type>-dot` for sale, purchase, payment-out, payment-in, stock, reports and old. Text colours keep at least 4.5:1 on white and on their soft tint. Always show a text label next to a colour.
@@ -51,6 +51,15 @@ Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBa
 - Previews in `stockCountModel.ts` copy Rust's `adjust_to_count` and `fix_cost` (removed units at the current average, added units without a cost show Cost missing); Rust saves the real numbers.
 - One reason for the whole count (Damaged, Lost/Missing, Count difference, Opening mistake, Other + note). Save (F8 / Ctrl+S) sends one `save_stock_count` request; a retry of the same count reuses the request key, any change gets a new one. The saved number (`SC/…`) and value change are shown; Rust errors are shown as they are. Saved corrections are listed below, newest first.
 - Items register rows get Adjust stock and Fix cost buttons once stock has started (`StockCorrectionDialogs.tsx`). The dialogs show the stock now and a preview, ask for a reason, submit with Enter, close with Esc and return focus to the button.
+
+## New Purchase
+
+- Same Focus Mode, layout and draft rules as New Sale, in teal (`--work-purchase`): top band, PURCHASE chip, tinted header and totals cards, teal table header, Save button and key-hint bar. Styles live in `purchase-entry.css`.
+- Supplier lookup lists only Supplier and Both parties; quick-create offers Supplier first. The number shows as "PUR/… given on save" and is taken only on save.
+- Every amount (line Amount, Final Qty, Subtotal, Discount, Round-off, Total) comes from Rust `preview_purchase`; React only sends what was typed. The note "Discount and freight stay separate from item cost" stays under the totals.
+- Under each line: last buy rate per unit, its date and % change (text only, never focusable). Over 25% either way shows a warning text; it never blocks Save.
+- Request key: a retry of the same bill reuses it; after a change the next save gets a new one. Rust messages (for example a duplicate supplier bill no.) are shown as they are and the bill stays on screen.
+- F8 shows the saved bill; F9 opens a fresh form with a one-line "Saved PUR/…" note. The purchase draft is separate from the sale draft.
 
 ## Print
 

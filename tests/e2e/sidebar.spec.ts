@@ -50,6 +50,7 @@ test('one sidebar names every page, highlights the current one and has no icon r
     'Payment-In',
     'Pending Payments',
     'Opening receivables',
+    'New Purchase',
     'Items',
     'Opening stock',
     'Stock Count',
@@ -61,6 +62,7 @@ test('one sidebar names every page, highlights the current one and has no icon r
   ]);
   for (const group of [
     'Sale group',
+    'Purchase group',
     'Items & Stock group',
     'Old records group',
   ])
