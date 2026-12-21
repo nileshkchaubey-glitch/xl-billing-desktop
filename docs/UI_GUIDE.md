@@ -69,6 +69,13 @@ Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBa
 - Edit purchase opens the New Purchase editor in edit mode (Focus Mode, no draft, supplier fixed, reason required, no Save & New). It sends `amend_purchase` with the expected version and a request key that a retry reuses. Cancel purchase and Move to Recycle Bin each need a reason. Rust messages (for example a Payment-Out on the bill) are shown as they are.
 - Purchase bills in the Recycle Bin show read-only in their own table on the Recycle Bin page, labelled Purchase; the Transaction type filter has a Purchase choice. Styles live in `purchases.css` (teal).
 
+## Stock and purchase reports
+
+- The Reports list has a Purchase group (Purchase Report, Payment-Out Report, Who I have to pay) and a Stock group (Stock Summary, Item Stock Ledger, Low / Short / Cost missing, Stock corrections). Customer reports keep their old "purchase" wording; these say Purchase bill and Supplier.
+- Each report has a coloured heading with a text chip (purple STOCK, teal PURCHASE, amber PAYMENT-OUT / TO PAY), its filters and Run report, summary cards and a `ReportTable` (shared `SortHeader`, pinned `RegisterTotalRow`, `RegisterExport` CSV and Print). Wide tables scroll inside their own region.
+- Every row and total comes from Rust; React only filters the Stock Summary list by item name or status, and then totals the shown rows exactly (BigInt). Filters stay with `usePageMemory` while the app is open. Styles live in `stock-purchase.css`.
+- The Dashboard shows To pay (amber) and Stock value (purple) cards from `stock_purchase_overview`, current and not tied to the chosen period. The Dashboard has no hide-amounts eye, so they show plainly; if the read fails the cards stay hidden.
+
 ## Print
 
 Saved Classic and Compact A5 use the stored invoice snapshot and totals. Check long rows, headers, page breaks, packing, Unicode and margins when print styles change.

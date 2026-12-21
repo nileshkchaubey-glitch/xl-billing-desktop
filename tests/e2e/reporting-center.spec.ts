@@ -29,7 +29,7 @@ for (const [width, height] of [
     await page.goto('/');
     await goToPage(page, 'Reports');
     const picker = page.getByRole('group', { name: 'Choose a report' });
-    await expect(picker.getByRole('region')).toHaveCount(4);
+    await expect(picker.getByRole('region')).toHaveCount(6);
     await page.screenshot({
       path: testInfo.outputPath('grouped-navigation.png'),
     });

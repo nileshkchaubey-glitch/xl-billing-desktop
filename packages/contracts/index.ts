@@ -966,6 +966,12 @@ export interface BillingApi {
   supplierStatement(
     filter: SupplierStatementFilter,
   ): Promise<SupplierStatement>;
+  stockSummary(filter: StockSummaryFilter): Promise<StockSummary>;
+  itemStockLedger(filter: ItemStockLedgerFilter): Promise<ItemStockLedger>;
+  purchaseReport(filter: PurchaseReportFilter): Promise<PurchaseReport>;
+  paymentOutReport(filter: PaymentOutReportFilter): Promise<PaymentOutReport>;
+  payablesReport(filter: PayablesFilter): Promise<PayablesReport>;
+  stockPurchaseOverview(): Promise<StockPurchaseOverview>;
   previewInvoice(input: InvoiceInput): Promise<Totals>;
   createInvoice(input: InvoiceInput): Promise<Invoice>;
   getInvoice(id: string): Promise<Invoice>;
@@ -1627,4 +1633,176 @@ export interface SupplierStatement {
   addedPaise: Paise;
   paidPaise: Paise;
   closingBalancePaise: Paise;
+}
+
+// Stock and purchase reports (#102, spec #48 section 10). Read only; totals come from Rust.
+export interface StockSummaryFilter {
+  /** Stock as on this business date (rows dated on or before it); null means now. */
+  asOfDate: string | null;
+}
+export type StockStatus = 'SHORT' | 'LOW' | 'COST_MISSING' | 'OK';
+export interface StockSummaryRow {
+  itemId: string;
+  itemName: string;
+  unit: string;
+  qtyPrecision: number;
+  active: boolean;
+  qty: string;
+  valuePaise: Paise;
+  /** Average cost per unit in millipaise; null when unknown. */
+  unitCostMillipaise: string | null;
+  minStock: string | null;
+  status: StockStatus;
+  short: boolean;
+  low: boolean;
+  costMissing: boolean;
+}
+export interface StockSummary {
+  /** Null before opening stock started stock; rows are then empty. */
+  startDate: string | null;
+  asOfDate: string | null;
+  rows: StockSummaryRow[];
+  /** Equals the sum of item stock when as of now. */
+  totalValuePaise: Paise;
+  shortCount: number;
+  lowCount: number;
+  costMissingCount: number;
+}
+export interface ItemStockLedgerFilter {
+  itemId: string;
+  fromDate: string | null;
+  toDate: string | null;
+}
+export interface ItemStockLedgerRow {
+  id: string;
+  seq: number;
+  businessDate: string;
+  kind: string;
+  sourceType: string;
+  sourceId: string;
+  sourceReference: string;
+  inQty: string;
+  outQty: string;
+  /** Signed value change of this row. */
+  valuePaise: Paise;
+  costStatus: string;
+  /** Running balance by business date, then posting order. */
+  balanceQty: string;
+  balanceValuePaise: Paise;
+  reason: string;
+}
+export interface ItemStockLedger {
+  itemId: string;
+  itemName: string;
+  unit: string;
+  startDate: string | null;
+  openingQty: string;
+  openingValuePaise: Paise;
+  inQty: string;
+  outQty: string;
+  inValuePaise: Paise;
+  outValuePaise: Paise;
+  closingQty: string;
+  closingValuePaise: Paise;
+  rows: ItemStockLedgerRow[];
+}
+export interface PurchaseReportFilter {
+  supplierId: string | null;
+  fromDate: string | null;
+  toDate: string | null;
+}
+export interface PurchaseReportRow {
+  id: string;
+  purchaseNumber: string;
+  billDate: string;
+  dueDate: string | null;
+  supplierId: string;
+  supplierName: string;
+  supplierBillNo: string | null;
+  lineCount: number;
+  subtotalPaise: Paise;
+  discountPaise: Paise;
+  otherChargesPaise: Paise;
+  roundOffPaise: Paise;
+  totalPaise: Paise;
+  paidPaise: Paise;
+  toPayPaise: Paise;
+}
+export interface PurchaseReport {
+  /** Active bills only, oldest first. */
+  rows: PurchaseReportRow[];
+  billCount: number;
+  subtotalPaise: Paise;
+  discountPaise: Paise;
+  otherChargesPaise: Paise;
+  roundOffPaise: Paise;
+  totalPaise: Paise;
+  paidPaise: Paise;
+  toPayPaise: Paise;
+}
+export interface PaymentOutReportFilter {
+  supplierId: string | null;
+  fromDate: string | null;
+  toDate: string | null;
+  method: PaymentOutMethod | null;
+}
+export interface PaymentOutReportRow {
+  id: string;
+  paymentDate: string;
+  supplierId: string;
+  supplierName: string;
+  method: string;
+  reference: string;
+  source: string;
+  /** Purchase nos. (and "Opening To pay") this payment is allocated to. */
+  paidFor: string;
+  amountPaise: Paise;
+}
+export interface PaymentOutMethodTotal {
+  method: string;
+  paymentCount: number;
+  amountPaise: Paise;
+}
+export interface PaymentOutReport {
+  /** Active payments only, oldest first. */
+  rows: PaymentOutReportRow[];
+  paymentCount: number;
+  totalPaise: Paise;
+  byMethod: PaymentOutMethodTotal[];
+}
+export interface PayablesFilter {
+  /** Ageing is counted up to this date; null means today. Amounts are current. */
+  asOfDate: string | null;
+}
+export interface PayablesRow {
+  supplierId: string;
+  supplierName: string;
+  supplierPhone: string;
+  openCount: number;
+  oldestDate: string;
+  oldestDueDate: string;
+  toPayPaise: Paise;
+  days0To30Paise: Paise;
+  days31To60Paise: Paise;
+  days61To90Paise: Paise;
+  days90PlusPaise: Paise;
+}
+export interface PayablesReport {
+  asOfDate: string;
+  /** Suppliers with To pay above 0, largest first. */
+  rows: PayablesRow[];
+  toPayPaise: Paise;
+  days0To30Paise: Paise;
+  days31To60Paise: Paise;
+  days61To90Paise: Paise;
+  days90PlusPaise: Paise;
+}
+export interface StockPurchaseOverview {
+  stockStarted: boolean;
+  stockValuePaise: Paise;
+  shortCount: number;
+  lowCount: number;
+  costMissingCount: number;
+  toPayPaise: Paise;
+  suppliersToPay: number;
 }

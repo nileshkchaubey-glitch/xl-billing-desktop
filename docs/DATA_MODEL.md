@@ -95,3 +95,18 @@ Migration 0015 adds these tables (no change to existing tables, CHECKs or trigge
 | `supplier_payment_bin_entries` | Reversed Payment-Out with the original snapshot and its hash. Separate from `recycle_bin_entries`.                                                                                                                                             |
 
 SQLite refuses: deleting any of these rows; changing a payment except one reversal of an active payment; changing an allocation, opening or version; a payment for a Customer only party; an allocation to another supplier's or business's bill, to a cancelled bill, dated before the bill or opening date, beyond the target's due or beyond the payment's unallocated amount; a bin entry without a matching reversal. A purchase bill with an active Payment-Out cannot be updated and its lines cannot be deleted. Rust also checks that allocations add up to the amount exactly, that each due the screen showed is still current, and that To pay stays within the money limit (FIN-15). Health counts a payment whose allocations do not add up to its amount.
+
+## Stock and purchase reports (#102)
+
+Read-only queries, no schema change (`application/stock_purchase_reports.rs`, SQL in `infrastructure/stock_purchase_reports.rs`, FIN-16). Each report reads in one transaction and sums in checked i64 paise.
+
+| Command                   | Reads                                                                                                                                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `stock_summary`           | Every active Item (and inactive Items with stock rows): `item_stock` when as of now, else `stock_movements` with `business_date` ≤ the date. Status Short / Low (`items.min_stock_milli`) / Cost missing. Total = sum of rows. |
+| `item_stock_ledger`       | One Item's `stock_movements` by business date then `seq`: opening (rows before From), in, out, value change and a running balance; at most 20,000 rows per report.                                                             |
+| `purchase_report`         | Active `purchase_bills` by bill date with subtotal, discount, other charges, round-off, total, paid (active allocations) and To pay.                                                                                           |
+| `payment_out_report`      | Active `supplier_payments` by date with method totals and the bills each paid for.                                                                                                                                             |
+| `payables_report`         | Suppliers with an active bill or opening To pay: the same dues as `supplier_to_pay`, aged by bill or opening date.                                                                                                             |
+| `stock_purchase_overview` | Dashboard: current stock value and counts, total To pay and suppliers to pay.                                                                                                                                                  |
+
+The Stock corrections report reuses `list_stock_corrections`.

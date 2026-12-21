@@ -23,6 +23,7 @@ import {
 } from './dashboardPeriod';
 import { OfflineSmartInsights } from './OfflineSmartInsights';
 import { SalesTrend } from './SalesTrend';
+import { StockPurchaseCards } from './StockPurchaseCards';
 import {
   defaultPresentation,
   optionalSections,
@@ -503,6 +504,7 @@ export function Dashboard({
               </div>
             </div>
           </section>
+          <StockPurchaseCards api={api} />
           {(presentation.trend || presentation.insights) && (
             <div
               className={

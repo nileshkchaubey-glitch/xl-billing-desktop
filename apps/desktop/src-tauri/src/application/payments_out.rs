@@ -79,7 +79,7 @@ fn opening_in(c: &Connection, business_id: &str, id: &str) -> Result<OpeningPaya
 }
 
 /// Every due of a supplier (zero dues included): opening first, then bills oldest first.
-fn all_dues(
+pub(super) fn all_dues(
     c: &Connection,
     business_id: &str,
     supplier_id: &str,

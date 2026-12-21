@@ -1123,3 +1123,198 @@ dto!(SupplierStatement {
     paid_paise: String,
     closing_balance_paise: String
 });
+
+// Stock and purchase reports (#102, spec #48 section 10). Read only. Money is
+// decimal-string paise, quantities are item-unit text, unit costs are millipaise.
+dto!(StockSummaryFilter {
+    /// Stock as on this business date (rows dated on or before it); null means now.
+    #[serde(default)]
+    as_of_date: Option<String>
+});
+dto!(StockSummaryRow {
+    item_id: String,
+    item_name: String,
+    unit: String,
+    qty_precision: u8,
+    active: bool,
+    qty: String,
+    value_paise: String,
+    /// Average cost per unit; null when unknown.
+    unit_cost_millipaise: Option<String>,
+    min_stock: Option<String>,
+    /// SHORT (below zero), LOW (at or below min stock), COST_MISSING or OK.
+    status: String,
+    short: bool,
+    low: bool,
+    cost_missing: bool
+});
+dto!(StockSummary {
+    /// Null before opening stock started stock; rows are then empty.
+    start_date: Option<String>,
+    as_of_date: Option<String>,
+    rows: Vec<StockSummaryRow>,
+    /// Sum of every row's value (equals `item_stock` when as of now).
+    total_value_paise: String,
+    short_count: i64,
+    low_count: i64,
+    cost_missing_count: i64
+});
+dto!(ItemStockLedgerFilter {
+    item_id: String,
+    /// Inclusive business date range; null means open.
+    #[serde(default)]
+    from_date: Option<String>,
+    #[serde(default)]
+    to_date: Option<String>
+});
+dto!(ItemStockLedgerRow {
+    id: String,
+    seq: i64,
+    business_date: String,
+    kind: String,
+    source_type: String,
+    source_id: String,
+    source_reference: String,
+    in_qty: String,
+    out_qty: String,
+    /// Signed value change of this row.
+    value_paise: String,
+    cost_status: String,
+    /// Running balance by business date, then posting order.
+    balance_qty: String,
+    balance_value_paise: String,
+    reason: String
+});
+dto!(ItemStockLedger {
+    item_id: String,
+    item_name: String,
+    unit: String,
+    start_date: Option<String>,
+    /// Balance of rows dated before the from date.
+    opening_qty: String,
+    opening_value_paise: String,
+    in_qty: String,
+    out_qty: String,
+    in_value_paise: String,
+    out_value_paise: String,
+    closing_qty: String,
+    closing_value_paise: String,
+    rows: Vec<ItemStockLedgerRow>
+});
+dto!(PurchaseReportFilter {
+    #[serde(default)]
+    supplier_id: Option<String>,
+    /// Inclusive bill date range; null means open.
+    #[serde(default)]
+    from_date: Option<String>,
+    #[serde(default)]
+    to_date: Option<String>
+});
+dto!(PurchaseReportRow {
+    id: String,
+    purchase_number: String,
+    bill_date: String,
+    due_date: Option<String>,
+    supplier_id: String,
+    supplier_name: String,
+    supplier_bill_no: Option<String>,
+    line_count: i64,
+    subtotal_paise: String,
+    discount_paise: String,
+    other_charges_paise: String,
+    round_off_paise: String,
+    total_paise: String,
+    paid_paise: String,
+    to_pay_paise: String
+});
+dto!(PurchaseReport {
+    /// Active bills only, oldest first.
+    rows: Vec<PurchaseReportRow>,
+    bill_count: i64,
+    subtotal_paise: String,
+    discount_paise: String,
+    other_charges_paise: String,
+    round_off_paise: String,
+    total_paise: String,
+    paid_paise: String,
+    to_pay_paise: String
+});
+dto!(PaymentOutReportFilter {
+    #[serde(default)]
+    supplier_id: Option<String>,
+    #[serde(default)]
+    from_date: Option<String>,
+    #[serde(default)]
+    to_date: Option<String>,
+    /// CASH, BANK, UPI or OTHER; null lists every method.
+    #[serde(default)]
+    method: Option<String>
+});
+dto!(PaymentOutReportRow {
+    id: String,
+    payment_date: String,
+    supplier_id: String,
+    supplier_name: String,
+    method: String,
+    reference: String,
+    /// PAYMENT_OUT, or PAID_NOW when saved with its purchase bill.
+    source: String,
+    /// Purchase nos. (and "Opening To pay") this payment is allocated to.
+    paid_for: String,
+    amount_paise: String
+});
+dto!(PaymentOutMethodTotal {
+    method: String,
+    payment_count: i64,
+    amount_paise: String
+});
+dto!(PaymentOutReport {
+    /// Active payments only, oldest first.
+    rows: Vec<PaymentOutReportRow>,
+    payment_count: i64,
+    total_paise: String,
+    by_method: Vec<PaymentOutMethodTotal>
+});
+dto!(PayablesFilter {
+    /// Ageing is counted up to this date; null means today. Amounts are always current.
+    #[serde(default)]
+    as_of_date: Option<String>
+});
+dto!(PayablesRow {
+    supplier_id: String,
+    supplier_name: String,
+    supplier_phone: String,
+    /// Bills and opening To pay still due.
+    open_count: i64,
+    /// Date of the oldest open bill or opening To pay.
+    oldest_date: String,
+    /// Earliest due date of the open bills (bill date when a bill has none).
+    oldest_due_date: String,
+    to_pay_paise: String,
+    /// To pay by age of the bill date: 0–30, 31–60, 61–90 and over 90 days.
+    days_0_to_30_paise: String,
+    days_31_to_60_paise: String,
+    days_61_to_90_paise: String,
+    days_90_plus_paise: String
+});
+dto!(PayablesReport {
+    as_of_date: String,
+    /// Suppliers with To pay above 0, largest first.
+    rows: Vec<PayablesRow>,
+    to_pay_paise: String,
+    days_0_to_30_paise: String,
+    days_31_to_60_paise: String,
+    days_61_to_90_paise: String,
+    days_90_plus_paise: String
+});
+dto!(StockPurchaseOverview {
+    stock_started: bool,
+    /// Current value of all stock (sum of `item_stock`).
+    stock_value_paise: String,
+    short_count: i64,
+    low_count: i64,
+    cost_missing_count: i64,
+    /// Total To pay to all suppliers.
+    to_pay_paise: String,
+    suppliers_to_pay: i64
+});

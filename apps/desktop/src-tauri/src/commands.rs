@@ -600,6 +600,62 @@ async fn supplier_to_pay(
 }
 
 #[tauri::command]
+async fn stock_summary(
+    db: State<'_, Arc<Workspace>>,
+    filter: StockSummaryFilter,
+) -> Result<StockSummary, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.stock_summary(filter)).await
+}
+
+#[tauri::command]
+async fn item_stock_ledger(
+    db: State<'_, Arc<Workspace>>,
+    filter: ItemStockLedgerFilter,
+) -> Result<ItemStockLedger, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.item_stock_ledger(filter)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn purchase_report(
+    db: State<'_, Arc<Workspace>>,
+    filter: PurchaseReportFilter,
+) -> Result<PurchaseReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.purchase_report(filter)).await
+}
+
+#[tauri::command]
+async fn payment_out_report(
+    db: State<'_, Arc<Workspace>>,
+    filter: PaymentOutReportFilter,
+) -> Result<PaymentOutReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.payment_out_report(filter)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn payables_report(
+    db: State<'_, Arc<Workspace>>,
+    filter: PayablesFilter,
+) -> Result<PayablesReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.payables_report(filter)).await
+}
+
+#[tauri::command]
+async fn stock_purchase_overview(
+    db: State<'_, Arc<Workspace>>,
+) -> Result<StockPurchaseOverview, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.stock_purchase_overview()
+    })
+    .await
+}
+
+#[tauri::command]
 async fn supplier_open_bills(
     db: State<'_, Arc<Workspace>>,
     supplier_id: String,
@@ -1241,6 +1297,12 @@ pub fn run() {
         supplier_to_pay,
         supplier_open_bills,
         supplier_statement,
+        stock_summary,
+        item_stock_ledger,
+        purchase_report,
+        payment_out_report,
+        payables_report,
+        stock_purchase_overview,
         preview_invoice,
         create_invoice,
         get_invoice,
