@@ -15,7 +15,11 @@ const nativeAdapters = new Set([
 ]);
 const featureOf = (file) =>
   file.match(/^apps\/desktop\/src\/features\/([^/]+)\//)?.[1];
-const featureEdges = new Set(['invoice-entry:masters', 'settings:business']);
+const featureEdges = new Set([
+  'invoice-entry:masters',
+  'purchase-entry:masters',
+  'settings:business',
+]);
 // Cross-feature reuse is limited to the specific reviewed files below.
 const featureFileEdges = new Set([
   // The history panel embeds only the read-only invoice snapshot renderer.
@@ -25,6 +29,9 @@ const featureFileEdges = new Set([
   // Print Settings reuses the immutable invoice document and pure visibility options.
   `${sourceRoot}features/settings/InvoicePrintSettings.tsx:${sourceRoot}features/invoices/InvoiceDocument`,
   `${sourceRoot}features/settings/InvoicePrintSettings.tsx:${sourceRoot}features/invoices/printOptions`,
+  // New Purchase reuses the pure Item search and stock-quantity text helpers.
+  `${sourceRoot}features/purchase-entry/PurchaseLines.tsx:${sourceRoot}features/invoice-entry/localItemSearch`,
+  `${sourceRoot}features/purchase-entry/PurchaseLines.tsx:${sourceRoot}features/invoice-entry/stockHint`,
   // Receipt CSV shares the reviewed spreadsheet-safe escaping utility.
   `${sourceRoot}features/payments/receiptExport.ts:${sourceRoot}features/reports/reportExport`,
 ]);

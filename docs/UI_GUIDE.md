@@ -11,7 +11,7 @@ Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISI
 
 ## Sidebar
 
-- Pages sit in `navigationGroups` in `app/App.tsx`. Plain pages (Home, Parties, Reports, Settings) have no header; work groups (Sale, Items & Stock, Old records) have a header button with a colour dot and chevron (`aria-expanded`; Enter or Space opens or closes it).
+- Pages sit in `navigationGroups` in `app/App.tsx`. Plain pages (Home, Parties, Reports, Settings) have no header; work groups (Sale, Purchase, Items & Stock, Old records) have a header button with a colour dot and chevron (`aria-expanded`; Enter or Space opens or closes it).
 - Groups start open. The group of the open page opens by itself. A closed group is remembered with `usePageMemory` until the app closes (never on disk); its pages leave the Tab and arrow-key order. Ctrl+K still finds every page.
 - A `quickNew` name adds a small "+" button that opens the page's new-entry form (Payment-In now; New Sale is itself the new-entry page).
 - Work-type colours are CSS tokens in `brand.css`: `--work-<type>`, `--work-<type>-soft` and `--work-<type>-dot` for sale, purchase, payment-out, payment-in, stock, reports and old. Text colours keep at least 4.5:1 on white and on their soft tint. Always show a text label next to a colour.
@@ -44,6 +44,15 @@ Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBa
 - CSV import (`item_id` or `item_name`, `qty`, `cost_rate` in ₹) shows a preview first; unknown, inactive, started or duplicate items and bad numbers block it. Confirm only fills the grid; nothing is saved until Save.
 - Save (F8 / Ctrl+S) sends all filled lines in one `save_opening_stock` request; a retry of the same lines reuses the request key. Rust errors are shown as they are. The sticky Save bar never hides the focused row.
 - Stock screens use the purple stock colour through `var(--work-stock)` in `stock-purchase.css`. Opening stock sits in the Items & Stock sidebar group with Items.
+
+## New Purchase
+
+- Same Focus Mode, layout and draft rules as New Sale, in teal (`--work-purchase`): top band, PURCHASE chip, tinted header and totals cards, teal table header, Save button and key-hint bar. Styles live in `purchase-entry.css`.
+- Supplier lookup lists only Supplier and Both parties; quick-create offers Supplier first. The number shows as "PUR/… given on save" and is taken only on save.
+- Every amount (line Amount, Final Qty, Subtotal, Discount, Round-off, Total) comes from Rust `preview_purchase`; React only sends what was typed. The note "Discount and freight stay separate from item cost" stays under the totals.
+- Under each line: last buy rate per unit, its date and % change (text only, never focusable). Over 25% either way shows a warning text; it never blocks Save.
+- Request key: a retry of the same bill reuses it; after a change the next save gets a new one. Rust messages (for example a duplicate supplier bill no.) are shown as they are and the bill stays on screen.
+- F8 shows the saved bill; F9 opens a fresh form with a one-line "Saved PUR/…" note. The purchase draft is separate from the sale draft.
 
 ## Print
 

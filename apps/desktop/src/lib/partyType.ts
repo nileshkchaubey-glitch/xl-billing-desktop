@@ -10,6 +10,9 @@ export const PARTY_TYPES: readonly { value: PartyType; label: string }[] = [
 /** New Sale quick-create can only make a Party you sell to. */
 export const SALE_PARTY_TYPES: readonly PartyType[] = ['CUSTOMER', 'BOTH'];
 
+/** New Purchase quick-create makes a Supplier (or Both); Supplier first. */
+export const PURCHASE_PARTY_TYPES: readonly PartyType[] = ['SUPPLIER', 'BOTH'];
+
 /** Data saved before schema 12 has no type: those Parties are customers. */
 export function partyTypeOf(party: { partyType?: PartyType }): PartyType {
   return party.partyType ?? 'CUSTOMER';
