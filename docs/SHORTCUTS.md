@@ -19,6 +19,11 @@
 | Opening stock: save all lines                               | F8 / Ctrl+S     |
 | Opening stock: Qty → Cost rate → next item                  | Enter           |
 | Opening stock: back to Items (asks if something is typed)   | Escape          |
+| Stock Count: save the count                                 | F8 / Ctrl+S     |
+| Stock Count: Counted → next item → Reason                   | Enter           |
+| Stock Count: back to Items (asks if something is typed)     | Escape          |
+| Adjust stock / Fix cost dialog: save                        | Enter           |
+| Adjust stock / Fix cost dialog: close                       | Escape          |
 
 ## New Purchase
 
@@ -46,4 +51,4 @@ Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit li
 | Back to search                                     | Escape              |
 | Purchase page: back to Purchases when nothing open | Escape              |
 
-Source owners include `useInvoiceShortcuts.ts`, `usePurchaseShortcuts.ts` (New Purchase only; New Sale keys are separate), `features/stock/OpeningStock.tsx`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).
+Source owners include `useInvoiceShortcuts.ts`, `usePurchaseShortcuts.ts` (New Purchase only; New Sale keys are separate), `features/stock/OpeningStock.tsx`, `features/stock/StockCount.tsx`, `features/stock/StockCorrectionDialogs.tsx`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).
