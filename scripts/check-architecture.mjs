@@ -32,6 +32,10 @@ const featureFileEdges = new Set([
   // New Purchase reuses the pure Item search and stock-quantity text helpers.
   `${sourceRoot}features/purchase-entry/PurchaseLines.tsx:${sourceRoot}features/invoice-entry/localItemSearch`,
   `${sourceRoot}features/purchase-entry/PurchaseLines.tsx:${sourceRoot}features/invoice-entry/stockHint`,
+  // The purchase page reuses the round-off text helper of New Purchase (#99).
+  `${sourceRoot}features/purchases/PurchaseDetailPage.tsx:${sourceRoot}features/purchase-entry/purchaseModel`,
+  // Recycle Bin lists purchase bin entries read-only through list_purchases (#99).
+  `${sourceRoot}features/recycle-bin/RecycleBin.tsx:${sourceRoot}features/purchases/purchaseRegisterModel`,
   // Receipt CSV shares the reviewed spreadsheet-safe escaping utility.
   `${sourceRoot}features/payments/receiptExport.ts:${sourceRoot}features/reports/reportExport`,
 ]);

@@ -250,7 +250,7 @@ test('New Purchase keys, last buy rate, F8 and F9 through the real bridge', asyn
       .toBe(true);
   }
 
-  // Esc with unsaved work asks first; Discard goes back to Home.
+  // Esc with unsaved work asks first; Discard goes back to Purchases.
   await page.getByRole('textbox', { name: 'Qty 1', exact: true }).focus();
   await page.keyboard.press('Escape');
   const prompt = page.getByRole('dialog', {
@@ -260,7 +260,7 @@ test('New Purchase keys, last buy rate, F8 and F9 through the real bridge', asyn
   await prompt.getByRole('button', { name: 'Discard purchase' }).click();
   await expect(page.locator('.app-shell')).toHaveAttribute(
     'data-screen',
-    'dashboard',
+    'purchases',
   );
   expect(await backendCommand(request, 'purchase_draft')).toBeNull();
 });

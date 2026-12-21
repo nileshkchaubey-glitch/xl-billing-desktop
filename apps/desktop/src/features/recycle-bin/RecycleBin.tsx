@@ -7,6 +7,10 @@ import type {
 import { PageHeader } from '../../components/PageHeader';
 import { ErrorBanner, Field } from '../../components/ui';
 import { displayDate, errorMessage, money } from '../../lib/money';
+import {
+  loadPurchaseBinRows,
+  type PurchaseBinRow,
+} from '../purchases/purchaseRegisterModel';
 
 const pageSize = 25;
 
@@ -17,8 +21,10 @@ export function RecycleBin({ api }: { api: BillingApi }) {
   const [fromDate, setFromDate] = usePageMemory('recycle-bin', 'from', '');
   const [toDate, setToDate] = usePageMemory('recycle-bin', 'to', '');
   const [type, setType] = usePageMemory<
-    'ALL' | RecycleBinEntry['transactionType']
+    'ALL' | RecycleBinEntry['transactionType'] | 'Purchase'
   >('recycle-bin', 'type', 'ALL');
+  // Purchase bills sit in their own bin table (#99); shown read-only below.
+  const purchaseOnly = type === 'Purchase';
   const [search, setSearch] = usePageMemory('recycle-bin', 'search', '');
   const [selectedId, setSelectedId] = usePageMemory<string | null>(
     'recycle-bin',
@@ -45,7 +51,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
   ]);
   const current =
     response?.identity === identity && response.api === api ? response : null;
-  const loading = !invalidRange && !current;
+  const loading = !invalidRange && !purchaseOnly && !current;
   const error = current?.error ?? null;
   const visible =
     !invalidRange && !error ? (current?.entries.slice(0, pageSize) ?? []) : [];
@@ -54,7 +60,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
   const hasFilters = Boolean(fromDate || toDate || type !== 'ALL' || search);
 
   useEffect(() => {
-    if (invalidRange) return;
+    if (invalidRange || type === 'Purchase') return;
     let active = true;
     api
       .listRecycleBinEntries({
@@ -82,6 +88,50 @@ export function RecycleBin({ api }: { api: BillingApi }) {
       active = false;
     };
   }, [api, fromDate, toDate, type, query, offset, identity, invalidRange]);
+
+  const [purchases, setPurchases] = useState<{
+    refresh: number;
+    api: BillingApi;
+    rows: PurchaseBinRow[];
+    error: string | null;
+  } | null>(null);
+  useEffect(() => {
+    let active = true;
+    loadPurchaseBinRows(api)
+      .then((rows) => {
+        if (active) setPurchases({ refresh, api, rows, error: null });
+      })
+      .catch((cause) => {
+        if (active)
+          setPurchases({ refresh, api, rows: [], error: errorMessage(cause) });
+      });
+    return () => {
+      active = false;
+    };
+  }, [api, refresh]);
+  const purchaseRows =
+    purchases?.api === api && purchases.refresh === refresh && !invalidRange
+      ? purchases.rows.filter((row) => {
+          const text = query.toLocaleLowerCase();
+          return (
+            (type === 'ALL' || purchaseOnly) &&
+            (!fromDate || row.deletedOn >= fromDate) &&
+            (!toDate || row.deletedOn <= toDate) &&
+            (!text ||
+              `${row.supplierName} ${row.purchaseNumber}`
+                .toLocaleLowerCase()
+                .includes(text))
+          );
+        })
+      : [];
+  const purchaseError =
+    purchases?.api === api && (type === 'ALL' || purchaseOnly)
+      ? purchases.error
+      : null;
+  const purchasesLoading =
+    purchaseOnly &&
+    !invalidRange &&
+    !(purchases?.api === api && purchases.refresh === refresh);
 
   function clearFilters() {
     setFromDate('');
@@ -125,7 +175,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
       <PageHeader
         eyebrow="Utilities"
         title="Recycle Bin"
-        description="Review deleted sales and payments. Records stay here and cannot be restored yet."
+        description="Review deleted sales, payments and purchases. Records stay here and cannot be restored yet."
       />
       <div className="recycle-bin-filters">
         <fieldset className="recycle-bin-dates">
@@ -169,6 +219,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
             <option value="ALL">All Transactions</option>
             <option value="Sale">Sale</option>
             <option value="Payment-In">Payment-In</option>
+            <option value="Purchase">Purchase</option>
           </select>
         </Field>
         <Field label="Search party or reference">
@@ -193,7 +244,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
         </button>
         <button
           className="button"
-          disabled={loading || invalidRange}
+          disabled={loading || purchasesLoading || invalidRange}
           onClick={() => {
             setSelectedId(null);
             setRefresh((value) => value + 1);
@@ -215,7 +266,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
           From date must be on or before To date.
         </p>
       )}
-      <div className="recycle-bin-register">
+      <div className="recycle-bin-register" hidden={purchaseOnly}>
         <div
           className="recycle-bin-scroll"
           role="region"
@@ -277,7 +328,9 @@ export function RecycleBin({ api }: { api: BillingApi }) {
             <div className="recycle-bin-empty" role="status">
               <h2>
                 {!hasFilters && offset === 0
-                  ? 'No deleted transactions yet'
+                  ? purchaseRows.length
+                    ? 'No deleted sales or payments'
+                    : 'No deleted transactions yet'
                   : 'No matching transactions'}
               </h2>
               <p className="muted">
@@ -335,6 +388,75 @@ export function RecycleBin({ api }: { api: BillingApi }) {
           </div>
         </div>
       </div>
+      {(purchaseRows.length > 0 || purchaseError || purchaseOnly) && (
+        <section
+          className="recycle-bin-register recycle-bin-purchases"
+          aria-labelledby={`${id}-purchases`}
+        >
+          <h2 id={`${id}-purchases`}>Purchase bills in the Recycle Bin</h2>
+          <ErrorBanner
+            message={
+              purchaseError
+                ? `Unable to load deleted purchases: ${purchaseError}`
+                : null
+            }
+          />
+          {purchasesLoading && <p role="status">Loading deleted purchases…</p>}
+          <div
+            className="recycle-bin-scroll"
+            role="region"
+            aria-label="Deleted purchase bills table"
+            tabIndex={0}
+          >
+            <table>
+              <caption className="sr-only">Deleted purchase bills</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Transaction date</th>
+                  <th scope="col">Reference</th>
+                  <th scope="col">Party</th>
+                  <th scope="col">Transaction type</th>
+                  <th scope="col">Reason</th>
+                  <th scope="col" className="recycle-bin-amount">
+                    Amount
+                  </th>
+                  <th scope="col">Deleted-on date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {purchaseRows.map((row) => (
+                  <tr key={row.id} data-purchase-bin-id={row.purchaseId}>
+                    <td>{displayDate(row.billDate)}</td>
+                    <td className="recycle-bin-reference">
+                      {row.purchaseNumber}
+                    </td>
+                    <td className="recycle-bin-party">{row.supplierName}</td>
+                    <td>Purchase</td>
+                    <td>{row.reason}</td>
+                    <td className="recycle-bin-amount">
+                      {money(row.totalPaise)}
+                    </td>
+                    <td>{displayDate(row.deletedOn)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!purchasesLoading && !purchaseError && !purchaseRows.length && (
+              <div className="recycle-bin-empty" role="status">
+                <h2>No deleted purchases</h2>
+                <p className="muted">
+                  Purchase bills moved to the Recycle Bin from their purchase
+                  page appear here.
+                </p>
+              </div>
+            )}
+          </div>
+          <p className="muted">
+            Read only. A deleted purchase stays cancelled and cannot be restored
+            yet.
+          </p>
+        </section>
+      )}
     </section>
   );
 }

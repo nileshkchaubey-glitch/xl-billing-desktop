@@ -53,6 +53,14 @@ Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBa
 - Under each line: last buy rate per unit, its date and % change (text only, never focusable). Over 25% either way shows a warning text; it never blocks Save.
 - Request key: a retry of the same bill reuses it; after a change the next save gets a new one. Rust messages (for example a duplicate supplier bill no.) are shown as they are and the bill stays on screen.
 - F8 shows the saved bill; F9 opens a fresh form with a one-line "Saved PUR/…" note. The purchase draft is separate from the sale draft.
+- Esc (or Cancel / Back, or Done on the saved bill) goes to Purchases.
+
+## Purchases and the purchase page
+
+- Purchases (`features/purchases`) sits after New Purchase in the Purchase group. It uses the shared register pieces like Sales: search (our no., supplier bill no. or supplier), bill date range, status filter (Active, Cancelled, In bin — always as text), sortable columns with funnel filters, a sticky Total row of active bills only, Export CSV and Print, ↑ ↓ Home End and Enter to open. Its filters, sort, page and last opened row stay in page memory.
+- The purchase page shows the supplier, bill no., dates, lines (per unit or per pack, with the unit rate of a pack line), Subtotal, Discount, Other charges, Round-off, Total, Paid, To pay and every saved version. Back and Esc return to Purchases with its filters.
+- Edit purchase opens the New Purchase editor in edit mode (Focus Mode, no draft, supplier fixed, reason required, no Save & New). It sends `amend_purchase` with the expected version and a request key that a retry reuses. Cancel purchase and Move to Recycle Bin each need a reason. Rust messages (for example a Payment-Out on the bill) are shown as they are.
+- Purchase bills in the Recycle Bin show read-only in their own table on the Recycle Bin page, labelled Purchase; the Transaction type filter has a Purchase choice. Styles live in `purchases.css` (teal).
 
 ## Print
 
