@@ -53,6 +53,8 @@ import { Reports } from '../features/reports/Reports';
 import { LegacyArchive } from '../features/migration/LegacyArchive';
 import { OpeningReceivables } from '../features/migration/OpeningReceivables';
 import { OpeningStock } from '../features/stock/OpeningStock';
+import { StockCount } from '../features/stock/StockCount';
+import { ItemStockActions } from '../features/stock/StockCorrectionDialogs';
 import { RecycleBin } from '../features/recycle-bin/RecycleBin';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 import { PageMemoryProvider } from '../components/pageMemory';
@@ -77,11 +79,12 @@ type View =
   | 'parties'
   | 'items'
   | 'opening-stock'
+  | 'stock-count'
   | 'settings'
   | 'detail';
 type BillingLayout = 'focus' | 'expanded' | 'wide';
 
-// Grouped sidebar (#89): Sale work, Items & Stock (#94) and old records in
+// Grouped sidebar (#89): Sale work, Items & Stock (#94, #95) and old records in
 // groups. Later issues add Purchase and Reports groups.
 const navigationGroups: SidebarGroup<View>[] = [
   {
@@ -139,6 +142,19 @@ const navigationGroups: SidebarGroup<View>[] = [
         label: 'Opening stock',
         icon: 'items',
         keywords: ['stock', 'count', 'opening qty'],
+      },
+      {
+        view: 'stock-count',
+        label: 'Stock Count',
+        icon: 'items',
+        keywords: [
+          'stock',
+          'count',
+          'correction',
+          'adjust stock',
+          'fix cost',
+          'SC',
+        ],
       },
     ],
   },
@@ -926,25 +942,39 @@ function Workspace({
             />
           )}
           {view === 'items' && (
-            <ItemRegister
-              items={data.items}
-              search={search}
-              onSearch={setSearch}
-              onAddItem={() => setItemDialog(true)}
-              onEdit={setEditingItem}
-              renderTrace={(item) => (
-                <ItemSalesTrace
-                  api={api}
-                  item={item}
-                  onOpenInvoice={openInvoice}
+            <ItemStockActions api={api} items={data.items}>
+              {({ rowActions, notice }) => (
+                <ItemRegister
+                  items={data.items}
+                  search={search}
+                  onSearch={setSearch}
+                  onAddItem={() => setItemDialog(true)}
+                  onEdit={setEditingItem}
+                  rowActions={rowActions}
+                  notice={notice}
+                  renderTrace={(item) => (
+                    <ItemSalesTrace
+                      api={api}
+                      item={item}
+                      onOpenInvoice={openInvoice}
+                    />
+                  )}
                 />
               )}
-            />
+            </ItemStockActions>
           )}
           {view === 'opening-stock' && (
             <OpeningStock
               api={api}
               onBack={() => navigate('items')}
+              onBusy={setBackupBusy}
+            />
+          )}
+          {view === 'stock-count' && (
+            <StockCount
+              api={api}
+              onBack={() => navigate('items')}
+              onOpenOpeningStock={() => navigate('opening-stock')}
               onBusy={setBackupBusy}
             />
           )}

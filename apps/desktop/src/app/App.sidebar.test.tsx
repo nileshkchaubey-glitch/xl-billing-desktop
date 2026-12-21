@@ -65,6 +65,7 @@ describe('sidebar', () => {
       'Opening receivables',
       'Items',
       'Opening stock',
+      'Stock Count',
       'Parties',
       'Reports',
       'Settings',
@@ -82,6 +83,11 @@ describe('sidebar', () => {
       within(navigation).getByRole('group', { name: 'Items & Stock group' }),
     ).toContainElement(
       within(navigation).getByRole('button', { name: 'Opening stock' }),
+    );
+    expect(
+      within(navigation).getByRole('group', { name: 'Items & Stock group' }),
+    ).toContainElement(
+      within(navigation).getByRole('button', { name: 'Stock Count' }),
     );
     expect(
       within(navigation).getByRole('button', { name: 'Old records group' }),
@@ -228,6 +234,7 @@ describe('sidebar', () => {
       'Opening receivables',
       'Items',
       'Opening stock',
+      'Stock Count',
       'Parties',
       'Reports',
       'Settings',

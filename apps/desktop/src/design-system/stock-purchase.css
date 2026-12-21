@@ -107,4 +107,62 @@
     border-color: var(--work-stock);
     color: #fff;
   }
+
+  /* Stock Count, Adjust stock and Fix cost (#95): same purple band. */
+  .stock-count-help p {
+    margin: 0;
+    max-width: 760px;
+  }
+  .stock-count-reason {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .stock-reason {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .stock-reason select,
+  .stock-reason input {
+    min-width: 200px;
+  }
+  .stock-reason [aria-invalid='true'],
+  .stock-dialog input[aria-invalid='true'] {
+    border-color: #b42318;
+  }
+  .stock-dialog {
+    display: grid;
+    gap: 12px;
+  }
+  .stock-dialog-now,
+  .stock-dialog-preview {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--work-stock-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .stock-dialog-content .dialog-heading {
+    border-top: 4px solid var(--work-stock);
+    padding-top: 8px;
+  }
+  .stock-corrections {
+    margin-top: 16px;
+  }
+  .stock-corrections h2 {
+    margin: 0 0 4px;
+    color: var(--work-stock);
+  }
+  .stock-corrections-table thead th {
+    background: var(--work-stock-soft);
+    color: var(--work-stock);
+  }
+  .stock-corrections-table .numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
 }
