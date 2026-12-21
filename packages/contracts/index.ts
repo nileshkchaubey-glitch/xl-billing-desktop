@@ -938,6 +938,18 @@ export interface BillingApi {
   itemStock(): Promise<ItemStockList>;
   itemStockMovements(filter: StockMovementFilter): Promise<StockMovementPage>;
   invoiceStockWarnings(invoiceId: string): Promise<StockWarning[]>;
+  previewPurchase(input: PurchaseInput): Promise<PurchaseTotals>;
+  previewPurchaseNumber(billDate: string): Promise<string>;
+  createPurchase(input: PurchaseInput): Promise<PurchaseBill>;
+  amendPurchase(input: AmendPurchaseInput): Promise<PurchaseBill>;
+  cancelPurchase(input: CancelPurchaseInput): Promise<PurchaseBill>;
+  movePurchaseToBin(input: MovePurchaseToBinInput): Promise<PurchaseBinEntry>;
+  getPurchase(id: string): Promise<PurchaseDetail>;
+  listPurchases(filter: PurchaseFilter): Promise<PurchasePage>;
+  itemPurchaseRates(itemId: string): Promise<ItemPurchaseRates>;
+  savePurchaseDraft(input: PurchaseInput): Promise<void>;
+  purchaseDraft(): Promise<PurchaseInput | null>;
+  clearPurchaseDraft(): Promise<void>;
   previewInvoice(input: InvoiceInput): Promise<Totals>;
   createInvoice(input: InvoiceInput): Promise<Invoice>;
   getInvoice(id: string): Promise<Invoice>;
@@ -1257,4 +1269,174 @@ export interface StockWarning {
   beforeQty: string;
   afterQty: string;
   costStatus: StockCostStatus;
+}
+
+// Purchase bills (#97, schema 14, FIN-14). Money is decimal-string paise; round-off is
+// signed ("-40"). Nothing is paid yet: Payment-Out comes in #100.
+export type PurchaseRateKind = 'UNIT' | 'PACK';
+export interface PurchaseLineInput {
+  itemId: string;
+  /** Blank means Open Box. Required for a PACK rate. */
+  packs: string;
+  qty: string;
+  /** UNIT: amount = round(final qty × rate). PACK: amount = packs × rate. */
+  rateKind: PurchaseRateKind;
+  ratePaise: Paise;
+}
+export interface PurchaseInput {
+  idempotencyKey: string;
+  supplierId: string;
+  /** Optional; a typed duplicate for the same supplier in the same FY is refused (case and spaces ignored). */
+  supplierBillNo?: string;
+  billDate: string;
+  dueDate?: string | null;
+  notes?: string;
+  lines: PurchaseLineInput[];
+  discount: InvoiceInput['discount'];
+  otherChargesLabel?: string;
+  /** Blank means 0. */
+  otherChargesPaise?: Paise;
+  /** Signed paise −99..99; null or missing = auto to the nearest rupee. */
+  roundOffPaise?: string | null;
+  /** Screen-only draft data; never part of the saved bill. */
+  editorState?: unknown;
+}
+export interface PurchaseLine {
+  itemId: string;
+  itemName: string;
+  unit: string;
+  brand: string;
+  packing: string;
+  packs: string;
+  qty: string;
+  finalQty: string;
+  rateKind: PurchaseRateKind;
+  ratePaise: Paise;
+  amountPaise: Paise;
+  /** Rate per final unit (half-up); equals the rate for UNIT lines. */
+  unitRatePaise: Paise;
+}
+export interface PurchaseTotals {
+  lines: PurchaseLine[];
+  subtotalPaise: Paise;
+  discountPaise: Paise;
+  otherChargesPaise: Paise;
+  roundOffPaise: string;
+  totalPaise: Paise;
+}
+export interface PurchaseBill {
+  id: string;
+  /** `PUR/<FY>/000001`, taken only on save. */
+  purchaseNumber: string;
+  supplierId: string;
+  supplierName: string;
+  supplierPhone: string;
+  supplierAddress: string;
+  supplierBillNo: string | null;
+  billDate: string;
+  dueDate: string | null;
+  notes: string;
+  status: 'ACTIVE' | 'CANCELLED';
+  revision: number;
+  lines: PurchaseLine[];
+  subtotalPaise: Paise;
+  discount: InvoiceInput['discount'];
+  discountPaise: Paise;
+  otherChargesLabel: string;
+  otherChargesPaise: Paise;
+  roundOffPaise: string;
+  totalPaise: Paise;
+  /** Always "0" until Payment-Out (#100). */
+  paidPaise: Paise;
+  toPayPaise: Paise;
+}
+export interface PurchaseRevision {
+  revision: number;
+  action: 'SAVED' | 'AMENDED' | 'CANCELLED';
+  reason: string;
+  createdAt: string;
+  purchase: PurchaseBill;
+}
+export interface PurchaseBinEntry {
+  id: string;
+  purchaseId: string;
+  purchaseNumber: string;
+  billDate: string;
+  supplierName: string;
+  totalPaise: Paise;
+  reason: string;
+  deletedAt: string;
+}
+export interface PurchaseDetail {
+  purchase: PurchaseBill;
+  /** Oldest first. */
+  revisions: PurchaseRevision[];
+  binEntry: PurchaseBinEntry | null;
+  /** False for bills outside stock (dated before the stock start, or saved before stock started). */
+  stockPosted: boolean;
+}
+export interface AmendPurchaseInput {
+  purchaseId: string;
+  expectedRevision: number;
+  /** The edited bill; its idempotency key is this edit's request key. Same supplier and FY. */
+  input: PurchaseInput;
+  reason: string;
+}
+export interface CancelPurchaseInput {
+  purchaseId: string;
+  expectedRevision: number;
+  idempotencyKey: string;
+  reason: string;
+}
+export type MovePurchaseToBinInput = CancelPurchaseInput;
+export interface PurchaseFilter {
+  supplierId?: string | null;
+  fromDate?: string | null;
+  toDate?: string | null;
+  /** CANCELLED includes bills in the Recycle Bin. */
+  status?: 'ACTIVE' | 'CANCELLED' | null;
+  /** Our purchase no. or the supplier's bill no. */
+  search?: string | null;
+  offset: number;
+  /** 1–500 rows per page. */
+  limit: number;
+}
+export interface PurchaseSummary {
+  id: string;
+  purchaseNumber: string;
+  billDate: string;
+  dueDate: string | null;
+  supplierId: string;
+  supplierName: string;
+  supplierBillNo: string | null;
+  status: 'ACTIVE' | 'CANCELLED';
+  inBin: boolean;
+  revision: number;
+  lineCount: number;
+  totalPaise: Paise;
+  paidPaise: Paise;
+  toPayPaise: Paise;
+}
+export interface PurchasePage {
+  rows: PurchaseSummary[];
+  totalRows: number;
+  activeTotalPaise: Paise;
+}
+export interface PurchaseRateHistory {
+  purchaseId: string;
+  purchaseNumber: string;
+  billDate: string;
+  supplierName: string;
+  finalQty: string;
+  unit: string;
+  rateKind: PurchaseRateKind;
+  ratePaise: Paise;
+  unitRatePaise: Paise;
+}
+export interface ItemPurchaseRates {
+  itemId: string;
+  /** Last buy rate per unit from the newest active purchase; null if none. */
+  lastRatePaise: Paise | null;
+  /** Up to 5 newest active purchase lines (Alt+Down history). */
+  history: PurchaseRateHistory[];
 }

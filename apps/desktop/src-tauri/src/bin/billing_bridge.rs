@@ -111,6 +111,37 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
                 .map_err(|e| e.to_string())?,
         )?),
         "invoice_stock_warnings" => ser(db.invoice_stock_warnings(&parse(&args, "invoiceId")?)?),
+        "preview_purchase" => {
+            ser(db.preview_purchase(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "preview_purchase_number" => ser(db.preview_purchase_number(&parse(&args, "billDate")?)?),
+        "create_purchase" => {
+            ser(db.create_purchase(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "amend_purchase" => {
+            ser(db.amend_purchase(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "cancel_purchase" => {
+            ser(db.cancel_purchase(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "move_purchase_to_bin" => {
+            ser(db.move_purchase_to_bin(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "get_purchase" => ser(db.get_purchase(&parse(&args, "id")?)?),
+        "list_purchases" => ser(db.list_purchases(
+            serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
+        "item_purchase_rates" => ser(db.item_purchase_rates(&parse(&args, "itemId")?)?),
+        "save_purchase_draft" => {
+            db.save_purchase_draft(serde_json::from_value(input).map_err(|e| e.to_string())?)?;
+            Ok(Value::Null)
+        }
+        "purchase_draft" => ser(db.purchase_draft()?),
+        "clear_purchase_draft" => {
+            db.clear_purchase_draft()?;
+            Ok(Value::Null)
+        }
         "last_rate" => {
             serde_json::to_value(db.last_rate(&parse(&args, "partyId")?, &parse(&args, "itemId")?)?)
                 .map_err(|e| e.to_string())

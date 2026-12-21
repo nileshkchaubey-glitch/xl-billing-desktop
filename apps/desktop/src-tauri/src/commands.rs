@@ -416,6 +416,105 @@ async fn list_stock_corrections(
 }
 
 #[tauri::command]
+async fn preview_purchase(
+    db: State<'_, Arc<Workspace>>,
+    input: PurchaseInput,
+) -> Result<PurchaseTotals, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.preview_purchase(input)).await
+}
+
+#[tauri::command]
+async fn preview_purchase_number(
+    db: State<'_, Arc<Workspace>>,
+    bill_date: String,
+) -> Result<String, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.preview_purchase_number(&bill_date)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn create_purchase(
+    db: State<'_, Arc<Workspace>>,
+    input: PurchaseInput,
+) -> Result<PurchaseBill, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.create_purchase(input)).await
+}
+
+#[tauri::command]
+async fn amend_purchase(
+    db: State<'_, Arc<Workspace>>,
+    input: AmendPurchaseInput,
+) -> Result<PurchaseBill, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.amend_purchase(input)).await
+}
+
+#[tauri::command]
+async fn cancel_purchase(
+    db: State<'_, Arc<Workspace>>,
+    input: CancelPurchaseInput,
+) -> Result<PurchaseBill, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.cancel_purchase(input)).await
+}
+
+#[tauri::command]
+async fn move_purchase_to_bin(
+    db: State<'_, Arc<Workspace>>,
+    input: MovePurchaseToBinInput,
+) -> Result<PurchaseBinEntry, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.move_purchase_to_bin(input)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn get_purchase(db: State<'_, Arc<Workspace>>, id: String) -> Result<PurchaseDetail, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.get_purchase(&id)).await
+}
+
+#[tauri::command]
+async fn list_purchases(
+    db: State<'_, Arc<Workspace>>,
+    filter: PurchaseFilter,
+) -> Result<PurchasePage, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.list_purchases(filter)).await
+}
+
+#[tauri::command]
+async fn item_purchase_rates(
+    db: State<'_, Arc<Workspace>>,
+    item_id: String,
+) -> Result<ItemPurchaseRates, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.item_purchase_rates(&item_id)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn save_purchase_draft(
+    db: State<'_, Arc<Workspace>>,
+    input: PurchaseInput,
+) -> Result<(), String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.save_purchase_draft(input)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn purchase_draft(db: State<'_, Arc<Workspace>>) -> Result<Option<PurchaseInput>, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.purchase_draft()).await
+}
+
+#[tauri::command]
+async fn clear_purchase_draft(db: State<'_, Arc<Workspace>>) -> Result<(), String> {
+    database_task(Arc::clone(db.inner()), move |db| db.clear_purchase_draft()).await
+}
+
+#[tauri::command]
 async fn item_stock(db: State<'_, Arc<Workspace>>) -> Result<ItemStockList, String> {
     database_task(Arc::clone(db.inner()), move |db| db.item_stock()).await
 }
@@ -1013,6 +1112,18 @@ pub fn run() {
         item_stock,
         item_stock_movements,
         invoice_stock_warnings,
+        preview_purchase,
+        preview_purchase_number,
+        create_purchase,
+        amend_purchase,
+        cancel_purchase,
+        move_purchase_to_bin,
+        get_purchase,
+        list_purchases,
+        item_purchase_rates,
+        save_purchase_draft,
+        purchase_draft,
+        clear_purchase_draft,
         preview_invoice,
         create_invoice,
         get_invoice,

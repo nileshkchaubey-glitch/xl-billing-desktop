@@ -149,6 +149,7 @@ pub(crate) fn post(tx: &Transaction<'_>, m: NewMovement<'_>) -> Result<String, S
     Ok(id)
 }
 
+/// An active (not yet reversed) SALE or PURCHASE ledger row.
 pub(crate) struct ActiveSale {
     pub(crate) id: String,
     pub(crate) item_id: String,
@@ -165,11 +166,30 @@ pub(crate) fn active_sales(
     business_id: &str,
     invoice_id: &str,
 ) -> Result<Vec<ActiveSale>, String> {
+    active_rows(c, business_id, "INVOICE", invoice_id, "SALE")
+}
+
+/// PURCHASE rows of one purchase bill that have not been reversed yet, in posting order.
+pub(crate) fn active_purchases(
+    c: &Connection,
+    business_id: &str,
+    purchase_id: &str,
+) -> Result<Vec<ActiveSale>, String> {
+    active_rows(c, business_id, "PURCHASE", purchase_id, "PURCHASE")
+}
+
+fn active_rows(
+    c: &Connection,
+    business_id: &str,
+    source_type: &str,
+    source_id: &str,
+    kind: &str,
+) -> Result<Vec<ActiveSale>, String> {
     let mut s = c
-        .prepare("SELECT m.id,m.item_id,m.business_date,m.source_position,m.qty_milli,m.value_paise,m.cost_status FROM stock_movements m WHERE m.business_id=?1 AND m.source_type='INVOICE' AND m.source_id=?2 AND m.kind='SALE' AND NOT EXISTS(SELECT 1 FROM stock_movements r WHERE r.reverses_id=m.id) ORDER BY m.seq")
+        .prepare("SELECT m.id,m.item_id,m.business_date,m.source_position,m.qty_milli,m.value_paise,m.cost_status FROM stock_movements m WHERE m.business_id=?1 AND m.source_type=?2 AND m.source_id=?3 AND m.kind=?4 AND NOT EXISTS(SELECT 1 FROM stock_movements r WHERE r.reverses_id=m.id) ORDER BY m.seq")
         .map_err(sqlite::error)?;
     let rows = s
-        .query_map(params![business_id, invoice_id], |r| {
+        .query_map(params![business_id, source_type, source_id, kind], |r| {
             Ok(ActiveSale {
                 id: r.get(0)?,
                 item_id: r.get(1)?,
@@ -590,7 +610,7 @@ pub(crate) fn movements(
         )
         .map_err(sqlite::error)?;
     let mut s = c
-        .prepare("SELECT m.id,m.seq,m.business_date,m.kind,m.source_type,m.source_id,CASE m.source_type WHEN 'INVOICE' THEN COALESCE(inv.invoice_number,'') WHEN 'STOCK_CORRECTION' THEN COALESCE(sc.number,sc.kind,'') ELSE '' END,m.source_revision,m.qty_milli,m.value_paise,m.cost_status,m.balance_qty_milli,m.balance_value_paise,m.balance_unit_cost_millipaise,m.balance_cost_missing,m.reverses_id,m.reason,m.created_at FROM stock_movements m LEFT JOIN invoices inv ON m.source_type='INVOICE' AND inv.id=m.source_id LEFT JOIN stock_corrections sc ON m.source_type='STOCK_CORRECTION' AND sc.id=m.source_id WHERE m.business_id=?1 AND m.item_id=?2 ORDER BY m.seq DESC LIMIT ?3 OFFSET ?4")
+        .prepare("SELECT m.id,m.seq,m.business_date,m.kind,m.source_type,m.source_id,CASE m.source_type WHEN 'INVOICE' THEN COALESCE(inv.invoice_number,'') WHEN 'STOCK_CORRECTION' THEN COALESCE(sc.number,sc.kind,'') WHEN 'PURCHASE' THEN COALESCE(pb.purchase_number,'') ELSE '' END,m.source_revision,m.qty_milli,m.value_paise,m.cost_status,m.balance_qty_milli,m.balance_value_paise,m.balance_unit_cost_millipaise,m.balance_cost_missing,m.reverses_id,m.reason,m.created_at FROM stock_movements m LEFT JOIN invoices inv ON m.source_type='INVOICE' AND inv.id=m.source_id LEFT JOIN stock_corrections sc ON m.source_type='STOCK_CORRECTION' AND sc.id=m.source_id LEFT JOIN purchase_bills pb ON m.source_type='PURCHASE' AND pb.id=m.source_id WHERE m.business_id=?1 AND m.item_id=?2 ORDER BY m.seq DESC LIMIT ?3 OFFSET ?4")
         .map_err(sqlite::error)?;
     let raw: Vec<MovementRow> = s
         .query_map(

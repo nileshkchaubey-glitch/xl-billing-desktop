@@ -299,7 +299,8 @@ impl Backend {
 
 /// A Party with sale bills, an opening receivable or Payment-In cannot become
 /// Supplier only, because its bills and dues would disappear from sale screens.
-/// The reverse guard (purchases blocking Customer only) comes with purchases (#97).
+/// A Party with purchase bills cannot become Customer only, for the same reason on
+/// purchase screens (#97).
 pub(super) fn check_party_type_change(
     connection: &rusqlite::Connection,
     business_id: &str,
@@ -312,6 +313,19 @@ pub(super) fn check_party_type_change(
     {
         return Err(format!(
             "{} has sale bills, an opening balance or Payment-In, so it cannot be Supplier only. Choose Both instead.",
+            previous.name
+        ));
+    }
+    if next.party_type == PartyType::Customer
+        && previous.party_type != PartyType::Customer
+        && crate::infrastructure::purchases::party_has_purchases(
+            connection,
+            business_id,
+            &previous.id,
+        )?
+    {
+        return Err(format!(
+            "{} has purchase bills, so it cannot be Customer only. Choose Both instead.",
             previous.name
         ));
     }

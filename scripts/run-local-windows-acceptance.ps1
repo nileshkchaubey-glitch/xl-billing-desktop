@@ -81,7 +81,7 @@ try {
     if ($null -ne $state.business -or $null -ne $state.draft -or $state.parties.Count -ne 0 -or $state.items.Count -ne 0 -or $state.invoices.Count -ne 0) {
         throw 'New profile is not empty; it will never be reset'
     }
-    if ($lines[1].result.schemaVersion -ne 13 -or [IO.Path]::GetFullPath($lines[1].result.databasePath) -ine $database) {
+    if ($lines[1].result.schemaVersion -ne 14 -or [IO.Path]::GetFullPath($lines[1].result.databasePath) -ine $database) {
         throw 'Initializer opened an unexpected database or schema'
     }
     [IO.File]::WriteAllText((Join-Path $profile 'xl-synthetic-profile.json'), '{"formatVersion":1,"syntheticOnly":true}', [Text.UTF8Encoding]::new($false))

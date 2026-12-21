@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-pub const SCHEMA_VERSION: i64 = 13;
+pub const SCHEMA_VERSION: i64 = 14;
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../../migrations/0001_core.sql")),
     (2, include_str!("../../migrations/0002_finance.sql")),
@@ -30,6 +30,7 @@ const MIGRATIONS: &[(i64, &str)] = &[
     ),
     (12, include_str!("../../migrations/0012_party_type.sql")),
     (13, include_str!("../../migrations/0013_stock.sql")),
+    (14, include_str!("../../migrations/0014_purchases.sql")),
 ];
 // Phase 1A Windows checkouts used Git's CRLF conversion before .gitattributes
 // pinned SQL to LF. Accept only those two exact reviewed v1 byte sequences;
