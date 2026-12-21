@@ -52,6 +52,7 @@ import { Payments } from '../features/payments/Payments';
 import { Reports } from '../features/reports/Reports';
 import { LegacyArchive } from '../features/migration/LegacyArchive';
 import { OpeningReceivables } from '../features/migration/OpeningReceivables';
+import { OpeningStock } from '../features/stock/OpeningStock';
 import { RecycleBin } from '../features/recycle-bin/RecycleBin';
 import { NewPurchasePage } from '../features/purchase-entry/NewPurchasePage';
 import type { PurchaseEditorHandle } from '../features/purchase-entry/PurchaseEditor';
@@ -78,12 +79,13 @@ type View =
   | 'openings'
   | 'parties'
   | 'items'
+  | 'opening-stock'
   | 'settings'
   | 'detail';
 type BillingLayout = 'focus' | 'expanded' | 'wide';
 
-// Grouped sidebar (#89): Sale work, Purchase work (#98) and old records in
-// groups. Later issues add Items & Stock and Reports groups.
+// Grouped sidebar (#89): Sale work, Purchase work (#98), Items & Stock (#94)
+// and old records in groups. A later issue adds the Reports group.
 const navigationGroups: SidebarGroup<View>[] = [
   {
     entries: [
@@ -143,9 +145,22 @@ const navigationGroups: SidebarGroup<View>[] = [
     ],
   },
   {
+    id: 'items-stock',
+    label: 'Items & Stock',
+    tone: 'stock',
+    entries: [
+      { view: 'items', label: 'Items', icon: 'items' },
+      {
+        view: 'opening-stock',
+        label: 'Opening stock',
+        icon: 'items',
+        keywords: ['stock', 'count', 'opening qty'],
+      },
+    ],
+  },
+  {
     entries: [
       { view: 'parties', label: 'Parties', icon: 'parties' },
-      { view: 'items', label: 'Items', icon: 'items' },
       { view: 'reports', label: 'Reports', icon: 'reports' },
       { view: 'settings', label: 'Settings', icon: 'settings' },
     ],
@@ -973,6 +988,13 @@ function Workspace({
                   onOpenInvoice={openInvoice}
                 />
               )}
+            />
+          )}
+          {view === 'opening-stock' && (
+            <OpeningStock
+              api={api}
+              onBack={() => navigate('items')}
+              onBusy={setBackupBusy}
             />
           )}
           {view === 'settings' && (

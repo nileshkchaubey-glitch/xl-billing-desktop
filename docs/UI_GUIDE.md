@@ -11,7 +11,7 @@ Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISI
 
 ## Sidebar
 
-- Pages sit in `navigationGroups` in `app/App.tsx`. Plain pages (Home, Parties, Items, Reports, Settings) have no header; work groups (Sale, Purchase, Old records) have a header button with a colour dot and chevron (`aria-expanded`; Enter or Space opens or closes it).
+- Pages sit in `navigationGroups` in `app/App.tsx`. Plain pages (Home, Parties, Reports, Settings) have no header; work groups (Sale, Purchase, Items & Stock, Old records) have a header button with a colour dot and chevron (`aria-expanded`; Enter or Space opens or closes it).
 - Groups start open. The group of the open page opens by itself. A closed group is remembered with `usePageMemory` until the app closes (never on disk); its pages leave the Tab and arrow-key order. Ctrl+K still finds every page.
 - A `quickNew` name adds a small "+" button that opens the page's new-entry form (Payment-In now; New Sale is itself the new-entry page).
 - Work-type colours are CSS tokens in `brand.css`: `--work-<type>`, `--work-<type>-soft` and `--work-<type>-dot` for sale, purchase, payment-out, payment-in, stock, reports and old. Text colours keep at least 4.5:1 on white and on their soft tint. Always show a text label next to a colour.
@@ -36,6 +36,14 @@ Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBa
 - Show Packs, Qty, Final Qty and Rate separately. After stock starts, the Item cell shows "Stock now" and a text "Short: will be …" label as plain text (never focusable, never blocks Save); saved-bill stock warnings use the existing message above the saved invoice. Totals, discount, Received now and balance stay visible. The opaque Save/Print bar keeps clearance; `revealRow` keeps the focused row above it.
 - Inputs keep stable focus during live calculation. Reject invalid quantity precision, dates, overpayment and negative values through the existing rules.
 - Drafts survive debounce, guarded navigation and save errors with explicit Resume or Discard. Save submits once while pending, clears the matching draft, then opens the saved invoice. Print only confirmed saved data.
+
+## Opening stock
+
+- One page (`features/stock/OpeningStock.tsx`) for the stock start date and a grid of active items: Qty (item qty precision) and an optional Cost rate in ₹ per unit, prefilled from the last buy rate. A blank cost shows a Cost missing chip. Value is a labelled preview (qty × rate, half-up like Rust); Rust saves the real numbers.
+- Before stock starts, the start date is typed as DD/MM/YYYY and cannot be after today; afterwards it is shown read-only. Items that already have stock rows are read-only ("Already started", use Adjust Stock).
+- CSV import (`item_id` or `item_name`, `qty`, `cost_rate` in ₹) shows a preview first; unknown, inactive, started or duplicate items and bad numbers block it. Confirm only fills the grid; nothing is saved until Save.
+- Save (F8 / Ctrl+S) sends all filled lines in one `save_opening_stock` request; a retry of the same lines reuses the request key. Rust errors are shown as they are. The sticky Save bar never hides the focused row.
+- Stock screens use the purple stock colour through `var(--work-stock)` in `stock-purchase.css`. Opening stock sits in the Items & Stock sidebar group with Items.
 
 ## New Purchase
 
