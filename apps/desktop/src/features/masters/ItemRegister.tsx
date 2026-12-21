@@ -85,6 +85,8 @@ export function ItemRegister({
   onAddItem,
   onEdit,
   renderTrace,
+  rowActions,
+  notice,
 }: {
   items: Item[];
   search: string;
@@ -92,6 +94,10 @@ export function ItemRegister({
   onAddItem: () => void;
   onEdit?: (item: Item) => void;
   renderTrace?: (item: Item | null) => ReactNode;
+  /** Extra row buttons (Adjust stock, Fix cost once stock has started). */
+  rowActions?: (item: Item) => ReactNode;
+  /** Short status line shown under the header, e.g. a saved correction. */
+  notice?: ReactNode;
 }) {
   // Filters, sort, page, columns and the open item history stay while the
   // app is open, so Back from an invoice returns to the same place (#77).
@@ -159,6 +165,7 @@ export function ItemRegister({
           </button>
         }
       />
+      {notice}
       <div className="items-workspace">
         {renderTrace && (
           <div
@@ -267,7 +274,9 @@ export function ItemRegister({
                         }}
                       />
                     ))}
-                    {(onEdit || renderTrace) && <th scope="col">Actions</th>}
+                    {(onEdit || renderTrace || rowActions) && (
+                      <th scope="col">Actions</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -283,7 +292,7 @@ export function ItemRegister({
                           {column.content(item)}
                         </td>
                       ))}
-                      {(onEdit || renderTrace) && (
+                      {(onEdit || renderTrace || rowActions) && (
                         <td>
                           <div className="item-row-actions">
                             {renderTrace && (
@@ -306,6 +315,7 @@ export function ItemRegister({
                                 Edit
                               </button>
                             )}
+                            {rowActions?.(item)}
                           </div>
                         </td>
                       )}
