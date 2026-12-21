@@ -1,6 +1,7 @@
 import type {
   ItemPurchaseRates,
   Party,
+  PaymentOutMethod,
   PurchaseInput,
   PurchaseLine,
   PurchaseRateKind,
@@ -43,6 +44,10 @@ export interface PurchaseForm {
   otherCharges: string;
   /** Rupees ("0.40", "-0.25"); blank = auto to the nearest rupee. */
   roundOff: string;
+  /** Paid now (#101): blank or 0 = nothing paid with this bill. */
+  paidNow: string;
+  paidNowMethod: PaymentOutMethod;
+  paidNowReference: string;
 }
 
 /** Raw typed text kept in the purchase draft (never part of the saved bill). */
@@ -54,7 +59,18 @@ interface PurchaseEditorState {
   discount: string;
   otherCharges: string;
   roundOff: string;
+  /** Added in #101; older drafts do not have them. */
+  paidNow?: string;
+  paidNowMethod?: PaymentOutMethod;
+  paidNowReference?: string;
 }
+
+const PAID_NOW_METHODS: readonly PaymentOutMethod[] = [
+  'CASH',
+  'BANK',
+  'UPI',
+  'OTHER',
+];
 
 export function blankPurchaseLine(): PurchaseEditorLine {
   return { itemId: '', packs: '', qty: '1', rateKind: 'UNIT', rate: '0.00' };
@@ -76,6 +92,9 @@ export function blankPurchaseForm(
     otherChargesLabel: '',
     otherCharges: '0.00',
     roundOff: '',
+    paidNow: '',
+    paidNowMethod: 'CASH',
+    paidNowReference: '',
   };
 }
 
@@ -174,6 +193,12 @@ export function buildPurchase(form: PurchaseForm): BuiltPurchase {
       'Other charges must be a positive amount with up to 2 decimals',
     );
   }
+  let paidNowPaise: string;
+  try {
+    paidNowPaise = parseRupees(form.paidNow.trim() || '0');
+  } catch {
+    throw new Error('Paid now must be a positive amount with up to 2 decimals');
+  }
   return {
     rows,
     input: {
@@ -188,6 +213,17 @@ export function buildPurchase(form: PurchaseForm): BuiltPurchase {
       otherChargesLabel: form.otherChargesLabel.trim(),
       otherChargesPaise,
       roundOffPaise: form.roundOff.trim() ? roundOffPaise(form.roundOff) : null,
+      // Sent only when something is paid, so a bill without it keeps the
+      // same request as before #101.
+      ...(BigInt(paidNowPaise) > 0n
+        ? {
+            paidNow: {
+              amountPaise: paidNowPaise,
+              method: form.paidNowMethod,
+              reference: form.paidNowReference.trim(),
+            },
+          }
+        : {}),
     },
   };
 }
@@ -207,6 +243,9 @@ export function draftInput(form: PurchaseForm): PurchaseInput {
     discount: form.discount,
     otherCharges: form.otherCharges,
     roundOff: form.roundOff,
+    paidNow: form.paidNow,
+    paidNowMethod: form.paidNowMethod,
+    paidNowReference: form.paidNowReference,
   };
   return {
     idempotencyKey: form.key,
@@ -298,6 +337,14 @@ export function formFromDraft(input: PurchaseInput): PurchaseForm {
     otherChargesLabel: input.otherChargesLabel ?? '',
     otherCharges: state?.otherCharges ?? rupees(input.otherChargesPaise || '0'),
     roundOff: state?.roundOff ?? '',
+    paidNow: typeof state?.paidNow === 'string' ? state.paidNow : '',
+    paidNowMethod: PAID_NOW_METHODS.includes(
+      state?.paidNowMethod as PaymentOutMethod,
+    )
+      ? (state?.paidNowMethod as PaymentOutMethod)
+      : 'CASH',
+    paidNowReference:
+      typeof state?.paidNowReference === 'string' ? state.paidNowReference : '',
   };
 }
 

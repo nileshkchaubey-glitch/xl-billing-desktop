@@ -143,6 +143,10 @@ export function PurchaseKeysHelp({
       <kbd key="e">Enter</kbd>,
     ],
     ['Next item from Rate', <kbd key="r">Enter</kbd>],
+    [
+      'Next field from Round-off, Paid now or its Method',
+      <kbd key="p">Enter</kbd>,
+    ],
     ['Last 5 buy rates from Rate', <kbd key="d">Alt+↓</kbd>],
     [
       'Save purchase',
@@ -189,11 +193,14 @@ export function PurchaseSavedSummary({
   workspaceControls,
   onNew,
   onBack,
+  onQuickPay,
 }: {
   bill: PurchaseBill;
   workspaceControls?: ReactNode;
   onNew: () => void;
   onBack: () => void;
+  /** Quick Pay (#101): Payment-Out with this bill prefilled. */
+  onQuickPay?: () => void;
 }) {
   return (
     <section
@@ -285,6 +292,16 @@ export function PurchaseSavedSummary({
           <dt>Total</dt>
           <dd>{money(bill.totalPaise)}</dd>
         </div>
+        {bill.paidPaise !== '0' && (
+          <div>
+            <dt>Paid now</dt>
+            <dd>{money(bill.paidPaise)}</dd>
+          </div>
+        )}
+        <div>
+          <dt>To pay on this bill</dt>
+          <dd data-testid="purchase-saved-to-pay">{money(bill.toPayPaise)}</dd>
+        </div>
       </dl>
       <div className="dialog-actions">
         <button
@@ -295,6 +312,15 @@ export function PurchaseSavedSummary({
         >
           Done
         </button>
+        {onQuickPay && BigInt(bill.toPayPaise) > 0n && (
+          <button
+            type="button"
+            className="button payment-out-quick-pay"
+            onClick={onQuickPay}
+          >
+            Quick Pay this bill
+          </button>
+        )}
         <button
           type="button"
           className="button primary purchase-save"

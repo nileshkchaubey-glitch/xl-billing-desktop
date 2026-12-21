@@ -32,6 +32,8 @@ const featureFileEdges = new Set([
   // New Purchase reuses the pure Item search and stock-quantity text helpers.
   `${sourceRoot}features/purchase-entry/PurchaseLines.tsx:${sourceRoot}features/invoice-entry/localItemSearch`,
   `${sourceRoot}features/purchase-entry/PurchaseLines.tsx:${sourceRoot}features/invoice-entry/stockHint`,
+  // Supplier statement (#101) reuses the read-only statement print sheet.
+  `${sourceRoot}features/payments-out/SupplierPanel.tsx:${sourceRoot}features/reports/StatementPrintPreview`,
   // Receipt CSV shares the reviewed spreadsheet-safe escaping utility.
   `${sourceRoot}features/payments/receiptExport.ts:${sourceRoot}features/reports/reportExport`,
 ]);

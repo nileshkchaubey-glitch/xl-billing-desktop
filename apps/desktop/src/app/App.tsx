@@ -57,6 +57,9 @@ import { StockCount } from '../features/stock/StockCount';
 import { ItemStockActions } from '../features/stock/StockCorrectionDialogs';
 import { RecycleBin } from '../features/recycle-bin/RecycleBin';
 import { NewPurchasePage } from '../features/purchase-entry/NewPurchasePage';
+import { PaymentOutPage } from '../features/payments-out/PaymentOutPage';
+import { SupplierPanel } from '../features/payments-out/SupplierPanel';
+import { useSupplierToPay } from '../features/payments-out/useSupplierToPay';
 import type { PurchaseEditorHandle } from '../features/purchase-entry/PurchaseEditor';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 import { PageMemoryProvider } from '../components/pageMemory';
@@ -72,6 +75,7 @@ type View =
   | 'new'
   | 'edit'
   | 'new-purchase'
+  | 'payments-out'
   | 'sales'
   | 'pending-payments'
   | 'payments'
@@ -144,6 +148,13 @@ const navigationGroups: SidebarGroup<View>[] = [
         label: 'New Purchase',
         icon: 'plus',
         keywords: ['purchase', 'supplier', 'buy', 'bill'],
+      },
+      {
+        view: 'payments-out',
+        label: 'Payment-Out',
+        icon: 'payments',
+        keywords: ['pay supplier', 'supplier payment', 'to pay', 'quick pay'],
+        quickNew: 'New Payment-Out',
       },
     ],
   },
@@ -372,8 +383,16 @@ function Workspace({
   const reportKey = reportFilter
     ? JSON.stringify(reportFilter)
     : reportPartyId || 'all-parties';
+  // Parties "To pay" column (#101): read from Rust only on Parties.
+  const supplierToPay = useSupplierToPay(
+    api,
+    view === 'parties' ? data?.parties : undefined,
+  );
   const [paymentPartyId, setPaymentPartyId] = useState('');
   const [paymentInvoiceId, setPaymentInvoiceId] = useState('');
+  // Payment-Out (#101): Quick Pay opens it with a supplier and a bill.
+  const [payOutSupplierId, setPayOutSupplierId] = useState('');
+  const [payOutPurchaseId, setPayOutPurchaseId] = useState('');
   const [partyDialog, setPartyDialog] = useState(false);
   const [editingParty, setEditingParty] = useState<Party | null>(null);
   const [editingMasterParty, setEditingMasterParty] = useState<Party | null>(
@@ -492,6 +511,10 @@ function Workspace({
       setPaymentPartyId(initialPartyId);
       setPaymentInvoiceId(initialInvoiceId);
     }
+    if (next === 'payments-out') {
+      setPayOutSupplierId(initialPartyId);
+      setPayOutPurchaseId(initialInvoiceId);
+    }
     if (next === 'new' && view !== 'new') {
       setInitialDraft(null);
       setDraftLabel(undefined);
@@ -507,6 +530,15 @@ function Workspace({
       document
         .querySelector<HTMLElement>('#payment-entry-form select')
         ?.focus();
+      return;
+    }
+    if (
+      next === 'payments-out' &&
+      view === 'payments-out' &&
+      !busy &&
+      !backupBusy
+    ) {
+      document.querySelector<HTMLElement>('#payment-out-form input')?.focus();
       return;
     }
     navigate(next);
@@ -834,6 +866,9 @@ function Workspace({
               onDirty={setDirty}
               onBusy={setBusy}
               onBack={() => navigate('dashboard')}
+              onQuickPay={(bill) =>
+                navigate('payments-out', bill.supplierId, bill.id)
+              }
             />
           )}
           {view === 'detail' && invoice && (
@@ -942,6 +977,17 @@ function Workspace({
               onChanged={async () => setData(await api.bootstrap())}
             />
           )}
+          {view === 'payments-out' && (
+            <PaymentOutPage
+              key={`${payOutSupplierId || 'all-suppliers'}:${payOutPurchaseId}`}
+              api={api}
+              parties={data.parties}
+              initialSupplierId={payOutSupplierId || undefined}
+              initialPurchaseId={payOutPurchaseId || undefined}
+              onBusy={setBusy}
+              onChanged={async () => setData(await api.bootstrap())}
+            />
+          )}
           {view === 'reports' && (
             <Reports
               key={reportKey}
@@ -977,6 +1023,16 @@ function Workspace({
               onEdit={setEditingMasterParty}
               onViewHistory={(party) => navigate('reports', party.id)}
               onReceivePayment={(party) => navigate('payments', party.id)}
+              toPay={supplierToPay.toPay}
+              renderSupplier={(party) => (
+                <SupplierPanel
+                  key={party.id}
+                  api={api}
+                  party={party}
+                  onPay={() => navigate('payments-out', party.id)}
+                  onChanged={supplierToPay.reload}
+                />
+              )}
               renderHistory={(partyId) => (
                 <Reports
                   key={partyId}
@@ -1222,6 +1278,10 @@ function Workspace({
                 if (pendingNavigation?.view === 'payments') {
                   setPaymentPartyId(pendingNavigation.partyId);
                   setPaymentInvoiceId(pendingNavigation.invoiceId);
+                }
+                if (pendingNavigation?.view === 'payments-out') {
+                  setPayOutSupplierId(pendingNavigation.partyId);
+                  setPayOutPurchaseId(pendingNavigation.invoiceId);
                 }
                 if (
                   pendingNavigation?.view === 'detail' &&

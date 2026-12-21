@@ -2,12 +2,15 @@ import { useMemo, type RefObject } from 'react';
 import type { Party } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { Field } from '../../components/ui';
+import { money } from '../../lib/money';
 import { isSupplier, type PurchaseForm } from './purchaseModel';
 
 interface Props {
   form: PurchaseForm;
   parties: Party[];
   saving: boolean;
+  /** The chosen supplier's To pay from Rust (#101); null while unknown. */
+  toPay?: string | null;
   supplierInput: RefObject<HTMLInputElement | null>;
   billNoInput: RefObject<HTMLInputElement | null>;
   onChange: (change: Partial<PurchaseForm>) => void;
@@ -20,6 +23,7 @@ export function PurchaseHeader({
   form,
   parties,
   saving,
+  toPay = null,
   supplierInput,
   billNoInput,
   onChange,
@@ -78,9 +82,19 @@ export function PurchaseHeader({
           disabled={saving}
         />
         <div className="party-outstanding">
-          {supplier
-            ? supplier.city || 'City not provided'
-            : 'Select a Supplier to begin'}
+          {supplier ? (
+            <>
+              {supplier.city || 'City not provided'}
+              {toPay !== null && (
+                <span className="purchase-supplier-to-pay">
+                  {' '}
+                  · To pay <strong>{money(toPay)}</strong>
+                </span>
+              )}
+            </>
+          ) : (
+            'Select a Supplier to begin'
+          )}
         </div>
       </div>
       <Field label="Supplier bill no. (optional)">
