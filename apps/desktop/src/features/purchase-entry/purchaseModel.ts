@@ -1,6 +1,7 @@
 import type {
   ItemPurchaseRates,
   Party,
+  PurchaseBill,
   PaymentOutMethod,
   PurchaseInput,
   PurchaseLine,
@@ -399,4 +400,44 @@ export function lastBuyHint(
   if (absolute * 100n > last * 25n)
     hint.warning = `Rate ${delta > 0n ? 'jump' : 'drop'}: ${percent} ${delta > 0n ? 'higher' : 'lower'} than last buy — check before saving`;
   return hint;
+}
+
+/**
+ * Edit form of a saved bill (#99). Round-off stays blank (automatic) when the
+ * saved round-off is the automatic one: a whole-rupee total with round-off
+ * between −0.49 and +0.50. Otherwise the saved round-off is shown as typed.
+ */
+export function formFromBill(
+  bill: PurchaseBill,
+  key: string = crypto.randomUUID(),
+): PurchaseForm {
+  const form = formFromDraft({
+    idempotencyKey: key,
+    supplierId: bill.supplierId,
+    supplierBillNo: bill.supplierBillNo ?? '',
+    billDate: bill.billDate,
+    dueDate: bill.dueDate,
+    notes: bill.notes,
+    lines: bill.lines.map((line) => ({
+      itemId: line.itemId,
+      packs: line.packs,
+      qty: line.qty,
+      rateKind: line.rateKind,
+      ratePaise: line.ratePaise,
+    })),
+    discount: bill.discount,
+    otherChargesLabel: bill.otherChargesLabel,
+    otherChargesPaise: bill.otherChargesPaise,
+    roundOffPaise: bill.roundOffPaise,
+  });
+  const round = BigInt(bill.roundOffPaise);
+  const automatic =
+    BigInt(bill.totalPaise) % 100n === 0n && round >= -49n && round <= 50n;
+  return { ...form, roundOff: automatic ? '' : roundOffText(round) };
+}
+
+/** -25 → "-0.25", 40 → "0.40" (round-off is always under one rupee). */
+function roundOffText(paise: bigint): string {
+  const absolute = paise < 0n ? -paise : paise;
+  return `${paise < 0n ? '-' : ''}0.${absolute.toString().padStart(2, '0')}`;
 }

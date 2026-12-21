@@ -26,6 +26,8 @@ interface Options {
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
   onSaved: (bill: PurchaseBill, andNew: boolean) => void;
+  /** False while the editor edits a saved bill (#99): no draft, no guards. */
+  enabled?: boolean;
 }
 
 /**
@@ -46,6 +48,7 @@ export function usePurchasePersistence({
   onDirty,
   onBusy,
   onSaved,
+  enabled = true,
 }: Options) {
   const [dirty, setDirty] = useState(restored);
   const [saving, setSaving] = useState(false);
@@ -66,8 +69,12 @@ export function usePurchasePersistence({
     discarded.current = false;
     setDirty(true);
   }, []);
-  useEffect(() => onDirty(dirty), [dirty, onDirty]);
-  useEffect(() => onBusy(saving), [saving, onBusy]);
+  useEffect(() => {
+    if (enabled) onDirty(dirty);
+  }, [enabled, dirty, onDirty]);
+  useEffect(() => {
+    if (enabled) onBusy(saving);
+  }, [enabled, saving, onBusy]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -84,7 +91,7 @@ export function usePurchasePersistence({
   );
   useEffect(() => {
     clearTimeout(draftTimer.current);
-    if (!dirty || saving || discarded.current) return;
+    if (!enabled || !dirty || saving || discarded.current) return;
     setDraftStatus('Saving draft…');
     draftTimer.current = setTimeout(() => {
       const snapshot = draftSnapshot();
@@ -102,7 +109,7 @@ export function usePurchasePersistence({
         });
     }, 550);
     return () => clearTimeout(draftTimer.current);
-  }, [api, draftSnapshot, dirty, saving]);
+  }, [api, draftSnapshot, enabled, dirty, saving]);
   const discard = useCallback(async () => {
     discarded.current = true;
     clearTimeout(draftTimer.current);
@@ -122,6 +129,7 @@ export function usePurchasePersistence({
     await api.savePurchaseDraft(snapshot);
   }, [api, draftSnapshot]);
   useEffect(() => {
+    if (!enabled) return;
     const handler = (event: BeforeUnloadEvent) => {
       if (dirty && !discarded.current) {
         event.preventDefault();
@@ -130,7 +138,7 @@ export function usePurchasePersistence({
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [dirty]);
+  }, [enabled, dirty]);
   const save = useCallback(
     async (andNew: boolean) => {
       if (saveLock.current) return;

@@ -14,6 +14,8 @@ import type {
   InvoiceInput,
   Item,
   Party,
+  PurchaseBill,
+  PurchaseDetail,
   ReportFilter,
   WorkspacePreferences,
   AppUpdateService,
@@ -57,10 +59,15 @@ import { StockCount } from '../features/stock/StockCount';
 import { ItemStockActions } from '../features/stock/StockCorrectionDialogs';
 import { RecycleBin } from '../features/recycle-bin/RecycleBin';
 import { NewPurchasePage } from '../features/purchase-entry/NewPurchasePage';
+import {
+  PurchaseEditor,
+  type PurchaseEditorHandle,
+} from '../features/purchase-entry/PurchaseEditor';
+import { PurchasesRegister } from '../features/purchases/PurchasesRegister';
+import { PurchaseDetailPage } from '../features/purchases/PurchaseDetailPage';
 import { PaymentOutPage } from '../features/payments-out/PaymentOutPage';
 import { SupplierPanel } from '../features/payments-out/SupplierPanel';
 import { useSupplierToPay } from '../features/payments-out/useSupplierToPay';
-import type { PurchaseEditorHandle } from '../features/purchase-entry/PurchaseEditor';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 import { PageMemoryProvider } from '../components/pageMemory';
 import { Dashboard } from '../features/dashboard/Dashboard';
@@ -75,6 +82,9 @@ type View =
   | 'new'
   | 'edit'
   | 'new-purchase'
+  | 'purchases'
+  | 'purchase-detail'
+  | 'edit-purchase'
   | 'payments-out'
   | 'sales'
   | 'pending-payments'
@@ -150,6 +160,12 @@ const navigationGroups: SidebarGroup<View>[] = [
         keywords: ['purchase', 'supplier', 'buy', 'bill'],
       },
       {
+        view: 'purchases',
+        label: 'Purchases',
+        icon: 'sales',
+        keywords: ['purchase register', 'purchase bills', 'supplier bills'],
+      },
+      {
         view: 'payments-out',
         label: 'Payment-Out',
         icon: 'payments',
@@ -207,7 +223,9 @@ const navigation = navigationGroups.flatMap((group) => group.entries);
 function isActiveScreen(current: View, screen: View) {
   return (
     current === screen ||
-    (screen === 'sales' && (current === 'detail' || current === 'edit'))
+    (screen === 'sales' && (current === 'detail' || current === 'edit')) ||
+    (screen === 'purchases' &&
+      (current === 'purchase-detail' || current === 'edit-purchase'))
   );
 }
 
@@ -282,9 +300,12 @@ function Workspace({
   const setBillingLayout = useCallback((billingLayout: BillingLayout) => {
     setWorkspace((current) => ({ ...current, billingLayout }));
   }, []);
-  // New Sale, Edit Invoice and New Purchase open in Focus Mode.
+  // New Sale, Edit Invoice, New Purchase and Edit Purchase open in Focus Mode.
   const billingOpen =
-    view === 'new' || view === 'edit' || view === 'new-purchase';
+    view === 'new' ||
+    view === 'edit' ||
+    view === 'new-purchase' ||
+    view === 'edit-purchase';
   const sidebarVisible = !billingOpen || billingLayout === 'expanded';
   const cloud = useCloudBackupStatus(api, !!data?.business);
   const [dirty, setDirty] = useState(false);
@@ -403,7 +424,10 @@ function Workspace({
   const editor = useRef<EditorHandle>(null);
   const purchaseEditor = useRef<PurchaseEditorHandle>(null);
   // Purchase work keeps its own draft, separate from the sale draft (#98).
-  const purchaseOpen = view === 'new-purchase';
+  // Edit Purchase (#99) has no draft, like Edit Invoice.
+  const purchaseEditing = view === 'edit-purchase';
+  const purchaseOpen = view === 'new-purchase' || purchaseEditing;
+  const [purchase, setPurchase] = useState<PurchaseDetail | null>(null);
   const flushDraft = useCallback(
     () =>
       purchaseOpen
@@ -599,6 +623,37 @@ function Workspace({
     }
   }
   const clearDetailAction = useCallback(() => setDetailAction(null), []);
+  // Purchases register → purchase page (#99); Back returns to the register
+  // with its filters (page memory).
+  async function openPurchase(id: string) {
+    setBanner(null);
+    try {
+      setPurchase(await api.getPurchase(id));
+      setView('purchase-detail');
+    } catch (cause) {
+      setBanner(errorMessage(cause));
+    }
+  }
+  const purchaseAmended = useCallback(
+    (bill: PurchaseBill) => {
+      // The editor closes now, so release the app's guards here.
+      setBusy(false);
+      setDirty(false);
+      setPurchase((current) =>
+        current ? { ...current, purchase: bill } : current,
+      );
+      setView('purchase-detail');
+      void api
+        .getPurchase(bill.id)
+        .then(setPurchase)
+        .catch((cause) =>
+          setBanner(
+            `Purchase saved. Refresh of its versions failed: ${errorMessage(cause)}`,
+          ),
+        );
+    },
+    [api, setView],
+  );
   // Ctrl+K invoice result: the same unsaved-work guard as any other page.
   function openSearchedInvoice(id: string) {
     if (busy || backupBusy) return;
@@ -763,7 +818,13 @@ function Workspace({
           <span>
             Billing workspace <span className="topbar-separator">/</span>{' '}
             {navigation.find((entry) => entry.view === view)?.label ??
-              (view === 'edit' ? 'Edit Invoice' : 'Invoice detail')}
+              (view === 'edit'
+                ? 'Edit Invoice'
+                : view === 'purchase-detail'
+                  ? 'Purchase detail'
+                  : view === 'edit-purchase'
+                    ? 'Edit Purchase'
+                    : 'Invoice detail')}
           </span>
           <div>
             <CloudBackupChip
@@ -865,10 +926,62 @@ function Workspace({
               onItem={itemCreated}
               onDirty={setDirty}
               onBusy={setBusy}
-              onBack={() => navigate('dashboard')}
+              onBack={() => navigate('purchases')}
               onQuickPay={(bill) =>
                 navigate('payments-out', bill.supplierId, bill.id)
               }
+            />
+          )}
+          {view === 'purchases' && (
+            <PurchasesRegister
+              api={api}
+              onOpenPurchase={(id) => void openPurchase(id)}
+              onNewPurchase={() => navigate('new-purchase')}
+            />
+          )}
+          {view === 'purchase-detail' && purchase && (
+            <PurchaseDetailPage
+              api={api}
+              detail={purchase}
+              onBusy={setBusy}
+              onBack={() => {
+                // Back keeps the register as it was: no reset of its filters.
+                if (busy || backupBusy) return;
+                setBanner(null);
+                setView('purchases');
+              }}
+              onEdit={() => {
+                if (busy || backupBusy) return;
+                setBanner(null);
+                setView('edit-purchase');
+              }}
+              onNew={() => navigate('new-purchase')}
+              onChanged={setPurchase}
+              onQuickPay={() =>
+                navigate(
+                  'payments-out',
+                  purchase.purchase.supplierId,
+                  purchase.purchase.id,
+                )
+              }
+            />
+          )}
+          {view === 'edit-purchase' && purchase && (
+            <PurchaseEditor
+              key={`edit-${purchase.purchase.id}-${purchase.purchase.revision}`}
+              ref={purchaseEditor}
+              api={api}
+              parties={data.parties}
+              items={data.items}
+              initialDraft={null}
+              editingBill={purchase.purchase}
+              workspaceControls={billingControls}
+              onParty={partyCreated}
+              onItem={itemCreated}
+              onDirty={setDirty}
+              onBusy={setBusy}
+              onSaved={purchaseAmended}
+              onCancel={() => navigate('purchase-detail')}
             />
           )}
           {view === 'detail' && invoice && (
@@ -1239,18 +1352,22 @@ function Workspace({
           if (!open && !discarding) setPendingNavigation(null);
         }}
         title={
-          purchaseOpen
-            ? 'Discard unsaved purchase?'
-            : view === 'edit'
-              ? 'Discard invoice changes?'
-              : 'Discard unsaved invoice?'
+          purchaseEditing
+            ? 'Discard purchase changes?'
+            : purchaseOpen
+              ? 'Discard unsaved purchase?'
+              : view === 'edit'
+                ? 'Discard invoice changes?'
+                : 'Discard unsaved invoice?'
         }
         description={
-          purchaseOpen
-            ? 'This purchase has not been saved. Discarding removes its working draft.'
-            : view === 'edit'
-              ? 'Discard these unsaved changes and keep the saved invoice. Your New Sale draft is preserved.'
-              : 'This invoice has not been saved. Discarding removes its working draft.'
+          purchaseEditing
+            ? 'Discard these unsaved changes and keep the saved purchase. Your New Purchase draft is preserved.'
+            : purchaseOpen
+              ? 'This purchase has not been saved. Discarding removes its working draft.'
+              : view === 'edit'
+                ? 'Discard these unsaved changes and keep the saved invoice. Your New Sale draft is preserved.'
+                : 'This invoice has not been saved. Discarding removes its working draft.'
         }
       >
         <div className="dialog-actions">
@@ -1307,10 +1424,10 @@ function Workspace({
           >
             {discarding
               ? 'Discarding…'
-              : purchaseOpen
-                ? 'Discard purchase'
-                : view === 'edit'
-                  ? 'Discard changes'
+              : purchaseEditing || view === 'edit'
+                ? 'Discard changes'
+                : purchaseOpen
+                  ? 'Discard purchase'
                   : 'Discard invoice'}
           </button>
         </div>
@@ -1323,20 +1440,24 @@ function Workspace({
         title={
           backupBusy
             ? 'Backup or recovery in progress'
-            : purchaseOpen
-              ? 'Keep your unfinished purchase?'
-              : view === 'edit'
-                ? 'Discard invoice changes and close?'
-                : 'Keep your unfinished invoice?'
+            : purchaseEditing
+              ? 'Discard purchase changes and close?'
+              : purchaseOpen
+                ? 'Keep your unfinished purchase?'
+                : view === 'edit'
+                  ? 'Discard invoice changes and close?'
+                  : 'Keep your unfinished invoice?'
         }
         description={
           backupBusy
             ? 'Keep XL Billing open until verification finishes. You can close it normally afterwards.'
-            : purchaseOpen
-              ? 'Keep a working draft on this device before closing. It does not create a saved purchase.'
-              : view === 'edit'
-                ? 'Closing discards unsaved edits. The saved invoice and your New Sale draft are preserved.'
-                : 'Keep a working draft on this device before closing. It does not create a saved sale.'
+            : purchaseEditing
+              ? 'Closing discards unsaved edits. The saved purchase and your New Purchase draft are preserved.'
+              : purchaseOpen
+                ? 'Keep a working draft on this device before closing. It does not create a saved purchase.'
+                : view === 'edit'
+                  ? 'Closing discards unsaved edits. The saved invoice and your New Sale draft are preserved.'
+                  : 'Keep a working draft on this device before closing. It does not create a saved sale.'
         }
       >
         <ErrorBanner message={closeError} />
@@ -1362,7 +1483,7 @@ function Workspace({
             disabled={busy || backupBusy || closing}
             onClick={keepDraftAndClose}
           >
-            {view === 'edit'
+            {view === 'edit' || purchaseEditing
               ? closing
                 ? 'Closing…'
                 : 'Discard changes & close'

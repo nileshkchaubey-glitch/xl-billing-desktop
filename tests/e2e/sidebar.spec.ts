@@ -51,6 +51,7 @@ test('one sidebar names every page, highlights the current one and has no icon r
     'Pending Payments',
     'Opening receivables',
     'New Purchase',
+    'Purchases',
     'Payment-Out',
     'Items',
     'Opening stock',
@@ -80,6 +81,7 @@ test('one sidebar names every page, highlights the current one and has no icon r
   for (const [label, screen] of [
     ['Sale', 'sales'],
     ['Payment-In', 'payments'],
+    ['Purchases', 'purchases'],
     ['Payment-Out', 'payments-out'],
     ['Items', 'items'],
     ['Opening stock', 'opening-stock'],

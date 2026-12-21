@@ -48,6 +48,8 @@ interface Props {
   pending: boolean;
   dirty: boolean;
   saving: boolean;
+  /** Edit Purchase: Rust refuses Paid now on an edit, so it is not shown. */
+  editing?: boolean;
   onChange: (change: Partial<PurchaseForm>) => void;
 }
 
@@ -62,6 +64,7 @@ export function PurchaseTotalsCard({
   pending,
   dirty,
   saving,
+  editing = false,
   onChange,
 }: Props) {
   const shown = (value: string | undefined) => (value ? money(value) : '—');
@@ -157,7 +160,7 @@ export function PurchaseTotalsCard({
               aria-describedby="purchase-round-off-hint"
               value={form.roundOff}
               onChange={(event) => onChange({ roundOff: event.target.value })}
-              onKeyDown={enterTo(paidNowInput)}
+              onKeyDown={editing ? undefined : enterTo(paidNowInput)}
               disabled={saving}
             />
             <small id="purchase-round-off-hint" className="muted">
@@ -175,65 +178,71 @@ export function PurchaseTotalsCard({
             {shown(totals?.totalPaise)}
           </strong>
         </div>
-        <div className="summary-row purchase-paid-now">
-          <label htmlFor="purchase-paid-now">Paid now (₹)</label>
-          <div className="inline-money">
-            <input
-              id="purchase-paid-now"
-              ref={paidNowInput}
-              inputMode="decimal"
-              placeholder="0.00"
-              value={form.paidNow}
-              onChange={(event) => onChange({ paidNow: event.target.value })}
-              onKeyDown={enterTo(methodInput)}
-              disabled={saving}
-            />
-            <select
-              ref={methodInput}
-              aria-label="Paid now method"
-              value={form.paidNowMethod}
-              onChange={(event) =>
-                onChange({
-                  paidNowMethod: event.target.value as PaymentOutMethod,
-                })
-              }
-              onKeyDown={enterTo(referenceInput)}
-              disabled={saving}
-            >
-              {PAID_NOW_METHODS.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div className="summary-row">
-          <label htmlFor="purchase-paid-now-reference">
-            Paid now reference
-          </label>
-          <input
-            id="purchase-paid-now-reference"
-            ref={referenceInput}
-            maxLength={200}
-            placeholder="UPI ref, cheque no.…"
-            value={form.paidNowReference}
-            onChange={(event) =>
-              onChange({ paidNowReference: event.target.value })
-            }
-            disabled={saving}
-          />
-        </div>
-        <div className="summary-row purchase-balance">
-          <span>Balance (To pay on this bill)</span>
-          <strong data-testid="purchase-balance">
-            {balanceText(totals?.totalPaise, form.paidNow)}
-          </strong>
-        </div>
-        {overPaid && (
-          <p className="field-error" role="status">
-            Paid now is more than the total.
-          </p>
+        {!editing && (
+          <>
+            <div className="summary-row purchase-paid-now">
+              <label htmlFor="purchase-paid-now">Paid now (₹)</label>
+              <div className="inline-money">
+                <input
+                  id="purchase-paid-now"
+                  ref={paidNowInput}
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={form.paidNow}
+                  onChange={(event) =>
+                    onChange({ paidNow: event.target.value })
+                  }
+                  onKeyDown={enterTo(methodInput)}
+                  disabled={saving}
+                />
+                <select
+                  ref={methodInput}
+                  aria-label="Paid now method"
+                  value={form.paidNowMethod}
+                  onChange={(event) =>
+                    onChange({
+                      paidNowMethod: event.target.value as PaymentOutMethod,
+                    })
+                  }
+                  onKeyDown={enterTo(referenceInput)}
+                  disabled={saving}
+                >
+                  {PAID_NOW_METHODS.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="summary-row">
+              <label htmlFor="purchase-paid-now-reference">
+                Paid now reference
+              </label>
+              <input
+                id="purchase-paid-now-reference"
+                ref={referenceInput}
+                maxLength={200}
+                placeholder="UPI ref, cheque no.…"
+                value={form.paidNowReference}
+                onChange={(event) =>
+                  onChange({ paidNowReference: event.target.value })
+                }
+                disabled={saving}
+              />
+            </div>
+            <div className="summary-row purchase-balance">
+              <span>Balance (To pay on this bill)</span>
+              <strong data-testid="purchase-balance">
+                {balanceText(totals?.totalPaise, form.paidNow)}
+              </strong>
+            </div>
+            {overPaid && (
+              <p className="field-error" role="status">
+                Paid now is more than the total.
+              </p>
+            )}
+          </>
         )}
         <p className="purchase-cost-note muted">
           Discount and freight stay separate from item cost.

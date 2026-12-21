@@ -60,6 +60,29 @@ Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBa
 - Under each line: last buy rate per unit, its date and % change (text only, never focusable). Over 25% either way shows a warning text; it never blocks Save.
 - Request key: a retry of the same bill reuses it; after a change the next save gets a new one. Rust messages (for example a duplicate supplier bill no.) are shown as they are and the bill stays on screen.
 - F8 shows the saved bill; F9 opens a fresh form with a one-line "Saved PUR/…" note. The purchase draft is separate from the sale draft.
+- Esc (or Cancel / Back, or Done on the saved bill) goes to Purchases.
+- The supplier line shows the supplier's To pay (Rust `supplier_to_pay`). Footer: Paid now (₹), its method and reference (Enter moves Round-off → Paid now → Method → Reference) and a Balance preview. Paid now is sent as `paidNow` only when more than 0; Rust saves it as an allocated Payment-Out in the same save. Edit Purchase does not show Paid now. The saved bill shows Paid now and To pay, and Quick Pay when something is left to pay.
+
+## Purchases and the purchase page
+
+- Purchases (`features/purchases`) sits after New Purchase in the Purchase group. It uses the shared register pieces like Sales: search (our no., supplier bill no. or supplier), bill date range, status filter (Active, Cancelled, In bin — always as text), sortable columns with funnel filters, a sticky Total row of active bills only, Export CSV and Print, ↑ ↓ Home End and Enter to open. Its filters, sort, page and last opened row stay in page memory.
+- The purchase page shows the supplier, bill no., dates, lines (per unit or per pack, with the unit rate of a pack line), Subtotal, Discount, Other charges, Round-off, Total, Paid, To pay and every saved version. Back and Esc return to Purchases with its filters.
+- Edit purchase opens the New Purchase editor in edit mode (Focus Mode, no draft, supplier fixed, reason required, no Save & New). It sends `amend_purchase` with the expected version and a request key that a retry reuses. Cancel purchase and Move to Recycle Bin each need a reason. Rust messages (for example a Payment-Out on the bill) are shown as they are.
+- Purchase bills in the Recycle Bin show read-only in their own table on the Recycle Bin page, labelled Purchase; the Transaction type filter has a Purchase choice. Styles live in `purchases.css` (teal).
+
+## Payment-Out
+
+- One page (`features/payments-out`) after Purchases in the Purchase group, in amber (`--work-payment-out`, `payments-out.css`): top band, PAYMENT-OUT chip, tinted entry card, amber table header and Save. The sidebar "+" opens it on Supplier.
+- Form: Supplier (Supplier and Both parties only) with its To pay, Payment date, Amount, Method (Cash, Bank, UPI, Other), Reference, Notes. Open bills and the opening To pay come from Rust `supplier_open_bills`, oldest first: Date, Our no., Supplier bill no., Total, Due, Pay now.
+- "Allocate oldest first" (Alt+A) fills Pay now from the oldest row until the amount is used; it never runs by itself. The footer says "Allocated ₹X of ₹Y ✓" (or what is left or over). Save (F8 / Ctrl+S) works only when the allocations equal the amount (no advance); each allocation sends the due it showed (`expectedDuePaise`) and Rust checks everything again.
+- Request key: a retry of the same payment reuses it; any change gets a new one. Rust messages (for example "changed: To pay is now …") are shown as they are, and the bills are read again; typed amounts stay only on rows whose due did not change.
+- Quick Pay (New Purchase saved bill, purchase page) opens the page with the supplier and the bill; its due is read again from Rust before the amount and allocation are prefilled, and focus starts on Amount.
+- The Payment-Out register below uses the shared register parts (date range, status filter, sort, Total row of active payments, Export CSV and Print, row keys). View shows `get_payment_out`; Reverse needs a reason, is audited and moves the payment to its Recycle Bin, so its bills are due again.
+
+## Parties: To pay and supplier side
+
+- The Parties list has a To pay column (Rust `supplier_to_pay` per Supplier and Both party; "—" for Customers). A Both party shows To receive and To pay as two separate cards, never netted.
+- A Supplier or Both party has a supplier panel: Pay supplier, opening To pay (set once with date and amount; a correction needs a reason and the current version) and the supplier statement (opening, purchases, cancellations, Payment-Out, reversals and the running To pay). Print supplier statement reuses `StatementPrintPreview` with a supplier view. A Supplier only party shows no customer statement.
 
 ## Print
 

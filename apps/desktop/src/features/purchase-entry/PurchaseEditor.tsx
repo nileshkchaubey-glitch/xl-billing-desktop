@@ -17,7 +17,7 @@ import type {
   PurchaseInput,
   PurchaseRateHistory,
 } from '../../../../../packages/contracts';
-import { ErrorBanner } from '../../components/ui';
+import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage, parseDisplayDate, rupees } from '../../lib/money';
 import { PURCHASE_PARTY_TYPES } from '../../lib/partyType';
 import { ItemDialog, PartyDialog } from '../masters/MasterDialogs';
@@ -32,10 +32,12 @@ import { PurchaseTotalsCard } from './PurchaseTotalsCard';
 import {
   blankPurchaseForm,
   blankPurchaseLine,
+  formFromBill,
   formFromDraft,
   type PurchaseEditorLine,
   type PurchaseForm,
 } from './purchaseModel';
+import { usePurchaseAmendment } from './usePurchaseAmendment';
 import { usePurchasePersistence } from './usePurchasePersistence';
 import { usePurchasePreview } from './usePurchasePreview';
 import { usePurchaseShortcuts } from './usePurchaseShortcuts';
@@ -50,6 +52,8 @@ interface Props {
   parties: Party[];
   items: Item[];
   initialDraft: PurchaseInput | null;
+  /** Edit Purchase (#99): the saved bill to amend with a reason. */
+  editingBill?: PurchaseBill;
   /** One line about the bill saved just before (Save & New). */
   notice?: string | null;
   workspaceControls?: ReactNode;
@@ -65,7 +69,10 @@ type CreateIntent =
   | { kind: 'supplier'; initialName: string }
   | { kind: 'item'; initialName: string; row: number };
 
-/** New Purchase entry (#98). Rust previews and saves every amount. */
+/**
+ * New Purchase entry (#98) and Edit Purchase (#99). Rust previews and saves
+ * every amount. Editing keeps the supplier and has no draft or number.
+ */
 export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
   function PurchaseEditor(
     {
@@ -73,6 +80,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
       parties,
       items,
       initialDraft,
+      editingBill,
       notice,
       workspaceControls,
       onParty,
@@ -85,8 +93,14 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
     ref,
   ) {
     const [form, setForm] = useState<PurchaseForm>(() =>
-      initialDraft ? formFromDraft(initialDraft) : blankPurchaseForm(),
+      editingBill
+        ? formFromBill(editingBill)
+        : initialDraft
+          ? formFromDraft(initialDraft)
+          : blankPurchaseForm(),
     );
+    const [reason, setReason] = useState('');
+    const reasonInput = useRef<HTMLTextAreaElement | null>(null);
     const [createIntent, setCreateIntent] = useState<CreateIntent | null>(null);
     const createFocus = useRef<HTMLElement | null>(null);
     const [help, setHelp] = useState(false);
@@ -96,8 +110,13 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
     const packsInputs = useRef<(HTMLInputElement | null)[]>([]);
 
     // Indicative number only; Rust takes the real one on save.
-    const [numberPreview, setNumberPreview] = useState('Number on save');
+    const [numberPreview, setNumberPreview] = useState(
+      editingBill
+        ? `${editingBill.purchaseNumber} · Version ${editingBill.revision}`
+        : 'Number on save',
+    );
     useEffect(() => {
+      if (editingBill) return;
       let date: string;
       try {
         date = parseDisplayDate(form.billDate);
@@ -120,7 +139,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
       return () => {
         current = false;
       };
-    }, [api, form.billDate]);
+    }, [api, form.billDate, editingBill]);
 
     // Stock now, display only. The form opens fresh after every save.
     const [stock, setStock] = useState<ItemStockList | null>(null);
@@ -196,6 +215,25 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
       (saving: boolean) => onBusy(saving || !!createIntent),
       [onBusy, createIntent],
     );
+    const creation = usePurchasePersistence({
+      api,
+      form,
+      restored: !editingBill && !!initialDraft,
+      supplierInput,
+      onDirty,
+      onBusy: reportBusy,
+      onSaved,
+      enabled: !editingBill,
+    });
+    const amendment = usePurchaseAmendment({
+      api,
+      bill: editingBill,
+      form,
+      reason,
+      onDirty,
+      onBusy: reportBusy,
+      onSaved,
+    });
     const {
       dirty,
       saving,
@@ -204,22 +242,24 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
       markDirty,
       discard,
       flushDraft,
-      save,
-    } = usePurchasePersistence({
-      api,
-      form,
-      restored: !!initialDraft,
-      supplierInput,
-      onDirty,
-      onBusy: reportBusy,
-      onSaved,
-    });
+    } = editingBill ? amendment : creation;
+    // An edit has no Save & New: F9 saves the edit like F8.
+    const createSave = creation.save;
+    const amendSave = amendment.save;
+    const save = useCallback(
+      (andNew: boolean) =>
+        editingBill ? amendSave(false) : createSave(andNew),
+      [editingBill, amendSave, createSave],
+    );
     useImperativeHandle(ref, () => ({ discard, flushDraft }), [
       discard,
       flushDraft,
     ]);
     useEffect(() => {
-      supplierInput.current?.focus();
+      if (editingBill) reasonInput.current?.focus();
+      else supplierInput.current?.focus();
+      // Focus once when the form opens.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     function change(next: Partial<PurchaseForm>) {
@@ -290,9 +330,10 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
       <div
         className="invoice-workspace purchase-workspace"
         role="region"
-        aria-label="New Purchase"
+        aria-label={editingBill ? 'Edit Purchase' : 'New Purchase'}
       >
         <PurchaseHeading
+          title={editingBill ? 'Edit Purchase' : 'New Purchase'}
           draftStatus={draftStatus}
           saving={saving}
           numberPreview={numberPreview}
@@ -305,12 +346,35 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
           </p>
         )}
         <ErrorBanner message={error} />
+        {editingBill && (
+          <div className="invoice-edit-reason card purchase-edit-reason">
+            <p>
+              Purchase number and Supplier cannot change. The earlier version
+              stays saved and stock is posted again.
+            </p>
+            <Field label="Reason for changes">
+              <textarea
+                ref={reasonInput}
+                rows={1}
+                required
+                maxLength={1000}
+                value={reason}
+                disabled={saving}
+                onChange={(event) => {
+                  markDirty();
+                  setReason(event.target.value);
+                }}
+              />
+            </Field>
+          </div>
+        )}
         <div className="invoice-entry-layout">
           <div className="invoice-entry-main">
             <PurchaseHeader
               form={form}
               parties={parties}
               saving={saving}
+              fixedSupplierName={editingBill?.supplierName}
               toPay={toPay?.id === form.supplierId ? toPay.paise : null}
               supplierInput={supplierInput}
               billNoInput={billNoInput}
@@ -356,10 +420,12 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
             pending={preview.pending}
             dirty={dirty}
             saving={saving}
+            editing={!!editingBill}
             onChange={change}
           />
         </div>
         <PurchaseActions
+          editing={!!editingBill}
           dirty={dirty}
           saving={saving}
           total={preview.totals?.totalPaise ?? null}
