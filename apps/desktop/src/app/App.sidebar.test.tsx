@@ -65,6 +65,7 @@ describe('sidebar', () => {
       'Opening receivables',
       'New Purchase',
       'Purchases',
+      'Payment-Out',
       'Items',
       'Opening stock',
       'Stock Count',
@@ -85,6 +86,11 @@ describe('sidebar', () => {
       within(navigation).getByRole('group', { name: 'Purchase group' }),
     ).toContainElement(
       within(navigation).getByRole('button', { name: 'New Purchase' }),
+    );
+    expect(
+      within(navigation).getByRole('group', { name: 'Purchase group' }),
+    ).toContainElement(
+      within(navigation).getByRole('button', { name: 'Payment-Out' }),
     );
     expect(
       within(navigation).getByRole('button', { name: 'Items & Stock group' }),
@@ -244,6 +250,7 @@ describe('sidebar', () => {
       'Opening receivables',
       'New Purchase',
       'Purchases',
+      'Payment-Out',
       'Items',
       'Opening stock',
       'Stock Count',

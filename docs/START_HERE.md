@@ -24,7 +24,7 @@ Read [AGENTS](../AGENTS.md) first. This page says what is true now; resolve live
 
 ## Known limits
 
-- Not built: Payment-Out (New Purchase, Purchases and purchase edit are built but not released), expenses, stock, GST, Payment-In edit. See [TASKS](TASKS.md) and [KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md).
+- Not released yet: New Purchase, Purchases, purchase edit and Payment-Out are built. Not built: expenses, stock, GST, Payment-In edit. See [TASKS](TASKS.md) and [KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md).
 - OneDrive restore was verified only with a locally staged backup on the Dell; restore on another PC or from a custom folder only is **unverified**.
 - Not verified: physical pendrive full/disconnect faults, Authenticode signing, direct 0.1.12 → corrected 0.1.13 upgrade, Reports at native 1920 width (blocked by the Dell screen size; browser check passed).
 - Keyboard incident [#19](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/19) is closed as "no recurrence"; root cause unknown.
