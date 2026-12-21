@@ -188,6 +188,28 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [loadRates]);
 
+    // Supplier To pay (#101), display only, read from Rust on choose.
+    const [toPay, setToPay] = useState<{ id: string; paise: string } | null>(
+      null,
+    );
+    useEffect(() => {
+      let current = true;
+      if (!form.supplierId) return;
+      const supplierId = form.supplierId;
+      void Promise.resolve()
+        .then(() => api.supplierToPay(supplierId))
+        .then((result) => {
+          if (current && result)
+            setToPay({ id: supplierId, paise: result.toPayPaise });
+        })
+        .catch(() => {
+          /* To pay is a hint; purchase entry works without it. */
+        });
+      return () => {
+        current = false;
+      };
+    }, [api, form.supplierId]);
+
     const preview = usePurchasePreview(api, form);
     const reportBusy = useCallback(
       (saving: boolean) => onBusy(saving || !!createIntent),
@@ -353,6 +375,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
               parties={parties}
               saving={saving}
               fixedSupplierName={editingBill?.supplierName}
+              toPay={toPay?.id === form.supplierId ? toPay.paise : null}
               supplierInput={supplierInput}
               billNoInput={billNoInput}
               onChange={change}
@@ -397,6 +420,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
             pending={preview.pending}
             dirty={dirty}
             saving={saving}
+            editing={!!editingBill}
             onChange={change}
           />
         </div>

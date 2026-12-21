@@ -33,6 +33,7 @@
 | Create Supplier or Item from its search field              | Alt+N             |
 | Next cell: Supplier → bill no. → Item; Packs → Qty → Rate  | Enter             |
 | Next item (adds a row) from Rate                           | Enter             |
+| Round-off → Paid now → its Method → its Reference          | Enter             |
 | Last 5 buy rates of the Item from Rate                     | Alt+Down          |
 | Save purchase                                              | F8 / Ctrl+S       |
 | Save & New (fresh form at once)                            | F9 / Ctrl+Shift+S |
@@ -51,4 +52,13 @@ Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit li
 | Back to search                                     | Escape              |
 | Purchase page: back to Purchases when nothing open | Escape              |
 
-Source owners include `useInvoiceShortcuts.ts`, `usePurchaseShortcuts.ts` (New Purchase only; New Sale keys are separate), `features/stock/OpeningStock.tsx`, `features/stock/StockCount.tsx`, `features/stock/StockCorrectionDialogs.tsx`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).
+## Payment-Out
+
+| Action                                | Key         |
+| ------------------------------------- | ----------- |
+| Allocate oldest first (only on press) | Alt+A       |
+| Save (only when allocations = amount) | F8 / Ctrl+S |
+| Close the detail or Reverse dialog    | Escape      |
+| Register: move between payments       | Up/Down     |
+
+Source owners include `useInvoiceShortcuts.ts`, `usePurchaseShortcuts.ts` (New Purchase only; New Sale keys are separate), `features/stock/OpeningStock.tsx`, `features/stock/StockCount.tsx`, `features/stock/StockCorrectionDialogs.tsx`, `features/payments-out/PaymentOutForm.tsx`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).

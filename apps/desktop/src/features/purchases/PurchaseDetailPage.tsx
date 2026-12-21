@@ -45,6 +45,7 @@ export function PurchaseDetailPage({
   onNew,
   onChanged,
   onBusy,
+  onQuickPay,
 }: {
   api: BillingApi;
   detail: PurchaseDetail;
@@ -54,6 +55,8 @@ export function PurchaseDetailPage({
   onNew: () => void;
   onChanged: (detail: PurchaseDetail) => void;
   onBusy?: (busy: boolean) => void;
+  /** Quick Pay (#101): Payment-Out with this bill; its due is read again there. */
+  onQuickPay?: () => void;
 }) {
   const bill = detail.purchase;
   const state = purchaseState({
@@ -142,6 +145,16 @@ export function PurchaseDetailPage({
       <section className="card settings-card workflow-section purchase-detail-actions">
         <ErrorBanner message={cancelling || moving ? null : error} />
         <div className="action-buttons">
+          {onQuickPay && active && BigInt(bill.toPayPaise) > 0n && (
+            <button
+              type="button"
+              className="button payment-out-quick-pay"
+              disabled={busy}
+              onClick={onQuickPay}
+            >
+              Quick Pay
+            </button>
+          )}
           <button
             type="button"
             className="button"

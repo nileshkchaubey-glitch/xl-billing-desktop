@@ -28,6 +28,8 @@ interface Props {
   onBusy: (busy: boolean) => void;
   /** Cancel / Back; the app asks first when there is unsaved work. */
   onBack: () => void;
+  /** Quick Pay (#101) from the saved bill. */
+  onQuickPay?: (bill: PurchaseBill) => void;
 }
 
 type Phase =
@@ -53,6 +55,7 @@ export const NewPurchasePage = forwardRef<PurchaseEditorHandle, Props>(
       onDirty,
       onBusy,
       onBack,
+      onQuickPay,
     },
     ref,
   ) {
@@ -147,6 +150,7 @@ export const NewPurchasePage = forwardRef<PurchaseEditorHandle, Props>(
             bill={phase.bill}
             workspaceControls={workspaceControls}
             onBack={onBack}
+            onQuickPay={onQuickPay ? () => onQuickPay(phase.bill) : undefined}
             onNew={() => {
               setVersion((value) => value + 1);
               setPhase({ kind: 'editing', draft: null, notice: null });

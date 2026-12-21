@@ -27,6 +27,8 @@ export function PartyRegister({
   onViewHistory,
   onReceivePayment,
   renderHistory,
+  toPay,
+  renderSupplier,
 }: {
   parties: Party[];
   search: string;
@@ -37,6 +39,10 @@ export function PartyRegister({
   onViewHistory?: (party: Party) => void;
   onReceivePayment?: (party: Party) => void;
   renderHistory?: (partyId: string) => ReactNode;
+  /** Supplier To pay by party id (#101); never netted with Due. */
+  toPay?: Record<string, string>;
+  /** Supplier side of a Supplier or Both party (#101). */
+  renderSupplier?: (party: Party) => ReactNode;
 }) {
   // Selected party and the due filter stay while the app is open (#77).
   const [selectedId, setSelectedId] = usePageMemory(
@@ -64,6 +70,13 @@ export function PartyRegister({
   const selectedParty =
     matchingParties.find((party) => party.id === selectedId) ??
     matchingParties[0];
+  const selectedType = selectedParty ? partyTypeOf(selectedParty) : null;
+  const toPayText = (party: Party) => {
+    const value = toPay?.[party.id];
+    return partyTypeOf(party) === 'CUSTOMER' || value === undefined
+      ? '—'
+      : money(value);
+  };
   return (
     <>
       <PageHeader
@@ -137,6 +150,11 @@ export function PartyRegister({
                   <th scope="col" className="text-right">
                     Due
                   </th>
+                  {toPay && (
+                    <th scope="col" className="text-right">
+                      To pay
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -169,6 +187,11 @@ export function PartyRegister({
                         {money(party.outstandingPaise)}
                       </span>
                     </td>
+                    {toPay && (
+                      <td className="text-right party-to-pay-amount">
+                        {toPayText(party)}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -257,10 +280,18 @@ export function PartyRegister({
                 <span>
                   {BigInt(selectedParty.outstandingPaise) < 0n
                     ? 'Credit balance'
-                    : 'Due now'}
+                    : selectedType === 'BOTH'
+                      ? 'To receive'
+                      : 'Due now'}
                 </span>
                 <strong>{money(selectedParty.outstandingPaise)}</strong>
               </div>
+              {toPay && selectedType !== 'CUSTOMER' && (
+                <div className="party-due-card party-to-pay-card">
+                  <span>To pay</span>
+                  <strong>{toPayText(selectedParty)}</strong>
+                </div>
+              )}
               <dl className="party-contact-details">
                 <div>
                   <dt>Type</dt>
@@ -276,7 +307,12 @@ export function PartyRegister({
                 </div>
               </dl>
             </div>
-            {renderHistory && (
+            {renderSupplier && selectedType !== 'CUSTOMER' && (
+              <div className="party-supplier" key={`s:${selectedParty.id}`}>
+                {renderSupplier(selectedParty)}
+              </div>
+            )}
+            {renderHistory && selectedType !== 'SUPPLIER' && (
               <div className="party-statement" key={selectedParty.id}>
                 {renderHistory(selectedParty.id)}
               </div>
