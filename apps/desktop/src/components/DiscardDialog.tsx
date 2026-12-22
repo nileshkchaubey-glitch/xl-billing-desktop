@@ -9,11 +9,14 @@ import { Modal } from './ui';
 export function DiscardDialog({
   open,
   message = 'What you typed is not saved.',
+  busy = false,
   onKeepEditing,
   onDiscard,
 }: {
   open: boolean;
   message?: string;
+  /** While the draft is being removed. */
+  busy?: boolean;
   onKeepEditing: () => void;
   onDiscard: () => void;
 }) {
@@ -22,16 +25,20 @@ export function DiscardDialog({
     <Modal
       open
       onOpenChange={(next) => {
-        if (!next) onKeepEditing();
+        if (!next && !busy) onKeepEditing();
       }}
       title="Discard changes?"
       description={message}
     >
       <div className="dialog-actions">
-        <Button autoFocus onClick={onKeepEditing}>
+        <Button autoFocus disabled={busy} onClick={onKeepEditing}>
           Keep editing
         </Button>
-        <Button kind="danger" onClick={onDiscard}>
+        <Button
+          kind="danger"
+          busyText={busy ? 'Discarding…' : undefined}
+          onClick={onDiscard}
+        >
           Discard
         </Button>
       </div>

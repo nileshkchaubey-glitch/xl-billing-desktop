@@ -200,7 +200,7 @@ export const pageScrollingAndChoices = async () => {
         results.push({ count, entryColumns, viewports });
         progress.phase = 'discard-synthetic-invoice';
         await click(await button('Cancel / Back'));
-        await click(await button('Discard invoice'));
+        await click(await button('Discard'));
         await until(
           () =>
             execute(() => !document.querySelector('input[aria-label="Party"]')),
