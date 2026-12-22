@@ -1,15 +1,28 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
 import type { Item } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
+import { Button, Select } from '../../components/FormControls';
 import { Icon } from '../../components/Icon';
-import { PageHeader } from '../../components/PageHeader';
+import { filterRegisterRows } from '../../components/RegisterSearch';
 import {
-  filterRegisterRows,
-  RegisterSearch,
-} from '../../components/RegisterSearch';
+  ListHeading,
+  ListMatches,
+  ListPages,
+  ListSearch,
+  NoMatches,
+} from '../../components/register/ListParts';
+import {
+  registerRowKeys,
+  ROW_FOCUS,
+} from '../../components/register/rowKeyboard';
+import {
+  nextSort,
+  SortHeader,
+  type RegisterSort,
+} from '../../components/register/SortHeader';
 import { money } from '../../lib/money';
-import { ItemColumns, ItemSortHeader } from './ItemRegisterColumns';
+import { ItemColumns } from './ItemColumns';
 
 const pageSize = 100;
 const optionalColumns = ['Brand', 'Unit', 'Packing', 'Qty decimals'];
@@ -18,38 +31,24 @@ const collator = new Intl.Collator('en-IN', {
   sensitivity: 'base',
 });
 
-const nameCell = (text: string) => (
-  <span className="item-cell-text" title={text || '—'}>
+const longText = (text: string) => (
+  <span className="item-text" title={text || '—'}>
     {text || '—'}
   </span>
 );
 
 const columns = [
-  {
-    key: 'name',
-    label: 'Item name',
-    content: (item: Item) => (
-      <strong className="item-cell-text" title={item.name}>
-        {item.name}
-      </strong>
-    ),
-  },
+  { key: 'name', label: 'Item', content: (item: Item) => item.name },
   {
     key: 'brand',
     label: 'Brand',
-    content: (item: Item) => nameCell(item.brand),
+    content: (item: Item) => longText(item.brand),
   },
-  {
-    key: 'unit',
-    label: 'Unit',
-    content: (item: Item) => (
-      <span className="item-unit-pill">{item.unit}</span>
-    ),
-  },
+  { key: 'unit', label: 'Unit', content: (item: Item) => item.unit },
   {
     key: 'packing',
     label: 'Packing',
-    content: (item: Item) => nameCell(item.packing),
+    content: (item: Item) => longText(item.packing),
   },
   {
     key: 'qtyPrecision',
@@ -59,11 +58,9 @@ const columns = [
   },
   {
     key: 'saleRatePaise',
-    label: 'Master sale rate',
+    label: 'Sale rate',
     numeric: true,
-    content: (item: Item) => (
-      <span className="item-rate">{money(item.saleRatePaise)}</span>
-    ),
+    content: (item: Item) => money(item.saleRatePaise),
   },
 ] as const;
 
@@ -111,13 +108,14 @@ export function ItemRegister({
     page: 0,
   });
   const [unit, setUnit] = usePageMemory('items', 'unit', '');
-  const [sort, setSort] = usePageMemory<{ key: SortKey; descending: boolean }>(
+  const [sort, setSort] = usePageMemory<RegisterSort<SortKey>>(
     'items',
     'sort',
-    { key: 'name', descending: false },
+    { field: 'name', descending: false },
   );
   const [hidden, setHidden] = usePageMemory<string[]>('items', 'hidden', []);
   const searchInput = useRef<HTMLInputElement>(null);
+  const table = useRef<HTMLTableElement>(null);
   const visibleColumns = columns.filter(
     (column) => !hidden.includes(column.label),
   );
@@ -134,7 +132,7 @@ export function ItemRegister({
     ]).filter((item) => !unit || item.unit === unit);
     return filtered.sort(
       (left, right) =>
-        compareItems(left, right, sort.key) * (sort.descending ? -1 : 1) ||
+        compareItems(left, right, sort.field) * (sort.descending ? -1 : 1) ||
         collator.compare(left.name, right.name) ||
         (left.id < right.id ? -1 : left.id === right.id ? 0 : 1),
     );
@@ -147,224 +145,240 @@ export function ItemRegister({
     (page + 1) * pageSize,
   );
 
+  // Back from the sales history of one Item: its row has the focus again.
+  const returnTo = useRef<string | null>(null);
+  function closeHistory() {
+    returnTo.current = trace?.item?.id ?? null;
+    setTrace(null);
+  }
+  useEffect(() => {
+    if (trace || !returnTo.current) return;
+    table.current
+      ?.querySelector<HTMLElement>(
+        `tr[data-item-id="${CSS.escape(returnTo.current)}"] [${ROW_FOCUS}]`,
+      )
+      ?.focus();
+    returnTo.current = null;
+  }, [trace]);
+
+  const toFirstPage = (query = search) =>
+    setPagination({ search: query, page: 0 });
   function updateSearch(next: string) {
-    setPagination({ search: next, page: 0 });
+    toFirstPage(next);
     onSearch(next);
   }
+  function clearFilters() {
+    updateSearch('');
+    setUnit('');
+    searchInput.current?.focus();
+  }
+  function changeSort(next: RegisterSort<SortKey>) {
+    setSort(next);
+    toFirstPage();
+  }
+  const hasActions = Boolean(onEdit || renderTrace || rowActions);
 
   return (
     <>
-      <PageHeader
-        eyebrow="ITEM REGISTER"
-        title="Items"
-        description="Manage master sale rates and look up rates from saved invoices."
-        actions={
-          <button className="button primary" onClick={onAddItem}>
-            <Icon name="plus" />
-            Add Item
-          </button>
-        }
-      />
-      {notice}
-      <div className="items-workspace">
+      <ListHeading title="Items" chip="Items & Stock">
         {renderTrace && (
-          <div
-            className="item-register-views"
-            role="group"
-            aria-label="Item Register view"
-          >
+          <div className="item-views" role="group" aria-label="Items view">
             <button
               type="button"
-              className="button"
               aria-pressed={!trace}
-              onClick={() => setTrace(null)}
+              onClick={() => trace && closeHistory()}
             >
-              Item Master
+              Item list
             </button>
             <button
               type="button"
-              className="button"
               aria-pressed={!!trace}
               onClick={() => {
                 if (!trace) setTrace({ item: null });
               }}
             >
-              Sales Rate History
+              Sales history
             </button>
           </div>
         )}
-        {trace && renderTrace ? (
-          <div key={trace.item?.id ?? 'all-rates'}>
-            {renderTrace(trace.item)}
-          </div>
-        ) : (
-          <section
-            className="card register item-register"
-            aria-label="Item Master"
-          >
-            <div className="item-search-toolbar">
-              <RegisterSearch
-                inputRef={searchInput}
-                label="Search Items"
-                placeholder="Search name, brand, unit or packing"
-                clearLabel="Clear Item search"
-                value={search}
-                onChange={updateSearch}
-              />
-              <label className="item-register-field">
-                <span>Unit</span>
-                <select
-                  value={unit}
-                  onChange={(event) => {
-                    setUnit(event.target.value);
-                    setPagination({ search, page: 0 });
-                  }}
-                >
-                  <option value="">All units</option>
-                  {units.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-              <ItemColumns
-                columns={optionalColumns}
-                hidden={hidden}
-                onChange={(next) => {
-                  setHidden(next);
-                  if (
-                    columns.some(
-                      (column) =>
-                        column.key === sort.key && next.includes(column.label),
-                    )
-                  ) {
-                    setSort({ key: 'name', descending: false });
-                    setPagination({ search, page: 0 });
-                  }
-                }}
-              />
-            </div>
-            <div
-              className="register-scroll"
-              role="region"
-              aria-label="Items, scroll horizontally for all columns"
-              tabIndex={0}
+        <Button kind="main" onClick={onAddItem}>
+          <Icon name="plus" />
+          Add Item
+        </Button>
+      </ListHeading>
+      {notice}
+      {trace && renderTrace ? (
+        <div
+          key={trace.item?.id ?? 'all-rates'}
+          onKeyDown={(event) => {
+            // A menu, a search with text and a row use the first Esc.
+            if (
+              event.key !== 'Escape' ||
+              event.defaultPrevented ||
+              event.nativeEvent.isComposing
+            )
+              return;
+            event.preventDefault();
+            closeHistory();
+          }}
+        >
+          {renderTrace(trace.item)}
+        </div>
+      ) : (
+        <section className="bill-list item-list" aria-label="Item list">
+          <div className="list-tools">
+            <ListSearch
+              label="Search Items"
+              placeholder="Search name, brand, unit or packing"
+              value={search}
+              onChange={updateSearch}
+              inputRef={searchInput}
+              tableRef={table}
+            />
+            <Select
+              aria-label="Unit filter"
+              value={unit}
+              onChange={(event) => {
+                setUnit(event.target.value);
+                toFirstPage();
+              }}
             >
-              <table className="item-table">
-                <thead>
-                  <tr>
-                    {visibleColumns.map((column) => (
-                      <ItemSortHeader
-                        key={column.key}
-                        label={column.label}
-                        numeric={'numeric' in column}
-                        direction={
-                          sort.key === column.key
-                            ? sort.descending
-                              ? 'descending'
-                              : 'ascending'
-                            : undefined
-                        }
-                        onSort={() => {
-                          setSort({
-                            key: column.key,
-                            descending:
-                              sort.key === column.key && !sort.descending,
-                          });
-                          setPagination({ search, page: 0 });
-                        }}
-                      />
-                    ))}
-                    {(onEdit || renderTrace || rowActions) && (
-                      <th scope="col">Actions</th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleItems.map((item) => (
-                    <tr key={item.id}>
-                      {visibleColumns.map((column) => (
-                        <td
-                          key={column.key}
-                          className={
-                            'numeric' in column ? 'text-right' : undefined
-                          }
-                        >
-                          {column.content(item)}
-                        </td>
-                      ))}
-                      {(onEdit || renderTrace || rowActions) && (
-                        <td>
-                          <div className="item-row-actions">
-                            {renderTrace && (
-                              <button
-                                type="button"
-                                className="button"
-                                aria-label={`Trace sales for ${item.name}`}
-                                onClick={() => setTrace({ item })}
-                              >
-                                Trace sales
-                              </button>
-                            )}
-                            {onEdit && (
-                              <button
-                                type="button"
-                                className="button"
-                                aria-label={`Edit Item ${item.name}`}
-                                onClick={() => onEdit(item)}
-                              >
-                                Edit
-                              </button>
-                            )}
-                            {rowActions?.(item)}
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {items.length > 0 ? (
-              <div className="register-toolbar item-register-footer">
-                <span className="muted" role="status">
-                  {matchingItems.length > 0
-                    ? `Showing ${page * pageSize + 1}–${Math.min((page + 1) * pageSize, matchingItems.length)} of ${matchingItems.length} matching Items`
-                    : 'No matching Items'}
-                </span>
-                {matchingItems.length > pageSize && (
-                  <nav aria-label="Item pages">
-                    <button
-                      className="button"
-                      type="button"
-                      aria-label="Previous Items page"
-                      disabled={page === 0}
-                      onClick={() => setPagination({ search, page: page - 1 })}
-                    >
-                      Previous
-                    </button>
-                    <button
-                      className="button"
-                      type="button"
-                      aria-label="Next Items page"
-                      disabled={page === lastPage}
-                      onClick={() => setPagination({ search, page: page + 1 })}
-                    >
-                      Next
-                    </button>
-                  </nav>
-                )}
-              </div>
-            ) : (
+              <option value="">All units</option>
+              {units.map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </Select>
+            <ItemColumns
+              columns={optionalColumns}
+              hidden={hidden}
+              onChange={(next) => {
+                setHidden(next);
+                if (
+                  columns.some(
+                    (column) =>
+                      column.key === sort.field && next.includes(column.label),
+                  )
+                )
+                  changeSort({ field: 'name', descending: false });
+              }}
+            />
+          </div>
+          <ListMatches
+            text={`${matchingItems.length} matching / ${items.length} saved Items`}
+            onClear={search || unit ? clearFilters : undefined}
+          />
+          <div className="card register list-table-card">
+            {items.length === 0 ? (
               <EmptyState
                 title="Add your first Item"
-                description="Add Item and sale rate"
+                description="Add its name and sale rate."
                 action="Add Item"
                 onAction={onAddItem}
               />
+            ) : matchingItems.length === 0 ? (
+              <NoMatches
+                text="No Items match these filters."
+                onReset={clearFilters}
+              />
+            ) : (
+              <>
+                <div
+                  className="register-scroll"
+                  role="region"
+                  aria-label="Items, scroll horizontally for all columns"
+                  tabIndex={0}
+                >
+                  <table
+                    ref={table}
+                    className="bill-table item-table"
+                    onKeyDown={registerRowKeys(table, searchInput)}
+                  >
+                    <thead>
+                      <tr>
+                        {visibleColumns.map((column) => (
+                          <SortHeader
+                            key={column.key}
+                            label={column.label}
+                            field={column.key}
+                            sort={sort}
+                            onSort={(field) =>
+                              changeSort(nextSort(sort, field))
+                            }
+                            numeric={'numeric' in column}
+                          />
+                        ))}
+                        {hasActions && <th scope="col">Actions</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleItems.map((item) => (
+                        <tr key={item.id} data-item-id={item.id}>
+                          {visibleColumns.map((column) => (
+                            <td
+                              key={column.key}
+                              className={
+                                'numeric' in column
+                                  ? 'text-right sales-money'
+                                  : undefined
+                              }
+                            >
+                              {column.key === 'name' ? (
+                                <button
+                                  type="button"
+                                  className="invoice-link"
+                                  {...{ [ROW_FOCUS]: '' }}
+                                  title={item.name}
+                                  onClick={() => onEdit?.(item)}
+                                >
+                                  {item.name}
+                                </button>
+                              ) : (
+                                column.content(item)
+                              )}
+                            </td>
+                          ))}
+                          {hasActions && (
+                            <td className="item-row-actions">
+                              {onEdit && (
+                                <button
+                                  type="button"
+                                  className="button"
+                                  aria-label={`Edit Item ${item.name}`}
+                                  onClick={() => onEdit(item)}
+                                >
+                                  Edit
+                                </button>
+                              )}
+                              {renderTrace && (
+                                <button
+                                  type="button"
+                                  className="button"
+                                  aria-label={`Sales history of ${item.name}`}
+                                  onClick={() => setTrace({ item })}
+                                >
+                                  Sales history
+                                </button>
+                              )}
+                              {rowActions?.(item)}
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <ListPages
+                  page={page}
+                  pageSize={pageSize}
+                  total={matchingItems.length}
+                  noun="Items"
+                  onPage={(next) => setPagination({ search, page: next })}
+                />
+              </>
             )}
-          </section>
-        )}
-      </div>
+          </div>
+        </section>
+      )}
     </>
   );
 }

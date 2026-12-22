@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Button } from '../../components/FormControls';
 import { usePageMemory } from '../../components/pageMemory';
 import type {
   BillingApi,
@@ -7,14 +8,28 @@ import type {
   ItemSalesTracePage,
   ItemSalesTraceSort,
 } from '../../../../../packages/contracts';
+import { useRegisterDateRange } from '../../components/register/dateRange';
+import {
+  ListDates,
+  ListMatches,
+  ListSearch,
+} from '../../components/register/ListParts';
+import {
+  registerRowKeys,
+  ROW_FOCUS,
+} from '../../components/register/rowKeyboard';
+import {
+  SortHeader,
+  type RegisterSort,
+} from '../../components/register/SortHeader';
 import { ErrorBanner } from '../../components/ui';
 import { displayDate, errorMessage, money } from '../../lib/money';
-import { ItemColumns, ItemSortHeader } from './ItemRegisterColumns';
+import { ItemColumns } from './ItemColumns';
 
 const pageSize = 25;
 const searchDelay = 180;
-const emptyFilters = { itemName: '', partyName: '', fromDate: '', toDate: '' };
-const initialSort = { key: 'date', descending: true } as const;
+const emptyFilters = { itemName: '', partyName: '' };
+const initialSort = { field: 'date', descending: true } as const;
 const optionalColumns = ['Quantity', 'Line amount', 'Source'];
 
 export function ItemSalesTrace({
@@ -29,20 +44,25 @@ export function ItemSalesTrace({
   const heading = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const itemInput = useRef<HTMLInputElement>(null);
+  const partyInput = useRef<HTMLInputElement>(null);
+  const table = useRef<HTMLTableElement>(null);
   const exactItem = useRef(item);
   const [selected, setSelected] = useState(item);
   // Filters, sort, columns and page stay per item while the app is open,
   // so Back from an invoice returns to the same history (#77).
   const memory = `item-trace:${item?.id ?? 'all'}`;
   const [filters, setFilters] = usePageMemory(memory, 'filters', emptyFilters);
-  const [sort, setSort] = usePageMemory<{
-    key: ItemSalesTraceSort;
-    descending: boolean;
-  }>(memory, 'sort', initialSort);
+  const [sort, setSort] = usePageMemory<RegisterSort<ItemSalesTraceSort>>(
+    memory,
+    'sort',
+    initialSort,
+  );
   const [hidden, setHidden] = usePageMemory<string[]>(memory, 'hidden', []);
   const [offset, setOffset] = usePageMemory(memory, 'offset', 0);
   const [retry, setRetry] = useState(0);
   const [delay, setDelay] = useState(0);
+  const dates = useRegisterDateRange(filtersChanged, memory);
+  const { from: fromDate, to: toDate, invalid: datesInvalid } = dates;
   const [response, setResponse] = useState<{
     request: ItemSalesTraceFilter;
     api: BillingApi;
@@ -57,10 +77,9 @@ export function ItemSalesTrace({
   const request = useMemo(() => {
     const itemName = filters.itemName.trim();
     const partyName = filters.partyName.trim();
-    const { fromDate, toDate } = filters;
     if (!selected && !itemName && !partyName && !fromDate && !toDate)
       return null;
-    if (fromDate && toDate && fromDate > toDate) return null;
+    if (datesInvalid) return null;
     const query: ItemSalesTraceFilter = { offset, limit: pageSize };
     if (selected) query.itemId = selected.id;
     if (itemName || partyName || fromDate || toDate || sort !== initialSort) {
@@ -69,12 +88,12 @@ export function ItemSalesTrace({
         partyName: partyName || undefined,
         fromDate: fromDate || undefined,
         toDate: toDate || undefined,
-        sort: sort.key,
+        sort: sort.field,
         descending: sort.descending,
       };
     }
     return query;
-  }, [selected, filters, offset, sort]);
+  }, [selected, filters, fromDate, toDate, datesInvalid, offset, sort]);
   const current =
     response?.request === request &&
     response.api === api &&
@@ -111,33 +130,32 @@ export function ItemSalesTrace({
     };
   }, [api, delay, request, retry]);
 
+  function filtersChanged() {
+    setOffset(0);
+    setDelay(searchDelay);
+  }
   function updateFilter(field: keyof typeof filters, value: string) {
     if (field === 'itemName') setSelected(null);
     setFilters((current) => ({ ...current, [field]: value }));
-    setOffset(0);
-    setDelay(searchDelay);
+    filtersChanged();
   }
   function changePage(next: number) {
     setOffset(next);
     setDelay(0);
     headingRef.current?.focus({ preventScroll: true });
   }
-  function sortable(key: ItemSalesTraceSort, label: string) {
+  function sortable(field: ItemSalesTraceSort, label: string) {
     return (
-      <ItemSortHeader
+      <SortHeader
         label={label}
-        numeric={key === 'rate'}
-        direction={
-          sort.key === key
-            ? sort.descending
-              ? 'descending'
-              : 'ascending'
-            : undefined
-        }
+        field={field}
+        sort={sort}
+        numeric={field === 'rate'}
         onSort={() => {
           setSort({
-            key,
-            descending: key === sort.key ? !sort.descending : key === 'date',
+            field,
+            descending:
+              field === sort.field ? !sort.descending : field === 'date',
           });
           setOffset(0);
           setDelay(0);
@@ -145,100 +163,91 @@ export function ItemSalesTrace({
       />
     );
   }
+  const rows = current?.page?.rows ?? [];
+  const status = datesInvalid
+    ? ''
+    : !request
+      ? 'Type an Item or Party name, or choose dates.'
+      : !current
+        ? 'Loading sales history…'
+        : current.error
+          ? ''
+          : rows.length
+            ? `Showing ${offset + 1}–${offset + rows.length} sales lines`
+            : 'No sales match these filters.';
+  const filtered =
+    selected || filters.itemName || filters.partyName || fromDate || toDate;
 
   return (
-    <section
-      className="card register item-register item-rate-history"
-      aria-labelledby={heading}
-    >
-      <div className="item-history-heading">
-        <h2 id={heading} tabIndex={-1} ref={headingRef}>
-          {selected
-            ? `Sales Rate History — ${selected.name}`
-            : 'Sales Rate History'}
-        </h2>
-        <p className="muted">
-          Search current Item and Party names. Results show names and rates
-          saved on issued invoices. Imported lines need a verified Item link.
-        </p>
-      </div>
-      <div className="item-search-toolbar item-history-filters">
-        <label className="item-register-field">
-          <span>Item name</span>
-          <input
-            ref={itemInput}
-            maxLength={160}
-            value={selected?.name ?? filters.itemName}
-            autoComplete="off"
-            onChange={(event) => updateFilter('itemName', event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                updateFilter('itemName', '');
-              }
-            }}
-          />
-        </label>
-        <label className="item-register-field">
-          <span>Party name</span>
-          <input
-            maxLength={160}
-            value={filters.partyName}
-            autoComplete="off"
-            onChange={(event) => updateFilter('partyName', event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                updateFilter('partyName', '');
-              }
-            }}
-          />
-        </label>
-        <label className="item-register-field">
-          <span>From date</span>
-          <input
-            type="date"
-            value={filters.fromDate}
-            onChange={(event) => updateFilter('fromDate', event.target.value)}
-          />
-        </label>
-        <label className="item-register-field">
-          <span>To date</span>
-          <input
-            type="date"
-            value={filters.toDate}
-            onChange={(event) => updateFilter('toDate', event.target.value)}
-          />
-        </label>
-        <button
-          className="button"
-          type="button"
-          onClick={() => {
-            setSelected(null);
-            setFilters(emptyFilters);
-            setOffset(0);
-            setDelay(0);
-            itemInput.current?.focus();
-          }}
-        >
-          Clear filters
-        </button>
+    <section className="bill-list item-history" aria-labelledby={heading}>
+      <h2 id={heading} tabIndex={-1} ref={headingRef}>
+        {selected ? `Sales history: ${selected.name}` : 'Sales history'}
+      </h2>
+      <p>
+        Names and rates as saved on each bill. An old imported bill shows here
+        only when its Item is linked.
+      </p>
+      <div className="list-tools">
+        <ListSearch
+          label="Item name"
+          placeholder="Item name"
+          value={selected?.name ?? filters.itemName}
+          onChange={(value) => updateFilter('itemName', value)}
+          inputRef={itemInput}
+          tableRef={table}
+        />
+        <ListSearch
+          label="Party name"
+          placeholder="Party name"
+          value={filters.partyName}
+          onChange={(value) => updateFilter('partyName', value)}
+          inputRef={partyInput}
+          tableRef={table}
+        />
+        <ListDates
+          dates={dates}
+          label="Bill dates"
+          fromLabel="From date"
+          toLabel="To date"
+        />
         <ItemColumns
           columns={optionalColumns}
           hidden={hidden}
           onChange={setHidden}
         />
       </div>
-      {filters.fromDate &&
-      filters.toDate &&
-      filters.fromDate > filters.toDate ? (
-        <ErrorBanner message="From date must be on or before To date." />
-      ) : !request ? (
-        <p className="item-history-message" role="status">
-          Enter an Item or Party name, or choose a date range.
-        </p>
-      ) : (
-        <>
+      <ListMatches
+        text={status}
+        dates={dates}
+        onClear={
+          filtered
+            ? () => {
+                setSelected(null);
+                setFilters(emptyFilters);
+                dates.clear();
+                setOffset(0);
+                setDelay(0);
+                itemInput.current?.focus();
+              }
+            : undefined
+        }
+      />
+      {current?.error && (
+        <div className="item-history-problem">
+          <ErrorBanner message={current.error} />
+          <Button
+            onClick={() => {
+              setDelay(0);
+              setRetry((n) => n + 1);
+              headingRef.current?.focus({ preventScroll: true });
+            }}
+          >
+            Try again
+          </Button>
+        </div>
+      )}
+      {request && !current?.error && (
+        <div className="card register list-table-card">
           <div
             className="register-scroll"
             role="region"
@@ -246,7 +255,11 @@ export function ItemSalesTrace({
             aria-busy={!current}
             tabIndex={0}
           >
-            <table className="item-table">
+            <table
+              ref={table}
+              className="bill-table item-table"
+              onKeyDown={registerRowKeys(table, itemInput)}
+            >
               <thead>
                 <tr>
                   {sortable('date', 'Date')}
@@ -260,7 +273,7 @@ export function ItemSalesTrace({
                   {!hidden.includes('Line amount') && (
                     <th
                       scope="col"
-                      title="Before invoice discount"
+                      title="Before the bill discount"
                       className="text-right"
                     >
                       Line amount
@@ -270,22 +283,23 @@ export function ItemSalesTrace({
                 </tr>
               </thead>
               <tbody>
-                {current?.page?.rows.map((row) => (
+                {rows.map((row) => (
                   <tr key={`${row.invoiceId}:${row.imported}:${row.position}`}>
                     <td>{displayDate(row.invoiceDate)}</td>
                     <td>
-                      <strong className="item-cell-text">{row.itemName}</strong>
+                      <span className="item-text">{row.itemName}</span>
                     </td>
-                    <td className="item-history-party">
-                      <span className="item-cell-text">{row.partyName}</span>
+                    <td>
+                      <span className="item-text">{row.partyName}</span>
                     </td>
-                    <td className="text-right item-rate">
+                    <td className="text-right sales-money">
                       {money(row.ratePaise)}
                     </td>
                     <td>
                       <button
-                        className="button item-invoice-link"
+                        className="invoice-link"
                         type="button"
+                        {...{ [ROW_FOCUS]: '' }}
                         aria-label={`Open invoice ${row.invoiceNumber}, line ${row.position + 1}`}
                         onClick={() => onOpenInvoice(row.invoiceId)}
                       >
@@ -298,65 +312,36 @@ export function ItemSalesTrace({
                       </td>
                     )}
                     {!hidden.includes('Line amount') && (
-                      <td className="text-right">{money(row.amountPaise)}</td>
+                      <td className="text-right sales-money">
+                        {money(row.amountPaise)}
+                      </td>
                     )}
                     {!hidden.includes('Source') && (
-                      <td>{row.imported ? 'Imported' : 'Native'}</td>
+                      <td>{row.imported ? 'Imported' : 'This app'}</td>
                     )}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {!current && (
-            <p className="item-history-message" role="status">
-              Loading sales history…
-            </p>
-          )}
-          {current?.error && (
-            <div className="item-history-message">
-              <ErrorBanner message={current.error} />
-              <button
-                className="button"
-                type="button"
-                onClick={() => {
-                  setDelay(0);
-                  setRetry((n) => n + 1);
-                  headingRef.current?.focus({ preventScroll: true });
-                }}
-              >
-                Retry sales history
-              </button>
-            </div>
-          )}
-          {current?.page && (
-            <div className="register-toolbar item-register-footer">
-              <span role="status">
-                {current.page.rows.length
-                  ? `Showing ${offset + 1}–${offset + current.page.rows.length} sales lines`
-                  : 'No issued sales lines match these filters.'}
-              </span>
-              <nav aria-label="Item sales history pages">
-                <button
-                  className="button"
-                  type="button"
-                  disabled={offset === 0}
-                  onClick={() => changePage(Math.max(0, offset - pageSize))}
-                >
-                  Previous sales
-                </button>
-                <button
-                  className="button"
-                  type="button"
-                  disabled={!current.page.hasMore}
-                  onClick={() => changePage(offset + pageSize)}
-                >
-                  Next sales
-                </button>
-              </nav>
-            </div>
-          )}
-        </>
+          <div className="list-pages">
+            <span className="list-keys">
+              ↑ ↓ move · Enter open bill · Esc back to search, then Item list
+            </span>
+            <Button
+              disabled={offset === 0}
+              onClick={() => changePage(Math.max(0, offset - pageSize))}
+            >
+              Previous
+            </Button>
+            <Button
+              disabled={!current?.page?.hasMore}
+              onClick={() => changePage(offset + pageSize)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
       )}
     </section>
   );

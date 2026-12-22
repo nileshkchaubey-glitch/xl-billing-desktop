@@ -132,9 +132,7 @@ test('synthetic 10k item and 5k invoice browser search and save timings', async 
   await painted(page);
   const itemRegisterOpenMs = performance.now() - registerStart;
   await expect(page.locator('tbody tr')).toHaveCount(100);
-  await expect(page.getByRole('status')).toHaveText(
-    'Showing 1–100 of 10000 matching Items',
-  );
+  await expect(page.getByText('Showing 1–100 of 10000 Items')).toBeVisible();
   await testInfo.attach('synthetic-scale-items.png', {
     body: await page.screenshot(),
     contentType: 'image/png',

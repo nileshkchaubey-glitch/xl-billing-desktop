@@ -128,7 +128,7 @@ export function ListMatches({
   onClear,
 }: {
   text: string;
-  dates: Dates;
+  dates?: Dates;
   children?: ReactNode;
   /** Given only while a filter is on. */
   onClear?: () => void;
@@ -137,7 +137,7 @@ export function ListMatches({
     <>
       <div className="list-matches">
         <span role="status">{text}</span>
-        {(dates.from || dates.to) && (
+        {dates && (dates.from || dates.to) && (
           <span>
             {dates.from ? displayDate(dates.from) : 'Through'}
             {dates.to
@@ -156,7 +156,7 @@ export function ListMatches({
           </button>
         )}
       </div>
-      {dates.invalid && (
+      {dates?.invalid && (
         <p id="list-date-problem" className="list-problem" role="alert">
           Choose a From date on or before the To date.
         </p>
