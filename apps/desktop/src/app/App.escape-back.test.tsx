@@ -34,14 +34,12 @@ it('asks before discarding an unsaved invoice, and Esc again keeps it', async ()
 
   await user.keyboard('{Escape}');
   const discard = await screen.findByRole('dialog', {
-    name: 'Discard unsaved invoice?',
+    name: 'Discard changes?',
   });
   expect(discard).toBeVisible();
   // Focus is never on Discard, so Esc then Enter cannot discard by mistake.
   expect(discard).toContainElement(document.activeElement as HTMLElement);
-  expect(
-    screen.getByRole('button', { name: 'Discard invoice' }),
-  ).not.toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Discard' })).not.toHaveFocus();
 
   await user.keyboard('{Escape}');
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -52,9 +50,7 @@ it('asks before discarding an unsaved invoice, and Esc again keeps it', async ()
   expect(api.clearDraft).not.toHaveBeenCalled();
 
   await user.keyboard('{Escape}');
-  await user.click(
-    await screen.findByRole('button', { name: 'Discard invoice' }),
-  );
+  await user.click(await screen.findByRole('button', { name: 'Discard' }));
   expect(
     await screen.findByRole('heading', { level: 1, name: 'Sales' }),
   ).toBeVisible();

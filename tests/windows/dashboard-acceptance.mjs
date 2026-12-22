@@ -654,10 +654,10 @@ try {
       await partyInput.press('Enter');
       await goToPage('Home');
       await expect(
-        page.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
+        page.getByRole('dialog', { name: 'Discard changes?' }),
       ).toBeVisible();
       await page
-        .getByRole('button', { name: 'Continue editing', exact: true })
+        .getByRole('button', { name: 'Keep editing', exact: true })
         .click();
       await page.waitForTimeout(800);
       assert.equal((await native('bootstrap')).draft.partyId, party.id);
@@ -702,9 +702,7 @@ try {
         path: join(output, 'restart-resumed-available-window.png'),
       });
       await goToPage('Home');
-      await page
-        .getByRole('button', { name: 'Discard invoice', exact: true })
-        .click();
+      await page.getByRole('button', { name: 'Discard', exact: true }).click();
       await expect(
         page.getByRole('heading', { name: 'Dashboard', exact: true }),
       ).toBeVisible();

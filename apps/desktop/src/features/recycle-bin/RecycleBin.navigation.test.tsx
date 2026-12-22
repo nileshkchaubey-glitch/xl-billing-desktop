@@ -79,16 +79,16 @@ it('keeps the existing unsaved draft guard, cancel, failure and retry when navig
   await user.click(screen.getByRole('button', { name: 'Show navigation' }));
   await user.click(screen.getByRole('button', { name: 'Recycle Bin' }));
   expect(
-    screen.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
+    screen.getByRole('dialog', { name: 'Discard changes?' }),
   ).toBeVisible();
   expect(
     screen.queryByRole('heading', { name: 'Recycle Bin' }),
   ).not.toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Continue editing' }));
+  await user.click(screen.getByRole('button', { name: 'Keep editing' }));
   expect(screen.getByRole('textbox', { name: 'Qty 1' })).toHaveValue('25');
   expect(api.clearDraft).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Recycle Bin' }));
-  await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
+  await user.click(screen.getByRole('button', { name: 'Discard' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Synthetic draft is locked',
   );
@@ -97,7 +97,7 @@ it('keeps the existing unsaved draft guard, cancel, failure and retry when navig
     screen.queryByRole('heading', { name: 'Recycle Bin' }),
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Recycle Bin' }));
-  await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
+  await user.click(screen.getByRole('button', { name: 'Discard' }));
   await waitFor(() =>
     expect(screen.getByRole('heading', { name: 'Recycle Bin' })).toBeVisible(),
   );

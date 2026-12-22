@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button } from '../../components/FormControls';
+import { LastSaved } from '../../components/SaveMessages';
 import { Modal } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 import { money } from '../../lib/money';
@@ -66,6 +67,7 @@ interface ActionsProps {
   saving: boolean;
   /** Why the last save did not work. */
   problem: string | null;
+  lastSaved: string | null;
   onCancel: () => void;
   onSave: (print: boolean) => Promise<void>;
   compactTotals?: InvoicePreview | null;
@@ -77,6 +79,7 @@ export function InvoiceActions({
   dirty,
   saving,
   problem,
+  lastSaved,
   onCancel,
   onSave,
   compactTotals,
@@ -88,14 +91,22 @@ export function InvoiceActions({
           Not saved. <span>{problem}</span>
         </p>
       )}
-      <div className="draft-status">
-        <span
-          className={`status-dot ${draftStatus.startsWith('Draft not') ? 'danger' : ''}`}
-        />
-        <span>
-          {dirty ? (editing ? 'Changes not saved' : 'Bill not saved') : 'Ready'}
-        </span>
-      </div>
+      {!dirty && lastSaved ? (
+        <LastSaved record={lastSaved} />
+      ) : (
+        <div className="draft-status">
+          <span
+            className={`status-dot ${draftStatus.startsWith('Draft not') ? 'danger' : ''}`}
+          />
+          <span>
+            {dirty
+              ? editing
+                ? 'Changes not saved'
+                : 'Bill not saved'
+              : 'Ready'}
+          </span>
+        </div>
+      )}
       {compactTotals !== undefined && (
         <div
           className="invoice-action-totals"

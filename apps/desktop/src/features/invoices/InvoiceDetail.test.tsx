@@ -8,6 +8,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { item, makeApi, record } from '../invoice-entry/InvoiceEditor.fixtures';
+import { ToastProvider } from '../../components/SaveMessages';
 import { InvoiceDetailEditorFixture as InvoiceDetail } from './InvoiceEdit.fixtures';
 import { InvoiceDocument } from './InvoiceDocument';
 import { defaultPrintOptions } from './printOptions';
@@ -66,6 +67,7 @@ it.each(
           onSales={vi.fn()}
           onPrintDone={printDone}
         />,
+        { wrapper: ToastProvider },
       );
       assertSavedA5();
       expect(screen.queryByText('A4')).not.toBeInTheDocument();
@@ -100,7 +102,9 @@ it.each(['classic', 'compact-wholesale-a5'] as const)(
       onSales: vi.fn(),
       onPrintDone: printDone,
     };
-    const view = render(<InvoiceDetail {...props} />);
+    const view = render(<InvoiceDetail {...props} />, {
+      wrapper: ToastProvider,
+    });
     const selection = () =>
       screen.getByRole('combobox', { name: 'Print template' });
     const assertTemplate = (template: string) => {
@@ -162,6 +166,7 @@ it('blocks paid changes and marks cancelled snapshots in the printable document'
       onSales={vi.fn()}
       onPrintDone={vi.fn()}
     />,
+    { wrapper: ToastProvider },
   );
   expect(screen.getByRole('button', { name: 'Edit Invoice' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Cancel invoice' })).toBeDisabled();
@@ -199,6 +204,7 @@ it('preserves amendment input after failure and retries the same revision and re
       onSales={vi.fn()}
       onPrintDone={vi.fn()}
     />,
+    { wrapper: ToastProvider },
   );
   await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
   const dialog = screen.getByRole('region', { name: 'Edit Invoice' });
@@ -278,6 +284,7 @@ it.each([false, true])(
         onSales={vi.fn()}
         onPrintDone={vi.fn()}
       />,
+      { wrapper: ToastProvider },
     );
     if (!savedCompact) {
       await user.selectOptions(
@@ -387,6 +394,7 @@ it('preserves imported financial snapshots and restricts mutations even before c
       onSales={vi.fn()}
       onPrintDone={vi.fn()}
     />,
+    { wrapper: ToastProvider },
   );
   expect(screen.getByRole('button', { name: 'Edit Invoice' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Cancel invoice' })).toBeDisabled();
@@ -471,6 +479,7 @@ it('U01 renders a clearly sectioned amendment without changing audit controls', 
       onSales={vi.fn()}
       onPrintDone={vi.fn()}
     />,
+    { wrapper: ToastProvider },
   );
   await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
   const dialog = screen.getByRole('region', { name: 'Edit Invoice' });
@@ -533,6 +542,7 @@ it('U01 keeps multi-line invoice controls editable and Cancel non-destructive', 
       onSales={vi.fn()}
       onPrintDone={vi.fn()}
     />,
+    { wrapper: ToastProvider },
   );
   await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
   const dialog = screen.getByRole('region', { name: 'Edit Invoice' });
@@ -570,6 +580,7 @@ it('B05 exports the exact saved A5 invoice identity without recalculating totals
       onSales={vi.fn()}
       onPrintDone={vi.fn()}
     />,
+    { wrapper: ToastProvider },
   );
   const savedDocument = screen.getByTestId('invoice-print');
   expect(savedDocument).toHaveClass('paper-a5');
