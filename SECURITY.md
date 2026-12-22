@@ -4,10 +4,10 @@ XL Billing is an offline Windows billing app. Business data stays in a local SQL
 
 ## Supported versions
 
-| Version         | Security fixes              |
-| --------------- | --------------------------- |
-| 0.1.17 (latest) | Yes                         |
-| Older           | No. Update to 0.1.17 first. |
+| Version        | Security fixes             |
+| -------------- | -------------------------- |
+| 0.2.0 (latest) | Yes                        |
+| Older          | No. Update to 0.2.0 first. |
 
 ## Report a problem privately
 
@@ -36,7 +36,7 @@ We reply within 7 days and keep you updated until it is fixed. Fixes ship as a s
 
 - Updates are signed with an updater key that is never stored in Git, are bound to their version, and install only after a checked backup.
 - Rust owns all saved money math. Database writes use transactions, and database changes are additive.
-- Secret scanning with push protection, Dependabot alerts and CodeQL code scanning are on. `main` is protected and changes go through pull requests with CI checks.
+- Secret scanning with push protection, Dependabot alerts and CodeQL code scanning are on. Changes go through pull requests with CI checks.
 - Tests and examples use synthetic data only.
 
 Rules for contributors and AI agents: [AGENTS.md](AGENTS.md) and [DECISIONS](docs/DECISIONS.md).
