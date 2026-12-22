@@ -158,7 +158,7 @@ async function check(name, run) {
 async function capture(screen, width) {
   await page.evaluate(() => {
     window.scrollTo(0, 0);
-    for (const region of document.querySelectorAll('.dashboard-invoice-scroll'))
+    for (const region of document.querySelectorAll('.register-scroll'))
       region.scrollTop = 0;
   });
   const geometry = await page.evaluate(() => ({
@@ -192,7 +192,7 @@ async function capture(screen, width) {
     await page.locator('.dashboard-trend').screenshot({
       path: join(output, `chart-weekly-${geometry.width}x768-os100.png`),
     });
-    await page.locator('.dashboard-period-toolbar').screenshot({
+    await page.locator('.home-period').screenshot({
       path: join(output, `period-weekly-${geometry.width}x768-os100.png`),
     });
   }
@@ -414,7 +414,7 @@ try {
           'aria-valuetext',
           /24%.*76%.*₹760.00 remaining/,
         );
-        await expect(page.locator('.dashboard-recent tbody tr')).toHaveCount(
+        await expect(page.locator('.home-bills tbody tr')).toHaveCount(
           Math.min(currentDays, 5),
         );
         assert.equal(
@@ -434,7 +434,7 @@ try {
           7,
         );
         for (const control of await page
-          .locator('.dashboard-header button, .dashboard-period-toolbar select')
+          .locator('.page-heading button, .home-period select')
           .all())
           await expect(control).toBeInViewport({ ratio: 1 });
         await expect
@@ -451,7 +451,7 @@ try {
           .toBeGreaterThanOrEqual(12);
         if (width === 1366 && currentDays >= 3)
           await expect(
-            page.locator('.dashboard-recent tbody tr').nth(2),
+            page.locator('.home-bills tbody tr').nth(2),
           ).toBeInViewport({ ratio: 1 });
         await capture('dashboard-weekly', width);
       },
@@ -469,13 +469,11 @@ try {
         await page
           .getByRole('button', { name: 'Apply comparison', exact: true })
           .click();
-        await expect(page.getByRole('alert')).toContainText(
+        await expect(page.locator('.field-problem')).toContainText(
           'From date must be',
         );
         for (const control of await page
-          .locator(
-            '.dashboard-custom-range input, .dashboard-custom-range button',
-          )
+          .locator('.home-range input, .home-range button')
           .all())
           await expect(control).toBeInViewport({ ratio: 1 });
         await capture('custom-comparison', width);
@@ -535,7 +533,7 @@ try {
         baselineEnd,
       );
       await goToPage('Home');
-      await page.getByRole('button', { name: 'View invoices →' }).click();
+      await page.getByRole('button', { name: 'See all bills' }).click();
       await expect(page.getByLabel('From date', { exact: true })).toHaveValue(
         weekStart,
       );
@@ -628,11 +626,9 @@ try {
     await customPeriod('1999-01-01', '1999-01-31');
     await expect(page.getByTestId('dashboard-sales')).toHaveText('₹0.00');
     await expect(page.getByTestId('dashboard-outstanding')).toHaveText('₹0.00');
-    await expect(
-      page.getByText(/No invoices in the selected period/),
-    ).toBeVisible();
+    await expect(page.getByText(/No bills in this period/)).toBeVisible();
     await capture('empty', 1024);
-    await page.getByRole('button', { name: 'Explain period' }).click();
+    await page.getByRole('button', { name: 'Compare periods' }).click();
     await expect(page.getByRole('dialog')).toContainText(
       'No AI provider is connected',
     );
@@ -704,7 +700,7 @@ try {
       await goToPage('Home');
       await page.getByRole('button', { name: 'Discard', exact: true }).click();
       await expect(
-        page.getByRole('heading', { name: 'Dashboard', exact: true }),
+        page.getByRole('heading', { name: 'Home', exact: true }),
       ).toBeVisible();
     },
   );

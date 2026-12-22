@@ -123,7 +123,13 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - The Reports list has a Purchase group (Purchase Report, Payment-Out Report, Who I have to pay) and a Stock group (Stock Summary, Item Stock Ledger, Low / Short / Cost missing, Stock corrections). These say Purchase bill and Supplier.
 - They use the one report layout above, with purple STOCK, teal PURCHASE and amber PAYMENT-OUT / TO PAY headings. `ReportTable` gives the table: shared `SortHeader`, pinned `RegisterTotalRow`, `RegisterExport` CSV and Print of every shown row. `useReportDates` keeps and checks From and To.
 - Every row and total comes from Rust; React only filters the Stock Summary list by item name or status, and then totals the shown rows exactly (BigInt). Filters stay with `usePageMemory` while the app is open.
-- The Dashboard shows To pay (amber) and Stock value (purple) cards from `stock_purchase_overview`, current and not tied to the chosen period. The Dashboard has no hide-amounts eye, so they show plainly; if the read fails the cards stay hidden.
+
+## Home
+
+- `HomeCard` is the one card of Home: Sale, Money received, To receive, To pay and Stock value have the same size, a white card and one 28px number. To pay and Stock value come from `stock_purchase_overview`; they are of now, not of the chosen period, and stay hidden if the read fails.
+- Colour is only for a status, always with text: the change against the time before (green is good, red is bad; for To receive less is good) and Short, Low, Cost missing or All items OK.
+- Period and Compare with sit in one row; "Choose dates" opens the date boxes, and a mistake shows under the field. Choose what shows picks the chart type and which parts are on the page.
+- Last bills is a `bill-table`: Up/Down moves between bills, Enter opens the bill, Receive opens Payment-In for it. Styles live in `screen-home.css`; the chart still uses the old `.dashboard-chart` rules until #140.
 
 ## Print
 
