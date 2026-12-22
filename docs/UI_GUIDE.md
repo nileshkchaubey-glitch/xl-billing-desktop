@@ -2,6 +2,8 @@
 
 Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISIONS](DECISIONS.md). The [UX skill](../.agents/skills/xl-billing-ux/SKILL.md) has the same rules for agents.
 
+**Redesign (#122).** Every screen is moving to one design style with simple English text and the same save, confirm, Back and Esc behaviour. The rules are in the [UX skill](../.agents/skills/xl-billing-ux/SKILL.md), sections 1 to 9: base text 14px, a "saved" toast after save and no "Are you sure?" before a plain save, "Discard changes?" when leaving with unsaved changes. Screens move one PR at a time; until a screen moves, the rules below for it still apply.
+
 ## Look and layout
 
 - Compact, keyboard-first desktop layouts with readable type, visible focus and text status (not colour only).
