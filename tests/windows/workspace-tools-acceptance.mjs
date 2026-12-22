@@ -74,7 +74,7 @@ export async function workspaceToolsAcceptance({
       '0',
     );
     await click(await button('Payment-In'));
-    await click(await button('Discard invoice'));
+    await click(await button('Discard'));
     await until(
       () =>
         execute(

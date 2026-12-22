@@ -141,9 +141,9 @@ it('cancelled navigation preserves an unsaved invoice and cannot preselect a Par
   await user.type(quantity, '27');
   await openPage(user, 'Parties');
   expect(
-    screen.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
+    screen.getByRole('dialog', { name: 'Discard changes?' }),
   ).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Continue editing' }));
+  await user.click(screen.getByRole('button', { name: 'Keep editing' }));
   expect(quantity).toHaveValue('27');
   expect(screen.getByRole('combobox', { name: 'Party' })).toHaveValue(
     party.name,
@@ -158,7 +158,7 @@ it('cancelled navigation preserves an unsaved invoice and cannot preselect a Par
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(api.clearDraft).not.toHaveBeenCalled();
   await openPage(user, 'Payment-In');
-  await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
+  await user.click(screen.getByRole('button', { name: 'Discard' }));
   expect(
     await screen.findByRole('heading', { name: 'Payment-In' }),
   ).toBeVisible();

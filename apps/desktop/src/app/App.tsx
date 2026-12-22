@@ -38,7 +38,7 @@ import {
   PartyCityDialog,
   PartyDialog,
 } from '../features/masters/MasterDialogs';
-import { errorMessage, todayInIndia } from '../lib/money';
+import { errorMessage, money, todayInIndia } from '../lib/money';
 import { nativeBillingApi } from '../services/billing-api';
 import { BusinessSetup } from '../features/business/BusinessSetup';
 import { SalesRegister } from '../features/sales/SalesRegister';
@@ -361,6 +361,8 @@ function Workspace({
   const [discarding, setDiscarding] = useState(false);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [autoPrint, setAutoPrint] = useState(false);
+  // For the Save bar of the next New Sale, until something is typed there.
+  const [lastBill, setLastBill] = useState<string | null>(null);
   const [detailAction, setDetailAction] = useState<InvoiceOpenAction | null>(
     null,
   );
@@ -660,6 +662,39 @@ function Workspace({
         target.registerSearch,
       );
   }
+  /** Discard on a bill or purchase: the editor also removes its own draft. */
+  async function discardBill() {
+    setDiscarding(true);
+    try {
+      await (purchaseOpen
+        ? purchaseEditor.current?.discard()
+        : editor.current?.discard());
+      setDirty(false);
+      setInitialDraft(null);
+      setEditorVersion((current) => current + 1);
+      if (pendingNavigation?.view === 'reports')
+        setReportPartyId(pendingNavigation.partyId);
+      if (pendingNavigation)
+        openPaymentForm(
+          pendingNavigation.view,
+          pendingNavigation.partyId,
+          pendingNavigation.invoiceId,
+        );
+      if (pendingNavigation?.view === 'detail' && pendingNavigation.invoiceId) {
+        void openInvoice(pendingNavigation.invoiceId);
+      } else {
+        setView(pendingNavigation?.view ?? 'sales');
+      }
+      if (pendingNavigation?.registerSearch)
+        setSearchFor(pendingNavigation.view, pendingNavigation.registerSearch);
+      setPendingNavigation(null);
+    } catch (cause) {
+      setBanner(errorMessage(cause));
+      setPendingNavigation(null);
+    } finally {
+      setDiscarding(false);
+    }
+  }
   // Sidebar "+": open the page's new-entry form. Payment-In always opens an
   // empty receipt; if it is already open, focus goes to its Party field.
   function quickNew(next: View) {
@@ -689,17 +724,25 @@ function Workspace({
       setAutoPrint(print);
       setView('detail');
       setBanner(warning ?? null);
+      toast.saved(
+        `Bill ${record.invoiceNumber} saved · ${money(record.totalPaise)} · ${record.partyName}`,
+      );
+      setLastBill(`${record.invoiceNumber} · ${money(record.totalPaise)}`);
       void api
         .bootstrap()
         .then((bootstrap) => setData(bootstrap))
         .catch((cause) =>
           setBanner(
-            `Invoice saved. List refresh failed: ${errorMessage(cause)}`,
+            `The bill is saved, but the lists are old. Open the app again. ${errorMessage(cause)}`,
           ),
         );
     },
-    [api, setView],
+    [api, setView, toast],
   );
+  const saleDirty = useCallback((changed: boolean) => {
+    setDirty(changed);
+    if (changed) setLastBill(null);
+  }, []);
   const printDone = useCallback(() => setAutoPrint(false), []);
   async function quickPayInvoice(id: string) {
     if (busy || backupBusy) return;
@@ -1015,13 +1058,14 @@ function Workspace({
               items={data.items}
               initialDraft={initialDraft}
               draftLabel={draftLabel}
+              lastSaved={lastBill}
               workspaceControls={billingControls}
               entryColumns={preferences.entryColumns ?? 'STANDARD'}
               onSettings={setSaleSettingsDate}
               numberingRevision={numberingRevision}
               onParty={partyCreated}
               onItem={itemCreated}
-              onDirty={setDirty}
+              onDirty={saleDirty}
               onBusy={setBusy}
               onSaved={saved}
               onCancel={() => navigate('sales')}
@@ -1112,6 +1156,7 @@ function Workspace({
               printOptions={preferences.printOptions}
               onChanged={(record) => {
                 setInvoice(record);
+                if (record.status === 'CANCELLED') setLastBill(null);
                 void api
                   .bootstrap()
                   .then(setData)
@@ -1444,7 +1489,7 @@ function Workspace({
         open={restore}
         onOpenChange={() => undefined}
         title="Resume your saved draft?"
-        description="An unfinished invoice is saved on this device. No new invoice number has been assigned."
+        description="A bill that is not finished is kept on this PC. It has no bill number yet."
       >
         <div className="dialog-actions">
           <button
@@ -1479,37 +1524,34 @@ function Workspace({
         </div>
       </Modal>
       <DiscardDialog
-        open={plainFormOpen && pendingNavigation !== null}
+        open={!purchaseOpen && pendingNavigation !== null}
         message={
           plainForm === 'opening To pay'
             ? 'The opening To pay is not saved.'
-            : `This ${plainForm} is not saved.`
+            : plainForm
+              ? `This ${plainForm} is not saved.`
+              : view === 'edit'
+                ? 'The changes to this bill are not saved. The saved bill stays as it was.'
+                : 'This bill is not saved. Discard also removes its draft.'
         }
+        busy={discarding}
         onKeepEditing={() => setPendingNavigation(null)}
-        onDiscard={discardTyped}
+        onDiscard={plainFormOpen ? discardTyped : () => void discardBill()}
       />
       <Modal
-        open={!plainFormOpen && pendingNavigation !== null}
+        open={purchaseOpen && pendingNavigation !== null}
         onOpenChange={(open) => {
           if (!open && !discarding) setPendingNavigation(null);
         }}
         title={
           purchaseEditing
             ? 'Discard purchase changes?'
-            : purchaseOpen
-              ? 'Discard unsaved purchase?'
-              : view === 'edit'
-                ? 'Discard invoice changes?'
-                : 'Discard unsaved invoice?'
+            : 'Discard unsaved purchase?'
         }
         description={
           purchaseEditing
             ? 'Discard these unsaved changes and keep the saved purchase. Your New Purchase draft is preserved.'
-            : purchaseOpen
-              ? 'This purchase has not been saved. Discarding removes its working draft.'
-              : view === 'edit'
-                ? 'Discard these unsaved changes and keep the saved invoice. Your New Sale draft is preserved.'
-                : 'This invoice has not been saved. Discarding removes its working draft.'
+            : 'This purchase has not been saved. Discarding removes its working draft.'
         }
       >
         <div className="dialog-actions">
@@ -1523,52 +1565,13 @@ function Workspace({
           <button
             className="button danger-button"
             disabled={discarding}
-            onClick={async () => {
-              setDiscarding(true);
-              try {
-                await (purchaseOpen
-                  ? purchaseEditor.current?.discard()
-                  : editor.current?.discard());
-                setDirty(false);
-                setInitialDraft(null);
-                setEditorVersion((current) => current + 1);
-                if (pendingNavigation?.view === 'reports')
-                  setReportPartyId(pendingNavigation.partyId);
-                if (pendingNavigation)
-                  openPaymentForm(
-                    pendingNavigation.view,
-                    pendingNavigation.partyId,
-                    pendingNavigation.invoiceId,
-                  );
-                if (
-                  pendingNavigation?.view === 'detail' &&
-                  pendingNavigation.invoiceId
-                ) {
-                  void openInvoice(pendingNavigation.invoiceId);
-                } else {
-                  setView(pendingNavigation?.view ?? 'sales');
-                }
-                if (pendingNavigation?.registerSearch)
-                  setSearchFor(
-                    pendingNavigation.view,
-                    pendingNavigation.registerSearch,
-                  );
-                setPendingNavigation(null);
-              } catch (cause) {
-                setBanner(errorMessage(cause));
-                setPendingNavigation(null);
-              } finally {
-                setDiscarding(false);
-              }
-            }}
+            onClick={() => void discardBill()}
           >
             {discarding
               ? 'Discarding…'
-              : purchaseEditing || view === 'edit'
+              : purchaseEditing
                 ? 'Discard changes'
-                : purchaseOpen
-                  ? 'Discard purchase'
-                  : 'Discard invoice'}
+                : 'Discard purchase'}
           </button>
         </div>
       </Modal>
@@ -1587,7 +1590,7 @@ function Workspace({
                 : purchaseOpen
                   ? 'Keep your unfinished purchase?'
                   : view === 'edit'
-                    ? 'Discard invoice changes and close?'
+                    ? 'Discard changes and close?'
                     : 'Keep your unfinished invoice?'
         }
         description={
@@ -1600,8 +1603,8 @@ function Workspace({
                 : purchaseOpen
                   ? 'Keep a working draft on this device before closing. It does not create a saved purchase.'
                   : view === 'edit'
-                    ? 'Closing discards unsaved edits. The saved invoice and your New Sale draft are preserved.'
-                    : 'Keep a working draft on this device before closing. It does not create a saved sale.'
+                    ? 'The changes to this bill are not saved. The saved bill stays as it was.'
+                    : 'The draft stays on this PC, so you can finish the bill later. It is not a saved bill yet.'
         }
       >
         <ErrorBanner message={closeError} />
@@ -1613,7 +1616,7 @@ function Workspace({
                 ? 'Please wait for the save to finish.'
                 : purchaseOpen
                   ? 'Please wait for the purchase save to finish.'
-                  : 'Please wait for the invoice save to finish.'}
+                  : 'Please wait. The bill is being saved.'}
           </p>
         )}
         <div className="dialog-actions">
@@ -1622,7 +1625,7 @@ function Workspace({
             disabled={closing}
             onClick={() => setCloseDialog(false)}
           >
-            {backupBusy ? 'Return to Settings' : 'Continue editing'}
+            {backupBusy ? 'Return to Settings' : 'Keep editing'}
           </button>
           <button
             className="button primary"
