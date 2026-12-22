@@ -51,10 +51,10 @@ const report: DemandTrendsReport = {
 };
 
 function setWindow() {
-  fireEvent.change(screen.getByLabelText('Reference date'), {
+  fireEvent.change(screen.getByLabelText('As of date'), {
     target: { value: report.current.toDate },
   });
-  fireEvent.change(screen.getByLabelText('Days per period'), {
+  fireEvent.change(screen.getByLabelText('Days in each period'), {
     target: { value: '30' },
   });
 }
@@ -80,12 +80,14 @@ it('opens from Reports and applies searchable Item and Party scope with exact sa
     />,
   );
   await user.click(screen.getByRole('button', { name: 'Top Selling Items' }));
-  await user.type(screen.getByLabelText('Find Item'), 'brand');
-  expect(screen.queryByRole('option', { name: /Other Item/ })).toBeNull();
-  await user.selectOptions(screen.getByLabelText('Item'), item.id);
-  await user.type(screen.getByLabelText('Find Party'), 'surat');
-  expect(screen.queryByRole('option', { name: 'Other buyer' })).toBeNull();
-  await user.selectOptions(screen.getByLabelText('Party'), party.id);
+  const itemBox = screen.getByRole('combobox', { name: 'Item' });
+  await user.type(itemBox, 'brand');
+  expect(screen.getAllByRole('option')).toHaveLength(1);
+  await user.keyboard('{Enter}');
+  await user.type(
+    screen.getByRole('combobox', { name: 'Party' }),
+    'surat{Enter}',
+  );
   setWindow();
   expect(demandTrends).not.toHaveBeenCalled();
   screen.getByRole('button', { name: 'Run report' }).focus();
@@ -99,25 +101,26 @@ it('opens from Reports and applies searchable Item and Party scope with exact sa
     limit: 50,
     expectedDatasetToken: null,
   });
+  const applied = await screen.findByRole('region', {
+    name: 'Applied filters',
+  });
+  expect(applied).toHaveTextContent(
+    `Showing: ${item.name} · ${party.name} · This period 07/11/2026 to 06/12/2026 · Period before 08/10/2026 to 06/11/2026`,
+  );
+  // Exact Rust numbers, rank, trend and the last bill of each period.
   expect(
-    await screen.findByText(/07\/11\/2026 to 06\/12\/2026/),
-  ).toHaveTextContent('Prior 08/10/2026 to 06/11/2026');
-  const table = screen.getByRole('table');
-  expect(within(table).getByRole('rowheader')).toHaveTextContent('box');
-  expect(within(table).getByText('1.125001')).toBeInTheDocument();
-  expect(within(table).getByText(/-0.125 \(-10.00%\)/)).toBeInTheDocument();
-  expect(
-    within(table).getByText('₹9,00,71,99,25,47,409.93'),
-  ).toBeInTheDocument();
+    within(screen.getByRole('table')).getAllByRole('row')[1],
+  ).toHaveTextContent(
+    `${item.name}1box1.1250011.250001-0.125 (-10.00%)Less than before₹9,00,71,99,25,47,409.93₹9,00,71,99,25,47,409.94-₹0.01 (0.00%)XL-CURRENT 06/12/20262 bills on 1 dayXL-PRIOR 06/11/20261 bill on 1 day`,
+  );
   const current = screen.getByRole('button', { name: 'XL-CURRENT' });
   await user.click(current);
   await user.click(screen.getByRole('button', { name: 'XL-PRIOR' }));
   expect(open.mock.calls).toEqual([['current'], ['prior']]);
-  await user.selectOptions(screen.getByLabelText('Item'), '');
+  await user.type(itemBox, 'all items{Enter}');
   expect(current).toBeDisabled();
-  expect(screen.getByText(/07\/11\/2026 to 06\/12\/2026/)).toHaveTextContent(
-    item.name,
-  );
+  expect(applied).toHaveTextContent(/Filters changed/);
+  expect(applied).toHaveTextContent(item.name);
 });
 
 it('pins pages to applied scope and rejects stale responses', async () => {
@@ -144,9 +147,10 @@ it('pins pages to applied scope and rejects stale responses', async () => {
   setWindow();
   await user.click(screen.getByRole('button', { name: 'Run report' }));
   const next = await screen.findByRole('button', { name: 'Next' });
-  await user.selectOptions(screen.getByLabelText('Item'), item.id);
+  const itemBox = screen.getByRole('combobox', { name: 'Item' });
+  await user.type(itemBox, `${item.name}{Enter}`);
   expect(next).toBeDisabled();
-  await user.selectOptions(screen.getByLabelText('Item'), '');
+  await user.type(itemBox, 'all items{Enter}');
   await user.click(next);
   expect(demandTrends).toHaveBeenLastCalledWith(
     expect.objectContaining({
@@ -155,7 +159,7 @@ it('pins pages to applied scope and rejects stale responses', async () => {
       itemId: null,
     }),
   );
-  expect(await screen.findByText(/Demand results changed/)).toBeInTheDocument();
+  expect(await screen.findByText(/Saved bills changed/)).toBeInTheDocument();
   expect(screen.queryByRole('table')).toBeNull();
 });
 
@@ -193,14 +197,14 @@ it('distinguishes an observed zero from incomplete history and withholds the qua
   setWindow();
   const run = screen.getByRole('button', { name: 'Run report' });
   await user.click(run);
-  expect(await screen.findByText('0 purchases observed')).toBeInTheDocument();
-  expect(screen.getByText('No prior purchases observed')).toBeInTheDocument();
+  expect(await screen.findByText('No bills')).toBeInTheDocument();
+  expect(screen.getByText('Not sold before')).toBeInTheDocument();
   await user.click(run);
   expect(
-    await screen.findByText(/History incomplete · 0 observed/),
+    await screen.findByText(/No bill found, may be missing/),
   ).toBeInTheDocument();
-  expect(screen.getByText(/Trend labels withheld/)).toHaveTextContent(
-    '2 unresolved imported lines',
+  expect(screen.getByText(/may not be complete/)).toHaveTextContent(
+    'up to 01/11/2026. The period before starts earlier than that day. 2 old bill lines without a matched item.',
   );
-  expect(screen.queryByText('No prior purchases observed')).toBeNull();
+  expect(screen.queryByText('Not sold before')).toBeNull();
 });

@@ -505,30 +505,28 @@ it('keeps dashboard presentation choices when moving between workspace screens',
   await screen.findByRole('heading', { name: 'New Sale' });
   const openDashboard = () => openPage(user, /^Home$/);
   const openCustomization = () =>
-    user.click(screen.getByText('Customize dashboard', { exact: true }));
+    user.click(screen.getByText('Choose what shows', { exact: true }));
   await openDashboard();
   await openCustomization();
   await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Sales trend format' }),
+    screen.getByRole('combobox', { name: 'Chart type' }),
     'Table',
   );
   expect(
     await screen.findByRole('region', { name: 'Exact sales chart values' }),
   ).toBeVisible();
-  await user.click(
-    screen.getByRole('checkbox', { name: 'Show Recent invoices' }),
-  );
-  expect(screen.queryByRole('heading', { name: 'Recent invoices' })).toBeNull();
+  await user.click(screen.getByRole('checkbox', { name: 'Show last bills' }));
+  expect(screen.queryByRole('heading', { name: 'Last bills' })).toBeNull();
   expect(screen.getByRole('region', { name: 'Period summary' })).toBeVisible();
 
   await openPage(user, /^Sale$/);
   await openDashboard();
   await openCustomization();
+  expect(screen.getByRole('combobox', { name: 'Chart type' })).toHaveValue(
+    'Table',
+  );
   expect(
-    screen.getByRole('combobox', { name: 'Sales trend format' }),
-  ).toHaveValue('Table');
-  expect(
-    screen.getByRole('checkbox', { name: 'Show Recent invoices' }),
+    screen.getByRole('checkbox', { name: 'Show last bills' }),
   ).not.toBeChecked();
   expect(
     await screen.findByRole('region', { name: 'Exact sales chart values' }),
