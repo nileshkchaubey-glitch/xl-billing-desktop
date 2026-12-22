@@ -195,6 +195,7 @@ export function ItemSalesTrace({
           onChange={(value) => updateFilter('itemName', value)}
           inputRef={itemInput}
           tableRef={table}
+          maxLength={160}
         />
         <ListSearch
           label="Party name"
@@ -203,6 +204,7 @@ export function ItemSalesTrace({
           onChange={(value) => updateFilter('partyName', value)}
           inputRef={partyInput}
           tableRef={table}
+          maxLength={160}
         />
         <ListDates
           dates={dates}

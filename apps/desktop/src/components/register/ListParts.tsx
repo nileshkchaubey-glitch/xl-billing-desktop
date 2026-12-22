@@ -35,6 +35,7 @@ export function ListSearch({
   onChange,
   inputRef,
   tableRef,
+  maxLength,
 }: {
   label: string;
   placeholder: string;
@@ -42,6 +43,7 @@ export function ListSearch({
   onChange: (value: string) => void;
   inputRef: RefObject<HTMLInputElement | null>;
   tableRef: RefObject<HTMLTableElement | null>;
+  maxLength?: number;
 }) {
   return (
     <div className="list-search">
@@ -51,6 +53,7 @@ export function ListSearch({
         aria-label={label}
         placeholder={placeholder}
         autoFocus
+        maxLength={maxLength}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
