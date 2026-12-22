@@ -470,6 +470,7 @@ function Workspace({
   // Edit Purchase (#99) has no draft, like Edit Invoice.
   const purchaseEditing = view === 'edit-purchase';
   const purchaseOpen = view === 'new-purchase' || purchaseEditing;
+  const billName = purchaseOpen ? 'purchase' : 'bill';
   const [purchase, setPurchase] = useState<PurchaseDetail | null>(null);
   const flushDraft = useCallback(
     () =>
@@ -799,16 +800,19 @@ function Workspace({
         current ? { ...current, purchase: bill } : current,
       );
       setView('purchase-detail');
+      toast.saved(
+        `Purchase ${bill.purchaseNumber} saved · ${money(bill.totalPaise)} · ${bill.supplierName}`,
+      );
       void api
         .getPurchase(bill.id)
         .then(setPurchase)
         .catch((cause) =>
           setBanner(
-            `Purchase saved. Refresh of its versions failed: ${errorMessage(cause)}`,
+            `The purchase is saved, but its versions are old. Open it again. ${errorMessage(cause)}`,
           ),
         );
     },
-    [api, setView],
+    [api, setView, toast],
   );
   // Ctrl+K invoice result: the same unsaved-work guard as any other page.
   function openSearchedInvoice(id: string) {
@@ -1524,57 +1528,20 @@ function Workspace({
         </div>
       </Modal>
       <DiscardDialog
-        open={!purchaseOpen && pendingNavigation !== null}
+        open={pendingNavigation !== null}
         message={
           plainForm === 'opening To pay'
             ? 'The opening To pay is not saved.'
             : plainForm
               ? `This ${plainForm} is not saved.`
-              : view === 'edit'
-                ? 'The changes to this bill are not saved. The saved bill stays as it was.'
-                : 'This bill is not saved. Discard also removes its draft.'
+              : view === 'edit' || purchaseEditing
+                ? `The changes to this ${billName} are not saved. The saved ${billName} stays as it was.`
+                : `This ${billName} is not saved. Discard also removes its draft.`
         }
         busy={discarding}
         onKeepEditing={() => setPendingNavigation(null)}
         onDiscard={plainFormOpen ? discardTyped : () => void discardBill()}
       />
-      <Modal
-        open={purchaseOpen && pendingNavigation !== null}
-        onOpenChange={(open) => {
-          if (!open && !discarding) setPendingNavigation(null);
-        }}
-        title={
-          purchaseEditing
-            ? 'Discard purchase changes?'
-            : 'Discard unsaved purchase?'
-        }
-        description={
-          purchaseEditing
-            ? 'Discard these unsaved changes and keep the saved purchase. Your New Purchase draft is preserved.'
-            : 'This purchase has not been saved. Discarding removes its working draft.'
-        }
-      >
-        <div className="dialog-actions">
-          <button
-            className="button"
-            onClick={() => setPendingNavigation(null)}
-            disabled={discarding}
-          >
-            Continue editing
-          </button>
-          <button
-            className="button danger-button"
-            disabled={discarding}
-            onClick={() => void discardBill()}
-          >
-            {discarding
-              ? 'Discarding…'
-              : purchaseEditing
-                ? 'Discard changes'
-                : 'Discard purchase'}
-          </button>
-        </div>
-      </Modal>
       <Modal
         open={closeDialog}
         onOpenChange={(open) => {
@@ -1585,26 +1552,20 @@ function Workspace({
             ? 'Backup or recovery in progress'
             : plainFormOpen
               ? `Discard this ${plainForm} and close?`
-              : purchaseEditing
-                ? 'Discard purchase changes and close?'
+              : view === 'edit' || purchaseEditing
+                ? 'Discard changes and close?'
                 : purchaseOpen
                   ? 'Keep your unfinished purchase?'
-                  : view === 'edit'
-                    ? 'Discard changes and close?'
-                    : 'Keep your unfinished invoice?'
+                  : 'Keep your unfinished invoice?'
         }
         description={
           backupBusy
             ? 'Keep XL Billing open until verification finishes. You can close it normally afterwards.'
             : plainFormOpen
               ? 'What you typed is not saved.'
-              : purchaseEditing
-                ? 'Closing discards unsaved edits. The saved purchase and your New Purchase draft are preserved.'
-                : purchaseOpen
-                  ? 'Keep a working draft on this device before closing. It does not create a saved purchase.'
-                  : view === 'edit'
-                    ? 'The changes to this bill are not saved. The saved bill stays as it was.'
-                    : 'The draft stays on this PC, so you can finish the bill later. It is not a saved bill yet.'
+              : view === 'edit' || purchaseEditing
+                ? `The changes to this ${billName} are not saved. The saved ${billName} stays as it was.`
+                : `The draft stays on this PC, so you can finish the ${billName} later. It is not a saved ${billName} yet.`
         }
       >
         <ErrorBanner message={closeError} />
@@ -1614,9 +1575,7 @@ function Workspace({
               ? 'Please wait for the backup or recovery operation to finish.'
               : plainFormOpen
                 ? 'Please wait for the save to finish.'
-                : purchaseOpen
-                  ? 'Please wait for the purchase save to finish.'
-                  : 'Please wait. The bill is being saved.'}
+                : `Please wait. The ${billName} is being saved.`}
           </p>
         )}
         <div className="dialog-actions">

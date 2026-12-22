@@ -26,7 +26,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 
 - `Field` with `required` (shows `*`) and `error` (shows under the control). `Input`, `Select` and `Button` from `FormControls` read their name, hint and error from it; another control can call `useFieldControl`.
 - `useToast` from `SaveMessages`: `saved(…)` shows for 4 seconds, `notSaved(…)` stays until closed. `LastSaved` is the line in the Save bar. `App` holds the `ToastProvider`; a unit test of one screen needs its own.
-- `DiscardDialog` asks "Discard changes?" with Keep editing focused. Enter and Esc both keep editing. Bills use it too; `busy` locks it while the draft is removed. New Purchase still has its own question (#136).
+- `DiscardDialog` asks "Discard changes?" with Keep editing focused. Enter and Esc both keep editing. Bills and purchases use it too; `busy` locks it while the draft is removed.
 - Add and edit dialogs: `useFormDialog` and `FormDialog` (`components/FormDialog.tsx`). Enter saves, mistakes show under their fields, a failed save keeps what was typed, and Esc, × and Cancel ask "Discard changes?" only when something was changed. Styles are in `screen-items.css`. The caller shows the saved toast.
 - `StatusBadge` tones `paid`, `part`, `due` and `off`.
 - Lists: `ListHeading`, `ListSearch`, `ListDates`, `ListMatches`, `ListPages` and `NoMatches` from `register/ListParts` put the title, search, dates and page buttons in the same place on every list, with the `.bill-list` styles in `screen-sales.css`. Sale, Pending Payments, Purchases and Items use them.
@@ -73,12 +73,12 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 
 ## New Purchase
 
-- Same Focus Mode, look, red text and draft rules as New Sale, in teal (`--work-purchase`): PURCHASE chip, count, Total and Save button. The look comes from `screen-bills.css`; `screen-purchase-entry.css` has what is only here (key list, more totals) and `purchase-entry.css` the column widths.
+- Same Focus Mode, look, red text, saved message and draft rules as New Sale, in teal (`--work-purchase`): PURCHASE chip, count, Total and Save button. The look comes from `screen-bills.css`; `screen-purchase-entry.css` has what is only here (key list, more totals, the page after a save) and `purchase-entry.css` the column widths.
 - Supplier lookup lists only Supplier and Both parties; quick-create offers Supplier first. The number shows as "PUR/… given on save" and is taken only on save.
 - Every amount (line Amount, Final Qty, Subtotal, Discount, Round-off, Total) comes from Rust `preview_purchase`; React only sends what was typed. The note "Discount and freight stay separate from item cost" stays under the totals.
 - Under each line: last buy rate per unit, its date and % change (text only, never focusable). Over 25% either way shows a warning text; it never blocks Save.
 - Request key: a retry of the same bill reuses it; after a change the next save gets a new one. Rust messages (for example a duplicate supplier bill no.) are shown as they are in the Save bar and the bill stays on screen. `findPurchaseProblems` (`purchaseProblems.ts`) then puts red text at the fields it can name; it never decides whether a purchase can be saved.
-- F8 shows the saved bill; F9 opens a fresh form with a one-line "Saved PUR/…" note. The purchase draft is separate from the sale draft.
+- F8 shows the saved bill; F9 opens a fresh form. Both show "Purchase PUR/… saved", and the next form shows "Last saved" in its Save bar until something is typed. The purchase draft is separate from the sale draft.
 - Esc (or Cancel / Back, or Done on the saved bill) goes to Purchases.
 - The supplier line shows the supplier's To pay (Rust `supplier_to_pay`). Footer: Paid now (₹), its method and reference (Enter moves Round-off → Paid now → Method → Reference) and a Balance preview. Paid now is sent as `paidNow` only when more than 0; Rust saves it as an allocated Payment-Out in the same save. Edit Purchase does not show Paid now. The saved bill shows Paid now and To pay, and Quick Pay when something is left to pay.
 

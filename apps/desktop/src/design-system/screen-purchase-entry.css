@@ -1,7 +1,7 @@
 /* New Purchase and Edit Purchase (#136). Values only from tokens.css, inside @media screen.
    The entry look is shared with New Sale in screen-bills.css; here is only what
-   is different: the teal work colour, more columns, more totals and the key
-   list. */
+   is different: the teal work colour, more columns, more totals, the key list
+   and the page after a save. */
 @media screen {
   .app-shell.premium-workspace:is(
       [data-screen='new-purchase'],
@@ -106,6 +106,73 @@
       .key-hint-bar kbd {
         color: inherit;
         font-size: var(--fs-12);
+      }
+    }
+
+    /* The page after F8: the purchase as Rust saved it. */
+    .purchase-saved {
+      max-width: 880px;
+      margin-top: var(--sp-12);
+      padding: var(--sp-16);
+      border: 1px solid var(--line);
+      border-radius: var(--r-10);
+      background: var(--panel);
+      box-shadow: none;
+      color: var(--text);
+      font-size: var(--fs-14);
+
+      .purchase-heading {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+      }
+      .new-sale-title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--sp-8) var(--sp-12);
+      }
+      .purchase-heading h1 {
+        margin: 0;
+        font-size: var(--fs-20);
+        font-weight: 600;
+        letter-spacing: normal;
+      }
+      .purchase-saved-number {
+        margin: var(--sp-8) 0;
+        color: var(--saved);
+        font-size: var(--fs-16);
+      }
+      .purchase-saved-facts {
+        gap: var(--sp-12) var(--sp-24);
+        margin: 0 0 var(--sp-12);
+      }
+      :is(.purchase-saved-facts, .purchase-saved-totals) dt {
+        color: var(--text-2);
+        font-size: var(--fs-12);
+      }
+      .purchase-saved-facts dd {
+        overflow-wrap: anywhere;
+      }
+      .purchase-saved-lines {
+        font-size: var(--fs-13);
+      }
+      .purchase-saved-lines th {
+        border-block: 1px solid var(--line);
+        background: var(--subtle);
+        color: var(--text);
+        font-size: var(--fs-12);
+        font-weight: 600;
+      }
+      .purchase-saved-totals {
+        gap: var(--sp-8);
+        margin-block: var(--sp-12);
+      }
+      .purchase-saved-totals .grand-total dd {
+        color: var(--screen-work);
+        font-size: var(--fs-20);
+        font-weight: 600;
       }
     }
   }

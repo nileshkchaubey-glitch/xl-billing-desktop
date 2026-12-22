@@ -219,9 +219,15 @@ test('New Purchase keys, last buy rate, F8 and F9 through the real bridge', asyn
   await enterLine(page, items[1].name, '4', '2');
   await expect(page.getByTestId('purchase-total')).toHaveText('₹8.00');
   await page.keyboard.press('F9');
-  await expect(page.locator('.purchase-notice')).toHaveText(
-    new RegExp(`^Saved PUR/\\d{4}-\\d{2}/000003 · ${SUPPLIER} · Total ₹8.00$`),
+  await expect(page.locator('.toast--saved')).toContainText(
+    new RegExp(
+      `Purchase PUR/\\d{4}-\\d{2}/000003 saved · ₹8.00 · ${SUPPLIER}$`,
+    ),
   );
+  const lastSaved = page.getByText(
+    /^Last saved: PUR\/\d{4}-\d{2}\/000003 · ₹8\.00$/,
+  );
+  await expect(lastSaved).toBeInViewport();
   await expect(
     page.getByRole('combobox', { name: 'Supplier', exact: true }),
   ).toHaveValue('');
@@ -232,6 +238,7 @@ test('New Purchase keys, last buy rate, F8 and F9 through the real bridge', asyn
 
   // Focus is never hidden under the sticky Save bar (WCAG 2.2, 2.4.11).
   await chooseSupplier(page);
+  await expect(lastSaved).toHaveCount(0);
   await page.keyboard.press('Enter');
   for (let row = 1; row <= 9; row++) {
     await page
@@ -259,11 +266,12 @@ test('New Purchase keys, last buy rate, F8 and F9 through the real bridge', asyn
   // Esc with unsaved work asks first; Discard goes back to Purchases.
   await page.getByRole('textbox', { name: 'Qty 1', exact: true }).focus();
   await page.keyboard.press('Escape');
-  const prompt = page.getByRole('dialog', {
-    name: 'Discard unsaved purchase?',
-  });
+  const prompt = page.getByRole('dialog', { name: 'Discard changes?' });
   await expect(prompt).toBeVisible();
-  await prompt.getByRole('button', { name: 'Discard purchase' }).click();
+  await expect(
+    prompt.getByRole('button', { name: 'Keep editing', exact: true }),
+  ).toBeFocused();
+  await prompt.getByRole('button', { name: 'Discard', exact: true }).click();
   await expect(page.locator('.app-shell')).toHaveAttribute(
     'data-screen',
     'purchases',
@@ -429,4 +437,6 @@ test('New Purchase shows each mistake at its field and fits every window size', 
   await expect(
     page.getByRole('heading', { name: 'Purchase saved', exact: true }),
   ).toBeVisible();
+  await expect(page.locator('.toast--saved')).toContainText('₹10.00');
+  await assertNoSeriousAccessibilityIssues(page);
 });
