@@ -22,6 +22,7 @@ import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
   chooseParty,
+  chooseReport,
   goToPage,
   seedMasters,
   syntheticInvoice,
@@ -238,12 +239,13 @@ test('Party statement filters dates and exports the same saved numerical totals'
   await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
   await goToPage(page, 'Reports');
   await expect(
-    page.getByRole('heading', { name: 'Reports & statements', exact: true }),
+    page.getByRole('heading', { name: 'Reports', exact: true }),
   ).toBeVisible();
+  await chooseReport(page, 'Party Statement');
+  await chooseParty(page, party.name);
   await page
-    .getByRole('combobox', { name: /^Report/ })
-    .selectOption('STATEMENT');
-  await page.getByRole('combobox', { name: /^Party/ }).selectOption(party.id);
+    .getByLabel('Dates', { exact: true })
+    .selectOption({ label: 'Choose dates' });
   await page.getByLabel('From date', { exact: true }).fill('2026-10-16');
   await page.getByLabel('To date', { exact: true }).fill('2026-10-16');
   await page.getByRole('button', { name: 'Run report', exact: true }).click();

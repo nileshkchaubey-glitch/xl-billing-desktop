@@ -45,7 +45,7 @@ export async function goToPage(page: Page, name: string | RegExp) {
     .click();
 }
 
-/** Payment-In: searches the party by name and picks it from the list. */
+/** Payment-In and Reports: searches the party by name and picks it from the list. */
 export async function chooseParty(page: Page, name: string) {
   const picker = page.getByRole('combobox', { name: 'Party', exact: true });
   await picker.fill(name);
@@ -54,6 +54,15 @@ export async function chooseParty(page: Page, name: string) {
     .filter({ has: page.getByText(name, { exact: true }) })
     .click();
   await expect(picker).toHaveValue(name);
+}
+
+/** Reports: opens one report from the list on the left. */
+export async function chooseReport(page: Page, name: string) {
+  const report = page
+    .getByRole('group', { name: 'Choose a report', exact: true })
+    .getByRole('button', { name, exact: true });
+  await report.click();
+  await expect(report).toHaveAttribute('aria-pressed', 'true');
 }
 
 export async function seedMasters(request: APIRequestContext) {

@@ -43,21 +43,25 @@ for (const [width, height] of [
       page.getByRole('region', { name: 'Report workspace' }),
     ).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(
-      page.getByRole('combobox', { name: 'Report', exact: true }),
-    ).toBeFocused();
-    const search = page.getByRole('searchbox', { name: 'Find Party' });
-    await search.fill('synthetic');
-    await search.press('Escape');
-    await expect(search).toBeFocused();
-    await expect(search).toHaveValue('');
+    const partyBox = page.getByRole('combobox', { name: 'Party', exact: true });
+    await expect(partyBox).toBeFocused();
+    await partyBox.fill('synthetic');
+    await partyBox.press('Escape');
+    await expect(partyBox).toBeFocused();
+    await expect(partyBox).toHaveValue('All parties');
     await page.getByRole('button', { name: 'Run report' }).click();
     const records = page.getByRole('region', { name: 'Report records' });
-    await expect(records.getByRole('row')).toHaveCount(25);
+    // Headings, 24 bills and the Total row: 24 × 25 × ₹4.20.
+    await expect(records.getByRole('row')).toHaveCount(26);
+    await expect(records.locator('tfoot')).toContainText('Total (24 rows)');
+    await expect(records.locator('tfoot')).toContainText('₹2,520.00');
     await expect(
       page.getByRole('region', { name: 'Applied report filters' }),
     ).toContainText('Sale Report');
-    const amounts = records.getByRole('columnheader', { name: 'Debit' });
+    const amounts = records.getByRole('columnheader', {
+      name: 'Total',
+      exact: true,
+    });
     await expect(amounts).toHaveCSS('text-align', 'right');
     await records.focus();
     await records.evaluate((node) => {

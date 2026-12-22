@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
+import { chooseRecord } from './lookup.fixtures';
 import { Reports } from './Reports';
 import { periodSalesCsv } from './PeriodSales';
 import type { PeriodSalesReport } from '../../../../../packages/contracts';
@@ -28,15 +29,22 @@ it('runs grouped sales with an explicit Party and disables export for edited sco
   await user.click(
     screen.getByRole('button', { name: 'Day / Month Sale Summary' }),
   );
-  await user.selectOptions(screen.getByLabelText('Party'), party.id);
+  await chooseRecord(user, 'Party', party.name);
   await user.selectOptions(screen.getByLabelText('Group by'), 'MONTH');
   expect(periodSales).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Run sales summary' }));
+  await user.click(screen.getByRole('button', { name: 'Run report' }));
   expect(periodSales).toHaveBeenCalledWith(
     expect.objectContaining({ partyId: party.id, groupBy: 'MONTH' }),
   );
-  expect(await screen.findByText('Partial')).toBeInTheDocument();
-  expect(screen.getByText('2026-12')).toBeInTheDocument();
+  expect(await screen.findByText('Part')).toBeInTheDocument();
+  expect(screen.getByText('12/2026')).toBeInTheDocument();
+  // The Total row and the card show the total that Rust worked out.
+  expect(
+    screen.getByRole('row', { name: 'Total (1 month) 1 ₹1.75' }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('region', { name: 'Net sales totals' }),
+  ).toHaveTextContent('Net sale₹1.75');
   const exp = screen.getByRole('button', { name: 'Export all rows (CSV)' });
   expect(exp).toBeEnabled();
   await user.selectOptions(screen.getByLabelText('Group by'), 'YEAR');

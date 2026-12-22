@@ -1,8 +1,30 @@
 import { useEffect, useState } from 'react';
 import type { BillingApi, Party } from '../../../../../packages/contracts';
-import { ErrorBanner, Field } from '../../components/ui';
-import { errorMessage, money, todayInIndia } from '../../lib/money';
+import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
+import { ErrorBanner } from '../../components/ui';
+import {
+  displayDate,
+  errorMessage,
+  money,
+  todayInIndia,
+} from '../../lib/money';
 import { dailyCollection, type CollectionSummary } from './dailyCollection';
+import {
+  datesText,
+  ReportCards,
+  ReportDates,
+  ReportFilters,
+  ReportPage,
+  ReportPartyField,
+  ReportResults,
+  ReportShowing,
+  without,
+  type FilterProblems,
+} from './ReportParts';
+import { ReportHeading } from './ReportTable';
+import { countLabel } from './stockPurchaseReportModel';
+
+const methods = ['Cash', 'UPI', 'Bank', 'Other'] as const;
 
 interface AppliedDates {
   fromDate: string;
@@ -29,6 +51,7 @@ export function DailyCollections({
   const [summary, setSummary] = useState<CollectionSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<FilterProblems>({});
 
   const filtersChanged =
     fromDate !== applied.fromDate ||
@@ -36,8 +59,8 @@ export function DailyCollections({
     (partyId || null) !== applied.partyId;
   const appliedParty = applied.partyId
     ? (parties.find((party) => party.id === applied.partyId)?.name ??
-      'Selected Party')
-    : 'All Parties';
+      'Selected party')
+    : 'All parties';
 
   useEffect(() => {
     let active = true;
@@ -60,166 +83,147 @@ export function DailyCollections({
   }, [api, applied]);
 
   return (
-    <section
-      className="daily-collections"
-      aria-label="Daily collection summary"
-    >
-      <div className="card daily-collection-filters">
-        <div>
-          <h2>Daily collection</h2>
-          <p className="muted">Receipt date · Currently active payments</p>
-        </div>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!fromDate || !toDate || fromDate > toDate) {
-              setError('From date must be on or before To date.');
-              return;
-            }
-            setApplied({ fromDate, toDate, partyId: partyId || null });
-          }}
-        >
-          <Field label="From date">
-            <input
-              type="date"
-              required
-              value={fromDate}
-              onChange={(event) => setFromDate(event.target.value)}
-            />
-          </Field>
-          <Field label="To date">
-            <input
-              type="date"
-              required
-              value={toDate}
-              onChange={(event) => setToDate(event.target.value)}
-            />
-          </Field>
-          <Field label="Party">
-            <select
-              value={partyId}
-              onChange={(event) => setPartyId(event.target.value)}
-            >
-              <option value="">All Parties</option>
-              {parties.map((party) => (
-                <option key={party.id} value={party.id}>
-                  {party.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <button type="submit" className="button primary" disabled={loading}>
-            {loading ? 'Loading…' : 'Run summary'}
-          </button>
-        </form>
-      </div>
-      <section
-        className="report-scope-note report-applied"
-        aria-label="Applied collection filters"
+    <ReportPage label="Daily collection summary">
+      <ReportHeading
+        work="payment-in"
+        chip="PAYMENT-IN"
+        title="Daily Cash Collection"
+        note="Money received, by receipt date. Reversed receipts are left out."
+      />
+      <ReportFilters
+        loading={loading}
+        problems={problems}
+        onRun={() => {
+          if (!fromDate || !toDate || fromDate > toDate) {
+            setProblems({ dates: 'From date must be on or before To date.' });
+            return;
+          }
+          setProblems({});
+          setApplied({ fromDate, toDate, partyId: partyId || null });
+        }}
       >
-        <p>
-          <strong>Applied scope</strong> · {appliedParty} · Receipt dates{' '}
-          {applied.fromDate} to {applied.toDate}
-        </p>
-        {filtersChanged && (
-          <p role="status">Filters changed. Run summary to update.</p>
-        )}
-      </section>
+        <ReportPartyField
+          parties={parties}
+          value={partyId}
+          onChange={setPartyId}
+        />
+        <ReportDates
+          from={fromDate}
+          to={toDate}
+          needed
+          problem={problems.dates}
+          onChange={(range) => {
+            setFromDate(range.fromDate);
+            setToDate(range.toDate);
+            setProblems(without('dates'));
+          }}
+        />
+      </ReportFilters>
       <ErrorBanner message={error} />
-      {loading && <p role="status">Loading daily collections…</p>}
+      <ReportShowing
+        label="Applied collection filters"
+        parts={[appliedParty, datesText(applied.fromDate, applied.toDate)]}
+        changed={filtersChanged}
+      />
       {summary && (
-        <>
-          <div className="daily-collection-topline">
-            <strong>
-              Active collection: {money(summary.totals.total.toString())}
-            </strong>
-          </div>
-          <div
-            className="daily-collection-cards"
-            aria-label="Collections by payment method"
-          >
-            {(['Cash', 'UPI', 'Bank', 'Other'] as const).map((method) => (
-              <div className="daily-collection-card" key={method}>
-                <span>{method}</span>
-                <strong>{money(summary.totals[method].toString())}</strong>
-              </div>
-            ))}
-          </div>
-          <section className="card daily-collection-table">
-            <div className="register-toolbar">
-              <h3>Daily breakdown</h3>
-              <span>{summary.totals.activeCount} active receipts</span>
-            </div>
-            <div
-              className="register-scroll report-scroll"
-              role="region"
-              aria-label="Daily collection table"
-              tabIndex={0}
-            >
-              <table>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th className="text-right">Cash</th>
-                    <th className="text-right">UPI</th>
-                    <th className="text-right">Bank</th>
-                    <th className="text-right">Other</th>
-                    <th className="text-right">Active total</th>
-                    <th className="text-right">Reversed (excluded)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {summary.days.map((day) => (
-                    <tr key={day.date}>
-                      <th scope="row">{day.date}</th>
-                      {(['Cash', 'UPI', 'Bank', 'Other'] as const).map(
-                        (method) => (
-                          <td className="text-right" key={method}>
-                            {money(day[method].toString())}
-                          </td>
-                        ),
-                      )}
-                      <td className="text-right daily-collection-total">
-                        {money(day.total.toString())}
-                      </td>
-                      <td className="text-right">
-                        {money(day.reversed.toString())}
-                      </td>
-                    </tr>
-                  ))}
-                  {summary.days.length > 0 && (
-                    <tr className="daily-collection-grand-total">
-                      <th scope="row">Total</th>
-                      {(['Cash', 'UPI', 'Bank', 'Other'] as const).map(
-                        (method) => (
-                          <td className="text-right" key={method}>
-                            {money(summary.totals[method].toString())}
-                          </td>
-                        ),
-                      )}
-                      <td className="text-right">
-                        {money(summary.totals.total.toString())}
-                      </td>
-                      <td className="text-right">
-                        {money(summary.totals.reversed.toString())}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            {!summary.days.length && (
-              <p className="muted">No receipts in this period.</p>
-            )}
-            <p className="daily-collection-note">
-              {summary.totals.reversedCount} reversed receipts excluded (
-              {money(summary.totals.reversed.toString())}). Reversals are shown
-              under their original receipt dates, not treated as cash refunds.
-              This is receipt history, not bank reconciliation.
-            </p>
-          </section>
-        </>
+        <ReportCards
+          label="Collections by payment method"
+          cards={[
+            {
+              label: 'Total received',
+              value: money(summary.totals.total.toString()),
+              tone: 'credit',
+            },
+            ...methods.map((method) => ({
+              label: method,
+              value: money(summary.totals[method].toString()),
+            })),
+          ]}
+        />
       )}
-    </section>
+      <ReportResults
+        title="Day by day"
+        status={loading ? 'Loading daily collection…' : null}
+        rowsLabel="Daily collection table"
+        below={
+          summary && (
+            <>
+              {!summary.days.length && (
+                <p className="report-empty">No receipts in these dates.</p>
+              )}
+              <p className="report-note">
+                {countLabel(summary.totals.activeCount, 'receipt')} counted.{' '}
+                {countLabel(summary.totals.reversedCount, 'reversed receipt')}{' '}
+                left out ({money(summary.totals.reversed.toString())}). A
+                reversed receipt shows on its own receipt date; it is not cash
+                given back. This is a list of receipts, not a bank check.
+              </p>
+            </>
+          )
+        }
+      >
+        {summary && summary.days.length > 0 && (
+          <table className="report-table bill-table">
+            <caption className="sr-only">
+              Money received each day by method
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                {methods.map((method) => (
+                  <th scope="col" className="text-right" key={method}>
+                    {method}
+                  </th>
+                ))}
+                <th scope="col" className="text-right">
+                  Total received
+                </th>
+                <th scope="col" className="text-right">
+                  Reversed (left out)
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {summary.days.map((day) => (
+                <tr key={day.date}>
+                  <td>{displayDate(day.date)}</td>
+                  {methods.map((method) => (
+                    <td className="sales-money" key={method}>
+                      {money(day[method].toString())}
+                    </td>
+                  ))}
+                  <td className="sales-money report-balance">
+                    {money(day.total.toString())}
+                  </td>
+                  <td className="sales-money">
+                    {money(day.reversed.toString())}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <RegisterTotalRow
+              label={`Total (${countLabel(summary.days.length, 'day')})`}
+              cells={[
+                ...methods.map((method) => ({
+                  key: method,
+                  numeric: true,
+                  content: money(summary.totals[method].toString()),
+                })),
+                {
+                  key: 'total',
+                  numeric: true,
+                  content: money(summary.totals.total.toString()),
+                },
+                {
+                  key: 'reversed',
+                  numeric: true,
+                  content: money(summary.totals.reversed.toString()),
+                },
+              ]}
+            />
+          </table>
+        )}
+      </ReportResults>
+    </ReportPage>
   );
 }
