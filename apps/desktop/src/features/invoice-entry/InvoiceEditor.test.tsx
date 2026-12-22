@@ -352,10 +352,10 @@ describe('invoice editor safety', () => {
     );
     await openPage(user, 'Sale');
     expect(
-      screen.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
+      screen.getByRole('dialog', { name: 'Discard changes?' }),
     ).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'F8' });
-    await user.click(screen.getByRole('button', { name: 'Continue editing' }));
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
     expect(api.createInvoice).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox', { name: 'Qty 1' })).toHaveValue('25');
   });

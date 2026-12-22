@@ -7,8 +7,11 @@ import type {
   InvoiceRevision,
   Item,
 } from '../../../../../packages/contracts';
+import { Button, Select, TextArea } from '../../components/FormControls';
+import { useToast } from '../../components/SaveMessages';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
 import { MoveToBinDialog } from '../../components/MoveToBinDialog';
+import { revisionAction, savedAt } from '../../lib/billVersions';
 import { displayDate, errorMessage, money } from '../../lib/money';
 import { InvoiceDocument } from './InvoiceDocument';
 import type { PrintTemplate } from './printOptions';
@@ -19,7 +22,7 @@ import {
 import { StatusBadge } from '../../components/StatusBadge';
 import {
   invoicePaymentStatus,
-  invoicePaymentTone,
+  invoiceStatusTone,
 } from './invoicePaymentStatus';
 
 /** What a register row menu asks the invoice page to start. */
@@ -58,6 +61,7 @@ export function InvoiceDetail({
   initialAction?: InvoiceOpenAction | null;
   onInitialActionDone?: () => void;
 }) {
+  const toast = useToast();
   const [cancelling, setCancelling] = useState(false);
   const [moving, setMoving] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -215,131 +219,118 @@ export function InvoiceDetail({
   }, [autoPrint, busy, print, onSales]);
   return (
     <div className="invoice-detail">
-      <div className="page-heading no-print">
-        <div>
-          <p className="eyebrow">SALES / INVOICE</p>
-          <h1>{invoice.invoiceNumber}</h1>
-          <p className="invoice-status-line">
-            <span>Invoice date: {displayDate(shownInvoice.invoiceDate)}</span>
-            {shownInvoice.dueDate && (
-              <span>Due date: {displayDate(shownInvoice.dueDate)}</span>
-            )}
-            <StatusBadge tone={invoicePaymentTone(paymentState)}>
-              {paymentState === 'Partially paid' ? 'Part paid' : paymentState}
-            </StatusBadge>
-          </p>
-          <p className="muted">
+      <div className="page-heading list-heading no-print">
+        <h1>{invoice.invoiceNumber}</h1>
+        <span className="list-chip">Sale</span>
+        <StatusBadge tone={invoiceStatusTone(paymentState)}>
+          {paymentState === 'Partially paid' ? 'Part paid' : paymentState}
+        </StatusBadge>
+        <div className="list-actions">
+          <Button shortcut="Esc" onClick={onSales}>
+            {backLabel}
+          </Button>
+          <Button kind="main" onClick={onNew}>
+            + New Sale
+          </Button>
+        </div>
+        <p className="invoice-page-facts">
+          <span>Invoice date: {displayDate(shownInvoice.invoiceDate)}</span>
+          {shownInvoice.dueDate && (
+            <span>Due date: {displayDate(shownInvoice.dueDate)}</span>
+          )}
+          <span>
             {invoice.status === 'ISSUED' ? 'Issued' : 'Cancelled'} · Version{' '}
             {invoice.revision}
-          </p>
-        </div>
-        <div className="action-buttons">
-          <button
-            className="button"
-            aria-keyshortcuts="Escape"
-            onClick={onSales}
-          >
-            {backLabel}
-          </button>
-          <button className="button primary" onClick={onNew}>
-            + New Sale
-          </button>
-        </div>
+          </span>
+        </p>
       </div>
-      <section className="card settings-card no-print workflow-section invoice-quick-actions">
-        <ErrorBanner message={error} />
-        <div className="action-buttons">
-          <button
-            className="button"
-            disabled={!mutable || busy || !onEdit}
-            onClick={() => onEdit?.(invoice)}
-          >
-            Edit Invoice
-          </button>
-          <button
-            className="button danger-button"
-            disabled={!mutable || busy}
-            onClick={startCancel}
-          >
-            Cancel invoice
-          </button>
-          <button
-            className="button danger-button"
-            disabled={busy || !!binRestriction}
-            title={binRestriction}
-            onClick={startDelete}
-          >
-            Delete
-          </button>
-          <button
-            className="button"
-            disabled={busy}
-            onClick={() => void openHistory()}
-          >
-            Invoice History
-          </button>
-        </div>
+      {/* Never on the customer's paper or PDF. */}
+      <div className="no-print">
+        <ErrorBanner message={cancelling || moving ? null : error} />
+      </div>
+      <section className="invoice-page-actions no-print" aria-label="Actions">
+        <Button
+          disabled={!mutable || busy || !onEdit}
+          onClick={() => onEdit?.(invoice)}
+        >
+          Edit Invoice
+        </Button>
+        <Button disabled={busy} onClick={() => void openHistory()}>
+          Invoice History
+        </Button>
+        <Button
+          className="invoice-danger"
+          disabled={!mutable || busy}
+          onClick={startCancel}
+        >
+          Cancel invoice
+        </Button>
+        <Button
+          className="invoice-danger"
+          disabled={busy || !!binRestriction}
+          title={binRestriction}
+          onClick={startDelete}
+        >
+          Delete
+        </Button>
         {!mutable && (
-          <p className="muted workflow-section">
+          <p>
             {invoice.imported
               ? 'Imported invoices are locked. Use Payment-In to record a payment or Old Import Records to check the original details.'
               : invoice.status === 'CANCELLED'
                 ? 'This invoice is cancelled. Its number and earlier versions are saved.'
-                : 'This invoice has a payment, so editing and cancellation are locked. Reverse an eligible receipt in Payment-In first.'}
+                : 'This invoice has a payment, so it cannot be edited or cancelled. Reverse the receipt in Payment-In first.'}
           </p>
         )}
       </section>
-      <div className="print-toolbar card no-print">
-        <span className="success-label">✓ Saved on this device</span>
-        <div className="action-buttons">
-          <span className="paper-label">A5 Portrait · 148 × 210 mm</span>
-          <Field label="Print template">
-            <select
-              value={template}
-              disabled={busy || autoPrint}
-              onChange={(event) => {
-                const value = event.target.value;
-                if (value === 'classic' || value === 'compact-wholesale-a5') {
-                  setTemplateSelection({
-                    invoiceId: invoice.id,
-                    template: value,
-                  });
-                }
-              }}
-            >
-              <option value="classic">Classic</option>
-              <option value="compact-wholesale-a5">Compact Wholesale A5</option>
-            </select>
-          </Field>
-          <button
-            className="button"
-            onClick={print}
-            aria-keyshortcuts="Control+P"
+      <section className="invoice-print-bar no-print" aria-label="Print">
+        <Field label="Print template">
+          <Select
+            value={template}
             disabled={busy || autoPrint}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (value === 'classic' || value === 'compact-wholesale-a5') {
+                setTemplateSelection({
+                  invoiceId: invoice.id,
+                  template: value,
+                });
+              }
+            }}
           >
-            {selectedRevision
-              ? `Print old version ${selectedRevision.revision}`
-              : 'Print invoice'}
-          </button>
-          <PdfExportActions
-            api={api}
-            kind="INVOICE"
-            fileName={pdfFileName(
-              'INVOICE',
-              shownInvoice.invoiceNumber + '-R' + shownInvoice.revision,
-            )}
-            disabled={busy}
-            onBusyChange={setBusy}
-          />
-        </div>
-      </div>
+            <option value="classic">Classic</option>
+            <option value="compact-wholesale-a5">Compact Wholesale A5</option>
+          </Select>
+        </Field>
+        <Button
+          kind="main"
+          onClick={print}
+          aria-keyshortcuts="Control+P"
+          disabled={busy || autoPrint}
+        >
+          {selectedRevision
+            ? `Print old version ${selectedRevision.revision}`
+            : 'Print invoice'}
+        </Button>
+        <PdfExportActions
+          api={api}
+          kind="INVOICE"
+          fileName={pdfFileName(
+            'INVOICE',
+            shownInvoice.invoiceNumber + '-R' + shownInvoice.revision,
+          )}
+          disabled={busy}
+          onBusyChange={setBusy}
+        />
+        <span className="paper-label">A5 Portrait · 148 × 210 mm</span>
+      </section>
       {selectedRevision && (
         <div className="scope-callout no-print" role="status">
           Viewing old version {selectedRevision.revision}. The latest invoice is
           version {invoice.revision}. Printing uses the version shown.
-          <button className="button" onClick={() => setHistoricInvoice(null)}>
+          <Button onClick={() => setHistoricInvoice(null)}>
             Back to Latest Invoice
-          </button>
+          </Button>
         </div>
       )}
       {invoice.imported && (
@@ -358,36 +349,20 @@ export function InvoiceDetail({
           </details>
         </aside>
       )}
-      <Modal
-        open={cancelling}
-        onOpenChange={(open) => {
-          if (!busy) setCancelling(open);
-        }}
-        title="Cancel this invoice?"
-        description="The invoice will be marked Cancelled, not deleted. Its number and history stay saved, and the cancelled amount will no longer be due."
-      >
-        <ErrorBanner message={error} />
-        <Field label="Reason for cancellation">
-          <textarea
-            value={reason}
-            disabled={busy}
-            maxLength={1000}
-            onChange={(event) => setReason(event.target.value)}
-          />
-        </Field>
-        <div className="dialog-actions">
-          <button
-            className="button"
-            disabled={busy}
-            onClick={() => setCancelling(false)}
-          >
-            Keep invoice
-          </button>
-          <button
-            className="button danger-button"
-            disabled={busy || !reason.trim()}
-            onClick={async () => {
-              if (cancelLock.current) return;
+      {/* Mounted on open, so the focus goes back to Cancel invoice. */}
+      {cancelling && (
+        <Modal
+          open
+          onOpenChange={(open) => {
+            if (!busy) setCancelling(open);
+          }}
+          title="Cancel this invoice?"
+          description={`${invoice.invoiceNumber} will be marked Cancelled, not deleted. ${money(invoice.totalPaise)} is no longer due, and its number and versions stay saved.`}
+        >
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (cancelLock.current || !reason.trim()) return;
               cancelLock.current = true;
               setBusy(true);
               setError(null);
@@ -401,6 +376,7 @@ export function InvoiceDetail({
                 setHistoricInvoice(null);
                 onChanged(record);
                 setCancelling(false);
+                toast.saved(`Bill cancelled · ${invoice.invoiceNumber}`);
               } catch (cause) {
                 setError(errorMessage(cause));
               } finally {
@@ -409,14 +385,37 @@ export function InvoiceDetail({
               }
             }}
           >
-            {busy ? 'Cancelling…' : 'Confirm cancellation'}
-          </button>
-        </div>
-      </Modal>
+            <ErrorBanner message={error} />
+            <Field label="Reason for cancellation" required>
+              <TextArea
+                required
+                autoFocus
+                value={reason}
+                disabled={busy}
+                maxLength={1000}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </Field>
+            <div className="dialog-actions">
+              <Button disabled={busy} onClick={() => setCancelling(false)}>
+                Keep invoice
+              </Button>
+              <Button
+                type="submit"
+                kind="danger"
+                disabled={!reason.trim()}
+                busyText={busy ? 'Cancelling…' : undefined}
+              >
+                Confirm cancellation
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
       {moving && (
         <MoveToBinDialog
           key={invoice.id}
-          description={`The unpaid Sale ${invoice.invoiceNumber} will be cancelled. Paid amount: ${money(invoice.receivedPaise)}. ${money(invoice.totalPaise)} will no longer be due. Party outstanding, ledgers and reports will be recalculated. No payments will be reversed. The original record, ID, number and earlier versions are retained in Recycle Bin. Restore is not yet supported.`}
+          description={`The bill ${invoice.invoiceNumber} for ${invoice.partyName} will be cancelled and kept in the Recycle Bin. Paid amount: ${money(invoice.receivedPaise)}. ${money(invoice.totalPaise)} will no longer be due. No payments will be reversed. Its number and versions stay saved. Restore is not yet supported.`}
           onClose={() => setMoving(false)}
           onBusy={setBusy}
           onConfirm={async (moveReason, idempotencyKey) => {
@@ -431,13 +430,16 @@ export function InvoiceDetail({
               record = await api.getInvoice(invoice.id);
             } catch (cause) {
               throw new Error(
-                `Deleted. Saved in Recycle Bin. The invoice was cancelled and ${money(invoice.totalPaise)} is no longer due. Invoice refresh failed. Retry to reload the saved result: ${errorMessage(cause)}`,
+                `Deleted. Saved in Recycle Bin. The bill was cancelled and ${money(invoice.totalPaise)} is no longer due. This page could not be read again. Press Delete again to read it: ${errorMessage(cause)}`,
                 { cause },
               );
             }
             setHistoricInvoice(null);
             onChanged(record);
             setMoving(false);
+            toast.saved(
+              `Bill moved to the Recycle Bin · ${invoice.invoiceNumber}`,
+            );
           }}
         />
       )}
@@ -445,37 +447,37 @@ export function InvoiceDetail({
         open={historyOpen}
         onOpenChange={setHistoryOpen}
         title="Invoice History"
-        description="See what changed and view earlier saved versions. Amounts and details are kept exactly as they were saved."
+        description="Every saved version of this bill, exactly as it was saved."
         wide
       >
         <div className="register-scroll">
           <table>
             <thead>
               <tr>
-                <th>Version</th>
-                <th>Action</th>
-                <th>Reason / Date</th>
-                <th>Total</th>
-                <th />
+                <th scope="col">Version</th>
+                <th scope="col">Action</th>
+                <th scope="col">Reason</th>
+                <th scope="col">Saved at</th>
+                <th scope="col" className="text-right">
+                  Total
+                </th>
+                <td />
               </tr>
             </thead>
             <tbody>
               {history.map((entry) => (
                 <tr key={entry.revision}>
                   <td>{entry.revision}</td>
-                  <td>{entry.action}</td>
-                  <td>
-                    {entry.reason}
-                    <small className="record-subtitle">{entry.createdAt}</small>
+                  <td>{revisionAction(entry.action)}</td>
+                  <td>{entry.reason || '—'}</td>
+                  <td>{savedAt(entry.createdAt)}</td>
+                  <td className="text-right">
+                    {money(entry.invoice.totalPaise)}
                   </td>
-                  <td>{money(entry.invoice.totalPaise)}</td>
                   <td>
-                    <button
-                      className="text-button"
-                      onClick={() => setHistoricInvoice(entry.invoice)}
-                    >
+                    <Button onClick={() => setHistoricInvoice(entry.invoice)}>
                       View Version {entry.revision}
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}

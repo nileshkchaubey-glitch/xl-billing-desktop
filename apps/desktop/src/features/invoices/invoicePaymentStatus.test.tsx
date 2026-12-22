@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { record } from '../invoice-entry/InvoiceEditor.fixtures';
+import { ToastProvider } from '../../components/SaveMessages';
 import { InvoiceDetail } from './InvoiceDetail';
 import { InvoiceDocument } from './InvoiceDocument';
 import { invoicePaymentStatus } from './invoicePaymentStatus';
@@ -39,6 +40,7 @@ it.each([
         onSales={() => {}}
         onPrintDone={() => {}}
       />,
+      { wrapper: ToastProvider },
     );
     const heading = screen.getByRole('heading', { name: record.invoiceNumber });
     const header = heading.parentElement!;

@@ -261,12 +261,12 @@ it.each(['Cancel / Back', 'Sale', 'New Sale'])(
       }),
     );
     const prompt = screen.getByRole('dialog', {
-      name: 'Discard invoice changes?',
+      name: 'Discard changes?',
     });
     fireEvent.keyDown(window, { key: 'F8' });
     expect(api.amendInvoice).not.toHaveBeenCalled();
     await user.click(
-      within(prompt).getByRole('button', { name: 'Continue editing' }),
+      within(prompt).getByRole('button', { name: 'Keep editing' }),
     );
     expect(screen.getByLabelText('Qty 1')).toHaveValue('99');
     await user.click(
@@ -274,7 +274,7 @@ it.each(['Cancel / Back', 'Sale', 'New Sale'])(
         name: destination === 'New Sale' ? /^New Sale/ : destination,
       }),
     );
-    await user.click(screen.getByRole('button', { name: 'Discard changes' }));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     await waitFor(() =>
       expect(
         screen.queryByRole('heading', { name: 'Edit Invoice' }),
@@ -349,7 +349,7 @@ it('confirms native close and retains edit state after close failure without wri
   act(() => requestClose({ preventDefault: prevented }));
   expect(prevented).toHaveBeenCalledOnce();
   expect(
-    screen.getByRole('dialog', { name: 'Discard invoice changes and close?' }),
+    screen.getByRole('dialog', { name: 'Discard changes and close?' }),
   ).toBeVisible();
   expect(
     screen.queryByRole('button', { name: 'Keep draft & close' }),
@@ -361,7 +361,7 @@ it('confirms native close and retains edit state after close failure without wri
     'Synthetic close failure',
   );
   expect(screen.getByLabelText('Qty 1')).toHaveValue('32');
-  await user.click(screen.getByRole('button', { name: 'Continue editing' }));
+  await user.click(screen.getByRole('button', { name: 'Keep editing' }));
   const unload = new Event('beforeunload', { cancelable: true });
   window.dispatchEvent(unload);
   expect(unload.defaultPrevented).toBe(true);
@@ -411,7 +411,7 @@ it('keeps an Item created during amendment in the App catalog after cancelling t
   await waitFor(() => expect(screen.getByLabelText('Packs 1')).toHaveFocus());
   expect(screen.getByLabelText('Rate 1')).toHaveValue('23.45');
   await user.click(screen.getByRole('button', { name: 'Cancel / Back' }));
-  await user.click(screen.getByRole('button', { name: 'Discard changes' }));
+  await user.click(screen.getByRole('button', { name: 'Discard' }));
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
   );
