@@ -70,11 +70,13 @@ export function PaymentOutPage({
       <PaymentOutRegister
         api={api}
         supplierId={supplierId}
+        saves={saves}
         refresh={refresh}
         onReversed={() => {
           setReversals((value) => value + 1);
           return reloadApp('Payment-Out reversed');
         }}
+        onBusy={onBusy}
       />
     </>
   );

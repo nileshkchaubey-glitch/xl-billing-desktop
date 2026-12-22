@@ -174,6 +174,7 @@ export function ListPages({
   pageSize,
   total,
   noun,
+  keys = '↑ ↓ move · Enter open · Esc back to search',
   onPage,
   children,
 }: {
@@ -181,6 +182,7 @@ export function ListPages({
   pageSize: number;
   total: number;
   noun: string;
+  keys?: string;
   onPage: (page: number) => void;
   children?: ReactNode;
 }) {
@@ -191,9 +193,7 @@ export function ListPages({
         Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, total)}{' '}
         of {total} {noun}
       </span>
-      <span className="list-keys">
-        ↑ ↓ move · Enter open · Esc back to search
-      </span>
+      <span className="list-keys">{keys}</span>
       {children}
       <Button disabled={page === 0} onClick={() => onPage(page - 1)}>
         Previous
