@@ -81,6 +81,7 @@ export function Payments({
   invoiceSummaries = [],
   initialPartyId,
   initialInvoiceId,
+  onQuickPayDone,
   onChanged,
   onBusy,
   onDirty,
@@ -91,6 +92,8 @@ export function Payments({
   invoiceSummaries?: InvoiceSummary[];
   initialPartyId?: string;
   initialInvoiceId?: string;
+  /** Saved, or another Party chosen: forget the Party and bill given here. */
+  onQuickPayDone?: () => void;
   onChanged: () => Promise<void>;
   onBusy?: (busy: boolean) => void;
   /** True while something typed in the form is not saved. */
@@ -180,10 +183,11 @@ export function Payments({
       })),
     [parties],
   );
+  const [startOnAmount] = useState(!!initialPartyId);
   useEffect(() => {
     // A Party given from outside (Quick Pay, Receive Payment) starts on Amount.
-    (initialPartyId ? amountInput : partyInput).current?.focus();
-  }, [initialPartyId]);
+    (startOnAmount ? amountInput : partyInput).current?.focus();
+  }, [startOnAmount]);
   useEffect(() => {
     if (busy || !focusNext.current) return;
     focusNext.current.focus();
@@ -382,6 +386,7 @@ export function Payments({
       quickPayApplied.current = true;
       setQuickPay(false);
       setAmount('');
+      onQuickPayDone?.();
     }
     setUntouched(typedText('', {}));
     setPartyId(id);
@@ -444,6 +449,7 @@ export function Payments({
       setLastSaved(saved);
       toast.saved(`Receipt saved · ${saved}`);
       focusNext.current = partyInput.current;
+      onQuickPayDone?.();
       await refreshRecords('Receipt saved');
     } catch (cause) {
       toast.notSaved(errorMessage(cause));
