@@ -7,6 +7,8 @@ import type {
   CustomerValueReport,
   Party,
 } from '../../../../../packages/contracts';
+import { Select } from '../../components/FormControls';
+import { registerRowKeys } from '../../components/register/rowKeyboard';
 import { ErrorBanner, Field } from '../../components/ui';
 import {
   displayDate,
@@ -14,15 +16,27 @@ import {
   money,
   todayInIndia,
 } from '../../lib/money';
-import { matchingReportParties } from './reportFilters';
+import {
+  datesText,
+  ReportAsOf,
+  ReportFilters,
+  ReportPage,
+  ReportPages,
+  ReportPartyField,
+  ReportResults,
+  ReportShowing,
+} from './ReportParts';
+import { ReportHeading } from './ReportTable';
+import { countLabel } from './stockPurchaseReportModel';
+import { oldRecordsText, RESULTS_CHANGED, TipsBill } from './TipsParts';
 
 const PAGE_SIZE = 50;
 const labels: Record<CustomerSignal, string> = {
-  HIGH_VALUE: 'High value',
-  FREQUENT: 'Frequent',
-  NEW_OBSERVED: 'New to observed history',
-  DECLINING: 'Declining',
-  INACTIVE: 'Inactive by cadence',
+  HIGH_VALUE: 'Big buyer',
+  FREQUENT: 'Buys often',
+  NEW_OBSERVED: 'New',
+  DECLINING: 'Buying less',
+  INACTIVE: 'Not buying now',
 };
 
 type Scope = Omit<
@@ -30,8 +44,8 @@ type Scope = Omit<
   'offset' | 'limit' | 'expectedDatasetToken'
 >;
 
-function dateRange(period: CustomerValuePeriod) {
-  return `${displayDate(period.fromDate)} to ${displayDate(period.toDate)}`;
+function periodText(period: CustomerValuePeriod) {
+  return datesText(period.fromDate, period.toDate);
 }
 
 export function CustomerValue({
@@ -49,7 +63,6 @@ export function CustomerValue({
     partyId: null,
     signal: null,
   }));
-  const [search, setSearch] = useState('');
   const [result, setResult] = useState<{
     filter: CustomerValueFilter;
     partyLabel: string;
@@ -59,9 +72,10 @@ export function CustomerValue({
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const table = useRef<HTMLTableElement>(null);
   const applied = result?.filter;
   const changed =
-    applied &&
+    applied !== undefined &&
     (applied.through !== draft.through ||
       applied.periodDays !== draft.periodDays ||
       applied.partyId !== draft.partyId ||
@@ -80,8 +94,8 @@ export function CustomerValue({
     };
     const partyLabel = scope.partyId
       ? (parties.find((party) => party.id === scope.partyId)?.name ??
-        'Selected Party')
-      : 'All Parties';
+        'Selected party')
+      : 'All parties';
     try {
       const data = await api.customerValue(filter);
       if (
@@ -91,7 +105,7 @@ export function CustomerValue({
         data.rows.length !==
           Math.min(PAGE_SIZE, Math.max(0, data.totalRows - offset))
       ) {
-        throw new Error('Customer value results changed. Run report again.');
+        throw new Error(RESULTS_CHANGED);
       }
       setResult({ filter, data, partyLabel });
     } catch (cause) {
@@ -111,318 +125,231 @@ export function CustomerValue({
 
   const report = result?.data;
   return (
-    <section
-      className="party-item-workspace"
-      aria-label="Customer value and decline analysis"
-    >
-      <form
-        className="card report-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void run(draft);
-        }}
-      >
-        <h2>Customer Value &amp; Decline Analysis</h2>
-        <p className="muted report-help">
-          Compares net sales after invoice discounts and before payments or
-          settlement adjustments. Uses currently valid issued invoices by
-          business date. Latest saved revisions apply, including when reviewing
-          past dates.
-        </p>
-        <div className="workflow-fields report-filter-fields">
-          <Field label="Find Party">
-            <input
-              type="search"
-              value={search}
-              disabled={busy}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </Field>
-          <Field label="Party">
-            <select
-              value={draft.partyId ?? ''}
-              disabled={busy}
-              onChange={(e) =>
-                setDraft({ ...draft, partyId: e.target.value || null })
-              }
-            >
-              <option value="">All Parties</option>
-              {matchingReportParties(parties, search, draft.partyId ?? '').map(
-                (party) => (
-                  <option value={party.id} key={party.id}>
-                    {party.name}
-                  </option>
-                ),
-              )}
-            </select>
-          </Field>
-          <Field label="Reference date">
-            <input
-              type="date"
-              required
-              value={draft.through}
-              disabled={busy}
-              onChange={(e) => setDraft({ ...draft, through: e.target.value })}
-            />
-          </Field>
-          <Field label="Days per period">
-            <select
-              value={draft.periodDays}
-              disabled={busy}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  periodDays: Number(e.target.value) as Scope['periodDays'],
-                })
-              }
-            >
-              <option value={30}>30 days</option>
-              <option value={90}>90 days</option>
-              <option value={180}>180 days</option>
-            </select>
-          </Field>
-          <Field label="Signal">
-            <select
-              value={draft.signal ?? ''}
-              disabled={busy}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  signal: (e.target.value || null) as Scope['signal'],
-                })
-              }
-            >
-              <option value="">All activity</option>
-              {Object.entries(labels).map(([signal, label]) => (
-                <option key={signal} value={signal}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        <button className="button primary" type="submit" disabled={busy}>
-          Run report
-        </button>
-      </form>
-
-      <p role="status" className="report-scope-note">
-        {busy
-          ? 'Running customer value report…'
-          : changed
-            ? 'Filters changed. Run report to apply them.'
-            : report
-              ? `${report.totalRows} matching Parties.`
-              : ''}
-      </p>
-      {error && <ErrorBanner message={error} />}
+    <ReportPage label="Customer value and decline analysis">
+      <ReportHeading
+        work="tips"
+        chip="BUSINESS TIPS"
+        title="Best Customers / Buying less"
+        note="Sale to each party in two periods of the same length. Amounts are after bill discount; this is not money received and not profit."
+      />
+      <ReportFilters loading={busy} onRun={() => void run(draft)}>
+        <ReportPartyField
+          parties={parties}
+          value={draft.partyId ?? ''}
+          disabled={busy}
+          onChange={(id) => setDraft({ ...draft, partyId: id || null })}
+        />
+        <ReportAsOf
+          value={draft.through}
+          disabled={busy}
+          onChange={(through) => setDraft({ ...draft, through })}
+        />
+        <Field label="Days in each period">
+          <Select
+            value={draft.periodDays}
+            disabled={busy}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                periodDays: Number(event.target.value) as Scope['periodDays'],
+              })
+            }
+          >
+            <option value={30}>30 days</option>
+            <option value={90}>90 days</option>
+            <option value={180}>180 days</option>
+          </Select>
+        </Field>
+        <Field label="Customer type">
+          <Select
+            value={draft.signal ?? ''}
+            disabled={busy}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                signal: (event.target.value || null) as Scope['signal'],
+              })
+            }
+          >
+            <option value="">All types</option>
+            {Object.entries(labels).map(([signal, label]) => (
+              <option key={signal} value={signal}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </ReportFilters>
+      <ErrorBanner message={error} />
       {report && applied && result && (
-        <section
-          className="card register workflow-section report-results"
-          aria-busy={busy}
-        >
-          <div className="register-toolbar report-results-heading">
-            <h2 ref={heading} tabIndex={-1}>
-              Customer activity
-            </h2>
-            <span className="muted">Highest current net sales first</span>
-          </div>
-          <p className="report-scope-note report-applied">
-            <strong>Applied scope</strong> · {result.partyLabel} ·{' '}
-            {applied.signal ? labels[applied.signal] : 'All activity'} ·{' '}
-            {applied.periodDays} days each
-            <br />
-            Current {dateRange(report.current)} · Prior{' '}
-            {dateRange(report.prior)}
-            <br />
-            Purchase history {displayDate(report.historyFrom)} to{' '}
-            {displayDate(report.current.toDate)}
-          </p>
-          <p className="report-scope-note report-coverage muted">
-            Only saved history within these dates is visible. Missing or
-            unimported invoices can make activity appear lower. Parties with no
-            observed purchases in the history window are omitted. Net sales and
-            purchase dates use invoice headers, including eligible imported
-            invoices with unmapped Items.
-            {report.importCutoff && (
-              <> Import cutoff {displayDate(report.importCutoff)}.</>
-            )}
-            {report.comparisonMayBeIncomplete && (
+        <>
+          <ReportShowing
+            label="Applied filters"
+            parts={[
+              result.partyLabel,
+              applied.signal ? labels[applied.signal] : 'All types',
+              `This period ${periodText(report.current)}`,
+              `Period before ${periodText(report.prior)}`,
+            ]}
+            changed={changed}
+          />
+          <ReportResults
+            title="Sale by party"
+            titleRef={heading}
+            status={busy ? 'Loading parties…' : null}
+            rowsLabel="Customer value results"
+            below={
               <>
-                {' '}
-                The comparison reaches before the import cutoff and may be
-                incomplete. Declining and inactive signals are withheld.
+                {!report.rows.length && (
+                  <p className="report-empty">
+                    No party matches these filters.
+                  </p>
+                )}
+                <p className="report-note">
+                  Biggest sale in this period comes first. Only bills saved from{' '}
+                  {displayDate(report.historyFrom)} to{' '}
+                  {displayDate(report.current.toDate)} are used; a party with no
+                  bill in these dates is not listed.{' '}
+                  {oldRecordsText(report.importCutoff)}
+                  {report.comparisonMayBeIncomplete &&
+                    ' The period before starts earlier than that day, so its sale may not be complete. “Buying less” and “Not buying now” are not shown.'}
+                </p>
+                <details className="report-note">
+                  <summary>What the customer types mean</summary>
+                  <ul>
+                    <li>
+                      <strong>Big buyer:</strong> in the top 20% of parties by
+                      sale in this period. At least 5 parties must have a sale.{' '}
+                      {report.highValueThresholdPaise === null
+                        ? 'No party is a big buyer in these dates.'
+                        : `Here it starts at ${money(report.highValueThresholdPaise)}.`}
+                    </li>
+                    <li>
+                      <strong>Buys often:</strong> bought on 4 or more days in
+                      this period.
+                    </li>
+                    <li>
+                      <strong>New:</strong> the first saved bill is in this
+                      period.
+                    </li>
+                    <li>
+                      <strong>Buying less:</strong> sale is lower by 20% or more
+                      than in the period before, when the party bought on 2 or
+                      more days.
+                    </li>
+                    <li>
+                      <strong>Not buying now:</strong> nothing bought in this
+                      period, for longer than the party ever waited before. It
+                      needs 4 or more buying days with regular gaps.
+                    </li>
+                  </ul>
+                </details>
+                <ReportPages
+                  offset={applied.offset}
+                  total={report.totalRows}
+                  noun="parties"
+                  disabled={busy || changed}
+                  onOffset={page}
+                />
               </>
-            )}
-          </p>
-          <details className="report-scope-note">
-            <summary>How signals are calculated</summary>
-            <ul>
-              <li>
-                High value uses the top fifth of Parties with positive current
-                net sales, rounded up and including ties. A minimum of five is
-                required.{' '}
-                {report.highValueThresholdPaise === null
-                  ? 'No threshold in this scope.'
-                  : `Business-wide threshold ${money(report.highValueThresholdPaise)}.`}
-              </li>
-              <li>
-                Frequent means at least four distinct purchase days in the
-                current period.
-              </li>
-              <li>
-                New to observed history means the first saved purchase in the
-                history window falls in the current period.
-              </li>
-              <li>
-                Declining means current net sales are at least 20% lower, with
-                positive prior net sales and at least two prior purchase days.
-              </li>
-              <li>
-                Inactive by cadence means no current purchases and days since
-                last purchase above the longest observed gap. Cadence requires
-                four purchase days and all gaps between half and twice the
-                median.
-              </li>
-            </ul>
-          </details>
-          {report.rows.length === 0 ? (
-            <p className="report-scope-note">
-              No observed customer activity matches the applied scope.
-            </p>
-          ) : (
-            <div
-              className="register-scroll report-scroll"
-              tabIndex={0}
-              role="region"
-              aria-label="Customer value results"
-            >
-              <table className="party-item-sales-table customer-value-table">
+            }
+          >
+            {report.rows.length > 0 && (
+              <table
+                ref={table}
+                className="report-table report-table--wide bill-table"
+                onKeyDown={registerRowKeys(table)}
+              >
+                <caption className="sr-only">
+                  Sale to each party in this period and in the period before
+                </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Party / latest invoice</th>
-                    <th scope="col">Signals</th>
-                    <th scope="col" className="number">
-                      Current net
+                    <th scope="col">Party</th>
+                    <th scope="col">Last bill</th>
+                    <th scope="col">Type</th>
+                    <th scope="col" className="text-right">
+                      Sale, this period
                     </th>
-                    <th scope="col" className="number">
-                      Prior net
+                    <th scope="col" className="text-right">
+                      Sale, period before
                     </th>
-                    <th scope="col" className="number">
-                      Net change
+                    <th scope="col" className="text-right">
+                      Change
                     </th>
-                    <th scope="col" className="number">
-                      Invoices
-                      <br />
-                      Current / prior
+                    <th scope="col" className="text-right">
+                      Bills, now / before
                     </th>
-                    <th scope="col" className="number">
-                      Purchase days
-                      <br />
-                      Current / prior
+                    <th scope="col" className="text-right">
+                      Buying days, now / before
                     </th>
-                    <th scope="col">Observed purchases</th>
-                    <th scope="col">Customer cadence</th>
+                    <th scope="col">First bill</th>
+                    <th scope="col">Usual gap</th>
                   </tr>
                 </thead>
                 <tbody>
                   {report.rows.map((row) => (
                     <tr key={row.partyId}>
+                      <td className="report-name">{row.partyName}</td>
                       <td>
-                        <strong>{row.partyName}</strong>
-                        <br />
-                        {onOpenInvoice ? (
-                          <button
-                            className="button"
-                            type="button"
-                            disabled={busy || changed}
-                            onClick={() => onOpenInvoice(row.lastInvoiceId)}
-                          >
-                            {row.lastInvoiceNumber}
-                          </button>
-                        ) : (
-                          row.lastInvoiceNumber
-                        )}
+                        <TipsBill
+                          row
+                          bill={{
+                            id: row.lastInvoiceId,
+                            number: row.lastInvoiceNumber,
+                          }}
+                          disabled={busy || changed}
+                          onOpen={onOpenInvoice}
+                        />
+                        <small>
+                          {displayDate(row.lastPurchaseDate)} ·{' '}
+                          {countLabel(row.daysSince, 'day')} ago
+                        </small>
                       </td>
-                      <td>
-                        {row.signals.length
-                          ? row.signals
-                              .map((signal) => labels[signal])
-                              .join(', ')
-                          : '—'}
+                      <td className="report-name">
+                        {row.signals
+                          .map((signal) => labels[signal])
+                          .join(', ') || '—'}
                       </td>
-                      <td className="number">{money(row.current.netPaise)}</td>
-                      <td className="number">{money(row.prior.netPaise)}</td>
-                      <td className="number">
+                      <td className="sales-money">
+                        {money(row.current.netPaise)}
+                      </td>
+                      <td className="sales-money">
+                        {money(row.prior.netPaise)}
+                      </td>
+                      <td className="sales-money">
                         {money(row.changePaise)}
-                        <br />
-                        {row.changePercent === null
-                          ? '— (zero prior)'
-                          : `${row.changePercent}%`}
+                        <small>
+                          {row.changePercent === null
+                            ? 'No sale before'
+                            : `${row.changePercent}%`}
+                        </small>
                       </td>
-                      <td className="number">
+                      <td className="sales-money">
                         {row.current.invoiceCount} / {row.prior.invoiceCount}
                       </td>
-                      <td className="number">
+                      <td className="sales-money">
                         {row.current.purchaseDays} / {row.prior.purchaseDays}
                       </td>
+                      <td>{displayDate(row.firstObservedDate)}</td>
                       <td>
-                        Last {displayDate(row.lastPurchaseDate)} ·{' '}
-                        {row.daysSince} days before reference
-                        <br />
-                        First {displayDate(row.firstObservedDate)}
-                      </td>
-                      <td>
-                        {row.cadenceSupported ? (
-                          <>
-                            {row.gaps.medianDays} days typical
-                            <br />
-                            Range {row.gaps.minDays}–{row.gaps.maxDays} days
-                          </>
-                        ) : row.gaps.medianDays === null ? (
-                          'Sparse history'
-                        ) : (
-                          'Irregular gaps'
-                        )}
-                        <br />
-                        {row.historyPurchaseDays} observed days
+                        {row.cadenceSupported
+                          ? `${row.gaps.medianDays} days (${row.gaps.minDays} to ${row.gaps.maxDays})`
+                          : row.gaps.medianDays === null
+                            ? 'Too few bills'
+                            : 'Not regular'}
+                        <small>
+                          {countLabel(row.historyPurchaseDays, 'buying day')}
+                        </small>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-          )}
-          {report.totalRows > PAGE_SIZE && (
-            <div className="register-toolbar">
-              <span>
-                {applied.offset + 1}–{applied.offset + report.rows.length} of{' '}
-                {report.totalRows}
-              </span>
-              <button
-                className="button"
-                type="button"
-                disabled={busy || changed || applied.offset === 0}
-                onClick={() => page(applied.offset - PAGE_SIZE)}
-              >
-                Previous
-              </button>
-              <button
-                className="button"
-                type="button"
-                disabled={
-                  busy ||
-                  changed ||
-                  applied.offset + PAGE_SIZE >= report.totalRows
-                }
-                onClick={() => page(applied.offset + PAGE_SIZE)}
-              >
-                Next
-              </button>
-            </div>
-          )}
-        </section>
+            )}
+          </ReportResults>
+        </>
       )}
-    </section>
+    </ReportPage>
   );
 }

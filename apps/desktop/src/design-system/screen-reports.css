@@ -98,7 +98,7 @@
     --work: var(--work-sale);
     --work-soft: var(--work-sale-soft);
   }
-  .report-heading.work-party {
+  .report-heading:is(.work-party, .work-tips) {
     --work: var(--work-reports);
     --work-soft: var(--work-reports-soft);
   }
@@ -224,6 +224,11 @@
     font-size: var(--fs-16);
     font-weight: 600;
   }
+  .report-page .form-button[aria-pressed='true'] {
+    border-color: var(--screen-work);
+    background: var(--screen-work-soft);
+    color: var(--screen-work);
+  }
   .report-results-bar h3:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -338,6 +343,18 @@
     padding-block: var(--sp-24);
     font-size: var(--fs-14);
     text-align: center;
+  }
+  .report-note :is(p, ul) {
+    margin: 0;
+  }
+  .report-note ul {
+    padding-left: var(--sp-16);
+    list-style: disc;
+  }
+  .report-note summary {
+    color: var(--accent-hover);
+    font-weight: 600;
+    cursor: pointer;
   }
   .report-note.report-problem {
     color: var(--danger);
