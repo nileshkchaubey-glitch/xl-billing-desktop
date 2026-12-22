@@ -236,9 +236,9 @@ describe('workspace coordination', () => {
     expect(screen.getByRole('textbox', { name: 'Qty 1' })).toHaveValue('25');
     await openPage(user, 'Parties');
     expect(
-      screen.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
+      screen.getByRole('dialog', { name: 'Discard changes?' }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Synthetic working draft is locked',
     );
@@ -248,11 +248,50 @@ describe('workspace coordination', () => {
     ).toBeInTheDocument();
 
     await openPage(user, 'Parties');
-    await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     expect(
       await screen.findByRole('heading', { name: 'Parties' }),
     ).toBeInTheDocument();
     expect(api.clearDraft).toHaveBeenCalledTimes(3);
+  });
+
+  it('says when a bill is saved and keeps it in the Save bar of the next New Sale', async () => {
+    const user = userEvent.setup();
+    const api = makeApi({
+      bootstrap: vi.fn().mockResolvedValue({
+        business,
+        parties: [party],
+        items: [item],
+        invoices: [],
+        draft,
+      }),
+    });
+    render(<App api={api} />);
+    await user.click(
+      await screen.findByRole('button', { name: 'Resume draft' }),
+    );
+    expect(screen.queryByText(/Last saved/)).not.toBeInTheDocument();
+    await user.keyboard('{F8}');
+    expect(
+      await screen.findByText(
+        `Bill ${record.invoiceNumber} saved · ₹105.00 · ${party.name}`,
+      ),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '+ New Sale' }));
+    expect(
+      screen.getByText(`Last saved: ${record.invoiceNumber} · ₹105.00`),
+    ).toBeVisible();
+    // Typing starts a new bill, so the line goes away.
+    await user.type(screen.getByRole('textbox', { name: 'Qty 1' }), '5');
+    expect(screen.queryByText(/Last saved/)).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
+    // Now on the Sale list: its own New Sale button comes after the sidebar's.
+    await user.click(
+      (await screen.findAllByRole('button', { name: /New Sale/ })).at(-1)!,
+    );
+    expect(await screen.findByRole('textbox', { name: 'Qty 1' })).toBeVisible();
+    expect(screen.queryByText(/Last saved/)).not.toBeInTheDocument();
   });
 
   it('releases navigation after saving even when the list refresh fails', async () => {
@@ -278,7 +317,7 @@ describe('workspace coordination', () => {
       await screen.findByRole('heading', { name: record.invoiceNumber }),
     ).toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Invoice saved. List refresh failed: Synthetic refresh failed',
+      'The bill is saved, but the lists are old. Open the app again. Synthetic refresh failed',
     );
     expect(screen.getByRole('button', { name: 'Sale' })).toBeEnabled();
     await openPage(user, 'Sale');

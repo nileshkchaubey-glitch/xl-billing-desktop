@@ -106,12 +106,12 @@ export const draftSurvivesRestart = async () => {
     'Native close did not protect dirty invoice',
   );
   await screenshot('keep-draft-close-native');
-  await click(await button('Continue editing'));
+  await click(await button('Keep editing'));
   // Radix restores the opener focus asynchronously after dialog unmount.
   // Wait for that user-visible transition, not just the click response.
   await until(
     () => execute(modalDismissedWithRestoredFocus, closeOpener),
-    'Continue editing did not dismiss the modal and restore its originating focus',
+    'Keep editing did not dismiss the modal and restore its originating focus',
   );
   await press('F2');
   await expectActive('Party');
