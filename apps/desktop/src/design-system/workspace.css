@@ -11,7 +11,6 @@
     --surface-subtle: #f7f9fc;
     --text-primary: #1c2434;
     --text-secondary: #5a6679;
-    --accent-soft: #edf3ff;
     --success-text: #17744a;
     --success-surface: #e3f4ea;
     --warning-text: #7a4f00;
@@ -718,7 +717,7 @@
     z-index: 40;
     overflow: auto;
     padding: 8px;
-    color: var(--text);
+    color: inherit;
     background: #fff;
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -2953,7 +2952,7 @@
 /* Owner-selected Dashboard: real report measures, scoped screen-only styling. */
 @media screen {
   .app-shell[data-screen='dashboard'] {
-    --primary: #2459c4;
+    --primary: var(--accent);
     --background: #f6f7f9;
     --text-primary: #202632;
     --text-secondary: #5b687c;
@@ -3163,7 +3162,7 @@
     border: 0;
     padding: 2px 0;
     background: transparent;
-    color: #2459c4;
+    color: var(--accent);
     font: inherit;
     cursor: pointer;
     text-align: left;
@@ -3172,7 +3171,7 @@
     text-decoration: underline;
   }
   .dashboard-text-button:focus-visible {
-    outline: 2px solid #2459c4;
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
     border-radius: 2px;
   }
@@ -3199,7 +3198,7 @@
     margin-top: 8px;
   }
   .dashboard-insights .button {
-    color: #2459c4;
+    color: var(--accent);
   }
   .dashboard-recent > .dashboard-section-heading {
     padding: 8px 16px;
@@ -3381,7 +3380,7 @@
   }
   .dashboard-summary .dashboard-achievement,
   .dashboard-achievement {
-    color: #2459c4;
+    color: var(--accent);
   }
   .dashboard-trend,
   .dashboard-insights {
@@ -3402,7 +3401,7 @@
   }
   .dashboard-chart-legend i {
     width: 18px;
-    border-top: 2px solid #2459c4;
+    border-top: 2px solid var(--accent);
   }
   .dashboard-chart-legend .baseline-line-key {
     border-top: 2px dashed #7b718f;
@@ -3428,7 +3427,7 @@
     font-size: 14px;
   }
   .dashboard-benchmark strong {
-    color: #2459c4;
+    color: var(--accent);
     font-weight: 500;
   }
   .dashboard-benchmark span {
@@ -3440,7 +3439,7 @@
     width: 100%;
     height: 7px;
     margin: 6px 0 3px;
-    accent-color: #2459c4;
+    accent-color: var(--accent);
     border: 0;
     border-radius: 8px;
     overflow: hidden;
@@ -3449,7 +3448,7 @@
     background: #e7ecf5;
   }
   .dashboard-benchmark progress::-webkit-progress-value {
-    background: #2459c4;
+    background: var(--accent);
   }
   .dashboard-benchmark small {
     display: block;
@@ -3703,7 +3702,7 @@
   }
 
   .premium-workspace .sidebar-search:focus-within {
-    outline: 2px solid #2459c4;
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 

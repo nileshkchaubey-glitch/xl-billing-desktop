@@ -87,7 +87,7 @@
   color: #5b687c;
 }
 .autocomplete-options .add-option {
-  color: #2459c4;
+  color: var(--primary);
   font-size: 12px;
   border-top: 1px solid #e7edf5;
   margin-top: 4px;

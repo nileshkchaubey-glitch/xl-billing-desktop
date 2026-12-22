@@ -11,6 +11,7 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  /* Plain values for print; on screen brand.css points these to tokens.css. */
   --background: #fff;
   --foreground: #202632;
   --primary: #2459c4;
@@ -178,7 +179,7 @@ small {
 .text-button {
   border: 0;
   background: transparent;
-  color: #2459c4;
+  color: var(--primary);
   padding: 2px 0;
   font-weight: 600;
   font-size: 12px;
@@ -313,30 +314,30 @@ kbd {
   text-align: right;
 }
 
-/* Shared screen palette. Native and printed invoice layout stay independent. */
+/* Older screen names; the values live in tokens.css. */
 @media screen {
   :root {
-    --ui-canvas: #fafafe;
-    --ui-panel: #ffffff;
-    --ui-ink: #171329;
-    --ui-secondary: #50516d;
-    --ui-outline: #d4d2e6;
-    --ui-accent: #1545e8;
-    --ui-accent-hover: #1038c5;
-    --ui-accent-soft: #e5ebff;
-    --ui-nav-rail: #211061;
-    --ui-nav-rail-active: #4239ae;
-    --ui-nav-rail-text: #f4efff;
-    --ui-nav-panel: #ebe7fb;
+    --ui-canvas: var(--page);
+    --ui-panel: var(--panel);
+    --ui-ink: var(--text);
+    --ui-secondary: var(--text-2);
+    --ui-outline: var(--line);
+    --ui-accent: var(--accent);
+    --ui-accent-hover: var(--accent-hover);
+    --ui-accent-soft: var(--accent-soft);
+    --ui-nav-rail: var(--side);
+    --ui-nav-rail-active: var(--side-on);
+    --ui-nav-rail-text: var(--side-text);
+    --ui-nav-panel: var(--subtle);
     --ui-nav-active: #d0d5fa;
     --ui-nav-hover: #e0dbf6;
-    --ui-paid-text: #07554a;
-    --ui-paid-surface: #cff2e9;
-    --ui-partial-text: #783d00;
-    --ui-partial-surface: #ffedbd;
-    --ui-unpaid-text: #8e1833;
-    --ui-unpaid-surface: #fce1e8;
-    --ui-control-radius: 8px;
-    --ui-panel-radius: 10px;
+    --ui-paid-text: var(--paid);
+    --ui-paid-surface: var(--paid-soft);
+    --ui-partial-text: var(--part);
+    --ui-partial-surface: var(--part-soft);
+    --ui-unpaid-text: var(--due);
+    --ui-unpaid-surface: var(--due-soft);
+    --ui-control-radius: var(--r-6);
+    --ui-panel-radius: var(--r-10);
   }
 }
