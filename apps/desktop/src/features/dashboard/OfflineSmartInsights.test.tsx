@@ -244,19 +244,17 @@ describe('Dashboard invoice actions and chart', () => {
       />,
     );
     const receive = await screen.findByRole('button', {
-      name: 'Receive payment for invoice a',
+      name: 'Receive payment for bill a',
     });
     expect(
-      screen.getAllByRole('button', { name: /Receive payment for invoice/ }),
+      screen.getAllByRole('button', { name: /Receive payment for bill/ }),
     ).toHaveLength(1);
     await userEvent.dblClick(receive);
     expect(pay).toHaveBeenCalledExactlyOnceWith('a');
     expect(receive).toBeDisabled();
     await act(async () => done());
     await waitFor(() => expect(receive).toBeEnabled());
-    await userEvent.click(
-      screen.getByRole('button', { name: 'View invoice a' }),
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'a' }));
     expect(open).toHaveBeenCalledExactlyOnceWith('a');
   });
   it('uses calendar labels and preserves exact values, baseline and zero sales', async () => {

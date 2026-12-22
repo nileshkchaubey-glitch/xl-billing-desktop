@@ -24,7 +24,7 @@ describe('Dashboard workspace navigation', () => {
     );
     const selected = vi.mocked(api.dashboard).mock.calls.at(-1)?.[0];
     expect(selected).toBeDefined();
-    await user.click(screen.getByRole('button', { name: 'View invoices →' }));
+    await user.click(screen.getByRole('button', { name: 'See all bills' }));
     await waitFor(() =>
       expect(api.financialReport).toHaveBeenCalledWith({
         kind: 'SALES',
@@ -69,7 +69,7 @@ describe('Dashboard workspace navigation', () => {
     expect(api.clearDraft).not.toHaveBeenCalled();
     await openPage(user, 'Home');
     await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
-    await screen.findByRole('heading', { name: 'Dashboard' });
+    await screen.findByRole('heading', { name: 'Home' });
     expect(api.clearDraft).toHaveBeenCalledOnce();
   });
 });
@@ -186,7 +186,7 @@ it.each(['ISSUED', 'CANCELLED'] as const)(
     await openPage(user, 'Home');
     await user.click(
       await screen.findByRole('button', {
-        name: `Receive payment for invoice ${record.invoiceNumber}`,
+        name: `Receive payment for bill ${record.invoiceNumber}`,
       }),
     );
     expect(api.getInvoice).toHaveBeenCalledWith(record.id);
@@ -208,7 +208,7 @@ it.each(['ISSUED', 'CANCELLED'] as const)(
           'This invoice is already paid or cancelled. Refresh Sales.',
         ),
       ).toBeVisible();
-      expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+      expect(screen.getByRole('heading', { name: 'Home' })).toBeVisible();
     }
     expect(api.createPayment).not.toHaveBeenCalled();
   },

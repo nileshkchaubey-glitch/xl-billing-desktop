@@ -1,10 +1,14 @@
+/** "1 bill", "2 bills". */
+export const countText = (count: number, word: string) =>
+  `${count} ${word}${count === 1 ? '' : 's'}`;
+
 export const trendFormats = ['Line', 'Bar', 'Table'] as const;
 export type TrendFormat = (typeof trendFormats)[number];
 
 export const optionalSections = [
   { key: 'trend', label: 'Show Sales trend' },
   { key: 'insights', label: 'Show Smart Insights' },
-  { key: 'recent', label: 'Show Recent invoices' },
+  { key: 'recent', label: 'Show last bills' },
 ] as const;
 
 export type DashboardPresentation = {
