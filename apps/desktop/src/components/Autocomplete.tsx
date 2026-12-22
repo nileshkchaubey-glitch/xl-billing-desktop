@@ -9,6 +9,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useAutocompletePopup } from './useAutocompletePopup';
 import { Icon } from './Icon';
+import { useFieldControl } from './ui';
 export interface Choice {
   id: string;
   name: string;
@@ -27,6 +28,7 @@ export function Autocomplete({
   disabled,
   searchIds,
   recordType: recordTypeName,
+  openOnFocus = true,
 }: {
   label: string;
   value: string;
@@ -40,8 +42,12 @@ export function Autocomplete({
   searchIds?: (query: string) => readonly string[];
   /** Name in "+ Add new …"; defaults to Party or Item from the label. */
   recordType?: string;
+  /** False: the list opens on typing, click, Down or Enter, not on focus. */
+  openOnFocus?: boolean;
 }) {
   const id = useId();
+  // Inside a Field the input gets its hint, error and new style.
+  const field = useFieldControl();
   const selected = options.find((option) => option.id === value);
   const selectedId = selected?.id;
   const selectedName = selected?.name;
@@ -99,6 +105,11 @@ export function Autocomplete({
     setOpen(false);
     onAdd(query.trim());
   }
+  function showAll() {
+    setQuery('');
+    setActive(0);
+    setOpen(true);
+  }
   function choose(option: Choice) {
     onChange(option.id);
     setQuery(option.name);
@@ -123,11 +134,17 @@ export function Autocomplete({
     >
       <input
         ref={inputRef}
+        {...field}
+        className={field ? 'form-input' : undefined}
         role="combobox"
         aria-label={label}
         aria-autocomplete="list"
         aria-keyshortcuts={onAdd ? 'Alt+N' : undefined}
-        aria-describedby={onAdd ? `${id}-create-hint` : undefined}
+        aria-describedby={
+          [field?.['aria-describedby'], onAdd && `${id}-create-hint`]
+            .filter(Boolean)
+            .join(' ') || undefined
+        }
         aria-expanded={open}
         aria-controls={`${id}-list`}
         aria-activedescendant={
@@ -140,10 +157,17 @@ export function Autocomplete({
         onFocus={(event) => {
           focused.current = true;
           event.target.select();
+          if (!openOnFocus && createQuery.current === null) {
+            setQuery(selected?.name ?? '');
+            return;
+          }
           setQuery(createQuery.current ?? '');
           createQuery.current = null;
           setActive(0);
           setOpen(true);
+        }}
+        onClick={() => {
+          if (!openOnFocus && !open) showAll();
         }}
         onChange={(event) => {
           setQuery(event.target.value);
@@ -163,6 +187,7 @@ export function Autocomplete({
             create();
           } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
+            if (!openOnFocus && !open) return showAll();
             setOpen(true);
             setActive((current) =>
               Math.min(
@@ -173,6 +198,7 @@ export function Autocomplete({
           } else if (event.key === 'Enter') {
             event.preventDefault();
             if (open && visible[active]) choose(visible[active]);
+            else if (!openOnFocus && !open && !value) showAll();
             else if (onAdd && (!query || (open && !visible.length))) create();
             else onChosen?.();
           } else if (event.key === 'Escape') {

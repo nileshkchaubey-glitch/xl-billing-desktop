@@ -391,7 +391,11 @@ try {
       await goToPage('Payment-In');
       await page
         .getByRole('combobox', { name: 'Party', exact: true })
-        .selectOption(party.id);
+        .fill(party.name);
+      await page
+        .getByRole('option')
+        .filter({ has: page.getByText(party.name, { exact: true }) })
+        .click();
       const last = page
         .getByRole('region', { name: 'Outstanding receivables', exact: true })
         .getByRole('textbox')
@@ -403,18 +407,12 @@ try {
       await visibleSave('Save receipt');
       await last.focus();
       await expect(last).toBeInViewport({ ratio: 1 });
-      if (
-        await page
-          .locator('.payment-save-bar')
-          .evaluate((bar) => getComputedStyle(bar).position === 'fixed')
-      ) {
-        const input = await last.boundingBox(),
-          bar = await page.locator('.payment-save-bar').boundingBox();
-        assert.ok(
-          input.y + input.height <= bar.y,
-          'Focused last allocation is covered',
-        );
-      }
+      const input = await last.boundingBox(),
+        bar = await page.locator('.receipt-save-bar').boundingBox();
+      assert.ok(
+        input.y + input.height <= bar.y,
+        'Focused last allocation is covered',
+      );
       await capture('payment-in', width);
     });
     await check(`Parties ${width}x768 OS100`, async () => {

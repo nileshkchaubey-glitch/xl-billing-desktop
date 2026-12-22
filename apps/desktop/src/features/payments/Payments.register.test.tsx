@@ -1,16 +1,11 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ListFilter, Payment } from '../../../../../packages/contracts';
 import { todayInIndia } from '../../lib/money';
 import { makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
 import { Payments } from './Payments';
+import { render } from './Payments.fixtures';
 
 afterEach(() => {
   vi.unstubAllGlobals();

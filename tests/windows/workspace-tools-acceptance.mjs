@@ -15,7 +15,7 @@ export async function workspaceToolsAcceptance({
   button,
   fill,
   field,
-  choose,
+  chooseParty,
   execute,
   until,
   selectNativeFolder,
@@ -84,7 +84,7 @@ export async function workspaceToolsAcceptance({
         ),
       'Payment-In navigation did not finish clearing the draft',
     );
-    await choose('Party', customer.id);
+    await chooseParty(customer.name);
     await fill('Receipt amount (₹)', '234.57');
     await fill('Reference', 'Synthetic manual partial receipt');
     await fill('Allocate to Opening receivable', '234.57');

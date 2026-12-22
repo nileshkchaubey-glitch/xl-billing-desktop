@@ -16,6 +16,7 @@ import type {
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  chooseParty,
   goToPage,
   seedMasters,
   syntheticInvoice,
@@ -311,9 +312,7 @@ test('final review Payment-In keeps blank entry, manual mixed allocation and sav
   const fixture = await seedReview(request);
   await page.goto('/');
   await goToPage(page, 'Payment-In');
-  await page
-    .getByRole('combobox', { name: 'Party', exact: true })
-    .selectOption(fixture.party.id);
+  await chooseParty(page, fixture.party.name);
   const invoiceAllocation = page.getByLabel(
     `Allocate to ${fixture.invoices[2].invoiceNumber}`,
     { exact: true },
@@ -340,7 +339,7 @@ test('final review Payment-In keeps blank entry, manual mixed allocation and sav
     .getByLabel('Reference', { exact: true })
     .fill('Synthetic operator receipt');
   await page.getByRole('button', { name: 'Save receipt', exact: true }).click();
-  await expect(page.getByText(/Receipt .* saved: ₹60\.00\./)).toBeVisible();
+  await expect(page.getByText(/^Receipt saved · ₹60\.00 · /)).toBeVisible();
   const receipts = await backendCommand<PaymentPage>(request, 'list_payments', {
     filter: {
       partyId: fixture.party.id,
@@ -415,7 +414,7 @@ test('final review Parties exposes selected history and safe Receive Payment pre
   ).toBeVisible();
   await expect(
     page.getByRole('combobox', { name: 'Party', exact: true }),
-  ).toHaveValue(fixture.party.id);
+  ).toHaveValue(fixture.party.name);
   await expect(
     page.getByLabel('Receipt amount (₹)', { exact: true }),
   ).toHaveValue('');

@@ -1,15 +1,10 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import type { Payment } from '../../../../../packages/contracts';
 import { makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
 import { Payments } from './Payments';
+import { chooseParty, render } from './Payments.fixtures';
 
 it('shows exact manual-entry totals without allocating or saving on its own', async () => {
   const user = userEvent.setup();
@@ -21,29 +16,28 @@ it('shows exact manual-entry totals without allocating or saving on its own', as
           kind: 'INVOICE',
           reference: 'SYN-EXACT',
           balancePaise: '9007199254740993',
+          date: '2026-10-17',
         },
       ],
       totalRows: 1,
     }),
   });
   render(<Payments api={api} parties={[party]} onChanged={vi.fn()} />);
-  await user.selectOptions(screen.getByLabelText('Party'), party.id);
+  await chooseParty(user, party.name);
   const allocation = await screen.findByLabelText('Allocate to SYN-EXACT');
   expect(allocation).toHaveValue('');
-  const summary = within(
-    screen.getByRole('complementary', { name: 'Receipt summary' }),
-  );
+  const total = screen.getByRole('status', { name: 'Receipt total' });
   fireEvent.change(screen.getByLabelText('Receipt amount (₹)'), {
     target: { value: '90071992547409.93' },
   });
   fireEvent.change(allocation, { target: { value: '90071992547409.92' } });
-  expect(summary.getByText('₹9,00,71,99,25,47,409.93')).toBeVisible();
-  expect(summary.getByText('₹9,00,71,99,25,47,409.92')).toBeVisible();
-  expect(summary.getByText('₹0.01')).toBeVisible();
+  expect(total).toHaveTextContent('₹0.01 left to match');
   fireEvent.change(allocation, { target: { value: '90071992547409.94' } });
-  expect(summary.getByText('Over-applied')).toBeVisible();
+  expect(total).toHaveTextContent('₹0.01 too much');
+  fireEvent.change(allocation, { target: { value: '90071992547409.93' } });
+  expect(total).toHaveTextContent('₹9,00,71,99,25,47,409.93 matched ✓');
   fireEvent.change(allocation, { target: { value: 'invalid' } });
-  expect(summary.getAllByText('—')).toHaveLength(3);
+  expect(total).toHaveTextContent('Check the amounts');
   expect(api.createPayment).not.toHaveBeenCalled();
 });
 
@@ -68,15 +62,25 @@ it('retains allocations and the request key after failure, and refreshes after r
     createPayment,
     financialReport: vi.fn().mockResolvedValue({
       rows: [
-        { id: 'invoice-1', reference: 'SYN/001', balancePaise: '10000' },
-        { id: 'invoice-2', reference: 'SYN/002', balancePaise: '20000' },
+        {
+          id: 'invoice-1',
+          reference: 'SYN/001',
+          date: '2026-10-01',
+          balancePaise: '10000',
+        },
+        {
+          id: 'invoice-2',
+          reference: 'SYN/002',
+          date: '2026-10-02',
+          balancePaise: '20000',
+        },
       ],
       totalRows: 2,
     }),
   });
   const onChanged = vi.fn().mockResolvedValue(undefined);
   render(<Payments api={api} parties={[party]} onChanged={onChanged} />);
-  await user.selectOptions(screen.getByLabelText('Party'), party.id);
+  await chooseParty(user, party.name);
   await screen.findByLabelText('Allocate to SYN/001');
   fireEvent.change(screen.getByLabelText('Receipt amount (₹)'), {
     target: { value: '150.00' },
@@ -215,7 +219,7 @@ it('shows imported receipts with source mode and notes, and prevents rewriting t
   expect(
     within(history).getByRole('columnheader', { name: 'Receipt date' }),
   ).toHaveAttribute('scope', 'col');
-  screen.getByRole('button', { name: 'Export receipts (CSV)' }).focus();
+  screen.getByRole('button', { name: 'Print' }).focus();
   await user.tab();
   expect(history).toHaveFocus();
   await user.tab();
@@ -245,18 +249,21 @@ it('prefills only the selected outstanding invoice from fresh receivables withou
           kind: 'INVOICE',
           reference: 'SYN/007',
           balancePaise: '5005',
+          date: '2026-10-17',
         },
         {
           id: 'other-invoice',
           kind: 'INVOICE',
           reference: 'SYN/008',
           balancePaise: '9000',
+          date: '2026-10-17',
         },
         {
           id: 'opening',
           kind: 'OPENING',
           reference: 'Opening balance',
           balancePaise: '3000',
+          date: '2026-10-17',
         },
       ],
       totalRows: 3,
@@ -305,6 +312,7 @@ it('does not invent an allocation when the selected invoice is no longer outstan
           kind: 'INVOICE',
           reference: 'OTHER',
           balancePaise: '12300',
+          date: '2026-10-17',
         },
       ],
       totalRows: 1,
@@ -320,7 +328,7 @@ it('does not invent an allocation when the selected invoice is no longer outstan
     />,
   );
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'no outstanding balance',
+    'This bill is already paid.',
   );
   expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue('');
   expect(screen.getByLabelText('Allocate to OTHER')).toHaveValue('');

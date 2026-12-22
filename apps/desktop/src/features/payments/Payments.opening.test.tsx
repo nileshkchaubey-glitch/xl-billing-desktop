@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
 import { Payments } from './Payments';
+import { chooseParty, render } from './Payments.fixtures';
 
 it('allocates one receipt across opening debt and invoices with distinct identities, retaining the same request after a failure', async () => {
   const user = userEvent.setup();
@@ -27,12 +28,14 @@ it('allocates one receipt across opening debt and invoices with distinct identit
           kind: 'OPENING',
           reference: 'Opening 2026-10-17',
           balancePaise: '2000000',
+          date: '2026-10-17',
         },
         {
           id: 'same-id',
           kind: 'INVOICE',
           reference: 'NEW/001',
           balancePaise: '300000',
+          date: '2026-10-17',
         },
       ],
       totalRows: 2,
@@ -40,7 +43,7 @@ it('allocates one receipt across opening debt and invoices with distinct identit
   });
   const onChanged = vi.fn().mockResolvedValue(undefined);
   render(<Payments api={api} parties={[party]} onChanged={onChanged} />);
-  await user.selectOptions(screen.getByLabelText('Party'), party.id);
+  await chooseParty(user, party.name);
   await screen.findByLabelText('Allocate to Opening 2026-10-17');
   fireEvent.change(screen.getByLabelText('Receipt amount (₹)'), {
     target: { value: '6000' },

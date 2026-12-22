@@ -45,6 +45,17 @@ export async function goToPage(page: Page, name: string | RegExp) {
     .click();
 }
 
+/** Payment-In: searches the party by name and picks it from the list. */
+export async function chooseParty(page: Page, name: string) {
+  const picker = page.getByRole('combobox', { name: 'Party', exact: true });
+  await picker.fill(name);
+  await page
+    .getByRole('option')
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .click();
+  await expect(picker).toHaveValue(name);
+}
+
 export async function seedMasters(request: APIRequestContext) {
   const business = await backendCommand<Business>(request, 'save_business', {
     input: SYNTHETIC_BUSINESS,

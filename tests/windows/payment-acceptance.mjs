@@ -19,7 +19,7 @@ import {
   click,
   press,
   fill,
-  choose,
+  chooseParty,
   screenshot,
   newSale,
   enterLines,
@@ -41,7 +41,7 @@ export const receiptAndReversal = async () => {
     );
   }
   await click(await button('Payment-In'));
-  await choose('Party', party.id);
+  await chooseParty(party.name);
   await fill('Receipt amount (₹)', '100.00');
   await fill('Reference', 'Synthetic native multi-invoice receipt');
   await fill(`Allocate to ${selected[0].invoiceNumber}`, '40.00');
@@ -51,7 +51,7 @@ export const receiptAndReversal = async () => {
       execute(() =>
         document
           .querySelector('[role="alert"]')
-          ?.textContent.includes('Allocations must exactly match'),
+          ?.textContent.includes('Match the full amount to bills'),
       ),
     'Native mismatched allocation validation was absent',
   );

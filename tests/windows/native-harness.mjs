@@ -716,6 +716,8 @@ export async function field(label) {
         const parent = [...document.querySelectorAll('label')].find(
           (node) =>
             node.querySelector('span')?.textContent === name ||
+            // A required field has its name in an inner span, before the star.
+            node.querySelector('span > span')?.textContent === name ||
             [...node.childNodes]
               .filter((child) => child.nodeType === Node.TEXT_NODE)
               .map((child) => child.textContent)
@@ -904,6 +906,22 @@ export async function choose(label, value) {
     value,
   );
   assert.ok(option, `Missing option ${label}=${value}`);
+  await click(option);
+}
+/** Payment-In: searches the party by name and picks it from the list. */
+export async function chooseParty(name) {
+  await fill('Party', name);
+  const option = await until(
+    () =>
+      execute(
+        (target) =>
+          [...document.querySelectorAll('[role="option"]')].find(
+            (node) => node.querySelector('span')?.textContent === target,
+          ),
+        name,
+      ),
+    `Party ${name} is not in the list`,
+  );
   await click(option);
 }
 export async function screenshot(name) {

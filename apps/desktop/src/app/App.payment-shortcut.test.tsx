@@ -86,7 +86,7 @@ it('opens the chosen Party with unpaid invoices/openings and empty entry, then k
     await screen.findByRole('heading', { name: 'Payment-In' }),
   ).toBeVisible();
   expect(screen.getByRole('combobox', { name: 'Party' })).toHaveValue(
-    owedParty.id,
+    owedParty.name,
   );
   expect(await screen.findByLabelText('Allocate to SYN/001')).toHaveValue('');
   expect(screen.getByLabelText('Allocate to Opening synthetic')).toHaveValue(
@@ -205,7 +205,7 @@ it('routes Sales Quick Payment using the saved invoice Party ID and prefills onl
   ).toBeVisible();
   expect(getInvoice).toHaveBeenCalledWith('invoice-debt');
   expect(screen.getByRole('combobox', { name: 'Party' })).toHaveValue(
-    owedParty.id,
+    owedParty.name,
   );
   await waitFor(() =>
     expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue('100.00'),

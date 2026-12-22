@@ -469,9 +469,17 @@ export async function candidateRecoveryAcceptance({
     'Recovery: GUI mixed receipt, exact 1051000-paise debt and original-date Reports',
     async () => {
       await goTo('Payment-In');
-      await field('Party').selectOption(party.id);
+      const picker = page().getByRole('combobox', {
+        name: 'Party',
+        exact: true,
+      });
+      await picker.fill(party.name);
+      await page()
+        .getByRole('option')
+        .filter({ has: page().getByText(party.name, { exact: true }) })
+        .click();
       await field('Receipt amount (₹)').fill('90.00');
-      await field('Payment date').fill('2026-10-21');
+      await field('Payment date').fill('21/10/2026');
       await field('Reference').fill('SYNTHETIC-013-MIXED-RECEIPT');
       await field('Allocate to LEGACY-ACTIVE-1').fill('50.00');
       await page()

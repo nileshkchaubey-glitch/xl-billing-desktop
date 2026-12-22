@@ -18,6 +18,13 @@
     font-size: var(--fs-14);
     font-weight: 400;
   }
+  /* Room for the search icon of a lookup. */
+  :is(.autocomplete, #form-parts) > .form-input {
+    padding-right: var(--sp-32);
+  }
+  :is(.autocomplete, #form-parts):has(> .form-input) > .autocomplete-icon {
+    top: calc((var(--control) - var(--sp-16)) / 2);
+  }
   :is(.form-input--money, #form-parts) {
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -37,15 +44,17 @@
     opacity: 1;
   }
 
-  :is(.field, #form-parts):has(> .form-input, > .form-select) {
+  :is(.field, #form-parts):has(> .form-input, > .form-select, > .autocomplete) {
     gap: var(--sp-4);
   }
-  :is(.field, #form-parts):has(> .form-input, > .form-select) > span {
+  :is(.field, #form-parts):has(> .form-input, > .form-select, > .autocomplete)
+    > span {
     color: var(--text);
     font-size: var(--fs-14);
     font-weight: 600;
   }
-  :is(.field, #form-parts):has(> .form-input, > .form-select) > small {
+  :is(.field, #form-parts):has(> .form-input, > .form-select, > .autocomplete)
+    > small {
     color: var(--text-2);
     font-size: var(--fs-12);
   }

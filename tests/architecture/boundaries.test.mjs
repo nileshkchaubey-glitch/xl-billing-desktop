@@ -127,7 +127,6 @@ test('reviewed read-only feature exceptions stay file-specific', () => {
     ['sales/SalesRegister.tsx', '../invoices/invoicePaymentStatus'],
     ['settings/InvoicePrintSettings.tsx', '../invoices/InvoiceDocument'],
     ['settings/InvoicePrintSettings.tsx', '../invoices/printOptions'],
-    ['payments/receiptExport.ts', '../reports/reportExport'],
   ]) {
     assert.equal(
       importViolation(`apps/desktop/src/features/${file}`, target),

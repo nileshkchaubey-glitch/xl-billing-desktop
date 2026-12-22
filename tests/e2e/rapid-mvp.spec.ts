@@ -21,6 +21,7 @@ import type {
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  chooseParty,
   goToPage,
   seedMasters,
   syntheticInvoice,
@@ -54,7 +55,7 @@ test('Payment-In validates allocations, saves once, survives restart and reverse
   await expect(
     page.getByRole('heading', { name: 'Payment-In', exact: true }),
   ).toBeVisible();
-  await page.getByRole('combobox', { name: /^Party/ }).selectOption(party.id);
+  await chooseParty(page, party.name);
   await page.getByLabel('Receipt amount (₹)', { exact: true }).fill('100.00');
   await page
     .getByRole('combobox', { name: /^Payment method/ })
@@ -67,7 +68,7 @@ test('Payment-In validates allocations, saves once, survives restart and reverse
     .fill('40.00');
   await page.getByRole('button', { name: 'Save receipt', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText(
-    'Allocations must exactly match',
+    'Match the full amount to bills: ₹60.00 left to match.',
   );
   await expect(
     page.getByLabel('Receipt amount (₹)', { exact: true }),
@@ -185,7 +186,7 @@ test('Payment-In validates allocations, saves once, survives restart and reverse
     .getByRole('button', { name: 'Reverse receipt', exact: true })
     .click();
   await expect(
-    page.getByRole('status').filter({ hasText: 'Receipt reversed' }),
+    page.getByText('Receipt reversed. The bills are due again.'),
   ).toBeVisible();
   await expect(
     page.getByRole('cell', {
