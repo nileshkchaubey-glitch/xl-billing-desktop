@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   BillingApi,
   Party,
@@ -7,23 +7,26 @@ import type {
   SupplierToPay,
 } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
+import { enterNext } from '../../components/enterNext';
+import { Button, Input, Select } from '../../components/FormControls';
+import { LastSaved, useToast } from '../../components/SaveMessages';
 import { ErrorBanner, Field } from '../../components/ui';
 import {
   displayDate,
   errorMessage,
   money,
-  parseRupees,
   rupees,
   todayInIndia,
 } from '../../lib/money';
 import { partyTypeOf } from '../../lib/partyType';
+import { matchBills, typedPaise, typedText } from '../../lib/paymentAmounts';
 import {
-  allocateOldestFirst,
-  allocationSummary,
-  buildPaymentOut,
+  checkPaymentOut,
   dueKey,
+  fillOldestFirst,
   keepUnchangedAllocations,
   PAYMENT_OUT_METHODS,
+  type PaymentOutProblems,
 } from './paymentOutModel';
 
 interface Props {
@@ -33,18 +36,24 @@ interface Props {
   onSupplier: (supplierId: string) => void;
   /** Quick Pay: this purchase bill is prefilled once its due is read. */
   initialPurchaseId?: string;
-  /** Bumped after a change elsewhere on the page (a reversal). */
+  /** Bumped after a save or a reversal: the bills are read again. */
   refresh: number;
-  /** False while a dialog of the page is open. */
-  keysEnabled: boolean;
-  onSaved: (message: string) => Promise<void>;
+  /** Payments reversed below: "Last saved" may be one of them. */
+  reversals: number;
+  onSaved: () => Promise<void>;
   onBusy: (busy: boolean) => void;
+  /** True while something typed in the form is not saved. */
+  onDirty?: (dirty: boolean) => void;
+  /** Cancel and Esc. The app asks "Discard changes?" when something is typed. */
+  onBack?: () => void;
 }
 
+const NO_DUES: SupplierDue[] = [];
+
 /**
- * Payment-Out entry (#101, spec section 6). The amount must be allocated
- * exactly to open bills and the opening To pay (no advance). "Allocate oldest
- * first" (Alt+A) fills them only on request. Rust re-checks everything.
+ * Payment-Out entry (#101), with the same form, keys and messages as
+ * Payment-In (#134). The full amount must match open bills and the opening To
+ * pay (no advance). Rust checks everything again.
  */
 export function PaymentOutForm({
   api,
@@ -53,41 +62,82 @@ export function PaymentOutForm({
   onSupplier,
   initialPurchaseId,
   refresh,
-  keysEnabled,
+  reversals,
   onSaved,
   onBusy,
+  onDirty,
+  onBack,
 }: Props) {
-  const [date, setDate] = useState(todayInIndia());
+  const toast = useToast();
+  const [date, setDate] = useState(() => displayDate(todayInIndia()));
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PaymentOutMethod>('CASH');
   const [reference, setReference] = useState('');
   const [notes, setNotes] = useState('');
   const [allocations, setAllocations] = useState<Record<string, string>>({});
-  const [dues, setDues] = useState<SupplierDue[]>([]);
-  const [duesFor, setDuesFor] = useState('');
-  const [toPay, setToPay] = useState<SupplierToPay | null>(null);
+  // What Rust gave last, and for which supplier.
+  const [read, setRead] = useState<{
+    supplierId: string;
+    dues: SupplierDue[];
+    toPay: SupplierToPay | null;
+  }>({ supplierId: '', dues: NO_DUES, toPay: null });
+  const lastRead = useRef(read);
+  const ready = !!supplierId && read.supplierId === supplierId;
+  const dues = ready ? read.dues : NO_DUES;
+  const [readError, setReadError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const supplierInput = useRef<HTMLInputElement | null>(null);
+  const [problems, setProblems] = useState<PaymentOutProblems>({});
+  const [problemsShown, setProblemsShown] = useState(0);
+  const [lastSaved, setLastSaved] = useState<string | null>(null);
+  const [quickPay, setQuickPay] = useState(!!initialPurchaseId);
   const quickPayDone = useRef(!initialPurchaseId);
-  const keepTyped = useRef(false);
-  const duesRef = useRef<SupplierDue[]>([]);
+  // What the form held before the user typed: empty, or the Quick Pay amount.
+  const [untouched, setUntouched] = useState(() => typedText('', {}));
+  const [untouchedDate, setUntouchedDate] = useState(date);
+  const dirty =
+    date !== untouchedDate ||
+    !!reference.trim() ||
+    !!notes.trim() ||
+    typedText(amount, allocations) !== untouched;
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  useEffect(() => () => onDirty?.(false), [onDirty]);
+  useEffect(() => {
+    onBusy(busy);
+    return () => onBusy(false);
+  }, [busy, onBusy]);
+  useEffect(() => setLastSaved(null), [reversals]);
+  const form = useRef<HTMLFormElement>(null);
+  const supplierInput = useRef<HTMLInputElement | null>(null);
+  const amountInput = useRef<HTMLInputElement>(null);
+  // Focus waits until the form is unlocked again after a save.
+  const focusNext = useRef<HTMLElement | null>(null);
   const lock = useRef(false);
   const requestKey = useRef(crypto.randomUUID());
   const requestIdentity = useRef('');
-  useEffect(() => onBusy(busy), [busy, onBusy]);
-  useEffect(() => () => onBusy(false), [onBusy]);
-  const amountInput = useRef<HTMLInputElement | null>(null);
-  // A supplier given from outside (Quick Pay, Pay supplier) starts on Amount,
-  // so the supplier list does not open over the form.
   useEffect(() => {
-    (supplierId ? amountInput.current : supplierInput.current)?.focus();
+    // A supplier given from outside (Quick Pay, Pay supplier) starts on Amount.
+    (supplierId ? amountInput : supplierInput).current?.focus();
     // Only on open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (busy || !focusNext.current) return;
+    focusNext.current.focus();
+    focusNext.current = null;
+  }, [busy]);
+  useEffect(() => {
+    // After a bad save: the first field in red, or the first bill to match.
+    form.current
+      ?.querySelector<HTMLElement>(
+        problems.match ? '.receipt-bills input' : '[aria-invalid="true"]',
+      )
+      ?.focus();
+    // Only when Save or Fill found a problem, not when one is fixed.
+  }, [problemsShown, problems.match]);
 
+  const supplier = parties.find((party) => party.id === supplierId);
   const supplierOptions = useMemo(
     () =>
       parties
@@ -95,10 +145,10 @@ export function PaymentOutForm({
         .map((party) => ({
           id: party.id,
           name: party.name,
-          searchText: `${party.name} ${party.city}`,
+          searchText: `${party.name} ${party.city} ${party.phone}`,
           detail: [
-            party.city ? `City: ${party.city}` : 'City not provided',
-            party.partyType === 'BOTH' ? 'Customer and Supplier' : null,
+            party.city || 'No city',
+            party.partyType === 'BOTH' && 'Customer and Supplier',
           ]
             .filter(Boolean)
             .join(' · '),
@@ -108,115 +158,124 @@ export function PaymentOutForm({
 
   // Open bills (oldest first) and To pay are always read fresh from Rust.
   useEffect(() => {
+    setReadError(null);
+    if (!supplierId) return;
     let active = true;
-    if (!supplierId) {
-      duesRef.current = [];
-      setDues([]);
-      setDuesFor('');
-      setToPay(null);
-      return;
-    }
     void Promise.all([
       Promise.resolve().then(() => api.supplierOpenBills(supplierId)),
       Promise.resolve().then(() => api.supplierToPay(supplierId)),
     ])
-      .then(([open, balance]) => {
+      .then(([open, toPay]) => {
         if (!active) return;
-        const rows = (open ?? []).filter((row) => BigInt(row.duePaise) > 0n);
-        const before = duesRef.current;
-        const keep = keepTyped.current;
-        keepTyped.current = false;
-        setAllocations((typed) =>
-          keep ? keepUnchangedAllocations(typed, before, rows) : {},
-        );
-        duesRef.current = rows;
-        setDues(rows);
-        setDuesFor(supplierId);
-        setToPay(balance ?? null);
+        const before = lastRead.current;
+        const next = {
+          supplierId,
+          dues: (open ?? []).filter((row) => BigInt(row.duePaise) > 0n),
+          toPay: toPay ?? null,
+        };
+        lastRead.current = next;
+        // Read again for the same supplier: an amount stays only on a bill
+        // whose due did not change.
+        if (before.supplierId === supplierId)
+          setAllocations((typed) =>
+            keepUnchangedAllocations(typed, before.dues, next.dues),
+          );
+        setRead(next);
       })
       .catch((cause) => {
-        if (active) setError(errorMessage(cause));
+        if (!active) return;
+        // Never keep old amounts under an error. What is typed stays.
+        setRead({ supplierId: '', dues: NO_DUES, toPay: null });
+        setReadError(errorMessage(cause));
       });
     return () => {
       active = false;
     };
   }, [api, supplierId, reload, refresh]);
 
-  // Quick Pay: prefill the bill's due once, from the fresh Rust read.
-  useEffect(() => {
-    if (quickPayDone.current || !supplierId || duesFor !== supplierId) return;
-    quickPayDone.current = true;
-    const target = dues.find(
-      (row) => row.kind === 'PURCHASE' && row.id === initialPurchaseId,
-    );
-    if (!target) {
-      setError('This purchase bill has nothing to pay. Review open bills.');
-      return;
-    }
-    const due = rupees(target.duePaise);
-    setAmount(due);
-    setAllocations({ [dueKey(target)]: due });
-  }, [dues, duesFor, supplierId, initialPurchaseId]);
-
-  const summary = allocationSummary(amount, allocations);
-  const ready =
-    !!supplierId && duesFor === supplierId && !!summary?.equal && !busy;
-  const quickPayTarget = initialPurchaseId
+  const quickPayTarget = quickPay
     ? dues.find(
         (row) => row.kind === 'PURCHASE' && row.id === initialPurchaseId,
       )
     : undefined;
+  // Quick Pay: prefill the bill's due once, from the fresh Rust read.
+  useEffect(() => {
+    if (quickPayDone.current || !ready) return;
+    quickPayDone.current = true;
+    if (!quickPayTarget) {
+      setError('This purchase bill has nothing to pay. Choose another bill.');
+      return;
+    }
+    // Keep what the user typed while the bills were loading.
+    if (amount.trim() || Object.keys(allocations).length) return;
+    const due = rupees(quickPayTarget.duePaise);
+    const prefilled = { [dueKey(quickPayTarget)]: due };
+    setAmount(due);
+    setAllocations(prefilled);
+    setUntouched(typedText(due, prefilled));
+  }, [ready, quickPayTarget, amount, allocations]);
 
-  const allocateOldest = useCallback(() => {
+  /** Any change removes the old message of that field and "Last saved". */
+  function changed(...fields: (keyof PaymentOutProblems)[]) {
+    setLastSaved(null);
+    setProblems((current) => {
+      const next = { ...current };
+      for (const field of [...fields, 'match' as const]) delete next[field];
+      return next;
+    });
+  }
+  function chooseSupplier(id: string) {
+    if (id === supplierId) return;
+    setAllocations({});
+    if (quickPay) {
+      // Never carry a Quick Pay amount to another supplier.
+      quickPayDone.current = true;
+      setQuickPay(false);
+      setAmount('');
+    }
+    setUntouched(typedText('', {}));
+    changed('supplier', 'amount', 'bills');
     setError(null);
-    let paise: bigint;
-    try {
-      paise = BigInt(parseRupees(amount.trim()));
-    } catch {
-      setError('Enter the amount first, then allocate oldest first');
-      return;
-    }
-    if (paise <= 0n) {
-      setError('Enter the amount first, then allocate oldest first');
-      return;
-    }
-    setAllocations(allocateOldestFirst(dues, paise));
-  }, [amount, dues]);
+    onSupplier(id);
+  }
+  function showProblems(found: PaymentOutProblems) {
+    setProblems(found);
+    setProblemsShown((count) => count + 1);
+  }
+  function fillOldest() {
+    const paise = typedPaise(amount);
+    if (!paise) return showProblems({ amount: 'Enter the amount first.' });
+    changed('amount', 'bills');
+    setAllocations(fillOldestFirst(dues, paise));
+  }
 
-  const save = useCallback(async () => {
-    if (lock.current) return;
+  async function save() {
+    // Nothing is typed since the last save: keep its message on the screen.
+    if (lock.current || lastSaved) return;
+    toast.clear();
     setError(null);
-    setMessage(null);
-    let input;
-    try {
-      if (duesFor !== supplierId) throw new Error('Open bills are loading');
-      input = buildPaymentOut(
-        {
-          supplierId,
-          paymentDate: date,
-          amount,
-          method,
-          reference,
-          notes,
-          allocations,
-        },
-        dues,
-      );
-    } catch (cause) {
-      setError(errorMessage(cause));
-      return;
-    }
-    const identity = JSON.stringify(input);
+    const checked = checkPaymentOut(
+      { supplierId, date, amount, method, reference, notes, allocations },
+      dues,
+      ready,
+    );
+    if (checked.problems) return showProblems(checked.problems);
+    setProblems({});
+    focusNext.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     // A retry of the same payment reuses its key; any change gets a new one.
+    const identity = JSON.stringify(checked.payment);
     if (requestIdentity.current && requestIdentity.current !== identity)
       requestKey.current = crypto.randomUUID();
     requestIdentity.current = identity;
     lock.current = true;
     setBusy(true);
     try {
-      const saved = await api.createPaymentOut({
+      const payment = await api.createPaymentOut({
         idempotencyKey: requestKey.current,
-        ...input,
+        ...checked.payment,
       });
       requestKey.current = crypto.randomUUID();
       requestIdentity.current = '';
@@ -224,210 +283,216 @@ export function PaymentOutForm({
       setReference('');
       setNotes('');
       setAllocations({});
-      const text = `Payment-Out saved: ${money(saved.amountPaise)} to ${saved.supplierName}.`;
-      setMessage(text);
-      setReload((value) => value + 1);
-      await onSaved(text);
+      setUntouched(typedText('', {}));
+      setUntouchedDate(date);
+      setQuickPay(false);
+      // The supplier stays, so the new To pay shows.
+      const saved = `${money(payment.amountPaise)} · ${payment.supplierName}`;
+      setLastSaved(saved);
+      toast.saved(`Payment-Out saved · ${saved}`);
+      focusNext.current = supplierInput.current;
+      await onSaved();
     } catch (cause) {
-      // Rust's message as it is (for example a stale due); bills are read
-      // again and only unchanged amounts stay typed.
-      setError(errorMessage(cause));
-      keepTyped.current = true;
+      // Rust's message as it is (for example a changed due). The bills are
+      // read again, so the next try uses what is due now.
+      toast.notSaved(errorMessage(cause));
       setReload((value) => value + 1);
     } finally {
       lock.current = false;
       setBusy(false);
     }
-  }, [
-    api,
-    amount,
-    allocations,
-    date,
-    dues,
-    duesFor,
-    method,
-    notes,
-    onSaved,
-    reference,
-    supplierId,
-  ]);
+  }
 
+  // No dependency list: the keys always use what is typed now.
   useEffect(() => {
-    if (!keysEnabled) return;
     function keyboard(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing) return;
-      if (document.querySelector('[role=dialog], [role=alertdialog]')) return;
+      if (event.isComposing) return;
       const key = event.key.toLowerCase();
-      if (event.altKey && !event.ctrlKey && !event.metaKey && key === 'a') {
-        event.preventDefault();
-        if (!busy && supplierId) allocateOldest();
-      } else if (
-        event.key === 'F8' ||
-        (event.ctrlKey && !event.altKey && !event.metaKey && key === 's')
-      ) {
-        event.preventDefault();
-        if (event.repeat || busy) return;
-        if (event.target instanceof Element) {
-          if (event.target.closest('[role=combobox][aria-expanded=true]'))
-            return;
-        }
-        void save();
-      }
+      const plainAlt = event.altKey && !event.ctrlKey && !event.metaKey;
+      const ctrlS =
+        event.ctrlKey && !event.altKey && !event.metaKey && key === 's';
+      if (ctrlS) event.preventDefault();
+      else if (event.defaultPrevented) return;
+      if (
+        busy ||
+        event.repeat ||
+        document.querySelector('[role=dialog], [role=alertdialog]') ||
+        (event.target instanceof Element &&
+          event.target.closest(
+            '.sidebar, .topbar, [role=combobox][aria-expanded=true]',
+          ))
+      )
+        return;
+      if (ctrlS || key === 'f8') void save();
+      else if (key === 'f2') supplierInput.current?.focus();
+      else if (plainAlt && key === 'a' && dues.length) fillOldest();
+      else if (key === 'escape') onBack?.();
+      else return;
+      event.preventDefault();
     }
     window.addEventListener('keydown', keyboard);
     return () => window.removeEventListener('keydown', keyboard);
-  }, [keysEnabled, busy, supplierId, allocateOldest, save]);
+  });
 
+  const match = matchBills(amount, allocations);
   return (
-    <section
-      className="card payment-out-entry"
-      aria-label="Record a Payment-Out"
-    >
-      <ErrorBanner message={error} />
-      {message && (
-        <p className="payment-out-notice" role="status">
-          {message}
-        </p>
-      )}
-      {quickPayTarget && (
-        <p className="payment-out-notice">
-          Quick Pay: {quickPayTarget.reference} · To pay{' '}
-          {money(quickPayTarget.duePaise)}
-        </p>
-      )}
+    <>
+      <ErrorBanner message={readError ?? error} />
       <form
         id="payment-out-form"
-        className="form-stack"
+        ref={form}
+        className="receipt-form no-print"
+        aria-label="New Payment-Out"
+        noValidate
+        onKeyDown={enterNext}
         onSubmit={(event) => {
           event.preventDefault();
           void save();
         }}
       >
         <fieldset disabled={busy} className="workflow-fieldset">
-          <div className="payment-out-fields">
-            <div className="party-field payment-out-supplier">
-              <span className="field-label">Supplier</span>
+          <div className="receipt-panel receipt-fields">
+            <Field
+              label="Supplier"
+              required
+              error={problems.supplier}
+              hint={
+                !supplierId
+                  ? 'No supplier chosen'
+                  : [
+                      supplier?.city,
+                      ready && read.toPay
+                        ? `To pay ${money(read.toPay.toPayPaise)}`
+                        : readError
+                          ? 'To pay could not be loaded'
+                          : 'Loading To pay…',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+              }
+            >
               <Autocomplete
                 label="Supplier"
                 recordType="Supplier"
                 value={supplierId}
                 options={supplierOptions}
-                onChange={(id) => {
-                  // Never carry a Quick Pay amount to another supplier.
-                  quickPayDone.current = true;
-                  setAmount('');
-                  setAllocations({});
-                  setError(null);
-                  setMessage(null);
-                  onSupplier(id);
-                }}
+                onChange={chooseSupplier}
+                onChosen={() => amountInput.current?.focus()}
                 inputRef={(element) => {
                   supplierInput.current = element;
                 }}
-                placeholder="Search Supplier name or City"
-                disabled={busy}
-              />
-              <div className="payment-out-to-pay" role="status">
-                {supplierId && toPay ? (
-                  <>
-                    To pay <strong>{money(toPay.toPayPaise)}</strong>
-                  </>
-                ) : supplierId ? (
-                  'Reading To pay…'
-                ) : (
-                  'Supplier and Both parties only'
-                )}
-              </div>
-            </div>
-            <Field label="Payment date">
-              <input
-                type="date"
-                required
-                value={date}
-                onChange={(event) => setDate(event.target.value)}
+                placeholder="Search name, city or phone · F2"
+                openOnFocus={false}
               />
             </Field>
-            <Field label="Amount (₹)">
-              <input
+            <Field label="Amount (₹)" required error={problems.amount}>
+              <Input
                 ref={amountInput}
-                className="payment-out-amount"
-                inputMode="decimal"
+                money
                 value={amount}
-                onChange={(event) => setAmount(event.target.value)}
+                onChange={(event) => {
+                  changed('amount');
+                  setAmount(event.target.value);
+                }}
               />
             </Field>
             <Field label="Method">
-              <select
+              <Select
                 value={method}
-                onChange={(event) =>
-                  setMethod(event.target.value as PaymentOutMethod)
-                }
+                onChange={(event) => {
+                  changed();
+                  setMethod(event.target.value as PaymentOutMethod);
+                }}
               >
                 {PAYMENT_OUT_METHODS.map((choice) => (
                   <option key={choice.value} value={choice.value}>
                     {choice.label}
                   </option>
                 ))}
-              </select>
+              </Select>
+            </Field>
+            <Field label="Payment date" required error={problems.date}>
+              <Input
+                inputMode="numeric"
+                placeholder="DD/MM/YYYY"
+                maxLength={10}
+                value={date}
+                onChange={(event) => {
+                  changed('date');
+                  setDate(event.target.value);
+                }}
+              />
             </Field>
             <Field label="Reference">
-              <input
+              <Input
                 value={reference}
                 maxLength={200}
-                onChange={(event) => setReference(event.target.value)}
+                onChange={(event) => {
+                  changed();
+                  setReference(event.target.value);
+                }}
               />
             </Field>
             <Field label="Notes">
-              <input
+              <Input
                 value={notes}
                 maxLength={1000}
-                onChange={(event) => setNotes(event.target.value)}
+                onChange={(event) => {
+                  changed();
+                  setNotes(event.target.value);
+                }}
               />
             </Field>
           </div>
-          {supplierId && (
-            <section
-              className="payment-out-allocations"
-              aria-label="Payment-Out allocations"
-            >
-              <div className="card-heading">
-                <h2>Pay bills</h2>
-                <button
-                  type="button"
-                  className="button"
-                  aria-keyshortcuts="Alt+A"
-                  onClick={allocateOldest}
-                  disabled={busy || !dues.length}
-                >
-                  Allocate oldest first <kbd>Alt+A</kbd>
-                </button>
-              </div>
-              <div
-                className="register-scroll"
-                tabIndex={0}
-                role="region"
-                aria-label="Open bills, oldest first"
+          <section
+            className="receipt-panel receipt-bills"
+            aria-label="Unpaid bills"
+          >
+            <div className="receipt-bills-heading">
+              <h2>Unpaid bills, oldest first</h2>
+              {quickPayTarget && (
+                <span>
+                  Quick Pay: {quickPayTarget.reference} · To pay{' '}
+                  {money(quickPayTarget.duePaise)}
+                </span>
+              )}
+              <Button
+                shortcut="Alt+A"
+                disabled={!dues.length}
+                onClick={fillOldest}
               >
-                <table className="payment-out-bills">
-                  <thead>
-                    <tr>
-                      <th scope="col">Date</th>
-                      <th scope="col">Our no.</th>
-                      <th scope="col">Supplier bill no.</th>
-                      <th scope="col" className="text-right">
-                        Total
-                      </th>
-                      <th scope="col" className="text-right">
-                        Due
-                      </th>
-                      <th scope="col" className="text-right">
-                        Pay now (₹)
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {dues.map((due) => (
-                      <tr key={dueKey(due)}>
+                Fill oldest first
+              </Button>
+            </div>
+            <div
+              className="receipt-bills-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Unpaid bills, oldest first"
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Our no.</th>
+                    <th scope="col">Supplier bill no.</th>
+                    <th scope="col" className="text-right">
+                      Total
+                    </th>
+                    <th scope="col" className="text-right">
+                      Due
+                    </th>
+                    <th scope="col" className="text-right">
+                      Pay now (₹)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dues.map((due) => {
+                    const key = dueKey(due);
+                    const problem = problems.bills?.[key];
+                    return (
+                      <tr key={key}>
                         <td>{displayDate(due.date)}</td>
                         <td>{due.reference}</td>
                         <td>{due.supplierBillNo || '—'}</td>
@@ -438,70 +503,85 @@ export function PaymentOutForm({
                           {money(due.duePaise)}
                         </td>
                         <td className="text-right">
-                          <input
+                          <Input
+                            money
                             aria-label={`Pay now for ${due.reference}`}
-                            inputMode="decimal"
-                            value={allocations[dueKey(due)] ?? ''}
-                            onChange={(event) =>
+                            aria-invalid={problem ? true : undefined}
+                            aria-describedby={
+                              problem ? `${key}-problem` : undefined
+                            }
+                            value={allocations[key] ?? ''}
+                            onChange={(event) => {
+                              changed('bills');
                               setAllocations((current) => ({
                                 ...current,
-                                [dueKey(due)]: event.target.value,
-                              }))
-                            }
+                                [key]: event.target.value,
+                              }));
+                            }}
                           />
+                          {problem && (
+                            <small
+                              id={`${key}-problem`}
+                              className="receipt-bill-problem"
+                            >
+                              {problem}
+                            </small>
+                          )}
                         </td>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {duesFor === supplierId && !dues.length && (
-                  <p className="muted">Nothing to pay for this supplier.</p>
-                )}
-              </div>
-              <p className="muted payment-out-rule">
-                The amounts must add up to the payment amount exactly. No
-                advance: a bill never gets more than its due.
-              </p>
-            </section>
-          )}
+                    );
+                  })}
+                </tbody>
+              </table>
+              {!dues.length && (
+                <p>
+                  {!supplierId
+                    ? 'Choose a supplier to see unpaid bills.'
+                    : ready
+                      ? 'Nothing to pay for this supplier.'
+                      : readError
+                        ? 'Unpaid bills could not be loaded.'
+                        : 'Loading unpaid bills…'}
+                </p>
+              )}
+              {readError && (
+                <Button onClick={() => setReload((value) => value + 1)}>
+                  Try again
+                </Button>
+              )}
+            </div>
+          </section>
         </fieldset>
+        <footer className="receipt-save-bar">
+          {Object.keys(problems).length > 0 && (
+            <p role="alert">
+              {problems.match ?? 'Not saved. Check the fields in red.'}
+            </p>
+          )}
+          <div
+            role="status"
+            aria-label="Payment total"
+            className={match?.matched ? 'receipt-match' : 'receipt-match--open'}
+          >
+            <LastSaved record={lastSaved} />
+            {supplierId &&
+              (amount.trim() || Object.keys(allocations).length > 0) &&
+              (match?.text ?? 'Check the amounts')}
+          </div>
+          <Button shortcut="Esc" disabled={busy} onClick={() => onBack?.()}>
+            Cancel
+          </Button>
+          <Button
+            kind="main"
+            type="submit"
+            shortcut="F8"
+            aria-keyshortcuts="F8 Control+S"
+            busyText={busy ? 'Saving…' : undefined}
+          >
+            Save Payment-Out
+          </Button>
+        </footer>
       </form>
-      <footer className="payment-out-save-bar">
-        <span
-          className={`payment-out-allocated ${summary?.equal ? 'payment-out-allocated--ok' : ''}`}
-          role="status"
-          aria-label="Allocation status"
-        >
-          {summary
-            ? `Allocated ${money(summary.allocated)} of ${money(summary.amount)}${
-                summary.equal
-                  ? ' ✓'
-                  : summary.left > 0n
-                    ? ` · ${money(summary.left)} left`
-                    : summary.left < 0n
-                      ? ` · ${money(-summary.left)} over`
-                      : ''
-              }`
-            : 'Check the amounts: use up to 2 decimals'}
-        </span>
-        <ul className="key-hint-bar" aria-label="Payment-Out keys">
-          <li>
-            <kbd>Alt+A</kbd> Allocate oldest first
-          </li>
-          <li>
-            <kbd>F8</kbd> Save
-          </li>
-        </ul>
-        <button
-          type="submit"
-          form="payment-out-form"
-          className="button primary payment-out-save"
-          aria-keyshortcuts="F8 Control+S"
-          disabled={!ready}
-        >
-          {busy ? 'Saving…' : 'Save Payment-Out'} <kbd>F8</kbd>
-        </button>
-      </footer>
-    </section>
+    </>
   );
 }

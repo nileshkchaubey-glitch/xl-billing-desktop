@@ -49,15 +49,13 @@ export function PaymentOutRegister({
   api,
   supplierId,
   refresh,
-  onDialog,
-  onChanged,
+  onReversed,
 }: {
   api: BillingApi;
   /** The supplier chosen in the form; blank lists every supplier. */
   supplierId: string;
   refresh: number;
-  onDialog: (open: boolean) => void;
-  onChanged: (message: string) => Promise<void>;
+  onReversed: () => Promise<void>;
 }) {
   const [records, setRecords] = useState<PaymentOutRegisterData | null>(null);
   const [page, setPage] = usePageMemory('payments-out', 'page', 0);
@@ -87,9 +85,6 @@ export function PaymentOutRegister({
   const tableRef = useRef<HTMLTableElement>(null);
   const { printing, startPrint } = useRegisterPrint(setError);
   const invalid = dates.invalid;
-  useEffect(() => {
-    onDialog(detail !== null || reversing !== null);
-  }, [detail, reversing, onDialog]);
   useEffect(() => {
     let active = true;
     setRecords(null);
@@ -175,7 +170,7 @@ export function PaymentOutRegister({
         'Payment-Out reversed and moved to the Recycle Bin. Its bills are due again.';
       setMessage(text);
       setOwn((value) => value + 1);
-      await onChanged(text);
+      await onReversed();
     } catch (cause) {
       setDialogError(errorMessage(cause));
     } finally {
