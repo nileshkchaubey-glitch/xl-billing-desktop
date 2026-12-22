@@ -4,7 +4,7 @@ Current state: [Start Here](START_HERE.md). Holds: [Tasks](TASKS.md). Safety rul
 
 ## Product and verification limits
 
-- This is an offline billing application, not an implemented complete GST, purchases, expenses, stock or general-ledger system. Keep proposed accounting expansion in the future backlog.
+- This is an offline billing application, not a complete GST, expenses or general-ledger system. Purchases, Payment-Out and stock are in the app since 0.2.0. Keep proposed accounting expansion in the future backlog.
 - Eligible Sales Edit exists; imported originals and ordinary paid Sales edits with active allocations remain guarded. Payment-In reversal exists; do not assume receipt replacement/Edit exists.
 - Recycle Bin history and eligible audited deletion exist. Zero-value Sales restrictions and Restore/Permanent Delete holds must not be bypassed.
 - Initial invoice receipts and protected imported receipts cannot be independently rewritten/reversed as ordinary receipts. Independent Payment-In must satisfy the existing full-allocation policy.

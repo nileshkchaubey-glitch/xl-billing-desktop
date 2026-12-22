@@ -13,7 +13,8 @@ App updates use the official Tauri updater (issue [#25](https://github.com/niles
 
 ## Not verified yet
 
-- The first real automatic update (0.1.16 to 0.1.17) ran on the Dell with test data on 15 Dec 2026 ([#80](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/80)). It has not run on the customer PC yet. If the saved backup folder is missing, the update stops and data stays unchanged; the message is unclear ([#82](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/82)).
+- The first real automatic update (0.1.16 to 0.1.17) ran on the Dell with test data on 15 Dec 2026 ([#80](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/80)). If the saved backup folder is missing, the update stops and data stays unchanged; since 0.2.0 the message names the folder ([#82](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/82)).
+- 0.2.0 was published on 22 Dec 2026 and the owner said it is installed on the customer PC. Not recorded: whether it came through the automatic update, and whether totals and A5 print were checked after it.
 - Authenticode (publisher) signing is not done. Unsigned installers are allowed only for known customers, delivered privately by the owner.
 
 ## Old custom updater
