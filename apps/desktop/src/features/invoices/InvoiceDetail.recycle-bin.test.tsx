@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import type { Invoice } from '../../../../../packages/contracts';
 import { item, makeApi, record } from '../invoice-entry/InvoiceEditor.fixtures';
+import { ToastProvider } from '../../components/SaveMessages';
 import { InvoiceDetail } from './InvoiceDetail';
 
 function props(invoice: Invoice = record) {
@@ -40,7 +41,7 @@ it('confirms the exact unpaid Sale effect and revision, locks double submits, an
     );
   const after = { ...record, status: 'CANCELLED', revision: 2 };
   p.api.getInvoice = vi.fn().mockResolvedValue(after);
-  render(<InvoiceDetail {...p} />);
+  render(<InvoiceDetail {...p} />, { wrapper: ToastProvider });
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(p.api.moveInvoiceToBin).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Delete' }));
@@ -50,12 +51,10 @@ it('confirms the exact unpaid Sale effect and revision, locks double submits, an
     expect.stringContaining('Do you want to delete this transaction?'),
   );
   expect(dialog).toHaveAccessibleDescription(
-    expect.stringContaining(
-      'retained in Recycle Bin. Restore is not yet supported.',
-    ),
+    expect.stringContaining('kept in the Recycle Bin'),
   );
   expect(dialog).toHaveAccessibleDescription(
-    expect.stringContaining(`unpaid Sale ${record.invoiceNumber}`),
+    expect.stringContaining(`The bill ${record.invoiceNumber}`),
   );
   expect(dialog).toHaveAccessibleDescription(
     expect.stringContaining('Paid amount: ₹0.00'),
@@ -97,12 +96,15 @@ it('confirms the exact unpaid Sale effect and revision, locks double submits, an
   expect(p.api.getInvoice).toHaveBeenCalledWith(record.id);
   expect(p.api.cancelInvoice).not.toHaveBeenCalled();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(
+    screen.getByText(`Bill moved to the Recycle Bin · ${record.invoiceNumber}`),
+  ).toBeVisible();
 });
 
 it('cancels Delete without a financial call and restores keyboard focus', async () => {
   const user = userEvent.setup();
   const p = props();
-  render(<InvoiceDetail {...p} />);
+  render(<InvoiceDetail {...p} />, { wrapper: ToastProvider });
   const opener = screen.getByRole('button', { name: 'Delete' });
   await user.click(opener);
   const dialog = screen.getByRole('dialog', { name: 'Delete transaction?' });
@@ -148,7 +150,7 @@ it.each([
   { status: 'CANCELLED' as const, title: 'Only issued Sales' },
 ])('disables $title without calling backend', ({ title, ...overrides }) => {
   const p = props({ ...record, ...overrides });
-  render(<InvoiceDetail {...p} />);
+  render(<InvoiceDetail {...p} />, { wrapper: ToastProvider });
   const move = screen.getByRole('button', { name: 'Delete' });
   expect(move).toBeDisabled();
   expect(move).toHaveAttribute('title', expect.stringContaining(title));
@@ -165,7 +167,7 @@ it('keeps ordinary zero-total Cancel distinct from bin intent', async () => {
   p.api.cancelInvoice = vi
     .fn()
     .mockResolvedValue({ ...p.invoice, status: 'CANCELLED', revision: 2 });
-  render(<InvoiceDetail {...p} />);
+  render(<InvoiceDetail {...p} />, { wrapper: ToastProvider });
   await user.click(screen.getByRole('button', { name: 'Cancel invoice' }));
   await user.type(
     screen.getByRole('textbox'),
@@ -187,12 +189,12 @@ it('reports a committed move refresh failure and reloads via the identical idemp
     .fn()
     .mockRejectedValueOnce(new Error('Synthetic reload failure'))
     .mockResolvedValueOnce({ ...record, status: 'CANCELLED', revision: 2 });
-  render(<InvoiceDetail {...p} />);
+  render(<InvoiceDetail {...p} />, { wrapper: ToastProvider });
   await user.click(screen.getByRole('button', { name: 'Delete' }));
   await user.type(screen.getByRole('textbox'), 'Synthetic Sale correction');
   await user.click(screen.getByRole('button', { name: 'Delete' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Deleted. Saved in Recycle Bin. The invoice was cancelled and ₹105.00 is no longer due. Invoice refresh failed',
+    'Deleted. Saved in Recycle Bin. The bill was cancelled and ₹105.00 is no longer due. This page could not be read again. Press Delete again',
   );
   expect(p.onChanged).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Delete' }));

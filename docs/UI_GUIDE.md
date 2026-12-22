@@ -26,7 +26,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 
 - `Field` with `required` (shows `*`) and `error` (shows under the control). `Input`, `Select` and `Button` from `FormControls` read their name, hint and error from it; another control can call `useFieldControl`.
 - `useToast` from `SaveMessages`: `saved(…)` shows for 4 seconds, `notSaved(…)` stays until closed. `LastSaved` is the line in the Save bar. `App` holds the `ToastProvider`; a unit test of one screen needs its own.
-- `DiscardDialog` asks "Discard changes?" with Keep editing focused. Enter and Esc both keep editing.
+- `DiscardDialog` asks "Discard changes?" with Keep editing focused. Enter and Esc both keep editing. Bills use it too; `busy` locks it while the draft is removed. New Purchase still has its own question (#136).
 - Add and edit dialogs: `useFormDialog` and `FormDialog` (`components/FormDialog.tsx`). Enter saves, mistakes show under their fields, a failed save keeps what was typed, and Esc, × and Cancel ask "Discard changes?" only when something was changed. Styles are in `screen-items.css`. The caller shows the saved toast.
 - `StatusBadge` tones `paid`, `part`, `due` and `off`.
 - Lists: `ListHeading`, `ListSearch`, `ListDates`, `ListMatches`, `ListPages` and `NoMatches` from `register/ListParts` put the title, search, dates and page buttons in the same place on every list, with the `.bill-list` styles in `screen-sales.css`. Sale, Pending Payments, Purchases and Items use them.
@@ -49,7 +49,12 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - A save that is refused shows "Not saved." and the reason in the Save bar, red text at each wrong field (`invoiceProblems.ts`) and puts the focus on the first one. Changing a field clears its text. `findProblems` only says where the mistakes are; the save checks and Rust decide. After a failed save the focus returns to the field in use.
 - Styles are in `screen-bills.css`, in the Sale blue. Column widths, the place of the totals card and the sticky parts stay in `billing-focus.css`. New Purchase still has the old style (#136).
 - Inputs keep stable focus during live calculation. Reject invalid quantity precision, dates, overpayment and negative values through the existing rules.
-- Drafts survive debounce, guarded navigation and save errors with explicit Resume or Discard. Save submits once while pending, clears the matching draft, then opens the saved invoice. Print only confirmed saved data.
+- Drafts survive debounce, guarded navigation and save errors with explicit Resume or Discard. Save submits once while pending, clears the matching draft, then opens the saved invoice and shows "Bill … saved". The next New Sale shows "Last saved" in its Save bar until something is typed. Print only confirmed saved data.
+
+## Invoice page
+
+- `features/invoices/InvoiceDetail.tsx`: title line with the status, then the actions, then the print bar, then the bill as it prints. Page styles are in `screen-bills.css`; the bill itself belongs to the print layouts.
+- Cancel invoice and Delete open a dialog with a reason. The focus starts in the reason, never on the red button, and a toast says when it is done. A failed cancel or delete keeps the reason and the request key.
 
 ## Opening stock
 

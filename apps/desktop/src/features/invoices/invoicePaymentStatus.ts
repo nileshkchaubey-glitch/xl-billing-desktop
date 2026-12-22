@@ -16,22 +16,7 @@ export function invoicePaymentStatus(
   return due < BigInt(invoice.totalPaise) ? 'Partially paid' : 'Unpaid';
 }
 
-export function invoicePaymentTone(
-  status: ReturnType<typeof invoicePaymentStatus>,
-): 'neutral' | 'success' | 'warning' | 'info' {
-  switch (status) {
-    case 'Paid':
-      return 'success';
-    case 'Partially paid':
-      return 'warning';
-    case 'Unpaid':
-      return 'info';
-    default:
-      return 'neutral';
-  }
-}
-
-/** Status label colours of the 0.3.0 style (#122); screens move to it one by one. */
+/** Status label colours (#122). */
 export function invoiceStatusTone(
   status: ReturnType<typeof invoicePaymentStatus>,
 ) {
