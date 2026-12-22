@@ -133,9 +133,10 @@ test('New Sale shows each mistake at its field and keeps the Save bar inside the
   const { party, items } = await seedMasters(request);
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto('/');
-  await page.getByRole('button', { name: /^New Sale/ }).click();
   const partyBox = page.getByRole('combobox', { name: 'Party', exact: true });
   const itemBox = page.getByRole('combobox', { name: 'Item 1', exact: true });
+  // The app opens on New Sale with the focus in Party.
+  await expect(partyBox).toBeFocused();
   await page.keyboard.press('F8');
   await expect(page.getByRole('alert')).toContainText(
     'Not saved. Check the fields in red.',
