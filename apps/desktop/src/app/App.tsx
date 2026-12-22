@@ -252,6 +252,13 @@ function detailReturnFor(view: View): DetailReturn {
   return view in detailReturnLabels ? (view as DetailReturn) : 'sales';
 }
 
+// An entry form is not opened again by Back, its list is.
+function paymentReturnFor(view: View): View {
+  if (view === 'new' || view === 'edit') return 'sales';
+  if (view === 'new-purchase' || view === 'edit-purchase') return 'purchases';
+  return view;
+}
+
 // Page memory lives as long as the app window, above every page (#77).
 export default function App(props: {
   api?: BillingApi;
@@ -352,7 +359,7 @@ function Workspace({
   // Invoice page Back returns to the page the invoice was opened from.
   const [detailReturn, setDetailReturn] = useState<DetailReturn>('sales');
   // Payment-In: Cancel and Esc return to the page it was opened from (#131).
-  const [paymentReturn, setPaymentReturn] = useState<DetailReturn>('sales');
+  const [paymentReturn, setPaymentReturn] = useState<View>('sales');
   const pendingInvoices = useMemo(
     () =>
       data?.invoices.filter(
@@ -552,7 +559,7 @@ function Workspace({
     if (next === 'payments') {
       setPaymentPartyId(initialPartyId);
       setPaymentInvoiceId(initialInvoiceId);
-      setPaymentReturn(detailReturnFor(view));
+      setPaymentReturn(paymentReturnFor(view));
     }
     if (next === 'payments-out') {
       setPayOutSupplierId(initialPartyId);
@@ -584,8 +591,9 @@ function Workspace({
   function discardReceipt() {
     const target = pendingNavigation;
     if (!target) return;
+    // The form itself reports "not dirty" when it closes. If the next page
+    // cannot open, the typed receipt stays and is still protected.
     toast.clear();
-    setDirty(false);
     setPendingNavigation(null);
     if (target.back) setView(target.view);
     else if (target.view === 'detail') void openInvoice(target.invoiceId);
@@ -1449,6 +1457,7 @@ function Workspace({
                 if (pendingNavigation?.view === 'reports')
                   setReportPartyId(pendingNavigation.partyId);
                 if (pendingNavigation?.view === 'payments') {
+                  setPaymentReturn(paymentReturnFor(view));
                   setPaymentPartyId(pendingNavigation.partyId);
                   setPaymentInvoiceId(pendingNavigation.invoiceId);
                 }

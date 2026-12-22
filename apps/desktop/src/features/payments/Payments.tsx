@@ -22,7 +22,6 @@ import {
   rupees,
   todayInIndia,
 } from '../../lib/money';
-import { isSaleParty } from '../../lib/partyType';
 import {
   CUSTOM_DATES,
   useRegisterDateRange,
@@ -109,6 +108,7 @@ export function Payments({
   const [allocations, setAllocations] = useState<Record<string, string>>({});
   const [invoices, setInvoices] = useState<ReportRow[]>([]);
   const [receivablesPartyId, setReceivablesPartyId] = useState('');
+  const [billsFailed, setBillsFailed] = useState(false);
   const quickPayApplied = useRef(false);
   const [quickPay, setQuickPay] = useState(!!initialInvoiceId);
   const [problems, setProblems] = useState<ReceiptProblems>({});
@@ -116,7 +116,9 @@ export function Payments({
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   // What the form held before the user typed: empty, or the Quick Pay amount.
   const [untouched, setUntouched] = useState(() => typedText('', {}));
+  const [untouchedDate, setUntouchedDate] = useState(date);
   const dirty =
+    date !== untouchedDate ||
     !!reference.trim() ||
     !!notes.trim() ||
     typedText(amount, allocations) !== untouched;
@@ -170,14 +172,12 @@ export function Payments({
     : null;
   const partyOptions = useMemo(
     () =>
-      parties
-        .filter((party) => isSaleParty(party) || party.outstandingPaise !== '0')
-        .map((party) => ({
-          id: party.id,
-          name: party.name,
-          searchText: `${party.name} ${party.city} ${party.phone}`,
-          detail: partyDetail(party),
-        })),
+      parties.map((party) => ({
+        id: party.id,
+        name: party.name,
+        searchText: `${party.name} ${party.city} ${party.phone}`,
+        detail: partyDetail(party),
+      })),
     [parties],
   );
   useEffect(() => {
@@ -285,7 +285,7 @@ export function Payments({
     let active = true;
     setInvoices([]);
     setReceivablesPartyId('');
-    setAllocations({});
+    setBillsFailed(false);
     if (partyId) {
       // Fetch every page so allocation selection includes older opening debt.
       void (async () => {
@@ -312,7 +312,9 @@ export function Payments({
           setReceivablesPartyId(partyId);
         }
       })().catch((cause) => {
-        if (active) setError(errorMessage(cause));
+        if (!active) return;
+        setBillsFailed(true);
+        setError(errorMessage(cause));
       });
     }
     return () => {
@@ -372,6 +374,8 @@ export function Payments({
     });
   }
   function chooseParty(id: string) {
+    if (id === partyId) return;
+    setAllocations({});
     changed('party', 'amount', 'bills');
     if (quickPay) {
       // Never carry a Quick Pay amount to another Party.
@@ -432,6 +436,7 @@ export function Payments({
       setNotes('');
       setAllocations({});
       setUntouched(typedText('', {}));
+      setUntouchedDate(date);
       setQuickPay(false);
       setPartyId('');
       setPage(0);
@@ -694,8 +699,15 @@ export function Payments({
                       ? 'Choose a party to see unpaid bills.'
                       : receivablesPartyId === partyId
                         ? 'No unpaid bills.'
-                        : 'Loading unpaid bills…'}
+                        : billsFailed
+                          ? 'Unpaid bills could not be loaded.'
+                          : 'Loading unpaid bills…'}
                   </p>
+                )}
+                {billsFailed && (
+                  <Button onClick={() => setRefresh((value) => value + 1)}>
+                    Try again
+                  </Button>
                 )}
               </div>
             </section>

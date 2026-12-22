@@ -132,7 +132,7 @@ test('Payment-In validates allocations, saves once, survives restart and reverse
   expect(receiptLines[0]).toContain('"Receipt date","Party","Receipt ID"');
   expect(receiptLines[1]).toContain('"100.00"');
   expect(receiptLines[2]).toBe(
-    '"Total (1 active)","","","","100.00","","","","",""',
+    '"Total (1 active)","","","","100.00","","","","","","","",""',
   );
   await page.evaluate(() => {
     const calls = { count: 0 };

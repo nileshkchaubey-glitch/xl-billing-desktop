@@ -192,15 +192,15 @@ it('exports every matching receipt and the total row as CSV', async () => {
   const lines = (await blobText(blobs[0])).replace(/^\uFEFF/, '').split('\r\n');
   expect(lines).toHaveLength(31);
   expect(lines[0]).toBe(
-    '"Sr. No.","Receipt date","Party","Receipt ID","Amount","Method","Reference","Status","Allocations","Source"',
+    '"Sr. No.","Receipt date","Party","Receipt ID","Amount","Method","Reference","Status","Allocations","Source","Notes","Reversed at","Reversal reason"',
   );
   expect(lines[1]).toBe(
-    `"1","29/11/2026","${party.name}","receipt-01","1.00","Cash","REF-1","Active","","Desktop"`,
+    `"1","29/11/2026","${party.name}","receipt-01","1.00","Cash","REF-1","Active","","Desktop","","",""`,
   );
   expect(lines[2]).toContain('"receipt-02","2.00","Cash","REF-2","Reversed"');
   expect(lines[29]).toContain('"receipt-29"');
   expect(lines[30]).toBe(
-    '"Total (28 active)","","","","433.00","","","","",""',
+    '"Total (28 active)","","","","433.00","","","","","","","",""',
   );
 });
 

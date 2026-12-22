@@ -131,6 +131,8 @@ export function ColumnResizeHandle({
       onLostPointerCapture={cancel}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
+          // This Esc only stops the drag; the page must not go back too.
+          if (drag.current) event.preventDefault();
           cancel();
           return;
         }

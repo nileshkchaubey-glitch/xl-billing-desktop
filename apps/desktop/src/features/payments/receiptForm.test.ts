@@ -68,10 +68,7 @@ it('sends the exact amounts for bills and the opening balance', () => {
 it.each([
   [{ partyId: '' }, { party: 'Choose a party.' }],
   [{ bills: [] }, { party: 'This party has no unpaid bills.' }],
-  [
-    { billsReady: false },
-    { party: 'Unpaid bills are still loading. Try again.' },
-  ],
+  [{ billsReady: false }, { party: 'Unpaid bills are not loaded yet.' }],
   [{ amount: '' }, { amount: 'Amount must be more than 0.' }],
   [{ amount: '0.00' }, { amount: 'Amount must be more than 0.' }],
   [{ amount: '1,000' }, { amount: 'Use numbers only, with up to 2 decimals.' }],

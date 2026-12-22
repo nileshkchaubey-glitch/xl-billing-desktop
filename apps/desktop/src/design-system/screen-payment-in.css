@@ -128,6 +128,9 @@
     color: var(--danger);
     font-weight: 600;
   }
+  .receipt-bills-scroll > .form-button {
+    margin: 0 var(--sp-16) var(--sp-16);
+  }
   .receipt-bills-scroll p {
     margin: 0;
     padding: var(--sp-16);

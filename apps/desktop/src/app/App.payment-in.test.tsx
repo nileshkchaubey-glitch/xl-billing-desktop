@@ -137,7 +137,7 @@ it('Esc, Cancel and page links ask first only when something is typed', async ()
   ).toBeVisible();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-  await openPage(user, 'Items');
+  await openPage(user, 'Recycle Bin');
   await openPage(user, 'Payment-In');
   await user.type(amount(), '75{Escape}');
   expect(
@@ -154,7 +154,30 @@ it('Esc, Cancel and page links ask first only when something is typed', async ()
 
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
   await user.click(screen.getByRole('button', { name: 'Discard' }));
-  expect(await screen.findByRole('heading', { name: 'Items' })).toBeVisible();
+  expect(
+    await screen.findByRole('heading', { name: 'Recycle Bin' }),
+  ).toBeVisible();
   await openPage(user, 'Payment-In');
   expect(amount()).toHaveValue('');
+
+  // A typed date is work too.
+  const date = screen.getByLabelText('Payment date');
+  await user.clear(date);
+  await user.type(date, '01/10/2026{Escape}');
+  expect(
+    screen.getByRole('dialog', { name: 'Discard changes?' }),
+  ).toBeVisible();
+});
+
+it('offers Try again when the unpaid bills could not be loaded', async () => {
+  const { user, api } = await openForm();
+  vi.mocked(api.financialReport).mockRejectedValueOnce(
+    new Error('Synthetic load failure'),
+  );
+  await user.keyboard('demo{Enter}');
+  expect(
+    await screen.findByText('Unpaid bills could not be loaded.'),
+  ).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByLabelText('Allocate to XL/001')).toBeVisible();
 });

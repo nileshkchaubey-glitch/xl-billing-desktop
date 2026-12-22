@@ -97,8 +97,7 @@ export function checkReceipt({
     } {
   const problems: ReceiptProblems = {};
   if (!partyId) problems.party = 'Choose a party.';
-  else if (!billsReady)
-    problems.party = 'Unpaid bills are still loading. Try again.';
+  else if (!billsReady) problems.party = 'Unpaid bills are not loaded yet.';
   else if (!bills.length) problems.party = 'This party has no unpaid bills.';
 
   const paise = typedPaise(amount);
