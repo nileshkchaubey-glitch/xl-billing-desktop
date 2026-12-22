@@ -4,8 +4,15 @@ import type {
   DashboardProjection,
   Party,
 } from '../../../../../packages/contracts';
+import { Button } from '../../components/FormControls';
+import { StatusBadge } from '../../components/StatusBadge';
 import { ErrorBanner } from '../../components/ui';
-import { errorMessage, money, todayInIndia } from '../../lib/money';
+import {
+  displayDate,
+  errorMessage,
+  money,
+  todayInIndia,
+} from '../../lib/money';
 import { Icon } from '../../components/Icon';
 import { dashboardInsights } from './dashboardInsights';
 
@@ -64,99 +71,79 @@ export function OfflineSmartInsights({
   }, [api, parties, today, attempt]);
   const result = current?.result;
   return (
-    <section
-      className="dashboard-smart-insights"
-      aria-labelledby="dashboard-insights-title"
-    >
-      <div className="dashboard-section-heading">
-        <h2 id="dashboard-insights-title">Smart Insights</h2>
-        <span className="dashboard-offline-badge">Offline</span>
+    <section className="home-dues" aria-labelledby="home-dues-title">
+      <div className="home-panel-heading">
+        <h2 id="home-dues-title">Dues to follow up</h2>
+        {result && <span>On {displayDate(result.today)}</span>}
       </div>
-      {!current && <p role="status">Loading balances…</p>}
+      {!current && <p role="status">Loading dues…</p>}
       <ErrorBanner message={current?.error ?? null} />
       {current?.error && (
-        <button
-          className="button"
-          onClick={() => setAttempt((value) => value + 1)}
-        >
-          Retry insights
-        </button>
+        <Button onClick={() => setAttempt((value) => value + 1)}>
+          Load dues again
+        </Button>
       )}
       {result && (
         <>
-          <span className="dashboard-insight-note">
-            As of {result.today} · India
-          </span>
-          <dl className="dashboard-insight-metrics">
+          <dl className="home-dues-numbers">
             <div>
-              <Icon name="parties" />
               <dt>Parties</dt>
               <dd>{parties.length}</dd>
             </div>
             <div>
-              <Icon name="payments" />
-              <dt>Total due</dt>
+              <dt>To receive</dt>
               <dd>{money(result.outstandingPaise)}</dd>
             </div>
             <div>
-              <Icon name="reports" />
-              <dt>Overdue parties</dt>
+              <dt>Late parties</dt>
               <dd>{result.overdueCount}</dd>
             </div>
             <div>
-              <Icon name="sales" />
-              <dt>Parties with a balance</dt>
+              <dt>Parties with a due</dt>
               <dd>{result.outstandingCount}</dd>
             </div>
           </dl>
-          <h3>Largest balances due</h3>
-          <ol className="dashboard-follow-ups">
+          <h3>Biggest dues</h3>
+          <ol className="home-dues-list">
             {result.suggestions.map(({ party, overduePaise }) => (
               <li key={party.id}>
-                <span className="dashboard-party-avatar" aria-hidden="true">
-                  {Array.from(party.name.trim())[0]?.toLocaleUpperCase('en-IN')}
-                </span>
-                <span className="dashboard-follow-up-name" title={party.name}>
+                <span className="home-dues-party" title={party.name}>
                   {party.name}
                 </span>
-                <strong className="dashboard-follow-up-amount">
+                <strong className="home-dues-amount">
                   {money(party.outstandingPaise)}
                 </strong>
-                <span
-                  className={`dashboard-due-status ${overduePaise > 0n ? 'dashboard-due-status--overdue' : ''}`}
-                >
-                  {overduePaise > 0n ? 'Overdue' : 'Outstanding'}
-                </span>
-                <button
-                  className="dashboard-receive-button"
+                <StatusBadge tone={overduePaise > 0n ? 'due' : 'part'}>
+                  {overduePaise > 0n ? 'Late' : 'Due'}
+                </StatusBadge>
+                <Button
+                  className="home-icon-button"
                   aria-label={`Receive payment from ${party.name}`}
                   onClick={() => onReceivePayment(party.id)}
                   title={`Receive payment from ${party.name}`}
                 >
                   <Icon name="payments" />
-                </button>
-                <button
-                  className="button icon-button"
+                </Button>
+                <Button
+                  className="home-icon-button"
                   title={`View statement for ${party.name}`}
                   aria-label={`View statement for ${party.name}`}
                   onClick={() => onViewStatement(party.id)}
                 >
                   <Icon name="reports" />
-                </button>
+                </Button>
               </li>
             ))}
           </ol>
           {!result.suggestions.length && (
-            <p className="dashboard-insight-empty">
+            <p className="home-empty">
               {result.outstandingCount
-                ? 'No priority balances of ₹10,000 or more.'
-                : 'No unpaid balances.'}
+                ? 'No due is late, and none is ₹10,000 or more.'
+                : 'Nothing is due.'}
             </p>
           )}
           {!result.outstandingCount && (
-            <button className="button" onClick={onNewSale}>
-              Create a sale
-            </button>
+            <Button onClick={onNewSale}>Make a sale</Button>
           )}
         </>
       )}

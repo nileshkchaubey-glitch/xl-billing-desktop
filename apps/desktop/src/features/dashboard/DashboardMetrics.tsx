@@ -45,9 +45,7 @@ export function TrendPill({
         ? 'up'
         : change.tone;
   return (
-    <span className={`dashboard-trend-pill dashboard-trend-pill--${tone}`}>
-      {change.text}
-    </span>
+    <span className={`home-change home-change--${tone}`}>{change.text}</span>
   );
 }
 
@@ -61,7 +59,7 @@ export function BenchmarkBar({
   if (!comparison) return null;
   const benchmark = comparison.benchmark;
   if (!benchmark)
-    return <span className="dashboard-benchmark-none">No baseline target</span>;
+    return <span className="home-goal-none">No sale before to compare</span>;
   const achieved = benchmark.achievedPercent;
   const remaining =
     benchmark.state === 'EXCEEDED'
@@ -70,9 +68,9 @@ export function BenchmarkBar({
         ? 'Comparison total matched · ₹0.00 remaining'
         : `${benchmark.remainingPercent}% · ${money(benchmark.remainingPaise)} remaining`;
   return (
-    <div className="dashboard-mini-benchmark">
-      <div className="dashboard-mini-benchmark-meta">
-        <span>{achieved}% achieved</span>
+    <div className="home-goal">
+      <div className="home-goal-text">
+        <span>{achieved}% of the sale before</span>
         <span className="sr-only">vs {title}</span>
       </div>
       <progress
@@ -96,17 +94,17 @@ export type SummaryMetric = {
 export function SummaryComparison({ rows }: { rows: SummaryMetric[] }) {
   return (
     <div
-      className="dashboard-comparison-scroll"
+      className="home-compare"
       role="region"
       aria-label="Period comparison"
       tabIndex={0}
     >
-      <table className="dashboard-comparison-table">
+      <table className="home-compare-table">
         <thead>
           <tr>
-            <th scope="col">Metric</th>
-            <th scope="col">Current</th>
-            <th scope="col">Baseline</th>
+            <th scope="col">What</th>
+            <th scope="col">This period</th>
+            <th scope="col">Before</th>
             <th scope="col">Change</th>
           </tr>
         </thead>

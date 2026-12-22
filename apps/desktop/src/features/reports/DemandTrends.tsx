@@ -7,18 +7,25 @@ import type {
   Item,
   Party,
 } from '../../../../../packages/contracts';
+import { Input } from '../../components/FormControls';
+import { registerRowKeys } from '../../components/register/rowKeyboard';
 import { ErrorBanner, Field } from '../../components/ui';
+import { errorMessage, money, todayInIndia } from '../../lib/money';
+import { savedQuantity } from './reportFilters';
 import {
-  displayDate,
-  errorMessage,
-  money,
-  todayInIndia,
-} from '../../lib/money';
-import {
-  matchingReportItems,
-  matchingReportParties,
-  savedQuantity,
-} from './reportFilters';
+  datesText,
+  ReportAsOf,
+  ReportFilters,
+  ReportItemField,
+  ReportPage,
+  ReportPages,
+  ReportPartyField,
+  ReportResults,
+  ReportShowing,
+} from './ReportParts';
+import { ReportHeading } from './ReportTable';
+import { countLabel } from './stockPurchaseReportModel';
+import { oldRecordsText, RESULTS_CHANGED, TipsBill } from './TipsParts';
 
 const PAGE_SIZE = 50;
 type Scope = Pick<
@@ -28,48 +35,40 @@ type Scope = Pick<
 type InvoiceAction = (id: string) => void;
 
 const trends = {
-  NO_PRIOR_PURCHASES: 'No prior purchases observed',
-  HIGHER: 'Higher observed quantity',
-  LOWER: 'Lower observed quantity',
-  UNCHANGED: 'Unchanged observed quantity',
+  NO_PRIOR_PURCHASES: 'Not sold before',
+  HIGHER: 'More than before',
+  LOWER: 'Less than before',
+  UNCHANGED: 'Same as before',
 };
 
-function PurchaseEvidence({
+/** How many bills and days one period has, with its last bill. */
+function PeriodBills({
   period,
   incomplete,
+  row,
   disabled,
   onOpenInvoice,
 }: {
   period: DemandTrendsPeriod;
   incomplete: boolean;
+  row?: boolean;
   disabled: boolean;
   onOpenInvoice?: InvoiceAction;
 }) {
-  const invoice = period.latestInvoice;
-  if (!invoice) {
-    return incomplete
-      ? 'History incomplete · 0 observed'
-      : '0 purchases observed';
-  }
+  if (!period.latestInvoice)
+    return incomplete ? 'No bill found, may be missing' : 'No bills';
   return (
     <>
-      {period.invoiceCount} {period.invoiceCount === 1 ? 'invoice' : 'invoices'}{' '}
-      · {period.purchaseDays} purchase{' '}
-      {period.purchaseDays === 1 ? 'day' : 'days'}
-      <br />
-      {onOpenInvoice ? (
-        <button
-          className="button"
-          type="button"
-          disabled={disabled}
-          onClick={() => onOpenInvoice(invoice.id)}
-        >
-          {invoice.number}
-        </button>
-      ) : (
-        invoice.number
-      )}{' '}
-      {displayDate(invoice.date)}
+      <TipsBill
+        row={row}
+        bill={period.latestInvoice}
+        disabled={disabled}
+        onOpen={onOpenInvoice}
+      />
+      <small>
+        {countLabel(period.invoiceCount, 'bill')} on{' '}
+        {countLabel(period.purchaseDays, 'day')}
+      </small>
     </>
   );
 }
@@ -91,8 +90,6 @@ export function DemandTrends({
     itemId: null,
     partyId: null,
   }));
-  const [itemSearch, setItemSearch] = useState('');
-  const [partySearch, setPartySearch] = useState('');
   const [result, setResult] = useState<{
     scope: Scope;
     label: string;
@@ -103,6 +100,7 @@ export function DemandTrends({
   const [error, setError] = useState<string | null>(null);
   const request = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const table = useRef<HTMLTableElement>(null);
   const changed =
     result !== null &&
     (draft.through !== result.scope.through ||
@@ -121,12 +119,12 @@ export function DemandTrends({
     setError(null);
     const itemLabel = scope.itemId
       ? (items.find((item) => item.id === scope.itemId)?.name ??
-        'Selected Item')
-      : 'All Items';
+        'Selected item')
+      : 'All items';
     const partyLabel = scope.partyId
       ? (parties.find((party) => party.id === scope.partyId)?.name ??
-        'Selected Party')
-      : 'All Parties';
+        'Selected party')
+      : 'All parties';
     try {
       const data = await api.demandTrends({
         ...scope,
@@ -147,7 +145,7 @@ export function DemandTrends({
             data.prior.fromDate !== applied.data.prior.fromDate ||
             data.prior.toDate !== applied.data.prior.toDate))
       ) {
-        throw new Error('Demand results changed. Run report again.');
+        throw new Error(RESULTS_CHANGED);
       }
       setResult({
         scope,
@@ -178,293 +176,195 @@ export function DemandTrends({
       coverage.headerOnlyImports ||
       coverage.unattributedLines),
   );
-  const evidenceDisabled = busy || changed;
+  const locked = busy || changed;
+  const data = result?.data;
   return (
-    <section
-      className="party-item-workspace"
-      aria-label="Demand trends and ranking"
-    >
-      <form
-        className="card report-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void run(draft);
-        }}
-      >
-        <h2>Demand Trends &amp; Ranking</h2>
-        <p className="muted report-help">
-          Compare quantities and line values before invoice discounts across two
-          equal periods.
-        </p>
-        <div className="workflow-fields report-filter-fields">
-          <Field label="Find Item">
-            <input
-              type="search"
-              placeholder="Name, brand, packing or unit"
-              disabled={busy}
-              value={itemSearch}
-              onChange={(event) => setItemSearch(event.target.value)}
-            />
-          </Field>
-          <Field label="Item">
-            <select
-              disabled={busy}
-              value={draft.itemId ?? ''}
-              onChange={(event) =>
-                setDraft({ ...draft, itemId: event.target.value || null })
-              }
-            >
-              <option value="">All Items</option>
-              {matchingReportItems(items, itemSearch, draft.itemId ?? '').map(
-                (item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} ({item.unit})
-                  </option>
-                ),
-              )}
-            </select>
-          </Field>
-          <Field label="Find Party">
-            <input
-              type="search"
-              placeholder="Name, city or phone"
-              disabled={busy}
-              value={partySearch}
-              onChange={(event) => setPartySearch(event.target.value)}
-            />
-          </Field>
-          <Field label="Party">
-            <select
-              disabled={busy}
-              value={draft.partyId ?? ''}
-              onChange={(event) =>
-                setDraft({ ...draft, partyId: event.target.value || null })
-              }
-            >
-              <option value="">All Parties</option>
-              {matchingReportParties(
-                parties,
-                partySearch,
-                draft.partyId ?? '',
-              ).map((party) => (
-                <option key={party.id} value={party.id}>
-                  {party.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Reference date">
-            <input
-              type="date"
-              required
-              value={draft.through}
-              disabled={busy}
-              onChange={(event) =>
-                setDraft({ ...draft, through: event.target.value })
-              }
-            />
-          </Field>
-          <Field label="Days per period">
-            <input
-              type="number"
-              required
-              min={1}
-              max={183}
-              value={draft.periodDays || ''}
-              disabled={busy}
-              onChange={(event) =>
-                setDraft({ ...draft, periodDays: Number(event.target.value) })
-              }
-            />
-          </Field>
-        </div>
-        <button className="button primary" type="submit" disabled={busy}>
-          Run report
-        </button>
-      </form>
-      <p role="status" className="report-scope-note">
-        {busy
-          ? 'Running demand report…'
-          : changed
-            ? 'Filters changed. Run report to apply them.'
-            : result
-              ? `${result.data.totalRows} Item and saved unit groups.`
-              : 'Run the report to compare saved purchases.'}
-      </p>
-      {error && <ErrorBanner message={error} />}
-      {result && coverage && (
-        <section
-          className="card register workflow-section report-results"
-          aria-busy={busy}
-        >
-          <div className="register-toolbar report-results-heading">
-            <h2 ref={heading} tabIndex={-1}>
-              Observed purchases
-            </h2>
-            <span className="muted">
-              Ranked by current line value, highest first
-            </span>
-          </div>
-          <p className="report-scope-note report-applied">
-            <strong>Applied scope</strong> · {result.label} ·{' '}
-            {result.scope.periodDays} days each, inclusive
-            <br />
-            Current {displayDate(result.data.current.fromDate)} to{' '}
-            {displayDate(result.data.current.toDate)}
-            <br />
-            Prior {displayDate(result.data.prior.fromDate)} to{' '}
-            {displayDate(result.data.prior.toDate)}
-          </p>
-          <p className="report-scope-note report-coverage muted">
-            Saved history from currently valid issued invoices. Missing or
-            unimported records are outside this report.{' '}
-            {coverage.importCutoff
-              ? `Import cutoff ${displayDate(coverage.importCutoff)}.`
-              : 'No import cutoff recorded.'}{' '}
-            {coverage.startsBeforeCutoff &&
-              'The comparison starts before the cutoff. '}
-            {coverage.unresolvedImportedLines > 0 &&
-              `${coverage.unresolvedImportedLines} unresolved imported lines. `}
-            {coverage.headerOnlyImports > 0 &&
-              `${coverage.headerOnlyImports} imports without lines. `}
-            {coverage.unattributedLines > 0 &&
-              `${coverage.unattributedLines} lines without a verified Party. `}
-            {incomplete &&
-              'Observed totals and changes may be incomplete. Trend labels withheld.'}
-          </p>
-          {result.data.rows.length === 0 ? (
-            <p className="report-scope-note">
-              {incomplete
-                ? 'No resolved purchases in the available records. History is incomplete.'
-                : 'No purchases observed in either period for this scope.'}
-            </p>
-          ) : (
-            <>
-              <p className="report-scope-note muted">
-                Percentage change requires a positive prior amount or quantity.
-              </p>
-              <div
-                className="register-scroll report-scroll"
-                tabIndex={0}
-                role="region"
-                aria-label="Demand ranking results"
+    <ReportPage label="Demand trends and ranking">
+      <ReportHeading
+        work="tips"
+        chip="BUSINESS TIPS"
+        title="Top Selling Items"
+        note="Quantity and amount of each item in two periods of the same length. Amounts are before bill discount; this is not stock and not profit."
+      />
+      <ReportFilters loading={busy} onRun={() => void run(draft)}>
+        <ReportItemField
+          items={items}
+          value={draft.itemId ?? ''}
+          disabled={busy}
+          onChange={(id) => setDraft({ ...draft, itemId: id || null })}
+        />
+        <ReportPartyField
+          parties={parties}
+          value={draft.partyId ?? ''}
+          disabled={busy}
+          onChange={(id) => setDraft({ ...draft, partyId: id || null })}
+        />
+        <ReportAsOf
+          value={draft.through}
+          disabled={busy}
+          onChange={(through) => setDraft({ ...draft, through })}
+        />
+        <Field label="Days in each period" hint="1 to 183">
+          <Input
+            type="number"
+            required
+            min={1}
+            max={183}
+            value={draft.periodDays || ''}
+            disabled={busy}
+            onChange={(event) =>
+              setDraft({ ...draft, periodDays: Number(event.target.value) })
+            }
+          />
+        </Field>
+      </ReportFilters>
+      <ErrorBanner message={error} />
+      {result && data && coverage && (
+        <>
+          <ReportShowing
+            label="Applied filters"
+            parts={[
+              result.label,
+              `This period ${datesText(data.current.fromDate, data.current.toDate)}`,
+              `Period before ${datesText(data.prior.fromDate, data.prior.toDate)}`,
+            ]}
+            changed={changed}
+          />
+          <ReportResults
+            title="Sale by item"
+            titleRef={heading}
+            status={busy ? 'Loading items…' : null}
+            rowsLabel="Demand ranking results"
+            below={
+              <>
+                {!data.rows.length && (
+                  <p className="report-empty">
+                    {incomplete
+                      ? 'No matched sale found. Some old bills may be missing.'
+                      : 'Nothing was sold in these two periods.'}
+                  </p>
+                )}
+                <p className="report-note">
+                  Biggest amount in this period comes first. A % shows only when
+                  there was a sale before.{' '}
+                  {oldRecordsText(coverage.importCutoff)}
+                  {coverage.startsBeforeCutoff &&
+                    ' The period before starts earlier than that day.'}
+                  {coverage.unresolvedImportedLines > 0 &&
+                    ` ${countLabel(coverage.unresolvedImportedLines, 'old bill line')} without a matched item.`}
+                  {coverage.headerOnlyImports > 0 &&
+                    ` ${countLabel(coverage.headerOnlyImports, 'old bill')} without lines.`}
+                  {coverage.unattributedLines > 0 &&
+                    ` ${countLabel(coverage.unattributedLines, 'line')} without a party.`}
+                  {incomplete &&
+                    ' So these numbers may not be complete, and “More than before” or “Less than before” is not shown.'}
+                </p>
+                <ReportPages
+                  offset={result.offset}
+                  total={data.totalRows}
+                  noun="items"
+                  disabled={locked}
+                  onOffset={goToPage}
+                />
+              </>
+            }
+          >
+            {data.rows.length > 0 && (
+              <table
+                ref={table}
+                className="report-table report-table--wide bill-table"
+                onKeyDown={registerRowKeys(table)}
               >
-                <table className="party-item-sales-table demand-trends-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Rank</th>
-                      <th scope="col">Item / saved unit</th>
-                      <th scope="col" className="financial-number">
-                        Current quantity
-                      </th>
-                      <th scope="col" className="financial-number">
-                        Prior quantity
-                      </th>
-                      <th scope="col" className="financial-number">
-                        Quantity change
-                      </th>
-                      <th scope="col" aria-sort="descending">
-                        Current line value
-                      </th>
-                      <th scope="col" className="financial-number">
-                        Prior line value
-                      </th>
-                      <th scope="col" className="financial-number">
-                        Line value change
-                      </th>
-                      <th scope="col">Current purchases</th>
-                      <th scope="col">Prior purchases</th>
+                <caption className="sr-only">
+                  Quantity and amount of each item in this period and before
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col" className="text-right">
+                      Rank
+                    </th>
+                    <th scope="col">Unit</th>
+                    <th scope="col" className="text-right">
+                      Qty, this period
+                    </th>
+                    <th scope="col" className="text-right">
+                      Qty, before
+                    </th>
+                    <th scope="col" className="text-right">
+                      Qty change
+                    </th>
+                    <th scope="col" className="text-right">
+                      Amount, this period
+                    </th>
+                    <th scope="col" className="text-right">
+                      Amount, before
+                    </th>
+                    <th scope="col" className="text-right">
+                      Amount change
+                    </th>
+                    <th scope="col">Last bill, this period</th>
+                    <th scope="col">Last bill, before</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.rows.map((row, index) => (
+                    <tr key={JSON.stringify([row.itemId, row.unit])}>
+                      <td className="report-name">{row.itemName}</td>
+                      <td className="sales-money">
+                        {result.offset + index + 1}
+                      </td>
+                      <td>{row.unit}</td>
+                      <td className="sales-money">
+                        {savedQuantity(row.current.quantityMicroUnits)}
+                      </td>
+                      <td className="sales-money">
+                        {savedQuantity(row.prior.quantityMicroUnits)}
+                      </td>
+                      <td className="sales-money">
+                        {savedQuantity(row.quantityChange.absolute)}
+                        {row.quantityChange.percent !== null &&
+                          ` (${row.quantityChange.percent}%)`}
+                        {row.quantityTrend && !incomplete && (
+                          <small>{trends[row.quantityTrend]}</small>
+                        )}
+                      </td>
+                      <td className="sales-money">
+                        {money(row.current.lineValuePaise)}
+                      </td>
+                      <td className="sales-money">
+                        {money(row.prior.lineValuePaise)}
+                      </td>
+                      <td className="sales-money">
+                        {money(row.valueChange.absolute)}
+                        {row.valueChange.percent !== null &&
+                          ` (${row.valueChange.percent}%)`}
+                      </td>
+                      <td>
+                        <PeriodBills
+                          row
+                          period={row.current}
+                          incomplete={incomplete}
+                          disabled={locked}
+                          onOpenInvoice={onOpenInvoice}
+                        />
+                      </td>
+                      <td>
+                        <PeriodBills
+                          period={row.prior}
+                          incomplete={incomplete}
+                          disabled={locked}
+                          onOpenInvoice={onOpenInvoice}
+                        />
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {result.data.rows.map((row, index) => (
-                      <tr key={JSON.stringify([row.itemId, row.unit])}>
-                        <td>{result.offset + index + 1}</td>
-                        <th scope="row">
-                          {row.itemName}
-                          <br />
-                          {row.unit}
-                        </th>
-                        <td className="amount-column">
-                          {savedQuantity(row.current.quantityMicroUnits)}
-                        </td>
-                        <td className="amount-column">
-                          {savedQuantity(row.prior.quantityMicroUnits)}
-                        </td>
-                        <td className="amount-column">
-                          {savedQuantity(row.quantityChange.absolute)}{' '}
-                          {row.quantityChange.percent !== null &&
-                            `(${row.quantityChange.percent}%)`}
-                          {row.quantityTrend && !incomplete && (
-                            <>
-                              <br />
-                              <span>{trends[row.quantityTrend]}</span>
-                            </>
-                          )}
-                        </td>
-                        <td className="amount-column">
-                          {money(row.current.lineValuePaise)}
-                        </td>
-                        <td className="amount-column">
-                          {money(row.prior.lineValuePaise)}
-                        </td>
-                        <td className="amount-column">
-                          {money(row.valueChange.absolute)}{' '}
-                          {row.valueChange.percent !== null &&
-                            `(${row.valueChange.percent}%)`}
-                        </td>
-                        <td>
-                          <PurchaseEvidence
-                            period={row.current}
-                            incomplete={incomplete}
-                            disabled={evidenceDisabled}
-                            onOpenInvoice={onOpenInvoice}
-                          />
-                        </td>
-                        <td>
-                          <PurchaseEvidence
-                            period={row.prior}
-                            incomplete={incomplete}
-                            disabled={evidenceDisabled}
-                            onOpenInvoice={onOpenInvoice}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-          {result.data.totalRows > PAGE_SIZE && (
-            <div className="register-toolbar">
-              <span>
-                {result.offset + 1}–{result.offset + result.data.rows.length} of{' '}
-                {result.data.totalRows}
-              </span>
-              <button
-                className="button"
-                type="button"
-                disabled={evidenceDisabled || result.offset === 0}
-                onClick={() => goToPage(result.offset - PAGE_SIZE)}
-              >
-                Previous
-              </button>
-              <button
-                className="button"
-                type="button"
-                disabled={
-                  evidenceDisabled ||
-                  result.offset + PAGE_SIZE >= result.data.totalRows
-                }
-                onClick={() => goToPage(result.offset + PAGE_SIZE)}
-              >
-                Next
-              </button>
-            </div>
-          )}
-        </section>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </ReportResults>
+        </>
       )}
-    </section>
+    </ReportPage>
   );
 }

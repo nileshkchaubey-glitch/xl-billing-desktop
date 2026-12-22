@@ -10,15 +10,21 @@ import {
   SortHeader,
   type RegisterSort,
 } from '../../components/register/SortHeader';
-import { errorMessage, todayInIndia } from '../../lib/money';
-import { dateRange, reportDatePresets } from './reportFilters';
-import { countLabel } from './stockPurchaseReportModel';
+import { errorMessage } from '../../lib/money';
+import {
+  ReportDates,
+  ReportResults,
+  without,
+  type FilterProblems,
+} from './ReportParts';
 
 /** One column of a stock or purchase report table. */
 export interface ReportColumn<T> {
   key: string;
   label: string;
   numeric?: boolean;
+  /** A name or other long text: it may use two lines. */
+  long?: boolean;
   cell: (row: T) => ReactNode;
   /** Plain text for CSV. */
   csv: (row: T) => string;
@@ -33,9 +39,9 @@ export interface ReportTotal {
 }
 
 /**
- * Read-only report table with the shared register pieces (#102): sortable
- * headings, a pinned Total row, Export CSV and Print of every shown row.
- * Rows and totals come from Rust; this only lays them out.
+ * Table of a stock or purchase report (#102) in the one report layout:
+ * sortable headings, a pinned Total row, Export CSV and Print of every shown
+ * row. Rows and totals come from Rust; this only lays them out.
  */
 export function ReportTable<T>({
   name,
@@ -47,17 +53,24 @@ export function ReportTable<T>({
   memory,
   memoryKey,
   empty,
+  loading = null,
+  changed = false,
 }: {
   /** Used in labels and the CSV file name, for example "Stock Summary". */
   name: string;
   caption: string;
   columns: ReportColumn<T>[];
-  rows: T[];
+  /** Null until the first rows arrive. */
+  rows: T[] | null;
   rowKey: (row: T) => string;
   total: ReportTotal | null;
   memory?: string;
   memoryKey: string;
   empty: string;
+  /** Text while loading. */
+  loading?: string | null;
+  /** The filters differ from the shown rows, so Export and Print are locked. */
+  changed?: boolean;
 }) {
   const [sort, setSort] = usePageMemory<RegisterSort<string> | null>(
     memory,
@@ -70,7 +83,7 @@ export function ReportTable<T>({
     ? columns.find((column) => column.key === sort.field)
     : undefined;
   const shown =
-    sort && sortColumn?.compare
+    rows && sort && sortColumn?.compare
       ? rows
           .map((row, index) => ({ row, index }))
           .sort(
@@ -79,7 +92,7 @@ export function ReportTable<T>({
               a.index - b.index,
           )
           .map(({ row }) => row)
-      : rows;
+      : (rows ?? []);
   const csvRows = () => [
     columns.map((column) => column.label),
     ...shown.map((row) => columns.map((column) => column.csv(row))),
@@ -92,31 +105,33 @@ export function ReportTable<T>({
       : []),
   ];
   return (
-    <section className="card register stock-purchase-report-table">
-      <div className="register-toolbar">
-        <h3>{name}</h3>
-        <span className="muted" role="status">
-          {countLabel(rows.length, 'row')}
-        </span>
-        <RegisterExport
-          name={name}
-          rows={csvRows}
-          onPrint={startPrint}
-          disabled={!rows.length}
-        />
-      </div>
-      {printError && (
-        <p className="field-error no-print" role="alert">
-          {printError}
-        </p>
-      )}
-      <div
-        className="register-scroll report-scroll"
-        role="region"
-        aria-label={`${name} rows`}
-        tabIndex={0}
-      >
-        <table className="report-table">
+    <ReportResults
+      title={name}
+      status={loading}
+      rowsLabel={`${name} rows`}
+      actions={
+        rows && (
+          <RegisterExport
+            name={name}
+            rows={csvRows}
+            onPrint={startPrint}
+            disabled={!rows.length || changed}
+          />
+        )
+      }
+      below={
+        <>
+          {printError && (
+            <p className="report-note report-problem no-print" role="alert">
+              {printError}
+            </p>
+          )}
+          {rows && !rows.length && <p className="report-empty">{empty}</p>}
+        </>
+      }
+    >
+      {shown.length > 0 && (
+        <table className="report-table bill-table">
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
@@ -156,7 +171,11 @@ export function ReportTable<T>({
                   <td
                     key={column.key}
                     className={
-                      column.numeric ? 'text-right sales-money' : undefined
+                      column.numeric
+                        ? 'text-right sales-money'
+                        : column.long
+                          ? 'report-name'
+                          : undefined
                     }
                   >
                     {column.cell(row)}
@@ -165,7 +184,7 @@ export function ReportTable<T>({
               </tr>
             ))}
           </tbody>
-          {total && rows.length > 0 && (
+          {total && (
             <RegisterTotalRow
               label={total.label}
               cells={columns.slice(1).map((column) => ({
@@ -176,9 +195,8 @@ export function ReportTable<T>({
             />
           )}
         </table>
-      </div>
-      {!rows.length && <p className="muted report-empty">{empty}</p>}
-    </section>
+      )}
+    </ReportResults>
   );
 }
 
@@ -190,7 +208,14 @@ export function ReportHeading({
   note,
   children,
 }: {
-  work: 'sale' | 'party' | 'payment-in' | 'stock' | 'purchase' | 'payment-out';
+  work:
+    | 'sale'
+    | 'party'
+    | 'payment-in'
+    | 'stock'
+    | 'purchase'
+    | 'payment-out'
+    | 'tips';
   chip: string;
   title: string;
   note: string;
@@ -209,30 +234,38 @@ export function ReportHeading({
   );
 }
 
-/** Quick date ranges shared with the other reports (Today … All dates). */
-export function DatePresetButtons({
-  onPick,
-}: {
-  onPick: (range: { fromDate: string; toDate: string }) => void;
-}) {
-  return (
-    <div
-      className="report-date-presets"
-      role="group"
-      aria-label="Quick date range"
-    >
-      {reportDatePresets.map(({ value, label }) => (
-        <button
-          key={value}
-          type="button"
-          className="button report-date-preset"
-          onClick={() => onPick(dateRange(value, todayInIndia()))}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
+/**
+ * From and To of a stock or purchase report: kept while the app is open, and
+ * checked by Run report. Empty dates mean all dates.
+ */
+export function useReportDates(memory: string | undefined, prefix: string) {
+  const [from, setFrom] = usePageMemory(memory, `${prefix}.from`, '');
+  const [to, setTo] = usePageMemory(memory, `${prefix}.to`, '');
+  const [problems, setProblems] = useState<FilterProblems>({});
+  return {
+    range: { fromDate: from || null, toDate: to || null },
+    problems,
+    setProblems,
+    /** True when nothing is wrong; mistakes show under their fields. */
+    check(found: FilterProblems = {}) {
+      if (from && to && from > to)
+        found.dates = 'From date must be on or before To date.';
+      setProblems(found);
+      return !Object.values(found).some(Boolean);
+    },
+    field: (
+      <ReportDates
+        from={from}
+        to={to}
+        problem={problems.dates}
+        onChange={(range) => {
+          setFrom(range.fromDate);
+          setTo(range.toDate);
+          setProblems(without('dates'));
+        }}
+      />
+    ),
+  };
 }
 
 /**
@@ -245,7 +278,7 @@ export function useReportResult<F, R>(
 ) {
   const [result, setResult] = useState<R | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(filter !== null);
   const loader = useRef(load);
   loader.current = load;
   useEffect(() => {

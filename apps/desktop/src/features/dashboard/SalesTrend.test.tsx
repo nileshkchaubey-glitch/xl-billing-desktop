@@ -29,9 +29,9 @@ describe('SalesTrend interactive exact values', () => {
     const point = screen.getByRole('button', { name: /Current 2026-10-28:/ });
     fireEvent.mouseEnter(point);
     const tip = screen.getByRole('tooltip');
-    expect(tip).toHaveTextContent('2026-10-28 · Wednesday');
+    expect(tip).toHaveTextContent('28/10/2026 · Wednesday');
     expect(tip).toHaveTextContent('₹1,72,507.20');
-    expect(tip).toHaveTextContent('7 invoices');
+    expect(tip).toHaveTextContent('7 bills');
     fireEvent.mouseLeave(document.querySelector('.dashboard-chart-frame')!);
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
@@ -46,10 +46,10 @@ describe('SalesTrend interactive exact values', () => {
     const point = screen.getByRole('button', { name: /Current 2026-10-29:/ });
     act(() => point.focus());
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      '2026-10-29 · Thursday',
+      '29/10/2026 · Thursday',
     );
     expect(screen.getByRole('tooltip')).toHaveTextContent('₹0.00');
-    expect(screen.getByRole('tooltip')).toHaveTextContent('0 invoices');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('0 bills');
     expect(point).toHaveAttribute(
       'aria-describedby',
       screen.getByRole('tooltip').id,
@@ -57,7 +57,7 @@ describe('SalesTrend interactive exact values', () => {
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     await userEvent.keyboard('{Enter}');
-    expect(screen.getByRole('tooltip')).toHaveTextContent('0 invoices');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('0 bills');
     fireEvent.blur(point);
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
@@ -88,19 +88,19 @@ describe('SalesTrend interactive exact values', () => {
       screen.getByRole('button', { name: /Baseline 2026-10-21:/ }),
     );
     expect(screen.getByRole('tooltip')).toHaveTextContent(
-      '2026-10-21 · Wednesday',
+      '21/10/2026 · Wednesday',
     );
     expect(screen.getByRole('tooltip')).toHaveTextContent(
       '₹9,00,71,99,25,47,409.93',
     );
-    expect(screen.getByRole('tooltip')).toHaveTextContent('2 invoices');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('2 bills');
     await userEvent.click(
       screen.getByRole('button', { name: 'Show exact chart values' }),
     );
     expect(
       within(
         screen.getByRole('region', { name: 'Exact sales chart values' }),
-      ).getAllByRole('columnheader', { name: 'Invoices' }),
+      ).getAllByRole('columnheader', { name: 'Bills' }),
     ).toHaveLength(2);
     view.rerender(
       <SalesTrend
@@ -121,7 +121,7 @@ describe('SalesTrend interactive exact values', () => {
       screen.getByRole('button', { name: /Current 2026-10:/ }),
     );
     expect(screen.getByRole('tooltip')).toHaveTextContent('Month total');
-    expect(screen.getByRole('tooltip')).toHaveTextContent('7 invoices');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('7 bills');
     expect(screen.getByRole('tooltip')).not.toHaveTextContent('Thursday');
   });
 });
