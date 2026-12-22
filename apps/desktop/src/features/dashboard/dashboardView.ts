@@ -7,7 +7,7 @@ export type TrendFormat = (typeof trendFormats)[number];
 
 export const optionalSections = [
   { key: 'trend', label: 'Show Sales trend' },
-  { key: 'insights', label: 'Show Smart Insights' },
+  { key: 'insights', label: 'Show dues to follow up' },
   { key: 'recent', label: 'Show last bills' },
 ] as const;
 

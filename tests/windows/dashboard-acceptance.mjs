@@ -189,7 +189,7 @@ async function capture(screen, width) {
     path: join(output, `${screen}-${geometry.width}x768-os100.png`),
   });
   if (screen === 'dashboard-weekly') {
-    await page.locator('.dashboard-trend').screenshot({
+    await page.locator('.home-trend').screenshot({
       path: join(output, `chart-weekly-${geometry.width}x768-os100.png`),
     });
     await page.locator('.home-period').screenshot({
@@ -525,7 +525,9 @@ try {
         assert.equal(snapshot.outstandingPaise, due.balancePaise);
       }
       report.nativeProjection = projection;
-      await page.getByRole('button', { name: 'Baseline invoices →' }).click();
+      await page
+        .getByRole('button', { name: 'See bills of the time before' })
+        .click();
       await expect(page.getByLabel('From date', { exact: true })).toHaveValue(
         baselineStart,
       );
