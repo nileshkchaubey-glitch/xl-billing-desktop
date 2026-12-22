@@ -46,6 +46,8 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - Focus starts on Party; choose by keyboard; quick-create keeps the draft. Bill date shows India-local date as DD/MM/YYYY.
 - An invoice number is reserved only on successful save. Suggest the Party's last rate or the master rate; the user can override.
 - Show Packs, Qty, Final Qty and Rate separately. After stock starts, the Item cell shows "Stock now" and a text "Short: will be …" label as plain text (never focusable, never blocks Save); saved-bill stock warnings use the existing message above the saved invoice. Totals, discount, Received now and balance stay visible. The opaque Save/Print bar keeps clearance; `revealRow` keeps the focused row above it.
+- A save that is refused shows "Not saved." and the reason in the Save bar, red text at each wrong field (`invoiceProblems.ts`) and puts the focus on the first one. Changing a field clears its text. `findProblems` only says where the mistakes are; the save checks and Rust decide. After a failed save the focus returns to the field in use.
+- Styles are in `screen-bills.css`, in the Sale blue. Column widths, the place of the totals card and the sticky parts stay in `billing-focus.css`. New Purchase still has the old style (#136).
 - Inputs keep stable focus during live calculation. Reject invalid quantity precision, dates, overpayment and negative values through the existing rules.
 - Drafts survive debounce, guarded navigation and save errors with explicit Resume or Discard. Save submits once while pending, clears the matching draft, then opens the saved invoice. Print only confirmed saved data.
 

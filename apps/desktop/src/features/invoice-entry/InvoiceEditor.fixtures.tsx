@@ -313,6 +313,7 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
 export function renderEditor(
   api: BillingApi,
   initialDraft: InvoiceInput | null = draft,
+  editingInvoice?: Invoice,
 ) {
   const saved = vi.fn();
   const editor = createRef<EditorHandle>();
@@ -326,6 +327,7 @@ export function renderEditor(
       parties={[party, { ...party, id: 'p2', name: 'Second Synthetic Party' }]}
       items={[item]}
       initialDraft={initialDraft}
+      editingInvoice={editingInvoice}
       onParty={vi.fn()}
       onItem={vi.fn()}
       onDirty={onDirty}

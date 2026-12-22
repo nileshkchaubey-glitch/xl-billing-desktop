@@ -31,11 +31,9 @@ export const invalidInputKeepsFields = async () => {
     await newSale();
   await enterLines(1);
   const before = await native('bootstrap');
-  const billDate = await execute(
-    () =>
-      [...document.querySelectorAll('label')]
-        .find((node) => node.querySelector('span')?.textContent === 'Bill date')
-        .querySelector('input').value,
+  const billDate = await command(
+    'GET',
+    `/element/${(await field('Bill date'))[elementKey]}/property/value`,
   );
   const cases = [
     { label: 'Packs 1', invalid: '0', restore: '' },

@@ -10,6 +10,7 @@ import {
 import type { Item, ItemRateHistory } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { money, rupees, type EditorLine } from '../../lib/money';
+import type { InvoiceProblems } from './invoiceProblems';
 import type { InvoicePreview } from './invoiceSnapshot';
 import { createLocalItemSearch } from './localItemSearch';
 import { lineStockHints, type StockNow } from './stockHint';
@@ -22,6 +23,7 @@ interface Props {
   stock?: StockNow | null;
   preview: InvoicePreview | null;
   saving: boolean;
+  problems?: InvoiceProblems;
   entryColumns?: 'STANDARD' | 'DETAILS';
   rateHistory: Record<
     number,
@@ -101,6 +103,7 @@ export function InvoiceLines({
   stock = null,
   preview,
   saving,
+  problems = {},
   entryColumns = 'STANDARD',
   rateHistory,
   historyKey,
@@ -195,6 +198,15 @@ export function InvoiceLines({
             {lines.map((line, index) => {
               const item = itemById.get(line.itemId);
               const stockHint = stockHints[index];
+              const noItems = index === 0 ? problems.items : undefined;
+              const bad = noItems
+                ? 'item'
+                : ['item', 'packs', 'qty', 'rate'].find(
+                    (field) => problems[`${field}-${index}`],
+                  );
+              const problemId = `line-problem-${index}`;
+              const problemOf = (field: string) =>
+                field === bad ? problemId : undefined;
               return (
                 <tr key={index}>
                   <td className="row-number">{index + 1}</td>
@@ -218,7 +230,13 @@ export function InvoiceLines({
                       }}
                       placeholder="Search or add Item"
                       disabled={saving}
+                      problemId={problemOf('item')}
                     />
+                    {bad && (
+                      <small id={problemId} className="line-problem">
+                        {noItems ?? problems[`${bad}-${index}`]}
+                      </small>
+                    )}
                     <small
                       className="line-meta"
                       title={[item?.brand, item?.packing]
@@ -251,6 +269,8 @@ export function InvoiceLines({
                       }}
                       aria-label={`Packs ${index + 1}`}
                       aria-description="Blank Packs means Open Box; positive Packs multiply Qty."
+                      aria-invalid={bad === 'packs' || undefined}
+                      aria-describedby={problemOf('packs')}
                       inputMode="numeric"
                       placeholder="—"
                       value={line.packs}
@@ -269,6 +289,8 @@ export function InvoiceLines({
                       aria-description={
                         line.packs ? 'Quantity per pack' : 'Loose quantity'
                       }
+                      aria-invalid={bad === 'qty' || undefined}
+                      aria-describedby={problemOf('qty')}
                       inputMode="decimal"
                       value={line.qty}
                       onChange={(event) =>
@@ -314,6 +336,7 @@ export function InvoiceLines({
                           : undefined
                       }
                       disabled={saving}
+                      problemId={problemOf('rate')}
                       historyEnabled={!!historyKey && !!line.itemId}
                       value={line.rate}
                       onChange={(value) => onRateChange(index, value)}

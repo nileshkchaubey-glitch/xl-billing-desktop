@@ -29,6 +29,7 @@ export function Autocomplete({
   searchIds,
   recordType: recordTypeName,
   openOnFocus = true,
+  problemId,
 }: {
   label: string;
   value: string;
@@ -44,6 +45,8 @@ export function Autocomplete({
   recordType?: string;
   /** False: the list opens on typing, click, Down or Enter, not on focus. */
   openOnFocus?: boolean;
+  /** Outside a Field: the id of the red text about this value. */
+  problemId?: string;
 }) {
   const id = useId();
   // Inside a Field the input gets its hint, error and new style.
@@ -140,8 +143,9 @@ export function Autocomplete({
         aria-label={label}
         aria-autocomplete="list"
         aria-keyshortcuts={onAdd ? 'Alt+N' : undefined}
+        aria-invalid={problemId ? true : field?.['aria-invalid']}
         aria-describedby={
-          [field?.['aria-describedby'], onAdd && `${id}-create-hint`]
+          [problemId, field?.['aria-describedby'], onAdd && `${id}-create-hint`]
             .filter(Boolean)
             .join(' ') || undefined
         }

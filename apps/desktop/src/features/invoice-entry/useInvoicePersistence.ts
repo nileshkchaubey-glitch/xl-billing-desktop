@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   BillingApi,
   Invoice,
@@ -20,9 +14,9 @@ interface Options {
   /** Status shown for a seeded form, for example a duplicated bill. */
   restoredLabel?: string;
   inputSnapshot: (includeEmpty?: boolean) => InvoiceInput;
-  partyId: string;
   previewError: string | null;
-  partyInput: RefObject<HTMLInputElement | null>;
+  /** A check stopped the save, so nothing was sent. */
+  onRefused: () => void;
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
   onSaved: (invoice: Invoice, print: boolean, warning?: string) => void;
@@ -38,9 +32,8 @@ export function useInvoicePersistence({
   restored,
   restoredLabel = 'Draft restored',
   inputSnapshot,
-  partyId,
   previewError,
-  partyInput,
+  onRefused,
   onDirty,
   onBusy,
   onSaved,
@@ -86,7 +79,7 @@ export function useInvoicePersistence({
       try {
         snapshot = inputSnapshot(true);
       } catch {
-        setDraftStatus('Draft pending — check numeric fields');
+        setDraftStatus('Draft is waiting. Check the numbers.');
         return;
       }
       const queued = draftQueue.current;
@@ -149,7 +142,7 @@ export function useInvoicePersistence({
         if (!input.lines.length) throw new Error('Add at least one Item');
       } catch (cause) {
         setError(errorMessage(cause));
-        if (!partyId) partyInput.current?.focus();
+        onRefused();
         return;
       }
       saveLock.current = true;
@@ -181,8 +174,7 @@ export function useInvoicePersistence({
       enabled,
       api,
       runActivity,
-      partyId,
-      partyInput,
+      onRefused,
       inputSnapshot,
       previewError,
       onDirty,

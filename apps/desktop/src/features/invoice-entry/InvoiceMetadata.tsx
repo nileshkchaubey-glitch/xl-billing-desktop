@@ -1,9 +1,11 @@
 import { useMemo, type RefObject } from 'react';
 import type { Party } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
+import { Input } from '../../components/FormControls';
 import { Field } from '../../components/ui';
 import { money } from '../../lib/money';
 import { isSaleParty } from '../../lib/partyType';
+import type { InvoiceProblems } from './invoiceProblems';
 
 interface Props {
   fixedPartyName?: string;
@@ -12,6 +14,7 @@ interface Props {
   invoiceDate: string;
   dueDate: string;
   saving: boolean;
+  problems?: InvoiceProblems;
   partyInput: RefObject<HTMLInputElement | null>;
   onPartyChange: (id: string) => void;
   onPartyChosen: () => void;
@@ -27,6 +30,7 @@ export function InvoiceMetadata({
   invoiceDate,
   dueDate,
   saving,
+  problems = {},
   partyInput,
   onPartyChange,
   onPartyChosen,
@@ -61,58 +65,57 @@ export function InvoiceMetadata({
   return (
     <div className="invoice-meta card">
       <div className="party-field">
-        <div className="field-label">
-          Party <span className="required">*</span>
-          {fixedPartyName === undefined && (
-            <button
-              className="text-button"
-              onClick={() => onAddParty('')}
-              disabled={saving}
-            >
-              + Add Party
-            </button>
-          )}
-        </div>
-        {fixedPartyName !== undefined ? (
-          <input
-            aria-label="Party"
-            readOnly
-            value={fixedPartyName}
-            ref={partyInput}
-          />
-        ) : (
-          <Autocomplete
-            label="Party"
-            value={partyId}
-            options={partyOptions}
-            onChange={onPartyChange}
-            onChosen={onPartyChosen}
-            onAdd={onAddParty}
-            inputRef={(element) => {
-              partyInput.current = element;
-            }}
-            placeholder="Search Party name or City · F2"
+        {fixedPartyName === undefined && (
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => onAddParty('')}
             disabled={saving}
-          />
+          >
+            + Add Party
+          </button>
         )}
+        <Field label="Party" required error={problems.party}>
+          {fixedPartyName !== undefined ? (
+            <Input
+              aria-label="Party"
+              readOnly
+              value={fixedPartyName}
+              ref={partyInput}
+            />
+          ) : (
+            <Autocomplete
+              label="Party"
+              value={partyId}
+              options={partyOptions}
+              onChange={onPartyChange}
+              onChosen={onPartyChosen}
+              onAdd={onAddParty}
+              inputRef={(element) => {
+                partyInput.current = element;
+              }}
+              placeholder="Search Party name or City · F2"
+              disabled={saving}
+            />
+          )}
+        </Field>
         <div className="party-outstanding">
           {party ? (
             <>
               <span
                 className={`party-due-chip ${BigInt(party.outstandingPaise) === 0n ? 'party-due-chip--clear' : 'party-due-chip--pending'}`}
               >
-                Previous outstanding{' '}
-                <strong>{money(party.outstandingPaise)}</strong>
+                Party due <strong>{money(party.outstandingPaise)}</strong>
               </span>
               {party.city && <span className="party-city">{party.city}</span>}
             </>
           ) : (
-            'Select a Party to begin'
+            'Choose a Party to start'
           )}
         </div>
       </div>
-      <Field label="Bill date">
-        <input
+      <Field label="Bill date" required error={problems.invoiceDate}>
+        <Input
           type="text"
           inputMode="numeric"
           placeholder="DD/MM/YYYY"
@@ -120,11 +123,10 @@ export function InvoiceMetadata({
           value={invoiceDate}
           onChange={(event) => onInvoiceDateChange(event.target.value)}
           disabled={saving}
-          required
         />
       </Field>
-      <Field label="Due date (optional)">
-        <input
+      <Field label="Due date (optional)" error={problems.dueDate}>
+        <Input
           type="text"
           inputMode="numeric"
           placeholder="DD/MM/YYYY"

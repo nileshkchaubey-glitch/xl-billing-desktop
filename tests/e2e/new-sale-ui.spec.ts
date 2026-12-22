@@ -124,3 +124,56 @@ test('New Sale visual checkpoint retains Party history, opening due and real pay
   await page.keyboard.press('Escape');
   await expect(page.getByRole('listbox')).toHaveCount(0);
 });
+
+test('New Sale shows each mistake at its field and keeps the Save bar inside the window', async ({
+  page,
+  request,
+}) => {
+  expect((await request.post('/__test/reset')).ok()).toBe(true);
+  const { party, items } = await seedMasters(request);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/');
+  const partyBox = page.getByRole('combobox', { name: 'Party', exact: true });
+  const itemBox = page.getByRole('combobox', { name: 'Item 1', exact: true });
+  // The app opens on New Sale with the focus in Party.
+  await expect(partyBox).toBeFocused();
+  await page.keyboard.press('F8');
+  await expect(page.getByRole('alert')).toContainText(
+    'Not saved. Check the fields in red.',
+  );
+  await expect(partyBox).toBeFocused();
+  await expect(partyBox).toHaveAttribute('aria-invalid', 'true');
+  await expect(itemBox).toHaveAccessibleDescription(/Add at least one Item\./);
+  for (const name of ['Save invoice F8', 'Save & Print F9', 'Cancel / Back'])
+    await expect(
+      page.getByRole('button', { name, exact: true }),
+    ).toBeInViewport({ ratio: 1 });
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: 'artifacts/ui-redesign/after/new-sale-mistakes-1024.png',
+  });
+  await partyBox.fill(party.name);
+  await page.keyboard.press('Enter');
+  await itemBox.fill(items[0].name);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  const qty = page.getByLabel('Qty 1', { exact: true });
+  await qty.fill('abc');
+  await page.keyboard.press('F8');
+  await expect(qty).toBeFocused();
+  await expect(qty).toHaveAccessibleDescription(/Qty must be a number/);
+  await qty.fill('5');
+  await page.keyboard.press('F8');
+  await expect(
+    page
+      .getByRole('heading', { name: /^XL\/|^INV/, level: 1 })
+      .or(page.getByTestId('invoice-print'))
+      .first(),
+  ).toBeVisible();
+});

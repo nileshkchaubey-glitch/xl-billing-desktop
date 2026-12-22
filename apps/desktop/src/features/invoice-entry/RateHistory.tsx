@@ -19,6 +19,7 @@ export function RateHistory({
   required,
   loading = false,
   onRetry,
+  problemId,
 }: {
   row: number;
   rates: ItemRateHistory[] | undefined;
@@ -34,6 +35,8 @@ export function RateHistory({
   required?: boolean;
   loading?: boolean;
   onRetry?: () => void;
+  /** The id of the red text about this rate. */
+  problemId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLDivElement>(null);
@@ -104,7 +107,12 @@ export function RateHistory({
         aria-haspopup={historyEnabled ? 'dialog' : undefined}
         aria-controls={visible ? `${id}-prices` : undefined}
         aria-keyshortcuts={historyEnabled ? 'Alt+ArrowDown' : undefined}
-        aria-describedby={historyEnabled ? `${id}-hint` : undefined}
+        aria-invalid={problemId ? true : undefined}
+        aria-describedby={
+          [problemId, historyEnabled && `${id}-hint`]
+            .filter(Boolean)
+            .join(' ') || undefined
+        }
         inputMode="decimal"
         value={value}
         disabled={disabled}

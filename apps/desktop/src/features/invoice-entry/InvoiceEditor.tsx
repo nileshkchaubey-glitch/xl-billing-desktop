@@ -16,7 +16,8 @@ import type {
   Party,
 } from '../../../../../packages/contracts';
 import { PartyHistory } from './PartyHistory';
-import { ErrorBanner, Field } from '../../components/ui';
+import { TextArea } from '../../components/FormControls';
+import { Field } from '../../components/ui';
 import { PartyDialog, ItemDialog } from '../masters/MasterDialogs';
 import { SALE_PARTY_TYPES } from '../../lib/partyType';
 import {
@@ -39,6 +40,12 @@ import {
 import { InvoiceMetadata } from './InvoiceMetadata';
 import { InvoiceLines } from './InvoiceLines';
 import { InvoiceNotes, InvoiceSummary } from './InvoiceSummary';
+import {
+  findProblems,
+  withoutProblems,
+  withoutRow,
+  type InvoiceProblems,
+} from './invoiceProblems';
 import { invoiceSnapshot } from './invoiceSnapshot';
 import { useInvoicePersistence } from './useInvoicePersistence';
 import { useInvoiceAmendment } from './useInvoiceAmendment';
@@ -156,7 +163,9 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     const createFocus = useRef<HTMLElement | null>(null);
     const [help, setHelp] = useState(false);
     const [confirmPrint, setConfirmPrint] = useState(false);
-    const [numberPreview, setNumberPreview] = useState('Number on save');
+    const [numberPreview, setNumberPreview] = useState(
+      'Bill no. given on save',
+    );
     useEffect(() => {
       if (editingInvoice) return;
       let current = true;
@@ -164,22 +173,19 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       try {
         date = parseDisplayDate(invoiceDate);
       } catch {
-        setNumberPreview('Number preview needs a valid bill date');
+        setNumberPreview('Check the bill date to see the bill no.');
         return;
       }
-      setNumberPreview('Loading number preview…');
+      setNumberPreview('Next bill no. …');
       void api
         .previewInvoiceNumber(date)
         .then((preview) => {
-          if (current)
-            setNumberPreview(
-              `${preview.mode === 'XL_FY' ? 'FY' : 'Continuous'} · ${preview.nextNumber} (indicative)`,
-            );
+          if (current) setNumberPreview(`Next bill no. ${preview.nextNumber}`);
         })
         .catch((cause) => {
           if (current)
             setNumberPreview(
-              `Number preview unavailable: ${errorMessage(cause)}`,
+              `Cannot show the next bill no.: ${errorMessage(cause)}`,
             );
         });
       return () => {
@@ -261,15 +267,62 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       (saving: boolean) => onBusy(saving || !!createIntent),
       [onBusy, createIntent],
     );
+    // Red text under the fields, found by the last refused save (#135).
+    const [problems, setProblems] = useState<InvoiceProblems>({});
+    const [marked, setMarked] = useState(false);
+    const [refusals, setRefusals] = useState(0);
+    const workspace = useRef<HTMLDivElement>(null);
+    // The field in use, also while a dialog is open or a save locks the fields.
+    const lastField = useRef<HTMLElement | null>(null);
+    const savingToPrint = useRef(false);
+    const showProblems = useCallback(() => {
+      const found = findProblems(
+        {
+          partyId,
+          invoiceDate,
+          dueDate,
+          lines,
+          discountKind,
+          discount,
+          received,
+        },
+        items,
+        editingInvoice ? reason : undefined,
+      );
+      setProblems(found);
+      setMarked(Object.keys(found).length > 0);
+      setRefusals((count) => count + 1);
+    }, [
+      partyId,
+      invoiceDate,
+      dueDate,
+      lines,
+      discountKind,
+      discount,
+      received,
+      items,
+      editingInvoice,
+      reason,
+    ]);
+    const firstMistake = () =>
+      workspace.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    useEffect(() => {
+      if (refusals) firstMistake()?.focus();
+    }, [refusals]);
+    // Once all the red fields are changed, no old message stays.
+    const messages = Object.values(problems);
+    const problemText =
+      messages.length > 1 ? 'Check the fields in red.' : (messages[0] ?? null);
+    const fixed = (match: (field: string) => boolean) =>
+      setProblems((current) => withoutProblems(current, match));
     const creation = useInvoicePersistence({
       enabled: !editingInvoice,
       api,
       restored: !!initialDraft,
       restoredLabel: draftLabel,
       inputSnapshot,
-      partyId,
       previewError,
-      partyInput,
+      onRefused: showProblems,
       onDirty,
       onBusy: reportBusy,
       onSaved,
@@ -281,6 +334,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       reason,
       inputSnapshot,
       previewError,
+      onRefused: showProblems,
       onDirty,
       onBusy: reportBusy,
       onSaved,
@@ -293,8 +347,21 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       markDirty,
       discard,
       flushDraft,
-      save,
+      save: sendBill,
     } = editingInvoice ? amendment : creation;
+    const save = useCallback(
+      (print: boolean) => {
+        setProblems({});
+        setMarked(false);
+        return sendBill(print);
+      },
+      [sendBill],
+    );
+    // The fields are locked while saving; the one in use gets the focus back.
+    useEffect(() => {
+      if (error && !saving && document.activeElement === document.body)
+        lastField.current?.focus();
+    }, [error, saving]);
     useImperativeHandle(ref, () => ({ discard, flushDraft }), [
       discard,
       flushDraft,
@@ -305,6 +372,11 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     }, [editingInvoice]);
     const updateLine = (index: number, change: Partial<EditorLine>) => {
       markDirty();
+      fixed(
+        (field) =>
+          /^(items|discount|received)$/.test(field) ||
+          field.endsWith(`-${index}`),
+      );
       setLines((current) =>
         current.map((line, row) =>
           row === index ? { ...line, ...change } : line,
@@ -328,6 +400,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     function selectParty(id: string) {
       clearLastRates();
       setPartyId(id);
+      fixed((field) => field === 'party');
       markDirty();
     }
     function focusNextItem(index: number) {
@@ -340,6 +413,8 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     }
     function removeRow(index: number) {
       markDirty();
+      fixed((field) => /^(discount|received)$/.test(field));
+      setProblems((current) => withoutRow(current, index));
       setLines((current) =>
         current.length === 1
           ? [blankLine()]
@@ -377,7 +452,13 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
     });
     return (
       <div
+        ref={workspace}
         className="invoice-workspace"
+        onFocusCapture={(event) => {
+          // React also sends the focus of the dialogs opened from here.
+          if (event.currentTarget.contains(event.target))
+            lastField.current = event.target;
+        }}
         role={editingInvoice ? 'region' : undefined}
         aria-label={editingInvoice ? 'Edit Invoice' : undefined}
       >
@@ -389,7 +470,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           saving={saving}
           numberPreview={
             editingInvoice
-              ? `${editingInvoice.invoiceNumber} · Revision ${editingInvoice.revision}`
+              ? `${editingInvoice.invoiceNumber} · Version ${editingInvoice.revision}`
               : numberPreview
           }
           onSettings={
@@ -406,23 +487,22 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
               : undefined
           }
         />
-        <ErrorBanner message={error} />
         {editingInvoice && (
           <div className="invoice-edit-reason card">
             <p>
               Invoice number and Party cannot change. The earlier version stays
               saved.
             </p>
-            <Field label="Reason for changes">
-              <textarea
+            <Field label="Reason for changes" required error={problems.reason}>
+              <TextArea
                 ref={reasonInput}
                 rows={1}
-                required
                 maxLength={1000}
                 value={reason}
                 disabled={saving}
                 onChange={(event) => {
                   markDirty();
+                  fixed((field) => field === 'reason');
                   setReason(event.target.value);
                 }}
               />
@@ -438,6 +518,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
               invoiceDate={invoiceDate}
               dueDate={dueDate}
               saving={saving}
+              problems={problems}
               partyInput={partyInput}
               onPartyChange={selectParty}
               onPartyChosen={() =>
@@ -449,10 +530,12 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
               }}
               onInvoiceDateChange={(value) => {
                 markDirty();
+                fixed((field) => field.endsWith('Date'));
                 setInvoiceDate(value);
               }}
               onDueDateChange={(value) => {
                 markDirty();
+                fixed((field) => field === 'dueDate');
                 setDueDate(value);
               }}
             />
@@ -472,6 +555,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
               stock={stock}
               preview={preview}
               saving={saving}
+              problems={problems}
               rateHistory={rateHistory}
               historyKey={partyId}
               onLoadRateHistory={loadRateHistory}
@@ -505,19 +589,23 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
             paymentMethod={paymentMethod}
             preview={preview}
             previewError={previewError}
+            problems={problems}
             dirty={dirty}
             saving={saving}
             onDiscountKindChange={(value) => {
               markDirty();
+              fixed((field) => /^(discount|received)$/.test(field));
               setDiscountKind(value);
               setDiscount('0.00');
             }}
             onDiscountChange={(value) => {
               markDirty();
+              fixed((field) => /^(discount|received)$/.test(field));
               setDiscount(value);
             }}
             onReceivedChange={(value) => {
               markDirty();
+              fixed((field) => field === 'received');
               setReceived(value);
             }}
             onPaymentMethodChange={(value) => {
@@ -531,6 +619,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           draftStatus={draftStatus}
           dirty={dirty}
           saving={saving}
+          problem={marked ? problemText : error}
           onCancel={onCancel}
           onSave={save}
           compactTotals={workspaceControls ? preview : undefined}
@@ -570,7 +659,14 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           editing={!!editingInvoice}
           open={confirmPrint}
           onOpenChange={setConfirmPrint}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const field = savingToPrint.current ? firstMistake() : null;
+            savingToPrint.current = false;
+            (field ?? lastField.current)?.focus();
+          }}
           onConfirm={() => {
+            savingToPrint.current = true;
             setConfirmPrint(false);
             void save(true);
           }}

@@ -163,6 +163,7 @@ async function captureScreen(page: Page, name: string) {
       'sales-v2',
       'items',
       'items-history',
+      'new-sale',
       'reports',
     ].includes(name)
   )

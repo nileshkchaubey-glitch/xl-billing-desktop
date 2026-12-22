@@ -10,10 +10,7 @@ export type EditorLine = {
 };
 const moneyText = z
   .string()
-  .regex(
-    /^\d{1,17}(?:\.\d{1,2})?$/,
-    'Use a positive amount with up to 2 decimals',
-  );
+  .regex(/^\d{1,17}(?:\.\d{1,2})?$/, 'Use numbers only, with up to 2 decimals');
 export function parseRupees(value: string): string {
   moneyText.parse(value);
   const [whole, fraction = ''] = value.split('.');
@@ -97,22 +94,20 @@ export function clientPreview(
     const item = items.find((candidate) => candidate.id === line.itemId);
     if (!item) throw new Error('Select an active item');
     if (!/^\d{1,12}(?:\.\d{1,6})?$/.test(line.qty))
-      throw new Error(
-        'Qty must be a positive decimal without exponent notation',
-      );
+      throw new Error('Qty must be a number, such as 5 or 2.5');
     const [whole, fraction = ''] = line.qty.split('.');
     if (fraction.length > item.qtyPrecision)
       throw new Error(
         `${item.name}: Qty allows ${item.qtyPrecision} decimal places`,
       );
     if (line.packs !== '' && !/^[1-9]\d{0,8}$/.test(line.packs))
-      throw new Error('Packs must be blank or a positive whole number');
+      throw new Error('Packs must be a whole number, or empty');
     const scale = 10n ** BigInt(fraction.length);
     const qty =
       (BigInt(whole) * scale + BigInt(fraction || '0')) *
       BigInt(line.packs || '1');
     if (qty <= 0n || qty > 999999999999n * scale)
-      throw new Error('Qty is outside the supported range');
+      throw new Error('Qty must be more than 0 and not too big');
     const raw = qty * BigInt(parseRupees(line.rate));
     const amount = (raw + scale / 2n) / scale;
     if (amount > MAX)
@@ -141,7 +136,7 @@ export function clientPreview(
     throw new Error('Discount cannot exceed the subtotal');
   const total = subtotal - discountPaise;
   const paid = BigInt(parseRupees(received));
-  if (paid > total) throw new Error('Received cannot exceed the invoice total');
+  if (paid > total) throw new Error('Received cannot exceed the bill total');
   return {
     lines: calculated,
     subtotal,
@@ -172,7 +167,7 @@ export const invoiceSchema = z
             .string()
             .regex(
               /^(?:[1-9]\d{0,8})?$/,
-              'Packs must be blank or a positive whole number',
+              'Packs must be a whole number, or empty',
             ),
           qty: z.string().regex(/^\d{1,12}(?:\.\d{1,6})?$/, 'Check Qty'),
           ratePaise: z.string().regex(/^\d+$/),
