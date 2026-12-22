@@ -77,6 +77,22 @@ export function blankPurchaseLine(): PurchaseEditorLine {
   return { itemId: '', packs: '', qty: '1', rateKind: 'UNIT', rate: '0.00' };
 }
 
+/** Also true for an empty text. */
+export const isZero = (text: string) => /^0*(?:\.0*)?$/.test(text);
+
+/**
+ * A row where nothing was typed, such as the extra row that Enter adds. It is
+ * not saved. "per pack" alone is a choice, not something typed.
+ */
+export function isEmptyRow(line: PurchaseEditorLine): boolean {
+  return (
+    !line.itemId &&
+    !line.packs.trim() &&
+    /^1?$/.test(line.qty.trim()) &&
+    isZero(line.rate.trim())
+  );
+}
+
 export function blankPurchaseForm(
   key: string = crypto.randomUUID(),
 ): PurchaseForm {
@@ -137,13 +153,15 @@ export function signedMoney(paise: string): string {
 
 export interface BuiltPurchase {
   input: PurchaseInput;
-  /** Editor row of each input line, in order (blank rows are skipped). */
+  /** Editor row of each input line, in order (rows without an Item are skipped). */
   rows: number[];
 }
 
 /**
  * The bill as Rust receives it. Throws a short message for anything React
  * can check itself (dates, rupee text, round-off); Rust checks the rest.
+ * Rows without an Item are left out, so the totals show while a row is being
+ * filled; a save uses purchaseToSave.
  */
 export function buildPurchase(form: PurchaseForm): BuiltPurchase {
   if (!form.supplierId) throw new Error('Select a Supplier');
@@ -227,6 +245,14 @@ export function buildPurchase(form: PurchaseForm): BuiltPurchase {
         : {}),
     },
   };
+}
+
+/** The bill to save: never leaves out a row where something was typed (#175). */
+export function purchaseToSave(form: PurchaseForm): PurchaseInput {
+  const row = form.lines.findIndex((line) => !line.itemId && !isEmptyRow(line));
+  if (row >= 0)
+    throw new Error(`Row ${row + 1}: Choose an Item for this line.`);
+  return buildPurchase(form).input;
 }
 
 /** Same bill with any request key: used to reuse the key only on a retry. */

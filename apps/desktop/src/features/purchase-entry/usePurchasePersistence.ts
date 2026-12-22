@@ -6,9 +6,9 @@ import type {
 } from '../../../../../packages/contracts';
 import { errorMessage } from '../../lib/money';
 import {
-  buildPurchase,
   draftInput,
   purchaseSignature,
+  purchaseToSave,
   type PurchaseForm,
 } from './purchaseModel';
 
@@ -140,7 +140,7 @@ export function usePurchasePersistence({
       setError(null);
       let input: PurchaseInput;
       try {
-        input = buildPurchase(form).input;
+        input = purchaseToSave(form);
       } catch (cause) {
         setError(errorMessage(cause));
         onRefused(errorMessage(cause));
