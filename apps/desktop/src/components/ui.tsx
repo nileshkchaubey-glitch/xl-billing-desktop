@@ -1,5 +1,11 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useRef, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useId,
+  useRef,
+  type ReactNode,
+} from 'react';
 
 export function Modal({
   open,
@@ -75,20 +81,70 @@ export function Modal({
     </Dialog.Root>
   );
 }
+
+type FieldControl = {
+  'aria-labelledby': string;
+  'aria-describedby'?: string;
+  'aria-required'?: true;
+  'aria-invalid'?: true;
+};
+const FieldContext = createContext<FieldControl | null>(null);
+
+/**
+ * Name, hint, error and required state for the control inside a Field. The
+ * shared Input and Select read it; a plain input keeps its name from the label.
+ */
+export function useFieldControl() {
+  return useContext(FieldContext);
+}
+
+/** Label, control, hint and error. Pass `error` to show it under the control. */
 export function Field({
   label,
   children,
   hint,
+  error,
+  required = false,
 }: {
   label: string;
   children: ReactNode;
   hint?: string;
+  error?: string | null;
+  required?: boolean;
 }) {
+  const id = useId();
+  const describedBy = [hint && `${id}-hint`, error && `${id}-error`]
+    .filter(Boolean)
+    .join(' ');
+  const control: FieldControl = {
+    'aria-labelledby': `${id}-label`,
+    'aria-describedby': describedBy || undefined,
+    'aria-required': required || undefined,
+    'aria-invalid': error ? true : undefined,
+  };
   return (
     <label className="field">
-      <span>{label}</span>
-      {children}
-      {hint && <small className="muted">{hint}</small>}
+      {required ? (
+        <span>
+          <span id={`${id}-label`}>{label}</span>
+          <span className="field-star" aria-hidden="true">
+            {' *'}
+          </span>
+        </span>
+      ) : (
+        <span id={`${id}-label`}>{label}</span>
+      )}
+      <FieldContext.Provider value={control}>{children}</FieldContext.Provider>
+      {hint && (
+        <small id={`${id}-hint`} className="muted">
+          {hint}
+        </small>
+      )}
+      {error && (
+        <small id={`${id}-error`} className="field-problem">
+          {error}
+        </small>
+      )}
     </label>
   );
 }

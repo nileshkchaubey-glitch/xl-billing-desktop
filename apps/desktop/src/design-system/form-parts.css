@@ -1,0 +1,199 @@
+/* Shared form parts (#130): Field with a new control, Input, Select, Button,
+   status label, save messages. Values come only from tokens.css.
+   No element has the id "form-parts". It is in :is() only to put these rules
+   above the old screen layers without !important; #140 takes it out. */
+@media screen {
+  :is(.form-input, .form-select, #form-parts) {
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--control);
+    min-height: 0;
+    margin: 0;
+    padding: 0 var(--sp-12);
+    border: 1px solid var(--field-line);
+    border-radius: var(--r-6);
+    background-color: var(--panel);
+    box-shadow: none;
+    color: var(--text);
+    font-size: var(--fs-14);
+    font-weight: 400;
+  }
+  :is(.form-input--money, #form-parts) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  :is(.form-input, .form-select, #form-parts):focus-visible {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+  }
+  :is(.form-input, .form-select, #form-parts)[aria-invalid='true'] {
+    border-color: var(--danger);
+    box-shadow: inset 0 0 0 1px var(--danger);
+  }
+  :is(.form-input, .form-select, #form-parts):disabled {
+    background-color: var(--subtle);
+    color: var(--text-2);
+    opacity: 1;
+  }
+
+  :is(.field, #form-parts):has(> .form-input, > .form-select) {
+    gap: var(--sp-4);
+  }
+  :is(.field, #form-parts):has(> .form-input, > .form-select) > span {
+    color: var(--text);
+    font-size: var(--fs-14);
+    font-weight: 600;
+  }
+  :is(.field, #form-parts):has(> .form-input, > .form-select) > small {
+    color: var(--text-2);
+    font-size: var(--fs-12);
+  }
+  :is(.field-star, #form-parts) {
+    color: var(--danger);
+  }
+  :is(.field, #form-parts) > small.field-problem {
+    color: var(--danger);
+    font-size: var(--fs-12);
+    font-weight: 600;
+  }
+
+  :is(.form-button, #form-parts) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-8);
+    height: var(--control);
+    min-height: 0;
+    padding: 0 var(--sp-16);
+    border: 1px solid var(--field-line);
+    border-radius: var(--r-6);
+    background: var(--panel);
+    box-shadow: none;
+    color: var(--text);
+    font-size: var(--fs-14);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  :is(.form-button--main, #form-parts) {
+    border-color: var(--screen-work, var(--accent));
+    background: var(--screen-work, var(--accent));
+    color: var(--panel);
+  }
+  :is(.form-button--danger, #form-parts) {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: var(--panel);
+  }
+  :is(.form-button, #form-parts):hover:not(:disabled) {
+    filter: brightness(0.94);
+  }
+  :is(.form-button, #form-parts):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  :is(.form-button, #form-parts):disabled {
+    border-color: var(--line);
+    background: var(--off-soft);
+    color: var(--off);
+    opacity: 1;
+    cursor: default;
+  }
+  :is(.form-button, #form-parts) kbd {
+    padding: 0 var(--sp-4);
+    border: 1px solid currentColor;
+    border-radius: var(--r-6);
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: var(--fs-12);
+    font-weight: 600;
+  }
+
+  :is(.status-label, #form-parts) {
+    display: inline-block;
+    padding: 0 var(--sp-8);
+    border-radius: var(--r-full);
+    font-size: var(--fs-12);
+    font-weight: 600;
+    line-height: 1.7;
+    white-space: nowrap;
+  }
+  :is(.status-label--paid, #form-parts) {
+    background: var(--paid-soft);
+    color: var(--paid);
+  }
+  :is(.status-label--part, #form-parts) {
+    background: var(--part-soft);
+    color: var(--part);
+  }
+  :is(.status-label--due, #form-parts) {
+    background: var(--due-soft);
+    color: var(--due);
+  }
+  :is(.status-label--off, #form-parts) {
+    background: var(--off-soft);
+    color: var(--off);
+  }
+
+  /* Bottom right, above the Save bar and under an open dialog (80). */
+  .toast-region {
+    position: fixed;
+    z-index: 79;
+    right: var(--sp-16);
+    bottom: calc(var(--control) + var(--sp-32));
+    max-width: min(440px, calc(100vw - var(--sp-32)));
+  }
+  .toast {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-12);
+    margin: 0;
+    padding: var(--sp-12) var(--sp-16);
+    border-radius: var(--r-6);
+    box-shadow: 0 4px 16px var(--field-line);
+    color: var(--panel);
+    font-size: var(--fs-14);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .toast--saved {
+    background: var(--saved);
+  }
+  .toast--not-saved {
+    background: var(--due);
+  }
+  :is(.toast, #form-parts) button {
+    flex-shrink: 0;
+    width: var(--sp-24);
+    height: var(--sp-24);
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-6);
+    background: transparent;
+    color: inherit;
+    font-size: var(--fs-20);
+    line-height: 1;
+    cursor: pointer;
+  }
+  :is(.toast, #form-parts) button:focus-visible {
+    outline: 2px solid var(--panel);
+    outline-offset: 2px;
+  }
+
+  :is(.last-saved, #form-parts) {
+    margin: 0;
+    color: var(--saved);
+    font-size: var(--fs-14);
+    font-weight: 600;
+  }
+}
+
+@media print {
+  .toast-region {
+    display: none;
+  }
+}
