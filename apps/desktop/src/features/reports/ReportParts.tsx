@@ -6,13 +6,15 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import type { Party } from '../../../../../packages/contracts';
+import type { Item, Party } from '../../../../../packages/contracts';
 import { Autocomplete, type Choice } from '../../components/Autocomplete';
 import { Button, Input, Select } from '../../components/FormControls';
+import { ListPages } from '../../components/register/ListParts';
 import { Field } from '../../components/ui';
 import { displayDate, todayInIndia } from '../../lib/money';
 import {
   dateRange,
+  matchingReportItems,
   matchingReportParties,
   reportDatePresets,
 } from './reportFilters';
@@ -186,6 +188,36 @@ export function ReportPartyField({
   );
 }
 
+export function ReportItemField({
+  items,
+  ...field
+}: {
+  items: Item[];
+  value: string;
+  onChange: (id: string) => void;
+  disabled?: boolean;
+}) {
+  const choices = useMemo(
+    () =>
+      items.map(({ id, name, unit, brand, packing }) => ({
+        id,
+        name: `${name} · ${unit}`,
+        detail: [brand, packing].filter(Boolean).join(' · '),
+      })),
+    [items],
+  );
+  return (
+    <ReportLookup
+      label="Item"
+      all="All items"
+      choices={choices}
+      search={(query) => matchingReportItems(items, query, '')}
+      placeholder="Name, brand, packing or unit"
+      {...field}
+    />
+  );
+}
+
 const CHOOSE = 'choose';
 
 /** Quick dates. "Choose dates" shows From date and To date next to it. */
@@ -272,6 +304,30 @@ export function ReportDates({
         </>
       )}
     </>
+  );
+}
+
+export function ReportAsOf({
+  value,
+  onChange,
+  disabled,
+  problem,
+}: {
+  value: string;
+  onChange: (date: string) => void;
+  disabled?: boolean;
+  problem?: string;
+}) {
+  return (
+    <Field label="As of date" error={problem}>
+      <Input
+        type="date"
+        required
+        disabled={disabled}
+        value={value}
+        onChange={({ target }) => onChange(target.value)}
+      />
+    </Field>
   );
 }
 
@@ -383,5 +439,35 @@ export function ReportResults({
       )}
       {below}
     </section>
+  );
+}
+
+const PAGE_SIZE = 50;
+
+/** Page buttons for rows that come 50 at a time. */
+export function ReportPages({
+  offset,
+  total,
+  noun,
+  disabled,
+  onOffset,
+}: {
+  offset: number;
+  total: number;
+  noun: string;
+  disabled: boolean;
+  onOffset: (offset: number) => void;
+}) {
+  if (!total) return null;
+  return (
+    <ListPages
+      page={Math.floor(offset / PAGE_SIZE)}
+      pageSize={PAGE_SIZE}
+      total={total}
+      noun={noun}
+      keys=""
+      disabled={disabled}
+      onPage={(page) => onOffset(page * PAGE_SIZE)}
+    />
   );
 }

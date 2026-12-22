@@ -175,6 +175,7 @@ export function ListPages({
   total,
   noun,
   keys = '↑ ↓ move · Enter open · Esc back to search',
+  disabled = false,
   onPage,
   children,
 }: {
@@ -183,6 +184,8 @@ export function ListPages({
   total: number;
   noun: string;
   keys?: string;
+  /** Locks the page buttons, for example while a report has new filters. */
+  disabled?: boolean;
   onPage: (page: number) => void;
   children?: ReactNode;
 }) {
@@ -195,13 +198,19 @@ export function ListPages({
       </span>
       <span className="list-keys">{keys}</span>
       {children}
-      <Button disabled={page === 0} onClick={() => onPage(page - 1)}>
+      <Button
+        disabled={disabled || page === 0}
+        onClick={() => onPage(page - 1)}
+      >
         Previous
       </Button>
       <span role="status">
         Page {page + 1} of {pageCount}
       </span>
-      <Button disabled={page + 1 >= pageCount} onClick={() => onPage(page + 1)}>
+      <Button
+        disabled={disabled || page + 1 >= pageCount}
+        onClick={() => onPage(page + 1)}
+      >
         Next
       </Button>
     </div>

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type {
   BillingApi,
   Item,
@@ -7,22 +7,38 @@ import type {
   PartyItemSalesDetailPage,
   PartyItemSalesPage,
 } from '../../../../../packages/contracts';
-import { Icon } from '../../components/Icon';
-import { ErrorBanner, Field } from '../../components/ui';
-import { errorMessage, money, todayInIndia } from '../../lib/money';
+import { Button } from '../../components/FormControls';
+import {
+  registerRowKeys,
+  ROW_FOCUS,
+} from '../../components/register/rowKeyboard';
+import { ErrorBanner } from '../../components/ui';
+import {
+  displayDate,
+  errorMessage,
+  money,
+  todayInIndia,
+} from '../../lib/money';
 import {
   useCsvDownload,
   useUpdateActivity,
 } from '../../services/update-activity';
-import {
-  dateRange,
-  matchingReportItems,
-  matchingReportParties,
-  reportDatePresets,
-  savedQuantity,
-} from './reportFilters';
-
 import { purchaseCsv, type PurchaseView } from './purchaseExport';
+import { dateRange, savedQuantity } from './reportFilters';
+import {
+  datesText,
+  ReportDates,
+  ReportFilters,
+  ReportItemField,
+  ReportPage,
+  ReportPages,
+  ReportPartyField,
+  ReportResults,
+  ReportShowing,
+  without,
+  type FilterProblems,
+} from './ReportParts';
+import { ReportHeading } from './ReportTable';
 
 const PAGE_SIZE = 50;
 
@@ -44,8 +60,6 @@ export function PartyItemSales({
   );
   const [partyId, setPartyId] = useState('');
   const [itemId, setItemId] = useState('');
-  const [partySearch, setPartySearch] = useState('');
-  const [itemSearch, setItemSearch] = useState('');
   const [applied, setApplied] = useState<PartyItemSalesFilter | null>(null);
   const [page, setPage] = useState<PartyItemSalesPage | null>(null);
   const [detailPage, setDetailPage] = useState<PartyItemSalesDetailPage | null>(
@@ -56,10 +70,11 @@ export function PartyItemSales({
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<FilterProblems>({});
   const request = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const visibleParties = matchingReportParties(parties, partySearch, partyId);
-  const visibleItems = matchingReportItems(items, itemSearch, itemId);
+  const table = useRef<HTMLTableElement>(null);
+  const locked = loading || exporting;
   const changed =
     applied !== null &&
     (range.fromDate !== applied.fromDate ||
@@ -98,7 +113,7 @@ export function PartyItemSales({
           Math.min(filter.limit, Math.max(0, result.totalRows - filter.offset))
       ) {
         throw new Error(
-          'Sales data changed or the page is incomplete. Run the report again.',
+          'Sale bills changed or some rows are missing. Run the report again.',
         );
       }
       if (response.view === 'summary') setPage(response.data);
@@ -154,23 +169,52 @@ export function PartyItemSales({
     }
   }
 
-  return (
-    <section
-      className="party-item-workspace"
-      aria-label="Party and Item sales analytics"
+  const billCell = (id: string, number: string): ReactNode =>
+    onOpenInvoice ? (
+      <button
+        type="button"
+        className="invoice-link"
+        {...{ [ROW_FOCUS]: '' }}
+        disabled={changed || exporting}
+        onClick={() => onOpenInvoice(id)}
+      >
+        {number}
+      </button>
+    ) : (
+      number
+    );
+  const viewButton = (next: PurchaseView, text: string) => (
+    <Button
+      aria-pressed={view === next}
+      disabled={changed || locked}
+      onClick={() => switchView(next)}
     >
-      <form
-        className="card report-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
+      {text}
+    </Button>
+  );
+
+  return (
+    <ReportPage label="Party and Item sales analytics">
+      <ReportHeading
+        work="sale"
+        chip="SALE"
+        title="Party / Item wise Sale"
+        note="Items on saved bills, for up to 366 days. Amounts are before bill discount; this is not profit or money received."
+      />
+      <ReportFilters
+        loading={loading}
+        disabled={exporting}
+        problems={problems}
+        onRun={() => {
           if (
             !range.fromDate ||
             !range.toDate ||
             range.fromDate > range.toDate
           ) {
-            setError('Choose a valid From and To date.');
+            setProblems({ dates: 'From date must be on or before To date.' });
             return;
           }
+          setProblems({});
           void load(
             {
               ...range,
@@ -184,218 +228,128 @@ export function PartyItemSales({
           );
         }}
       >
-        <h2>Party &amp; Item sales</h2>
-        <p className="muted report-help">
-          Review saved purchases by Party, Item and unit. Choose up to 366 days.
-          Values are before invoice-level discounts, not profit or collections.
-        </p>
-        <div className="workflow-fields report-filter-fields">
-          <Field label="Find Party">
-            <input
-              type="search"
-              value={partySearch}
-              disabled={loading || exporting}
-              placeholder="Name, city or phone"
-              onChange={(e) => setPartySearch(e.target.value)}
-            />
-          </Field>
-          <Field label="Party">
-            <select
-              value={partyId}
-              disabled={loading || exporting}
-              onChange={(e) => setPartyId(e.target.value)}
-            >
-              <option value="">All Parties</option>
-              {visibleParties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Find Item">
-            <input
-              type="search"
-              value={itemSearch}
-              disabled={loading || exporting}
-              placeholder="Name, brand, packing or unit"
-              onChange={(e) => setItemSearch(e.target.value)}
-            />
-          </Field>
-          <Field label="Item">
-            <select
-              value={itemId}
-              disabled={loading || exporting}
-              onChange={(e) => setItemId(e.target.value)}
-            >
-              <option value="">All Items</option>
-              {visibleItems.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name} · {item.unit}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="From date">
-            <input
-              type="date"
-              required
-              value={range.fromDate}
-              disabled={loading || exporting}
-              onChange={(e) => setRange({ ...range, fromDate: e.target.value })}
-            />
-          </Field>
-          <Field label="To date">
-            <input
-              type="date"
-              required
-              value={range.toDate}
-              disabled={loading || exporting}
-              onChange={(e) => setRange({ ...range, toDate: e.target.value })}
-            />
-          </Field>
-        </div>
-        <div
-          className="report-date-presets"
-          role="group"
-          aria-label="Quick sales date range"
-        >
-          {reportDatePresets
-            .filter((preset) => preset.value !== 'all')
-            .map(({ value, label }) => (
-              <button
-                type="button"
-                key={value}
-                className="button report-date-preset"
-                disabled={loading || exporting}
-                onClick={() => setRange(dateRange(value, todayInIndia()))}
-              >
-                {label}
-              </button>
-            ))}
-        </div>
-        <button
-          type="submit"
-          className="button primary report-run"
-          disabled={loading || exporting}
-        >
-          <Icon name="reports" />
-          Run sales summary
-        </button>
-      </form>
+        <ReportPartyField
+          parties={parties}
+          value={partyId}
+          disabled={locked}
+          onChange={setPartyId}
+        />
+        <ReportItemField
+          items={items}
+          value={itemId}
+          disabled={locked}
+          onChange={setItemId}
+        />
+        <ReportDates
+          from={range.fromDate}
+          to={range.toDate}
+          needed
+          disabled={locked}
+          problem={problems.dates}
+          onChange={(next) => {
+            setRange(next);
+            setProblems(without('dates'));
+          }}
+        />
+      </ReportFilters>
       <ErrorBanner message={error} />
       {applied && (
-        <section
-          className="card register workflow-section report-results"
-          aria-busy={loading}
-        >
-          <div className="register-toolbar report-results-heading">
-            <h2 ref={heading} tabIndex={-1}>
-              {view === 'summary' ? 'Purchase summary' : 'Purchase details'}
-            </h2>
-            {loading && <span role="status">Loading purchases…</span>}
-            {result && (
-              <>
-                <button
-                  type="button"
-                  className="button"
-                  aria-pressed={view === 'summary'}
-                  disabled={changed || loading || exporting}
-                  onClick={() => switchView('summary')}
-                >
-                  Summary
-                </button>
-                <button
-                  type="button"
-                  className="button"
-                  aria-pressed={view === 'details'}
-                  disabled={changed || loading || exporting}
-                  onClick={() => switchView('details')}
-                >
-                  Details
-                </button>
-                <button
-                  type="button"
-                  className="button"
-                  disabled={
-                    changed || loading || exporting || result.totalRows > 10000
-                  }
-                  onClick={() => void exportRows()}
-                >
-                  {exporting ? 'Exporting…' : 'Export all rows (CSV)'}
-                </button>
-                {result.totalRows > 10000 && (
-                  <span className="muted">
-                    Narrow filters to export at most 10,000 rows.
-                  </span>
-                )}
-              </>
-            )}
-          </div>
-          <div className="report-scope-note report-applied">
-            <p>
-              <strong>Applied:</strong>{' '}
-              {applied.partyId
+        <>
+          <ReportShowing
+            label="Applied sale filters"
+            parts={[
+              applied.partyId
                 ? (parties.find((p) => p.id === applied.partyId)?.name ??
-                  'Selected Party')
-                : 'All Parties'}{' '}
-              ·{' '}
-              {applied.itemId
+                  'Selected party')
+                : 'All parties',
+              applied.itemId
                 ? (items.find((i) => i.id === applied.itemId)?.name ??
-                  'Selected Item')
-                : 'All Items'}{' '}
-              · {applied.fromDate} to {applied.toDate}
-            </p>
-            <p>
-              Currently valid issued invoices only. Historical status at the end
-              date is not reconstructed.
-            </p>
-            {changed && (
-              <p role="status">Filters changed. Run sales summary to update.</p>
-            )}
-            {result && (
-              <p>
-                {result.totalRows}{' '}
-                {view === 'summary'
-                  ? 'Party / Item / Unit groups'
-                  : 'saved invoice lines'}{' '}
-                · {result.excludedUnresolvedLinesInWindow} unresolved imported
-                lines excluded across the date window.
-              </p>
-            )}
-          </div>
-          {result && (
-            <>
-              <div
-                className="register-scroll report-scroll"
-                role="region"
-                aria-label={
-                  view === 'summary'
-                    ? 'Purchase summary records'
-                    : 'Purchase detail records'
-                }
-                tabIndex={0}
+                  'Selected item')
+                : 'All items',
+              datesText(applied.fromDate, applied.toDate),
+            ]}
+            changed={changed}
+          />
+          <ReportResults
+            title={view === 'summary' ? 'Party and item totals' : 'Bill lines'}
+            titleRef={heading}
+            status={loading ? 'Loading sale lines…' : null}
+            rowsLabel={
+              view === 'summary'
+                ? 'Purchase summary records'
+                : 'Purchase detail records'
+            }
+            actions={
+              result && (
+                <>
+                  {viewButton('summary', 'Summary')}
+                  {viewButton('details', 'Details')}
+                  <Button
+                    disabled={changed || locked || result.totalRows > 10000}
+                    onClick={() => void exportRows()}
+                  >
+                    {exporting ? 'Exporting…' : 'Export all rows (CSV)'}
+                  </Button>
+                </>
+              )
+            }
+            below={
+              result && (
+                <>
+                  {!result.rows.length && (
+                    <p className="report-empty">
+                      No sale lines match these filters.
+                    </p>
+                  )}
+                  <p className="report-note">
+                    Only bills that are saved and not cancelled today are
+                    counted. {result.excludedUnresolvedLinesInWindow} imported
+                    lines without a matched item are left out.
+                    {result.totalRows > 10000 &&
+                      ' Choose fewer dates to export: one file can have 10,000 rows.'}
+                  </p>
+                  <ReportPages
+                    offset={applied.offset}
+                    total={result.totalRows}
+                    noun={view === 'summary' ? 'rows' : 'lines'}
+                    disabled={changed || exporting}
+                    onOffset={changePage}
+                  />
+                </>
+              )
+            }
+          >
+            {result && result.rows.length > 0 && (
+              <table
+                ref={table}
+                className="report-table report-table--wide bill-table"
+                onKeyDown={registerRowKeys(table)}
               >
                 {page && (
-                  <table className="party-item-sales-table">
+                  <>
                     <caption className="sr-only">
-                      Saved purchase summary, ordered by line value across the
-                      full result
+                      Sale of each item to each party, biggest amount first
                     </caption>
                     <thead>
                       <tr>
-                        <th>Party</th>
-                        <th>Item</th>
-                        <th className="financial-number">Quantity</th>
-                        <th>Unit</th>
-                        <th className="financial-number">
-                          Line value (before discount)
+                        <th scope="col">Party</th>
+                        <th scope="col">Item</th>
+                        <th scope="col" className="text-right">
+                          Quantity
                         </th>
-                        <th className="financial-number">Invoices</th>
-                        <th className="financial-number">Purchase days</th>
-                        <th>First purchase</th>
-                        <th>Last purchase</th>
-                        <th>Invoice reference</th>
+                        <th scope="col">Unit</th>
+                        <th scope="col" className="text-right">
+                          Amount before bill discount
+                        </th>
+                        <th scope="col" className="text-right">
+                          Bills
+                        </th>
+                        <th scope="col" className="text-right">
+                          Sale days
+                        </th>
+                        <th scope="col">First sale</th>
+                        <th scope="col">Last sale</th>
+                        <th scope="col">Last bill</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -407,138 +361,84 @@ export function PartyItemSales({
                             row.unit,
                           ])}
                         >
-                          <td>{row.partyName}</td>
-                          <td>{row.itemName}</td>
-                          <td className="financial-number">
+                          <td className="report-name">{row.partyName}</td>
+                          <td className="report-name">{row.itemName}</td>
+                          <td className="sales-money">
                             {savedQuantity(row.quantityMicroUnits)}
                           </td>
                           <td>{row.unit}</td>
-                          <td className="financial-number">
+                          <td className="sales-money">
                             {money(row.lineValuePaise)}
                           </td>
-                          <td className="financial-number">
-                            {row.invoiceCount}
-                          </td>
-                          <td className="financial-number">
+                          <td className="sales-money">{row.invoiceCount}</td>
+                          <td className="sales-money">
                             {row.purchaseDayCount}
                           </td>
-                          <td>{row.firstPurchaseDate}</td>
-                          <td>{row.lastPurchaseDate}</td>
+                          <td>{displayDate(row.firstPurchaseDate)}</td>
+                          <td>{displayDate(row.lastPurchaseDate)}</td>
                           <td>
-                            {onOpenInvoice ? (
-                              <button
-                                type="button"
-                                className="button"
-                                disabled={changed || exporting}
-                                onClick={() =>
-                                  onOpenInvoice(row.lastPurchaseInvoiceId)
-                                }
-                              >
-                                {row.lastPurchaseInvoiceNumber}
-                              </button>
-                            ) : (
-                              row.lastPurchaseInvoiceNumber
+                            {billCell(
+                              row.lastPurchaseInvoiceId,
+                              row.lastPurchaseInvoiceNumber,
                             )}
                           </td>
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </>
                 )}
                 {detailPage && (
-                  <table className="party-item-sales-table">
+                  <>
                     <caption className="sr-only">
-                      Saved invoice-line purchase history
+                      Every saved bill line with its rate
                     </caption>
                     <thead>
                       <tr>
-                        <th>Date</th>
-                        <th>Invoice</th>
-                        <th>Party</th>
-                        <th>Item</th>
-                        <th className="financial-number">Quantity</th>
-                        <th>Unit</th>
-                        <th className="financial-number">Saved rate</th>
-                        <th className="financial-number">
-                          Line value (before discount)
+                        <th scope="col">Date</th>
+                        <th scope="col">Bill</th>
+                        <th scope="col">Party</th>
+                        <th scope="col">Item</th>
+                        <th scope="col" className="text-right">
+                          Quantity
                         </th>
-                        <th>Source</th>
+                        <th scope="col">Unit</th>
+                        <th scope="col" className="text-right">
+                          Rate on bill
+                        </th>
+                        <th scope="col" className="text-right">
+                          Amount before bill discount
+                        </th>
+                        <th scope="col">Made in</th>
                       </tr>
                     </thead>
                     <tbody>
                       {detailPage.rows.map((row) => (
                         <tr key={JSON.stringify([row.invoiceId, row.position])}>
-                          <td>{row.date}</td>
-                          <td>
-                            {onOpenInvoice ? (
-                              <button
-                                type="button"
-                                className="button"
-                                disabled={changed || exporting}
-                                onClick={() => onOpenInvoice(row.invoiceId)}
-                              >
-                                {row.invoiceNumber}
-                              </button>
-                            ) : (
-                              row.invoiceNumber
-                            )}
-                          </td>
-                          <td>{row.partyName}</td>
-                          <td>{row.itemName}</td>
-                          <td className="financial-number">
+                          <td>{displayDate(row.date)}</td>
+                          <td>{billCell(row.invoiceId, row.invoiceNumber)}</td>
+                          <td className="report-name">{row.partyName}</td>
+                          <td className="report-name">{row.itemName}</td>
+                          <td className="sales-money">
                             {savedQuantity(row.quantityMicroUnits)}
                           </td>
                           <td>{row.unit}</td>
-                          <td className="financial-number">
+                          <td className="sales-money">
                             {money(row.ratePaise)}
                           </td>
-                          <td className="financial-number">
+                          <td className="sales-money">
                             {money(row.lineValuePaise)}
                           </td>
-                          <td>{row.imported ? 'Imported' : 'Native'}</td>
+                          <td>{row.imported ? 'Imported' : 'This app'}</td>
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </>
                 )}
-              </div>
-              {!result.rows.length && (
-                <p className="settings-card muted">
-                  No matching saved purchases.
-                </p>
-              )}
-              <div className="register-toolbar report-pagination">
-                <button
-                  type="button"
-                  className="button"
-                  disabled={changed || exporting || applied.offset === 0}
-                  onClick={() =>
-                    changePage(Math.max(0, applied.offset - PAGE_SIZE))
-                  }
-                >
-                  Previous
-                </button>
-                <span>
-                  {result.totalRows} {view === 'summary' ? 'groups' : 'lines'} ·
-                  Page {Math.floor(applied.offset / PAGE_SIZE) + 1}
-                </span>
-                <button
-                  type="button"
-                  className="button"
-                  disabled={
-                    changed ||
-                    exporting ||
-                    applied.offset + result.rows.length >= result.totalRows
-                  }
-                  onClick={() => changePage(applied.offset + PAGE_SIZE)}
-                >
-                  Next
-                </button>
-              </div>
-            </>
-          )}
-        </section>
+              </table>
+            )}
+          </ReportResults>
+        </>
       )}
-    </section>
+    </ReportPage>
   );
 }
