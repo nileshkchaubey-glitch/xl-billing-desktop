@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  assertNoSeriousAccessibilityIssues,
   backendCommand,
   goToPage,
   seedMasters,
@@ -88,19 +89,21 @@ for (const [width, height] of [
 
     const tips = picker.getByRole('region', { name: 'Business tips' });
     await tips.getByRole('button', { name: 'Top Selling Items' }).click();
-    await page
-      .getByRole('button', { name: /Run (report|comparison)/i })
-      .click();
-    const trends = page.locator('.demand-trends-table');
+    await page.getByRole('button', { name: 'Run report', exact: true }).click();
+    const trends = page
+      .getByRole('region', { name: 'Demand ranking results' })
+      .getByRole('table');
     await expect(trends).toBeVisible();
     await expect(trends.getByRole('columnheader', { name: 'Rank' })).toHaveCSS(
       'white-space',
       'nowrap',
     );
-    await expect(page.locator('.report-applied')).toContainText('Prior');
+    await expect(
+      page.getByRole('region', { name: 'Applied filters' }),
+    ).toContainText('Period before');
     await expect(
       page.getByRole('region', { name: 'Report workspace' }),
-    ).toContainText('No import cutoff recorded.');
+    ).toContainText('No old records were brought in.');
     await trends.evaluate((table) => {
       table.closest('.report-scroll')?.scrollIntoView({ block: 'nearest' });
     });
@@ -116,5 +119,20 @@ for (const [width, height] of [
     ).toEqual([0, 0]);
     await expect(trends.locator('..')).toHaveCSS('overflow-x', 'auto');
     await page.screenshot({ path: testInfo.outputPath('demand-results.png') });
+    if (width !== 1366) return;
+    // The other Business tips in the same layout: no hard-to-read text.
+    await assertNoSeriousAccessibilityIssues(page);
+    for (const [name, file] of [
+      ['Business Summary', 'business-summary.png'],
+      ['Best Customers / Buying less', 'best-customers.png'],
+      ['Items to order again', 'order-again.png'],
+    ]) {
+      await tips.getByRole('button', { name }).click();
+      const run = page.getByRole('button', { name: 'Run report', exact: true });
+      if (name !== 'Business Summary') await run.click();
+      await expect(page.locator('.report-page tbody tr').first()).toBeVisible();
+      await assertNoSeriousAccessibilityIssues(page);
+      await page.screenshot({ path: testInfo.outputPath(file) });
+    }
   });
 }

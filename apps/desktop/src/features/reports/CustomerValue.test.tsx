@@ -55,11 +55,14 @@ it('opens the report from Reports and displays the applied dates, coverage and e
     screen.getByRole('button', { name: 'Best Customers / Buying less' }),
   );
   expect(customerValue).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('Reference date'), {
+  fireEvent.change(screen.getByLabelText('As of date'), {
     target: { value: '2026-12-06' },
   });
-  await user.selectOptions(screen.getByLabelText('Days per period'), '30');
-  await user.selectOptions(screen.getByLabelText('Party'), party.id);
+  await user.selectOptions(screen.getByLabelText('Days in each period'), '30');
+  await user.type(
+    screen.getByRole('combobox', { name: 'Party' }),
+    `${party.name}{Enter}`,
+  );
   await user.click(screen.getByRole('button', { name: 'Run report' }));
   expect(customerValue).toHaveBeenCalledWith({
     through: '2026-12-06',
@@ -71,23 +74,25 @@ it('opens the report from Reports and displays the applied dates, coverage and e
     expectedDatasetToken: null,
   });
   const invoice = await screen.findByRole('button', { name: 'XL-SYNTHETIC' });
-  expect(
-    screen.getByText(/Current 07\/11\/2026 to 06\/12\/2026/),
-  ).toHaveTextContent(/Prior 08\/10\/2026 to 06\/11\/2026/);
-  expect(screen.getByText(/Import cutoff 01\/11\/2026/)).toHaveTextContent(
-    /signals are withheld/,
+  const applied = screen.getByRole('region', { name: 'Applied filters' });
+  expect(applied).toHaveTextContent(
+    `Showing: ${party.name} · All types · This period 07/11/2026 to 06/12/2026 · Period before 08/10/2026 to 06/11/2026`,
   );
-  expect(screen.getByText(/Sparse history/)).toBeInTheDocument();
-  expect(screen.getAllByText(/₹9,00,71,99,25,47,409\.93/)).toHaveLength(2);
-  expect(screen.getByText(/zero prior/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/Old records were brought in up to 01\/11\/2026/),
+  ).toHaveTextContent(/“Not buying now” are not shown/);
+  expect(screen.getAllByRole('row')[1]).toHaveTextContent(
+    `${party.name}XL-SYNTHETIC01/12/2026 · 5 days agoNew₹9,00,71,99,25,47,409.93₹0.00₹9,00,71,99,25,47,409.93No sale before2 / 01 / 001/12/2026Too few bills1 buying day`,
+  );
   await user.click(invoice);
   expect(open).toHaveBeenCalledWith('latest-customer-invoice');
-  await user.selectOptions(screen.getByLabelText('Signal'), 'DECLINING');
-  expect(invoice).toBeDisabled();
-  expect(screen.getByText(/Filters changed/)).toBeInTheDocument();
-  expect(screen.getByText(/Applied scope/).parentElement).toHaveTextContent(
-    'All activity',
+  await user.selectOptions(
+    screen.getByLabelText('Customer type'),
+    'Buying less',
   );
+  expect(invoice).toBeDisabled();
+  expect(applied).toHaveTextContent('All types');
+  expect(applied).toHaveTextContent(/Filters changed/);
 });
 
 it('requires applying filter edits before paging and clears rows if the dataset changes', async () => {
@@ -105,15 +110,15 @@ it('requires applying filter edits before paging and clears rows if the dataset 
       totalRows: 51,
     });
   render(<CustomerValue api={makeApi({ customerValue })} parties={[]} />);
-  fireEvent.change(screen.getByLabelText('Reference date'), {
+  fireEvent.change(screen.getByLabelText('As of date'), {
     target: { value: '2026-12-06' },
   });
-  await user.selectOptions(screen.getByLabelText('Days per period'), '30');
+  await user.selectOptions(screen.getByLabelText('Days in each period'), '30');
   await user.click(screen.getByRole('button', { name: 'Run report' }));
   const next = await screen.findByRole('button', { name: 'Next' });
-  await user.selectOptions(screen.getByLabelText('Days per period'), '90');
+  await user.selectOptions(screen.getByLabelText('Days in each period'), '90');
   expect(next).toBeDisabled();
-  await user.selectOptions(screen.getByLabelText('Days per period'), '30');
+  await user.selectOptions(screen.getByLabelText('Days in each period'), '30');
   await user.click(next);
   expect(customerValue).toHaveBeenLastCalledWith(
     expect.objectContaining({
@@ -121,8 +126,6 @@ it('requires applying filter edits before paging and clears rows if the dataset 
       expectedDatasetToken: report.datasetToken,
     }),
   );
-  expect(
-    await screen.findByText(/Customer value results changed/),
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/Saved bills changed/)).toBeInTheDocument();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });

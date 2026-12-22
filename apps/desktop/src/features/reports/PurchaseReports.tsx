@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type {
   BillingApi,
   Party,
@@ -12,14 +11,23 @@ import type {
   PurchaseReportFilter,
   PurchaseReportRow,
 } from '../../../../../packages/contracts';
+import { Input, Select } from '../../components/FormControls';
 import { usePageMemory } from '../../components/pageMemory';
 import { ErrorBanner, Field } from '../../components/ui';
 import { displayDate, money, rupees, todayInIndia } from '../../lib/money';
 import {
-  DatePresetButtons,
+  datesText,
+  ReportCards,
+  ReportFilters,
+  ReportPage,
+  ReportPartyField,
+  ReportShowing,
+} from './ReportParts';
+import {
   ReportHeading,
   ReportTable,
   type ReportColumn,
+  useReportDates,
   useReportResult,
 } from './ReportTable';
 import { countLabel, METHOD_LABELS } from './stockPurchaseReportModel';
@@ -50,31 +58,9 @@ function totalCell(paise: string) {
   return { content: money(paise), csv: rupees(paise) };
 }
 
-function suppliersOf(parties: Party[]) {
-  return parties.filter((party) => party.partyType !== 'CUSTOMER');
-}
-
-function SupplierSelect({
-  parties,
-  value,
-  onChange,
-}: {
-  parties: Party[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <Field label="Supplier">
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">All suppliers</option>
-        {suppliersOf(parties).map((party) => (
-          <option key={party.id} value={party.id}>
-            {party.name}
-          </option>
-        ))}
-      </select>
-    </Field>
-  );
+function supplierText(parties: Party[], id: string | null) {
+  if (!id) return 'All suppliers';
+  return parties.find((party) => party.id === id)?.name ?? 'Selected supplier';
 }
 
 const purchaseColumns: ReportColumn<PurchaseReportRow>[] = [
@@ -104,6 +90,7 @@ const purchaseColumns: ReportColumn<PurchaseReportRow>[] = [
   {
     key: 'supplier',
     label: 'Supplier',
+    long: true,
     cell: (row) => row.supplierName,
     csv: (row) => row.supplierName,
     compare: (a, b) => a.supplierName.localeCompare(b.supplierName),
@@ -116,12 +103,6 @@ const purchaseColumns: ReportColumn<PurchaseReportRow>[] = [
   moneyColumn('paid', 'Paid', (row) => row.paidPaise),
   moneyColumn('toPay', 'To pay', (row) => row.toPayPaise),
 ];
-
-interface DatedSupplierFilter {
-  supplierId: string | null;
-  fromDate: string | null;
-  toDate: string | null;
-}
 
 /** Purchase bills by bill date with discount, charges and round-off (#102). */
 export function PurchaseReportView({
@@ -138,10 +119,8 @@ export function PurchaseReportView({
     'purchaseReport.supplier',
     '',
   );
-  const [from, setFrom] = usePageMemory(memory, 'purchaseReport.from', '');
-  const [to, setTo] = usePageMemory(memory, 'purchaseReport.to', '');
-  const [formError, setFormError] = useState<string | null>(null);
-  const [applied, setApplied] = usePageMemory<DatedSupplierFilter>(
+  const dates = useReportDates(memory, 'purchaseReport');
+  const [applied, setApplied] = usePageMemory<PurchaseReportFilter>(
     memory,
     'purchaseReport.applied',
     { supplierId: null, fromDate: null, toDate: null },
@@ -150,104 +129,95 @@ export function PurchaseReportView({
     PurchaseReportFilter,
     PurchaseReport
   >((filter) => api.purchaseReport(filter), applied);
+  const draft: PurchaseReportFilter = {
+    supplierId: supplierId || null,
+    ...dates.range,
+  };
+  const changed =
+    draft.supplierId !== applied.supplierId ||
+    draft.fromDate !== applied.fromDate ||
+    draft.toDate !== applied.toDate;
   return (
-    <section className="stock-purchase-report" aria-label="Purchase report">
+    <ReportPage label="Purchase report">
       <ReportHeading
         work="purchase"
         chip="PURCHASE"
         title="Purchase Report"
         note="Active purchase bills by bill date. Cancelled and deleted bills are left out."
       />
-      <form
-        className="card report-filters stock-purchase-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (from && to && from > to) {
-            setFormError('From date must be on or before To date');
-            return;
-          }
-          setFormError(null);
-          setApplied({
-            supplierId: supplierId || null,
-            fromDate: from || null,
-            toDate: to || null,
-          });
+      <ReportFilters
+        loading={loading}
+        problems={dates.problems}
+        onRun={() => {
+          if (dates.check()) setApplied(draft);
         }}
       >
-        <SupplierSelect
+        <ReportPartyField
+          suppliers
           parties={parties}
           value={supplierId}
           onChange={setSupplierId}
         />
-        <Field label="From date">
-          <input
-            type="date"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-          />
-        </Field>
-        <Field label="To date">
-          <input
-            type="date"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-          />
-        </Field>
-        <DatePresetButtons
-          onPick={(range) => {
-            setFrom(range.fromDate);
-            setTo(range.toDate);
-          }}
-        />
-        <button type="submit" className="button primary" disabled={loading}>
-          {loading ? 'Loading…' : 'Run report'}
-        </button>
-      </form>
-      <ErrorBanner message={formError ?? error} />
-      {loading && <p role="status">Loading purchases…</p>}
+        {dates.field}
+      </ReportFilters>
+      <ErrorBanner message={error} />
+      <ReportShowing
+        label="Applied purchase filters"
+        parts={[
+          supplierText(parties, applied.supplierId),
+          datesText(applied.fromDate, applied.toDate),
+        ]}
+        changed={changed}
+      />
       {result && (
-        <>
-          <section className="report-kpi-grid" aria-label="Purchase totals">
-            <div className="report-kpi-card purchase-kpi">
-              <span>Purchases ({countLabel(result.billCount, 'bill')})</span>
-              <strong data-testid="purchase-report-total">
-                {money(result.totalPaise)}
-              </strong>
-            </div>
-            <div className="report-kpi-card">
-              <span>Paid</span>
-              <strong>{money(result.paidPaise)}</strong>
-            </div>
-            <div className="report-kpi-card">
-              <span>To pay</span>
-              <strong>{money(result.toPayPaise)}</strong>
-            </div>
-          </section>
-          <ReportTable
-            name="Purchase Report"
-            caption="Active purchase bills with totals"
-            columns={purchaseColumns}
-            rows={result.rows}
-            rowKey={(row) => row.id}
-            memory={memory}
-            memoryKey="purchaseReport"
-            empty="No purchase bills in these dates."
-            total={{
-              label: `Total (${countLabel(result.billCount, 'bill')})`,
-              cells: {
-                subtotal: totalCell(result.subtotalPaise),
-                discount: totalCell(result.discountPaise),
-                charges: totalCell(result.otherChargesPaise),
-                roundOff: totalCell(result.roundOffPaise),
-                total: totalCell(result.totalPaise),
-                paid: totalCell(result.paidPaise),
-                toPay: totalCell(result.toPayPaise),
-              },
-            }}
-          />
-        </>
+        <ReportCards
+          label="Purchase totals"
+          cards={[
+            {
+              label: `Purchases (${countLabel(result.billCount, 'bill')})`,
+              value: money(result.totalPaise),
+              testId: 'purchase-report-total',
+            },
+            {
+              label: 'Paid',
+              value: money(result.paidPaise),
+              tone: 'credit',
+            },
+            {
+              label: 'To pay',
+              value: money(result.toPayPaise),
+              tone: 'closing',
+            },
+          ]}
+        />
       )}
-    </section>
+      <ReportTable
+        name="Purchase Report"
+        caption="Active purchase bills with totals"
+        columns={purchaseColumns}
+        rows={result && result.rows}
+        rowKey={(row) => row.id}
+        memory={memory}
+        memoryKey="purchaseReport"
+        empty="No purchase bills in these dates."
+        loading={loading ? 'Loading purchases…' : null}
+        changed={changed}
+        total={
+          result && {
+            label: `Total (${countLabel(result.billCount, 'bill')})`,
+            cells: {
+              subtotal: totalCell(result.subtotalPaise),
+              discount: totalCell(result.discountPaise),
+              charges: totalCell(result.otherChargesPaise),
+              roundOff: totalCell(result.roundOffPaise),
+              total: totalCell(result.totalPaise),
+              paid: totalCell(result.paidPaise),
+              toPay: totalCell(result.toPayPaise),
+            },
+          }
+        }
+      />
+    </ReportPage>
   );
 }
 
@@ -262,6 +232,7 @@ const paymentColumns: ReportColumn<PaymentOutReportRow>[] = [
   {
     key: 'supplier',
     label: 'Supplier',
+    long: true,
     cell: (row) => row.supplierName,
     csv: (row) => row.supplierName,
     compare: (a, b) => a.supplierName.localeCompare(b.supplierName),
@@ -276,6 +247,7 @@ const paymentColumns: ReportColumn<PaymentOutReportRow>[] = [
   {
     key: 'reference',
     label: 'Reference',
+    long: true,
     cell: (row) =>
       row.source === 'PAID_NOW'
         ? `${row.reference ? `${row.reference} · ` : ''}Paid now`
@@ -285,6 +257,7 @@ const paymentColumns: ReportColumn<PaymentOutReportRow>[] = [
   {
     key: 'paidFor',
     label: 'Paid for',
+    long: true,
     cell: (row) => row.paidFor,
     csv: (row) => row.paidFor,
   },
@@ -311,9 +284,7 @@ export function PaymentOutReportView({
     'paymentOutReport.method',
     '',
   );
-  const [from, setFrom] = usePageMemory(memory, 'paymentOutReport.from', '');
-  const [to, setTo] = usePageMemory(memory, 'paymentOutReport.to', '');
-  const [formError, setFormError] = useState<string | null>(null);
+  const dates = useReportDates(memory, 'paymentOutReport');
   const [applied, setApplied] = usePageMemory<PaymentOutReportFilter>(
     memory,
     'paymentOutReport.applied',
@@ -323,38 +294,39 @@ export function PaymentOutReportView({
     PaymentOutReportFilter,
     PaymentOutReport
   >((filter) => api.paymentOutReport(filter), applied);
+  const draft: PaymentOutReportFilter = {
+    supplierId: supplierId || null,
+    ...dates.range,
+    method: (method || null) as PaymentOutMethod | null,
+  };
+  const changed =
+    draft.supplierId !== applied.supplierId ||
+    draft.method !== applied.method ||
+    draft.fromDate !== applied.fromDate ||
+    draft.toDate !== applied.toDate;
   return (
-    <section className="stock-purchase-report" aria-label="Payment-Out report">
+    <ReportPage label="Payment-Out report">
       <ReportHeading
         work="payment-out"
         chip="PAYMENT-OUT"
         title="Payment-Out Report"
         note="Active payments to suppliers by date. Reversed payments are left out."
       />
-      <form
-        className="card report-filters stock-purchase-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (from && to && from > to) {
-            setFormError('From date must be on or before To date');
-            return;
-          }
-          setFormError(null);
-          setApplied({
-            supplierId: supplierId || null,
-            fromDate: from || null,
-            toDate: to || null,
-            method: (method || null) as PaymentOutMethod | null,
-          });
+      <ReportFilters
+        loading={loading}
+        problems={dates.problems}
+        onRun={() => {
+          if (dates.check()) setApplied(draft);
         }}
       >
-        <SupplierSelect
+        <ReportPartyField
+          suppliers
           parties={parties}
           value={supplierId}
           onChange={setSupplierId}
         />
         <Field label="Method">
-          <select
+          <Select
             value={method}
             onChange={(event) => setMethod(event.target.value)}
           >
@@ -364,73 +336,55 @@ export function PaymentOutReportView({
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
-        <Field label="From date">
-          <input
-            type="date"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-          />
-        </Field>
-        <Field label="To date">
-          <input
-            type="date"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-          />
-        </Field>
-        <DatePresetButtons
-          onPick={(range) => {
-            setFrom(range.fromDate);
-            setTo(range.toDate);
-          }}
-        />
-        <button type="submit" className="button primary" disabled={loading}>
-          {loading ? 'Loading…' : 'Run report'}
-        </button>
-      </form>
-      <ErrorBanner message={formError ?? error} />
-      {loading && <p role="status">Loading payments…</p>}
+        {dates.field}
+      </ReportFilters>
+      <ErrorBanner message={error} />
+      <ReportShowing
+        label="Applied payment filters"
+        parts={[
+          supplierText(parties, applied.supplierId),
+          applied.method ? METHOD_LABELS[applied.method] : 'All methods',
+          datesText(applied.fromDate, applied.toDate),
+        ]}
+        changed={changed}
+      />
       {result && (
-        <>
-          <section
-            className="report-kpi-grid"
-            aria-label="Payment-Out totals by method"
-          >
-            <div className="report-kpi-card payment-out-kpi">
-              <span>Paid ({countLabel(result.paymentCount, 'payment')})</span>
-              <strong data-testid="payment-out-report-total">
-                {money(result.totalPaise)}
-              </strong>
-            </div>
-            {result.byMethod.map((entry) => (
-              <div className="report-kpi-card" key={entry.method}>
-                <span>
-                  {METHOD_LABELS[entry.method] ?? entry.method} (
-                  {entry.paymentCount})
-                </span>
-                <strong>{money(entry.amountPaise)}</strong>
-              </div>
-            ))}
-          </section>
-          <ReportTable
-            name="Payment-Out Report"
-            caption="Active payments to suppliers"
-            columns={paymentColumns}
-            rows={result.rows}
-            rowKey={(row) => row.id}
-            memory={memory}
-            memoryKey="paymentOutReport"
-            empty="No payments in these dates."
-            total={{
-              label: `Total (${countLabel(result.paymentCount, 'payment')})`,
-              cells: { amount: totalCell(result.totalPaise) },
-            }}
-          />
-        </>
+        <ReportCards
+          label="Payment-Out totals by method"
+          cards={[
+            {
+              label: `Paid (${countLabel(result.paymentCount, 'payment')})`,
+              value: money(result.totalPaise),
+              testId: 'payment-out-report-total',
+            },
+            ...result.byMethod.map((entry) => ({
+              label: `${METHOD_LABELS[entry.method] ?? entry.method} (${entry.paymentCount})`,
+              value: money(entry.amountPaise),
+            })),
+          ]}
+        />
       )}
-    </section>
+      <ReportTable
+        name="Payment-Out Report"
+        caption="Active payments to suppliers"
+        columns={paymentColumns}
+        rows={result && result.rows}
+        rowKey={(row) => row.id}
+        memory={memory}
+        memoryKey="paymentOutReport"
+        empty="No payments in these dates."
+        loading={loading ? 'Loading payments…' : null}
+        changed={changed}
+        total={
+          result && {
+            label: `Total (${countLabel(result.paymentCount, 'payment')})`,
+            cells: { amount: totalCell(result.totalPaise) },
+          }
+        }
+      />
+    </ReportPage>
   );
 }
 
@@ -438,6 +392,7 @@ const payableColumns: ReportColumn<PayablesRow>[] = [
   {
     key: 'supplier',
     label: 'Supplier',
+    long: true,
     cell: (row) => (
       <>
         {row.supplierName}
@@ -496,76 +451,79 @@ export function PayablesReportView({
     { asOfDate: string | null },
     PayablesReport
   >((filter) => api.payablesReport(filter), applied);
+  const changed = (asOf || null) !== applied.asOfDate;
   return (
-    <section className="stock-purchase-report" aria-label="Who I have to pay">
+    <ReportPage label="Who I have to pay">
       <ReportHeading
         work="payment-out"
         chip="TO PAY"
         title="Who I have to pay"
-        note="Suppliers with To pay (bills + opening To pay − Payment-Out), by age of the bill date."
+        note="Suppliers with To pay: bills and opening To pay, less Payment-Out. Age is counted from the bill date."
       />
-      <form
-        className="card report-filters stock-purchase-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setApplied({ asOfDate: asOf || null });
-        }}
+      <ReportFilters
+        loading={loading}
+        onRun={() => setApplied({ asOfDate: asOf || null })}
       >
         <Field
           label="Age counted to"
-          hint={`Blank = today (${displayDate(todayInIndia())})`}
+          hint={`Empty = today (${displayDate(todayInIndia())})`}
         >
-          <input
+          <Input
             type="date"
             value={asOf}
             onChange={(event) => setAsOf(event.target.value)}
           />
         </Field>
-        <button type="submit" className="button primary" disabled={loading}>
-          {loading ? 'Loading…' : 'Run report'}
-        </button>
-      </form>
+      </ReportFilters>
       <ErrorBanner message={error} />
-      {loading && <p role="status">Loading To pay…</p>}
       {result && (
         <>
-          <section className="report-kpi-grid" aria-label="To pay totals">
-            <div className="report-kpi-card payment-out-kpi">
-              <span>To pay ({countLabel(result.rows.length, 'supplier')})</span>
-              <strong data-testid="payables-total">
-                {money(result.toPayPaise)}
-              </strong>
-            </div>
-            <div className="report-kpi-card">
-              <span>Over 90 days</span>
-              <strong>{money(result.days90PlusPaise)}</strong>
-            </div>
-          </section>
-          <p className="muted">
-            Amounts are current. Age counted to {displayDate(result.asOfDate)}.
-          </p>
-          <ReportTable
-            name="Who I have to pay"
-            caption="Suppliers with To pay and ageing"
-            columns={payableColumns}
-            rows={result.rows}
-            rowKey={(row) => row.supplierId}
-            memory={memory}
-            memoryKey="payables"
-            empty="Nothing to pay. Every supplier is paid."
-            total={{
-              label: `Total (${countLabel(result.rows.length, 'supplier')})`,
-              cells: {
-                d0: totalCell(result.days0To30Paise),
-                d31: totalCell(result.days31To60Paise),
-                d61: totalCell(result.days61To90Paise),
-                d90: totalCell(result.days90PlusPaise),
-                toPay: totalCell(result.toPayPaise),
+          <ReportShowing
+            label="Applied To pay filters"
+            parts={[
+              'Amounts are current',
+              `Age counted to ${displayDate(result.asOfDate)}`,
+            ]}
+            changed={changed}
+          />
+          <ReportCards
+            label="To pay totals"
+            cards={[
+              {
+                label: `To pay (${countLabel(result.rows.length, 'supplier')})`,
+                value: money(result.toPayPaise),
+                tone: 'closing',
+                testId: 'payables-total',
               },
-            }}
+              { label: 'Over 90 days', value: money(result.days90PlusPaise) },
+            ]}
           />
         </>
       )}
-    </section>
+      <ReportTable
+        name="Who I have to pay"
+        caption="Suppliers with To pay and its age"
+        columns={payableColumns}
+        rows={result && result.rows}
+        rowKey={(row) => row.supplierId}
+        memory={memory}
+        memoryKey="payables"
+        empty="Nothing to pay. Every supplier is paid."
+        loading={loading ? 'Loading To pay…' : null}
+        changed={changed}
+        total={
+          result && {
+            label: `Total (${countLabel(result.rows.length, 'supplier')})`,
+            cells: {
+              d0: totalCell(result.days0To30Paise),
+              d31: totalCell(result.days31To60Paise),
+              d61: totalCell(result.days61To90Paise),
+              d90: totalCell(result.days90PlusPaise),
+              toPay: totalCell(result.toPayPaise),
+            },
+          }
+        }
+      />
+    </ReportPage>
   );
 }

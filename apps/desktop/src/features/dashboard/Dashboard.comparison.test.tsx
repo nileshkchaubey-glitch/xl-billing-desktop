@@ -120,7 +120,7 @@ describe('Dashboard full-period comparison', () => {
     expect(screen.getByRole('progressbar')).toHaveAccessibleName(
       "Last week's sales benchmark",
     );
-    expect(screen.getByText('24% achieved')).toBeInTheDocument();
+    expect(screen.getByText('24% of the sale before')).toBeInTheDocument();
     expect(screen.queryByText(/24% more/)).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Compare with'), 'Off');
     await waitFor(() =>
@@ -130,7 +130,7 @@ describe('Dashboard full-period comparison', () => {
       { fromDate: week.fromDate, toDate: week.toDate },
       null,
     );
-    expect(screen.queryByText(/Baseline:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Compared with/)).not.toBeInTheDocument();
     const count = vi.mocked(api.dashboard).mock.calls.length;
     await user.selectOptions(
       screen.getByLabelText('Compare with'),
@@ -143,7 +143,7 @@ describe('Dashboard full-period comparison', () => {
       target: { value: '2026-10-01' },
     });
     await user.click(screen.getByRole('button', { name: 'Apply comparison' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('From date must be');
+    expect(screen.getByText(/From date must be/)).toBeVisible();
     expect(api.dashboard).toHaveBeenCalledTimes(count);
     await user.click(screen.getByRole('button', { name: 'Cancel comparison' }));
     expect(screen.getByLabelText('Compare with')).toHaveValue('Off');
@@ -163,7 +163,7 @@ describe('Dashboard full-period comparison', () => {
       screen.getByText(/Selected period vs comparison period/),
     ).toHaveTextContent('3 days vs 31 days');
     await user.click(
-      screen.getByRole('button', { name: 'Baseline invoices →' }),
+      screen.getByRole('button', { name: 'See bills of the time before' }),
     );
     expect(onViewInvoices).toHaveBeenCalledWith({
       fromDate: '2026-01-01',

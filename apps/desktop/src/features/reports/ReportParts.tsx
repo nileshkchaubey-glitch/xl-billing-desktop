@@ -39,7 +39,7 @@ export function ReportPage({
 
 /** Mistakes in the filters, by field. */
 export type FilterProblems = Partial<
-  Record<'party' | 'dates' | 'asOf', string>
+  Record<'party' | 'item' | 'dates' | 'asOf', string>
 >;
 
 /** Takes the mistake away once its field is changed. */
@@ -156,10 +156,13 @@ function ReportLookup({
 
 export function ReportPartyField({
   parties,
+  suppliers = false,
   onlyOne = false,
   ...field
 }: {
   parties: Party[];
+  /** Offers only Supplier and Both parties. */
+  suppliers?: boolean;
   /** The report needs one Party, so "All parties" is not offered. */
   onlyOne?: boolean;
   value: string;
@@ -167,21 +170,28 @@ export function ReportPartyField({
   disabled?: boolean;
   problem?: string;
 }) {
+  const offered = useMemo(
+    () =>
+      suppliers
+        ? parties.filter(({ partyType }) => partyType !== 'CUSTOMER')
+        : parties,
+    [parties, suppliers],
+  );
   const choices = useMemo(
     () =>
-      parties.map(({ id, name, city, phone }) => ({
+      offered.map(({ id, name, city, phone }) => ({
         id,
         name,
         detail: [city, phone].filter(Boolean).join(' · '),
       })),
-    [parties],
+    [offered],
   );
   return (
     <ReportLookup
-      label="Party"
-      all={onlyOne ? undefined : 'All parties'}
+      label={suppliers ? 'Supplier' : 'Party'}
+      all={onlyOne ? undefined : suppliers ? 'All suppliers' : 'All parties'}
       choices={choices}
-      search={(query) => matchingReportParties(parties, query, '')}
+      search={(query) => matchingReportParties(offered, query, '')}
       placeholder="Name, city or phone"
       {...field}
     />
@@ -190,12 +200,16 @@ export function ReportPartyField({
 
 export function ReportItemField({
   items,
+  onlyOne = false,
   ...field
 }: {
   items: Item[];
+  /** The report needs one Item, so "All items" is not offered. */
+  onlyOne?: boolean;
   value: string;
   onChange: (id: string) => void;
   disabled?: boolean;
+  problem?: string;
 }) {
   const choices = useMemo(
     () =>
@@ -209,7 +223,7 @@ export function ReportItemField({
   return (
     <ReportLookup
       label="Item"
-      all="All items"
+      all={onlyOne ? undefined : 'All items'}
       choices={choices}
       search={(query) => matchingReportItems(items, query, '')}
       placeholder="Name, brand, packing or unit"
@@ -368,7 +382,10 @@ export function ReportShowing({
 export interface ReportCard {
   label: string;
   value: ReactNode;
+  /** Small text under the value. */
+  note?: ReactNode;
   tone?: 'credit' | 'closing';
+  testId?: string;
 }
 
 export function ReportCards({
@@ -380,13 +397,14 @@ export function ReportCards({
 }) {
   return (
     <section className="report-kpi-grid" aria-label={label}>
-      {cards.map(({ label: name, value, tone }) => (
+      {cards.map(({ label: name, value, note, tone, testId }) => (
         <div
           key={name}
           className={`report-kpi-card${tone ? ` report-kpi-card--${tone}` : ''}`}
         >
           <span>{name}</span>
-          <strong>{value}</strong>
+          <strong data-testid={testId}>{value}</strong>
+          {note && <small>{note}</small>}
         </div>
       ))}
     </section>

@@ -104,7 +104,9 @@ describe('Dashboard period flow', () => {
       target: { value: '2026-11-01' },
     });
     await user.click(screen.getByRole('button', { name: 'Apply' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('From date must be');
+    expect(screen.getByLabelText('From')).toHaveAccessibleDescription(
+      /From date must be/,
+    );
     expect(api.dashboard).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('dashboard-period')).toHaveTextContent(
       '1 Oct 2026',
@@ -165,8 +167,8 @@ describe('Dashboard period flow', () => {
     expect(screen.getByTestId('dashboard-period').textContent).toBe(
       appliedText,
     );
-    expect(screen.getByText(/Showing last loaded period/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Retry Dashboard' }));
+    expect(screen.getByText(/These numbers are of/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Load again' }));
     await waitFor(() =>
       expect(screen.getByTestId('dashboard-sales')).toHaveTextContent(
         '₹333.00',
@@ -186,11 +188,11 @@ describe('Dashboard period flow', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Compare periods' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Discounts');
-    expect(screen.getByRole('dialog')).toHaveTextContent('Reversals');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Reversed receipts');
     await user.keyboard('{F2}');
     expect(onNewSale).not.toHaveBeenCalled();
     await user.keyboard('{Escape}');
-    await user.click(screen.getByRole('button', { name: 'View invoices →' }));
+    await user.click(screen.getByRole('button', { name: 'See all bills' }));
     expect(onViewInvoices).toHaveBeenCalledWith(month);
     await user.click(screen.getByRole('button', { name: 'SYNTHETIC-1' }));
     expect(onOpenInvoice).toHaveBeenCalledWith('invoice-1');
@@ -220,7 +222,7 @@ describe('Dashboard period flow', () => {
         ),
     });
     const { user } = setup(api);
-    await screen.findByText(/No invoices in the selected period/);
+    await screen.findByText(/No bills in this period/);
     expect(
       screen.queryByRole('group', { name: /Sales trend/ }),
     ).not.toBeInTheDocument();

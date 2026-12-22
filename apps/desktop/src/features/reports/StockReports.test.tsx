@@ -168,6 +168,9 @@ it('runs Stock as on a date and narrows the list by item and status', async () =
   );
   await user.type(screen.getByLabelText('Find item'), 'tape');
   expect(within(table).getAllByRole('row')).toHaveLength(3);
+  await user.keyboard('{Escape}');
+  expect(screen.getByLabelText('Find item')).toHaveValue('');
+  expect(within(table).getAllByRole('row')).toHaveLength(6);
 });
 
 it('Low / Short / Cost missing lists only items that need attention', async () => {
@@ -241,9 +244,13 @@ it('Item Stock Ledger needs an item, then shows opening, in, out and balance', a
     />,
   );
   await user.click(screen.getByRole('button', { name: 'Run report' }));
-  expect(screen.getByRole('alert')).toHaveTextContent('Select an item');
+  const itemBox = screen.getByRole('combobox', { name: 'Item' });
+  expect(itemBox).toHaveAccessibleDescription('Choose an item.');
+  expect(itemBox).toHaveFocus();
   expect(itemStockLedger).not.toHaveBeenCalled();
-  await user.selectOptions(screen.getByLabelText('Item'), 'container');
+  await user.type(itemBox, 'container{Enter}');
+  expect(itemBox).toHaveValue('Synthetic Container · pcs');
+  await user.selectOptions(screen.getByLabelText('Dates'), 'Choose dates');
   await user.type(screen.getByLabelText('From date'), '2026-10-12');
   await user.type(screen.getByLabelText('To date'), '2026-10-31');
   await user.click(screen.getByRole('button', { name: 'Run report' }));

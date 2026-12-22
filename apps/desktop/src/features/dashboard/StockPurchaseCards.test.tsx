@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 import { StockPurchaseCards } from './StockPurchaseCards';
@@ -21,10 +21,10 @@ it('shows To pay and Stock value from Rust with text labels', async () => {
     '₹67,100.00',
   );
   const cards = screen.getByRole('region', { name: 'To pay and stock' });
-  expect(cards).toHaveTextContent('PAYMENT-OUT');
-  expect(cards).toHaveTextContent('STOCK');
   expect(cards).toHaveTextContent('2 suppliers · now');
-  expect(cards).toHaveTextContent('1 short · 2 low · 0 cost missing · now');
+  expect(within(cards).getByText('1 short')).toHaveClass('status-label--due');
+  expect(within(cards).getByText('2 low')).toHaveClass('status-label--part');
+  expect(cards).not.toHaveTextContent('cost missing');
 });
 
 it('says Not started before opening stock', async () => {

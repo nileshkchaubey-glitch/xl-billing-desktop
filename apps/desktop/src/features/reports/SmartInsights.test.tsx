@@ -86,19 +86,30 @@ it('uses native complete ranking, alongside locally sourced trends and priority 
       parties={[{ ...party, outstandingPaise: '110000' }]}
     />,
   );
-  expect(await screen.findByText('Priority collections')).toBeVisible();
+  expect(
+    await screen.findByText('Ask these parties for payment first'),
+  ).toBeVisible();
   expect(
     screen.getByRole('heading', { name: /Top selling items/ }),
   ).toBeVisible();
   expect(screen.getByText('Past due date')).toBeVisible();
-  expect(screen.getByText('+100% vs previous period')).toBeVisible();
-  expect(screen.getByText('1.125')).toBeVisible();
-  expect(screen.getByText('2')).toBeVisible();
+  // Every amount in the cards is the one Rust sent.
+  const cards = screen.getByRole('region', { name: 'Business totals' });
+  expect(cards).toHaveTextContent('Sale₹1,200.001 bill');
+  expect(cards).toHaveTextContent(
+    'Change in sale+100%Against the 7 days before',
+  );
+  expect(cards).toHaveTextContent('Money received₹100.00');
+  expect(cards).toHaveTextContent('To receive₹1,100.00');
+  expect(
+    screen.getByRole('row', { name: 'Saved Item · pcs 1.125 2 ₹5.63 ₹10.00' }),
+  ).toBeVisible();
   expect(topSellingItems).toHaveBeenCalledWith(
     expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
   );
   expect(getInvoice).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: 'Last 30 days' }));
+  expect(cards).toHaveTextContent('Against the 30 days before');
   await waitFor(() => expect(dashboard).toHaveBeenCalledTimes(2));
 });
 it('does not truncate native ranking when more than 150 items qualify', async () => {
@@ -126,11 +137,13 @@ it('does not truncate native ranking when more than 150 items qualify', async ()
   );
   expect(await screen.findByText(/Synthetic Product 0/)).toBeVisible();
   await userEvent.click(
-    screen.getByRole('button', { name: 'Show all 170 ranked Items' }),
+    screen.getByRole('button', { name: 'Show all 170 items' }),
   );
   expect(screen.getByText(/Synthetic Product 169/)).toBeVisible();
   expect(
     screen.queryByText('Too many invoices for the bounded local view'),
   ).not.toBeInTheDocument();
-  expect(screen.getByText(/2 unresolved legacy invoice line/)).toBeVisible();
+  expect(
+    screen.getByText(/Left out: 2 old bill lines without a matched item/),
+  ).toBeVisible();
 });
