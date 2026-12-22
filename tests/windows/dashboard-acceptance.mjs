@@ -630,7 +630,7 @@ try {
     await expect(page.getByTestId('dashboard-outstanding')).toHaveText('₹0.00');
     await expect(page.getByText(/No bills in this period/)).toBeVisible();
     await capture('empty', 1024);
-    await page.getByRole('button', { name: 'Explain period' }).click();
+    await page.getByRole('button', { name: 'Compare periods' }).click();
     await expect(page.getByRole('dialog')).toContainText(
       'No AI provider is connected',
     );
@@ -652,10 +652,10 @@ try {
       await partyInput.press('Enter');
       await goToPage('Home');
       await expect(
-        page.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
+        page.getByRole('dialog', { name: 'Discard changes?' }),
       ).toBeVisible();
       await page
-        .getByRole('button', { name: 'Continue editing', exact: true })
+        .getByRole('button', { name: 'Keep editing', exact: true })
         .click();
       await page.waitForTimeout(800);
       assert.equal((await native('bootstrap')).draft.partyId, party.id);
@@ -700,9 +700,7 @@ try {
         path: join(output, 'restart-resumed-available-window.png'),
       });
       await goToPage('Home');
-      await page
-        .getByRole('button', { name: 'Discard invoice', exact: true })
-        .click();
+      await page.getByRole('button', { name: 'Discard', exact: true }).click();
       await expect(
         page.getByRole('heading', { name: 'Home', exact: true }),
       ).toBeVisible();

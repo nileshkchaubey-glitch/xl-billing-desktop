@@ -65,6 +65,8 @@ interface Props {
   /** Status text when initialDraft is a copy rather than a saved draft. */
   draftLabel?: string;
   editingInvoice?: Invoice;
+  /** The bill saved just before this empty form, for the Save bar. */
+  lastSaved?: string | null;
   workspaceControls?: ReactNode;
   entryColumns?: 'STANDARD' | 'DETAILS';
   numberingRevision?: number;
@@ -89,6 +91,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       initialDraft,
       draftLabel,
       editingInvoice,
+      lastSaved = null,
       workspaceControls,
       entryColumns,
       numberingRevision = 0,
@@ -620,6 +623,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           dirty={dirty}
           saving={saving}
           problem={marked ? problemText : error}
+          lastSaved={lastSaved}
           onCancel={onCancel}
           onSave={save}
           compactTotals={workspaceControls ? preview : undefined}

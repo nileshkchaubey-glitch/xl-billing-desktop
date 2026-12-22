@@ -62,13 +62,13 @@ describe('Dashboard workspace navigation', () => {
     });
     await openPage(user, 'Home');
     expect(
-      screen.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
+      screen.getByRole('dialog', { name: 'Discard changes?' }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Continue editing' }));
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
     expect(screen.getByLabelText('Qty 1', { exact: true })).toHaveValue('26');
     expect(api.clearDraft).not.toHaveBeenCalled();
     await openPage(user, 'Home');
-    await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     await screen.findByRole('heading', { name: 'Home' });
     expect(api.clearDraft).toHaveBeenCalledOnce();
   });
