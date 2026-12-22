@@ -4,8 +4,14 @@ import { assertNoSeriousAccessibilityIssues } from './helpers';
 
 const parts = resolve('tests/e2e/formParts.tsx').replaceAll('\\', '/');
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, request }) => {
+  // A draft left by another test opens the app's own dialog, which would hold
+  // the focus. Start empty and wait for the first setup page.
+  expect((await request.post('/__test/reset')).ok()).toBe(true);
   await page.goto('/');
+  await expect(
+    page.getByRole('heading', { name: 'Set up your business' }),
+  ).toBeVisible();
   await page.evaluate(
     `import('/@fs/${parts}').then((sample) => sample.showFormParts())`,
   );
