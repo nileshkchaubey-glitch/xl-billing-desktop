@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import type { Item } from '../../../../../packages/contracts';
+import { ToastProvider } from '../../components/SaveMessages';
 import { InvoiceEditor, type EditorHandle } from './InvoiceEditor';
 import { draft, item, makeApi, party } from './InvoiceEditor.fixtures';
 
@@ -29,7 +30,9 @@ function setup(api = makeApi(), catalog = items) {
     onCancel: vi.fn(),
   };
   return {
-    ...render(<InvoiceEditor ref={editor} {...props} />),
+    ...render(<InvoiceEditor ref={editor} {...props} />, {
+      wrapper: ToastProvider,
+    }),
     api,
     editor,
     props,

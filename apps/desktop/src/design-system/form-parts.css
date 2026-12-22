@@ -174,8 +174,10 @@
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
+  /* It has no button, so a click goes to the page behind it. */
   .toast--saved {
     background: var(--saved);
+    pointer-events: none;
   }
   .toast--not-saved {
     background: var(--due);

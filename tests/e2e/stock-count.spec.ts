@@ -135,9 +135,11 @@ test('stock count: preview, reason required, one numbered save with one ADJUSTME
     .getByRole('textbox', { name: 'New average cost ₹ / pcs', exact: true })
     .press('Enter');
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('status').first()).toContainText(
-    `✓ Cost fixed: ${biscuits.name} average ₹1.235 / pcs · value change +₹0.98`,
-  );
+  await expect(
+    page.getByText(
+      `Cost fixed: ${biscuits.name} average ₹1.235 / pcs · value change +₹0.98`,
+    ),
+  ).toBeVisible();
   const after = await backendCommand<ItemStockList>(request, 'item_stock');
   expect(after.rows.find((item) => item.itemId === biscuits.id)).toMatchObject({
     qty: '28',

@@ -10,6 +10,7 @@ import type {
   StockAdjustInput,
   StockCorrection,
 } from '../../../../../packages/contracts';
+import { ToastProvider } from '../../components/SaveMessages';
 import { ItemRegister } from '../masters/ItemRegister';
 import { ItemStockActions } from './StockCorrectionDialogs';
 
@@ -128,17 +129,17 @@ function setup(
   } as unknown as BillingApi;
   render(
     <ItemStockActions api={api} items={items}>
-      {({ rowActions, notice }) => (
+      {(rowActions) => (
         <ItemRegister
           items={items}
           search=""
           onSearch={() => {}}
           onAddItem={() => {}}
           rowActions={rowActions}
-          notice={notice}
         />
       )}
     </ItemStockActions>,
+    { wrapper: ToastProvider },
   );
   return { api, adjustStock, fixCost, itemStock, user: userEvent.setup() };
 }
@@ -151,7 +152,7 @@ describe('Adjust stock and Fix cost from Items', () => {
         api={{ itemStock } as unknown as BillingApi}
         items={items}
       >
-        {({ rowActions }) => (
+        {(rowActions) => (
           <ItemRegister
             items={items}
             search=""
@@ -161,6 +162,7 @@ describe('Adjust stock and Fix cost from Items', () => {
           />
         )}
       </ItemStockActions>,
+      { wrapper: ToastProvider },
     );
     await waitFor(() => expect(itemStock).toHaveBeenCalled());
     expect(
@@ -204,8 +206,11 @@ describe('Adjust stock and Fix cost from Items', () => {
     });
     // Same as stock: nothing to adjust.
     await user.type(qty, '80{Enter}');
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+    expect(qty).toHaveAccessibleDescription(
       'Stock is already 80 pkt. Nothing to adjust.',
+    );
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'Not saved. Check the fields in red.',
     );
     await user.clear(qty);
     await user.type(qty, '78');
@@ -217,18 +222,19 @@ describe('Adjust stock and Fix cost from Items', () => {
       within(dialog).queryByRole('textbox', { name: /Cost rate/ }),
     ).toBeNull();
     await user.keyboard('{Enter}');
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Choose a reason',
-    );
     const reason = within(dialog).getByRole('combobox', { name: 'Reason' });
+    expect(reason).toHaveAccessibleDescription('Choose a reason');
     expect(reason).toHaveFocus();
     await user.selectOptions(reason, 'Other');
     await user.keyboard('{Enter}');
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Reason Other needs a short note',
-    );
+    const note = within(dialog).getByRole('textbox', { name: 'Note' });
+    expect(note).toHaveAccessibleDescription('Reason Other needs a short note');
+    expect(note).toHaveFocus();
     expect(adjustStock).not.toHaveBeenCalled();
+    // Another reason needs no note: the old mistake goes away.
     await user.selectOptions(reason, 'Damaged');
+    expect(note).not.toHaveAttribute('aria-invalid');
+    expect(within(dialog).queryByRole('alert')).toBeNull();
     // Enter on the select submits too.
     reason.focus();
     await user.keyboard('{Enter}');
@@ -243,7 +249,7 @@ describe('Adjust stock and Fix cost from Items', () => {
     });
     expect(
       await screen.findByText(
-        '✓ Stock adjusted: Synthetic Foil 80 → 78 pkt · value change -₹2.60',
+        'Stock adjusted: Synthetic Foil 80 → 78 pkt · value change -₹2.60',
       ),
     ).toBeVisible();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -281,10 +287,10 @@ describe('Adjust stock and Fix cost from Items', () => {
       'Count difference',
     );
     await user.click(
-      within(dialog).getByRole('button', { name: 'Save adjustment (Enter)' }),
+      within(dialog).getByRole('button', { name: 'Save adjustment' }),
     );
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Cost rate must be rupees like 12, 12.5 or 0.335',
+    expect(rate).toHaveAccessibleDescription(
+      /Cost rate must be rupees like 12, 12.5 or 0.335/,
     );
     expect(rate).toHaveFocus();
     await user.clear(rate);
@@ -303,7 +309,7 @@ describe('Adjust stock and Fix cost from Items', () => {
       reason: 'COUNT_DIFFERENCE',
     });
     await user.click(
-      within(dialog).getByRole('button', { name: 'Save adjustment (Enter)' }),
+      within(dialog).getByRole('button', { name: 'Save adjustment' }),
     );
     await waitFor(() => expect(adjustStock).toHaveBeenCalledTimes(2));
     expect(adjustStock.mock.calls[1][0].idempotencyKey).toBe(
@@ -325,17 +331,15 @@ describe('Adjust stock and Fix cost from Items', () => {
     });
     expect(rate).toHaveFocus();
     await user.keyboard('{Enter}');
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Type the new average cost',
-    );
+    expect(rate).toHaveAccessibleDescription(/Type the new average cost\./);
     await user.type(rate, '1.35');
     expect(dialog).toHaveTextContent(
       'Stock value becomes ₹108.00 (+₹4.00, preview); past bills do not change.',
     );
     await user.keyboard('{Enter}');
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Choose a reason',
-    );
+    expect(
+      within(dialog).getByRole('combobox', { name: 'Reason' }),
+    ).toHaveAccessibleDescription('Choose a reason');
     await user.selectOptions(
       within(dialog).getByRole('combobox', { name: 'Reason' }),
       'Opening mistake',
@@ -354,7 +358,7 @@ describe('Adjust stock and Fix cost from Items', () => {
     });
     expect(
       await screen.findByText(
-        '✓ Cost fixed: Synthetic Foil average ₹1.35 / pkt · value change +₹4.00',
+        'Cost fixed: Synthetic Foil average ₹1.35 / pkt · value change +₹4.00',
       ),
     ).toBeVisible();
     expect(open).toHaveFocus();

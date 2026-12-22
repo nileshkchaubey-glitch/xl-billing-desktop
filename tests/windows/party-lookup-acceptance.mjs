@@ -340,6 +340,7 @@ export const quickCreateFromSearch = async () => {
   assert.equal(await value('Party name'), partyName);
   await replace('Discarded synthetic dialog edits');
   await press('Escape');
+  await click(await button('Discard'));
   await expectActive('Party');
   assert.equal(await value('Party'), `  ${partyName}  `);
   assert.equal(
@@ -367,10 +368,14 @@ export const quickCreateFromSearch = async () => {
   await click(await button('Create Party'));
   await until(
     () =>
-      execute(() =>
-        [...document.querySelectorAll('[role="alert"]')].some((node) =>
-          node.textContent.includes('already exists'),
-        ),
+      execute(
+        () =>
+          [...document.querySelectorAll('[role="alert"]')].some((node) =>
+            node.textContent.includes('Not saved'),
+          ) &&
+          [...document.querySelectorAll('.field-problem')].some((node) =>
+            node.textContent.includes('already exists'),
+          ),
       ),
     'Quick create duplicate Party was not refused',
   );
@@ -454,6 +459,7 @@ export const quickCreateFromSearch = async () => {
   assert.equal(await value('Item name'), itemName);
   await fill('Unit', 'kg');
   await press('Escape');
+  await click(await button('Discard'));
   await expectActive('Item 2');
   assert.equal(await value('Item 2'), `  ${itemName}  `);
   await press('n', 'Alt');

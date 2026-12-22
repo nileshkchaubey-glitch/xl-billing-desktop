@@ -1,6 +1,4 @@
 import {
-  type FormEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -14,11 +12,15 @@ import type {
   ItemStockRow,
   StockCorrection,
 } from '../../../../../packages/contracts';
-import { ErrorBanner, Modal } from '../../components/ui';
-import { errorMessage, money } from '../../lib/money';
-import { ReasonFields } from './ReasonFields';
+import { Input, Select } from '../../components/FormControls';
+import { FormDialog, useFormDialog } from '../../components/FormDialog';
+import { useToast } from '../../components/SaveMessages';
+import { Field } from '../../components/ui';
+import { money } from '../../lib/money';
 import { parseOpeningQty } from './openingStockModel';
 import {
+  MAX_NOTE,
+  REASONS,
   type ReasonEntry,
   checkReason,
   parseCostRate,
@@ -35,39 +37,27 @@ type Dialog = { kind: 'adjust' | 'fix'; row: ItemStockRow } | null;
 /** Same request key for a retry of the same input; a new key after any change. */
 function useRequestKey() {
   const request = useRef({ key: '', identity: '' });
-  return {
-    keyFor(payload: unknown) {
-      const identity = JSON.stringify(payload);
-      if (request.current.identity !== identity)
-        request.current = { key: crypto.randomUUID(), identity };
-      return request.current.key;
-    },
-    reset() {
-      request.current = { key: '', identity: '' };
-    },
+  return (payload: unknown) => {
+    const identity = JSON.stringify(payload);
+    if (request.current.identity !== identity)
+      request.current = { key: crypto.randomUUID(), identity };
+    return request.current.key;
   };
 }
 
-// Enter submits from any field, a select included (browsers only submit
-// from text inputs by themselves).
-function submitOnEnter(event: ReactKeyboardEvent<HTMLFormElement>) {
-  if (
-    event.key === 'Enter' &&
-    !event.altKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.shiftKey &&
-    !event.nativeEvent.isComposing &&
-    event.target instanceof HTMLSelectElement
-  ) {
-    event.preventDefault();
-    event.currentTarget.requestSubmit();
+/** Reads a typed value: blank is no value, a bad one gives its message. */
+function read<T>(text: string, parse: (text: string) => T) {
+  if (!text.trim()) return { value: null, problem: null };
+  try {
+    return { value: parse(text), problem: null };
+  } catch (cause) {
+    return { value: null, problem: (cause as Error).message };
   }
 }
 
 function StockNow({ row }: { row: ItemStockRow }) {
   return (
-    <p className="stock-dialog-now">
+    <p className="form-dialog-note">
       In app now:{' '}
       <strong>
         {row.qty} {row.unit}
@@ -79,172 +69,140 @@ function StockNow({ row }: { row: ItemStockRow }) {
   );
 }
 
-type Field = 'counted' | 'rate' | 'reason' | 'note';
+const noReason = { reason: '', note: '' };
+type ReasonForm = Pick<
+  ReturnType<typeof useFormDialog<typeof noReason>>,
+  'values' | 'bind'
+>;
+const reasonOf = ({ values }: ReasonForm) => values as ReasonEntry;
 
-export function AdjustStockForm({
-  api,
-  row,
-  onCancel,
-  onSaved,
+/** The mistake under Reason, or under Note when only the note is missing. */
+function reasonProblems(form: ReasonForm) {
+  const problem = checkReason(reasonOf(form));
+  return form.values.reason
+    ? { reason: null, note: problem }
+    : { reason: problem, note: null };
+}
+
+function ReasonInputs({
+  form,
+  problems,
 }: {
+  form: ReasonForm;
+  problems: { reason?: string | null; note?: string | null };
+}) {
+  const { bind } = form;
+  const other = form.values.reason === 'OTHER';
+  return (
+    <div className="form-dialog-row">
+      <Field label="Reason" required error={problems.reason}>
+        <Select {...bind('reason')}>
+          <option value="">Choose a reason</option>
+          {REASONS.map((reason) => (
+            <option key={reason.code} value={reason.code}>
+              {reason.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field
+        label={other ? 'Note' : 'Note (optional)'}
+        required={other}
+        error={problems.note}
+      >
+        <Input maxLength={MAX_NOTE} {...bind('note')} />
+      </Field>
+    </div>
+  );
+}
+
+interface StockFormProps {
   api: BillingApi;
   row: ItemStockRow;
-  onCancel: () => void;
+  onClose: () => void;
   onSaved: (result: StockCorrection) => void;
-}) {
-  const [counted, setCounted] = useState('');
-  const [rate, setRate] = useState('');
-  const [reason, setReason] = useState<ReasonEntry>({ reason: '', note: '' });
-  const [invalid, setInvalid] = useState<Field | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const refs = {
-    counted: useRef<HTMLInputElement>(null),
-    rate: useRef<HTMLInputElement>(null),
-    reason: useRef<HTMLSelectElement>(null),
-    note: useRef<HTMLInputElement>(null),
-  };
-  const request = useRequestKey();
+}
+
+function AdjustStockDialog({ api, row, onClose, onSaved }: StockFormProps) {
+  const form = useFormDialog(() => ({ counted: '', rate: '', ...noReason }));
+  const { values, bind } = form;
+  const keyFor = useRequestKey();
   const before = stockQtyMilli(row.qty);
-
-  let countedMilli: bigint | null = null;
-  let countedError: string | null = null;
-  if (counted.trim()) {
-    try {
-      countedMilli = parseOpeningQty(counted, row.qtyPrecision);
-    } catch (cause) {
-      countedError = (cause as Error).message.replace(/^Qty/, 'Counted qty');
-    }
-  }
-  const adds = countedMilli !== null && countedMilli > before;
-  let rateValue: ReturnType<typeof parseCostRate> | null = null;
-  let rateError: string | null = null;
-  if (adds && rate.trim()) {
-    try {
-      rateValue = parseCostRate(rate);
-    } catch (cause) {
-      rateError = (cause as Error).message;
-    }
-  }
+  const counted = read(values.counted, (text) =>
+    parseOpeningQty(text, row.qtyPrecision),
+  );
+  const countedProblem =
+    counted.problem?.replace(/^Qty/, 'Counted qty') ?? null;
+  const adds = counted.value !== null && counted.value > before;
+  const rate = read(adds ? values.rate : '', parseCostRate);
   const preview =
-    countedMilli === null
+    counted.value === null
       ? null
-      : previewCount(row, countedMilli, rateValue?.millipaise ?? null);
+      : previewCount(row, counted.value, rate.value?.millipaise ?? null);
+  const found = {
+    counted: !values.counted.trim()
+      ? 'Type the qty you counted.'
+      : counted.value === before
+        ? `Stock is already ${row.qty} ${row.unit}. Nothing to adjust.`
+        : countedProblem,
+    rate: rate.problem,
+    ...reasonProblems(form),
+  };
+  const problems = form.shown(found);
 
-  function fail(field: Field, message: string) {
-    setInvalid(field);
-    setError(message);
-    refs[field].current?.focus();
-  }
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (saving) return;
-    setError(null);
-    setInvalid(null);
-    if (!counted.trim()) return fail('counted', 'Type the qty you counted');
-    if (countedError || countedMilli === null)
-      return fail('counted', countedError ?? 'Type the qty you counted');
-    if (countedMilli === before)
-      return fail(
-        'counted',
-        `Stock is already ${row.qty} ${row.unit}. Nothing to adjust.`,
-      );
-    if (rateError) return fail('rate', rateError);
-    const reasonError = checkReason(reason);
-    if (reasonError)
-      return fail(reason.reason ? 'note' : 'reason', reasonError);
-    const payload = {
-      itemId: row.itemId,
-      countedQty: counted.trim(),
-      costRatePaise: rateValue?.paise ?? null,
-      reason: reason.reason as Exclude<ReasonEntry['reason'], ''>,
-      note: reason.note.trim(),
-    };
-    const idempotencyKey = request.keyFor(payload);
-    setSaving(true);
-    try {
-      const result = await api.adjustStock({ idempotencyKey, ...payload });
-      request.reset();
-      onSaved(result);
-    } catch (cause) {
-      // Rust's message as-is; a retry of the same input reuses the key.
-      setError(errorMessage(cause));
-    } finally {
-      setSaving(false);
-    }
+  function save() {
+    void form.save(
+      found,
+      () => {
+        const entry = reasonOf(form);
+        const payload = {
+          itemId: row.itemId,
+          countedQty: values.counted.trim(),
+          costRatePaise: rate.value?.paise ?? null,
+          reason: entry.reason as Exclude<ReasonEntry['reason'], ''>,
+          note: entry.note.trim(),
+        };
+        return api.adjustStock({ idempotencyKey: keyFor(payload), ...payload });
+      },
+      onSaved,
+    );
   }
 
   return (
-    <form
-      className="stock-dialog"
-      noValidate
-      onSubmit={(event) => void submit(event)}
-      onKeyDown={submitOnEnter}
-      aria-busy={saving}
+    <FormDialog
+      title={`Adjust stock: ${row.itemName}`}
+      description="Type the qty you counted. The stock value changes at the average cost. A saved correction cannot be changed."
+      className="stock-form-dialog"
+      form={form}
+      problems={problems}
+      saveLabel="Save adjustment"
+      onSave={save}
+      onClose={onClose}
     >
       <StockNow row={row} />
-      <div className="field">
-        <label htmlFor="adjust-counted">
-          <span>Counted qty ({row.unit})</span>
-        </label>
-        <input
-          id="adjust-counted"
-          ref={refs.counted}
-          autoFocus
-          inputMode="decimal"
-          autoComplete="off"
-          aria-invalid={invalid === 'counted' || !!countedError}
-          value={counted}
-          disabled={saving}
-          onChange={(event) => {
-            setInvalid(null);
-            setCounted(event.target.value);
-          }}
-        />
-      </div>
+      <Field
+        label={`Counted qty (${row.unit})`}
+        required
+        error={problems.counted ?? countedProblem}
+      >
+        <Input autoFocus inputMode="decimal" {...bind('counted')} />
+      </Field>
       {adds && (
-        <div className="field">
-          <label htmlFor="adjust-rate">
-            <span>Cost rate ₹ / {row.unit} for added units (optional)</span>
-          </label>
-          <input
-            id="adjust-rate"
-            ref={refs.rate}
-            inputMode="decimal"
-            autoComplete="off"
-            aria-describedby="adjust-rate-hint"
-            aria-invalid={invalid === 'rate' || !!rateError}
-            value={rate}
-            disabled={saving}
-            onChange={(event) => {
-              setInvalid(null);
-              setRate(event.target.value);
-            }}
-          />
-          <small id="adjust-rate-hint" className="muted">
-            {row.unitCostMillipaise === null
+        <Field
+          label={`Cost rate ₹ / ${row.unit} for added units (optional)`}
+          hint={
+            row.unitCostMillipaise === null
               ? 'This item has no cost yet. Type a cost rate, or leave it blank to keep it Cost missing.'
-              : `Blank uses the current average ${unitCostText(row.unitCostMillipaise)}. Up to 3 decimals.`}
-          </small>
-        </div>
+              : `Blank uses the current average ${unitCostText(row.unitCostMillipaise)}. Up to 3 decimals.`
+          }
+          error={problems.rate ?? rate.problem}
+        >
+          <Input money {...bind('rate')} />
+        </Field>
       )}
-      <ReasonFields
-        id="adjust"
-        value={reason}
-        disabled={saving}
-        invalid={invalid === 'reason' || invalid === 'note' ? invalid : null}
-        reasonRef={refs.reason}
-        noteRef={refs.note}
-        onChange={(next) => {
-          setInvalid(null);
-          setReason(next);
-        }}
-      />
-      <p className="stock-dialog-preview" role="status">
-        {countedError ? (
-          <span className="opening-stock-error">{countedError}</span>
-        ) : preview && preview.qtyChange !== 0n ? (
+      <ReasonInputs form={form} problems={problems} />
+      <p className="form-dialog-note" role="status">
+        {preview && preview.qtyChange !== 0n ? (
           <>
             {qtyText(before)} → {qtyText(preview.afterQty)} {row.unit} · value
             change {signedMoney(preview.valueChange)} (preview)
@@ -256,148 +214,64 @@ export function AdjustStockForm({
           'Type the counted qty to see the change.'
         )}
       </p>
-      <ErrorBanner message={error} />
-      <div className="dialog-actions">
-        <button
-          type="button"
-          className="button"
-          disabled={saving}
-          onClick={onCancel}
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          className="button primary opening-stock-save"
-          disabled={saving}
-        >
-          {saving ? 'Saving…' : 'Save adjustment (Enter)'}
-        </button>
-      </div>
-    </form>
+    </FormDialog>
   );
 }
 
-export function FixCostForm({
-  api,
-  row,
-  onCancel,
-  onSaved,
-}: {
-  api: BillingApi;
-  row: ItemStockRow;
-  onCancel: () => void;
-  onSaved: (result: StockCorrection) => void;
-}) {
-  const [rate, setRate] = useState('');
-  const [reason, setReason] = useState<ReasonEntry>({ reason: '', note: '' });
-  const [invalid, setInvalid] = useState<'rate' | 'reason' | 'note' | null>(
-    null,
-  );
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const refs = {
-    rate: useRef<HTMLInputElement>(null),
-    reason: useRef<HTMLSelectElement>(null),
-    note: useRef<HTMLInputElement>(null),
+function FixCostDialog({ api, row, onClose, onSaved }: StockFormProps) {
+  const form = useFormDialog(() => ({ rate: '', ...noReason }));
+  const { values, bind } = form;
+  const keyFor = useRequestKey();
+  const rate = read(values.rate, parseCostRate);
+  const preview = rate.value
+    ? previewFixCost(row, rate.value.millipaise)
+    : null;
+  const found = {
+    rate: values.rate.trim() ? rate.problem : 'Type the new average cost.',
+    ...reasonProblems(form),
   };
-  const request = useRequestKey();
+  const problems = form.shown(found);
 
-  let rateValue: ReturnType<typeof parseCostRate> | null = null;
-  let rateError: string | null = null;
-  if (rate.trim()) {
-    try {
-      rateValue = parseCostRate(rate);
-    } catch (cause) {
-      rateError = (cause as Error).message;
-    }
-  }
-  const preview = rateValue ? previewFixCost(row, rateValue.millipaise) : null;
-
-  function fail(field: 'rate' | 'reason' | 'note', message: string) {
-    setInvalid(field);
-    setError(message);
-    refs[field].current?.focus();
-  }
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (saving) return;
-    setError(null);
-    setInvalid(null);
-    if (!rate.trim()) return fail('rate', 'Type the new average cost');
-    if (rateError || !rateValue)
-      return fail('rate', rateError ?? 'Type the new average cost');
-    const reasonError = checkReason(reason);
-    if (reasonError)
-      return fail(reason.reason ? 'note' : 'reason', reasonError);
-    const payload = {
-      itemId: row.itemId,
-      costRatePaise: rateValue.paise,
-      reason: reason.reason as Exclude<ReasonEntry['reason'], ''>,
-      note: reason.note.trim(),
-    };
-    const idempotencyKey = request.keyFor(payload);
-    setSaving(true);
-    try {
-      const result = await api.fixCost({ idempotencyKey, ...payload });
-      request.reset();
-      onSaved(result);
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setSaving(false);
-    }
+  function save() {
+    void form.save(
+      found,
+      () => {
+        const entry = reasonOf(form);
+        const payload = {
+          itemId: row.itemId,
+          costRatePaise: rate.value!.paise,
+          reason: entry.reason as Exclude<ReasonEntry['reason'], ''>,
+          note: entry.note.trim(),
+        };
+        return api.fixCost({ idempotencyKey: keyFor(payload), ...payload });
+      },
+      onSaved,
+    );
   }
 
   return (
-    <form
-      className="stock-dialog"
-      noValidate
-      onSubmit={(event) => void submit(event)}
-      onKeyDown={submitOnEnter}
-      aria-busy={saving}
+    <FormDialog
+      title={`Fix cost: ${row.itemName}`}
+      description="Set the average cost of one unit. Old bills do not change. A saved correction cannot be changed."
+      className="stock-form-dialog"
+      form={form}
+      problems={problems}
+      saveLabel="Save new cost"
+      onSave={save}
+      onClose={onClose}
     >
       <StockNow row={row} />
-      <div className="field">
-        <label htmlFor="fix-cost-rate">
-          <span>New average cost ₹ / {row.unit}</span>
-        </label>
-        <input
-          id="fix-cost-rate"
-          ref={refs.rate}
-          autoFocus
-          inputMode="decimal"
-          autoComplete="off"
-          aria-describedby="fix-cost-hint"
-          aria-invalid={invalid === 'rate' || !!rateError}
-          value={rate}
-          disabled={saving}
-          onChange={(event) => {
-            setInvalid(null);
-            setRate(event.target.value);
-          }}
-        />
-        <small id="fix-cost-hint" className="muted">
-          Up to 3 decimals, like 12.5 or 0.335.
-        </small>
-      </div>
-      <ReasonFields
-        id="fix-cost"
-        value={reason}
-        disabled={saving}
-        invalid={invalid === 'reason' || invalid === 'note' ? invalid : null}
-        reasonRef={refs.reason}
-        noteRef={refs.note}
-        onChange={(next) => {
-          setInvalid(null);
-          setReason(next);
-        }}
-      />
-      <p className="stock-dialog-preview" role="status">
-        {rateError ? (
-          <span className="opening-stock-error">{rateError}</span>
-        ) : preview?.revalued ? (
+      <Field
+        label={`New average cost ₹ / ${row.unit}`}
+        hint="Up to 3 decimals, like 12.5 or 0.335."
+        required
+        error={problems.rate ?? rate.problem}
+      >
+        <Input money autoFocus {...bind('rate')} />
+      </Field>
+      <ReasonInputs form={form} problems={problems} />
+      <p className="form-dialog-note" role="status">
+        {preview?.revalued ? (
           <>
             Stock value becomes {money(preview.newValue)} (
             {signedMoney(preview.valueChange)}, preview); past bills do not
@@ -409,25 +283,7 @@ export function FixCostForm({
           'Type the new average cost to see the stock value.'
         )}
       </p>
-      <ErrorBanner message={error} />
-      <div className="dialog-actions">
-        <button
-          type="button"
-          className="button"
-          disabled={saving}
-          onClick={onCancel}
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          className="button primary opening-stock-save"
-          disabled={saving}
-        >
-          {saving ? 'Saving…' : 'Save new cost (Enter)'}
-        </button>
-      </div>
-    </form>
+    </FormDialog>
   );
 }
 
@@ -436,8 +292,8 @@ function savedText(result: StockCorrection): string {
   if (!line) return 'Stock correction saved.';
   const value = signedMoney(BigInt(result.valueChangePaise));
   if (result.kind === 'FIX_COST')
-    return `✓ Cost fixed: ${line.itemName} average ${unitCostText(line.afterUnitCostMillipaise)} / ${line.unit} · value change ${value}`;
-  return `✓ Stock adjusted: ${line.itemName} ${line.beforeQty} → ${line.afterQty} ${line.unit} · value change ${value}`;
+    return `Cost fixed: ${line.itemName} average ${unitCostText(line.afterUnitCostMillipaise)} / ${line.unit} · value change ${value}`;
+  return `Stock adjusted: ${line.itemName} ${line.beforeQty} → ${line.afterQty} ${line.unit} · value change ${value}`;
 }
 
 /**
@@ -452,14 +308,11 @@ export function ItemStockActions({
   api: BillingApi;
   /** The Items list; stock is read again when it changes. */
   items: readonly Item[];
-  children: (actions: {
-    rowActions?: (item: Item) => ReactNode;
-    notice: ReactNode;
-  }) => ReactNode;
+  children: (rowActions?: (item: Item) => ReactNode) => ReactNode;
 }) {
   const [stock, setStock] = useState<ItemStockList | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const toast = useToast();
 
   const load = useCallback(async () => {
     try {
@@ -504,55 +357,24 @@ export function ItemStockActions({
 
   function saved(result: StockCorrection) {
     setDialog(null);
-    setMessage(savedText(result));
+    toast.saved(savedText(result));
     void load();
   }
 
+  const Form = dialog?.kind === 'fix' ? FixCostDialog : AdjustStockDialog;
   return (
     <>
-      {children({
-        rowActions,
-        notice: message && (
-          <p className="scope-callout opening-stock-saved" role="status">
-            {message}
-          </p>
-        ),
-      })}
+      {children(rowActions)}
       {/* Mounted only while open, so it returns focus to the button that
           opened it. */}
       {dialog && (
-        <Modal
-          open
-          onOpenChange={(open) => {
-            if (!open) setDialog(null);
-          }}
-          contentClassName="stock-dialog-content"
-          title={`${dialog.kind === 'adjust' ? 'Adjust stock' : 'Fix cost'}: ${dialog.row.itemName}`}
-          description={
-            dialog.kind === 'adjust'
-              ? 'Type the qty you counted. Value moves at the current average cost. Saved corrections cannot be edited.'
-              : 'Set the average cost per unit. Old bills keep their profit. Saved corrections cannot be edited.'
-          }
-        >
-          {dialog.kind === 'adjust' && (
-            <AdjustStockForm
-              key={dialog.row.itemId}
-              api={api}
-              row={dialog.row}
-              onCancel={() => setDialog(null)}
-              onSaved={saved}
-            />
-          )}
-          {dialog.kind === 'fix' && (
-            <FixCostForm
-              key={dialog.row.itemId}
-              api={api}
-              row={dialog.row}
-              onCancel={() => setDialog(null)}
-              onSaved={saved}
-            />
-          )}
-        </Modal>
+        <Form
+          key={dialog.row.itemId}
+          api={api}
+          row={dialog.row}
+          onClose={() => setDialog(null)}
+          onSaved={saved}
+        />
       )}
     </>
   );

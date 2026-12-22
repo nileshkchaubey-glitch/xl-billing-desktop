@@ -1,14 +1,19 @@
 import {
   act,
   fireEvent,
-  render,
+  render as renderPlain,
   screen,
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { expect, it, vi } from 'vitest';
+import { ToastProvider } from '../../components/SaveMessages';
 import { item, makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
 import { ItemDialog, PartyCityDialog, PartyDialog } from './MasterDialogs';
+
+const render = (ui: ReactElement) =>
+  renderPlain(ui, { wrapper: ToastProvider });
 
 it('creates optional trimmed City and preserves all input after a failed save', async () => {
   const user = userEvent.setup();
@@ -125,9 +130,10 @@ it('counts City Unicode scalar characters and permits clearing optional City', a
   const city = screen.getByRole('textbox', { name: 'City (optional)' });
   fireEvent.change(city, { target: { value: 'X'.repeat(161) } });
   await user.click(screen.getByRole('button', { name: 'Save City' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'City must have at most 160 characters',
+  expect(city).toHaveAccessibleDescription(
+    /City must have at most 160 characters\./,
   );
+  expect(city).toHaveFocus();
   expect(api.updatePartyCity).not.toHaveBeenCalled();
   const supplementary = String.fromCodePoint(0x1f3d9).repeat(160);
   fireEvent.change(city, { target: { value: supplementary } });
@@ -193,9 +199,15 @@ it('resets Item defaults, rejects a prefilled duplicate and keeps edited name af
     <ItemDialog {...props} open initialName={` ${item.name.toUpperCase()} `} />,
   );
   await user.click(screen.getByRole('button', { name: 'Create Item' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('already exists');
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Not saved. Check the fields in red.',
+  );
   expect(api.createItem).not.toHaveBeenCalled();
   const name = screen.getByLabelText('Item name');
+  expect(name).toHaveAccessibleDescription(
+    'This Item name already exists. Type another name.',
+  );
+  expect(name).toHaveFocus();
   await user.clear(name);
   await user.type(name, 'New Synthetic Item');
   await user.clear(screen.getByLabelText('Unit'));
@@ -300,9 +312,29 @@ it('rejects negative and fractional paise before creating Party or debt', async 
       target: { value },
     });
     await user.click(screen.getByRole('button', { name: 'Create Party' }));
-    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(screen.getByLabelText('Opening Balance (INR)')).toHaveFocus();
+    expect(
+      screen.getByLabelText('Opening Balance (INR)'),
+    ).toHaveAccessibleDescription(/Enter a number like 500 or 500\.50\./);
   }
   expect(api.createParty).not.toHaveBeenCalled();
+  // A Supplier has no opening balance: its old mistakes and values do not count.
+  fireEvent.change(screen.getByLabelText('Opening date'), {
+    target: { value: '' },
+  });
+  await user.click(screen.getByRole('button', { name: 'Create Party' }));
+  expect(screen.getByRole('alert')).toBeVisible();
+  await user.selectOptions(screen.getByLabelText('Party type'), 'SUPPLIER');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Create Party' }));
+  expect(api.createParty).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      creation: expect.objectContaining({
+        openingBalancePaise: '0',
+        openingDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      }),
+    }),
+  );
 });
 
 it('defaults Party type to Customer and hides opening balance for a Supplier (#90)', async () => {
@@ -357,4 +389,77 @@ it('offers only Customer and Both when quick-creating from New Sale (#90)', () =
   expect(
     Array.from((type as HTMLSelectElement).options).map((o) => o.value),
   ).toEqual(['CUSTOMER', 'BOTH']);
+});
+
+it('shows every mistake under its field, saves with Enter after the fix and shows the saved message', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    createItem: vi.fn().mockResolvedValue({ ...item, name: 'Paper Cup' }),
+  });
+  const close = vi.fn();
+  render(
+    <ItemDialog
+      open
+      api={api}
+      existing={[item]}
+      onCreated={vi.fn()}
+      onClose={close}
+    />,
+  );
+  const name = screen.getByLabelText('Item name');
+  const unit = screen.getByLabelText('Unit');
+  const rate = screen.getByLabelText('Sale rate (₹)');
+  await user.clear(unit);
+  await user.clear(rate);
+  await user.type(rate, '4.205{Enter}');
+  expect(name).toHaveAccessibleDescription('Type the Item name.');
+  expect(unit).toHaveAccessibleDescription('Type the unit, like pcs or kg.');
+  expect(rate).toHaveAccessibleDescription(
+    'Enter a number like 500 or 500.50.',
+  );
+  expect(name).toHaveFocus();
+  await user.keyboard('Paper Cup');
+  expect(name).not.toHaveAttribute('aria-invalid');
+  await user.type(unit, 'pcs');
+  await user.clear(rate);
+  await user.type(rate, '4.20');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  // Enter saves from a select too.
+  screen.getByLabelText('Qty decimal places').focus();
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  expect(api.createItem).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ name: 'Paper Cup', saleRatePaise: '420' }),
+  );
+  expect(screen.getByText(/^Item added · Paper Cup · ₹/)).toBeVisible();
+});
+
+it('closes at once when nothing was changed and asks before it loses typed work', async () => {
+  const user = userEvent.setup();
+  const close = vi.fn();
+  render(
+    <PartyDialog
+      open
+      initialName="Typed in search"
+      api={makeApi()}
+      existing={[]}
+      onCreated={vi.fn()}
+      onClose={close}
+    />,
+  );
+  await user.keyboard('{Escape}');
+  expect(close).toHaveBeenCalledOnce();
+  const phone = screen.getByLabelText('Phone (optional)');
+  await user.type(phone, '98{Escape}');
+  const question = screen.getByRole('dialog', { name: 'Discard changes?' });
+  expect(question).toBeVisible();
+  // Enter in the question keeps editing, so it loses nothing.
+  await user.keyboard('{Enter}');
+  expect(question).not.toBeInTheDocument();
+  await waitFor(() => expect(phone).toHaveFocus());
+  expect(phone).toHaveValue('98');
+  expect(close).toHaveBeenCalledOnce();
+  await user.keyboard('{Escape}');
+  await user.click(screen.getByRole('button', { name: 'Discard' }));
+  expect(close).toHaveBeenCalledTimes(2);
 });
