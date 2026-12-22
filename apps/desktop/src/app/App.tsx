@@ -479,8 +479,8 @@ function Workspace({
         : editor.current?.flushDraft(),
     [purchaseOpen],
   );
-  // Typed work without a draft: a receipt, a Payment-Out, or the opening To pay
-  // on Parties.
+  // Typed work without a draft: a receipt, a Payment-Out, the opening To pay on
+  // Parties, or Opening stock.
   const plainForm =
     view === 'payments'
       ? 'receipt'
@@ -488,7 +488,9 @@ function Workspace({
         ? 'Payment-Out'
         : view === 'parties'
           ? 'opening To pay'
-          : null;
+          : view === 'opening-stock'
+            ? 'opening stock'
+            : null;
   const plainFormOpen = plainForm !== null;
   const [purchaseVersion, setPurchaseVersion] = useState(0);
   const {
@@ -1366,7 +1368,8 @@ function Workspace({
             <OpeningStock
               api={api}
               onBack={() => navigate('items')}
-              onBusy={setBackupBusy}
+              onBusy={setBusy}
+              onDirty={setDirty}
             />
           )}
           {view === 'stock-count' && (
@@ -1530,8 +1533,8 @@ function Workspace({
       <DiscardDialog
         open={pendingNavigation !== null}
         message={
-          plainForm === 'opening To pay'
-            ? 'The opening To pay is not saved.'
+          plainForm?.startsWith('opening')
+            ? `The ${plainForm} is not saved.`
             : plainForm
               ? `This ${plainForm} is not saved.`
               : view === 'edit' || purchaseEditing

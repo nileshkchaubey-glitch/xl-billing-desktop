@@ -1,1 +1,170 @@
-/* Opening stock and Stock Count (#136). Values only from tokens.css, inside @media screen. */
+/* Opening stock (#136). Values only from tokens.css, inside @media screen.
+   Heading and search: .list-* in screen-sales.css. The Save bar keeps its old
+   class names until #140 removes stock-purchase.css rules for it. */
+@media screen {
+  .app-shell.premium-workspace[data-screen='opening-stock'] {
+    --screen-work: var(--work-stock);
+    --screen-work-soft: var(--work-stock-soft);
+
+    .main-content {
+      padding-bottom: var(--sp-24);
+    }
+
+    /* The file button looks like the other buttons of the heading. */
+    .list-heading .csv-file-picker {
+      border-radius: var(--r-6);
+      background: var(--panel);
+    }
+    .list-heading .csv-file-picker:focus-within {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Stays at the bottom of the window while the list is longer than it. */
+    .opening-stock-actions {
+      z-index: 20;
+      gap: var(--sp-8) var(--sp-12);
+      margin-top: var(--sp-12);
+      padding: var(--sp-12) var(--sp-16);
+      border: 1px solid var(--line);
+      border-radius: var(--r-10);
+      background: var(--panel);
+      box-shadow: none;
+    }
+    .opening-stock-actions > p[role='alert'] {
+      flex-basis: 100%;
+      margin: 0;
+      color: var(--danger);
+      font-weight: 600;
+    }
+    .opening-stock-totals {
+      gap: var(--sp-4) var(--sp-16);
+    }
+  }
+
+  .stock-page {
+    min-width: 0;
+    color: var(--text);
+    font-size: var(--fs-14);
+  }
+  /* A field reached with Tab or Enter stops above the Save bar. */
+  .stock-page :is(input, select) {
+    scroll-margin-bottom: 96px;
+  }
+  .stock-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--sp-12) var(--sp-16);
+    margin-bottom: var(--sp-12);
+    padding: var(--sp-12) var(--sp-16);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--panel);
+  }
+  .stock-panel > p {
+    flex: 1 1 320px;
+    max-width: 860px;
+    margin: 0;
+    color: var(--text-2);
+  }
+  .stock-panel > p strong {
+    color: var(--text);
+  }
+  .stock-panel > .field {
+    margin: 0;
+    max-width: 520px;
+  }
+  .stock-panel > .field > .form-input[inputmode='numeric'] {
+    max-width: 160px;
+  }
+  .stock-message {
+    margin: 0 0 var(--sp-8);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* The sheet and the CSV check. */
+  .stock-sheet {
+    min-width: 0;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--panel);
+  }
+  .stock-sheet:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .stock-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-13);
+    font-variant-numeric: tabular-nums;
+  }
+  .stock-sheet :is(th, td) {
+    height: var(--control);
+    padding: var(--sp-4) var(--sp-12);
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: none;
+    color: var(--text);
+    font-size: var(--fs-13);
+    font-weight: 400;
+    letter-spacing: normal;
+    text-align: left;
+    text-transform: none;
+    overflow-wrap: anywhere;
+  }
+  .stock-sheet thead th {
+    border-top: 0;
+    background: var(--subtle);
+    font-size: var(--fs-12);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .stock-sheet tbody th {
+    font-weight: 600;
+  }
+  .stock-sheet :is(th, td).numeric {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .stock-sheet tbody tr:focus-within :is(th, td) {
+    background: var(--accent-soft);
+  }
+  /* The id form-parts is only for rank, as in form-parts.css. */
+  :is(.stock-sheet, #form-parts) td > .form-input {
+    width: 128px;
+  }
+  .stock-sheet small {
+    color: var(--text-2);
+    font-size: var(--fs-12);
+  }
+  .stock-sheet .stock-done :is(th, td) {
+    color: var(--text-2);
+  }
+  .stock-csv-preview {
+    max-height: 50vh;
+    overflow: auto;
+  }
+  .stock-problem {
+    color: var(--danger);
+    font-size: var(--fs-12);
+    font-weight: 600;
+  }
+  .stock-empty {
+    margin: 0;
+    padding: var(--sp-16);
+    color: var(--text-2);
+  }
+
+  .stock-now {
+    flex: 1;
+    min-width: 0;
+  }
+  .stock-keys {
+    color: var(--text-2);
+    font-size: var(--fs-12);
+  }
+}

@@ -10,15 +10,17 @@ import type {
   BillingApi,
   ItemStockList,
   ItemStockRow,
-  StockCorrection,
 } from '../../../../../packages/contracts';
-import { ErrorBanner, Modal } from '../../components/ui';
-import { PageHeader } from '../../components/PageHeader';
-import { StatusBadge } from '../../components/StatusBadge';
+import { Button, Input } from '../../components/FormControls';
+import { filterRegisterRows } from '../../components/RegisterSearch';
 import {
-  RegisterSearch,
-  filterRegisterRows,
-} from '../../components/RegisterSearch';
+  ListHeading,
+  ListMatches,
+  ListSearch,
+} from '../../components/register/ListParts';
+import { useToast } from '../../components/SaveMessages';
+import { StatusBadge } from '../../components/StatusBadge';
+import { ErrorBanner, Field, Modal } from '../../components/ui';
 import {
   displayDate,
   errorMessage,
@@ -38,27 +40,15 @@ import {
   prefillRate,
   previewOpeningCsv,
 } from './openingStockModel';
+import {
+  StockSaveBar,
+  isPlainEnter,
+  revealAboveSaveBar,
+  useFocusAfterSave,
+  useStockKeys,
+} from './stockSheet';
 
 type Cell = 'qty' | 'rate';
-
-// Keep the focused row above the sticky Save bar (WCAG 2.2, 2.4.11).
-// Same idea as `revealRow` on New Sale, for this page's own footer.
-function revealAboveFooter(target: Element) {
-  const row = target.closest('tr');
-  const footer = document.querySelector('.opening-stock-actions');
-  if (!row) return;
-  const box = row.getBoundingClientRect();
-  if (!box.height) return;
-  const top = 8;
-  const bottom =
-    Math.min(
-      window.innerHeight,
-      footer?.getBoundingClientRect().top ?? window.innerHeight,
-    ) - 8;
-  if (box.top < top) window.scrollBy(0, box.top - top);
-  else if (box.bottom > bottom)
-    window.scrollBy(0, Math.min(box.top - top, box.bottom - bottom));
-}
 
 function qtyLabel(row: ItemStockRow) {
   return `Qty ${row.itemName}`;
@@ -71,26 +61,34 @@ export function OpeningStock({
   api,
   onBack,
   onBusy,
+  onDirty,
 }: {
   api: BillingApi;
-  /** Esc / Back: return to Items. Asks first when something is typed. */
+  /** Cancel and Esc. The app asks "Discard changes?" when something is typed. */
   onBack: () => void;
   onBusy?: (busy: boolean) => void;
+  /** True while something typed on the page is not saved. */
+  onDirty?: (dirty: boolean) => void;
 }) {
+  const toast = useToast();
   const downloadCsv = useCsvDownload();
   const [stock, setStock] = useState<ItemStockList | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [entries, setEntries] = useState<Record<string, OpeningEntry>>({});
   const [startText, setStartText] = useState(() => displayDate(todayInIndia()));
+  // The start date before the user typed, or as it was saved.
+  const [untouchedStart, setUntouchedStart] = useState(startText);
+  const [dateProblem, setDateProblem] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [saved, setSaved] = useState<StockCorrection | null>(null);
+  const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [csv, setCsv] = useState<CsvPreview | null>(null);
-  const [leaving, setLeaving] = useState(false);
+  const [csvProblem, setCsvProblem] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const startRef = useRef<HTMLInputElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
   const cells = useRef(new Map<string, HTMLInputElement>());
   // One request key per payload: a retry of the same lines reuses it, so a
@@ -139,14 +137,23 @@ export function OpeningStock({
   );
   const started = stock?.startDate ?? null;
   const dirty =
-    stock?.rows.some((row) => {
-      const entry = entries[row.itemId];
-      return (
-        canEnterOpening(row) &&
-        !!entry &&
-        (entry.qty.trim() !== '' || entry.rate !== prefillRate(row))
-      );
-    }) ?? false;
+    !!stock &&
+    ((!started && startText !== untouchedStart) ||
+      stock.rows.some((row) => {
+        const entry = entries[row.itemId];
+        return (
+          canEnterOpening(row) &&
+          !!entry &&
+          (entry.qty.trim() !== '' || entry.rate !== prefillRate(row))
+        );
+      }));
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  useEffect(() => () => onDirty?.(false), [onDirty]);
+  const { lastField, justSaved } = useFocusAfterSave(saving, () => {
+    const first = editableVisible[0];
+    if (first) focusCell(first.itemId, 'qty');
+    else searchRef.current?.focus();
+  });
 
   // First focus: the start date before stock starts, else the first Qty.
   useEffect(() => {
@@ -167,9 +174,15 @@ export function OpeningStock({
     input?.select();
   }
 
-  function update(itemId: string, change: Partial<OpeningEntry>) {
-    setSaved(null);
+  /** Any change takes the messages of the last save away. */
+  function changed() {
+    setLastSaved(null);
     setMessage(null);
+    setError(null);
+  }
+
+  function update(itemId: string, change: Partial<OpeningEntry>) {
+    changed();
     setEntries((current) => ({
       ...current,
       [itemId]: { ...(current[itemId] ?? { qty: '', rate: '' }), ...change },
@@ -185,15 +198,18 @@ export function OpeningStock({
   }
 
   async function save() {
-    if (saving || !stock) return;
-    setError(null);
-    setMessage(null);
-    setSaved(null);
+    // Nothing is typed since the last save: keep its message on the screen.
+    if (saving || !stock || (lastSaved && !dirty)) return;
+    toast.clear();
+    changed();
+    setDateProblem(null);
+    setCsvProblem(null);
     let startDate: string;
     try {
       startDate = startDateValue();
     } catch (cause) {
-      setError(errorMessage(cause));
+      setDateProblem(errorMessage(cause));
+      setError('Check the stock start date.');
       startRef.current?.focus();
       return;
     }
@@ -229,7 +245,20 @@ export function OpeningStock({
         lines,
       });
       request.current = { key: '', identity: '' };
-      setSaved(result);
+      const value = result.lines.reduce(
+        (sum, line) => sum + BigInt(line.valuePaise),
+        0n,
+      );
+      const missing = result.lines.filter(
+        (line) => line.costStatus === 'MISSING',
+      ).length;
+      const record =
+        `${result.lines.length} item${result.lines.length === 1 ? '' : 's'}` +
+        ` · ${money(value)}${missing ? ` · ${missing} cost missing` : ''}`;
+      setLastSaved(record);
+      setUntouchedStart(startText);
+      toast.saved(`Opening stock saved · ${record}`);
+      justSaved.current = true;
       const savedIds = new Set(result.lines.map((line) => line.itemId));
       setEntries((current) =>
         Object.fromEntries(
@@ -238,9 +267,10 @@ export function OpeningStock({
       );
       try {
         await load();
+        setLoadError(null);
       } catch (cause) {
-        setError(
-          `Opening stock saved. List refresh failed: ${errorMessage(cause)}`,
+        setLoadError(
+          `The opening stock is saved, but the list is old. Open this page again. ${errorMessage(cause)}`,
         );
       }
     } catch (cause) {
@@ -251,63 +281,17 @@ export function OpeningStock({
     }
   }
 
-  function requestBack() {
-    if (saving) return;
-    if (dirty) setLeaving(true);
-    else onBack();
+  function back() {
+    if (!saving) onBack();
   }
-
-  // F8 / Ctrl+S save; Esc goes back (asks first when something is typed).
-  useEffect(() => {
-    function keyboard(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing) return;
-      const control =
-        event.ctrlKey &&
-        !event.altKey &&
-        !event.metaKey &&
-        event.key.toLowerCase() === 's';
-      const f8 =
-        event.key === 'F8' && !event.ctrlKey && !event.altKey && !event.metaKey;
-      if (control) event.preventDefault();
-      if (
-        document.querySelector(
-          '[role=dialog]:not([aria-modal="false"]), [role=alertdialog]',
-        )
-      )
-        return;
-      const target = event.target;
-      const outside =
-        target instanceof Element &&
-        target !== document.body &&
-        !target.closest('.opening-stock-page');
-      if (control || f8) {
-        if (outside || event.repeat) return;
-        event.preventDefault();
-        void save();
-      } else if (event.key === 'Escape') {
-        if (outside || event.repeat) return;
-        event.preventDefault();
-        requestBack();
-      }
-    }
-    window.addEventListener('keydown', keyboard);
-    return () => window.removeEventListener('keydown', keyboard);
-  });
+  useStockKeys(() => void save(), back);
 
   function onCellKey(
     event: ReactKeyboardEvent<HTMLInputElement>,
     row: ItemStockRow,
     cell: Cell,
   ) {
-    if (
-      event.key !== 'Enter' ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.nativeEvent.isComposing
-    )
-      return;
+    if (!isPlainEnter(event)) return;
     event.preventDefault();
     if (cell === 'qty') {
       focusCell(row.itemId, 'rate');
@@ -320,15 +304,15 @@ export function OpeningStock({
   }
 
   async function chooseCsv(file: File | null) {
-    setError(null);
+    setCsvProblem(null);
     setMessage(null);
     if (!file || !stock) return;
     if (!file.name.toLowerCase().endsWith('.csv')) {
-      setError('Choose a CSV file. In Excel, use Save As → CSV UTF-8.');
+      setCsvProblem('Choose a CSV file. In Excel, use Save As → CSV UTF-8.');
       return;
     }
     if (file.size > 2_000_000) {
-      setError('File is too large. Choose a CSV under 2 MB.');
+      setCsvProblem('File is too large. Choose a CSV under 2 MB.');
       return;
     }
     try {
@@ -337,7 +321,7 @@ export function OpeningStock({
         throw new Error('No rows with a Qty found in the CSV.');
       setCsv(preview);
     } catch (cause) {
-      setError(errorMessage(cause));
+      setCsvProblem(errorMessage(cause));
     }
   }
 
@@ -350,9 +334,9 @@ export function OpeningStock({
       return next;
     });
     setQuery('');
-    setSaved(null);
+    changed();
     setMessage(
-      `${csv.lines.length} line${csv.lines.length === 1 ? '' : 's'} added from the CSV. Nothing is saved yet: check the grid and press Save (F8).`,
+      `${csv.lines.length} line${csv.lines.length === 1 ? '' : 's'} added from the CSV. Nothing is saved yet: check the grid and press Save.`,
     );
     setCsv(null);
   }
@@ -365,41 +349,53 @@ export function OpeningStock({
         `XL-Billing-opening-stock-${todayInIndia()}.csv`,
       );
     } catch (cause) {
-      setError(errorMessage(cause));
+      setCsvProblem(errorMessage(cause));
     }
   }
 
   const csvErrors = csv?.lines.filter((line) => line.errors.length) ?? [];
-  const savedValue =
-    saved?.lines.reduce((sum, line) => sum + BigInt(line.valuePaise), 0n) ?? 0n;
-  const savedMissing =
-    saved?.lines.filter((line) => line.costStatus === 'MISSING').length ?? 0;
 
   return (
-    <div className="opening-stock-page" aria-busy={saving}>
-      <PageHeader
-        eyebrow="Items & Stock"
-        title="Opening stock"
-        description="Count your shop once, then stock moves with every sale."
-        actions={
+    <div
+      className="stock-page"
+      aria-busy={saving}
+      onFocus={(event) => {
+        // React also sends the focus of the CSV dialog.
+        if (event.currentTarget.contains(event.target))
+          lastField.current = event.target;
+      }}
+    >
+      <ListHeading title="Opening stock" chip="Stock">
+        {stock ? (
           <>
-            <span className="stock-chip">Stock</span>
-            <button
-              type="button"
-              className="button"
-              aria-keyshortcuts="Escape"
-              disabled={saving}
-              onClick={requestBack}
-            >
-              Back to Items
-            </button>
+            <Button disabled={saving} onClick={() => void downloadTemplate()}>
+              ↓ CSV template
+            </Button>
+            <label className="button csv-file-picker">
+              <span>↑ Import CSV</span>
+              <input
+                type="file"
+                aria-label="Import opening stock CSV for preview"
+                accept=".csv,text/csv"
+                disabled={saving}
+                onChange={(event) => {
+                  void chooseCsv(event.target.files?.[0] ?? null);
+                  event.currentTarget.value = '';
+                }}
+              />
+            </label>
           </>
-        }
-      />
+        ) : (
+          <Button shortcut="Esc" onClick={back}>
+            Back to Items
+          </Button>
+        )}
+      </ListHeading>
       <ErrorBanner message={loadError} />
+      <ErrorBanner message={csvProblem} />
       {stock && (
         <>
-          <section className="card opening-stock-start">
+          <section className="stock-panel">
             {started ? (
               <p role="status">
                 <strong>Stock started on {displayDate(started)}.</strong> New
@@ -407,80 +403,61 @@ export function OpeningStock({
                 stock use Adjust Stock.
               </p>
             ) : (
-              <div className="field opening-stock-date">
-                <label htmlFor="opening-stock-date">
-                  <span>Stock start date</span>
-                </label>
-                <input
-                  id="opening-stock-date"
+              <Field
+                label="Stock start date"
+                required
+                error={dateProblem}
+                hint="Count your shop just before this date. Sales before it do not reduce stock. It cannot be after today and cannot change later."
+              >
+                <Input
                   ref={startRef}
-                  aria-describedby="opening-stock-date-hint"
                   inputMode="numeric"
                   placeholder="DD/MM/YYYY"
+                  maxLength={10}
                   value={startText}
                   disabled={saving}
-                  onChange={(event) => setStartText(event.target.value)}
+                  onChange={(event) => {
+                    changed();
+                    setDateProblem(null);
+                    setStartText(event.target.value);
+                  }}
                   onKeyDown={(event) => {
-                    if (event.key !== 'Enter') return;
+                    if (!isPlainEnter(event)) return;
                     event.preventDefault();
                     const first = editableVisible[0];
                     if (first) focusCell(first.itemId, 'qty');
                   }}
                 />
-                <small id="opening-stock-date-hint" className="muted">
-                  Count your shop just before this date. Sales before it do not
-                  reduce stock. It cannot be after today and cannot change
-                  later.
-                </small>
-              </div>
+              </Field>
             )}
-            <div className="opening-stock-csv">
-              <button
-                type="button"
-                className="button"
-                disabled={saving}
-                onClick={() => void downloadTemplate()}
-              >
-                ↓ CSV template
-              </button>
-              <label className="button csv-file-picker">
-                <span>↑ Import CSV</span>
-                <input
-                  type="file"
-                  aria-label="Import opening stock CSV for preview"
-                  accept=".csv,text/csv"
-                  disabled={saving}
-                  onChange={(event) => {
-                    void chooseCsv(event.target.files?.[0] ?? null);
-                    event.currentTarget.value = '';
-                  }}
-                />
-              </label>
-            </div>
           </section>
-          <div className="register-toolbar opening-stock-toolbar">
-            <RegisterSearch
+          <div className="list-tools">
+            <ListSearch
               inputRef={searchRef}
+              tableRef={tableRef}
               label="Search items"
               placeholder="Search item name or unit"
-              clearLabel="Clear item search"
               value={query}
               onChange={setQuery}
             />
           </div>
+          <ListMatches
+            text={`${visibleRows.length} of ${activeRows.length} items`}
+            onClear={query ? () => setQuery('') : undefined}
+          />
           {message && (
-            <p className="scope-callout" role="status">
+            <p className="stock-message" role="status">
               {message}
             </p>
           )}
           <div
-            className="register-scroll opening-stock-grid"
+            className="stock-sheet"
             role="region"
             aria-label="Opening stock items"
             tabIndex={-1}
-            onFocus={(event) => revealAboveFooter(event.target)}
+            onFocus={(event) => revealAboveSaveBar(event.target)}
           >
-            <table>
+            <table ref={tableRef}>
               <thead>
                 <tr>
                   <th scope="col">Item</th>
@@ -501,15 +478,15 @@ export function OpeningStock({
                 {visibleRows.map((row) => {
                   if (!canEnterOpening(row))
                     return (
-                      <tr key={row.itemId} className="opening-stock-done">
+                      <tr key={row.itemId} className="stock-done">
                         <th scope="row">{row.itemName}</th>
                         <td>{row.unit}</td>
                         <td className="numeric">{row.qty}</td>
                         <td className="numeric">—</td>
                         <td className="numeric">—</td>
                         <td>
-                          <StatusBadge tone="info">Already started</StatusBadge>{' '}
-                          <small className="muted">use Adjust Stock</small>
+                          <StatusBadge tone="off">Already started</StatusBadge>{' '}
+                          <small>use Adjust Stock</small>
                         </td>
                       </tr>
                     );
@@ -521,7 +498,9 @@ export function OpeningStock({
                       <th scope="row">{row.itemName}</th>
                       <td>{row.unit}</td>
                       <td className="numeric">
-                        <input
+                        <Input
+                          money
+                          data-row-focus=""
                           ref={(node) => {
                             if (node)
                               cells.current.set(`qty:${row.itemId}`, node);
@@ -532,8 +511,6 @@ export function OpeningStock({
                             check.kind === 'ERROR' && check.field === 'qty'
                           }
                           aria-describedby={hintId}
-                          inputMode="decimal"
-                          autoComplete="off"
                           value={entry.qty}
                           disabled={saving}
                           onChange={(event) =>
@@ -543,7 +520,8 @@ export function OpeningStock({
                         />
                       </td>
                       <td className="numeric">
-                        <input
+                        <Input
+                          money
                           ref={(node) => {
                             if (node)
                               cells.current.set(`rate:${row.itemId}`, node);
@@ -554,8 +532,6 @@ export function OpeningStock({
                             check.kind === 'ERROR' && check.field === 'rate'
                           }
                           aria-describedby={hintId}
-                          inputMode="decimal"
-                          autoComplete="off"
                           placeholder="Optional"
                           value={entry.rate}
                           disabled={saving}
@@ -572,15 +548,13 @@ export function OpeningStock({
                       </td>
                       <td id={hintId}>
                         {check.kind === 'ERROR' && (
-                          <span className="opening-stock-error">
-                            {check.message}
-                          </span>
+                          <span className="stock-problem">{check.message}</span>
                         )}
                         {check.kind === 'OK' && check.valuePaise === null && (
-                          <StatusBadge tone="warning">Cost missing</StatusBadge>
+                          <StatusBadge tone="part">Cost missing</StatusBadge>
                         )}
                         {check.kind === 'OK' && check.valuePaise !== null && (
-                          <StatusBadge tone="success">Ready</StatusBadge>
+                          <StatusBadge tone="paid">Ready</StatusBadge>
                         )}
                       </td>
                     </tr>
@@ -589,54 +563,39 @@ export function OpeningStock({
               </tbody>
             </table>
             {!visibleRows.length && (
-              <p className="muted opening-stock-empty">
+              <p className="stock-empty">
                 {activeRows.length
                   ? 'No items match this search.'
                   : 'No active items yet. Add items first.'}
               </p>
             )}
           </div>
-          {saved && (
-            <p className="scope-callout opening-stock-saved" role="status">
-              ✓ Opening stock saved: {saved.lines.length} item
-              {saved.lines.length === 1 ? '' : 's'} · value {money(savedValue)}
-              {savedMissing ? ` · ${savedMissing} cost missing` : ''} · stock
-              start {displayDate(saved.businessDate)}
-            </p>
-          )}
-          <ErrorBanner message={error} />
-          <div className="opening-stock-actions">
-            <p className="opening-stock-totals" aria-live="polite">
-              <span>
-                <strong>{summary.lines.length}</strong> item
-                {summary.lines.length === 1 ? '' : 's'} to save
-              </span>
-              <span>
-                Value (preview) <strong>{money(summary.valuePaise)}</strong>
-              </span>
-              {summary.costMissing > 0 && (
-                <span>{summary.costMissing} cost missing</span>
-              )}
-              {summary.errors.length > 0 && (
-                <span className="opening-stock-error">
-                  {summary.errors.length} to check
-                </span>
-              )}
-            </p>
-            <span className="muted opening-stock-keys">
-              Enter next cell · F8 / Ctrl+S save · Esc back
+          <StockSaveBar
+            error={error}
+            lastSaved={lastSaved}
+            keys="Enter next cell · F8 / Ctrl+S save · Esc back"
+            saveLabel="Save opening stock"
+            saving={saving}
+            saveRef={saveRef}
+            onSave={() => void save()}
+            onBack={back}
+          >
+            <span>
+              <strong>{summary.lines.length}</strong> item
+              {summary.lines.length === 1 ? '' : 's'} to save
             </span>
-            <button
-              ref={saveRef}
-              type="button"
-              className="button primary opening-stock-save"
-              aria-keyshortcuts="F8 Control+S"
-              disabled={saving}
-              onClick={() => void save()}
-            >
-              {saving ? 'Saving…' : 'Save opening stock (F8)'}
-            </button>
-          </div>
+            <span>
+              Value (preview) <strong>{money(summary.valuePaise)}</strong>
+            </span>
+            {summary.costMissing > 0 && (
+              <span>{summary.costMissing} cost missing</span>
+            )}
+            {summary.errors.length > 0 && (
+              <span className="stock-problem">
+                {summary.errors.length} to check
+              </span>
+            )}
+          </StockSaveBar>
         </>
       )}
       {!stock && !loadError && (
@@ -661,7 +620,7 @@ export function OpeningStock({
               {csv.skipped ? ` · ${csv.skipped} without Qty left out` : ''}
             </p>
             <div
-              className="register-scroll opening-stock-preview"
+              className="stock-sheet stock-csv-preview"
               role="region"
               aria-label="Opening stock CSV preview"
               tabIndex={0}
@@ -700,13 +659,13 @@ export function OpeningStock({
                       </td>
                       <td>
                         {line.errors.length ? (
-                          <span className="opening-stock-error">
+                          <span className="stock-problem">
                             {line.errors.join('; ')}
                           </span>
                         ) : line.valuePaise === null ? (
-                          <StatusBadge tone="warning">Cost missing</StatusBadge>
+                          <StatusBadge tone="part">Cost missing</StatusBadge>
                         ) : (
-                          <StatusBadge tone="success">OK</StatusBadge>
+                          <StatusBadge tone="paid">OK</StatusBadge>
                         )}
                       </td>
                     </tr>
@@ -715,58 +674,24 @@ export function OpeningStock({
               </table>
             </div>
             {csvErrors.length > 0 && (
-              <p className="opening-stock-error">
+              <p className="stock-problem">
                 Fix the {csvErrors.length} line
                 {csvErrors.length === 1 ? '' : 's'} with errors in the file and
                 choose it again.
               </p>
             )}
             <div className="dialog-actions">
-              <button
-                type="button"
-                className="button"
-                onClick={() => setCsv(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="button primary opening-stock-save"
+              <Button onClick={() => setCsv(null)}>Cancel</Button>
+              <Button
+                kind="main"
                 disabled={csvErrors.length > 0}
                 onClick={applyCsvLines}
               >
                 Use {csv.lines.length} line{csv.lines.length === 1 ? '' : 's'}
-              </button>
+              </Button>
             </div>
           </>
         )}
-      </Modal>
-      <Modal
-        open={leaving}
-        onOpenChange={setLeaving}
-        title="Leave without saving?"
-        description="The opening stock you typed is not saved yet."
-      >
-        <div className="dialog-actions">
-          <button
-            type="button"
-            className="button"
-            autoFocus
-            onClick={() => setLeaving(false)}
-          >
-            Keep editing
-          </button>
-          <button
-            type="button"
-            className="button danger-button"
-            onClick={() => {
-              setLeaving(false);
-              onBack();
-            }}
-          >
-            Leave without saving
-          </button>
-        </div>
       </Modal>
     </div>
   );

@@ -3,7 +3,12 @@ import type {
   ItemStockList,
   StockMovementPage,
 } from '../../packages/contracts';
-import { backendCommand, goToPage, seedMasters } from './helpers';
+import {
+  assertNoSeriousAccessibilityIssues,
+  backendCommand,
+  goToPage,
+  seedMasters,
+} from './helpers';
 
 test.beforeEach(async ({ request }) => {
   expect((await request.post('/__test/reset')).ok()).toBe(true);
@@ -90,9 +95,16 @@ test('opening stock: blank cost shows Cost missing, preview totals, one atomic s
   await page.setViewportSize({ width: 1366, height: 768 });
 
   await page.keyboard.press('F8');
-  await expect(page.locator('.opening-stock-saved')).toContainText(
-    'Opening stock saved: 2 items · value ₹30.00 · 1 cost missing',
-  );
+  await expect(
+    page.getByText('Opening stock saved · 2 items · ₹30.00 · 1 cost missing', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Last saved: 2 items · ₹30.00 · 1 cost missing', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(page.getByText(/^Stock started on /)).toBeVisible();
   await expect(
     grid.getByRole('textbox', { name: `Qty ${rice.name}`, exact: true }),
@@ -122,4 +134,51 @@ test('opening stock: blank cost shows Cost missing, preview totals, one atomic s
   );
   expect(movements.totalRows).toBe(1);
   expect(movements.rows[0].kind).toBe('OPENING');
+});
+
+// #136: typed work is never lost without a question, and nothing is cut off.
+test('opening stock: the Discard question, and every window size fits', async ({
+  page,
+  request,
+}) => {
+  const { items } = await seedMasters(request);
+  await page.goto('/');
+  await goToPage(page, 'Opening stock');
+  const qty = page.getByRole('textbox', {
+    name: `Qty ${items[0].name}`,
+    exact: true,
+  });
+  await qty.fill('10');
+  for (const leave of [
+    () => page.keyboard.press('Escape'),
+    () => goToPage(page, 'Items'),
+  ]) {
+    await leave();
+    const question = page.getByRole('dialog', { name: 'Discard changes?' });
+    await expect(question).toContainText('The opening stock is not saved.');
+    await question.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(question).toHaveCount(0);
+    await expect(qty).toHaveValue('10');
+  }
+  await assertNoSeriousAccessibilityIssues(page);
+  for (const [width, height] of [
+    [1024, 768],
+    [1366, 768],
+    [1920, 992],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow, `${width} px wide`).toBeLessThanOrEqual(0);
+    await expect(
+      page.getByRole('button', { name: 'Save opening stock', exact: true }),
+    ).toBeInViewport();
+  }
+  // The keys work from the page, not from the sidebar.
+  await qty.focus();
+  await page.keyboard.press('F8');
+  await expect(page.getByText(/^Last saved: 1 item/)).toBeVisible();
 });

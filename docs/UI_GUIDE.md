@@ -61,8 +61,8 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - One page (`features/stock/OpeningStock.tsx`) for the stock start date and a grid of active items: Qty (item qty precision) and an optional Cost rate in ₹ per unit, prefilled from the last buy rate. A blank cost shows a Cost missing chip. Value is a labelled preview (qty × rate, half-up like Rust); Rust saves the real numbers.
 - Before stock starts, the start date is typed as DD/MM/YYYY and cannot be after today; afterwards it is shown read-only. Items that already have stock rows are read-only ("Already started", use Adjust Stock).
 - CSV import (`item_id` or `item_name`, `qty`, `cost_rate` in ₹) shows a preview first; unknown, inactive, started or duplicate items and bad numbers block it. Confirm only fills the grid; nothing is saved until Save.
-- Save (F8 / Ctrl+S) sends all filled lines in one `save_opening_stock` request; a retry of the same lines reuses the request key. Rust errors are shown as they are. The sticky Save bar never hides the focused row.
-- Stock screens use the purple stock colour through `var(--work-stock)` in `stock-purchase.css`. Opening stock and Stock Count sit in the Items & Stock sidebar group with Items.
+- Save (F8 / Ctrl+S) sends all filled lines in one `save_opening_stock` request; a retry of the same lines reuses the request key. Rust errors are shown as they are. The sticky Save bar never hides the focused row. A toast and the "Last saved" line say what was saved; F8 with nothing new typed saves nothing (#136).
+- Keys, focus after a save and the Save bar are in `features/stock/stockSheet.tsx`, styles in `screen-stock.css` with the purple `var(--work-stock)`. What is typed there has no draft: Esc, Cancel, a page link or closing the app asks the shared "Discard changes?" (#136). Opening stock and Stock Count sit in the Items & Stock sidebar group with Items.
 
 ## Stock Count, Adjust stock and Fix cost
 
