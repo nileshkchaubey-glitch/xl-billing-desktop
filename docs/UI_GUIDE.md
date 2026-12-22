@@ -110,11 +110,12 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - Most reports load only after Run report. Daily Cash Collection and the stock and purchase reports open with their first filters already run. After a filter is changed, the old numbers stay with "Filters changed" and Export, Print and the page buttons are locked. Numbers of one report never show under the heading of another one.
 - `ReportPartyField` (with `suppliers` for suppliers only) and `ReportItemField` search by typing; the choice changes only when a name (or "All parties") is picked. `ReportDates` has the quick dates; From date and To date show for "Choose dates". Mistakes show under the field.
 - Amounts, the cards and the Total row come from Rust and are for all rows, not only the page on screen. CSV files keep their own headings and paise. The printed statement has its own styles in `statement-print.css`.
-- The customer statement inside Parties is the same report without heading and filters. Business tips reports still have their own filters until the next part of #138.
+- The customer statement inside Parties is the same report without heading and filters.
+- Business tips use the reports colour and shop words: bill, sale, "This period" and "Period before", "Late" and "Due soon". What customers buy is called a sale; Purchase is only for what the shop buys. `TipsParts` has the bill button and the line about old records. The customer types are explained under the table. ↑ and ↓ move between the bills of the rows.
 
 ## Stock and purchase reports
 
-- The Reports list has a Purchase group (Purchase Report, Payment-Out Report, Who I have to pay) and a Stock group (Stock Summary, Item Stock Ledger, Low / Short / Cost missing, Stock corrections). Business tips keep their old "purchase" wording for what customers buy; these say Purchase bill and Supplier.
+- The Reports list has a Purchase group (Purchase Report, Payment-Out Report, Who I have to pay) and a Stock group (Stock Summary, Item Stock Ledger, Low / Short / Cost missing, Stock corrections). These say Purchase bill and Supplier.
 - They use the one report layout above, with purple STOCK, teal PURCHASE and amber PAYMENT-OUT / TO PAY headings. `ReportTable` gives the table: shared `SortHeader`, pinned `RegisterTotalRow`, `RegisterExport` CSV and Print of every shown row. `useReportDates` keeps and checks From and To.
 - Every row and total comes from Rust; React only filters the Stock Summary list by item name or status, and then totals the shown rows exactly (BigInt). Filters stay with `usePageMemory` while the app is open.
 - The Dashboard shows To pay (amber) and Stock value (purple) cards from `stock_purchase_overview`, current and not tied to the chosen period. The Dashboard has no hide-amounts eye, so they show plainly; if the read fails the cards stay hidden.
