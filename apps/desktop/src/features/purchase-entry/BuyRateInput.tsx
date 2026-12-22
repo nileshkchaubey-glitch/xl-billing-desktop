@@ -19,6 +19,7 @@ export function BuyRateInput({
   itemChosen,
   rates,
   error,
+  problemId,
   onChange,
   onEnter,
   onOpen,
@@ -30,6 +31,8 @@ export function BuyRateInput({
   itemChosen: boolean;
   rates: ItemPurchaseRates | undefined;
   error?: string;
+  /** The id of the red text about this rate. */
+  problemId?: string;
   onChange: (value: string) => void;
   onEnter: () => void;
   /** Loads the Item's rates when they are not loaded yet. */
@@ -86,7 +89,11 @@ export function BuyRateInput({
         aria-expanded={itemChosen ? visible : undefined}
         aria-controls={visible ? `${id}-rates` : undefined}
         aria-keyshortcuts={itemChosen ? 'Alt+ArrowDown' : undefined}
-        aria-describedby={itemChosen ? `${id}-hint` : undefined}
+        aria-invalid={problemId ? true : undefined}
+        aria-describedby={
+          [problemId, itemChosen && `${id}-hint`].filter(Boolean).join(' ') ||
+          undefined
+        }
         inputMode="decimal"
         value={value}
         disabled={disabled}

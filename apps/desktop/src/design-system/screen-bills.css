@@ -1,18 +1,18 @@
 /* New Sale, Edit bill and the bill page (#135). Values only from tokens.css, inside @media screen.
-   New Purchase shares these class names and moves in #136, so every rule here
-   is under the New Sale or Edit bill screen. Column widths, the place of the
+   New Purchase and Edit Purchase use the entry rules here too (#136); what is
+   only theirs is in screen-purchase-entry.css. Column widths, the place of the
    totals card and the sticky parts stay in billing-focus.css. */
 @media screen {
-  :root:has(
-    .app-shell:is([data-screen='new'], [data-screen='edit']) .invoice-workspace
-  ) {
+  :root:has(.app-shell[data-billing-layout] .invoice-workspace) {
     scroll-padding-bottom: 150px;
   }
 
   .app-shell.premium-workspace:is([data-screen='new'], [data-screen='edit']) {
     --screen-work: var(--work-sale);
     --screen-work-soft: var(--work-sale-soft);
+  }
 
+  .app-shell.premium-workspace[data-billing-layout] {
     .main-content.editor-content {
       padding-bottom: 150px;
     }
@@ -416,8 +416,7 @@
   }
 
   @container billing (min-width: 730px) {
-    .app-shell.premium-workspace:is([data-screen='new'], [data-screen='edit'])
-      .invoice-workspace {
+    .app-shell.premium-workspace[data-billing-layout] .invoice-workspace {
       .invoice-meta {
         grid-template-columns: minmax(0, 1fr) 150px 150px;
       }

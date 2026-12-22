@@ -1,100 +1,9 @@
-/* New Purchase (#98, spec #48 section 9). Purchase work colour is teal
-   (--work-purchase tokens in brand.css). A text label always sits next to
-   the colour. Layout reuses the New Sale entry classes. */
+/* New Purchase and Edit Purchase (#98): column widths and the place of the
+   totals card, on top of billing-focus.css. The look is in screen-bills.css
+   and screen-purchase-entry.css (#136). */
 @media screen {
-  :root:has(.purchase-workspace) {
-    scroll-padding-bottom: 150px;
-  }
-
-  .app-shell.premium-workspace[data-billing-layout]
-    .editor-content:has(.purchase-workspace) {
-    padding-bottom: 160px;
-  }
-
-  .purchase-workspace {
-    --purchase: var(--work-purchase);
-    --purchase-soft: var(--work-purchase-soft);
-  }
-
-  /* Teal top band and PURCHASE chip. */
-  .app-shell.premium-workspace[data-screen]
-    .purchase-workspace
-    .purchase-heading {
-    border-top: 4px solid var(--purchase);
-    background: linear-gradient(var(--purchase-soft), var(--ui-canvas));
-  }
-
-  .purchase-workspace .work-chip {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 10px;
-    border-radius: 999px;
-    background: var(--purchase-soft);
-    color: var(--purchase);
-    font-size: 11px;
-    font-weight: 750;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .purchase-workspace .new-sale-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .purchase-workspace .purchase-number {
-    color: var(--purchase);
-    font-weight: 600;
-  }
-
-  .purchase-notice {
-    margin: 0 0 8px;
-    padding: 6px 10px;
-    border-left: 4px solid var(--purchase);
-    background: var(--purchase-soft);
-    color: var(--purchase);
-    font-weight: 600;
-  }
-
-  /* Tinted header and totals cards. */
-  .purchase-workspace .purchase-meta,
-  .purchase-workspace .purchase-totals {
-    background: var(--purchase-soft);
-    border-color: color-mix(in srgb, var(--purchase) 30%, transparent);
-  }
-
-  .app-shell.premium-workspace[data-billing-layout] .purchase-meta {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .app-shell.premium-workspace[data-billing-layout]
-    .purchase-meta
-    .party-field {
-    grid-column: 1 / -1;
-  }
-
-  @container billing (min-width: 970px) {
-    .app-shell.premium-workspace[data-billing-layout] .purchase-meta {
-      grid-template-columns: minmax(0, 1.4fr) 150px 116px 116px minmax(0, 1fr);
-    }
-
-    .app-shell.premium-workspace[data-billing-layout]
-      .purchase-meta
-      .party-field {
-      grid-column: auto;
-    }
-  }
-
-  /* Lines table: teal header and purchase column widths. */
-  .purchase-line-table thead th {
-    background: var(--purchase-soft);
-    color: var(--purchase);
-  }
-
   .app-shell.premium-workspace[data-billing-layout] .purchase-line-table {
-    min-width: 840px;
+    min-width: 860px;
   }
 
   .app-shell.premium-workspace[data-billing-layout]
@@ -133,47 +42,6 @@
     width: 104px;
   }
 
-  .purchase-line-table .stock-column,
-  .purchase-line-table .final-qty,
-  .purchase-line-table .amount-column {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .purchase-line-table .stock-column {
-    color: var(--work-stock);
-    font-size: 11px;
-    font-weight: 600;
-  }
-
-  .purchase-line-table select {
-    width: 100%;
-    min-height: 29px;
-    font-size: 12px;
-  }
-
-  /* Last buy rate under each line: text only, never focusable. */
-  .purchase-line-table .line-buy {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 6px;
-    margin: 2px 1px 0;
-    font-size: 10px;
-    line-height: 13px;
-  }
-
-  .purchase-line-table .line-buy-last {
-    color: var(--purchase);
-    font-weight: 600;
-  }
-
-  .purchase-line-table .line-buy-change {
-    color: var(--ui-ink);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
   .buy-rate-popup .history-money,
   .buy-rate-popup small {
     white-space: nowrap;
@@ -203,50 +71,13 @@
     display: flex;
   }
 
-  .purchase-totals .inline-money select {
-    flex: 0 0 auto;
-    width: auto;
-  }
-
-  /* Footer. */
-  .purchase-totals[data-stale] strong {
-    opacity: 0.6;
-  }
-
-  .purchase-totals .summary-row strong {
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .purchase-totals .purchase-charges .inline-money,
-  .purchase-totals .purchase-round-off {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 4px;
-  }
-
-  .purchase-totals .purchase-charges input:first-child {
-    flex: 1 1 90px;
-    min-width: 0;
-  }
-
-  .purchase-totals .purchase-charges input:last-child,
-  .purchase-totals .purchase-round-off input {
-    width: 84px;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .purchase-totals .purchase-round-off small {
-    flex-basis: 100%;
-    text-align: right;
-    font-size: 10px;
-  }
-
-  .purchase-cost-note {
-    margin: 4px 0 0;
-    font-size: 11px;
+  .purchase-notice {
+    margin: 0 0 8px;
+    padding: 6px 10px;
+    border-left: 4px solid var(--work-purchase);
+    background: var(--work-purchase-soft);
+    color: var(--work-purchase);
+    font-weight: 600;
   }
 
   .app-shell.premium-workspace
@@ -259,28 +90,6 @@
     color: #fff;
   }
 
-  .app-shell.premium-workspace[data-billing-layout] .purchase-actions {
-    border-top: 3px solid var(--work-purchase);
-  }
-
-  .purchase-actions .key-hint-bar {
-    display: flex;
-    flex: 1 0 100%;
-    flex-wrap: wrap;
-    gap: 2px 12px;
-    margin: 0;
-    padding: 3px 8px;
-    list-style: none;
-    border-radius: 4px;
-    background: var(--work-purchase-soft);
-    color: var(--work-purchase);
-    font-size: 11px;
-  }
-
-  .purchase-actions .key-hint-bar kbd {
-    font-size: 10px;
-  }
-
   /* Saved summary after F8. */
   .purchase-saved {
     max-width: 880px;
@@ -289,6 +98,16 @@
 
   .purchase-saved .purchase-heading {
     border-top: 4px solid var(--work-purchase);
+  }
+
+  .purchase-saved .work-chip {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--work-purchase-soft);
+    color: var(--work-purchase);
+    font-size: 11px;
+    font-weight: 750;
+    text-transform: uppercase;
   }
 
   .purchase-saved-number {

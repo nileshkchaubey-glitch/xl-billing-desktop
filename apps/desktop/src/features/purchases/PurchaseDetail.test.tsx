@@ -208,9 +208,9 @@ describe('Purchase page', () => {
     });
     await waitFor(() => expect(reason).toHaveFocus());
     // Supplier is fixed; the line comes back as typed on the saved bill.
-    expect(screen.getByLabelText('Supplier')).toHaveTextContent(
-      'Synthetic Supplier',
-    );
+    const fixedSupplier = screen.getByRole('textbox', { name: 'Supplier' });
+    expect(fixedSupplier).toHaveValue('Synthetic Supplier');
+    expect(fixedSupplier).toHaveAttribute('readonly');
     expect(screen.getByRole('textbox', { name: 'Packs 1' })).toHaveValue('10');
     expect(screen.getByRole('textbox', { name: 'Rate 1' })).toHaveValue(
       '68.50',
@@ -220,8 +220,10 @@ describe('Purchase page', () => {
     // No reason: nothing is sent.
     await user.keyboard('{F8}');
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Enter a reason for this change',
+      'Not saved. Enter a reason for this change.',
     );
+    expect(reason).toHaveFocus();
+    expect(reason).toHaveAccessibleDescription(/Enter a reason/);
     expect(amendPurchase).not.toHaveBeenCalled();
 
     await user.type(reason, 'Synthetic rate fix');

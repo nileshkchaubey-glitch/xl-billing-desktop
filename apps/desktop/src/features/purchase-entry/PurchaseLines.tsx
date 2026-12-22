@@ -22,6 +22,7 @@ import {
   lastBuyHint,
   type PurchaseEditorLine,
 } from './purchaseModel';
+import type { PurchaseProblems } from './purchaseProblems';
 
 interface Props {
   lines: PurchaseEditorLine[];
@@ -31,6 +32,7 @@ interface Props {
   rates: Record<string, ItemPurchaseRates>;
   rateErrors: Record<string, string>;
   saving: boolean;
+  problems: PurchaseProblems;
   itemInputs: RefObject<(HTMLInputElement | null)[]>;
   packsInputs: RefObject<(HTMLInputElement | null)[]>;
   onChooseItem: (row: number, itemId: string) => void;
@@ -110,6 +112,7 @@ export function PurchaseLines({
   rates,
   rateErrors,
   saving,
+  problems,
   itemInputs,
   packsInputs,
   onChooseItem,
@@ -198,6 +201,15 @@ export function PurchaseLines({
               const hint = line.itemId
                 ? lastBuyHint(itemRates, currentUnitRate(line, preview))
                 : null;
+              const noItems = index === 0 ? problems.items : undefined;
+              const bad = noItems
+                ? 'item'
+                : ['item', 'packs', 'qty', 'rate'].find(
+                    (field) => problems[`${field}-${index}`],
+                  );
+              const problemId = `line-problem-${index}`;
+              const problemOf = (field: string) =>
+                field === bad ? problemId : undefined;
               return (
                 <tr key={index}>
                   <td className="row-number">{index + 1}</td>
@@ -219,7 +231,13 @@ export function PurchaseLines({
                       }}
                       placeholder="Search or add Item"
                       disabled={saving}
+                      problemId={problemOf('item')}
                     />
+                    {bad && (
+                      <small id={problemId} className="line-problem">
+                        {noItems ?? problems[`${bad}-${index}`]}
+                      </small>
+                    )}
                     {/* Text only: not focusable, never blocks Save. */}
                     <small className="line-buy">
                       {!line.itemId ? (
@@ -258,6 +276,8 @@ export function PurchaseLines({
                       }}
                       aria-label={`Packs ${index + 1}`}
                       aria-description="Blank Packs means Open Box; positive Packs multiply Qty."
+                      aria-invalid={bad === 'packs' || undefined}
+                      aria-describedby={problemOf('packs')}
                       inputMode="numeric"
                       placeholder="—"
                       value={line.packs}
@@ -274,6 +294,8 @@ export function PurchaseLines({
                       aria-description={
                         line.packs ? 'Quantity per pack' : 'Loose quantity'
                       }
+                      aria-invalid={bad === 'qty' || undefined}
+                      aria-describedby={problemOf('qty')}
                       inputMode="decimal"
                       value={line.qty}
                       onChange={(event) =>
@@ -316,6 +338,7 @@ export function PurchaseLines({
                       itemChosen={!!line.itemId}
                       rates={itemRates}
                       error={line.itemId ? rateErrors[line.itemId] : undefined}
+                      problemId={problemOf('rate')}
                       onChange={(value) => onUpdateLine(index, { rate: value })}
                       onEnter={() => onNextItem(index)}
                       onOpen={() => onLoadRates(line.itemId)}

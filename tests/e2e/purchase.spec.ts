@@ -4,6 +4,7 @@ import {
   type APIRequestContext,
   type Page,
 } from '@playwright/test';
+import { mkdir } from 'node:fs/promises';
 import type {
   Item,
   Party,
@@ -11,7 +12,12 @@ import type {
   PurchaseInput,
   PurchasePage,
 } from '../../packages/contracts';
-import { backendCommand, goToPage, seedMasters } from './helpers';
+import {
+  assertNoSeriousAccessibilityIssues,
+  backendCommand,
+  goToPage,
+  seedMasters,
+} from './helpers';
 
 // New Purchase (#98) through the real Rust bridge: keys, last buy rate,
 // draft resume/discard, F8/F9 and Rust errors. Synthetic data only.
@@ -142,7 +148,7 @@ test('New Purchase keys, last buy rate, F8 and F9 through the real bridge', asyn
   await expect(
     page.getByText(/^PUR\/\d{4}-\d{2}\/000002 given on save$/),
   ).toBeVisible();
-  await expect(page.locator('.purchase-workspace .work-chip')).toHaveText(
+  await expect(page.locator('.purchase-workspace .list-chip')).toHaveText(
     'Purchase',
   );
   // Only Supplier and Both parties are offered.
@@ -351,10 +357,76 @@ test('a duplicate supplier bill no. shows the Rust message and keeps the bill', 
     'Supplier bill no. inv77 is already saved for',
   );
   await expect(
+    page.getByRole('textbox', {
+      name: 'Supplier bill no. (optional)',
+      exact: true,
+    }),
+  ).toBeFocused();
+  await expect(
     page.getByRole('textbox', { name: 'Qty 1', exact: true }),
   ).toHaveValue('2');
   const list = await backendCommand<PurchasePage>(request, 'list_purchases', {
     filter: { offset: 0, limit: 10 },
   });
   expect(list.totalRows).toBe(1);
+});
+
+test('New Purchase shows each mistake at its field and fits every window size', async ({
+  page,
+  request,
+}) => {
+  const { items } = await seed(request);
+  await openNewPurchase(page);
+  const supplierBox = page.getByRole('combobox', {
+    name: 'Supplier',
+    exact: true,
+  });
+  await page.keyboard.press('F8');
+  await expect(page.getByRole('alert')).toContainText(
+    'Not saved. Check the fields in red.',
+  );
+  await expect(supplierBox).toBeFocused();
+  await expect(supplierBox).toHaveAttribute('aria-invalid', 'true');
+  await expect(
+    page.getByRole('combobox', { name: 'Item 1', exact: true }),
+  ).toHaveAccessibleDescription(/Add at least one Item\./);
+  await chooseSupplier(page);
+  await page.keyboard.press('Enter');
+  await enterLine(page, items[0].name, 'abc', '2');
+  await page.keyboard.press('F8');
+  const qty = page.getByRole('textbox', { name: 'Qty 1', exact: true });
+  await expect(qty).toBeFocused();
+  await expect(qty).toHaveAccessibleDescription(/Qty must be a number/);
+
+  await mkdir('artifacts/ui-redesign/after', { recursive: true });
+  for (const [width, height] of [
+    [1024, 768],
+    [1366, 768],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ['Save purchase F8', 'Save & New F9', 'Cancel / Back'])
+      await expect(
+        page.getByRole('button', { name, exact: true }),
+      ).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: `artifacts/ui-redesign/after/new-purchase-mistakes-${width}.png`,
+    });
+  }
+  await assertNoSeriousAccessibilityIssues(page);
+
+  await qty.fill('5');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByTestId('purchase-total')).toHaveText('₹10.00');
+  await page.keyboard.press('F8');
+  await expect(
+    page.getByRole('heading', { name: 'Purchase saved', exact: true }),
+  ).toBeVisible();
 });

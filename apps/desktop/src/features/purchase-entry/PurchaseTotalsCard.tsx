@@ -3,8 +3,10 @@ import type {
   PaymentOutMethod,
   PurchaseTotals,
 } from '../../../../../packages/contracts';
+import { Input, Select } from '../../components/FormControls';
 import { money, parseRupees } from '../../lib/money';
 import { signedMoney, type PurchaseForm } from './purchaseModel';
+import { explainsTotals, type PurchaseProblems } from './purchaseProblems';
 
 const PAID_NOW_METHODS: [PaymentOutMethod, string][] = [
   ['CASH', 'Cash'],
@@ -30,15 +32,20 @@ function enterTo(next: { current: HTMLElement | null }) {
 }
 
 /** Balance preview (total − paid now); Rust saves the real payment. */
-function balanceText(totalPaise: string | undefined, paidNow: string) {
-  if (!totalPaise) return '—';
-  let paid: bigint;
+function balanceOf(totalPaise: string | undefined, paidNow: string) {
   try {
-    paid = BigInt(parseRupees(paidNow.trim() || '0'));
+    if (totalPaise) {
+      const left =
+        BigInt(totalPaise) - BigInt(parseRupees(paidNow.trim() || '0'));
+      return {
+        text: money(left),
+        tone: left > 0n ? 'balance--due' : 'balance--clear',
+      };
+    }
   } catch {
-    return '—';
+    // Paid now is not a number yet.
   }
-  return money(BigInt(totalPaise) - paid);
+  return { text: '—', tone: '' };
 }
 
 interface Props {
@@ -46,6 +53,7 @@ interface Props {
   totals: PurchaseTotals | null;
   error: string | null;
   pending: boolean;
+  problems: PurchaseProblems;
   dirty: boolean;
   saving: boolean;
   /** Edit Purchase: Rust refuses Paid now on an edit, so it is not shown. */
@@ -62,6 +70,7 @@ export function PurchaseTotalsCard({
   totals,
   error,
   pending,
+  problems,
   dirty,
   saving,
   editing = false,
@@ -80,6 +89,21 @@ export function PurchaseTotalsCard({
   } catch {
     overPaid = false;
   }
+  /** Red text under a field; the field points to it. */
+  const wrong = (field: string) =>
+    problems[field]
+      ? ({
+          'aria-invalid': true,
+          'aria-describedby': `purchase-${field}-problem`,
+        } as const)
+      : {};
+  const problemText = (field: string) =>
+    problems[field] && (
+      <small id={`purchase-${field}-problem`} className="summary-problem">
+        {problems[field]}
+      </small>
+    );
+  const balance = balanceOf(totals?.totalPaise, form.paidNow);
   return (
     <div className="invoice-bottom">
       <div
@@ -97,7 +121,7 @@ export function PurchaseTotalsCard({
         <div className="summary-row">
           <label htmlFor="purchase-discount">Discount</label>
           <div className="inline-money">
-            <select
+            <Select
               aria-label="Discount type"
               value={form.discountKind}
               onChange={(event) =>
@@ -110,15 +134,17 @@ export function PurchaseTotalsCard({
             >
               <option value="AMOUNT">₹ amount</option>
               <option value="PERCENT">% percent</option>
-            </select>
-            <input
+            </Select>
+            <Input
               id="purchase-discount"
-              inputMode="decimal"
+              money
+              {...wrong('discount')}
               value={form.discount}
               onChange={(event) => onChange({ discount: event.target.value })}
               disabled={saving}
             />
           </div>
+          {problemText('discount')}
         </div>
         {form.discountKind === 'PERCENT' && (
           <div className="summary-row">
@@ -126,22 +152,25 @@ export function PurchaseTotalsCard({
             <strong>{shown(totals?.discountPaise)}</strong>
           </div>
         )}
-        <div className="summary-row purchase-charges">
-          <span>Other charges</span>
-          <div className="inline-money">
-            <input
+        <div className="summary-row">
+          <label htmlFor="purchase-other-charges">Other charges</label>
+          <div className="inline-money purchase-charges">
+            <Input
               aria-label="Other charges label"
-              placeholder="Freight, loading…"
+              placeholder="Freight…"
               maxLength={60}
+              {...wrong('otherChargesLabel')}
               value={form.otherChargesLabel}
               onChange={(event) =>
                 onChange({ otherChargesLabel: event.target.value })
               }
               disabled={saving}
             />
-            <input
+            <Input
+              id="purchase-other-charges"
               aria-label="Other charges (₹)"
-              inputMode="decimal"
+              money
+              {...wrong('otherCharges')}
               value={form.otherCharges}
               onChange={(event) =>
                 onChange({ otherCharges: event.target.value })
@@ -149,28 +178,31 @@ export function PurchaseTotalsCard({
               disabled={saving}
             />
           </div>
+          {problemText('otherChargesLabel')}
+          {problemText('otherCharges')}
         </div>
         <div className="summary-row">
           <label htmlFor="purchase-round-off">Round-off (₹)</label>
-          <div className="inline-money purchase-round-off">
-            <input
-              id="purchase-round-off"
-              inputMode="decimal"
-              placeholder="Auto"
-              aria-describedby="purchase-round-off-hint"
-              value={form.roundOff}
-              onChange={(event) => onChange({ roundOff: event.target.value })}
-              onKeyDown={editing ? undefined : enterTo(paidNowInput)}
-              disabled={saving}
-            />
-            <small id="purchase-round-off-hint" className="muted">
+          <Input
+            id="purchase-round-off"
+            money
+            placeholder="Auto"
+            aria-describedby="purchase-round-off-hint"
+            {...wrong('roundOff')}
+            value={form.roundOff}
+            onChange={(event) => onChange({ roundOff: event.target.value })}
+            onKeyDown={editing ? undefined : enterTo(paidNowInput)}
+            disabled={saving}
+          />
+          {problemText('roundOff') ?? (
+            <small id="purchase-round-off-hint" className="purchase-hint">
               {form.roundOff.trim()
                 ? 'Typed (−0.99 to 0.99)'
                 : totals
                   ? `Auto ${signedMoney(totals.roundOffPaise)}`
                   : 'Auto to the nearest rupee'}
             </small>
-          </div>
+          )}
         </div>
         <div className="summary-row grand-total">
           <span>Total</span>
@@ -180,14 +212,15 @@ export function PurchaseTotalsCard({
         </div>
         {!editing && (
           <>
-            <div className="summary-row purchase-paid-now">
+            <div className="summary-row">
               <label htmlFor="purchase-paid-now">Paid now (₹)</label>
-              <div className="inline-money">
-                <input
+              <div className="inline-money purchase-paid-now">
+                <Input
                   id="purchase-paid-now"
                   ref={paidNowInput}
-                  inputMode="decimal"
+                  money
                   placeholder="0.00"
+                  {...wrong('paidNow')}
                   value={form.paidNow}
                   onChange={(event) =>
                     onChange({ paidNow: event.target.value })
@@ -195,7 +228,7 @@ export function PurchaseTotalsCard({
                   onKeyDown={enterTo(methodInput)}
                   disabled={saving}
                 />
-                <select
+                <Select
                   ref={methodInput}
                   aria-label="Paid now method"
                   value={form.paidNowMethod}
@@ -212,14 +245,15 @@ export function PurchaseTotalsCard({
                       {label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
+              {problemText('paidNow')}
             </div>
             <div className="summary-row">
               <label htmlFor="purchase-paid-now-reference">
                 Paid now reference
               </label>
-              <input
+              <Input
                 id="purchase-paid-now-reference"
                 ref={referenceInput}
                 maxLength={200}
@@ -231,23 +265,21 @@ export function PurchaseTotalsCard({
                 disabled={saving}
               />
             </div>
-            <div className="summary-row purchase-balance">
-              <span>Balance (To pay on this bill)</span>
-              <strong data-testid="purchase-balance">
-                {balanceText(totals?.totalPaise, form.paidNow)}
-              </strong>
+            <div className={`summary-row balance ${balance.tone}`}>
+              <span>To pay on this bill</span>
+              <strong data-testid="purchase-balance">{balance.text}</strong>
             </div>
-            {overPaid && (
-              <p className="field-error" role="status">
+            {overPaid && !problems.paidNow && (
+              <p className="summary-problem" role="status">
                 Paid now is more than the total.
               </p>
             )}
           </>
         )}
-        <p className="purchase-cost-note muted">
+        <p className="purchase-hint">
           Discount and freight stay separate from item cost.
         </p>
-        {error && dirty && (
+        {error && dirty && !explainsTotals(problems) && (
           <p className="field-error" role="status">
             {error}
           </p>
