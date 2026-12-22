@@ -13,17 +13,17 @@
   }
 
   /* Purchase page: actions, bill details, lines with totals, versions. */
-  .purchase-actions {
+  .purchase-page-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--sp-8);
   }
-  .purchase-actions > span:not(.status-label) {
+  .purchase-page-actions > span:not(.status-label) {
     margin-right: auto;
     color: var(--text-2);
   }
-  .purchase-actions > p {
+  .purchase-page-actions > p {
     flex-basis: 100%;
     margin: 0;
     color: var(--text-2);

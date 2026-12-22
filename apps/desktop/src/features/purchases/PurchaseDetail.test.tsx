@@ -82,7 +82,17 @@ describe('Purchase page', () => {
       .mockResolvedValue({ ...billOf(registerRows[0]), status: 'CANCELLED' });
     const live = liveApi({ cancelPurchase });
     const user = await openBill(live.api);
-    await user.click(screen.getByRole('button', { name: 'Cancel purchase' }));
+    const opener = screen.getByRole('button', { name: 'Cancel purchase' });
+    await user.click(opener);
+    // Ready to type the reason; Esc closes and the focus goes back.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('textbox', { name: 'Reason for cancellation' }),
+      ).toHaveFocus(),
+    );
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(opener).toHaveFocus());
+    await user.click(opener);
     const dialog = await screen.findByRole('dialog', {
       name: 'Cancel this purchase?',
     });

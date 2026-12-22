@@ -125,7 +125,7 @@ export function PurchaseDetailPage({
         </Button>
       </ListHeading>
       <ErrorBanner message={cancelling || moving ? null : error} />
-      <section className="purchase-actions no-print" aria-label="Actions">
+      <section className="purchase-page-actions no-print" aria-label="Actions">
         <StatusBadge tone={purchaseStateTone(state)}>{state}</StatusBadge>
         <span>Version {bill.revision}</span>
         {onQuickPay && active && BigInt(bill.toPayPaise) > 0n && (
@@ -325,76 +325,79 @@ export function PurchaseDetailPage({
           </table>
         </div>
       </section>
-      <Modal
-        open={cancelling}
-        onOpenChange={(open) => {
-          if (!lock.current) setCancelling(open);
-        }}
-        title="Cancel this purchase?"
-        description={`${bill.purchaseNumber} will be marked Cancelled, not deleted. Its stock is taken out, ${money(bill.totalPaise)} is no longer to pay, and its number and versions stay saved.`}
-      >
-        <form
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const trimmed = reason.trim();
-            if (lock.current || !trimmed) return;
-            lock.current = true;
-            setBusy(true);
-            setError(null);
-            // A retry of the same cancel keeps its key; a new reason gets a new one.
-            if (
-              cancelRequest.current.reason &&
-              cancelRequest.current.reason !== trimmed
-            )
-              cancelRequest.current.key = crypto.randomUUID();
-            cancelRequest.current.reason = trimmed;
-            try {
-              await api.cancelPurchase({
-                purchaseId: bill.id,
-                expectedRevision: bill.revision,
-                idempotencyKey: cancelRequest.current.key,
-                reason: trimmed,
-              });
-              await reload(
-                bill.id,
-                'Cancelled. Refresh of the purchase failed:',
-              );
-              setCancelling(false);
-              toast.saved(`Purchase cancelled · ${bill.purchaseNumber}`);
-            } catch (cause) {
-              setError(errorMessage(cause));
-            } finally {
-              lock.current = false;
-              setBusy(false);
-            }
+      {/* Mounted on open, so the focus goes back to Cancel purchase. */}
+      {cancelling && (
+        <Modal
+          open
+          onOpenChange={(open) => {
+            if (!lock.current) setCancelling(open);
           }}
+          title="Cancel this purchase?"
+          description={`${bill.purchaseNumber} will be marked Cancelled, not deleted. Its stock is taken out, ${money(bill.totalPaise)} is no longer to pay, and its number and versions stay saved.`}
         >
-          <ErrorBanner message={error} />
-          <Field label="Reason for cancellation" required>
-            <TextArea
-              required
-              autoFocus
-              value={reason}
-              disabled={busy}
-              maxLength={1000}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </Field>
-          <div className="dialog-actions">
-            <Button disabled={busy} onClick={() => setCancelling(false)}>
-              Keep purchase
-            </Button>
-            <Button
-              type="submit"
-              kind="danger"
-              disabled={!reason.trim()}
-              busyText={busy ? 'Cancelling…' : undefined}
-            >
-              Confirm cancellation
-            </Button>
-          </div>
-        </form>
-      </Modal>
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const trimmed = reason.trim();
+              if (lock.current || !trimmed) return;
+              lock.current = true;
+              setBusy(true);
+              setError(null);
+              // A retry of the same cancel keeps its key; a new reason gets a new one.
+              if (
+                cancelRequest.current.reason &&
+                cancelRequest.current.reason !== trimmed
+              )
+                cancelRequest.current.key = crypto.randomUUID();
+              cancelRequest.current.reason = trimmed;
+              try {
+                await api.cancelPurchase({
+                  purchaseId: bill.id,
+                  expectedRevision: bill.revision,
+                  idempotencyKey: cancelRequest.current.key,
+                  reason: trimmed,
+                });
+                await reload(
+                  bill.id,
+                  'Cancelled. Refresh of the purchase failed:',
+                );
+                setCancelling(false);
+                toast.saved(`Purchase cancelled · ${bill.purchaseNumber}`);
+              } catch (cause) {
+                setError(errorMessage(cause));
+              } finally {
+                lock.current = false;
+                setBusy(false);
+              }
+            }}
+          >
+            <ErrorBanner message={error} />
+            <Field label="Reason for cancellation" required>
+              <TextArea
+                required
+                autoFocus
+                value={reason}
+                disabled={busy}
+                maxLength={1000}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </Field>
+            <div className="dialog-actions">
+              <Button disabled={busy} onClick={() => setCancelling(false)}>
+                Keep purchase
+              </Button>
+              <Button
+                type="submit"
+                kind="danger"
+                disabled={!reason.trim()}
+                busyText={busy ? 'Cancelling…' : undefined}
+              >
+                Confirm cancellation
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
       {moving && (
         <MoveToBinDialog
           key={bill.id}
