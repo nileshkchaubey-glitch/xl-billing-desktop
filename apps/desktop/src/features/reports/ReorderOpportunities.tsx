@@ -5,16 +5,52 @@ import type {
   ReorderFilter,
   ReorderReport,
 } from '../../../../../packages/contracts';
+import { Select } from '../../components/FormControls';
+import {
+  registerRowKeys,
+  ROW_FOCUS,
+} from '../../components/register/rowKeyboard';
+import { StatusBadge } from '../../components/StatusBadge';
 import { ErrorBanner, Field } from '../../components/ui';
-import { errorMessage, todayInIndia } from '../../lib/money';
-import { matchingReportParties } from './reportFilters';
+import { displayDate, errorMessage, todayInIndia } from '../../lib/money';
+import {
+  datesText,
+  ReportAsOf,
+  ReportCards,
+  ReportFilters,
+  ReportPage,
+  ReportPages,
+  ReportPartyField,
+  ReportResults,
+  ReportShowing,
+} from './ReportParts';
+import { ReportHeading } from './ReportTable';
+import { countLabel } from './stockPurchaseReportModel';
+import { RESULTS_CHANGED, TipsBill } from './TipsParts';
+
 const LIMIT = 50;
-const labels = {
-  LATE: 'Overdue',
-  DUE_SOON: 'Due soon',
-  NOT_DUE: 'Not due',
-  HISTORY_ONLY: 'History only',
+const statuses = {
+  LATE: ['Late', 'due'],
+  DUE_SOON: ['Due soon', 'part'],
+  NOT_DUE: ['Not due', 'off'],
+  HISTORY_ONLY: ['No pattern', 'off'],
+} as const;
+
+// Rust sends one of these; the screen says it in simple words.
+const reasons: Record<string, string> = {
+  'Unresolved imported lines affect this Party; alerts withheld.':
+    'Some old bill lines of this party have no matched item.',
+  'At least four distinct purchase dates are needed.':
+    'It needs 4 or more buying days.',
+  'Observed purchase intervals are irregular.': 'The gaps are not regular.',
+  'Based on median gap between distinct observed purchase days.':
+    'From the usual gap between buying days.',
 };
+
+function StatusText({ status }: { status: keyof typeof statuses }) {
+  const [text, tone] = statuses[status];
+  return <StatusBadge tone={tone}>{text}</StatusBadge>;
+}
 
 export function ReorderOpportunities({
   api,
@@ -28,7 +64,6 @@ export function ReorderOpportunities({
   const [through, setThrough] = useState(todayInIndia);
   const [historyDays, setHistoryDays] = useState(365);
   const [partyId, setPartyId] = useState('');
-  const [search, setSearch] = useState('');
   const [followUpOnly, setFollowUpOnly] = useState(false);
   const [applied, setApplied] = useState<ReorderFilter | null>(null);
   const [report, setReport] = useState<ReorderReport | null>(null);
@@ -36,6 +71,7 @@ export function ReorderOpportunities({
   const [error, setError] = useState<string | null>(null);
   const lock = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const table = useRef<HTMLTableElement>(null);
   const changed =
     applied !== null &&
     (applied.through !== through ||
@@ -71,7 +107,7 @@ export function ReorderOpportunities({
         (f.followUpOnly ? result.followUps.length : result.rows.length) !==
           Math.min(f.limit, Math.max(0, result.totalRows - f.offset))
       )
-        throw new Error('Purchase signals changed. Run report again.');
+        throw new Error(RESULTS_CHANGED);
       setReport(result);
     } catch (cause) {
       setError(errorMessage(cause));
@@ -80,342 +116,282 @@ export function ReorderOpportunities({
       setBusy(false);
     }
   }
+  const locked = busy || changed;
+  function goToPage(offset: number) {
+    if (!report || locked) return;
+    heading.current?.focus();
+    void run(offset, report.datasetToken);
+  }
   return (
-    <section
-      className="party-item-workspace"
-      aria-label="Smart reorder opportunities"
-    >
-      <form
-        className="card report-filters"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run();
-        }}
-      >
-        <h2>Smart reorder opportunities</h2>
-        <p className="muted report-help">
-          Local purchase-history signals, not confirmed orders or stock
-          predictions. Uses currently valid issued invoices, not historical
-          status replay. At least four distinct purchase dates and reasonably
-          regular gaps are required.
-        </p>
-        <div className="workflow-fields report-filter-fields">
-          <Field label="Find Party">
-            <input
-              type="search"
-              disabled={busy}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </Field>
-          <Field label="Party">
-            <select
-              disabled={busy}
-              value={partyId}
-              onChange={(e) => setPartyId(e.target.value)}
-            >
-              <option value="">All Parties</option>
-              {partyId && !parties.some((p) => p.id === partyId) && (
-                <option value={partyId}>Selected historical Party</option>
-              )}
-              {matchingReportParties(parties, search, partyId).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Reference date">
-            <input
-              required
-              type="date"
-              disabled={busy}
-              value={through}
-              onChange={(e) => setThrough(e.target.value)}
-            />
-          </Field>
-          <Field label="View">
-            <select
-              disabled={busy}
-              value={followUpOnly ? 'follow-up' : 'signals'}
-              onChange={(e) => setFollowUpOnly(e.target.value === 'follow-up')}
-            >
-              <option value="signals">Purchase signals</option>
-              <option value="follow-up">Daily Party follow-up</option>
-            </select>
-          </Field>
-          <Field label="History">
-            <select
-              disabled={busy}
-              value={historyDays}
-              onChange={(e) => setHistoryDays(Number(e.target.value))}
-            >
-              <option value={90}>90 days</option>
-              <option value={180}>180 days</option>
-              <option value={365}>365 days</option>
-            </select>
-          </Field>
-        </div>
-        <button
-          type="submit"
-          className="button primary report-run"
+    <ReportPage label="Smart reorder opportunities">
+      <ReportHeading
+        work="tips"
+        chip="BUSINESS TIPS"
+        title="Items to order again"
+        note="Parties that usually buy again by now, from saved bills. This is a guess, not an order. It needs 4 or more buying days with regular gaps."
+      />
+      <ReportFilters loading={busy} onRun={() => void run()}>
+        <ReportPartyField
+          parties={parties}
+          value={partyId}
           disabled={busy}
-        >
-          Find opportunities
-        </button>
-      </form>
+          onChange={setPartyId}
+        />
+        <Field label="Show">
+          <Select
+            disabled={busy}
+            value={followUpOnly ? 'follow-up' : 'signals'}
+            onChange={(e) => setFollowUpOnly(e.target.value === 'follow-up')}
+          >
+            <option value="signals">Each item</option>
+            <option value="follow-up">Parties to call</option>
+          </Select>
+        </Field>
+        <ReportAsOf value={through} disabled={busy} onChange={setThrough} />
+        <Field label="Days to look back">
+          <Select
+            disabled={busy}
+            value={historyDays}
+            onChange={(e) => setHistoryDays(Number(e.target.value))}
+          >
+            <option value={90}>90 days</option>
+            <option value={180}>180 days</option>
+            <option value={365}>365 days</option>
+          </Select>
+        </Field>
+      </ReportFilters>
       <ErrorBanner message={error} />
-      {busy && <p role="status">Analysing purchase history…</p>}
       {report && applied && (
         <>
-          <div className="report-scope-note report-applied">
-            <p>
-              <strong>Applied:</strong> {report.fromDate} to {report.through} ·{' '}
-              {parties.find((p) => p.id === applied.partyId)?.name ??
-                (applied.partyId ? 'Selected Party' : 'All Parties')}
-              {' · '}
-              {applied.followUpOnly
-                ? 'Daily Party follow-up'
-                : 'Purchase cadence'}
-            </p>
-            {changed && <p role="status">Filters changed. Run report again.</p>}
-            {report.excludedUnresolvedLines > 0 && (
-              <p>
-                Unresolved imported lines: {report.excludedUnresolvedLines} in
-                the full date window; {report.incompleteParties} affected
-                Parties, {report.unattributedLines} unattributed lines. Selected
-                scope: {report.scopedUnresolvedLines} unresolved lines. Alerts
-                are withheld for affected Parties (all Parties if any line is
-                unattributed).
-              </p>
-            )}
-          </div>
-          <section className="report-kpi-grid" aria-label="Reorder totals">
-            <div className="report-kpi-card">
-              <span>Parties to follow up</span>
-              <strong>{report.followUpParties}</strong>
-            </div>
-            <div className="report-kpi-card">
-              <span>Overdue Parties</span>
-              <strong>{report.lateParties}</strong>
-            </div>
-            <div className="report-kpi-card">
-              <span>Overdue Party / Item combinations</span>
-              <strong>{report.lateItems}</strong>
-            </div>
-            <div className="report-kpi-card">
-              <span>Due soon signals</span>
-              <strong>{report.dueSoon}</strong>
-            </div>
-          </section>
-          <section className="card register workflow-section report-results">
-            <div className="register-toolbar report-results-heading">
-              <h2 ref={heading} tabIndex={-1}>
-                {applied.followUpOnly
-                  ? 'Daily Party follow-up'
-                  : 'Purchase signals'}
-              </h2>
-              <span className="muted">Overdue first · estimates only</span>
-            </div>
-            <div
-              className="register-scroll report-scroll"
-              tabIndex={0}
-              role="region"
-              aria-label="Purchase signals"
-            >
-              {applied.followUpOnly ? (
-                <table className="party-item-sales-table">
-                  <thead>
-                    <tr>
-                      <th>Party</th>
-                      <th>Party purchase signal</th>
-                      <th>Last observed purchase</th>
-                      <th className="financial-number">Overdue item groups</th>
-                      <th className="financial-number">Due soon item groups</th>
-                      <th className="financial-number">Max days late</th>
-                      <th>Items to discuss (first 3)</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.followUps.map((g) => (
-                      <tr key={g.party.partyId}>
-                        <td>{g.party.partyName}</td>
-                        <td>{labels[g.party.status]}</td>
-                        <td>
-                          {g.party.lastPurchaseDate} ({g.party.daysSince} days
-                          ago)
-                        </td>
-                        <td className="financial-number">{g.overdueItems}</td>
-                        <td className="financial-number">{g.dueSoonItems}</td>
-                        <td className="financial-number">{g.maxDaysLate}</td>
-                        <td className="report-evidence">
-                          {g.previewItems.map((row) => (
-                            <div key={JSON.stringify([row.itemId, row.unit])}>
-                              {row.itemName} / {row.unit} · {labels[row.status]}
-                              {row.status === 'LATE'
-                                ? ' (' + row.daysLate + ' days)'
-                                : ''}
-                            </div>
-                          ))}
-                          {g.overdueItems + g.dueSoonItems >
-                            g.previewItems.length && (
-                            <div className="muted">
-                              +
-                              {g.overdueItems +
-                                g.dueSoonItems -
-                                g.previewItems.length}{' '}
-                              more in Party signals
-                            </div>
-                          )}
-                          {!g.previewItems.length &&
-                            'Party-level follow-up only'}
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="button"
-                            disabled={changed || busy}
-                            onClick={() => {
-                              setPartyId(g.party.partyId);
-                              setFollowUpOnly(false);
-                              void run(0, null, {
-                                partyId: g.party.partyId,
-                                followUpOnly: false,
-                              });
-                            }}
-                          >
-                            View Party signals
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <table className="party-item-sales-table">
-                  <thead>
-                    <tr>
-                      <th>Signal</th>
-                      <th>Party</th>
-                      <th>Item / unit</th>
-                      <th>Last purchase</th>
-                      <th className="financial-number">Days since</th>
-                      <th className="financial-number">
-                        Purchase days / invoices
-                      </th>
-                      <th className="financial-number">Typical gap (range)</th>
-                      <th>Estimated next</th>
-                      <th className="financial-number">Days late</th>
-                      <th>Reason</th>
-                      <th>Source invoice</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.rows.map((row) => (
-                      <tr
-                        key={JSON.stringify([
-                          row.partyId,
-                          row.itemId,
-                          row.unit,
-                        ])}
-                      >
-                        <td>{labels[row.status]}</td>
-                        <td>{row.partyName}</td>
-                        <td className="report-evidence">
-                          {row.itemName
-                            ? row.itemName + ' / ' + row.unit
-                            : 'All observed items'}
-                        </td>
-                        <td>{row.lastPurchaseDate}</td>
-                        <td className="financial-number">{row.daysSince}</td>
-                        <td className="financial-number">
-                          {row.purchaseDays} / {row.invoiceCount}
-                        </td>
-                        <td className="financial-number">
-                          {row.medianGapDays === null
-                            ? '—'
-                            : row.medianGapDays +
-                              ' days (' +
-                              row.minGapDays +
-                              '–' +
-                              row.maxGapDays +
-                              ')'}
-                        </td>
-                        <td>{row.estimatedNextDate ?? '—'}</td>
-                        <td className="financial-number">
-                          {row.daysLate ?? '—'}
-                        </td>
-                        <td className="report-evidence">
-                          {row.reason}
-                          {row.partyBoughtSinceItem
-                            ? ' Party has a later observed purchase.'
-                            : ''}
-                        </td>
-                        <td>
-                          {onOpenInvoice ? (
-                            <button
-                              type="button"
-                              className="button"
-                              disabled={changed || busy}
-                              onClick={() => onOpenInvoice(row.lastInvoiceId)}
-                            >
-                              {row.lastInvoiceNumber}
-                            </button>
-                          ) : (
-                            row.lastInvoiceNumber
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-            {report.totalRows === 0 && (
-              <p className="muted">
-                {applied.followUpOnly
-                  ? 'No supported due or overdue follow-up signals in this scope.'
-                  : 'No resolved purchase history in this date range.'}
-              </p>
-            )}
-            <div className="register-toolbar report-pagination">
-              <button
-                type="button"
-                className="button"
-                disabled={busy || changed || applied.offset === 0}
-                onClick={() => {
-                  heading.current?.focus();
-                  void run(
-                    Math.max(0, applied.offset - LIMIT),
-                    report.datasetToken,
-                  );
-                }}
+          <ReportShowing
+            label="Applied filters"
+            parts={[
+              applied.partyId
+                ? (parties.find((p) => p.id === applied.partyId)?.name ??
+                  'Selected party')
+                : 'All parties',
+              applied.followUpOnly ? 'Parties to call' : 'Each item',
+              datesText(report.fromDate, report.through),
+            ]}
+            changed={changed}
+          />
+          <ReportCards
+            label="Reorder totals"
+            cards={[
+              { label: 'Parties to call', value: report.followUpParties },
+              { label: 'Late parties', value: report.lateParties },
+              { label: 'Late items', value: report.lateItems },
+              { label: 'Due soon', value: report.dueSoon },
+            ]}
+          />
+          <ReportResults
+            title={applied.followUpOnly ? 'Parties to call' : 'Items'}
+            titleRef={heading}
+            rowsLabel="Purchase signals"
+            below={
+              <>
+                {report.totalRows === 0 && (
+                  <p className="report-empty">
+                    {applied.followUpOnly
+                      ? 'No party is late or due soon.'
+                      : 'No matched sale in these dates.'}
+                  </p>
+                )}
+                <p className="report-note">
+                  Late ones come first.
+                  {report.excludedUnresolvedLines > 0 &&
+                    ` Old bill lines without a matched item in these dates: ${report.excludedUnresolvedLines} (${report.scopedUnresolvedLines} for this choice). Parties with such lines: ${report.incompleteParties}. Lines without a party: ${report.unattributedLines}. These parties are not marked late or due soon; if a line has no party, no party is marked.`}
+                </p>
+                <ReportPages
+                  offset={applied.offset}
+                  total={report.totalRows}
+                  noun={applied.followUpOnly ? 'parties' : 'rows'}
+                  disabled={locked}
+                  onOffset={goToPage}
+                />
+              </>
+            }
+          >
+            {report.totalRows > 0 && (
+              <table
+                ref={table}
+                className="report-table report-table--wide bill-table"
+                onKeyDown={registerRowKeys(table)}
               >
-                Previous
-              </button>
-              <span>
-                {report.totalRows}{' '}
-                {applied.followUpOnly ? 'Parties' : 'signals'} · Page{' '}
-                {Math.floor(applied.offset / LIMIT) + 1}
-              </span>
-              <button
-                type="button"
-                className="button"
-                disabled={
-                  busy || changed || applied.offset + LIMIT >= report.totalRows
-                }
-                onClick={() => {
-                  heading.current?.focus();
-                  void run(applied.offset + LIMIT, report.datasetToken);
-                }}
-              >
-                Next
-              </button>
-            </div>
-          </section>
+                <caption className="sr-only">
+                  {applied.followUpOnly
+                    ? 'Parties that are late or due soon to buy again'
+                    : 'Items and when each party usually buys them again'}
+                </caption>
+                {applied.followUpOnly ? (
+                  <>
+                    <thead>
+                      <tr>
+                        <th scope="col">Party</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Last bill</th>
+                        <th scope="col" className="text-right">
+                          Late items
+                        </th>
+                        <th scope="col" className="text-right">
+                          Due soon items
+                        </th>
+                        <th scope="col" className="text-right">
+                          Most days late
+                        </th>
+                        <th scope="col">Items to ask about</th>
+                        <th scope="col">
+                          <span className="sr-only">Open</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.followUps.map((group) => {
+                        const more =
+                          group.overdueItems +
+                          group.dueSoonItems -
+                          group.previewItems.length;
+                        return (
+                          <tr key={group.party.partyId}>
+                            <td className="report-name">
+                              {group.party.partyName}
+                            </td>
+                            <td>
+                              <StatusText status={group.party.status} />
+                            </td>
+                            <td>
+                              {displayDate(group.party.lastPurchaseDate)}
+                              <small>
+                                {countLabel(group.party.daysSince, 'day')} ago
+                              </small>
+                            </td>
+                            <td className="sales-money">
+                              {group.overdueItems}
+                            </td>
+                            <td className="sales-money">
+                              {group.dueSoonItems}
+                            </td>
+                            <td className="sales-money">{group.maxDaysLate}</td>
+                            <td className="report-name">
+                              {group.previewItems.map((row) => (
+                                <div
+                                  key={JSON.stringify([row.itemId, row.unit])}
+                                >
+                                  {row.itemName} / {row.unit} ·{' '}
+                                  {statuses[row.status][0]}
+                                  {row.status === 'LATE' &&
+                                    ` (${countLabel(row.daysLate ?? 0, 'day')})`}
+                                </div>
+                              ))}
+                              {more > 0 && <small>+{more} more</small>}
+                              {!group.previewItems.length &&
+                                'No single item is due'}
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="invoice-link"
+                                {...{ [ROW_FOCUS]: '' }}
+                                aria-label={`See items of ${group.party.partyName}`}
+                                disabled={locked}
+                                onClick={() => {
+                                  setPartyId(group.party.partyId);
+                                  setFollowUpOnly(false);
+                                  void run(0, null, {
+                                    partyId: group.party.partyId,
+                                    followUpOnly: false,
+                                  });
+                                }}
+                              >
+                                See items
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </>
+                ) : (
+                  <>
+                    <thead>
+                      <tr>
+                        <th scope="col">Party</th>
+                        <th scope="col">Item / unit</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Last bill</th>
+                        <th scope="col" className="text-right">
+                          Buying days / bills
+                        </th>
+                        <th scope="col">Usual gap</th>
+                        <th scope="col">May buy on</th>
+                        <th scope="col" className="text-right">
+                          Days late
+                        </th>
+                        <th scope="col">Why</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.rows.map((row) => (
+                        <tr
+                          key={JSON.stringify([
+                            row.partyId,
+                            row.itemId,
+                            row.unit,
+                          ])}
+                        >
+                          <td className="report-name">{row.partyName}</td>
+                          <td className="report-name">
+                            {row.itemName
+                              ? `${row.itemName} / ${row.unit}`
+                              : 'All items'}
+                          </td>
+                          <td>
+                            <StatusText status={row.status} />
+                          </td>
+                          <td>
+                            <TipsBill
+                              row
+                              bill={{
+                                id: row.lastInvoiceId,
+                                number: row.lastInvoiceNumber,
+                                date: row.lastPurchaseDate,
+                              }}
+                              disabled={locked}
+                              onOpen={onOpenInvoice}
+                            />
+                            <small>
+                              {countLabel(row.daysSince, 'day')} ago
+                            </small>
+                          </td>
+                          <td className="sales-money">
+                            {row.purchaseDays} / {row.invoiceCount}
+                          </td>
+                          <td>
+                            {row.medianGapDays === null
+                              ? '—'
+                              : `${row.medianGapDays} days (${row.minGapDays} to ${row.maxGapDays})`}
+                          </td>
+                          <td>
+                            {row.estimatedNextDate
+                              ? displayDate(row.estimatedNextDate)
+                              : '—'}
+                          </td>
+                          <td className="sales-money">{row.daysLate ?? '—'}</td>
+                          <td className="report-name">
+                            {reasons[row.reason] ?? row.reason}
+                            {row.partyBoughtSinceItem &&
+                              ' The party bought other items after this.'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </>
+                )}
+              </table>
+            )}
+          </ReportResults>
         </>
       )}
-    </section>
+    </ReportPage>
   );
 }

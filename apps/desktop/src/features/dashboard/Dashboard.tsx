@@ -5,9 +5,20 @@ import type {
   DashboardProjection,
   Party,
 } from '../../../../../packages/contracts';
-import { ErrorBanner, Field, Modal } from '../../components/ui';
+import { Button, Input, Select } from '../../components/FormControls';
 import { Icon } from '../../components/Icon';
-import { errorMessage, money, todayInIndia } from '../../lib/money';
+import {
+  registerRowKeys,
+  ROW_FOCUS,
+} from '../../components/register/rowKeyboard';
+import { StatusBadge } from '../../components/StatusBadge';
+import { ErrorBanner, Field, Modal } from '../../components/ui';
+import {
+  displayDate,
+  errorMessage,
+  money,
+  todayInIndia,
+} from '../../lib/money';
 import {
   benchmarkTitle,
   comparisonCaption,
@@ -21,10 +32,12 @@ import {
   presetPeriod,
   type PeriodSelection,
 } from './dashboardPeriod';
+import { HomeCard } from './HomeCard';
 import { OfflineSmartInsights } from './OfflineSmartInsights';
 import { SalesTrend } from './SalesTrend';
 import { StockPurchaseCards } from './StockPurchaseCards';
 import {
+  countText,
   defaultPresentation,
   optionalSections,
   trendFormats,
@@ -97,6 +110,7 @@ export function Dashboard({
   const [toDate, setToDate] = useState(selection.toDate);
   const [customError, setCustomError] = useState<string | null>(null);
   const [explain, setExplain] = useState(false);
+  const recentTable = useRef<HTMLTableElement>(null);
   const { fromDate: from, toDate: to, preset } = selection;
   const mode = comparisonSelection.mode;
   const baseline = comparisonPeriod(selection, comparisonSelection);
@@ -126,7 +140,7 @@ export function Dashboard({
       periodError(currentPeriod) ??
       (baselinePeriod ? periodError(baselinePeriod) : null);
     if (validation) {
-      setError(`${validation} Choose another range or turn comparison Off.`);
+      setError(`${validation} Choose other dates, or set Compare with to Off.`);
       setLoading(false);
       return;
     }
@@ -141,9 +155,7 @@ export function Dashboard({
             baselineFrom ||
           (result.comparison?.baseline.period.toDate ?? null) !== baselineTo
         )
-          throw new Error(
-            'Dashboard returned a different period. Retry to refresh.',
-          );
+          throw new Error('Home got a different period. Load it again.');
         setLoaded({
           data: result,
           selection: { preset, ...currentPeriod },
@@ -171,28 +183,25 @@ export function Dashboard({
       ? comparisonCaption(loaded.selection, loaded.mode, appliedBaseline.period)
       : '';
   return (
-    <div className="dashboard-workspace">
-      <header className="dashboard-header">
-        <div>
-          <h1>Dashboard</h1>
-          <p>
-            {new Intl.DateTimeFormat('en-IN', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-              timeZone: 'Asia/Kolkata',
-            }).format(new Date())}{' '}
-            · India
-          </p>
-        </div>
-        <div className="dashboard-header-actions">
+    <div className="home-page">
+      <header className="page-heading list-heading">
+        <h1>Home</h1>
+        <span>
+          {new Intl.DateTimeFormat('en-IN', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'Asia/Kolkata',
+          }).format(new Date())}
+        </span>
+        <div className="list-actions">
           {onPresentation && (
-            <details className="dashboard-view-options">
-              <summary className="button">Customize dashboard</summary>
-              <div className="dashboard-view-controls">
-                <Field label="Sales trend format">
-                  <select
+            <details className="home-view">
+              <summary className="form-button">Choose what shows</summary>
+              <div className="home-view-choices">
+                <Field label="Chart type">
+                  <Select
                     value={presentation.format}
                     onChange={(event) => {
                       const format = trendFormats.find(
@@ -204,7 +213,7 @@ export function Dashboard({
                     {trendFormats.map((format) => (
                       <option key={format}>{format}</option>
                     ))}
-                  </select>
+                  </Select>
                 </Field>
                 {optionalSections.map(({ key, label }) => (
                   <label key={key}>
@@ -224,20 +233,19 @@ export function Dashboard({
               </div>
             </details>
           )}
-          <button className="button" onClick={onReceivePayment}>
+          <Button onClick={onReceivePayment}>
             <Icon name="payments" />
             Receive Payment
-          </button>
-          <button className="button primary" onClick={onNewSale}>
+          </Button>
+          <Button kind="main" shortcut="F2" onClick={onNewSale}>
             <Icon name="plus" />
-            New Sale <kbd>F2</kbd>
-          </button>
+            New Sale
+          </Button>
         </div>
       </header>
-      <div className="dashboard-period-toolbar">
+      <div className="home-period">
         <Field label="Period">
-          <select
-            aria-label="Period"
+          <Select
             value={custom ? 'Custom range' : selection.preset}
             onChange={(event) => {
               const preset = periodPresets.find(
@@ -257,13 +265,14 @@ export function Dashboard({
             }}
           >
             {periodPresets.map((preset) => (
-              <option key={preset}>{preset}</option>
+              <option key={preset} value={preset}>
+                {preset === 'Custom range' ? 'Choose dates' : preset}
+              </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Compare with">
-          <select
-            aria-label="Compare with"
+          <Select
             value={comparisonCustom ? 'Custom range' : mode}
             onChange={(event) => {
               const next = comparisonModes.find(
@@ -289,26 +298,27 @@ export function Dashboard({
             }}
           >
             {comparisonModes.map((value) => (
-              <option key={value}>{value}</option>
+              <option key={value} value={value}>
+                {value === 'Custom range' ? 'Choose dates' : value}
+              </option>
             ))}
-          </select>
+          </Select>
         </Field>
-        <div className="dashboard-period-scope">
-          <span>Applied period</span>
+        <div className="home-period-dates">
+          <span>Showing</span>
           <strong data-testid="dashboard-period">
             {applied ? periodLabel(applied) : periodLabel(selection)}
           </strong>
           {appliedBaseline && (
             <span data-testid="dashboard-baseline-period">
-              Baseline: {periodLabel(appliedBaseline.period)}
+              Compared with {periodLabel(appliedBaseline.period)}
             </span>
           )}
         </div>
-        <span className="dashboard-local-label">Local · Live records</span>
       </div>
       {custom && (
         <form
-          className="dashboard-custom-range"
+          className="home-range"
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -321,8 +331,8 @@ export function Dashboard({
             }
           }}
         >
-          <Field label="From">
-            <input
+          <Field label="From" error={customError}>
+            <Input
               type="date"
               value={fromDate}
               min="1900-01-01"
@@ -334,7 +344,7 @@ export function Dashboard({
             />
           </Field>
           <Field label="To">
-            <input
+            <Input
               type="date"
               value={toDate}
               min="1900-01-01"
@@ -345,23 +355,15 @@ export function Dashboard({
               }}
             />
           </Field>
-          <button className="button primary" type="submit">
+          <Button kind="main" type="submit">
             Apply
-          </button>
-          <button
-            className="button"
-            type="button"
-            onClick={() => setCustom(false)}
-          >
-            Cancel
-          </button>
-
-          <ErrorBanner message={customError} />
+          </Button>
+          <Button onClick={() => setCustom(false)}>Cancel</Button>
         </form>
       )}
       {comparisonCustom && (
         <form
-          className="dashboard-custom-range"
+          className="home-range"
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -374,8 +376,8 @@ export function Dashboard({
             }
           }}
         >
-          <Field label="Comparison From">
-            <input
+          <Field label="Comparison From" error={comparisonError}>
+            <Input
               type="date"
               min="1900-01-01"
               max="9998-12-31"
@@ -387,7 +389,7 @@ export function Dashboard({
             />
           </Field>
           <Field label="Comparison To">
-            <input
+            <Input
               type="date"
               min="1900-01-01"
               max="9998-12-31"
@@ -398,102 +400,73 @@ export function Dashboard({
               }}
             />
           </Field>
-          <button className="button primary" type="submit">
+          <Button kind="main" type="submit">
             Apply comparison
-          </button>
-          <button
-            className="button"
-            type="button"
-            onClick={() => setComparisonCustom(false)}
-          >
+          </Button>
+          <Button onClick={() => setComparisonCustom(false)}>
             Cancel comparison
-          </button>
-
-          <ErrorBanner message={comparisonError} />
+          </Button>
         </form>
       )}
       <ErrorBanner message={error} />
       {error && (
-        <button
-          className="button"
-          onClick={() => setRetry((value) => value + 1)}
-        >
-          Retry Dashboard
-        </button>
+        <Button onClick={() => setRetry((value) => value + 1)}>
+          Load again
+        </Button>
       )}
       {loading && (
-        <p className="dashboard-loading" role="status">
+        <p className="home-note" role="status">
           Loading {periodLabel(selection)}…
         </p>
       )}
       {data && (
         <div aria-busy={loading}>
           {(loading || error) && (
-            <p className="dashboard-previous-data">
-              Showing last loaded period: {periodLabel(data.period)}.
+            <p className="home-note">
+              These numbers are of {periodLabel(data.period)}.
               {appliedBaseline
-                ? ` Baseline: ${periodLabel(appliedBaseline.period)}.`
-                : ' Comparison Off.'}
+                ? ` Compared with ${periodLabel(appliedBaseline.period)}.`
+                : ''}
             </p>
           )}
-          <section className="dashboard-summary" aria-label="Period summary">
-            <div className="dashboard-kpi dashboard-kpi--sales">
-              <div className="dashboard-kpi-title">
-                <span className="dashboard-kpi-icon">
-                  <Icon name="sales" />
-                </span>
-                <span>Sales</span>
-              </div>
-              <strong data-testid="dashboard-sales">
-                {money(data.salesPaise)}
-              </strong>
-              <div className="dashboard-kpi-meta">
-                <span className="dashboard-count-pill">
-                  {data.invoiceCount} Invoices
-                </span>
+          <div className="home-cards">
+            <section className="home-card-group" aria-label="Period summary">
+              <HomeCard
+                label="Sale"
+                value={money(data.salesPaise)}
+                testId="dashboard-sales"
+              >
+                <span>{countText(data.invoiceCount, 'bill')}</span>
                 {data.comparison && (
                   <TrendPill
                     current={data.salesPaise}
                     baseline={data.comparison.baseline.salesPaise}
                   />
                 )}
-              </div>
-              <BenchmarkBar comparison={data.comparison} title={appliedTitle} />
-            </div>
-            <div className="dashboard-kpi dashboard-kpi--payments">
-              <div className="dashboard-kpi-title">
-                <span className="dashboard-kpi-icon">
-                  <Icon name="payments" />
-                </span>
-                <span>Payments received</span>
-              </div>
-              <strong data-testid="dashboard-payments">
-                {money(data.paymentsReceivedPaise)}
-              </strong>
-              <div className="dashboard-kpi-meta">
-                <span className="dashboard-count-pill">Net cash</span>
+                <BenchmarkBar
+                  comparison={data.comparison}
+                  title={appliedTitle}
+                />
+              </HomeCard>
+              <HomeCard
+                label="Money received"
+                value={money(data.paymentsReceivedPaise)}
+                testId="dashboard-payments"
+              >
+                <span>After reversed receipts</span>
                 {data.comparison && (
                   <TrendPill
                     current={data.paymentsReceivedPaise}
                     baseline={data.comparison.baseline.paymentsReceivedPaise}
                   />
                 )}
-              </div>
-            </div>
-            <div className="dashboard-kpi dashboard-kpi--due">
-              <div className="dashboard-kpi-title">
-                <span className="dashboard-kpi-icon">
-                  <Icon name="reports" />
-                </span>
-                <span>Total due from parties</span>
-              </div>
-              <strong data-testid="dashboard-outstanding">
-                {money(data.outstandingPaise)}
-              </strong>
-              <div className="dashboard-kpi-meta">
-                <span className="dashboard-count-pill">
-                  {data.receivableCount} Open
-                </span>
+              </HomeCard>
+              <HomeCard
+                label="To receive"
+                value={money(data.outstandingPaise)}
+                testId="dashboard-outstanding"
+              >
+                <span>{countText(data.receivableCount, 'open due')}</span>
                 {data.comparison && (
                   <TrendPill
                     current={data.outstandingPaise}
@@ -501,16 +474,16 @@ export function Dashboard({
                     inverse
                   />
                 )}
-              </div>
-            </div>
-          </section>
-          <StockPurchaseCards api={api} />
+              </HomeCard>
+            </section>
+            <StockPurchaseCards api={api} />
+          </div>
           {(presentation.trend || presentation.insights) && (
             <div
               className={
                 presentation.trend && presentation.insights
-                  ? 'dashboard-support'
-                  : 'dashboard-support dashboard-support--single'
+                  ? 'home-panels'
+                  : 'home-panels home-panels--one'
               }
             >
               {presentation.trend && (
@@ -525,8 +498,8 @@ export function Dashboard({
               )}
               {presentation.insights && (
                 <aside
-                  className="dashboard-insights"
-                  aria-label="Offline Smart Insights"
+                  className="home-panel home-dues-panel"
+                  aria-label="Dues to follow up"
                 >
                   <OfflineSmartInsights
                     api={api}
@@ -536,116 +509,113 @@ export function Dashboard({
                     onViewStatement={onViewStatement}
                     onNewSale={onNewSale}
                   />
-                  <button
-                    className="button dashboard-explain-button"
-                    disabled={loading}
-                    onClick={() => setExplain(true)}
-                  >
+                  <Button disabled={loading} onClick={() => setExplain(true)}>
                     Compare periods
-                  </button>
+                  </Button>
                 </aside>
               )}
             </div>
           )}
           {presentation.recent && (
             <section
-              className="dashboard-recent"
-              aria-labelledby="dashboard-recent-title"
+              className="home-bills bill-list"
+              aria-labelledby="home-bills-title"
             >
-              <div className="dashboard-section-heading">
-                <h2 id="dashboard-recent-title">Recent invoices</h2>
-                <button
-                  className="dashboard-text-button"
-                  disabled={loading}
-                  onClick={() => onViewInvoices(data.period)}
-                >
-                  View invoices →
-                </button>
-              </div>
-              <div
-                className="dashboard-invoice-scroll"
-                role="region"
-                aria-label="Recent invoices in selected period"
-                tabIndex={0}
-              >
-                <table>
-                  <caption className="sr-only">
-                    Latest five invoices · {periodLabel(data.period)} · amounts
-                    as of period end
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Invoice</th>
-                      <th scope="col">Date</th>
-                      <th scope="col">Party</th>
-                      <th scope="col" className="dashboard-money">
-                        Amount
-                      </th>
-                      <th scope="col" className="dashboard-money">
-                        Balance
-                      </th>
-                      <th scope="col">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.recentInvoices.map((row) => (
-                      <tr key={row.id}>
-                        <td>
-                          <button
-                            className="dashboard-text-button"
-                            title="Open saved invoice · latest revision"
-                            onClick={() => onOpenInvoice(row.id)}
-                          >
-                            {row.reference}
-                          </button>
-                        </td>
-                        <td>{row.date}</td>
-                        <td className="dashboard-party-name">
-                          {row.partyName}
-                        </td>
-                        <td className="dashboard-money">
-                          {money(row.debitPaise)}
-                        </td>
-                        <td className="dashboard-money">
-                          <span
-                            className={`dashboard-balance-pill ${BigInt(row.balancePaise) === 0n ? 'dashboard-balance-pill--paid' : 'dashboard-balance-pill--due'}`}
-                          >
-                            <span className="dashboard-balance-status">
-                              {BigInt(row.balancePaise) === 0n ? 'Paid' : 'Due'}
-                            </span>
-                            <span>{money(row.balancePaise)}</span>
-                          </span>
-                        </td>
-                        <td>
-                          <div className="dashboard-row-actions">
-                            <button
-                              className="button"
-                              aria-label={`View invoice ${row.reference}`}
-                              onClick={() => onOpenInvoice(row.id)}
-                            >
-                              View
-                            </button>
-                            {row.kind === 'INVOICE' &&
-                              BigInt(row.balancePaise) > 0n && (
+              <div className="card list-table-card">
+                <div className="home-panel-heading">
+                  <h2 id="home-bills-title">Last bills</h2>
+                  <Button
+                    disabled={loading}
+                    onClick={() => onViewInvoices(data.period)}
+                  >
+                    See all bills
+                  </Button>
+                </div>
+                {data.recentInvoices.length === 0 ? (
+                  <p className="home-empty">No bills in this period.</p>
+                ) : (
+                  <div
+                    className="register-scroll"
+                    role="region"
+                    aria-label="Last bills in this period"
+                    tabIndex={0}
+                  >
+                    <table
+                      ref={recentTable}
+                      className="bill-table"
+                      onKeyDown={registerRowKeys(recentTable)}
+                    >
+                      <caption className="sr-only">
+                        Last five bills · {periodLabel(data.period)} · due at
+                        the end of the period
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Bill</th>
+                          <th scope="col">Date</th>
+                          <th scope="col">Party</th>
+                          <th scope="col" className="text-right">
+                            Total
+                          </th>
+                          <th scope="col">Status</th>
+                          <th scope="col" className="text-right">
+                            Due
+                          </th>
+                          <th scope="col">
+                            <span className="sr-only">Payment</span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.recentInvoices.map((row) => {
+                          const paid = BigInt(row.balancePaise) === 0n;
+                          return (
+                            <tr key={row.id}>
+                              <td>
                                 <button
-                                  className="button"
-                                  aria-label={`Receive payment for invoice ${row.reference}`}
-                                  disabled={loading || !!error || paying}
-                                  onClick={() => void receiveInvoice(row.id)}
+                                  type="button"
+                                  className="invoice-link"
+                                  {...{ [ROW_FOCUS]: '' }}
+                                  onClick={() => onOpenInvoice(row.id)}
                                 >
-                                  Receive
+                                  {row.reference}
                                 </button>
-                              )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {data.recentInvoices.length === 0 && (
-                  <p className="dashboard-empty">
-                    No invoices in the selected period
-                  </p>
+                              </td>
+                              <td>{displayDate(row.date)}</td>
+                              <td className="home-party">{row.partyName}</td>
+                              <td className="sales-money">
+                                {money(row.debitPaise)}
+                              </td>
+                              <td>
+                                <StatusBadge tone={paid ? 'paid' : 'due'}>
+                                  {paid ? 'Paid' : 'Due'}
+                                </StatusBadge>
+                              </td>
+                              <td className="sales-money">
+                                {money(row.balancePaise)}
+                              </td>
+                              <td>
+                                {row.kind === 'INVOICE' &&
+                                  BigInt(row.balancePaise) > 0n && (
+                                    <button
+                                      type="button"
+                                      className="invoice-link"
+                                      aria-label={`Receive payment for bill ${row.reference}`}
+                                      disabled={loading || !!error || paying}
+                                      onClick={() =>
+                                        void receiveInvoice(row.id)
+                                      }
+                                    >
+                                      Receive
+                                    </button>
+                                  )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
             </section>
@@ -663,12 +633,12 @@ export function Dashboard({
             <SummaryComparison
               rows={[
                 {
-                  label: 'Sales',
+                  label: 'Sale',
                   current: data.salesPaise,
                   baseline: appliedBaseline?.salesPaise,
                 },
                 {
-                  label: 'Invoices',
+                  label: 'Bills',
                   current: String(data.invoiceCount),
                   baseline: appliedBaseline
                     ? String(appliedBaseline.invoiceCount)
@@ -676,17 +646,17 @@ export function Dashboard({
                   count: true,
                 },
                 {
-                  label: 'Net cash',
+                  label: 'Money received',
                   current: data.paymentsReceivedPaise,
                   baseline: appliedBaseline?.paymentsReceivedPaise,
                 },
                 {
-                  label: 'Cash receipts',
+                  label: 'All receipts',
                   current: data.receiptsPaise,
                   baseline: appliedBaseline?.receiptsPaise,
                 },
                 {
-                  label: 'Reversals',
+                  label: 'Reversed receipts',
                   current: data.reversalsPaise,
                   baseline: appliedBaseline?.reversalsPaise,
                   inverse: true,
@@ -697,7 +667,7 @@ export function Dashboard({
                   baseline: appliedBaseline?.nonCashDiscountsPaise,
                 },
                 {
-                  label: 'Total due',
+                  label: 'To receive',
                   current: data.outstandingPaise,
                   baseline: appliedBaseline?.outstandingPaise,
                   inverse: true,
@@ -716,21 +686,15 @@ export function Dashboard({
             {data.comparison?.benchmark && (
               <BenchmarkBar comparison={data.comparison} title={appliedTitle} />
             )}
-            <div className="dashboard-summary-actions">
+            <div className="home-actions">
               {appliedBaseline && (
-                <button
-                  className="button"
-                  onClick={() => onViewInvoices(appliedBaseline.period)}
-                >
-                  Baseline invoices
-                </button>
+                <Button onClick={() => onViewInvoices(appliedBaseline.period)}>
+                  See bills of the time before
+                </Button>
               )}
-              <button
-                className="button primary"
-                onClick={() => setExplain(false)}
-              >
+              <Button kind="main" onClick={() => setExplain(false)}>
                 Close
-              </button>
+              </Button>
             </div>
           </Modal>
         </div>

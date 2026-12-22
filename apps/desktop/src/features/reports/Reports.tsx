@@ -96,8 +96,8 @@ const reportGroups: {
       ],
     ],
   },
-  // Stock and purchase reports (#102). Customer reports above keep their
-  // existing "purchase" wording; these name Purchase bills and Suppliers.
+  // Stock and purchase reports (#102). What customers buy is
+  // called sale above; Purchase here is what the shop buys from Suppliers.
   {
     name: 'Purchase',
     reports: [
@@ -134,27 +134,23 @@ const reportGroups: {
   {
     name: 'Business tips',
     reports: [
-      ['INSIGHTS', 'Business Summary', 'Top Items, dues and trends'],
+      ['INSIGHTS', 'Business Summary', 'Sale, dues and top items at a glance'],
       [
         'CUSTOMER_VALUE',
         'Best Customers / Buying less',
-        'Net sales, purchase activity and cadence',
+        'Who buys most, buys less or has stopped',
       ],
       [
         'CROSS_SELL',
         'Items sold together',
-        'Item pairs supported by saved invoices',
+        'Items often sold on the same bill',
       ],
       [
         'DEMAND_TRENDS',
         'Top Selling Items',
-        'Compare purchases across equal periods',
+        'Sale of each item in two equal periods',
       ],
-      [
-        'REORDER',
-        'Items to order again',
-        'Repeat buying and follow-up signals',
-      ],
+      ['REORDER', 'Items to order again', 'Who usually buys again by now'],
     ],
   },
 ];

@@ -3,7 +3,8 @@ import type {
   DashboardPoint,
   DashboardProjection,
 } from '../../../../../packages/contracts';
-import { money } from '../../lib/money';
+import { Button } from '../../components/FormControls';
+import { displayDate, money } from '../../lib/money';
 import { periodLabel } from './dashboardPeriod';
 import type { TrendFormat } from './dashboardView';
 
@@ -128,23 +129,27 @@ export function SalesTrend({
         : { day: 'numeric' as const, month: 'short' as const }),
       timeZone: 'UTC',
     }).format(new Date(`${date.length === 7 ? `${date}-01` : date}T00:00:00Z`));
-    return aligned[index]?.current ? label : `Baseline ${label}`;
+    return aligned[index]?.current ? label : `Before: ${label}`;
   };
   return (
-    <section className="dashboard-trend" aria-labelledby="sales-trend-title">
-      <div className="dashboard-section-heading">
+    <section
+      className="home-panel home-trend"
+      aria-labelledby="sales-trend-title"
+    >
+      <div className="home-panel-heading">
         <h2 id="sales-trend-title">Sales trend</h2>
-        <span>{monthly ? 'By month' : 'By day'} · INR</span>
+        <span>{monthly ? 'Month by month' : 'Day by day'}</span>
       </div>
       <div className="dashboard-chart-legend" id="dashboard-chart-legend">
         <span>
           <i className="current-line-key" />
-          Current <span className="sr-only">{periodLabel(data.period)}</span>
+          This period{' '}
+          <span className="sr-only">{periodLabel(data.period)}</span>
         </span>
         {comparison && (
           <span>
             <i className="baseline-line-key" />
-            Baseline{' '}
+            Before{' '}
             <span className="sr-only">
               {periodLabel(comparison.baseline.period)}
             </span>
@@ -177,8 +182,16 @@ export function SalesTrend({
             >
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.34" />
-                  <stop offset="100%" stopColor="#2563eb" stopOpacity="0.015" />
+                  <stop
+                    offset="0%"
+                    stopColor="var(--accent)"
+                    stopOpacity="0.34"
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor="var(--accent)"
+                    stopOpacity="0.015"
+                  />
                 </linearGradient>
               </defs>
               {[30, (30 + floor) / 2, floor].map((row) => (
@@ -188,7 +201,7 @@ export function SalesTrend({
                   y1={row}
                   x2={chartWidth - 20}
                   y2={row}
-                  stroke="#dbe4f1"
+                  stroke="var(--line)"
                   strokeDasharray="4 6"
                 />
               ))}
@@ -205,7 +218,7 @@ export function SalesTrend({
                     <polyline
                       className="dashboard-baseline-line"
                       points={points('baseline')}
-                      stroke="#7b718f"
+                      stroke="var(--field-line)"
                       strokeWidth="2.5"
                       strokeDasharray="7 5"
                       fill="none"
@@ -214,7 +227,7 @@ export function SalesTrend({
                   <path
                     className="dashboard-current-line"
                     d={currentLine}
-                    stroke="#2563eb"
+                    stroke="var(--accent)"
                     strokeWidth="3.4"
                     fill="none"
                     strokeLinecap="round"
@@ -228,7 +241,10 @@ export function SalesTrend({
                     const row = point[kind];
                     if (!row) return [];
                     const top = y(row.salesPaise);
-                    const fill = kind === 'current' ? '#2563eb' : '#7b718f';
+                    const fill =
+                      kind === 'current'
+                        ? 'var(--accent)'
+                        : 'var(--field-line)';
                     const activate = () =>
                       setActive({ data, row, index, kind, format });
                     const interactive =
@@ -278,7 +294,7 @@ export function SalesTrend({
                         cx={x(index)}
                         cy={top}
                         r={kind === 'current' ? '5' : '4'}
-                        stroke="#ffffff"
+                        stroke="var(--panel)"
                         strokeWidth="1.7"
                         fill={fill}
                       />
@@ -328,65 +344,55 @@ export function SalesTrend({
               }}
             >
               <span>
-                {selected.kind === 'current' ? 'Current' : 'Baseline'}
+                {selected.kind === 'current' ? 'This period' : 'Before'}
                 {monthly ? ' · Month total' : ''}
               </span>
               <strong>
-                {selected.row.date}
+                {displayDate(selected.row.date)}
                 {!monthly &&
                   ` · ${new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(new Date(`${selected.row.date}T00:00:00+05:30`))}`}
               </strong>
               <b>{money(selected.row.salesPaise)}</b>
               <span>
                 {selected.row.invoiceCount}{' '}
-                {selected.row.invoiceCount === 1 ? 'invoice' : 'invoices'}
+                {selected.row.invoiceCount === 1 ? 'bill' : 'bills'}
               </span>
             </div>
           )}
         </div>
       )}
-      <div className="dashboard-chart-actions">
+      <div className="home-actions">
         {format !== 'Table' && (
-          <button
-            type="button"
-            className="dashboard-text-button"
+          <Button
             aria-expanded={showValues}
             onClick={() => setShowValues(!showValues)}
           >
             {showValues ? 'Hide' : 'Show'} exact chart values
-          </button>
+          </Button>
         )}
         {comparison && (
-          <button
-            type="button"
-            className="dashboard-text-button"
-            onClick={onViewBaseline}
-          >
-            Baseline invoices →
-          </button>
+          <Button onClick={onViewBaseline}>See bills of the time before</Button>
         )}
       </div>
       {(format === 'Table' || showValues) && (
         <div
-          className="dashboard-values"
+          className="home-values"
           tabIndex={0}
           role="region"
           aria-label="Exact sales chart values"
         >
           <table>
-            <caption>
-              Sales by {monthly ? 'month' : 'day'} position · exact scopes above
-            </caption>
+            <caption>Sale of each {monthly ? 'month' : 'day'}</caption>
             <thead>
               <tr>
-                <th scope="col">Current date</th>
-                <th scope="col">Sales</th>
-                <th scope="col">Invoices</th>
+                <th scope="col">This period</th>
+                <th scope="col">Sale</th>
+                <th scope="col">Bills</th>
                 {comparison && (
                   <>
-                    <th scope="col">Baseline date</th>
-                    <th scope="col">Sales</th>
-                    <th scope="col">Invoices</th>
+                    <th scope="col">Before</th>
+                    <th scope="col">Sale</th>
+                    <th scope="col">Bills</th>
                   </>
                 )}
               </tr>
@@ -395,7 +401,9 @@ export function SalesTrend({
               {aligned.map((point, index) => (
                 <tr key={index}>
                   <td>
-                    {point.current?.date ?? 'Outside current scope / unelapsed'}
+                    {point.current
+                      ? displayDate(point.current.date)
+                      : 'Not yet, or not in this period'}
                   </td>
                   <td>
                     {point.current ? money(point.current.salesPaise) : '—'}
@@ -404,7 +412,9 @@ export function SalesTrend({
                   {comparison && (
                     <>
                       <td>
-                        {point.baseline?.date ?? 'Outside baseline scope'}
+                        {point.baseline
+                          ? displayDate(point.baseline.date)
+                          : 'Not in that time'}
                       </td>
                       <td>
                         {point.baseline
