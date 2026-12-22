@@ -28,7 +28,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - `useToast` from `SaveMessages`: `saved(…)` shows for 4 seconds, `notSaved(…)` stays until closed. `LastSaved` is the line in the Save bar. `App` holds the `ToastProvider`; a unit test of one screen needs its own.
 - `DiscardDialog` asks "Discard changes?" with Keep editing focused. Enter and Esc both keep editing.
 - `StatusBadge` tones `paid`, `part`, `due` and `off`.
-- Bill lists: `ListHeading`, `ListSearch`, `ListDates`, `ListMatches`, `ListPages` and `NoMatches` from `register/ListParts` put the title, search, dates and page buttons in the same place on every list, with the `.bill-list` styles in `screen-sales.css`. Sale, Pending Payments and Purchases use them; the Payment-Out register uses the dates, matches and pages.
+- Bill lists: `ListHeading`, `ListSearch`, `ListDates`, `ListMatches`, `ListPages` and `NoMatches` from `register/ListParts` put the title, search, dates and page buttons in the same place on every list, with the `.bill-list` styles in `screen-sales.css`. Sale, Pending Payments and Purchases use them.
 - The styles are in `form-parts.css`. Styles for one screen go in its own `screen-<name>.css`, which is already imported. Set `--screen-work` there to give the main button its work colour.
 
 ## Registers (Sales, Parties, Items, Payments)
