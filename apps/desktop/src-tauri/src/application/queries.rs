@@ -4,6 +4,7 @@
 use super::{dto::*, invoices::party_outstanding, Backend};
 use crate::infrastructure::{queries, sqlite};
 use rusqlite::TransactionBehavior;
+use std::collections::HashSet;
 
 impl Backend {
     pub fn bootstrap(&self) -> Result<Bootstrap, String> {
@@ -40,6 +41,34 @@ impl Backend {
         };
         transaction.commit().map_err(sqlite::error)?;
         Ok(result)
+    }
+
+    /// Due total of the Parties shown in the Party list (#87). The Due of each
+    /// Party is the same `party_outstanding` that its row shows.
+    pub fn party_due_total(&self, party_ids: &[String]) -> Result<PartyDueTotal, String> {
+        let mut guard = self.connection()?;
+        let transaction = guard
+            .transaction_with_behavior(TransactionBehavior::Deferred)
+            .map_err(sqlite::error)?;
+        // Taking each id out also stops a Party from being counted twice.
+        let mut active: HashSet<String> = queries::active_parties(&transaction)?
+            .into_iter()
+            .map(|party| party.id)
+            .collect();
+        let mut due = 0_i64;
+        for id in party_ids {
+            if !active.remove(id) {
+                return Err("The Party list has changed. Open Parties again.".into());
+            }
+            due = due
+                .checked_add(party_outstanding(&transaction, id)?)
+                .ok_or("Due total is too big to show. Search for fewer Parties.")?;
+        }
+        transaction.commit().map_err(sqlite::error)?;
+        Ok(PartyDueTotal {
+            party_count: party_ids.len(),
+            due_paise: due.to_string(),
+        })
     }
 
     pub fn last_rate(&self, party_id: &str, item_id: &str) -> Result<Option<String>, String> {
