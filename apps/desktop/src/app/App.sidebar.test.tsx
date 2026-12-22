@@ -421,18 +421,18 @@ describe('sidebar', () => {
     await user.type(search, record.invoiceNumber);
     await user.keyboard('{Enter}');
     const prompt = screen.getByRole('dialog', {
-      name: 'Discard unsaved invoice?',
+      name: 'Discard changes?',
     });
     expect(api.getInvoice).not.toHaveBeenCalled();
     await user.click(
-      within(prompt).getByRole('button', { name: 'Continue editing' }),
+      within(prompt).getByRole('button', { name: 'Keep editing' }),
     );
     expect(screen.getByRole('heading', { name: 'New Sale' })).toBeVisible();
     expect(api.clearDraft).not.toHaveBeenCalled();
 
     await user.type(search, record.invoiceNumber);
     await user.keyboard('{Enter}');
-    await user.click(screen.getByRole('button', { name: 'Discard invoice' }));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     expect(
       await screen.findByRole('heading', { name: record.invoiceNumber }),
     ).toBeVisible();
