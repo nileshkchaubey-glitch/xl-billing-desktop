@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import type { Party, PurchaseBill } from '../../packages/contracts';
-import { backendCommand, goToPage, seedMasters } from './helpers';
+import {
+  assertNoSeriousAccessibilityIssues,
+  backendCommand,
+  goToPage,
+  seedMasters,
+} from './helpers';
 
 // Stock and purchase reports (#102) through the real Rust bridge: opening
 // stock → purchase → sale, then Stock Summary, Purchase Report, Who I have to
@@ -114,6 +119,7 @@ test('opening stock, a purchase and a sale show in the stock and purchase report
   await expect(
     page.getByRole('region', { name: 'Who I have to pay rows', exact: true }),
   ).toContainText('Report Supplier — Synthetic');
+  await assertNoSeriousAccessibilityIssues(page);
   // Wide tables scroll inside their own region; the page never scrolls sideways.
   expect(
     await page.evaluate(() => {

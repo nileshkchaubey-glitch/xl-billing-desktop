@@ -107,6 +107,19 @@
     --work-soft: var(--work-payment-in-soft);
   }
 
+  .report-heading.work-stock {
+    --work: var(--work-stock);
+    --work-soft: var(--work-stock-soft);
+  }
+  .report-heading.work-purchase {
+    --work: var(--work-purchase);
+    --work-soft: var(--work-purchase-soft);
+  }
+  .report-heading.work-payment-out {
+    --work: var(--work-payment-out);
+    --work-soft: var(--work-payment-out-soft);
+  }
+
   .report-page {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -184,6 +197,11 @@
     font-size: var(--fs-20);
     font-weight: 600;
   }
+  .report-kpi-card small {
+    color: var(--text-2);
+    font-size: var(--fs-12);
+    font-variant-numeric: tabular-nums;
+  }
   .reports-workspace .report-page .report-kpi-card--credit strong {
     color: var(--paid);
   }
@@ -213,6 +231,22 @@
   .report-results-bar > span {
     color: var(--text-2);
     font-size: var(--fs-13);
+  }
+  .report-results-bar .register-export {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+    margin: 0;
+  }
+  .app-shell.premium-workspace[data-screen] .report-results-bar .button {
+    height: var(--control);
+    min-height: 0;
+    padding: 0 var(--sp-12);
+    border-color: var(--field-line);
+    border-radius: var(--r-6);
+    color: var(--text);
+    font-size: var(--fs-14);
+    font-weight: 600;
   }
   .app-shell.premium-workspace[data-screen] .report-page .register-scroll {
     max-height: max(240px, 52dvh);
@@ -304,5 +338,9 @@
     padding-block: var(--sp-24);
     font-size: var(--fs-14);
     text-align: center;
+  }
+  .report-note.report-problem {
+    color: var(--danger);
+    font-weight: 600;
   }
 }

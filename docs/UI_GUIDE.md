@@ -112,16 +112,16 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 ## Reports
 
 - One layout for every report (`features/reports/ReportParts.tsx`, styles in `screen-reports.css`): `ReportHeading` with its work colour and chip, one `ReportFilters` row, the "Showing" line, `ReportCards`, then `ReportResults` with one table in the list style. The report list on the left is the only place to choose a report; its name is also the heading.
-- Nothing loads until Run report. After a filter is changed, the old numbers stay with "Filters changed" and Export, Print and the page buttons are locked. Numbers of one report never show under the heading of another one.
-- `ReportPartyField` and `ReportItemField` search by typing; the choice changes only when a name (or "All parties") is picked. `ReportDates` has the quick dates; From date and To date show for "Choose dates". Mistakes show under the field.
+- Most reports load only after Run report. Daily Cash Collection and the stock and purchase reports open with their first filters already run. After a filter is changed, the old numbers stay with "Filters changed" and Export, Print and the page buttons are locked. Numbers of one report never show under the heading of another one.
+- `ReportPartyField` (with `suppliers` for suppliers only) and `ReportItemField` search by typing; the choice changes only when a name (or "All parties") is picked. `ReportDates` has the quick dates; From date and To date show for "Choose dates". Mistakes show under the field.
 - Amounts, the cards and the Total row come from Rust and are for all rows, not only the page on screen. CSV files keep their own headings and paise. The printed statement has its own styles in `statement-print.css`.
-- The customer statement inside Parties is the same report without heading and filters. Purchase, stock and Business tips reports still have their own filters until #138.
+- The customer statement inside Parties is the same report without heading and filters. Stock and Business tips reports still have their own filters until the next parts of #138.
 
 ## Stock and purchase reports
 
 - The Reports list has a Purchase group (Purchase Report, Payment-Out Report, Who I have to pay) and a Stock group (Stock Summary, Item Stock Ledger, Low / Short / Cost missing, Stock corrections). Business tips keep their old "purchase" wording for what customers buy; these say Purchase bill and Supplier.
-- Each report has a coloured heading with a text chip (purple STOCK, teal PURCHASE, amber PAYMENT-OUT / TO PAY), its filters and Run report, summary cards and a `ReportTable` (shared `SortHeader`, pinned `RegisterTotalRow`, `RegisterExport` CSV and Print). Wide tables scroll inside their own region.
-- Every row and total comes from Rust; React only filters the Stock Summary list by item name or status, and then totals the shown rows exactly (BigInt). Filters stay with `usePageMemory` while the app is open. Styles live in `stock-purchase.css`.
+- They use the one report layout above, with purple STOCK, teal PURCHASE and amber PAYMENT-OUT / TO PAY headings. `ReportTable` gives the table: shared `SortHeader`, pinned `RegisterTotalRow`, `RegisterExport` CSV and Print of every shown row. `useReportDates` keeps and checks From and To.
+- Every row and total comes from Rust; React only filters the Stock Summary list by item name or status, and then totals the shown rows exactly (BigInt). Filters stay with `usePageMemory` while the app is open.
 - The Dashboard shows To pay (amber) and Stock value (purple) cards from `stock_purchase_overview`, current and not tied to the chosen period. The Dashboard has no hide-amounts eye, so they show plainly; if the read fails the cards stay hidden.
 
 ## Print

@@ -14,6 +14,7 @@ import { usePageMemory } from '../../components/pageMemory';
 import { ErrorBanner, Field } from '../../components/ui';
 import { displayDate, money, rupees } from '../../lib/money';
 import { matchingReportItems } from './reportFilters';
+import { ReportPage } from './ReportParts';
 import {
   DatePresetButtons,
   ReportHeading,
@@ -163,7 +164,7 @@ export function StockSummaryReport({
       : sumPaise(rows.map((row) => row.valuePaise));
   const title = attentionOnly ? 'Low / Short / Cost missing' : 'Stock Summary';
   return (
-    <section className="stock-purchase-report" aria-label={title}>
+    <ReportPage label={title}>
       <ReportHeading
         work="stock"
         chip="STOCK"
@@ -278,7 +279,7 @@ export function StockSummaryReport({
           />
         </>
       )}
-    </section>
+    </ReportPage>
   );
 }
 
@@ -381,7 +382,7 @@ export function ItemStockLedgerReport({
   >((filter) => api.itemStockLedger(filter), applied);
   const visible = matchingReportItems(items, itemSearch, itemId);
   return (
-    <section className="stock-purchase-report" aria-label="Item stock ledger">
+    <ReportPage label="Item stock ledger">
       <ReportHeading
         work="stock"
         chip="STOCK"
@@ -514,7 +515,7 @@ export function ItemStockLedgerReport({
           />
         </>
       )}
-    </section>
+    </ReportPage>
   );
 }
 
@@ -596,10 +597,7 @@ export function StockCorrectionsReport({
   const rows = result ?? [];
   const total = sumPaise(rows.map((row) => row.valueChangePaise));
   return (
-    <section
-      className="stock-purchase-report"
-      aria-label="Stock corrections list"
-    >
+    <ReportPage label="Stock corrections list">
       <ReportHeading
         work="stock"
         chip="STOCK"
@@ -679,6 +677,6 @@ export function StockCorrectionsReport({
           }}
         />
       )}
-    </section>
+    </ReportPage>
   );
 }
