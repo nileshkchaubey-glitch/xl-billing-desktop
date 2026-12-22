@@ -18,7 +18,11 @@
     font-size: var(--fs-16);
     font-weight: 600;
   }
-  .payment-out-list tr[data-payment-out-state='REVERSED'] td {
+  .app-shell.premium-workspace[data-screen='payments-out']
+    .payment-out-list
+    .bill-table
+    tr[data-payment-out-state='REVERSED']
+    td {
     color: var(--text-2);
   }
   .payment-out-list td .text-button {
