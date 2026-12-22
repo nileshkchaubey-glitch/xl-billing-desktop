@@ -338,7 +338,7 @@ export function ItemRegister({
                             </td>
                           ))}
                           {hasActions && (
-                            <td className="item-row-actions">
+                            <td className="item-actions">
                               {onEdit && (
                                 <button
                                   type="button"
