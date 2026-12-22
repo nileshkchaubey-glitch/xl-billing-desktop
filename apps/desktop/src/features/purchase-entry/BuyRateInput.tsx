@@ -86,7 +86,6 @@ export function BuyRateInput({
         ref={input}
         aria-label={`Rate ${row + 1}`}
         aria-haspopup={itemChosen ? 'dialog' : undefined}
-        aria-expanded={itemChosen ? visible : undefined}
         aria-controls={visible ? `${id}-rates` : undefined}
         aria-keyshortcuts={itemChosen ? 'Alt+ArrowDown' : undefined}
         aria-invalid={problemId ? true : undefined}
