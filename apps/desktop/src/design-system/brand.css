@@ -3,13 +3,13 @@
   :root {
     --ui-font: 'Segoe UI', system-ui, sans-serif;
     --ui-icon-size: 18px;
-    --ui-space-2: 8px;
-    --ui-space-4: 16px;
+    --ui-space-2: var(--sp-8);
+    --ui-space-4: var(--sp-16);
     --ui-title-size: clamp(23px, 2.4vw, 33px);
-    --ui-dialog-size: 20px;
+    --ui-dialog-size: var(--fs-20);
     --ui-shadow-popover: 0 12px 32px #21106126;
     --ui-overlay: #21154266;
-    --ui-subtle: #f5f2fc;
+    --ui-subtle: var(--subtle);
 
     /* Work-type colours (#89). Text colours keep at least 4.5:1 on white and
        on their -soft tint; -dot is for the dark sidebar. Always pair a colour
@@ -46,10 +46,13 @@
     --surface-subtle: var(--ui-subtle);
     --text-primary: var(--ui-ink);
     --text-secondary: var(--ui-secondary);
-    --accent-soft: var(--ui-accent-soft);
     --shadow-popup: var(--ui-shadow-popover);
     --radius-control: var(--ui-control-radius);
     --radius-panel: var(--ui-panel-radius);
+    --success-text: var(--ui-paid-text);
+    --success-surface: var(--ui-paid-surface);
+    --warning-text: var(--ui-partial-text);
+    --warning-surface: var(--ui-partial-surface);
   }
 
   body,

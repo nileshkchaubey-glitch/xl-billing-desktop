@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
 /* Preserve this order: base, screens, responsive overrides, then print. */
+@import './tokens.css';
 @import './foundation.css';
 @import './shell.css';
 @import './invoice-entry.css';

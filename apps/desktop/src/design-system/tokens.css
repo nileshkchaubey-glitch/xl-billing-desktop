@@ -1,0 +1,65 @@
+/* The one place for colours, text sizes, spacing and corners (#122, #129).
+   Work-type colours (--work-*) stay in brand.css. Screen only: print layouts
+   keep their own styles, so nothing here may move out of @media screen.
+   Older names (--ui-*, --primary, --muted, --border ...) point here until every
+   screen uses these names; #140 removes them. */
+@media screen {
+  :root {
+    /* Surfaces */
+    --page: #fafafe;
+    --panel: #ffffff;
+    --subtle: #f5f2fc;
+
+    /* Text and lines */
+    --text: #171329;
+    --text-2: #50516d;
+    --line: #d4d2e6;
+    --field-line: #7b718f;
+
+    /* Main blue, delete red, saved green */
+    --accent: #1d4ed8;
+    --accent-hover: #1038c5;
+    --accent-soft: #e3ebff;
+    --danger: #b42318;
+    --saved: #07554a;
+
+    /* Sidebar */
+    --side: #211061;
+    --side-on: #4239ae;
+    --side-text: #f4efff;
+
+    /* Status chips: text and its soft background */
+    --paid: #07554a;
+    --paid-soft: #cff2e9;
+    --part: #783d00;
+    --part-soft: #ffedbd;
+    --due: #8e1833;
+    --due-soft: #fce1e8;
+    --off: #525b6b;
+    --off-soft: #eceef2;
+
+    /* Text sizes: hint 12, table 13, base 14, card 16, title 20, total 28 */
+    --fs-12: 12px;
+    --fs-13: 13px;
+    --fs-14: 14px;
+    --fs-16: 16px;
+    --fs-20: 20px;
+    --fs-28: 28px;
+
+    /* Spacing */
+    --sp-4: 4px;
+    --sp-8: 8px;
+    --sp-12: 12px;
+    --sp-16: 16px;
+    --sp-24: 24px;
+    --sp-32: 32px;
+
+    /* Corners: inputs and buttons 6, cards and dialogs 10, chips full */
+    --r-6: 6px;
+    --r-10: 10px;
+    --r-full: 999px;
+
+    /* Height of inputs and buttons */
+    --control: 36px;
+  }
+}

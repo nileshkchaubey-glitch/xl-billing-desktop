@@ -19,7 +19,7 @@ Read first: [AGENTS](../../../AGENTS.md), [UI guide](../../../docs/UI_GUIDE.md),
 
 ## 2. Look: one design style
 
-- Colours, font sizes, spacing and radius come only from `tokens.css` (added by #122; until then reuse the variables in `foundation.css` and `brand.css`). No new hex colours, no `!important`, no new "premium" or "option" CSS pass.
+- Colours, font sizes, spacing and radius come only from `tokens.css`; work colours from `brand.css`. Old names (`--ui-*`, `--primary`, `--border` and so on) only point to it: do not use them in new styles. No new hex colours, no `!important`, no new "premium" or "option" CSS pass.
 - Screens move to this style one PR at a time (#122). A screen that has not moved yet keeps its current look; do not restyle it in an unrelated PR.
 - Base text is 14px. Font sizes: 12 (hint, table header), 13 (table rows), 14 (body, inputs, buttons), 16 (card heading), 20 (page title), 28 (big totals). Nothing below 12px.
 - Spacing: 4, 8, 12, 16, 24, 32. Radius: 6 (inputs, buttons), 10 (cards, dialogs), 999 (chips).

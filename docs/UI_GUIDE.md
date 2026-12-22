@@ -7,7 +7,7 @@ Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISI
 ## Look and layout
 
 - Compact, keyboard-first desktop layouts with readable type, visible focus and text status (not colour only).
-- Screen styles live in `workspace.css` inside `@media screen`; `print.css` loads last and stays independent. Use the central Option 3 theme tokens, system fonts and local icons.
+- Screen styles live in `workspace.css` inside `@media screen`; `print.css` loads last and stays independent. Colours, text sizes, spacing and corners come from `tokens.css` (screen only; older names point to it), with system fonts and local icons.
 - Money is right-aligned with tabular figures, never wrapped, and sorts by exact value.
 - Check at 1024×768, 1366×768 and 1920×1080. Page-level vertical scroll; horizontal overflow stays inside the grid or table. Real Windows scaling is checked once on a release candidate, only if that release changed billing screen layout.
 
