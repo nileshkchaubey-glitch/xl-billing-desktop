@@ -6,6 +6,7 @@ import {
   item,
   makeApi,
   party,
+  record,
 } from '../features/invoice-entry/InvoiceEditor.fixtures';
 import App from './App';
 import { openPage } from './testNavigation';
@@ -193,4 +194,97 @@ it('offers Try again when the unpaid bills could not be loaded', async () => {
   ).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByLabelText('Allocate to XL/001')).toBeVisible();
+});
+
+// #155: the bill page read its bill before the receipt was saved.
+async function openPaymentFromBill() {
+  const user = userEvent.setup();
+  let received = 0n;
+  const bill = () => ({
+    ...record,
+    partyId: buyer.id,
+    partyName: buyer.name,
+    receivedPaise: String(received),
+    balancePaise: String(BigInt(record.totalPaise) - received),
+  });
+  const api = makeApi({
+    bootstrap: vi.fn(async () => ({
+      business,
+      parties: [party, buyer],
+      items: [item],
+      invoices: [{ ...bill(), imported: false }],
+      draft: null,
+    })),
+    getInvoice: vi.fn(async () => bill()),
+    financialReport: vi.fn().mockResolvedValue({
+      rows: [
+        {
+          id: record.id,
+          kind: 'INVOICE',
+          date: record.invoiceDate,
+          reference: record.invoiceNumber,
+          balancePaise: record.balancePaise,
+        },
+      ],
+      totalRows: 1,
+    }),
+    createPayment: vi.fn(async (input) => {
+      received += BigInt(input.amountPaise);
+      return { ...input, partyName: buyer.name };
+    }),
+  });
+  render(<App api={api} />);
+  await screen.findByRole('heading', { name: 'New Sale' });
+  await openPage(user, 'Pending Payments');
+  await user.click(
+    await screen.findByRole('button', {
+      name: `Open invoice ${record.invoiceNumber}`,
+    }),
+  );
+  await screen.findByRole('button', { name: 'Back to Pending Payments' });
+  expect(billAmount('Balance due')).toHaveTextContent('₹105.00');
+  await openPage(user, 'Payment-In');
+  await screen.findByRole('heading', { name: 'Payment-In' });
+  return { user, api };
+}
+const billAmount = (name: string) =>
+  screen.getByText(name, { selector: 'dt' }).nextElementSibling;
+
+it('Esc after a saved receipt shows the bill with its new balance', async () => {
+  const { user, api } = await openPaymentFromBill();
+  await user.keyboard('demo{Enter}40');
+  await screen.findByLabelText(`Allocate to ${record.invoiceNumber}`);
+  await user.keyboard('{Alt>}a{/Alt}{F8}');
+  await screen.findByText('Receipt saved · ₹40.00 · Demo Traders');
+  expect(api.createPayment).toHaveBeenCalledOnce();
+
+  await user.keyboard('{Escape}');
+  // Back still goes to the list the bill was opened from.
+  const back = await screen.findByRole('button', {
+    name: 'Back to Pending Payments',
+  });
+  expect(billAmount('Received')).toHaveTextContent('₹40.00');
+  expect(billAmount('Balance due')).toHaveTextContent('₹65.00');
+  await user.click(back);
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Pending Payments' }),
+  ).toBeVisible();
+});
+
+it('never shows the old bill when it cannot be read again', async () => {
+  const { user, api } = await openPaymentFromBill();
+  vi.mocked(api.getInvoice).mockRejectedValueOnce(
+    new Error('Synthetic read failure'),
+  );
+  await user.keyboard('{Escape}');
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Synthetic read failure',
+  );
+  expect(screen.getByRole('heading', { name: 'Payment-In' })).toBeVisible();
+  // The next Esc tries again.
+  await user.keyboard('{Escape}');
+  expect(
+    await screen.findByRole('button', { name: 'Back to Pending Payments' }),
+  ).toBeVisible();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

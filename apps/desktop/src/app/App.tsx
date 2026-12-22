@@ -610,6 +610,9 @@ function Workspace({
     if (target === 'purchase-detail' && purchase)
       // Its Paid and To pay may have changed just now.
       return void openPurchase(purchase.purchase.id);
+    if (target === 'detail' && invoice)
+      // Same for Received and Balance due (#155). Its own Back stays as it was.
+      return void openInvoice(invoice.id, null, detailReturn);
     if (target === 'payments' || target === 'payments-out') {
       // A money form starts empty: no second Quick Pay of the same bill.
       setPaymentPartyId('');
@@ -709,6 +712,7 @@ function Workspace({
   async function openInvoice(
     id: string,
     action: InvoiceOpenAction | 'print' | null = null,
+    returnTo?: DetailReturn,
   ) {
     setBanner(null);
     try {
@@ -716,7 +720,8 @@ function Workspace({
       setInvoice(record);
       setAutoPrint(action === 'print');
       setDetailAction(action === 'print' ? null : action);
-      if (view !== 'detail' && view !== 'edit')
+      if (returnTo) setDetailReturn(returnTo);
+      else if (view !== 'detail' && view !== 'edit')
         setDetailReturn(detailReturnFor(view));
       setView('detail');
     } catch (cause) {
