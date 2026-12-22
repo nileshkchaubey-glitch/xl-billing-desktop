@@ -238,7 +238,7 @@ test('Party statement filters dates and exports the same saved numerical totals'
   await expect(page.getByLabel('Party', { exact: true })).toBeFocused();
   await goToPage(page, 'Reports');
   await expect(
-    page.getByRole('heading', { name: 'Reports & statements', exact: true }),
+    page.getByRole('heading', { name: 'Reports', exact: true }),
   ).toBeVisible();
   await page
     .getByRole('combobox', { name: /^Report/ })

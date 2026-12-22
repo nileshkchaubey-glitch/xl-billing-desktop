@@ -2,8 +2,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
-import { todayInIndia } from '../../lib/money';
+import { displayDate, todayInIndia } from '../../lib/money';
 import { DailyCollections } from './DailyCollections';
+import { chooseRecord } from './lookup.fixtures';
 import { Reports } from './Reports';
 
 it('displays active receipt-method totals from the native API on opening', async () => {
@@ -28,8 +29,9 @@ it('displays active receipt-method totals from the native API on opening', async
   const cards = await screen.findByLabelText('Collections by payment method');
   expect(cards).toHaveTextContent('UPI₹12.00');
   expect(cards).toHaveTextContent('Cash₹0.00');
+  expect(cards).toHaveTextContent('Total received₹12.00');
   const table = screen.getByRole('region', { name: 'Daily collection table' });
-  expect(table).toHaveTextContent(today);
+  expect(table).toHaveTextContent(displayDate(today));
   expect(table).toHaveTextContent('₹12.00');
   expect(listPayments).toHaveBeenCalledWith({
     fromDate: today,
@@ -50,17 +52,17 @@ it('preserves date validation and filters one Party only after Run summary', asy
   render(
     <DailyCollections api={makeApi({ listPayments })} parties={[party]} />,
   );
-  await screen.findByText('No receipts in this period.');
+  await screen.findByText('No receipts in these dates.');
   const scope = screen.getByRole('region', {
     name: 'Applied collection filters',
   });
-  expect(scope).toHaveTextContent('All Parties');
+  expect(scope).toHaveTextContent('All parties');
   const requestsBeforeEdit = listPayments.mock.calls.length;
-  await user.selectOptions(screen.getByLabelText('Party'), party.id);
-  expect(scope).toHaveTextContent('All Parties');
+  await chooseRecord(user, 'Party', party.name);
+  expect(scope).toHaveTextContent('All parties');
   expect(scope).toHaveTextContent('Filters changed');
   expect(listPayments).toHaveBeenCalledTimes(requestsBeforeEdit);
-  await user.click(screen.getByRole('button', { name: 'Run summary' }));
+  await user.click(screen.getByRole('button', { name: 'Run report' }));
   await waitFor(() =>
     expect(listPayments).toHaveBeenCalledWith({
       fromDate: todayInIndia(),
@@ -72,6 +74,30 @@ it('preserves date validation and filters one Party only after Run summary', asy
   );
   expect(scope).toHaveTextContent(party.name);
   expect(scope).not.toHaveTextContent('Filters changed');
+});
+
+it('asks for a From date on or before the To date next to the dates', async () => {
+  const user = userEvent.setup();
+  const listPayments = vi.fn().mockResolvedValue({
+    rows: [],
+    totalRows: 0,
+    activeTotalPaise: '0',
+  });
+  render(
+    <DailyCollections api={makeApi({ listPayments })} parties={[party]} />,
+  );
+  await screen.findByText('No receipts in these dates.');
+  const requests = listPayments.mock.calls.length;
+  await user.selectOptions(screen.getByLabelText('Dates'), 'Choose dates');
+  const from = screen.getByLabelText('From date');
+  await user.clear(from);
+  await user.type(from, '2099-01-02');
+  await user.click(screen.getByRole('button', { name: 'Run report' }));
+  expect(from).toHaveAccessibleDescription(
+    'From date must be on or before To date.',
+  );
+  expect(from).toHaveFocus();
+  expect(listPayments).toHaveBeenCalledTimes(requests);
 });
 
 it('routes between collection view and existing native financial reports', async () => {
@@ -93,7 +119,7 @@ it('routes between collection view and existing native financial reports', async
       name: 'Daily Cash Collection',
     }),
   );
-  expect(await screen.findByText('No receipts in this period.')).toBeVisible();
+  expect(await screen.findByText('No receipts in these dates.')).toBeVisible();
   expect(financialReport).not.toHaveBeenCalled();
   expect(
     screen.queryByRole('button', { name: 'Export all rows (CSV)' }),

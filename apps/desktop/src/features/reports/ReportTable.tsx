@@ -182,25 +182,29 @@ export function ReportTable<T>({
   );
 }
 
-/** Work-type heading of a stock or purchase report: colour band plus a text chip. */
+/** Work-type heading of a report: colour band plus a text chip. */
 export function ReportHeading({
   work,
   chip,
   title,
   note,
+  children,
 }: {
-  work: 'stock' | 'purchase' | 'payment-out';
+  work: 'sale' | 'party' | 'payment-in' | 'stock' | 'purchase' | 'payment-out';
   chip: string;
   title: string;
   note: string;
+  /** A button on the right. */
+  children?: ReactNode;
 }) {
   return (
-    <div className={`stock-purchase-report-heading work-${work}`}>
-      <span className="stock-purchase-report-chip">{chip}</span>
+    <div className={`report-heading work-${work}`}>
+      <span className="report-heading-chip">{chip}</span>
       <div>
         <h2>{title}</h2>
-        <p className="muted">{note}</p>
+        <p>{note}</p>
       </div>
+      {children}
     </div>
   );
 }

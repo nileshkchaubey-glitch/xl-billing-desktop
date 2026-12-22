@@ -14,8 +14,9 @@ import type {
   ReportFilter,
 } from '../../../../../packages/contracts';
 import { ErrorBanner, Field } from '../../components/ui';
+import { Button, Input } from '../../components/FormControls';
 import { Icon } from '../../components/Icon';
-import { PageHeader } from '../../components/PageHeader';
+import { ListHeading } from '../../components/register/ListParts';
 import { errorMessage, money, todayInIndia } from '../../lib/money';
 import { completeReport, reportCsv } from './reportExport';
 import {
@@ -78,36 +79,48 @@ const reportGroups: {
   {
     name: 'Sales',
     reports: [
-      ['SALES', 'Sale Report', 'Saved sales by their original dates'],
+      ['SALES', 'Sale Report', 'Every bill with its total, paid and due'],
       [
         'PERIOD',
         'Day / Month Sale Summary',
-        'Daily, monthly and yearly net sales',
+        'Total sale of each day, month or year',
       ],
       [
         'ANALYTICS',
         'Party / Item wise Sale',
-        'Purchase summaries and saved invoice lines',
+        'Who bought which item, how much and when',
       ],
     ],
   },
   {
     name: 'Parties',
     reports: [
-      ['STATEMENT', 'Party Statement', 'Bills, receipts and adjustments'],
+      [
+        'STATEMENT',
+        'Party Statement',
+        'Bills, receipts and changes with the balance',
+      ],
       [
         'RECEIVABLES',
         'Who has to pay (Outstanding)',
-        'Outstanding invoices and openings',
+        'Bills and old dues not fully paid',
       ],
-      ['AGING', 'Overdue by days (Ageing)', 'Outstanding by due date'],
+      [
+        'AGING',
+        'Overdue by days (Ageing)',
+        'The same dues with how late they are',
+      ],
     ],
   },
   {
     name: 'Payments',
     reports: [
-      ['PAYMENTS', 'Payment-In Report', 'Opens the Payment-In register'],
-      ['COLLECTIONS', 'Daily Cash Collection', 'Cash, UPI and Bank by date'],
+      ['PAYMENTS', 'Payment-In Report', 'Opens the Payment-In page'],
+      [
+        'COLLECTIONS',
+        'Daily Cash Collection',
+        'Cash, UPI and Bank received each day',
+      ],
     ],
   },
   // Stock and purchase reports (#102). Customer reports above keep their
@@ -394,11 +407,15 @@ export function Reports({
   return (
     <>
       {!embedded && (
-        <PageHeader
-          eyebrow="REPORTING CENTER"
-          title="Reports & statements"
-          description="Financial reports, purchase history and local insights"
-        />
+        <ListHeading title="Reports" chip="REPORTS">
+          <Button
+            aria-pressed={expanded}
+            aria-controls={panelId}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            Expand results
+          </Button>
+        </ListHeading>
       )}
       <LayoutBox className={embedded ? undefined : 'reports-layout'}>
         {!embedded && (
@@ -407,7 +424,7 @@ export function Reports({
             role="group"
             aria-label="Choose a report"
           >
-            <input
+            <Input
               type="search"
               className="report-list-search"
               aria-label="Find a report"
@@ -457,19 +474,6 @@ export function Reports({
           </div>
         )}
         <LayoutBox className={embedded ? undefined : 'reports-main'}>
-          {!embedded && (
-            <div className="report-view-tools">
-              <button
-                className="button"
-                type="button"
-                aria-pressed={expanded}
-                aria-controls={panelId}
-                onClick={() => setExpanded((value) => !value)}
-              >
-                Expand results
-              </button>
-            </div>
-          )}
           <div
             className={`reports-workspace report-panel${embedded ? ' reports-embedded' : ''}`}
             id={panelId}
