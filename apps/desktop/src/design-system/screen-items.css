@@ -80,3 +80,69 @@
     gap: var(--sp-8);
   }
 }
+
+/* Add and edit dialogs (FormDialog). The id form-parts is only for rank, as in
+   form-parts.css: the dialogs also open on screens that have the old style. */
+@media screen {
+  :is(.form-dialog, #form-parts) {
+    width: min(520px, calc(100vw - var(--sp-32)));
+    padding: var(--sp-16) var(--sp-24) var(--sp-24);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--panel);
+    color: var(--text);
+    font-size: var(--fs-14);
+  }
+  .stock-form-dialog {
+    --screen-work: var(--work-stock);
+  }
+  :is(.form-dialog, #form-parts) .dialog-heading h2 {
+    color: var(--text);
+    font-size: var(--fs-16);
+    font-weight: 600;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+  }
+  :is(.form-dialog, #form-parts) > .dialog-description {
+    margin: 0 0 var(--sp-16);
+    color: var(--text-2);
+    font-size: var(--fs-13);
+    line-height: 1.5;
+  }
+  .form-dialog fieldset {
+    display: grid;
+    gap: var(--sp-12);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .form-dialog-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--sp-12) var(--sp-16);
+    align-items: start;
+  }
+  .form-dialog-note {
+    margin: 0;
+    padding: var(--sp-8) var(--sp-12);
+    border-radius: var(--r-6);
+    background: var(--work-stock-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .form-dialog-problem {
+    margin: var(--sp-12) 0 0;
+    color: var(--danger);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  :is(.form-dialog, #form-parts) .dialog-actions {
+    gap: var(--sp-8);
+    margin-top: var(--sp-16);
+  }
+  /* A read-only field looks locked, like a disabled one. */
+  :is(.form-dialog, #form-parts) .form-input:read-only {
+    background-color: var(--subtle);
+    color: var(--text-2);
+  }
+}

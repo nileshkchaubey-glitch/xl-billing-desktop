@@ -1,31 +1,51 @@
-import { useEffect, useRef, useState } from 'react';
-import { z } from 'zod';
+import { useRef } from 'react';
 import type {
   BillingApi,
   Item,
   Party,
   PartyType,
 } from '../../../../../packages/contracts';
-import { ErrorBanner, Field, Modal } from '../../components/ui';
-import {
-  errorMessage,
-  parseRupees,
-  rupees,
-  todayInIndia,
-} from '../../lib/money';
+import { Input, Select, TextArea } from '../../components/FormControls';
+import { FormDialog, useFormDialog } from '../../components/FormDialog';
+import { useToast } from '../../components/SaveMessages';
+import { Field } from '../../components/ui';
+import { money, parseRupees, rupees, todayInIndia } from '../../lib/money';
 import { PARTY_TYPES, partyTypeOf } from '../../lib/partyType';
 
-const nameSchema = z
-  .string()
-  .trim()
-  .min(1, 'Name is required')
-  .max(160, 'Name must have at most 160 characters');
-const citySchema = z
-  .string()
-  .trim()
-  .refine((value) => Array.from(value).length <= 160, {
-    message: 'City must have at most 160 characters',
-  });
+const MAX_NAME = 160;
+const length = (text: string) => Array.from(text.trim()).length;
+const cityProblem = (city: string) =>
+  length(city) > MAX_NAME ? 'City must have at most 160 characters.' : null;
+
+/** Why this name cannot be saved, or null. An unchanged old name is fine. */
+function nameProblem(
+  kind: 'Party' | 'Item',
+  name: string,
+  existing: { id: string; name: string }[],
+  editing?: { id: string; name: string },
+) {
+  const key = (text: string) => text.trim().toLocaleLowerCase();
+  if (
+    name.trim() !== editing?.name &&
+    existing.some(
+      (row) => row.id !== editing?.id && key(row.name) === key(name),
+    )
+  )
+    return `This ${kind} name already exists. Type another name.`;
+  return length(name) > MAX_NAME
+    ? 'Name must have at most 160 characters.'
+    : null;
+}
+/** Exact paise, or null when it is not an amount like 500 or 500.50. */
+function paiseOf(text: string) {
+  try {
+    return parseRupees(text.trim());
+  } catch {
+    return null;
+  }
+}
+const AMOUNT_PROBLEM = 'Enter a number like 500 or 500.50.';
+
 interface PartyDialogProps {
   open: boolean;
   editing?: Party;
@@ -40,11 +60,10 @@ interface PartyDialogProps {
 }
 export function PartyDialog(props: PartyDialogProps) {
   return props.open ? (
-    <PartyCreateForm key={props.editing?.id ?? 'new'} {...props} />
+    <PartyForm key={props.editing?.id ?? 'new'} {...props} />
   ) : null;
 }
-function PartyCreateForm({
-  open,
+function PartyForm({
   editing,
   initialName = '',
   onClose,
@@ -54,15 +73,22 @@ function PartyCreateForm({
   onCreated,
   typeOptions,
 }: PartyDialogProps) {
-  const [name, setName] = useState(() => editing?.name ?? initialName.trim());
-  const [phone, setPhone] = useState(editing?.phone ?? '');
-  const [address, setAddress] = useState(editing?.address ?? '');
-  const [city, setCity] = useState(editing?.city ?? '');
-  // A new Party starts as the first offered type: Customer on New Sale,
-  // Supplier on New Purchase (#98).
-  const [partyType, setPartyType] = useState<PartyType>(
-    editing ? partyTypeOf(editing) : (typeOptions?.[0] ?? 'CUSTOMER'),
-  );
+  const toast = useToast();
+  const form = useFormDialog(() => ({
+    name: editing?.name ?? initialName.trim(),
+    phone: editing?.phone ?? '',
+    address: editing?.address ?? '',
+    city: editing?.city ?? '',
+    // A new Party starts as the first offered type: Customer on New Sale,
+    // Supplier on New Purchase (#98).
+    partyType: editing
+      ? partyTypeOf(editing)
+      : (typeOptions?.[0] ?? 'CUSTOMER'),
+    opening: '0.00',
+    openingDate: todayInIndia(),
+  }));
+  const { values, problems, bind } = form;
+  const partyType = values.partyType as PartyType;
   const typeChoices = PARTY_TYPES.filter(
     (choice) =>
       !typeOptions ||
@@ -71,193 +97,106 @@ function PartyCreateForm({
   );
   // Opening balance is money a customer owes; a Supplier only Party has none.
   const showOpening = !editing && partyType !== 'SUPPLIER';
-  const [opening, setOpening] = useState('0.00');
-  const [openingDate, setOpeningDate] = useState(todayInIndia);
   const requestKey = useRef(crypto.randomUUID());
-  const submitLock = useRef(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  const duplicate = existing.some(
-    (party) =>
-      party.id !== editing?.id &&
-      name.trim() !== editing?.name &&
-      party.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase(),
-  );
+  const badName = nameProblem('Party', values.name, existing, editing);
+
+  function save() {
+    const openingPaise = showOpening ? paiseOf(values.opening) : '0';
+    const dateProblem = !values.openingDate
+      ? 'Choose the opening date.'
+      : values.openingDate > todayInIndia()
+        ? 'Date cannot be after today.'
+        : null;
+    void form.save(
+      {
+        name: values.name.trim() ? badName : 'Type the Party name.',
+        city: cityProblem(values.city),
+        opening: openingPaise === null ? AMOUNT_PROBLEM : null,
+        openingDate: showOpening ? dateProblem : null,
+      },
+      () => {
+        const contact = {
+          name: values.name.trim(),
+          phone: values.phone.trim(),
+          address: values.address.trim(),
+          city: values.city.trim(),
+          partyType,
+        };
+        return editing
+          ? api.updateParty({ ...contact, partyId: editing.id })
+          : api.createParty({
+              ...contact,
+              creation: {
+                idempotencyKey: requestKey.current,
+                openingBalancePaise: openingPaise ?? '0',
+                openingDate: values.openingDate,
+              },
+            });
+      },
+      (party) => {
+        onCreated(party);
+        toast.saved(
+          `${editing ? 'Party saved' : 'Party added'} · ${party.name}`,
+        );
+        onClose();
+      },
+    );
+  }
   return (
-    <Modal
-      open={open}
-      onOpenChange={(value) => {
-        if (!value && !busy) onClose();
-      }}
-      onCloseAutoFocus={onCloseAutoFocus}
+    <FormDialog
       title={editing ? 'Edit Party' : 'Add Party'}
       description={
         editing
-          ? 'Update contact details. Existing invoices, payments and opening balances stay unchanged.'
-          : typeOptions?.[0] === 'SUPPLIER'
-            ? 'Create a supplier without leaving your purchase.'
-            : 'Create a customer without leaving your invoice.'
+          ? 'Saved bills, payments and the opening balance do not change.'
+          : 'Only the name is needed. You can add the rest later.'
       }
+      form={form}
+      saveLabel={editing ? 'Save Party' : 'Create Party'}
+      onSave={save}
+      onClose={onClose}
+      onCloseAutoFocus={onCloseAutoFocus}
     >
-      <form
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (submitLock.current) return;
-          setError(null);
-          try {
-            const cleanName = nameSchema.parse(name);
-            const cleanCity = citySchema.parse(city);
-            if (duplicate)
-              throw new Error(
-                editing
-                  ? 'A Party with this name already exists. Choose a different name; records cannot be merged here.'
-                  : 'A Party with this name already exists. Choose the existing Party.',
-              );
-            const openingPaise = showOpening ? parseRupees(opening) : '0';
-            submitLock.current = true;
-            setBusy(true);
-            const contact = {
-              name: cleanName,
-              phone: phone.trim(),
-              address: address.trim(),
-              city: cleanCity,
-              partyType,
-            };
-            const party = editing
-              ? await api.updateParty({ ...contact, partyId: editing.id })
-              : await api.createParty({
-                  ...contact,
-                  creation: {
-                    idempotencyKey: requestKey.current,
-                    openingBalancePaise: openingPaise,
-                    openingDate,
-                  },
-                });
-            if (!mounted.current) return;
-            onCreated(party);
-            onClose();
-          } catch (cause) {
-            if (mounted.current) setError(errorMessage(cause));
-          } finally {
-            submitLock.current = false;
-            if (mounted.current) setBusy(false);
-          }
-        }}
-      >
-        <fieldset
-          className="form-stack"
-          disabled={busy}
-          style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
-        >
-          <ErrorBanner message={error} />
-          <Field label="Party name">
-            <input
-              autoFocus
-              required
-              value={name}
-              maxLength={160}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
-          <Field label="City (optional)" hint="Up to 160 characters.">
-            <input
-              aria-label="City (optional)"
-              value={city}
-              onChange={(event) => setCity(event.target.value)}
-            />
-          </Field>
-          <Field label="Party type">
-            <select
-              aria-label="Party type"
-              value={partyType}
-              onChange={(event) =>
-                setPartyType(event.target.value as PartyType)
-              }
-            >
-              {typeChoices.map((choice) => (
-                <option key={choice.value} value={choice.value}>
-                  {choice.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Phone (optional)">
-            <input
-              type="tel"
-              value={phone}
-              maxLength={60}
-              onChange={(event) => setPhone(event.target.value)}
-            />
-          </Field>
-          <Field label="Address (optional)">
-            <textarea
-              value={address}
-              maxLength={2000}
-              onChange={(event) => setAddress(event.target.value)}
-            />
-          </Field>
-          {showOpening && (
-            <>
-              <Field
-                label="Opening Balance (INR)"
-                hint="Amount this customer already owes you. Exclude debt already recorded in invoices. Later changes require an audited correction."
-              >
-                <input
-                  aria-label="Opening Balance (INR)"
-                  inputMode="decimal"
-                  value={opening}
-                  onChange={(event) => setOpening(event.target.value)}
-                  disabled={busy}
-                />
-              </Field>
-              <Field label="Opening date">
-                <input
-                  type="date"
-                  required
-                  value={openingDate}
-                  max={todayInIndia()}
-                  onChange={(event) => setOpeningDate(event.target.value)}
-                  disabled={busy}
-                />
-              </Field>
-            </>
-          )}
-          {duplicate && (
-            <p className="warning-text">
-              A Party with this name already exists.
-            </p>
-          )}
-        </fieldset>
-        <div className="dialog-actions">
-          <button
-            type="button"
-            className="button"
-            onClick={onClose}
-            disabled={busy}
+      <Field label="Party name" required error={problems.name ?? badName}>
+        <Input autoFocus maxLength={MAX_NAME} {...bind('name')} />
+      </Field>
+      <div className="form-dialog-row">
+        <Field label="City (optional)" error={problems.city}>
+          <Input {...bind('city')} />
+        </Field>
+        <Field label="Party type">
+          <Select {...bind('partyType')}>
+            {typeChoices.map((choice) => (
+              <option key={choice.value} value={choice.value}>
+                {choice.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+      <Field label="Phone (optional)">
+        <Input type="tel" maxLength={60} {...bind('phone')} />
+      </Field>
+      <Field label="Address (optional)">
+        <TextArea maxLength={2000} {...bind('address')} />
+      </Field>
+      {showOpening && (
+        <div className="form-dialog-row">
+          <Field
+            label="Opening Balance (INR)"
+            hint="Old amount this Party has to pay you. Do not add bills that are in this app."
+            error={problems.opening}
           >
-            Cancel
-          </button>
-          <button className="button primary" disabled={busy}>
-            {busy
-              ? editing
-                ? 'Saving…'
-                : 'Creating…'
-              : editing
-                ? 'Save Party'
-                : 'Create Party'}
-          </button>
+            <Input money {...bind('opening')} />
+          </Field>
+          <Field label="Opening date" required error={problems.openingDate}>
+            <Input type="date" max={todayInIndia()} {...bind('openingDate')} />
+          </Field>
         </div>
-      </form>
-    </Modal>
+      )}
+    </FormDialog>
   );
 }
+
 export function PartyCityDialog({
   party,
   onClose,
@@ -269,84 +208,39 @@ export function PartyCityDialog({
   api: BillingApi;
   onUpdated: (party: Party) => void;
 }) {
-  const [city, setCity] = useState(party.city);
-  const returnFocus = useRef(document.activeElement);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const form = useFormDialog(() => ({ city: party.city }));
+  const { city } = form.values;
   return (
-    <Modal
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) onClose();
-      }}
+    <FormDialog
       title="Edit Party City"
-      description="Update this Party's City. Saved invoice details stay as issued."
-      onCloseAutoFocus={(event) => {
-        if (
-          returnFocus.current instanceof HTMLElement &&
-          returnFocus.current.isConnected
-        ) {
-          event.preventDefault();
-          returnFocus.current.focus();
-        }
-      }}
-    >
-      <form
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (busy) return;
-          setError(null);
-          try {
-            const cleanCity = citySchema.parse(city);
-            setBusy(true);
-            const updated = await api.updatePartyCity({
-              partyId: party.id,
-              city: cleanCity,
-            });
+      description={`${party.name}. Saved bills do not change.`}
+      form={form}
+      saveLabel="Save City"
+      onSave={() =>
+        void form.save(
+          { city: cityProblem(city) },
+          () => api.updatePartyCity({ partyId: party.id, city: city.trim() }),
+          (updated) => {
             onUpdated(updated);
+            toast.saved(`City saved · ${party.name}`);
             onClose();
-          } catch (cause) {
-            setError(errorMessage(cause));
-          } finally {
-            setBusy(false);
-          }
-        }}
+          },
+        )
+      }
+      onClose={onClose}
+    >
+      <Field
+        label="City (optional)"
+        hint="Leave it empty if you do not know."
+        error={form.problems.city}
       >
-        <div className="form-stack">
-          <ErrorBanner message={error} />
-          <p>
-            <strong>{party.name}</strong>
-          </p>
-          <Field
-            label="City (optional)"
-            hint="Up to 160 characters. Leave blank if unknown."
-          >
-            <input
-              autoFocus
-              aria-label="City (optional)"
-              value={city}
-              disabled={busy}
-              onChange={(event) => setCity(event.target.value)}
-            />
-          </Field>
-        </div>
-        <div className="dialog-actions">
-          <button
-            type="button"
-            className="button"
-            onClick={onClose}
-            disabled={busy}
-          >
-            Cancel
-          </button>
-          <button className="button primary" disabled={busy}>
-            {busy ? 'Saving…' : 'Save City'}
-          </button>
-        </div>
-      </form>
-    </Modal>
+        <Input autoFocus {...form.bind('city')} />
+      </Field>
+    </FormDialog>
   );
 }
+
 interface ItemDialogProps {
   open: boolean;
   editing?: Item;
@@ -359,11 +253,10 @@ interface ItemDialogProps {
 }
 export function ItemDialog(props: ItemDialogProps) {
   return props.open ? (
-    <ItemCreateForm key={props.editing?.id ?? 'new'} {...props} />
+    <ItemForm key={props.editing?.id ?? 'new'} {...props} />
   ) : null;
 }
-function ItemCreateForm({
-  open,
+function ItemForm({
   editing,
   initialName = '',
   onClose,
@@ -372,192 +265,95 @@ function ItemCreateForm({
   existing,
   onCreated,
 }: ItemDialogProps) {
-  const [name, setName] = useState(() => editing?.name ?? initialName.trim());
-  const [unit, setUnit] = useState(editing?.unit ?? 'pcs');
-  const [rate, setRate] = useState(() =>
-    editing ? rupees(editing.saleRatePaise) : '0.00',
-  );
-  const [precision, setPrecision] = useState(
-    String(editing?.qtyPrecision ?? 0),
-  );
-  const [brand, setBrand] = useState(editing?.brand ?? '');
-  const [packing, setPacking] = useState(editing?.packing ?? '');
-  const submitLock = useRef(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  const duplicate = existing.some(
-    (item) =>
-      item.id !== editing?.id &&
-      name.trim() !== editing?.name &&
-      item.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase(),
-  );
+  const toast = useToast();
+  const form = useFormDialog(() => ({
+    name: editing?.name ?? initialName.trim(),
+    unit: editing?.unit ?? 'pcs',
+    rate: editing ? rupees(editing.saleRatePaise) : '0.00',
+    precision: String(editing?.qtyPrecision ?? 0),
+    brand: editing?.brand ?? '',
+    packing: editing?.packing ?? '',
+  }));
+  const { values, problems, bind } = form;
+  const badName = nameProblem('Item', values.name, existing, editing);
+
+  function save() {
+    const saleRatePaise = paiseOf(values.rate);
+    void form.save(
+      {
+        name: values.name.trim() ? badName : 'Type the Item name.',
+        unit: values.unit.trim() ? null : 'Type the unit, like pcs or kg.',
+        rate: saleRatePaise === null ? AMOUNT_PROBLEM : null,
+      },
+      () => {
+        const details = {
+          name: values.name.trim(),
+          saleRatePaise: saleRatePaise ?? '0',
+          brand: values.brand.trim(),
+          packing: values.packing.trim(),
+        };
+        return editing
+          ? api.updateItem({ ...details, itemId: editing.id })
+          : api.createItem({
+              ...details,
+              unit: values.unit.trim(),
+              qtyPrecision: Number(values.precision),
+            });
+      },
+      (item) => {
+        onCreated(item);
+        toast.saved(
+          `${editing ? 'Item saved' : 'Item added'} · ${item.name} · ${money(item.saleRatePaise)} / ${item.unit}`,
+        );
+        onClose();
+      },
+    );
+  }
   return (
-    <Modal
-      open={open}
-      onOpenChange={(value) => {
-        if (!value && !busy) onClose();
-      }}
-      onCloseAutoFocus={onCloseAutoFocus}
+    <FormDialog
       title={editing ? 'Edit Item' : 'Add Item'}
       description={
         editing
-          ? 'Update current details and default rate. Saved invoices and historical selling rates stay unchanged. Unit and Qty precision are fixed.'
-          : 'The sale rate is per final unit. No inventory is deducted.'
+          ? 'Saved bills and their rates do not change. Unit and qty decimal places are fixed.'
+          : 'The sale rate is for one unit. Adding an Item does not change stock.'
       }
+      form={form}
+      saveLabel={editing ? 'Save Item' : 'Create Item'}
+      onSave={save}
+      onClose={onClose}
+      onCloseAutoFocus={onCloseAutoFocus}
     >
-      <form
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (submitLock.current) return;
-          setError(null);
-          try {
-            const cleanName = nameSchema.parse(name);
-            if (duplicate)
-              throw new Error(
-                editing
-                  ? 'An Item with this name already exists. Choose a different name; records cannot be merged here.'
-                  : 'An Item with this name already exists. Choose the existing Item.',
-              );
-            const saleRatePaise = parseRupees(rate);
-            const qtyPrecision = z.coerce
-              .number()
-              .int()
-              .min(0)
-              .max(3)
-              .parse(precision);
-            const cleanUnit = z
-              .string()
-              .trim()
-              .min(1, 'Unit is required')
-              .max(30)
-              .parse(unit);
-            submitLock.current = true;
-            setBusy(true);
-            const details = {
-              name: cleanName,
-              saleRatePaise,
-              brand: brand.trim(),
-              packing: packing.trim(),
-            };
-            const item = editing
-              ? await api.updateItem({ ...details, itemId: editing.id })
-              : await api.createItem({
-                  name: cleanName,
-                  unit: cleanUnit,
-                  saleRatePaise,
-                  qtyPrecision,
-                  brand: brand.trim(),
-                  packing: packing.trim(),
-                });
-            if (!mounted.current) return;
-            onCreated(item);
-            onClose();
-          } catch (cause) {
-            if (mounted.current) setError(errorMessage(cause));
-          } finally {
-            submitLock.current = false;
-            if (mounted.current) setBusy(false);
-          }
-        }}
+      <Field label="Item name" required error={problems.name ?? badName}>
+        <Input autoFocus maxLength={MAX_NAME} {...bind('name')} />
+      </Field>
+      <div className="form-dialog-row">
+        <Field label="Unit" required error={problems.unit}>
+          <Input readOnly={Boolean(editing)} maxLength={30} {...bind('unit')} />
+        </Field>
+        <Field label="Sale rate (₹)" required error={problems.rate}>
+          <Input money {...bind('rate')} />
+        </Field>
+      </div>
+      <Field
+        label="Qty decimal places"
+        hint="Use 0 for pieces, up to 3 for weight or volume."
       >
-        <fieldset
-          className="form-stack"
-          disabled={busy}
-          style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
-        >
-          <ErrorBanner message={error} />
-          <Field label="Item name">
-            <input
-              autoFocus
-              required
-              value={name}
-              maxLength={160}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
-          <div className="form-grid">
-            <Field label="Unit">
-              <input
-                readOnly={Boolean(editing)}
-                required
-                value={unit}
-                maxLength={30}
-                onChange={(event) => setUnit(event.target.value)}
-              />
-            </Field>
-            <Field label="Sale rate (₹)">
-              <input
-                inputMode="decimal"
-                value={rate}
-                onChange={(event) => setRate(event.target.value)}
-              />
-            </Field>
-          </div>
-          <Field
-            label="Qty decimal places"
-            hint="Use 0 for pieces; up to 3 for weight or volume."
-          >
-            <select
-              disabled={Boolean(editing)}
-              value={precision}
-              onChange={(event) => setPrecision(event.target.value)}
-            >
-              {[0, 1, 2, 3].map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <div className="form-grid">
-            <Field label="Brand (optional)">
-              <input
-                value={brand}
-                maxLength={160}
-                onChange={(event) => setBrand(event.target.value)}
-              />
-            </Field>
-            <Field label="Packing (optional)">
-              <input
-                value={packing}
-                maxLength={160}
-                onChange={(event) => setPacking(event.target.value)}
-              />
-            </Field>
-          </div>
-          {duplicate && (
-            <p className="warning-text">
-              An Item with this name already exists.
-            </p>
-          )}
-        </fieldset>
-        <div className="dialog-actions">
-          <button
-            type="button"
-            className="button"
-            onClick={onClose}
-            disabled={busy}
-          >
-            Cancel
-          </button>
-          <button className="button primary" disabled={busy}>
-            {busy
-              ? editing
-                ? 'Saving…'
-                : 'Creating…'
-              : editing
-                ? 'Save Item'
-                : 'Create Item'}
-          </button>
-        </div>
-      </form>
-    </Modal>
+        <Select disabled={Boolean(editing)} {...bind('precision')}>
+          {[0, 1, 2, 3].map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <div className="form-dialog-row">
+        <Field label="Brand (optional)">
+          <Input maxLength={160} {...bind('brand')} />
+        </Field>
+        <Field label="Packing (optional)">
+          <Input maxLength={160} {...bind('packing')} />
+        </Field>
+      </div>
+    </FormDialog>
   );
 }

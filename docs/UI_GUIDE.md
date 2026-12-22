@@ -27,6 +27,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - `Field` with `required` (shows `*`) and `error` (shows under the control). `Input`, `Select` and `Button` from `FormControls` read their name, hint and error from it; another control can call `useFieldControl`.
 - `useToast` from `SaveMessages`: `saved(…)` shows for 4 seconds, `notSaved(…)` stays until closed. `LastSaved` is the line in the Save bar. `App` holds the `ToastProvider`; a unit test of one screen needs its own.
 - `DiscardDialog` asks "Discard changes?" with Keep editing focused. Enter and Esc both keep editing.
+- Add and edit dialogs: `useFormDialog` and `FormDialog` (`components/FormDialog.tsx`). Enter saves, mistakes show under their fields, a failed save keeps what was typed, and Esc, × and Cancel ask "Discard changes?" only when something was changed. Styles are in `screen-items.css`. The caller shows the saved toast.
 - `StatusBadge` tones `paid`, `part`, `due` and `off`.
 - Lists: `ListHeading`, `ListSearch`, `ListDates`, `ListMatches`, `ListPages` and `NoMatches` from `register/ListParts` put the title, search, dates and page buttons in the same place on every list, with the `.bill-list` styles in `screen-sales.css`. Sale, Pending Payments, Purchases and Items use them.
 - The styles are in `form-parts.css`. Styles for one screen go in its own `screen-<name>.css`, which is already imported. Set `--screen-work` there to give the main button its work colour.
@@ -61,7 +62,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - Stock Count (`features/stock/StockCount.tsx`) lists active items that have stock: In app, Counted (blank = not counted, stays as it is), Difference, Value change (preview) and a status. Before stock starts it shows only a link to Opening stock.
 - Previews in `stockCountModel.ts` copy Rust's `adjust_to_count` and `fix_cost` (removed units at the current average, added units without a cost show Cost missing); Rust saves the real numbers.
 - One reason for the whole count (Damaged, Lost/Missing, Count difference, Opening mistake, Other + note). Save (F8 / Ctrl+S) sends one `save_stock_count` request; a retry of the same count reuses the request key, any change gets a new one. The saved number (`SC/…`) and value change are shown; Rust errors are shown as they are. Saved corrections are listed below, newest first.
-- Items register rows get Adjust stock and Fix cost buttons once stock has started (`StockCorrectionDialogs.tsx`). The dialogs show the stock now and a preview, ask for a reason, submit with Enter, close with Esc and return focus to the button.
+- Items register rows get Adjust stock and Fix cost buttons once stock has started (`StockCorrectionDialogs.tsx`). The dialogs are `FormDialog`s with the stock now, a preview and a reason; the saved line is a toast. `ReasonFields` is now used only by Stock Count (#136).
 
 ## New Purchase
 

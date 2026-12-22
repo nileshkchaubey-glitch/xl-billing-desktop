@@ -7,6 +7,7 @@ import type {
   PartyInvoiceHistory,
 } from '../../packages/contracts';
 import {
+  assertNoSeriousAccessibilityIssues,
   backendCommand,
   goToPage,
   seedMasters,
@@ -143,4 +144,71 @@ test('master correction preserves identity/history and refreshes invoice lookup 
   await expect(
     page.getByRole('textbox', { name: 'Rate 1', exact: true }),
   ).toHaveValue('4.20'); // Party history still wins over new default.
+});
+
+test('adding an Item and a Party shows the mistake under its field, saves after the fix and returns the focus', async ({
+  page,
+  request,
+}) => {
+  expect((await request.post('/__test/reset')).ok()).toBe(true);
+  const { party, items } = await seedMasters(request);
+  await page.goto('/');
+
+  await goToPage(page, 'Items');
+  const addItem = page.getByRole('button', { name: 'Add Item', exact: true });
+  await addItem.click();
+  const itemDialog = page.getByRole('dialog', { name: 'Add Item' });
+  const itemName = itemDialog.getByLabel('Item name', { exact: true });
+  const rate = itemDialog.getByLabel('Sale rate (₹)', { exact: true });
+  await rate.fill('4.205');
+  await rate.press('Enter');
+  await expect(itemName).toHaveAccessibleDescription('Type the Item name.');
+  await expect(rate).toHaveAccessibleDescription(
+    'Enter a number like 500 or 500.50.',
+  );
+  await expect(itemDialog.getByRole('alert')).toHaveText(
+    'Not saved. Check the fields in red.',
+  );
+  await expect(itemName).toBeFocused();
+  await assertNoSeriousAccessibilityIssues(page);
+  // Esc with typed work asks first; Esc again keeps it.
+  await page.keyboard.press('Escape');
+  const question = page.getByRole('dialog', { name: 'Discard changes?' });
+  await expect(question).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(question).toHaveCount(0);
+  await expect(itemName).toBeFocused();
+  await itemName.fill('Synthetic Added Item');
+  await rate.fill('4.20');
+  await rate.press('Enter');
+  await expect(itemDialog).toHaveCount(0);
+  await expect(
+    page.getByText('Item added · Synthetic Added Item · ₹4.20 / pcs'),
+  ).toBeVisible();
+  await expect(addItem).toBeFocused();
+
+  await goToPage(page, 'Parties');
+  const addParty = page.getByRole('button', { name: 'Add Party', exact: true });
+  await addParty.click();
+  const partyDialog = page.getByRole('dialog', { name: 'Add Party' });
+  const partyName = partyDialog.getByLabel('Party name', { exact: true });
+  await partyName.fill(party.name);
+  await partyName.press('Enter');
+  await expect(partyName).toHaveAccessibleDescription(
+    'This Party name already exists. Type another name.',
+  );
+  await expect(partyName).toBeFocused();
+  await partyName.fill('Synthetic Added Party');
+  await partyName.press('Enter');
+  await expect(partyDialog).toHaveCount(0);
+  await expect(
+    page.getByText('Party added · Synthetic Added Party'),
+  ).toBeVisible();
+  await expect(addParty).toBeFocused();
+  const boot = await backendCommand<Bootstrap>(request, 'bootstrap');
+  expect(boot.items).toHaveLength(items.length + 1);
+  expect(
+    boot.items.find((item) => item.name === 'Synthetic Added Item'),
+  ).toMatchObject({ saleRatePaise: '420', unit: 'pcs', qtyPrecision: 0 });
+  expect(boot.parties).toHaveLength(2);
 });

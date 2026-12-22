@@ -8,6 +8,7 @@ import type {
   Item,
   Party,
 } from '../../../../../packages/contracts';
+import { ToastProvider } from '../../components/SaveMessages';
 import { InvoiceEditor, type EditorHandle } from './InvoiceEditor';
 import { draft, item, makeApi, party } from './InvoiceEditor.fixtures';
 
@@ -41,7 +42,7 @@ function subject(api: BillingApi) {
       />
     );
   }
-  render(<Example />);
+  render(<Example />, { wrapper: ToastProvider });
   return editor;
 }
 
@@ -118,6 +119,14 @@ it('cancels to the originating search, reopens fresh for another row and keeps s
   await user.clear(screen.getByLabelText('Unit'));
   await user.type(screen.getByLabelText('Unit'), 'kg');
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  // Something was changed, so it asks; Esc keeps editing, Discard closes both.
+  expect(
+    screen.getByRole('dialog', { name: 'Discard changes?' }),
+  ).toBeVisible();
+  await user.keyboard('{Escape}');
+  expect(screen.getByLabelText('Unit')).toHaveValue('kg');
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  await user.click(screen.getByRole('button', { name: 'Discard' }));
   await waitFor(() => expect(row).toHaveFocus());
   expect(row).toHaveValue('Missing Synthetic Row Two');
   expect(api.createItem).not.toHaveBeenCalled();

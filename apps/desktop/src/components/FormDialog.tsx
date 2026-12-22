@@ -1,0 +1,197 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { errorMessage } from '../lib/money';
+import { DiscardDialog } from './DiscardDialog';
+import { Button } from './FormControls';
+import { Modal } from './ui';
+
+/**
+ * What is typed in one add or edit dialog, its mistakes by field, the save lock
+ * and a failed save. Give the result to FormDialog.
+ */
+export function useFormDialog<V extends Record<string, string>>(
+  start: () => V,
+) {
+  type Problems = Partial<Record<keyof V, string | null>>;
+  const [initial] = useState(start);
+  const [values, setValues] = useState(initial);
+  const [problems, setProblems] = useState<Problems>({});
+  const [badSaves, setBadSaves] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  return {
+    values,
+    problems,
+    badSaves,
+    error,
+    busy,
+    dirty: Object.keys(initial).some((name) => values[name] !== initial[name]),
+    /** Value and change handler for the control of one field. */
+    bind: (field: keyof V) => ({
+      value: values[field],
+      onChange: (event: { target: { value: string } }) => {
+        const { value } = event.target;
+        setValues((current) => ({ ...current, [field]: value }));
+        setProblems((current) => ({ ...current, [field]: null }));
+      },
+    }),
+    /** Shows the mistakes found; without one it sends, once at a time. */
+    async save<T>(
+      found: Problems,
+      send: () => Promise<T>,
+      done: (saved: T) => void,
+    ) {
+      if (lock.current) return;
+      setError(null);
+      setProblems(found);
+      if (Object.values(found).some(Boolean)) {
+        setBadSaves((count) => count + 1);
+        return;
+      }
+      lock.current = true;
+      setBusy(true);
+      try {
+        const saved = await send();
+        if (mounted.current) done(saved);
+      } catch (cause) {
+        if (mounted.current) setError(errorMessage(cause));
+      } finally {
+        lock.current = false;
+        if (mounted.current) setBusy(false);
+      }
+    },
+  };
+}
+
+/** Enter saves from a select too; browsers do it only from a text input. */
+function enterSaves(event: KeyboardEvent<HTMLFormElement>) {
+  if (
+    event.key !== 'Enter' ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    !(event.target instanceof HTMLSelectElement)
+  )
+    return;
+  event.preventDefault();
+  event.currentTarget.requestSubmit();
+}
+
+/**
+ * One add or edit dialog: Enter saves, mistakes show under their fields, and
+ * Esc, × and Cancel ask "Discard changes?" only when something was changed.
+ */
+export function FormDialog({
+  title,
+  description,
+  form,
+  saveLabel,
+  onSave,
+  onClose,
+  onCloseAutoFocus,
+  className = '',
+  children,
+}: {
+  title: string;
+  description: string;
+  form: Pick<
+    ReturnType<typeof useFormDialog>,
+    'problems' | 'badSaves' | 'error' | 'busy' | 'dirty'
+  >;
+  saveLabel: string;
+  onSave: () => void;
+  onClose: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  const { badSaves, error, busy, dirty } = form;
+  const [discarding, setDiscarding] = useState(false);
+  const element = useRef<HTMLFormElement>(null);
+  // The field in use is locked while saving; it gets the focus back after.
+  const lastField = useRef<Element | null>(null);
+  useEffect(() => {
+    if (badSaves)
+      element.current
+        ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        ?.focus();
+  }, [badSaves]);
+  useEffect(() => {
+    if (error && !busy && lastField.current instanceof HTMLElement)
+      lastField.current.focus();
+  }, [error, busy]);
+  function close() {
+    if (busy) return;
+    if (dirty) setDiscarding(true);
+    else onClose();
+  }
+  return (
+    <Modal
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+      onCloseAutoFocus={onCloseAutoFocus}
+      contentClassName={`form-dialog ${className}`.trim()}
+      title={title}
+      description={description}
+    >
+      <form
+        ref={element}
+        noValidate
+        aria-busy={busy}
+        onKeyDown={enterSaves}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!busy) lastField.current = document.activeElement;
+          onSave();
+        }}
+      >
+        <fieldset disabled={busy}>{children}</fieldset>
+        {error ? (
+          <p className="form-dialog-problem" role="alert">
+            Not saved. <span>{error}</span>
+          </p>
+        ) : (
+          Object.values(form.problems).some(Boolean) && (
+            <p className="form-dialog-problem" role="alert">
+              Not saved. Check the fields in red.
+            </p>
+          )
+        )}
+        <div className="dialog-actions">
+          <Button shortcut="Esc" disabled={busy} onClick={close}>
+            Cancel
+          </Button>
+          <Button
+            kind="main"
+            type="submit"
+            shortcut="Enter"
+            busyText={busy ? 'Saving…' : undefined}
+          >
+            {saveLabel}
+          </Button>
+        </div>
+      </form>
+      <DiscardDialog
+        open={discarding}
+        onKeepEditing={() => setDiscarding(false)}
+        onDiscard={onClose}
+      />
+    </Modal>
+  );
+}
