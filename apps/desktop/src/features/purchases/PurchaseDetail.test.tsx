@@ -122,6 +122,9 @@ describe('Purchase page', () => {
     expect(calls[1].idempotencyKey).toBe(calls[0].idempotencyKey);
     expect(screen.getByText('Cancelled')).toBeVisible();
     expect(
+      screen.getByText('Purchase cancelled · PUR/2026-27/000001'),
+    ).toBeVisible();
+    expect(
       screen.getByRole('button', { name: 'Edit purchase' }),
     ).toBeDisabled();
     expect(
@@ -158,6 +161,11 @@ describe('Purchase page', () => {
       reason: 'Synthetic duplicate bill',
     });
     expect(screen.getByText('In bin')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Purchase moved to the Recycle Bin · PUR/2026-27/000001',
+      ),
+    ).toBeVisible();
     expect(screen.getByText(/In the Recycle Bin since/)).toBeVisible();
 
     // Recycle Bin: the binned purchase (PUR-4 in the list) shows read-only.

@@ -28,7 +28,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - `useToast` from `SaveMessages`: `saved(…)` shows for 4 seconds, `notSaved(…)` stays until closed. `LastSaved` is the line in the Save bar. `App` holds the `ToastProvider`; a unit test of one screen needs its own.
 - `DiscardDialog` asks "Discard changes?" with Keep editing focused. Enter and Esc both keep editing.
 - `StatusBadge` tones `paid`, `part`, `due` and `off`.
-- Bill lists: `ListHeading`, `ListSearch`, `ListDates`, `ListMatches`, `ListPages` and `NoMatches` from `register/ListParts` put the title, search, dates and page buttons in the same place on every list, with the `.bill-list` styles in `screen-sales.css`. Sale and Pending Payments use them.
+- Bill lists: `ListHeading`, `ListSearch`, `ListDates`, `ListMatches`, `ListPages` and `NoMatches` from `register/ListParts` put the title, search, dates and page buttons in the same place on every list, with the `.bill-list` styles in `screen-sales.css`. Sale, Pending Payments and Purchases use them.
 - The styles are in `form-parts.css`. Styles for one screen go in its own `screen-<name>.css`, which is already imported. Set `--screen-work` there to give the main button its work colour.
 
 ## Registers (Sales, Parties, Items, Payments)
@@ -78,8 +78,8 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 
 - Purchases (`features/purchases`) sits after New Purchase in the Purchase group. It uses the shared register pieces like Sales: search (our no., supplier bill no. or supplier), bill date range, status filter (Active, Cancelled, In bin — always as text), sortable columns with funnel filters, a sticky Total row of active bills only, Export CSV and Print, ↑ ↓ Home End and Enter to open. Its filters, sort, page and last opened row stay in page memory.
 - The purchase page shows the supplier, bill no., dates, lines (per unit or per pack, with the unit rate of a pack line), Subtotal, Discount, Other charges, Round-off, Total, Paid, To pay and every saved version. Back and Esc return to Purchases with its filters.
-- Edit purchase opens the New Purchase editor in edit mode (Focus Mode, no draft, supplier fixed, reason required, no Save & New). It sends `amend_purchase` with the expected version and a request key that a retry reuses. Cancel purchase and Move to Recycle Bin each need a reason. Rust messages (for example a Payment-Out on the bill) are shown as they are.
-- Purchase bills in the Recycle Bin show read-only in their own table on the Recycle Bin page, labelled Purchase; the Transaction type filter has a Purchase choice. Styles live in `purchases.css` (teal).
+- Edit purchase opens the New Purchase editor in edit mode (Focus Mode, no draft, supplier fixed, reason required, no Save & New). It sends `amend_purchase` with the expected version and a request key that a retry reuses. Cancel purchase and Move to Recycle Bin each need a reason (the dialog opens with the focus in it) and show a saved message when done. Rust messages (for example a Payment-Out on the bill) are shown as they are.
+- Purchase bills in the Recycle Bin show read-only in their own table on the Recycle Bin page, labelled Purchase; the Transaction type filter has a Purchase choice. Styles live in `screen-purchases.css`; the Recycle Bin table keeps `purchases.css`.
 
 ## Payment-Out
 

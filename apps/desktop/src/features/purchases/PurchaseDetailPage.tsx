@@ -4,7 +4,10 @@ import type {
   PurchaseBill,
   PurchaseDetail,
 } from '../../../../../packages/contracts';
+import { Button, TextArea } from '../../components/FormControls';
 import { MoveToBinDialog } from '../../components/MoveToBinDialog';
+import { ListHeading } from '../../components/register/ListParts';
+import { useToast } from '../../components/SaveMessages';
 import { StatusBadge } from '../../components/StatusBadge';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
 import { displayDate, errorMessage, money } from '../../lib/money';
@@ -13,6 +16,7 @@ import {
   indiaDateOf,
   purchaseState,
   purchaseStateTone,
+  savedAt,
 } from './purchaseRegisterModel';
 
 function discountText(bill: PurchaseBill) {
@@ -64,6 +68,7 @@ export function PurchaseDetailPage({
     inBin: detail.binEntry !== null,
   });
   const active = bill.status === 'ACTIVE';
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -110,88 +115,60 @@ export function PurchaseDetailPage({
   }, [busy, onBack]);
 
   return (
-    <div className="purchase-detail">
-      <div className="page-heading purchase-detail-heading no-print">
-        <div>
-          <p className="eyebrow">
-            <span className="work-chip">Purchase</span> PURCHASE BILL
-          </p>
-          <h1>{bill.purchaseNumber}</h1>
-          <p className="invoice-status-line">
-            <span>Bill date: {displayDate(bill.billDate)}</span>
-            {bill.dueDate && <span>Due date: {displayDate(bill.dueDate)}</span>}
-            <span>Version {bill.revision}</span>
-            <StatusBadge tone={purchaseStateTone(state)}>{state}</StatusBadge>
-          </p>
-        </div>
-        <div className="action-buttons">
-          <button
-            type="button"
-            className="button"
-            aria-keyshortcuts="Escape"
-            onClick={onBack}
+    <div className="purchase-detail bill-list">
+      <ListHeading title={bill.purchaseNumber} chip="Purchase">
+        <Button shortcut="Esc" onClick={onBack}>
+          {backLabel}
+        </Button>
+        <Button kind="main" onClick={onNew}>
+          + New Purchase
+        </Button>
+      </ListHeading>
+      <ErrorBanner message={cancelling || moving ? null : error} />
+      <section className="purchase-actions no-print" aria-label="Actions">
+        <StatusBadge tone={purchaseStateTone(state)}>{state}</StatusBadge>
+        <span>Version {bill.revision}</span>
+        {onQuickPay && active && BigInt(bill.toPayPaise) > 0n && (
+          <Button
+            className="purchase-quick-pay"
+            disabled={busy}
+            onClick={onQuickPay}
           >
-            {backLabel}
-          </button>
-          <button
-            type="button"
-            className="button primary purchase-save"
-            onClick={onNew}
-          >
-            + New Purchase
-          </button>
-        </div>
-      </div>
-      <section className="card settings-card workflow-section purchase-detail-actions">
-        <ErrorBanner message={cancelling || moving ? null : error} />
-        <div className="action-buttons">
-          {onQuickPay && active && BigInt(bill.toPayPaise) > 0n && (
-            <button
-              type="button"
-              className="button payment-out-quick-pay"
-              disabled={busy}
-              onClick={onQuickPay}
-            >
-              Quick Pay
-            </button>
-          )}
-          <button
-            type="button"
-            className="button"
-            disabled={!active || busy}
-            onClick={() => {
-              setError(null);
-              onEdit();
-            }}
-          >
-            Edit purchase
-          </button>
-          <button
-            type="button"
-            className="button danger-button"
-            disabled={!active || busy}
-            onClick={() => {
-              setError(null);
-              setReason('');
-              setCancelling(true);
-            }}
-          >
-            Cancel purchase
-          </button>
-          <button
-            type="button"
-            className="button danger-button"
-            disabled={!active || busy}
-            onClick={() => {
-              setError(null);
-              setMoving(true);
-            }}
-          >
-            Move to Recycle Bin
-          </button>
-        </div>
+            Quick Pay
+          </Button>
+        )}
+        <Button
+          disabled={!active || busy}
+          onClick={() => {
+            setError(null);
+            onEdit();
+          }}
+        >
+          Edit purchase
+        </Button>
+        <Button
+          className="purchase-danger"
+          disabled={!active || busy}
+          onClick={() => {
+            setError(null);
+            setReason('');
+            setCancelling(true);
+          }}
+        >
+          Cancel purchase
+        </Button>
+        <Button
+          className="purchase-danger"
+          disabled={!active || busy}
+          onClick={() => {
+            setError(null);
+            setMoving(true);
+          }}
+        >
+          Move to Recycle Bin
+        </Button>
         {!active && (
-          <p className="muted workflow-section">
+          <p>
             {detail.binEntry
               ? `In the Recycle Bin since ${displayDate(indiaDateOf(detail.binEntry.deletedAt))}. Reason: ${detail.binEntry.reason}`
               : 'This purchase is cancelled. Its number and earlier versions are saved.'}
@@ -199,13 +176,13 @@ export function PurchaseDetailPage({
           </p>
         )}
         {!detail.stockPosted && active && (
-          <p className="muted workflow-section">
+          <p>
             This bill is before the stock start date, so it does not change
             stock.
           </p>
         )}
       </section>
-      <section className="card purchase-detail-facts" aria-label="Bill details">
+      <section className="card list-table-card" aria-label="Bill details">
         <dl className="purchase-saved-facts">
           <div>
             <dt>Supplier</dt>
@@ -231,14 +208,14 @@ export function PurchaseDetailPage({
           )}
         </dl>
       </section>
-      <section className="card" aria-label="Purchase lines">
+      <section className="card list-table-card" aria-label="Purchase lines">
         <div
           className="register-scroll"
           role="region"
           aria-label="Purchase lines table"
           tabIndex={0}
         >
-          <table className="history-table purchase-saved-lines">
+          <table className="bill-table">
             <thead>
               <tr>
                 <th scope="col">#</th>
@@ -246,10 +223,10 @@ export function PurchaseDetailPage({
                 <th scope="col">Packs</th>
                 <th scope="col">Qty</th>
                 <th scope="col">Final Qty</th>
-                <th scope="col" className="amount-column">
+                <th scope="col" className="text-right sales-money">
                   Rate
                 </th>
-                <th scope="col" className="amount-column">
+                <th scope="col" className="text-right sales-money">
                   Amount
                 </th>
               </tr>
@@ -264,7 +241,7 @@ export function PurchaseDetailPage({
                   <td>
                     {line.finalQty} {line.unit}
                   </td>
-                  <td className="amount-column">
+                  <td className="text-right sales-money">
                     {money(line.ratePaise)}{' '}
                     {line.rateKind === 'PACK' ? 'per pack' : 'per unit'}
                     {line.rateKind === 'PACK' && (
@@ -273,7 +250,9 @@ export function PurchaseDetailPage({
                       </small>
                     )}
                   </td>
-                  <td className="amount-column">{money(line.amountPaise)}</td>
+                  <td className="text-right sales-money">
+                    {money(line.amountPaise)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -312,17 +291,20 @@ export function PurchaseDetailPage({
           </div>
         </dl>
       </section>
-      <section className="card" aria-labelledby="purchase-versions-title">
+      <section
+        className="card list-table-card"
+        aria-labelledby="purchase-versions-title"
+      >
         <h2 id="purchase-versions-title">Versions</h2>
         <div className="register-scroll">
-          <table className="history-table">
+          <table className="bill-table">
             <thead>
               <tr>
                 <th scope="col">Version</th>
                 <th scope="col">Action</th>
                 <th scope="col">Reason</th>
                 <th scope="col">Saved at</th>
-                <th scope="col" className="amount-column">
+                <th scope="col" className="text-right sales-money">
                   Total
                 </th>
               </tr>
@@ -333,8 +315,8 @@ export function PurchaseDetailPage({
                   <td>{revision.revision}</td>
                   <td>{revisionAction(revision.action)}</td>
                   <td>{revision.reason || '—'}</td>
-                  <td>{revision.createdAt}</td>
-                  <td className="amount-column">
+                  <td>{savedAt(revision.createdAt)}</td>
+                  <td className="text-right sales-money">
                     {money(revision.purchase.totalPaise)}
                   </td>
                 </tr>
@@ -378,6 +360,7 @@ export function PurchaseDetailPage({
                 'Cancelled. Refresh of the purchase failed:',
               );
               setCancelling(false);
+              toast.saved(`Purchase cancelled · ${bill.purchaseNumber}`);
             } catch (cause) {
               setError(errorMessage(cause));
             } finally {
@@ -387,9 +370,10 @@ export function PurchaseDetailPage({
           }}
         >
           <ErrorBanner message={error} />
-          <Field label="Reason for cancellation">
-            <textarea
+          <Field label="Reason for cancellation" required>
+            <TextArea
               required
+              autoFocus
               value={reason}
               disabled={busy}
               maxLength={1000}
@@ -397,21 +381,17 @@ export function PurchaseDetailPage({
             />
           </Field>
           <div className="dialog-actions">
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={() => setCancelling(false)}
-            >
+            <Button disabled={busy} onClick={() => setCancelling(false)}>
               Keep purchase
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className="button danger-button"
-              disabled={busy || !reason.trim()}
+              kind="danger"
+              disabled={!reason.trim()}
+              busyText={busy ? 'Cancelling…' : undefined}
             >
-              {busy ? 'Cancelling…' : 'Confirm cancellation'}
-            </button>
+              Confirm cancellation
+            </Button>
           </div>
         </form>
       </Modal>
@@ -433,6 +413,9 @@ export function PurchaseDetailPage({
               'Deleted. Saved in Recycle Bin. Refresh of the purchase failed:',
             );
             setMoving(false);
+            toast.saved(
+              `Purchase moved to the Recycle Bin · ${bill.purchaseNumber}`,
+            );
           }}
         />
       )}

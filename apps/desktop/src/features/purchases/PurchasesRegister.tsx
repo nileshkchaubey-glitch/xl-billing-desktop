@@ -5,7 +5,7 @@ import type {
 } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
 import { Icon } from '../../components/Icon';
-import { PageHeader } from '../../components/PageHeader';
+import { Button, Select } from '../../components/FormControls';
 import { StatusBadge } from '../../components/StatusBadge';
 import { usePageMemory } from '../../components/pageMemory';
 import { ErrorBanner } from '../../components/ui';
@@ -23,17 +23,21 @@ import {
   ColumnResizeHandle,
   useSessionColumnWidths,
 } from '../../components/register/columnResize';
+import { useRegisterDateRange } from '../../components/register/dateRange';
 import {
-  CUSTOM_DATES,
-  useRegisterDateRange,
-} from '../../components/register/dateRange';
+  ListDates,
+  ListHeading,
+  ListMatches,
+  ListPages,
+  ListSearch,
+  NoMatches,
+} from '../../components/register/ListParts';
 import {
   RegisterExport,
   useRegisterPrint,
 } from '../../components/register/RegisterExport';
 import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
 import {
-  focusFirstRow,
   registerRowKeys,
   ROW_FOCUS,
 } from '../../components/register/rowKeyboard';
@@ -259,6 +263,7 @@ export function PurchasesRegister({
     setTextFilters({ number: '', billNo: '', supplier: '' });
     setAmountFilter(undefined);
     setPage(0);
+    searchRef.current?.focus();
   }
   function changeSort(field: SortField) {
     setSort(nextSort(sort, field));
@@ -310,166 +315,77 @@ export function PurchasesRegister({
   }
 
   return (
-    <div className="purchase-register-page">
-      <PageHeader
-        eyebrow="PURCHASE REGISTER"
-        title="Purchases"
-        description="Purchase bills from suppliers"
-        actions={
-          <button
-            type="button"
-            className="button primary purchase-save"
-            onClick={onNewPurchase}
-          >
-            <Icon name="plus" />
-            New Purchase
-          </button>
-        }
-      />
-      <div className="sales-register purchase-register">
-        <div className="sales-search-toolbar">
-          <div className="search-control">
-            <Icon name="search" />
-            <input
-              className="search-input"
-              aria-label="Search purchases"
-              placeholder="Our no., supplier bill no. or supplier"
-              autoFocus
-              autoComplete="off"
-              ref={searchRef}
-              value={search}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowDown' && focusFirstRow(tableRef))
-                  event.preventDefault();
-              }}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(0);
-              }}
-            />
-          </div>
-          <label className="sales-date-control">
-            <Icon name="calendar" />
-            <span className="sr-only">Bill date range</span>
-            <select
-              aria-label="Bill date range"
-              value={dates.preset}
-              onChange={(event) => dates.choose(event.target.value)}
-            >
-              {dates.presets.map(([label]) => (
-                <option key={label}>{label}</option>
-              ))}
-              <option value={CUSTOM_DATES}>Choose dates</option>
-            </select>
-          </label>
-          {dates.preset === CUSTOM_DATES && (
-            <>
-              <label>
-                From
-                <input
-                  aria-label="Purchase from date"
-                  type="date"
-                  value={dates.from}
-                  aria-invalid={dates.invalid || undefined}
-                  onChange={(event) => dates.setFrom(event.target.value)}
-                />
-              </label>
-              <label>
-                To
-                <input
-                  aria-label="Purchase to date"
-                  type="date"
-                  value={dates.to}
-                  aria-invalid={dates.invalid || undefined}
-                  onChange={(event) => dates.setTo(event.target.value)}
-                />
-              </label>
-            </>
-          )}
-          <label className="sales-status-control">
-            <span className="sr-only">Status</span>
-            <select
-              aria-label="Purchase status"
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value as StatusFilter);
-                setPage(0);
-              }}
-            >
-              {statusOptions.map(([value, text]) => (
-                <option key={value} value={value}>
-                  {text}
-                </option>
-              ))}
-            </select>
-          </label>
-          <RegisterExport
-            name="Purchases"
-            rows={() => purchaseExportRows(filtered)}
-            onPrint={startPrint}
-            disabled={!filtered.length}
+    <>
+      <ListHeading title="Purchases" chip="Purchase">
+        <RegisterExport
+          name="Purchases"
+          rows={() => purchaseExportRows(filtered)}
+          onPrint={startPrint}
+          disabled={!filtered.length}
+        />
+        <Button kind="main" onClick={onNewPurchase}>
+          <Icon name="plus" />
+          New Purchase
+        </Button>
+      </ListHeading>
+      <div className="bill-list">
+        <div className="list-tools no-print">
+          <ListSearch
+            label="Search purchases"
+            placeholder="Our no., supplier bill no. or supplier"
+            value={search}
+            onChange={(value) => {
+              setSearch(value);
+              setPage(0);
+            }}
+            inputRef={searchRef}
+            tableRef={tableRef}
           />
+          <ListDates
+            dates={dates}
+            label="Bill date range"
+            fromLabel="Purchase from date"
+            toLabel="Purchase to date"
+          />
+          <Select
+            aria-label="Purchase status"
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value as StatusFilter);
+              setPage(0);
+            }}
+          >
+            {statusOptions.map(([value, text]) => (
+              <option key={value} value={value}>
+                {text} ({counts[value]})
+              </option>
+            ))}
+          </Select>
         </div>
         <ErrorBanner message={loadError} />
         {loadError && (
-          <button
-            type="button"
-            className="button no-print"
+          <Button
+            className="no-print"
             onClick={() => setRefresh((value) => value + 1)}
           >
             Try again
-          </button>
+          </Button>
         )}
         {exportError && (
-          <p className="field-error no-print" role="alert">
+          <p className="list-problem no-print" role="alert">
             {exportError}
           </p>
         )}
-        <div
-          className="sales-status-filters"
-          role="group"
-          aria-label="Purchase status shortcuts"
-        >
-          {statusOptions.map(([value, text]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={status === value}
-              onClick={() => {
-                setStatus(value);
-                setPage(0);
-              }}
-            >
-              {value === 'ALL' ? 'All' : text} ({counts[value]})
-            </button>
-          ))}
-        </div>
-        <div className="sales-range-line">
-          <span className="muted sales-match-count" role="status">
-            {records === null
+        <ListMatches
+          text={
+            records === null
               ? 'Loading purchases…'
-              : `${filtered.length} matching / ${all.length} saved purchases`}
-          </span>
-          {(dates.from || dates.to) && (
-            <span>
-              {dates.from ? displayDate(dates.from) : 'Through'}
-              {dates.to
-                ? `${dates.from ? ' – ' : ' '}${displayDate(dates.to)}`
-                : ' onwards'}
-            </span>
-          )}
-          {hasFilters && (
-            <button className="text-button" onClick={clearFilters}>
-              Clear filters
-            </button>
-          )}
-        </div>
-        {dates.invalid && (
-          <p className="field-error sales-date-error" role="alert">
-            Choose a From date on or before the To date.
-          </p>
-        )}
-        <div className="card register sales-table-card purchase-table-card">
+              : `${filtered.length} matching / ${all.length} saved purchases`
+          }
+          dates={dates}
+          onClear={hasFilters ? clearFilters : undefined}
+        />
+        <div className="card register list-table-card">
           <div
             className="register-scroll"
             role="region"
@@ -482,8 +398,8 @@ export function PurchasesRegister({
               onKeyDown={registerRowKeys(tableRef, searchRef)}
               className={
                 columnWidths.sized
-                  ? 'purchase-register-table register-table--sized'
-                  : 'purchase-register-table'
+                  ? 'bill-table register-table--sized'
+                  : 'bill-table'
               }
               style={
                 columnWidths.tableWidth
@@ -623,50 +539,25 @@ export function PurchasesRegister({
             </table>
           </div>
           {all.length > 0 && !filtered.length && (
-            <div className="sales-no-results">
-              <Icon name="search" />
-              <h2>No purchases match these filters.</h2>
-              <button className="button" onClick={clearFilters}>
-                Reset search and filters
-              </button>
-            </div>
+            <NoMatches
+              text="No purchases match these filters."
+              onReset={clearFilters}
+            />
           )}
           {filtered.length > 0 && (
-            <div className="sales-pagination no-print">
-              <span className="muted">
-                Showing {currentPage * PAGE_SIZE + 1}–
-                {Math.min((currentPage + 1) * PAGE_SIZE, filtered.length)} of{' '}
-                {filtered.length} purchases
-              </span>
-              <div>
-                <button
-                  className="button"
-                  disabled={currentPage === 0}
-                  onClick={() => setPage(currentPage - 1)}
-                >
-                  Previous
-                </button>
-                <span role="status">
-                  Page {currentPage + 1} of {pageCount}
-                </span>
-                <button
-                  className="button"
-                  disabled={currentPage + 1 >= pageCount}
-                  onClick={() => setPage(currentPage + 1)}
-                >
-                  Next
-                </button>
-                {columnWidths.sized && (
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={columnWidths.reset}
-                  >
-                    Reset column widths
-                  </button>
-                )}
-              </div>
-            </div>
+            <ListPages
+              page={currentPage}
+              pageSize={PAGE_SIZE}
+              total={filtered.length}
+              noun="purchases"
+              onPage={setPage}
+            >
+              {columnWidths.sized && (
+                <Button onClick={columnWidths.reset}>
+                  Reset column widths
+                </Button>
+              )}
+            </ListPages>
           )}
           {records !== null && !all.length && !loadError && (
             <EmptyState
@@ -678,6 +569,6 @@ export function PurchasesRegister({
           )}
         </div>
       </div>
-    </div>
+    </>
   );
 }

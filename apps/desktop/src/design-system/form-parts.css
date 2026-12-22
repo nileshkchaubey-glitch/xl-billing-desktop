@@ -25,6 +25,12 @@
   :is(.autocomplete, #form-parts):has(> .form-input) > .autocomplete-icon {
     top: calc((var(--control) - var(--sp-16)) / 2);
   }
+  textarea:is(.form-input, #form-parts) {
+    height: auto;
+    min-height: calc(2 * var(--control));
+    padding-block: var(--sp-8);
+    resize: vertical;
+  }
   :is(.form-input--money, #form-parts) {
     text-align: right;
     font-variant-numeric: tabular-nums;

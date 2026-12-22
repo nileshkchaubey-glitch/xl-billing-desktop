@@ -9,6 +9,7 @@ import {
   loadAllPurchases,
   purchaseExportRows,
   purchaseState,
+  savedAt,
 } from './purchaseRegisterModel';
 import { purchasesApi, registerRows, summary } from './purchases.fixtures';
 
@@ -70,7 +71,11 @@ describe('Purchases register', () => {
     expect(bodyRows()).toHaveLength(1);
     expect(bodyRows()[0]).toHaveTextContent('PUR/2026-27/000004');
     expect(totalRow()).toHaveTextContent('Total (0 active)');
-    await user.click(screen.getByRole('button', { name: 'Active (2)' }));
+    const status = screen.getByRole('combobox', { name: 'Purchase status' });
+    expect(
+      within(status).getByRole('option', { name: 'Active (2)' }),
+    ).toBeInTheDocument();
+    await user.selectOptions(status, 'Active');
     expect(bodyRows()).toHaveLength(2);
 
     await user.selectOptions(
@@ -150,6 +155,12 @@ describe('Purchases register', () => {
 });
 
 describe('Purchases register model', () => {
+  it('shows the saved time in India', () => {
+    // 20:00 UTC on 10 Dec is 1:30 am on 11 Dec.
+    expect(savedAt('2026-12-10T20:00:00.000Z')).toBe('11/12/2026, 01:30 am');
+    expect(savedAt('not a time')).toBe('not a time');
+  });
+
   it('reads every page of list_purchases', async () => {
     const rows = Array.from({ length: 501 }, (_, index) =>
       summary(1, { id: `p${index}` }),
