@@ -1,1 +1,252 @@
-/* Reports (#137, #138). Values only from tokens.css, inside @media screen. */
+/* Reports (#137, #138). Values only from tokens.css, inside @media screen.
+   One layout for every report: features/reports/ReportParts.tsx. The table uses
+   the .bill-* rules in screen-sales.css. The Party statement inside Parties is
+   the same report, so the .report-* rules here do not name the screen. */
+@media screen {
+  .app-shell.premium-workspace[data-screen='reports'] {
+    --screen-work: var(--work-reports);
+    --screen-work-soft: var(--work-reports-soft);
+
+    /* The list of reports on the left. */
+    .reports-layout {
+      gap: var(--sp-16);
+    }
+    .report-list {
+      padding: var(--sp-8);
+      border-color: var(--line);
+      border-radius: var(--r-10);
+      background: var(--panel);
+    }
+    .report-list-search {
+      min-height: var(--control);
+      margin: 0;
+    }
+    .report-list-group h2 {
+      margin: var(--sp-12) var(--sp-8) var(--sp-4);
+      color: var(--text-2);
+      font-size: var(--fs-12);
+      font-weight: 600;
+      letter-spacing: normal;
+    }
+    .report-list-item {
+      min-height: var(--sp-32);
+      padding: var(--sp-4) var(--sp-8);
+      border-radius: var(--r-6);
+      color: var(--text);
+      font-size: var(--fs-14);
+    }
+    .report-list-item:hover {
+      background: var(--subtle);
+    }
+    .report-list-item[aria-pressed='true'] {
+      border-color: transparent;
+      background: var(--screen-work-soft);
+      box-shadow: inset 3px 0 0 var(--screen-work);
+      color: var(--screen-work);
+    }
+    .report-list-empty {
+      margin: var(--sp-8);
+      font-size: var(--fs-13);
+    }
+    .list-heading .form-button[aria-pressed='true'] {
+      border-color: var(--screen-work);
+      color: var(--screen-work);
+    }
+    .report-panel:focus-visible {
+      border-radius: var(--r-10);
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  }
+
+  /* Heading of one report: kind of work as colour and text. */
+  .report-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8) var(--sp-12);
+    padding: var(--sp-8) var(--sp-16);
+    border-left: 4px solid var(--work);
+    border-radius: var(--r-10);
+    background: var(--work-soft);
+  }
+  .report-heading > div {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+  .reports-workspace .report-heading h2 {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--fs-16);
+    font-weight: 600;
+  }
+  .report-heading p {
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--fs-13);
+  }
+  .report-heading-chip {
+    padding: 0 var(--sp-8);
+    border-radius: var(--r-full);
+    background: var(--panel);
+    color: var(--work);
+    font-size: var(--fs-12);
+    font-weight: 600;
+    line-height: 1.7;
+  }
+  .report-heading.work-sale {
+    --work: var(--work-sale);
+    --work-soft: var(--work-sale-soft);
+  }
+  .report-heading.work-party {
+    --work: var(--work-reports);
+    --work-soft: var(--work-reports-soft);
+  }
+  .report-heading.work-payment-in {
+    --work: var(--work-payment-in);
+    --work-soft: var(--work-payment-in-soft);
+  }
+
+  .report-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-12);
+  }
+  .report-page > .error-banner {
+    margin: 0;
+  }
+
+  /* One filter row. Labels stay in one line when a mistake shows below. */
+  .report-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--sp-12);
+    padding: var(--sp-12) var(--sp-16);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--panel);
+  }
+  .report-filter-row > .field {
+    flex: 1 1 136px;
+    max-width: 200px;
+  }
+  .report-filter-row > .field:has(.autocomplete) {
+    flex: 2 1 200px;
+    max-width: 320px;
+  }
+  .report-filter-row > .field > span {
+    line-height: 1.5;
+  }
+  .report-run-cell {
+    padding-top: calc(1.5 * var(--fs-14) + var(--sp-4));
+  }
+
+  .report-showing {
+    color: var(--text-2);
+    font-size: var(--fs-13);
+    overflow-wrap: anywhere;
+  }
+  .report-showing p {
+    margin: 0;
+  }
+  .report-showing strong {
+    color: var(--text);
+  }
+  .report-showing .report-changed {
+    margin-top: var(--sp-4);
+    color: var(--part);
+    font-weight: 600;
+  }
+
+  /* Summary cards. */
+  .reports-workspace .report-page .report-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+    gap: var(--sp-12);
+    margin: 0;
+    padding: 0;
+  }
+  .reports-workspace .report-page .report-kpi-card {
+    gap: var(--sp-4);
+    padding: var(--sp-8) var(--sp-12);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--panel);
+  }
+  .reports-workspace .report-page .report-kpi-card span {
+    color: var(--text-2);
+    font-size: var(--fs-12);
+    font-weight: 600;
+  }
+  .reports-workspace .report-page .report-kpi-card strong {
+    color: var(--text);
+    font-size: var(--fs-20);
+    font-weight: 600;
+  }
+  .reports-workspace .report-page .report-kpi-card--credit strong {
+    color: var(--paid);
+  }
+  .reports-workspace .report-page .report-kpi-card--closing strong {
+    color: var(--due);
+  }
+
+  /* The one table. */
+  .report-results-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8) var(--sp-12);
+    padding: var(--sp-8) var(--sp-12);
+    border-bottom: 1px solid var(--line);
+  }
+  .report-results-bar h3 {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--fs-16);
+    font-weight: 600;
+  }
+  .report-results-bar h3:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .report-results-bar > span {
+    color: var(--text-2);
+    font-size: var(--fs-13);
+  }
+  .app-shell.premium-workspace[data-screen] .report-page .register-scroll {
+    max-height: max(240px, 52dvh);
+  }
+  .app-shell.premium-workspace[data-screen]
+    .report-panel[data-expanded='true']
+    .report-page
+    .register-scroll {
+    max-height: max(280px, 72dvh);
+  }
+  .app-shell.premium-workspace[data-screen] .report-page .report-table {
+    min-width: 720px;
+
+    :is(th, td) {
+      white-space: nowrap;
+    }
+    /* The first column stays while the rest scrolls sideways. */
+    :is(thead, tfoot) tr > :first-child {
+      z-index: 4;
+    }
+    .report-balance {
+      font-weight: 600;
+    }
+  }
+  .report-empty,
+  .report-note {
+    margin: 0;
+    padding: var(--sp-12) var(--sp-16);
+    color: var(--text-2);
+    font-size: var(--fs-13);
+  }
+  .report-empty {
+    padding-block: var(--sp-24);
+    font-size: var(--fs-14);
+    text-align: center;
+  }
+}

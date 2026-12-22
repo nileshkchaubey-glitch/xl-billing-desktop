@@ -156,9 +156,14 @@ async function captureScreen(page: Page, name: string) {
   expect(foundation.primary).toBe('#1d4ed8');
   // Screens in the 0.3.0 style have the 20px page title from tokens.css (#122).
   if (
-    ['payment-in', 'parties', 'sales-v2', 'items', 'items-history'].includes(
-      name,
-    )
+    [
+      'payment-in',
+      'parties',
+      'sales-v2',
+      'items',
+      'items-history',
+      'reports',
+    ].includes(name)
   )
     expect(foundation.heading).toBe(20);
   else expect(foundation.heading).toBeGreaterThanOrEqual(23);
