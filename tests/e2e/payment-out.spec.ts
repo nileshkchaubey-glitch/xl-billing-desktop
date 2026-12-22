@@ -216,12 +216,13 @@ test('Payment-Out fills oldest first, clears To pay and a reversal brings it bac
   await confirm.click();
   await expect(
     page.getByText(
-      'Payment-Out reversed and moved to the Recycle Bin. Its bills are due again.',
+      'Payment-Out reversed. It is in the Recycle Bin. The bills are due again.',
     ),
   ).toBeVisible();
   await expect(records).toContainText('Reversed');
   await expect(supplierBox(page)).toHaveAccessibleDescription(/To pay ₹50.00$/);
   await expect(bills).toHaveCount(2);
+  await assertNoSeriousAccessibilityIssues(page);
   expect(await toPay(request, supplier)).toBe('5000');
   const open = await backendCommand<SupplierDue[]>(
     request,

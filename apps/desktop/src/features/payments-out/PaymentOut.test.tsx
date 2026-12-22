@@ -335,6 +335,26 @@ describe('Payment-Out', () => {
     expect(total()).not.toHaveTextContent('Last saved');
   });
 
+  it('starts the list on its first page for another supplier', async () => {
+    const rows = Array.from({ length: 30 }, (_, index) => ({
+      ...listedPayment,
+      id: `pay-${index}`,
+    }));
+    const { user } = renderPage(
+      paymentOutApi({
+        listPaymentsOut: vi.fn().mockResolvedValue({
+          rows,
+          totalRows: 30,
+          activeTotalPaise: '900000',
+        }),
+      }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Page 2 of 2')).toBeVisible();
+    await chooseSupplier(user);
+    expect(await screen.findByText('Page 1 of 2')).toBeVisible();
+  });
+
   it('Quick Pay prefills the bill from a fresh read of its due', async () => {
     const api = paymentOutApi();
     renderPage(api, {
@@ -384,9 +404,7 @@ describe('Payment-Out', () => {
   it('lists Payment-Out, shows its detail and reverses only with a reason', async () => {
     const api = paymentOutApi();
     const { user, changed } = renderPage(api);
-    const records = await screen.findByRole('region', {
-      name: 'Payment-Out records',
-    });
+    const records = await list();
     expect(await within(records).findByText(supplier.name)).toBeVisible();
     expect(within(records).getByText('UPI-77')).toBeVisible();
     expect(api.listPaymentsOut).toHaveBeenCalledWith(
@@ -405,6 +423,10 @@ describe('Payment-Out', () => {
       ).getByText('PUR/2026-27/000001'),
     ).toBeVisible();
     await user.keyboard('{Escape}');
+    const viewButton = within(records).getByRole('button', {
+      name: /^View Payment-Out/,
+    });
+    await waitFor(() => expect(viewButton).toHaveFocus());
 
     await user.click(
       within(records).getByRole('button', { name: /^Reverse Payment-Out/ }),
@@ -416,6 +438,7 @@ describe('Payment-Out', () => {
       name: 'Reverse Payment-Out',
     });
     expect(confirm).toBeDisabled();
+    expect(within(dialog).getByRole('textbox')).toHaveFocus();
     // Alt+A and F8 belong to the form, never to an open dialog.
     await user.keyboard('{F8}');
     expect(api.createPaymentOut).not.toHaveBeenCalled();
@@ -431,9 +454,35 @@ describe('Payment-Out', () => {
     });
     expect(
       await screen.findByText(
-        'Payment-Out reversed and moved to the Recycle Bin. Its bills are due again.',
+        'Payment-Out reversed. It is in the Recycle Bin. The bills are due again.',
       ),
     ).toBeVisible();
     expect(changed).toHaveBeenCalled();
+    await waitFor(() => expect(viewButton).toHaveFocus());
+  });
+
+  it('opens Reverse from the details and keeps typed amounts of the form', async () => {
+    const { user } = renderPage(paymentOutApi());
+    await chooseSupplier(user);
+    await user.keyboard('500{Alt>}a{/Alt}');
+    const records = await list();
+    await user.click(
+      await within(records).findByRole('button', { name: /^View Payment-Out/ }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Reverse…' }));
+    const reason = await screen.findByRole('textbox', {
+      name: 'Reason for reversal',
+    });
+    await waitFor(() => expect(reason).toHaveFocus());
+    await user.type(reason, 'Synthetic mistake');
+    await user.click(
+      screen.getByRole('button', { name: 'Reverse Payment-Out' }),
+    );
+    expect(await screen.findByText(/^Payment-Out reversed\./)).toBeVisible();
+    // Their due did not change, so nothing typed is lost.
+    expect(screen.getByLabelText('Pay now for Opening To pay')).toHaveValue(
+      '500.00',
+    );
+    expect(total()).toHaveTextContent('₹500.00 matched ✓');
   });
 });

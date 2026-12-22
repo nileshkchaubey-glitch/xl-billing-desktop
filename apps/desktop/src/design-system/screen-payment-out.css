@@ -1,5 +1,6 @@
 /* Payment-Out (#134). Values only from tokens.css, inside @media screen.
-   The form uses the .receipt-* rules in screen-payment-in.css. */
+   The form uses the .receipt-* rules in screen-payment-in.css, the list the
+   .bill-list rules in screen-sales.css. */
 @media screen {
   .app-shell.premium-workspace[data-screen='payments-out'] {
     --screen-work: var(--work-payment-out);
@@ -7,5 +8,67 @@
   }
   .app-shell.premium-workspace[data-screen='payments-out'] .main-content {
     padding-bottom: var(--sp-24);
+  }
+
+  .payment-out-list {
+    margin-top: var(--sp-24);
+  }
+  .premium-workspace .payment-out-list h2 {
+    margin: 0 0 var(--sp-8);
+    font-size: var(--fs-16);
+    font-weight: 600;
+  }
+  .payment-out-list tr[data-payment-out-state='REVERSED'] td {
+    color: var(--text-2);
+  }
+  .payment-out-list td .text-button {
+    margin-right: var(--sp-12);
+    color: var(--accent-hover);
+    font-size: var(--fs-13);
+  }
+  .payment-out-empty {
+    margin: 0;
+    padding: var(--sp-24) var(--sp-16);
+    color: var(--text-2);
+    text-align: center;
+  }
+
+  /* View dialog. It sits outside the app shell. */
+  .payment-out-detail {
+    font-size: var(--fs-14);
+  }
+  .payment-out-detail .purchase-saved-facts {
+    gap: var(--sp-12) var(--sp-24);
+    margin: var(--sp-12) 0;
+  }
+  .payment-out-detail dt {
+    color: var(--text-2);
+    font-size: var(--fs-12);
+  }
+  .payment-out-detail dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .payment-out-detail table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-13);
+  }
+  .payment-out-detail :is(th, td) {
+    height: var(--control);
+    padding: var(--sp-4) var(--sp-12);
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+  }
+  .payment-out-detail th {
+    background: var(--subtle);
+    color: var(--text);
+    font-size: var(--fs-12);
+    font-weight: 600;
+  }
+  .payment-out-detail .text-right {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 }
