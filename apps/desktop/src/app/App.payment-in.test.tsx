@@ -95,6 +95,11 @@ it('takes a receipt with the keyboard only: one save, a saved message and an emp
   expect(createPayment).toHaveBeenCalledOnce();
   await user.type(amount(), '5');
   expect(screen.queryByText(/Last saved/)).not.toBeInTheDocument();
+  // Nothing typed any more: Esc in the Party box goes back without a question.
+  await user.keyboard('{Backspace}{F2}{Escape}');
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Sales' }),
+  ).toBeVisible();
 });
 
 it('keeps everything typed after a failed save and shows each mistake at its field', async () => {

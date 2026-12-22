@@ -168,7 +168,7 @@ test('Payment-In by keyboard: one press saves once, a failed save keeps everythi
   // Nothing typed: Esc goes back without a question.
   await page.keyboard.press('Escape');
   await expect(
-    page.getByRole('heading', { name: 'Sales', exact: true }),
+    page.getByRole('heading', { level: 1, name: 'Sales', exact: true }),
   ).toBeVisible();
 });
 

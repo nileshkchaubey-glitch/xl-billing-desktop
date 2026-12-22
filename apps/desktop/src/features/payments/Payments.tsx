@@ -1146,11 +1146,16 @@ function PaidBills({
   invoiceLabel: (invoiceId: string) => string;
 }) {
   const bills = [
-    ...payment.allocations.map((row) => ({
-      id: row.invoiceId,
-      name: invoiceLabel(row.invoiceId),
-      amountPaise: row.amountPaise,
-    })),
+    // Rust gives them by internal id, which looks like a random order.
+    ...payment.allocations
+      .map((row) => ({
+        id: row.invoiceId,
+        name: invoiceLabel(row.invoiceId),
+        amountPaise: row.amountPaise,
+      }))
+      .sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { numeric: true }),
+      ),
     ...(payment.openingAllocations ?? []).map((row) => ({
       id: row.openingReceivableId,
       name: 'Opening balance',

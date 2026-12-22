@@ -101,6 +101,18 @@ it('shows one page but totals every matching receipt from Rust', async () => {
   expect(within(history()).getByText('Total (28 active)')).toBeVisible();
 });
 
+it('lists the bills of a receipt by number, not in the order they were saved', async () => {
+  // Rust returns them by internal id.
+  const paid = ['XL/000010', 'XL/000002', 'XL/000001'].map((invoiceId) => ({
+    invoiceId,
+    amountPaise: '100',
+  }));
+  renderRegister([receipt(3, { allocations: paid })]);
+  expect(
+    await screen.findByText('XL/000001, XL/000002 +1 more'),
+  ).toBeInTheDocument();
+});
+
 it('sorts every matching receipt from the column headings', async () => {
   const user = userEvent.setup();
   renderRegister();
