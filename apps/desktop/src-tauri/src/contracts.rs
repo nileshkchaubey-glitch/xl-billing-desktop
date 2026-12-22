@@ -124,6 +124,11 @@ dto!(Party {
     party_type: PartyType,
     outstanding_paise: String
 });
+dto!(PartyDueTotal {
+    party_count: usize,
+    /// Checked sum of the Due of the asked Parties.
+    due_paise: String
+});
 dto!(PartyCreation {
     idempotency_key: String,
     opening_balance_paise: String,

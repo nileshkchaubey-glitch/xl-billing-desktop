@@ -164,6 +164,12 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
                 .map_err(|e| e.to_string())?,
         )?),
         "supplier_to_pay" => ser(db.supplier_to_pay(&parse(&args, "supplierId")?)?),
+        "party_due_total" => ser(db.party_due_total(
+            &serde_json::from_value::<Vec<String>>(
+                args.get("partyIds").cloned().unwrap_or(Value::Null),
+            )
+            .map_err(|e| e.to_string())?,
+        )?),
         "supplier_open_bills" => ser(db.supplier_open_bills(&parse(&args, "supplierId")?)?),
         "supplier_statement" => ser(db.supplier_statement(
             serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))

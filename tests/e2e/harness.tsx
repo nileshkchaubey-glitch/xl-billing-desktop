@@ -140,6 +140,7 @@ const api: SyntheticBillingApi = {
   getPaymentOut: (id) => command('get_payment_out', { id }),
   listPaymentsOut: (filter) => command('list_payments_out', { filter }),
   supplierToPay: (supplierId) => command('supplier_to_pay', { supplierId }),
+  partyDueTotal: (partyIds) => command('party_due_total', { partyIds }),
   supplierOpenBills: (supplierId) =>
     command('supplier_open_bills', { supplierId }),
   supplierStatement: (filter) => command('supplier_statement', { filter }),

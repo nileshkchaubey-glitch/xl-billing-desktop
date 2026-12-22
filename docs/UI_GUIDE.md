@@ -91,6 +91,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 
 ## Parties: To pay and supplier side
 
+- The Parties list sorts by Party and by exact Due (equal amounts stay in name order) and uses the shared row keys. Its Total row shows the Due of every row that matches search, type and All / Due. Rust `party_due_total` adds it up from the shown Party ids; the row shows "…" until the total of the new list arrives, never the old one.
 - The Parties list has a To pay column (Rust `supplier_to_pay` per Supplier and Both party; "—" for Customers). A Both party shows To receive and To pay as two separate cards, never netted.
 - A Supplier or Both party has a supplier panel: Pay supplier, opening To pay (set once with date and amount; a correction needs a reason and the current version) and the supplier statement (opening, purchases, cancellations, Payment-Out, reversals and the running To pay). Print supplier statement reuses `StatementPrintPreview` with a supplier view. A Supplier only party shows no customer statement.
 

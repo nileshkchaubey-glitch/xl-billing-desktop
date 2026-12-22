@@ -155,7 +155,8 @@ async function captureScreen(page: Page, name: string) {
   expect(foundation.family).toContain('Segoe UI');
   expect(foundation.primary).toBe('#1d4ed8');
   // Screens in the 0.3.0 style have the 20px page title from tokens.css (#122).
-  if (name === 'payment-in') expect(foundation.heading).toBe(20);
+  if (['payment-in', 'parties'].includes(name))
+    expect(foundation.heading).toBe(20);
   else expect(foundation.heading).toBeGreaterThanOrEqual(23);
   // #54: one 230px dark sidebar; New Sale Focus Mode hides it (no icon rail).
   expect(foundation.sidebar).toBe(name === 'new-sale' ? 0 : 230);
