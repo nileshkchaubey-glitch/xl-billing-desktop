@@ -401,6 +401,10 @@
         color: var(--text-2);
         font-size: var(--fs-13);
       }
+      .invoice-actions .last-saved {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
       .invoice-action-totals {
         font-size: var(--fs-14);
       }
@@ -425,5 +429,78 @@
         align-items: center;
       }
     }
+  }
+
+  /* Bill page: title line, actions, print bar. The bill itself is styled only
+     by the print layouts, so nothing here may touch .print-document inside. */
+  .app-shell.premium-workspace[data-screen='detail'] {
+    --screen-work: var(--work-sale);
+    --screen-work-soft: var(--work-sale-soft);
+  }
+  .invoice-page-facts {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: var(--sp-4) var(--sp-16);
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--fs-13);
+  }
+  .invoice-page-actions,
+  .invoice-print-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8);
+    font-size: var(--fs-14);
+  }
+  .invoice-page-actions > p {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--fs-13);
+  }
+  /* Opens a dialog that asks for a reason; the red button is in the dialog. */
+  :is(.invoice-danger, #form-parts):not(:disabled) {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  .invoice-print-bar {
+    align-items: flex-end;
+    margin-block: var(--sp-12) var(--sp-16);
+    padding: var(--sp-12) var(--sp-16);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--panel);
+  }
+  .invoice-print-bar > .field {
+    flex: 0 1 220px;
+    min-width: 0;
+  }
+  .invoice-print-bar > .paper-label {
+    align-self: center;
+    margin-left: auto;
+    color: var(--text-2);
+    font-size: var(--fs-12);
+  }
+  .app-shell.premium-workspace[data-screen='detail']
+    :is(.pdf-export-actions, .scope-callout)
+    .button {
+    height: var(--control);
+    min-height: 0;
+    border-color: var(--field-line);
+    color: var(--text);
+    font-size: var(--fs-14);
+    font-weight: 600;
+  }
+  .app-shell.premium-workspace[data-screen='detail']
+    .invoice-detail
+    > .scope-callout {
+    margin-block: 0 var(--sp-16);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--subtle);
+    color: var(--text);
+    font-size: var(--fs-13);
   }
 }

@@ -16,6 +16,7 @@ import {
   indiaDateOf,
   purchaseState,
   purchaseStateTone,
+  revisionAction,
   savedAt,
 } from './purchaseRegisterModel';
 
@@ -23,16 +24,6 @@ function discountText(bill: PurchaseBill) {
   return bill.discount.kind === 'PERCENT'
     ? `Discount (${bill.discount.value}%)`
     : 'Discount';
-}
-
-function revisionAction(action: string) {
-  return action === 'SAVED'
-    ? 'Saved'
-    : action === 'AMENDED'
-      ? 'Edited'
-      : action === 'CANCELLED'
-        ? 'Cancelled'
-        : action;
 }
 
 /**

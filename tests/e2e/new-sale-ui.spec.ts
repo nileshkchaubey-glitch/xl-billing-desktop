@@ -93,7 +93,7 @@ test('New Sale visual checkpoint retains Party history, opening due and real pay
   // draft is unsaved: it asks first, and Esc again keeps the bill.
   await page.keyboard.press('Escape');
   await expect(
-    page.getByRole('dialog', { name: 'Discard unsaved invoice?' }),
+    page.getByRole('dialog', { name: 'Discard changes?' }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -169,10 +169,13 @@ test('New Sale shows each mistake at its field and keeps the Save bar inside the
   await expect(qty).toHaveAccessibleDescription(/Qty must be a number/);
   await qty.fill('5');
   await page.keyboard.press('F8');
+  await expect(page.getByText(/^Bill .+ saved · ₹/)).toBeVisible();
   await expect(
     page
       .getByRole('heading', { name: /^XL\/|^INV/, level: 1 })
       .or(page.getByTestId('invoice-print'))
       .first(),
   ).toBeVisible();
+  await page.getByRole('button', { name: '+ New Sale', exact: true }).click();
+  await expect(page.getByText(/^Last saved: .+ · ₹/)).toBeInViewport();
 });

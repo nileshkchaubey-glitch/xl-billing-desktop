@@ -182,3 +182,14 @@ export async function loadPurchaseBinRows(
       : [],
   );
 }
+
+/** What happened in one saved version of a bill, in plain words. */
+export function revisionAction(action: string) {
+  return action === 'SAVED' || action === 'ISSUED'
+    ? 'Saved'
+    : action === 'AMENDED'
+      ? 'Edited'
+      : action === 'CANCELLED'
+        ? 'Cancelled'
+        : action;
+}
