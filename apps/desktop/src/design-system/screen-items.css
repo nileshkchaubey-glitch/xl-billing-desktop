@@ -36,21 +36,22 @@
     .item-text,
     .invoice-link {
       display: block;
-      max-width: 360px;
+      max-width: 280px;
       overflow: hidden;
       text-align: left;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .item-text {
-      max-width: 220px;
+      max-width: 180px;
     }
-    .item-row-actions {
+    .item-actions {
       width: 1%;
+      max-width: none;
       padding-block: 0;
       white-space: nowrap;
     }
-    .item-row-actions .button {
+    .item-actions .button {
       height: calc(var(--control) - var(--sp-8));
       min-height: 0;
       margin-right: var(--sp-4);
