@@ -33,44 +33,71 @@ describe('Item register at scale', () => {
     render(<Register />);
     expect(screen.getAllByRole('columnheader')).toHaveLength(6);
     expect(screen.getAllByRole('row')).toHaveLength(101);
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Showing 1–100 of 251',
-    );
-    expect(
-      screen.getByRole('button', { name: 'Previous Items page' }),
-    ).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Next Items page' }));
+    expect(screen.getByText('251 matching / 251 saved Items')).toBeVisible();
+    expect(screen.getByText('Showing 1–100 of 251 Items')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('Synthetic Item 100')).toBeVisible();
     expect(screen.queryByText('Synthetic Item 000')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Next Items page' }));
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Showing 201–251 of 251',
-    );
-    expect(
-      screen.getByRole('button', { name: 'Next Items page' }),
-    ).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Showing 201–251 of 251 Items')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     const search = screen.getByRole('textbox', { name: 'Search Items' });
     await user.type(search, 'LAST BRAND');
     expect(screen.getByText('Synthetic Item 250')).toBeVisible();
     expect(screen.getAllByRole('row')).toHaveLength(2);
-    expect(screen.getByRole('status')).toHaveTextContent('Showing 1–1 of 1');
+    expect(screen.getByText('Showing 1–1 of 1 Items')).toBeVisible();
     await user.keyboard('{Escape}');
     expect(search).toHaveValue('');
     expect(search).toHaveFocus();
     expect(screen.getByText('Synthetic Item 000')).toBeVisible();
     await user.type(search, '  wrapped   PCS 250  ');
     expect(screen.getByText('Synthetic Item 250')).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent('Showing 1–1 of 1');
-    await user.tab();
-    expect(
-      screen.getByRole('button', { name: 'Clear Item search' }),
-    ).toHaveFocus();
-    await user.keyboard('{Enter}');
+    expect(screen.getByText('1 matching / 251 saved Items')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(search).toHaveFocus();
     expect(screen.getByText('Synthetic Item 000')).toBeVisible();
     await user.type(search, 'unmatched');
-    expect(screen.getByRole('status')).toHaveTextContent('No matching Items');
-    expect(screen.getAllByRole('row')).toHaveLength(1);
+    expect(screen.getByText('0 matching / 251 saved Items')).toBeVisible();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Reset search and filters' }),
+    );
+    expect(search).toHaveValue('');
+    expect(search).toHaveFocus();
+  });
+
+  it('moves between rows with the keys, opens Edit with Enter and comes back from the sales history', async () => {
+    const user = userEvent.setup();
+    const edit = vi.fn();
+    render(
+      <ItemRegister
+        items={items.slice(0, 3)}
+        search=""
+        onSearch={vi.fn()}
+        onAddItem={vi.fn()}
+        onEdit={edit}
+        renderTrace={(selected) => (
+          <input aria-label="History" autoFocus defaultValue={selected?.name} />
+        )}
+      />,
+    );
+    const row = (index: number) =>
+      screen.getByRole('button', { name: items[index].name });
+    await user.keyboard('{ArrowDown}');
+    expect(row(0)).toHaveFocus();
+    await user.keyboard('{End}{ArrowUp}{Enter}');
+    expect(row(1)).toHaveFocus();
+    expect(edit).toHaveBeenCalledExactlyOnceWith(items[1]);
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('textbox', { name: 'Search Items' })).toHaveFocus();
+
+    await user.click(
+      screen.getByRole('button', { name: `Sales history of ${items[2].name}` }),
+    );
+    expect(screen.getByLabelText('History')).toHaveValue(items[2].name);
+    await user.keyboard('{Escape}');
+    expect(row(2)).toHaveFocus();
   });
 
   it('sorts exact paise, filters units and restores hidden columns by keyboard', async () => {
@@ -99,16 +126,16 @@ describe('Item register at scale', () => {
       />,
     );
     await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Unit' }),
+      screen.getByRole('combobox', { name: 'Unit filter' }),
       'kg',
     );
     expect(screen.queryByText('Charlie')).not.toBeInTheDocument();
-    const rate = screen.getByRole('button', { name: 'Master sale rate' });
+    const rate = screen.getByRole('button', { name: 'Sort by Sale rate' });
     rate.focus();
     await user.keyboard('{Enter}');
     expect(screen.getAllByRole('row')[1]).toHaveTextContent('Bravo');
     expect(
-      screen.getByRole('columnheader', { name: 'Master sale rate' }),
+      screen.getByRole('columnheader', { name: 'Sale rate' }),
     ).toHaveAttribute('aria-sort', 'ascending');
     await user.keyboard('{Enter}');
     expect(screen.getAllByRole('row')[1]).toHaveTextContent('Alpha');
@@ -174,7 +201,7 @@ describe('Item register at scale', () => {
     );
     expect(edit).toHaveBeenCalledExactlyOnceWith(item);
     await user.click(
-      screen.getByRole('button', { name: `Trace sales for ${item.name}` }),
+      screen.getByRole('button', { name: `Sales history of ${item.name}` }),
     );
     expect(screen.getByText(`Sales trace: ${item.name}`)).toBeVisible();
     expect(screen.queryByRole('button', { name: /Delete|Stock/ })).toBeNull();
