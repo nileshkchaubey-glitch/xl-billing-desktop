@@ -276,6 +276,10 @@ function paymentReturnsAfter(
   return { ...returns, [next]: back };
 }
 
+function billToSales(back: View): View {
+  return back === 'detail' ? 'sales' : back;
+}
+
 // Page memory lives as long as the app window, above every page (#77).
 export default function App(props: {
   api?: BillingApi;
@@ -446,6 +450,8 @@ function Workspace({
   );
   const [paymentPartyId, setPaymentPartyId] = useState('');
   const [paymentInvoiceId, setPaymentInvoiceId] = useState('');
+  // Each opening is a fresh form; the end of a Quick Pay does not reset it.
+  const [paymentVersion, setPaymentVersion] = useState(0);
   // Payment-Out (#101): Quick Pay opens it with a supplier and a bill.
   const [payOutSupplierId, setPayOutSupplierId] = useState('');
   const [payOutPurchaseId, setPayOutPurchaseId] = useState('');
@@ -598,6 +604,7 @@ function Workspace({
     if (next === 'payments') {
       setPaymentPartyId(partyId);
       setPaymentInvoiceId(billId);
+      setPaymentVersion((current) => current + 1);
     } else if (next === 'payments-out') {
       setPayOutSupplierId(partyId);
       setPayOutPurchaseId(billId);
@@ -1119,6 +1126,12 @@ function Workspace({
                 // Back keeps the page as it was: no reset of its filters.
                 if (busy || backupBusy) return;
                 setBanner(null);
+                if (detailReturn === 'payments')
+                  // Esc there must not open a bill again: no going round (#157).
+                  setPaymentReturns((returns) => ({
+                    payments: billToSales(returns.payments),
+                    'payments-out': billToSales(returns['payments-out']),
+                  }));
                 setView(detailReturn);
               }}
               backLabel={detailReturnLabels[detailReturn]}
@@ -1186,7 +1199,7 @@ function Workspace({
           )}
           {view === 'payments' && (
             <Payments
-              key={`${paymentPartyId || 'all-parties'}:${paymentInvoiceId}`}
+              key={paymentVersion}
               api={api}
               parties={data.parties}
               initialPartyId={paymentPartyId || undefined}
@@ -1195,6 +1208,11 @@ function Workspace({
               onBusy={setBusy}
               onDirty={setDirty}
               onBack={() => leavePayment('payments')}
+              onQuickPayDone={() => {
+                // Back from a bill must not fill it in again (#157).
+                setPaymentPartyId('');
+                setPaymentInvoiceId('');
+              }}
               onChanged={async () => setData(await api.bootstrap())}
             />
           )}
