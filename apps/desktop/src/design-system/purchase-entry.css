@@ -71,50 +71,8 @@
     display: flex;
   }
 
-  .purchase-notice {
-    margin: 0 0 8px;
-    padding: 6px 10px;
-    border-left: 4px solid var(--work-purchase);
-    background: var(--work-purchase-soft);
-    color: var(--work-purchase);
-    font-weight: 600;
-  }
-
-  .app-shell.premium-workspace
-    .purchase-workspace
-    .button.primary.purchase-save,
-  .dialog-content .button.primary.purchase-save,
-  .purchase-saved .button.primary.purchase-save {
-    background: var(--work-purchase);
-    border-color: var(--work-purchase);
-    color: #fff;
-  }
-
-  /* Saved summary after F8. */
-  .purchase-saved {
-    max-width: 880px;
-    padding: 12px 16px;
-  }
-
-  .purchase-saved .purchase-heading {
-    border-top: 4px solid var(--work-purchase);
-  }
-
-  .purchase-saved .work-chip {
-    padding: 2px 10px;
-    border-radius: 999px;
-    background: var(--work-purchase-soft);
-    color: var(--work-purchase);
-    font-size: 11px;
-    font-weight: 750;
-    text-transform: uppercase;
-  }
-
-  .purchase-saved-number {
-    color: var(--work-purchase);
-    font-size: 15px;
-  }
-
+  /* Facts and totals of a saved purchase, also on the purchase page and in the
+     Payment-Out details. */
   .purchase-saved-facts {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -146,10 +104,5 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-  }
-
-  .purchase-saved-totals .grand-total dd {
-    color: var(--work-purchase);
-    font-weight: 750;
   }
 }

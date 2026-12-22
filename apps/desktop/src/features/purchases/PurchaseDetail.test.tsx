@@ -284,11 +284,10 @@ describe('Purchase page', () => {
     await user.click(screen.getByRole('textbox', { name: 'Qty 1' }));
     await user.keyboard('{Escape}');
     const prompt = await screen.findByRole('dialog', {
-      name: 'Discard purchase changes?',
+      name: 'Discard changes?',
     });
-    await user.click(
-      within(prompt).getByRole('button', { name: 'Discard changes' }),
-    );
+    expect(prompt).toHaveTextContent('The saved purchase stays as it was.');
+    await user.click(within(prompt).getByRole('button', { name: 'Discard' }));
     expect(
       await screen.findByRole('heading', { name: 'PUR/2026-27/000001' }),
     ).toBeVisible();

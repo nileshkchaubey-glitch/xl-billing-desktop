@@ -348,9 +348,12 @@ describe('New Purchase', () => {
     await user.keyboard('{F9}');
     expect(
       await screen.findByText(
-        `Saved PUR/2026-27/000001 · ${supplier.name} · Total ₹10.00`,
+        `Purchase PUR/2026-27/000001 saved · ₹10.00 · ${supplier.name}`,
       ),
     ).toBeVisible();
+    // The line stays in the Save bar until something is typed again.
+    const lastSaved = 'Last saved: PUR/2026-27/000001 · ₹10.00';
+    expect(screen.getByText(lastSaved)).toBeVisible();
     await waitFor(() =>
       expect(screen.getByRole('combobox', { name: 'Supplier' })).toHaveFocus(),
     );
@@ -358,11 +361,12 @@ describe('New Purchase', () => {
     expect(screen.getByRole('combobox', { name: 'Item 1' })).toHaveValue('');
 
     await chooseSupplier(user);
+    expect(screen.queryByText(lastSaved)).toBeNull();
     await fillLine(user, 1, { item: item.name, qty: '1', rate: '2' });
     await user.keyboard('{Control>}{Shift>}s{/Shift}{/Control}');
     expect(
       await screen.findByText(
-        `Saved PUR/2026-27/000002 · ${supplier.name} · Total ₹2.00`,
+        `Purchase PUR/2026-27/000002 saved · ₹2.00 · ${supplier.name}`,
       ),
     ).toBeVisible();
     expect(api.createPurchase).toHaveBeenCalledTimes(2);
@@ -473,19 +477,17 @@ describe('New Purchase', () => {
 
     await user.keyboard('{Escape}');
     const prompt = await screen.findByRole('dialog', {
-      name: 'Discard unsaved purchase?',
+      name: 'Discard changes?',
     });
-    await user.click(
-      within(prompt).getByRole('button', { name: 'Continue editing' }),
-    );
+    const keep = within(prompt).getByRole('button', { name: 'Keep editing' });
+    expect(keep).toHaveFocus();
+    await user.click(keep);
     expect(screen.getByRole('heading', { name: 'New Purchase' })).toBeVisible();
     expect(api.clearPurchaseDraft).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('textbox', { name: 'Qty 1' }));
     await user.keyboard('{Escape}');
-    await user.click(
-      await screen.findByRole('button', { name: 'Discard purchase' }),
-    );
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
     expect(
       await screen.findByRole('heading', { name: 'Purchases' }),
     ).toBeVisible();
@@ -559,7 +561,7 @@ async function openResumable(api: BillingApi) {
   const prompt = await screen.findByRole('dialog', {
     name: 'Resume your purchase draft?',
   });
-  expect(prompt).toHaveTextContent('No purchase number has been taken.');
+  expect(prompt).toHaveTextContent('It has no purchase number yet.');
   await user.click(
     within(prompt).getByRole('button', { name: 'Resume draft' }),
   );

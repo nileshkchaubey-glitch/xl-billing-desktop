@@ -60,8 +60,8 @@ interface Props {
   initialDraft: PurchaseInput | null;
   /** Edit Purchase (#99): the saved bill to amend with a reason. */
   editingBill?: PurchaseBill;
-  /** One line about the bill saved just before (Save & New). */
-  notice?: string | null;
+  /** The purchase saved just before this empty form, for the Save bar. */
+  lastSaved?: string | null;
   workspaceControls?: ReactNode;
   onParty: (party: Party) => void;
   onItem: (item: Item) => void;
@@ -87,7 +87,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
       items,
       initialDraft,
       editingBill,
-      notice,
+      lastSaved = null,
       workspaceControls,
       onParty,
       onItem,
@@ -414,11 +414,6 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
           workspaceControls={workspaceControls}
           onHelp={() => setHelp(true)}
         />
-        {notice && (
-          <p className="purchase-notice" role="status">
-            {notice}
-          </p>
-        )}
         {editingBill && (
           <div className="invoice-edit-reason card purchase-edit-reason">
             <p>
@@ -505,6 +500,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
           dirty={dirty}
           saving={saving}
           problem={showRefusal ? error : problemText}
+          lastSaved={lastSaved}
           total={preview.totals?.totalPaise ?? null}
           onCancel={onCancel}
           onSave={save}

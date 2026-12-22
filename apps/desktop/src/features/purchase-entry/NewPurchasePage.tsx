@@ -12,6 +12,8 @@ import type {
   PurchaseBill,
   PurchaseInput,
 } from '../../../../../packages/contracts';
+import { Button } from '../../components/FormControls';
+import { useToast } from '../../components/SaveMessages';
 import { ErrorBanner, Modal } from '../../components/ui';
 import { errorMessage, money } from '../../lib/money';
 import { PurchaseSavedSummary } from './PurchaseChrome';
@@ -35,7 +37,7 @@ interface Props {
 type Phase =
   | { kind: 'checking' }
   | { kind: 'ask'; draft: PurchaseInput }
-  | { kind: 'editing'; draft: PurchaseInput | null; notice: string | null }
+  | { kind: 'editing'; draft: PurchaseInput | null }
   | { kind: 'saved'; bill: PurchaseBill };
 
 /**
@@ -63,6 +65,16 @@ export const NewPurchasePage = forwardRef<PurchaseEditorHandle, Props>(
     const [version, setVersion] = useState(0);
     const [banner, setBanner] = useState<string | null>(null);
     const [discarding, setDiscarding] = useState(false);
+    const toast = useToast();
+    // For the Save bar of the next form, until something is typed there.
+    const [lastSaved, setLastSaved] = useState<string | null>(null);
+    const changed = useCallback(
+      (dirty: boolean) => {
+        onDirty(dirty);
+        if (dirty) setLastSaved(null);
+      },
+      [onDirty],
+    );
     useEffect(() => {
       let current = true;
       void Promise.resolve()
@@ -70,15 +82,15 @@ export const NewPurchasePage = forwardRef<PurchaseEditorHandle, Props>(
         .then((draft) => {
           if (!current) return;
           setPhase(
-            draft
-              ? { kind: 'ask', draft }
-              : { kind: 'editing', draft: null, notice: null },
+            draft ? { kind: 'ask', draft } : { kind: 'editing', draft: null },
           );
         })
         .catch((cause) => {
           if (!current) return;
-          setBanner(`Purchase draft could not be read: ${errorMessage(cause)}`);
-          setPhase({ kind: 'editing', draft: null, notice: null });
+          setBanner(
+            `Cannot open the kept purchase draft: ${errorMessage(cause)}`,
+          );
+          setPhase({ kind: 'editing', draft: null });
         });
       return () => {
         current = false;
@@ -91,17 +103,15 @@ export const NewPurchasePage = forwardRef<PurchaseEditorHandle, Props>(
         onDirty(false);
         setBanner(null);
         setVersion((value) => value + 1);
+        toast.saved(
+          `Purchase ${bill.purchaseNumber} saved · ${money(bill.totalPaise)} · ${bill.supplierName}`,
+        );
+        setLastSaved(`${bill.purchaseNumber} · ${money(bill.totalPaise)}`);
         setPhase(
-          andNew
-            ? {
-                kind: 'editing',
-                draft: null,
-                notice: `Saved ${bill.purchaseNumber} · ${bill.supplierName} · Total ${money(bill.totalPaise)}`,
-              }
-            : { kind: 'saved', bill },
+          andNew ? { kind: 'editing', draft: null } : { kind: 'saved', bill },
         );
       },
-      [onBusy, onDirty],
+      [onBusy, onDirty, toast],
     );
     useEffect(() => {
       if (phase.kind !== 'saved') return;
@@ -135,11 +145,11 @@ export const NewPurchasePage = forwardRef<PurchaseEditorHandle, Props>(
             parties={parties}
             items={items}
             initialDraft={phase.draft}
-            notice={phase.notice}
+            lastSaved={lastSaved}
             workspaceControls={workspaceControls}
             onParty={onParty}
             onItem={onItem}
-            onDirty={onDirty}
+            onDirty={changed}
             onBusy={onBusy}
             onSaved={saved}
             onCancel={onBack}
@@ -153,7 +163,7 @@ export const NewPurchasePage = forwardRef<PurchaseEditorHandle, Props>(
             onQuickPay={onQuickPay ? () => onQuickPay(phase.bill) : undefined}
             onNew={() => {
               setVersion((value) => value + 1);
-              setPhase({ kind: 'editing', draft: null, notice: null });
+              setPhase({ kind: 'editing', draft: null });
             }}
           />
         )}
@@ -161,20 +171,18 @@ export const NewPurchasePage = forwardRef<PurchaseEditorHandle, Props>(
           open={phase.kind === 'ask'}
           onOpenChange={() => undefined}
           title="Resume your purchase draft?"
-          description="An unfinished purchase is saved on this device. No purchase number has been taken."
+          description="A purchase that is not finished is kept on this PC. It has no purchase number yet."
         >
           <ErrorBanner message={phase.kind === 'ask' ? banner : null} />
           <div className="dialog-actions">
-            <button
-              type="button"
-              className="button"
-              disabled={discarding}
+            <Button
+              busyText={discarding ? 'Discarding…' : undefined}
               onClick={async () => {
                 setDiscarding(true);
                 try {
                   await api.clearPurchaseDraft();
                   setBanner(null);
-                  setPhase({ kind: 'editing', draft: null, notice: null });
+                  setPhase({ kind: 'editing', draft: null });
                 } catch (cause) {
                   setBanner(errorMessage(cause));
                 } finally {
@@ -182,23 +190,18 @@ export const NewPurchasePage = forwardRef<PurchaseEditorHandle, Props>(
                 }
               }}
             >
-              {discarding ? 'Discarding…' : 'Discard saved draft'}
-            </button>
-            <button
-              type="button"
-              className="button primary purchase-save"
+              Discard saved draft
+            </Button>
+            <Button
+              kind="main"
               disabled={discarding}
               onClick={() => {
                 if (phase.kind === 'ask')
-                  setPhase({
-                    kind: 'editing',
-                    draft: phase.draft,
-                    notice: null,
-                  });
+                  setPhase({ kind: 'editing', draft: phase.draft });
               }}
             >
               Resume draft
-            </button>
+            </Button>
           </div>
         </Modal>
       </>

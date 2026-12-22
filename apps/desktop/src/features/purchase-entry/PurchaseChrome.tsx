@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PurchaseBill } from '../../../../../packages/contracts';
 import { Button } from '../../components/FormControls';
+import { LastSaved } from '../../components/SaveMessages';
 import { Modal } from '../../components/ui';
 import { displayDate, money } from '../../lib/money';
 import { signedMoney } from './purchaseModel';
@@ -61,6 +62,7 @@ export function PurchaseActions({
   dirty,
   saving,
   problem,
+  lastSaved,
   total,
   onCancel,
   onSave,
@@ -71,6 +73,7 @@ export function PurchaseActions({
   saving: boolean;
   /** Why the last save did not work. */
   problem: string | null;
+  lastSaved: string | null;
   total: string | null;
   onCancel: () => void;
   onSave: (andNew: boolean) => Promise<void>;
@@ -82,16 +85,20 @@ export function PurchaseActions({
           Not saved. <span>{problem}</span>
         </p>
       )}
-      <div className="draft-status">
-        <span className="status-dot" />
-        <span>
-          {dirty
-            ? editing
-              ? 'Changes not saved'
-              : 'Purchase not saved'
-            : 'Ready'}
-        </span>
-      </div>
+      {!dirty && lastSaved ? (
+        <LastSaved record={lastSaved} />
+      ) : (
+        <div className="draft-status">
+          <span className="status-dot" />
+          <span>
+            {dirty
+              ? editing
+                ? 'Changes not saved'
+                : 'Purchase not saved'
+              : 'Ready'}
+          </span>
+        </div>
+      )}
       <div
         className="invoice-action-totals purchase-action-totals"
         role="group"
@@ -224,8 +231,8 @@ export function PurchaseSavedSummary({
     >
       <header className="page-heading new-sale-heading purchase-heading">
         <div className="new-sale-title">
-          <span className="work-chip">Purchase</span>
           <h1 id="purchase-saved-title">Purchase saved</h1>
+          <span className="list-chip">Purchase</span>
         </div>
         <div className="new-sale-heading-actions">{workspaceControls}</div>
       </header>
@@ -319,31 +326,17 @@ export function PurchaseSavedSummary({
         </div>
       </dl>
       <div className="dialog-actions">
-        <button
-          type="button"
-          className="button"
-          aria-keyshortcuts="Escape"
-          onClick={onBack}
-        >
+        <Button shortcut="Esc" onClick={onBack}>
           Done
-        </button>
+        </Button>
         {onQuickPay && BigInt(bill.toPayPaise) > 0n && (
-          <button
-            type="button"
-            className="button payment-out-quick-pay"
-            onClick={onQuickPay}
-          >
+          <Button className="purchase-quick-pay" onClick={onQuickPay}>
             Quick Pay this bill
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className="button primary purchase-save"
-          onClick={onNew}
-          autoFocus
-        >
+        <Button kind="main" onClick={onNew} autoFocus>
           Start next purchase
-        </button>
+        </Button>
       </div>
     </section>
   );
