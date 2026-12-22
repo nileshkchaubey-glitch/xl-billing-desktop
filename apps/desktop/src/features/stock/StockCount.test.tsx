@@ -8,6 +8,7 @@ import type {
   StockCorrection,
   StockCountInput,
 } from '../../../../../packages/contracts';
+import { ToastProvider } from '../../components/SaveMessages';
 import { StockCount } from './StockCount';
 
 function row(overrides: Partial<ItemStockRow>): ItemStockRow {
@@ -132,12 +133,16 @@ function setup(
   } as unknown as BillingApi;
   const onBack = vi.fn();
   const onOpenOpeningStock = vi.fn();
+  const onDirty = vi.fn();
   render(
-    <StockCount
-      api={api}
-      onBack={onBack}
-      onOpenOpeningStock={onOpenOpeningStock}
-    />,
+    <ToastProvider>
+      <StockCount
+        api={api}
+        onBack={onBack}
+        onOpenOpeningStock={onOpenOpeningStock}
+        onDirty={onDirty}
+      />
+    </ToastProvider>,
   );
   return {
     saveStockCount,
@@ -145,6 +150,7 @@ function setup(
     listStockCorrections,
     onBack,
     onOpenOpeningStock,
+    onDirty,
     user: userEvent.setup(),
   };
 }
@@ -164,7 +170,7 @@ describe('Stock Count', () => {
     ).toBeNull();
     expect(screen.queryByText('Stock corrections')).toBeNull();
     expect(
-      screen.queryByRole('button', { name: 'Save stock count (F8)' }),
+      screen.queryByRole('button', { name: 'Save stock count' }),
     ).toBeNull();
     expect(listStockCorrections).not.toHaveBeenCalled();
     await user.click(
@@ -224,22 +230,24 @@ describe('Stock Count', () => {
       await screen.findByRole('textbox', { name: 'Counted Synthetic Foil' }),
       '78',
     );
-    await user.click(
-      screen.getByRole('button', { name: 'Save stock count (F8)' }),
+    await user.click(screen.getByRole('button', { name: 'Save stock count' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Not saved. Check the reason.',
     );
-    expect(screen.getByRole('alert')).toHaveTextContent('Choose a reason');
-    expect(screen.getByRole('combobox', { name: 'Reason' })).toHaveFocus();
+    const reason = screen.getByRole('combobox', { name: 'Reason' });
+    expect(reason).toHaveFocus();
+    expect(reason).toHaveAccessibleDescription(/Choose a reason/);
+    expect(reason).toHaveAttribute('aria-invalid', 'true');
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Reason' }),
       'Other',
     );
     await user.keyboard('{F8}');
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Reason Other needs a short note',
-    );
-    expect(
-      screen.getByRole('textbox', { name: 'Note (needed for Other)' }),
-    ).toHaveFocus();
+    expect(screen.getByRole('alert')).toHaveTextContent('Check the reason.');
+    const note = screen.getByRole('textbox', { name: 'Note' });
+    expect(note).toHaveFocus();
+    expect(note).toBeRequired();
+    expect(note).toHaveAccessibleDescription('Reason Other needs a short note');
     expect(saveStockCount).not.toHaveBeenCalled();
   });
 
@@ -297,7 +305,12 @@ describe('Stock Count', () => {
     );
     expect(
       await screen.findByText(
-        '✓ Stock count saved: SC/2026-27/0001 · 1 item changed · value change -₹2.60',
+        'Stock count SC/2026-27/0001 saved · 1 item changed · -₹2.60',
+      ),
+    ).toBeVisible();
+    expect(
+      await screen.findByText(
+        'Last saved: SC/2026-27/0001 · 1 item changed · -₹2.60',
       ),
     ).toBeVisible();
     // Saved lines are cleared and the sheet and the list read again.
@@ -375,18 +388,14 @@ describe('Stock Count', () => {
     expect(rows[1]).toHaveTextContent('+₹4.00');
   });
 
-  it('Esc goes back, and asks first when something is typed', async () => {
-    const { user, onBack } = setup(started);
+  it('tells the app what is typed; Esc goes back', async () => {
+    const { user, onBack, onDirty } = setup(started);
     await screen.findByRole('region', { name: 'Stock count items' });
+    expect(onDirty).toHaveBeenLastCalledWith(false);
     await user.keyboard('5');
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    // The app asks "Discard changes?" (App.stock.test.tsx).
     await user.keyboard('{Escape}');
-    expect(
-      await screen.findByRole('dialog', { name: 'Leave without saving?' }),
-    ).toBeVisible();
-    expect(onBack).not.toHaveBeenCalled();
-    await user.click(
-      screen.getByRole('button', { name: 'Leave without saving' }),
-    );
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 });

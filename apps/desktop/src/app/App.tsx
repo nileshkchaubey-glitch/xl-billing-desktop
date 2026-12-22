@@ -480,7 +480,7 @@ function Workspace({
     [purchaseOpen],
   );
   // Typed work without a draft: a receipt, a Payment-Out, the opening To pay on
-  // Parties, or Opening stock.
+  // Parties, or the two stock pages.
   const plainForm =
     view === 'payments'
       ? 'receipt'
@@ -490,7 +490,9 @@ function Workspace({
           ? 'opening To pay'
           : view === 'opening-stock'
             ? 'opening stock'
-            : null;
+            : view === 'stock-count'
+              ? 'stock count'
+              : null;
   const plainFormOpen = plainForm !== null;
   const [purchaseVersion, setPurchaseVersion] = useState(0);
   const {
@@ -1377,7 +1379,8 @@ function Workspace({
               api={api}
               onBack={() => navigate('items')}
               onOpenOpeningStock={() => navigate('opening-stock')}
-              onBusy={setBackupBusy}
+              onBusy={setBusy}
+              onDirty={setDirty}
             />
           )}
           {view === 'settings' && (

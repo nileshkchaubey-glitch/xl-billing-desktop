@@ -4,7 +4,12 @@ import type {
   StockCorrection,
   StockMovementPage,
 } from '../../packages/contracts';
-import { backendCommand, goToPage, seedMasters } from './helpers';
+import {
+  assertNoSeriousAccessibilityIssues,
+  backendCommand,
+  goToPage,
+  seedMasters,
+} from './helpers';
 
 test.beforeEach(async ({ request }) => {
   expect((await request.post('/__test/reset')).ok()).toBe(true);
@@ -64,14 +69,24 @@ test('stock count: preview, reason required, one numbered save with one ADJUSTME
 
   // Reason is required.
   await page.keyboard.press('F8');
-  await expect(page.getByRole('alert')).toHaveText('Choose a reason');
-  await page
-    .getByRole('combobox', { name: 'Reason', exact: true })
-    .selectOption({ label: 'Damaged' });
-  await page.keyboard.press('Control+s');
-  await expect(page.locator('.opening-stock-saved')).toHaveText(
-    /^✓ Stock count saved: SC\/\d{4}-\d{2}\/0001 · 1 item changed · value change -₹2\.40$/,
+  await expect(page.getByRole('alert')).toHaveText(
+    'Not saved. Check the reason.',
   );
+  const reason = page.getByRole('combobox', { name: 'Reason', exact: true });
+  await expect(reason).toBeFocused();
+  await expect(reason).toHaveAccessibleDescription(/Choose a reason/);
+  await reason.selectOption({ label: 'Damaged' });
+  await page.keyboard.press('Control+s');
+  await expect(
+    page.getByText(
+      /^Stock count SC\/\d{4}-\d{2}\/0001 saved · 1 item changed · -₹2\.40$/,
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      /^Last saved: SC\/\d{4}-\d{2}\/0001 · 1 item changed · -₹2\.40$/,
+    ),
+  ).toBeVisible();
   await expect(counted).toHaveValue('');
   const history = page.getByRole('region', {
     name: 'Saved stock corrections',
@@ -106,6 +121,21 @@ test('stock count: preview, reason required, one numbered save with one ADJUSTME
     { filter: { itemId: rice.id, offset: 0, limit: 10 } },
   );
   expect(riceMovements.totalRows).toBe(1);
+
+  // #136: typed work is never lost without a question.
+  await assertNoSeriousAccessibilityIssues(page);
+  await counted.fill('27');
+  await goToPage(page, 'Items');
+  const question = page.getByRole('dialog', { name: 'Discard changes?' });
+  await expect(question).toContainText('This stock count is not saved.');
+  await question.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(counted).toHaveValue('27');
+  await counted.focus();
+  await page.keyboard.press('Escape');
+  await question.getByRole('button', { name: 'Discard', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Items', exact: true }),
+  ).toBeVisible();
 
   // Fix cost from the Items register: Esc returns focus, Enter saves.
   await goToPage(page, 'Items');
