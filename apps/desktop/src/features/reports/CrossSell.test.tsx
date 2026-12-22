@@ -45,11 +45,18 @@ const report: CrossSellReport = {
   ],
 };
 
+async function chooseParty(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(
+    screen.getByRole('combobox', { name: 'Party' }),
+    `${party.name}{Enter}`,
+  );
+}
+
 function setWindow() {
-  fireEvent.change(screen.getByLabelText('Reference date'), {
+  fireEvent.change(screen.getByLabelText('As of date'), {
     target: { value: report.through },
   });
-  fireEvent.change(screen.getByLabelText('History days'), {
+  fireEvent.change(screen.getByLabelText('Days to look back'), {
     target: { value: '30' },
   });
 }
@@ -69,10 +76,15 @@ it('opens from Reports, searches Parties and shows the applied dates and both in
   );
   await user.click(screen.getByRole('button', { name: 'Items sold together' }));
   expect(crossSell).not.toHaveBeenCalled();
-  expect(screen.getByRole('button', { name: 'Run report' })).toBeDisabled();
-  await user.type(screen.getByLabelText('Find Party'), 'surat');
-  expect(screen.queryByRole('option', { name: other.name })).toBeNull();
-  await user.selectOptions(screen.getByLabelText('Party'), party.id);
+  const partyBox = screen.getByRole('combobox', { name: 'Party' });
+  await user.click(screen.getByRole('button', { name: 'Run report' }));
+  expect(partyBox).toHaveAccessibleDescription('Choose a party.');
+  expect(partyBox).toHaveFocus();
+  expect(crossSell).not.toHaveBeenCalled();
+  await user.type(partyBox, 'surat');
+  expect(screen.getAllByRole('option')).toHaveLength(1);
+  await user.keyboard('{Enter}');
+  expect(partyBox).toHaveValue(party.name);
   setWindow();
   await user.click(screen.getByRole('button', { name: 'Run report' }));
   expect(crossSell).toHaveBeenCalledWith({
@@ -83,26 +95,29 @@ it('opens from Reports, searches Parties and shows the applied dates and both in
     limit: 50,
     expectedDatasetToken: null,
   });
-  expect(
-    await screen.findByText(/07\/11\/2026 to 06\/12\/2026 inclusive/),
-  ).toHaveTextContent(party.name);
-  expect(screen.getByText(/Import cutoff 07\/11\/2026/)).toHaveTextContent(
-    /1 incomplete baskets excluded/,
+  const applied = await screen.findByRole('region', {
+    name: 'Applied filters',
+  });
+  expect(applied).toHaveTextContent(
+    `Showing: ${party.name} · 07/11/2026 to 06/12/2026`,
   );
-  expect(screen.getByText(/5 of 8 complete invoices/)).toBeInTheDocument();
-  expect(screen.getByText(/Unobserved for this Party/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/Old records were brought in up to 07\/11\/2026/),
+  ).toHaveTextContent(
+    '8 of all parties, 1 of this party. Left out: 1 incomplete bill; 2 old bill lines without a matched item.',
+  );
+  expect(screen.getAllByRole('row')[1]).toHaveTextContent(
+    'Serving trayXL-TARGET 08/11/2026Paper linerNot bought in these dates5 of 8 bills3XL-PAIR 01/12/2026',
+  );
   const supporting = screen.getByRole('button', { name: 'XL-PAIR' });
   await user.click(supporting);
   await user.click(screen.getByRole('button', { name: 'XL-TARGET' }));
   expect(open.mock.calls).toEqual([['pair-invoice'], ['target-invoice']]);
 
-  await user.clear(screen.getByLabelText('Find Party'));
-  await user.selectOptions(screen.getByLabelText('Party'), other.id);
+  await user.type(partyBox, `${other.name}{Enter}`);
   expect(supporting).toBeDisabled();
-  expect(screen.getByText(/Filters changed/)).toBeInTheDocument();
-  expect(
-    screen.getByText(/07\/11\/2026 to 06\/12\/2026 inclusive/),
-  ).toHaveTextContent(party.name);
+  expect(applied).toHaveTextContent(/Filters changed/);
+  expect(applied).toHaveTextContent(party.name);
 });
 
 it('requires applied scope for paging and rejects a mismatched dataset token', async () => {
@@ -120,11 +135,11 @@ it('requires applied scope for paging and rejects a mismatched dataset token', a
       totalRows: 51,
     });
   render(<CrossSell api={makeApi({ crossSell })} parties={[party]} />);
-  await user.selectOptions(screen.getByLabelText('Party'), party.id);
+  await chooseParty(user);
   setWindow();
   await user.click(screen.getByRole('button', { name: 'Run report' }));
   const next = await screen.findByRole('button', { name: 'Next' });
-  fireEvent.change(screen.getByLabelText('History days'), {
+  fireEvent.change(screen.getByLabelText('Days to look back'), {
     target: { value: '90' },
   });
   expect(next).toBeDisabled();
@@ -136,9 +151,7 @@ it('requires applied scope for paging and rejects a mismatched dataset token', a
       expectedDatasetToken: report.datasetToken,
     }),
   );
-  expect(
-    await screen.findByText(/Cross-sell results changed/),
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/Saved bills changed/)).toBeInTheDocument();
   expect(screen.queryByRole('table')).toBeNull();
 });
 
@@ -159,16 +172,16 @@ it('explains withheld incomplete coverage and sparse history separately', async 
       coverage: { ...report.coverage, targetBaskets: 0 },
     });
   render(<CrossSell api={makeApi({ crossSell })} parties={[party]} />);
-  await user.selectOptions(screen.getByLabelText('Party'), party.id);
+  await chooseParty(user);
   setWindow();
   const run = screen.getByRole('button', { name: 'Run report' });
   await user.click(run);
   expect(
-    await screen.findByText(/could not be attributed/),
+    await screen.findByText(/do not show their party/),
   ).toBeInTheDocument();
   expect(screen.queryByRole('table')).toBeNull();
   await user.click(run);
   expect(
-    await screen.findByText(/No complete purchases were observed/),
+    await screen.findByText(/no complete bill in these dates/),
   ).toBeInTheDocument();
 });
