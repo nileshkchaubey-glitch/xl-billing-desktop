@@ -55,12 +55,11 @@ import {
   type PaymentRegisterData,
   type PaymentSortField,
 } from './paymentRegister';
+import { matchBills, typedPaise, typedText } from '../../lib/paymentAmounts';
 import {
   checkReceipt,
   fillOldestFirst,
-  matchBills,
   receivableKey,
-  typedPaise,
   type ReceiptProblems,
 } from './receiptForm';
 
@@ -1166,14 +1165,4 @@ function PaidBills({
 function partyDetail(party: Party) {
   const due = `To receive ${money(party.outstandingPaise)}`;
   return party.city ? `${party.city} · ${due}` : due;
-}
-
-/** The typed amounts as one text, to see if the user changed them. */
-function typedText(amount: string, allocations: Record<string, string>) {
-  return JSON.stringify([
-    amount.trim(),
-    Object.entries(allocations)
-      .filter(([, text]) => text.trim())
-      .sort(([left], [right]) => left.localeCompare(right)),
-  ]);
 }

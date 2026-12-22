@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { ReportRow } from '../../../../../packages/contracts';
-import { checkReceipt, fillOldestFirst, matchBills } from './receiptForm';
+import { matchBills } from '../../lib/paymentAmounts';
+import { checkReceipt, fillOldestFirst } from './receiptForm';
 
 const row = (id: string, balancePaise: string, kind = 'INVOICE') =>
   ({ id, kind, balancePaise, reference: `BILL-${id}` }) as ReportRow;

@@ -97,11 +97,15 @@ Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit li
 
 ## Payment-Out
 
-| Action                                | Key         |
-| ------------------------------------- | ----------- |
-| Allocate oldest first (only on press) | Alt+A       |
-| Save (only when allocations = amount) | F8 / Ctrl+S |
-| Close the detail or Reverse dialog    | Escape      |
-| Register: move between payments       | Up/Down     |
+| Action                                                     | Key            |
+| ---------------------------------------------------------- | -------------- |
+| Go to Supplier                                             | F2             |
+| Open the supplier list                                     | Down, Enter    |
+| Next field (never saves)                                   | Enter          |
+| Fill oldest first (only on press)                          | Alt+A          |
+| Save (only when the amount matches bills)                  | F8 / Ctrl+S    |
+| Cancel: back to the last page (asks if something is typed) | Escape         |
+| Close the detail or Reverse dialog                         | Escape         |
+| Register: move between payments, view one                  | Up/Down, Enter |
 
 Source owners include `useInvoiceShortcuts.ts`, `usePurchaseShortcuts.ts` (New Purchase only; New Sale keys are separate), `features/stock/OpeningStock.tsx`, `features/stock/StockCount.tsx`, `features/stock/StockCorrectionDialogs.tsx`, `features/payments/Payments.tsx`, `features/payments-out/PaymentOutForm.tsx`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).

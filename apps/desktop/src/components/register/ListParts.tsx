@@ -16,13 +16,13 @@ export function ListHeading({
   title: string;
   /** Kind of work as text; the colour never stands alone. */
   chip: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div className="page-heading list-heading">
       <h1>{title}</h1>
       <span className="list-chip no-print">{chip}</span>
-      <div className="list-actions no-print">{children}</div>
+      {children && <div className="list-actions no-print">{children}</div>}
     </div>
   );
 }

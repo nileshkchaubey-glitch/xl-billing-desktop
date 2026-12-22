@@ -7,7 +7,8 @@ import type {
   SupplierPaymentInput,
   SupplierPaymentPage,
 } from '../../../../../packages/contracts';
-import { displayDate, money, parseRupees, rupees } from '../../lib/money';
+import { displayDate, money, parseDisplayDate, rupees } from '../../lib/money';
+import { matchBills, typedPaise } from '../../lib/paymentAmounts';
 
 /**
  * Payment-Out screen helpers (#101). Rust owns every saved amount and
@@ -35,16 +36,12 @@ export function dueKey(due: Pick<SupplierDue, 'kind' | 'id'>): string {
   return `${due.kind}:${due.id}`;
 }
 
-function paiseOrZero(text: string): bigint {
-  return text.trim() ? BigInt(parseRupees(text.trim())) : 0n;
-}
-
 /**
- * "Allocate oldest first": fills the rows in the order Rust gave them
- * (oldest first, opening first on the same day) until the amount is used.
- * Never runs by itself; only on the button or Alt+A.
+ * "Fill oldest first": fills the rows in the order Rust gave them (oldest
+ * first, opening first on the same day) until the amount is used. Never runs
+ * by itself; only on the button or Alt+A.
  */
-export function allocateOldestFirst(
+export function fillOldestFirst(
   dues: SupplierDue[],
   amountPaise: bigint,
 ): Record<string, string> {
@@ -60,40 +57,10 @@ export function allocateOldestFirst(
   return result;
 }
 
-export interface AllocationSummary {
-  amount: bigint;
-  allocated: bigint;
-  /** Amount − allocated; negative when over-allocated. */
-  left: bigint;
-  /** Save is allowed only when this is true. */
-  equal: boolean;
-}
-
-/** Preview of the typed allocations; null while some text is not money. */
-export function allocationSummary(
-  amount: string,
-  allocations: Record<string, string>,
-): AllocationSummary | null {
-  try {
-    const total = paiseOrZero(amount);
-    const allocated = Object.values(allocations).reduce(
-      (sum, value) => sum + paiseOrZero(value),
-      0n,
-    );
-    return {
-      amount: total,
-      allocated,
-      left: total - allocated,
-      equal: total > 0n && allocated === total,
-    };
-  } catch {
-    return null;
-  }
-}
-
 export interface PaymentOutForm {
   supplierId: string;
-  paymentDate: string;
+  /** DD/MM/YYYY as typed. */
+  date: string;
   amount: string;
   method: PaymentOutMethod;
   reference: string;
@@ -101,68 +68,93 @@ export interface PaymentOutForm {
   allocations: Record<string, string>;
 }
 
+/** One short message for each field, shown under it (#134). */
+export interface PaymentOutProblems {
+  supplier?: string;
+  amount?: string;
+  date?: string;
+  /** One message for each bill, by dueKey. */
+  bills?: Record<string, string>;
+  match?: string;
+}
+
+const NUMBER = 'Use numbers only, with up to 2 decimals.';
+
 /**
- * The Payment-Out as Rust receives it (without the request key). Each
- * allocation carries the due the screen showed, so Rust refuses it when the
- * bill changed since (stale due).
+ * Checks what is typed and gives the Payment-Out as Rust receives it (without
+ * the request key). The full amount must match bills: no advance. Each bill
+ * carries the due the screen showed, so Rust refuses it when the bill changed
+ * since (stale due).
  */
-export function buildPaymentOut(
+export function checkPaymentOut(
   form: PaymentOutForm,
   dues: SupplierDue[],
-): Omit<SupplierPaymentInput, 'idempotencyKey'> {
-  if (!form.supplierId) throw new Error('Select a Supplier');
-  if (!form.paymentDate) throw new Error('Enter the payment date');
-  let amountPaise: string;
+  duesReady: boolean,
+):
+  | { problems: PaymentOutProblems }
+  | {
+      problems: null;
+      payment: Omit<SupplierPaymentInput, 'idempotencyKey'>;
+    } {
+  const problems: PaymentOutProblems = {};
+  if (!form.supplierId) problems.supplier = 'Choose a supplier.';
+  else if (!duesReady) problems.supplier = 'Unpaid bills are not loaded yet.';
+  else if (!dues.length)
+    problems.supplier = 'This supplier has no unpaid bills.';
+
+  const paise = typedPaise(form.amount);
+  const toPay = dues.reduce((sum, due) => sum + BigInt(due.duePaise), 0n);
+  if (paise === null) problems.amount = NUMBER;
+  else if (paise === 0n) problems.amount = 'Amount must be more than 0.';
+  else if (!problems.supplier && paise > toPay)
+    problems.amount = `Only ${money(toPay)} is due.`;
+
+  let paymentDate = '';
   try {
-    amountPaise = parseRupees(form.amount.trim());
+    paymentDate = parseDisplayDate(form.date.trim());
   } catch {
-    throw new Error('Amount must be a positive amount with up to 2 decimals');
+    problems.date = 'Enter the date as DD/MM/YYYY.';
   }
-  if (BigInt(amountPaise) <= 0n)
-    throw new Error('Enter an amount greater than zero');
+
+  const wrong: Record<string, string> = {};
+  // Only bills on the screen count, so nothing hidden can match the amount.
+  const typed: Record<string, string> = {};
   const allocations = dues.flatMap((due) => {
-    const text = form.allocations[dueKey(due)]?.trim() ?? '';
-    if (!text) return [];
-    let paise: string;
-    try {
-      paise = parseRupees(text);
-    } catch {
-      throw new Error(
-        `Pay now for ${due.reference} must be a positive amount with up to 2 decimals`,
-      );
-    }
-    if (BigInt(paise) === 0n) return [];
-    return [
-      {
-        kind: due.kind,
-        targetId: due.id,
-        amountPaise: paise,
-        expectedDuePaise: due.duePaise,
-      },
-    ];
+    const key = dueKey(due);
+    typed[key] = form.allocations[key] ?? '';
+    const take = typedPaise(typed[key]);
+    if (take === null) wrong[key] = NUMBER;
+    else if (take > BigInt(due.duePaise))
+      wrong[key] = `Only ${money(due.duePaise)} is due.`;
+    return take
+      ? [
+          {
+            kind: due.kind,
+            targetId: due.id,
+            amountPaise: take.toString(),
+            expectedDuePaise: due.duePaise,
+          },
+        ]
+      : [];
   });
-  for (const key of Object.keys(form.allocations))
-    if (
-      form.allocations[key]?.trim() &&
-      !dues.some((due) => dueKey(due) === key)
-    )
-      throw new Error('Open bills changed. Review allocations before saving.');
-  const allocated = allocations.reduce(
-    (sum, row) => sum + BigInt(row.amountPaise),
-    0n,
-  );
-  if (!allocations.length || allocated !== BigInt(amountPaise))
-    throw new Error(
-      `Allocate exactly ${money(amountPaise)} before saving (allocated ${money(allocated)})`,
-    );
+  if (Object.keys(wrong).length) problems.bills = wrong;
+
+  const match = matchBills(form.amount, typed);
+  if (!Object.keys(problems).length && !match?.matched)
+    problems.match = `Match the full amount to bills: ${match?.text}.`;
+  if (Object.keys(problems).length) return { problems };
+
   return {
-    supplierId: form.supplierId,
-    paymentDate: form.paymentDate,
-    amountPaise,
-    method: form.method,
-    reference: form.reference.trim(),
-    notes: form.notes.trim(),
-    allocations,
+    problems: null,
+    payment: {
+      supplierId: form.supplierId,
+      paymentDate,
+      amountPaise: String(paise),
+      method: form.method,
+      reference: form.reference.trim(),
+      notes: form.notes.trim(),
+      allocations,
+    },
   };
 }
 
