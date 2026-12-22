@@ -65,17 +65,18 @@ test('master correction preserves identity/history and refreshes invoice lookup 
   await page
     .getByRole('button', { name: `Edit Item ${items[0].name}`, exact: true })
     .click();
-  await expect(page.getByLabel('Unit', { exact: true })).toHaveAttribute(
+  const itemDialog = page.getByRole('dialog', { name: 'Edit Item' });
+  await expect(itemDialog.getByLabel('Unit', { exact: true })).toHaveAttribute(
     'readonly',
     '',
   );
-  await expect(page.getByLabel('Qty decimal places')).toBeDisabled();
-  await page
+  await expect(itemDialog.getByLabel('Qty decimal places')).toBeDisabled();
+  await itemDialog
     .getByLabel('Item name', { exact: true })
     .fill('Corrected Synthetic Item');
-  await page.getByLabel('Brand (optional)').fill('Synthetic brand');
-  await page.getByLabel('Packing (optional)').fill('Synthetic carton');
-  await page.getByLabel('Sale rate (₹)').fill('90071992547409.93');
+  await itemDialog.getByLabel('Brand (optional)').fill('Synthetic brand');
+  await itemDialog.getByLabel('Packing (optional)').fill('Synthetic carton');
+  await itemDialog.getByLabel('Sale rate (₹)').fill('90071992547409.93');
   await page.screenshot({
     path: 'artifacts/master-editing/screenshots/item-edit.png',
   });

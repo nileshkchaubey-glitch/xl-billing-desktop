@@ -123,7 +123,7 @@ it('returns to Items with the sales history still open', async () => {
   const user = await start();
   await openPage(user, 'Items');
   await user.click(
-    screen.getByRole('button', { name: `Trace sales for ${item.name}` }),
+    screen.getByRole('button', { name: `Sales history of ${item.name}` }),
   );
   const traceRow = `Open invoice ${record.invoiceNumber}, line 1`;
   await user.click(await screen.findByRole('button', { name: traceRow }));
