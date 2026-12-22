@@ -16,6 +16,7 @@ import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
   chooseParty,
+  chooseReport,
   goToPage,
   seedMasters,
   syntheticInvoice,
@@ -148,7 +149,10 @@ test('operator polish captures readable screens and saved statement references w
   await page.getByRole('button', { name: 'Run report', exact: true }).click();
   await expect(page.locator('.report-table tbody tr')).toHaveCount(9);
   await expect(
-    page.getByText('Outstanding · As of selected date', { exact: true }),
+    page.getByText(
+      'Bills and old dues that are not fully paid on the As of date.',
+      { exact: true },
+    ),
   ).toBeVisible();
   await capture(page, 'reports');
   await page
@@ -158,12 +162,8 @@ test('operator polish captures readable screens and saved statement references w
     page.getByRole('heading', { name: 'Parties', exact: true }),
   ).toBeVisible();
   await goToPage(page, 'Reports');
-  await page
-    .getByRole('combobox', { name: 'Report', exact: true })
-    .selectOption('STATEMENT');
-  await page
-    .getByRole('combobox', { name: 'Party', exact: true })
-    .selectOption(fixture.party.id);
+  await chooseReport(page, 'Party Statement');
+  await chooseParty(page, fixture.party.name);
   await page.getByRole('button', { name: 'Run report', exact: true }).click();
   await expect(
     page

@@ -7,6 +7,7 @@ import type {
   SupplierStatement,
   SupplierStatementRow,
 } from '../../../../../packages/contracts';
+import { Button } from '../../components/FormControls';
 import { useCoordinatedPrint } from '../../services/update-activity';
 import { ErrorBanner, Modal } from '../../components/ui';
 import { money } from '../../lib/money';
@@ -164,21 +165,16 @@ export function StatementPrintPreview({
         if (!open && !pdfBusy) onClose();
       }}
       title={sheet?.dialogTitle ?? 'Party statement preview'}
-      description="Review the complete statement before printing or saving as PDF."
+      description="Check the full statement, then print it or save it as PDF."
       wide
     >
       {sheet && (
         <>
           <ErrorBanner message={printError} />
-          <div className="statement-print-controls">
-            <button
-              type="button"
-              className="button primary"
-              disabled={pdfBusy}
-              onClick={print}
-            >
+          <div className="statement-print-controls report-print-controls">
+            <Button kind="main" disabled={pdfBusy} onClick={print}>
               Print statement
-            </button>
+            </Button>
             <PdfExportActions
               api={api}
               kind="STATEMENT"
@@ -186,14 +182,9 @@ export function StatementPrintPreview({
               disabled={pdfBusy}
               onBusyChange={setPdfBusy}
             />
-            <button
-              type="button"
-              className="button"
-              disabled={pdfBusy}
-              onClick={onClose}
-            >
+            <Button shortcut="Esc" disabled={pdfBusy} onClick={onClose}>
               Close
-            </button>
+            </Button>
           </div>
           <article
             className="statement-print-sheet"
