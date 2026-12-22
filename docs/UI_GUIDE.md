@@ -110,7 +110,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - Most reports load only after Run report. Daily Cash Collection and the stock and purchase reports open with their first filters already run. After a filter is changed, the old numbers stay with "Filters changed" and Export, Print and the page buttons are locked. Numbers of one report never show under the heading of another one.
 - `ReportPartyField` (with `suppliers` for suppliers only) and `ReportItemField` search by typing; the choice changes only when a name (or "All parties") is picked. `ReportDates` has the quick dates; From date and To date show for "Choose dates". Mistakes show under the field.
 - Amounts, the cards and the Total row come from Rust and are for all rows, not only the page on screen. CSV files keep their own headings and paise. The printed statement has its own styles in `statement-print.css`.
-- The customer statement inside Parties is the same report without heading and filters. Stock and Business tips reports still have their own filters until the next parts of #138.
+- The customer statement inside Parties is the same report without heading and filters. Business tips reports still have their own filters until the next part of #138.
 
 ## Stock and purchase reports
 

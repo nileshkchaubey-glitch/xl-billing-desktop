@@ -10,8 +10,7 @@ import {
   SortHeader,
   type RegisterSort,
 } from '../../components/register/SortHeader';
-import { errorMessage, todayInIndia } from '../../lib/money';
-import { dateRange, reportDatePresets } from './reportFilters';
+import { errorMessage } from '../../lib/money';
 import {
   ReportDates,
   ReportResults,
@@ -224,32 +223,6 @@ export function ReportHeading({
         <p>{note}</p>
       </div>
       {children}
-    </div>
-  );
-}
-
-/** Quick date ranges shared with the other reports (Today … All dates). */
-export function DatePresetButtons({
-  onPick,
-}: {
-  onPick: (range: { fromDate: string; toDate: string }) => void;
-}) {
-  return (
-    <div
-      className="report-date-presets"
-      role="group"
-      aria-label="Quick date range"
-    >
-      {reportDatePresets.map(({ value, label }) => (
-        <button
-          key={value}
-          type="button"
-          className="button report-date-preset"
-          onClick={() => onPick(dateRange(value, todayInIndia()))}
-        >
-          {label}
-        </button>
-      ))}
     </div>
   );
 }

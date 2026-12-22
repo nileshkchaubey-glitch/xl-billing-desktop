@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type {
   BillingApi,
   Item,
@@ -10,16 +9,24 @@ import type {
   StockSummaryRow,
 } from '../../../../../packages/contracts';
 import { StatusBadge } from '../../components/StatusBadge';
+import { Input, Select } from '../../components/FormControls';
 import { usePageMemory } from '../../components/pageMemory';
 import { ErrorBanner, Field } from '../../components/ui';
 import { displayDate, money, rupees } from '../../lib/money';
-import { matchingReportItems } from './reportFilters';
-import { ReportPage } from './ReportParts';
 import {
-  DatePresetButtons,
+  datesText,
+  ReportCards,
+  ReportFilters,
+  ReportItemField,
+  ReportPage,
+  ReportShowing,
+  without,
+} from './ReportParts';
+import {
   ReportHeading,
   ReportTable,
   type ReportColumn,
+  useReportDates,
   useReportResult,
 } from './ReportTable';
 import {
@@ -42,18 +49,18 @@ const byPaise = (left: string, right: string) => {
   return a < b ? -1 : a > b ? 1 : 0;
 };
 
-function statusTone(row: StockSummaryRow) {
-  return row.short
-    ? 'warning'
-    : row.low || row.costMissing
-      ? 'info'
-      : 'success';
-}
+const statusTones: Record<string, 'due' | 'part' | 'paid'> = {
+  [STATUS_LABELS.SHORT]: 'due',
+  [STATUS_LABELS.LOW]: 'part',
+  [STATUS_LABELS.COST_MISSING]: 'part',
+  [STATUS_LABELS.OK]: 'paid',
+};
 
 const summaryColumns: ReportColumn<StockSummaryRow>[] = [
   {
     key: 'item',
     label: 'Item',
+    long: true,
     cell: (row) => (
       <>
         {row.itemName}
@@ -108,7 +115,7 @@ const summaryColumns: ReportColumn<StockSummaryRow>[] = [
     cell: (row) => (
       <span className="stock-status-chips">
         {stockFlags(row).map((flag) => (
-          <StatusBadge key={flag} tone={statusTone(row)}>
+          <StatusBadge key={flag} tone={statusTones[flag]}>
             {flag}
           </StatusBadge>
         ))}
@@ -163,6 +170,7 @@ export function StockSummaryReport({
       ? result.totalValuePaise
       : sumPaise(rows.map((row) => row.valuePaise));
   const title = attentionOnly ? 'Low / Short / Cost missing' : 'Stock Summary';
+  const changed = (asOf || null) !== applied.asOfDate;
   return (
     <ReportPage label={title}>
       <ReportHeading
@@ -175,30 +183,33 @@ export function StockSummaryReport({
             : 'Qty, average cost and value of every item. Totals equal the stock ledger.'
         }
       />
-      <form
-        className="card report-filters stock-purchase-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setApplied({ asOfDate: asOf || null });
-        }}
+      <ReportFilters
+        loading={loading}
+        onRun={() => setApplied({ asOfDate: asOf || null })}
       >
-        <Field label="Stock as on" hint="Blank = now">
-          <input
+        <Field label="Stock as on" hint="Empty = now">
+          <Input
             type="date"
             value={asOf}
             onChange={(event) => setAsOf(event.target.value)}
           />
         </Field>
         <Field label="Find item">
-          <input
+          <Input
             type="search"
             value={search}
             placeholder="Item name"
             onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || !search) return;
+              event.preventDefault();
+              event.stopPropagation();
+              setSearch('');
+            }}
           />
         </Field>
         <Field label="Status">
-          <select
+          <Select
             value={status}
             onChange={(event) => setStatus(event.target.value)}
           >
@@ -209,75 +220,65 @@ export function StockSummaryReport({
             <option value="LOW">{STATUS_LABELS.LOW}</option>
             <option value="COST_MISSING">{STATUS_LABELS.COST_MISSING}</option>
             {!attentionOnly && <option value="OK">{STATUS_LABELS.OK}</option>}
-          </select>
+          </Select>
         </Field>
-        <button type="submit" className="button primary" disabled={loading}>
-          {loading ? 'Loading…' : 'Run report'}
-        </button>
-      </form>
+      </ReportFilters>
       <ErrorBanner message={error} />
-      {loading && <p role="status">Loading stock…</p>}
-      {result && !result.startDate && (
-        <p className="settings-card muted">
+      {result?.startDate && (
+        <>
+          <ReportShowing
+            label="Applied stock filters"
+            parts={[
+              result.asOfDate
+                ? `As on ${displayDate(result.asOfDate)}`
+                : 'As on now',
+              `Stock started ${displayDate(result.startDate)}`,
+            ]}
+            changed={changed}
+          />
+          <ReportCards
+            label="Stock summary totals"
+            cards={[
+              {
+                label: 'Stock value',
+                value: money(result.totalValuePaise),
+                testId: 'stock-total-value',
+              },
+              { label: 'Short', value: result.shortCount },
+              { label: 'Low', value: result.lowCount },
+              { label: 'Cost missing', value: result.costMissingCount },
+            ]}
+          />
+        </>
+      )}
+      {result && !result.startDate ? (
+        <p className="card report-empty">
           Stock has not started yet. Save Opening stock first (Items &amp; Stock
           group).
         </p>
-      )}
-      {result?.startDate && (
-        <>
-          <section
-            className="report-kpi-grid"
-            aria-label="Stock summary totals"
-          >
-            <div className="report-kpi-card stock-kpi">
-              <span>Stock value</span>
-              <strong data-testid="stock-total-value">
-                {money(result.totalValuePaise)}
-              </strong>
-            </div>
-            <div className="report-kpi-card">
-              <span>Short</span>
-              <strong>{result.shortCount}</strong>
-            </div>
-            <div className="report-kpi-card">
-              <span>Low</span>
-              <strong>{result.lowCount}</strong>
-            </div>
-            <div className="report-kpi-card">
-              <span>Cost missing</span>
-              <strong>{result.costMissingCount}</strong>
-            </div>
-          </section>
-          <p className="muted">
-            Stock started {displayDate(result.startDate)} ·{' '}
-            {result.asOfDate
-              ? `As on ${displayDate(result.asOfDate)}`
-              : 'As on now'}
-          </p>
-          <ReportTable
-            name={title}
-            caption={`${title}: item, qty, average cost, value, min stock and status`}
-            columns={summaryColumns}
-            rows={rows}
-            rowKey={(row) => row.itemId}
-            memory={memory}
-            memoryKey={prefix}
-            empty={
-              attentionOnly
-                ? 'No item is Short, Low or Cost missing.'
-                : 'No items match.'
-            }
-            total={{
-              label: `Total (${countLabel(rows.length, 'item')})`,
-              cells: {
-                value: {
-                  content: money(totalValue),
-                  csv: rupees(totalValue),
-                },
-              },
-            }}
-          />
-        </>
+      ) : (
+        <ReportTable
+          name={title}
+          caption={`${title}: item, qty, average cost, value, min stock and status`}
+          columns={summaryColumns}
+          rows={result && rows}
+          rowKey={(row) => row.itemId}
+          memory={memory}
+          memoryKey={prefix}
+          empty={
+            attentionOnly
+              ? 'No item is Short, Low or Cost missing.'
+              : 'No items match.'
+          }
+          loading={loading ? 'Loading stock…' : null}
+          changed={changed}
+          total={{
+            label: `Total (${countLabel(rows.length, 'item')})`,
+            cells: {
+              value: { content: money(totalValue), csv: rupees(totalValue) },
+            },
+          }}
+        />
       )}
     </ReportPage>
   );
@@ -352,6 +353,12 @@ const ledgerColumns: ReportColumn<ItemStockLedgerRow>[] = [
   },
 ];
 
+interface LedgerFilter {
+  itemId: string;
+  fromDate: string | null;
+  toDate: string | null;
+}
+
 /** One item's stock rows with opening, in, out and a running balance (#102). */
 export function ItemStockLedgerReport({
   api,
@@ -363,144 +370,110 @@ export function ItemStockLedgerReport({
   memory?: string;
 }) {
   const [itemId, setItemId] = usePageMemory(memory, 'stockLedger.item', '');
-  const [itemSearch, setItemSearch] = usePageMemory(
+  const dates = useReportDates(memory, 'stockLedger');
+  const [applied, setApplied] = usePageMemory<LedgerFilter | null>(
     memory,
-    'stockLedger.search',
-    '',
+    'stockLedger.applied',
+    null,
   );
-  const [from, setFrom] = usePageMemory(memory, 'stockLedger.from', '');
-  const [to, setTo] = usePageMemory(memory, 'stockLedger.to', '');
-  const [formError, setFormError] = useState<string | null>(null);
-  const [applied, setApplied] = usePageMemory<{
-    itemId: string;
-    fromDate: string | null;
-    toDate: string | null;
-  } | null>(memory, 'stockLedger.applied', null);
   const { result, error, loading } = useReportResult<
-    { itemId: string; fromDate: string | null; toDate: string | null },
+    LedgerFilter,
     ItemStockLedger
   >((filter) => api.itemStockLedger(filter), applied);
-  const visible = matchingReportItems(items, itemSearch, itemId);
+  const draft: LedgerFilter = { itemId, ...dates.range };
+  const changed =
+    applied !== null &&
+    (draft.itemId !== applied.itemId ||
+      draft.fromDate !== applied.fromDate ||
+      draft.toDate !== applied.toDate);
+  const withUnit = (qty: string) => `${qty} ${result?.unit}`;
   return (
     <ReportPage label="Item stock ledger">
       <ReportHeading
         work="stock"
         chip="STOCK"
         title="Item Stock Ledger"
-        note="Every stock row of one item with in, out and a running balance by date."
+        note="Every stock row of one item, with in, out and the balance after each row."
       />
-      <form
-        className="card report-filters stock-purchase-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!itemId) {
-            setFormError('Select an item');
-            return;
-          }
-          if (from && to && from > to) {
-            setFormError('From date must be on or before To date');
-            return;
-          }
-          setFormError(null);
-          setApplied({ itemId, fromDate: from || null, toDate: to || null });
+      <ReportFilters
+        loading={loading}
+        problems={dates.problems}
+        onRun={() => {
+          if (dates.check({ item: itemId ? undefined : 'Choose an item.' }))
+            setApplied(draft);
         }}
       >
-        <Field label="Find item">
-          <input
-            type="search"
-            value={itemSearch}
-            placeholder="Item name, brand or packing"
-            onChange={(event) => setItemSearch(event.target.value)}
-          />
-        </Field>
-        <Field label="Item">
-          <select
-            value={itemId}
-            onChange={(event) => setItemId(event.target.value)}
-          >
-            <option value="">Select an item</option>
-            {visible.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="From date">
-          <input
-            type="date"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-          />
-        </Field>
-        <Field label="To date">
-          <input
-            type="date"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-          />
-        </Field>
-        <DatePresetButtons
-          onPick={(range) => {
-            setFrom(range.fromDate);
-            setTo(range.toDate);
+        <ReportItemField
+          onlyOne
+          items={items}
+          value={itemId}
+          problem={dates.problems.item}
+          onChange={(id) => {
+            setItemId(id);
+            dates.setProblems(without('item'));
           }}
         />
-        <button type="submit" className="button primary" disabled={loading}>
-          {loading ? 'Loading…' : 'Run report'}
-        </button>
-      </form>
-      <ErrorBanner message={formError ?? error} />
-      {loading && <p role="status">Loading stock rows…</p>}
+        {dates.field}
+      </ReportFilters>
+      <ErrorBanner message={error} />
+      {applied && (
+        <ReportShowing
+          label="Applied ledger filters"
+          parts={[
+            result?.itemName ??
+              items.find((item) => item.id === applied.itemId)?.name ??
+              'Selected item',
+            datesText(applied.fromDate, applied.toDate),
+          ]}
+          changed={changed}
+        />
+      )}
       {result && (
-        <>
-          <section
-            className="report-kpi-grid"
-            aria-label="Item stock ledger totals"
-          >
-            <div className="report-kpi-card">
-              <span>Opening</span>
-              <strong>
-                {result.openingQty} {result.unit}
-              </strong>
-              <small>{money(result.openingValuePaise)}</small>
-            </div>
-            <div className="report-kpi-card">
-              <span>In</span>
-              <strong>
-                {result.inQty} {result.unit}
-              </strong>
-              <small>{money(result.inValuePaise)}</small>
-            </div>
-            <div className="report-kpi-card">
-              <span>Out</span>
-              <strong>
-                {result.outQty} {result.unit}
-              </strong>
-              <small>{money(result.outValuePaise)}</small>
-            </div>
-            <div className="report-kpi-card stock-kpi">
-              <span>Closing</span>
-              <strong data-testid="ledger-closing">
-                {result.closingQty} {result.unit}
-              </strong>
-              <small>{money(result.closingValuePaise)}</small>
-            </div>
-          </section>
-          <ReportTable
-            name={`Stock ledger ${result.itemName}`}
-            caption={`Stock rows of ${result.itemName}`}
-            columns={ledgerColumns}
-            rows={result.rows}
-            rowKey={(row) => row.id}
-            memory={memory}
-            memoryKey="stockLedger"
-            empty={
-              result.startDate
-                ? 'No stock rows in these dates.'
-                : 'Stock has not started yet.'
-            }
-            total={{
+        <ReportCards
+          label="Item stock ledger totals"
+          cards={[
+            {
+              label: 'Opening',
+              value: withUnit(result.openingQty),
+              note: money(result.openingValuePaise),
+            },
+            {
+              label: 'In',
+              value: withUnit(result.inQty),
+              note: money(result.inValuePaise),
+            },
+            {
+              label: 'Out',
+              value: withUnit(result.outQty),
+              note: money(result.outValuePaise),
+            },
+            {
+              label: 'Closing',
+              value: withUnit(result.closingQty),
+              note: money(result.closingValuePaise),
+              testId: 'ledger-closing',
+            },
+          ]}
+        />
+      )}
+      {applied && (
+        <ReportTable
+          name={result ? `Stock ledger ${result.itemName}` : 'Stock ledger'}
+          caption={`Stock rows of ${result?.itemName ?? 'one item'}`}
+          columns={ledgerColumns}
+          rows={result && result.rows}
+          rowKey={(row) => row.id}
+          memory={memory}
+          memoryKey="stockLedger"
+          empty={
+            result?.startDate
+              ? 'No stock rows in these dates.'
+              : 'Stock has not started yet.'
+          }
+          loading={loading ? 'Loading stock rows…' : null}
+          changed={changed}
+          total={
+            result && {
               label: `Total (${countLabel(result.rows.length, 'row')})`,
               cells: {
                 in: { content: result.inQty, csv: result.inQty },
@@ -511,9 +484,9 @@ export function ItemStockLedgerReport({
                   csv: rupees(result.closingValuePaise),
                 },
               },
-            }}
-          />
-        </>
+            }
+          }
+        />
       )}
     </ReportPage>
   );
@@ -538,12 +511,14 @@ const correctionColumns: ReportColumn<StockCorrection>[] = [
   {
     key: 'reason',
     label: 'Reason',
+    long: true,
     cell: (row) => row.reason,
     csv: (row) => row.reason,
   },
   {
     key: 'items',
     label: 'Items',
+    long: true,
     cell: (row) =>
       row.lines.length === 1
         ? row.lines[0].itemName
@@ -560,6 +535,12 @@ const correctionColumns: ReportColumn<StockCorrection>[] = [
   },
 ];
 
+interface CorrectionFilter {
+  kind: StockCorrectionKind | null;
+  fromDate: string | null;
+  toDate: string | null;
+}
+
 /** Saved stock corrections in a date range with their value change (#102). */
 export function StockCorrectionsReport({
   api,
@@ -569,31 +550,24 @@ export function StockCorrectionsReport({
   memory?: string;
 }) {
   const [kind, setKind] = usePageMemory(memory, 'stockCorrections.kind', '');
-  const [from, setFrom] = usePageMemory(memory, 'stockCorrections.from', '');
-  const [to, setTo] = usePageMemory(memory, 'stockCorrections.to', '');
-  const [formError, setFormError] = useState<string | null>(null);
-  const [applied, setApplied] = usePageMemory<{
-    kind: string | null;
-    fromDate: string | null;
-    toDate: string | null;
-  }>(memory, 'stockCorrections.applied', {
-    kind: null,
-    fromDate: null,
-    toDate: null,
-  });
+  const dates = useReportDates(memory, 'stockCorrections');
+  const [applied, setApplied] = usePageMemory<CorrectionFilter>(
+    memory,
+    'stockCorrections.applied',
+    { kind: null, fromDate: null, toDate: null },
+  );
   const { result, error, loading } = useReportResult(
-    (filter: {
-      kind: string | null;
-      fromDate: string | null;
-      toDate: string | null;
-    }) =>
-      loadAllCorrections(api, {
-        kind: filter.kind as StockCorrectionKind | null,
-        fromDate: filter.fromDate,
-        toDate: filter.toDate,
-      }),
+    (filter: CorrectionFilter) => loadAllCorrections(api, filter),
     applied,
   );
+  const draft: CorrectionFilter = {
+    kind: (kind || null) as StockCorrectionKind | null,
+    ...dates.range,
+  };
+  const changed =
+    draft.kind !== applied.kind ||
+    draft.fromDate !== applied.fromDate ||
+    draft.toDate !== applied.toDate;
   const rows = result ?? [];
   const total = sumPaise(rows.map((row) => row.valueChangePaise));
   return (
@@ -602,26 +576,17 @@ export function StockCorrectionsReport({
         work="stock"
         chip="STOCK"
         title="Stock corrections"
-        note="Opening stock, Adjust stock, Stock count and Fix cost, newest first. Value change shows in Profit as Stock corrections."
+        note="Opening stock, Adjust stock, Stock count and Fix cost, newest first."
       />
-      <form
-        className="card report-filters stock-purchase-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (from && to && from > to) {
-            setFormError('From date must be on or before To date');
-            return;
-          }
-          setFormError(null);
-          setApplied({
-            kind: kind || null,
-            fromDate: from || null,
-            toDate: to || null,
-          });
+      <ReportFilters
+        loading={loading}
+        problems={dates.problems}
+        onRun={() => {
+          if (dates.check()) setApplied(draft);
         }}
       >
         <Field label="Kind">
-          <select
+          <Select
             value={kind}
             onChange={(event) => setKind(event.target.value)}
           >
@@ -631,52 +596,37 @@ export function StockCorrectionsReport({
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
-        <Field label="From date">
-          <input
-            type="date"
-            value={from}
-            onChange={(event) => setFrom(event.target.value)}
-          />
-        </Field>
-        <Field label="To date">
-          <input
-            type="date"
-            value={to}
-            onChange={(event) => setTo(event.target.value)}
-          />
-        </Field>
-        <DatePresetButtons
-          onPick={(range) => {
-            setFrom(range.fromDate);
-            setTo(range.toDate);
-          }}
-        />
-        <button type="submit" className="button primary" disabled={loading}>
-          {loading ? 'Loading…' : 'Run report'}
-        </button>
-      </form>
-      <ErrorBanner message={formError ?? error} />
-      {loading && <p role="status">Loading corrections…</p>}
-      {result && (
-        <ReportTable
-          name="Stock corrections"
-          caption="Saved stock corrections with value change"
-          columns={correctionColumns}
-          rows={rows}
-          rowKey={(row) => row.id}
-          memory={memory}
-          memoryKey="stockCorrections"
-          empty="No stock corrections in these dates."
-          total={{
-            label: `Total (${countLabel(rows.length, 'correction')})`,
-            cells: {
-              value: { content: signedMoney(total), csv: rupees(total) },
-            },
-          }}
-        />
-      )}
+        {dates.field}
+      </ReportFilters>
+      <ErrorBanner message={error} />
+      <ReportShowing
+        label="Applied correction filters"
+        parts={[
+          applied.kind ? CORRECTION_KINDS[applied.kind] : 'All kinds',
+          datesText(applied.fromDate, applied.toDate),
+        ]}
+        changed={changed}
+      />
+      <ReportTable
+        name="Stock corrections"
+        caption="Saved stock corrections with value change"
+        columns={correctionColumns}
+        rows={result}
+        rowKey={(row) => row.id}
+        memory={memory}
+        memoryKey="stockCorrections"
+        empty="No stock corrections in these dates."
+        loading={loading ? 'Loading corrections…' : null}
+        changed={changed}
+        total={{
+          label: `Total (${countLabel(rows.length, 'correction')})`,
+          cells: {
+            value: { content: signedMoney(total), csv: rupees(total) },
+          },
+        }}
+      />
     </ReportPage>
   );
 }

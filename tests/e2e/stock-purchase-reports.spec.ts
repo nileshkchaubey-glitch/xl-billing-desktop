@@ -103,6 +103,7 @@ test('opening stock, a purchase and a sale show in the stock and purchase report
   await expect(stockRows.locator('.register-total-row')).toContainText(
     '₹20.00',
   );
+  await assertNoSeriousAccessibilityIssues(page);
 
   const purchaseGroup = picker.getByRole('region', {
     name: 'Purchase',
