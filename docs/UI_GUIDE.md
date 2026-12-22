@@ -83,11 +83,11 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 
 ## Payment-Out
 
-- One page (`features/payments-out`) after Purchases in the Purchase group, in amber (`--work-payment-out`, `payments-out.css`): top band, PAYMENT-OUT chip, tinted entry card, amber table header and Save. The sidebar "+" opens it on Supplier.
-- Form: Supplier (Supplier and Both parties only) with its To pay, Payment date, Amount, Method (Cash, Bank, UPI, Other), Reference, Notes. Open bills and the opening To pay come from Rust `supplier_open_bills`, oldest first: Date, Our no., Supplier bill no., Total, Due, Pay now.
-- "Allocate oldest first" (Alt+A) fills Pay now from the oldest row until the amount is used; it never runs by itself. The footer says "Allocated ₹X of ₹Y ✓" (or what is left or over). Save (F8 / Ctrl+S) works only when the allocations equal the amount (no advance); each allocation sends the due it showed (`expectedDuePaise`) and Rust checks everything again.
+- One page (`features/payments-out`) after Purchases in the Purchase group, in amber (`--work-payment-out`). The form is the Payment-In form (`.receipt-*` styles in `screen-payment-in.css`): same keys, toast, "Last saved" line, errors under the field and "Discard changes?". The sidebar "+" opens it on Supplier.
+- Form: Supplier (Supplier and Both parties only) with its To pay under it, Amount, Method (Cash, Bank, UPI, Other), Payment date, Reference, Notes. Unpaid bills and the opening To pay come from Rust `supplier_open_bills`, oldest first: Date, Our no., Supplier bill no., Total, Due, Pay now. After a save the supplier stays, so its new To pay shows.
+- "Fill oldest first" (Alt+A) fills Pay now from the oldest row until the amount is used; it never runs by itself. The Save bar says "₹X matched ✓" (or what is left or too much). Save (F8 / Ctrl+S) works only when the bills match the full amount (no advance); each bill sends the due it showed (`expectedDuePaise`) and Rust checks everything again.
 - Request key: a retry of the same payment reuses it; any change gets a new one. Rust messages (for example "changed: To pay is now …") are shown as they are, and the bills are read again; typed amounts stay only on rows whose due did not change.
-- Quick Pay (New Purchase saved bill, purchase page) opens the page with the supplier and the bill; its due is read again from Rust before the amount and allocation are prefilled, and focus starts on Amount.
+- Quick Pay (New Purchase saved bill, purchase page) opens the page with the supplier and the bill; its due is read again from Rust before the amount is prefilled, and focus starts on Amount. Back opens the purchase page with its new To pay.
 - The Payment-Out register below uses the shared register parts (date range, status filter, sort, Total row of active payments, Export CSV and Print, row keys). View shows `get_payment_out`; Reverse needs a reason, is audited and moves the payment to its Recycle Bin, so its bills are due again.
 
 ## Parties: To pay and supplier side

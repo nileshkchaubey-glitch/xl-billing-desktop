@@ -1,5 +1,8 @@
 import { useCallback, useState } from 'react';
 import type { BillingApi, Party } from '../../../../../packages/contracts';
+import { ListHeading } from '../../components/register/ListParts';
+import { ErrorBanner } from '../../components/ui';
+import { errorMessage } from '../../lib/money';
 import { PaymentOutForm } from './PaymentOutForm';
 import { PaymentOutRegister } from './PaymentOutRegister';
 
@@ -15,6 +18,8 @@ export function PaymentOutPage({
   initialPurchaseId,
   onChanged,
   onBusy,
+  onDirty,
+  onBack,
 }: {
   api: BillingApi;
   parties: Party[];
@@ -22,29 +27,30 @@ export function PaymentOutPage({
   initialPurchaseId?: string;
   onChanged: () => Promise<void>;
   onBusy: (busy: boolean) => void;
+  onDirty?: (dirty: boolean) => void;
+  onBack?: () => void;
 }) {
   const [supplierId, setSupplierId] = useState(initialSupplierId ?? '');
-  const [refresh, setRefresh] = useState(0);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const changed = useCallback(async () => {
-    setRefresh((value) => value + 1);
-    await onChanged();
-  }, [onChanged]);
+  const [saves, setSaves] = useState(0);
+  const [reversals, setReversals] = useState(0);
+  const refresh = saves + reversals;
+  const [error, setError] = useState<string | null>(null);
+  /** The payment is saved by now, so a failed refresh must not say "Not saved". */
+  const reloadApp = useCallback(
+    async (done: string) => {
+      setError(null);
+      try {
+        await onChanged();
+      } catch (cause) {
+        setError(`${done}; list refresh failed: ${errorMessage(cause)}`);
+      }
+    },
+    [onChanged],
+  );
   return (
-    <div
-      className="payment-out-workspace"
-      role="region"
-      aria-label="Payment-Out"
-    >
-      <header className="page-heading payment-out-heading">
-        <div className="payment-out-title">
-          <span className="work-chip">Payment-Out</span>
-          <h1>Payment-Out</h1>
-        </div>
-        <p className="muted">
-          Pay a supplier and allocate the payment to open bills
-        </p>
-      </header>
+    <>
+      <ListHeading title="Payment-Out" chip="Payment-Out" />
+      <ErrorBanner message={error} />
       <PaymentOutForm
         api={api}
         parties={parties}
@@ -52,17 +58,24 @@ export function PaymentOutPage({
         onSupplier={setSupplierId}
         initialPurchaseId={initialPurchaseId}
         refresh={refresh}
-        keysEnabled={!dialogOpen}
-        onSaved={changed}
+        reversals={reversals}
+        onSaved={() => {
+          setSaves((value) => value + 1);
+          return reloadApp('Payment-Out saved');
+        }}
         onBusy={onBusy}
+        onDirty={onDirty}
+        onBack={onBack}
       />
       <PaymentOutRegister
         api={api}
         supplierId={supplierId}
         refresh={refresh}
-        onDialog={setDialogOpen}
-        onChanged={changed}
+        onReversed={() => {
+          setReversals((value) => value + 1);
+          return reloadApp('Payment-Out reversed');
+        }}
       />
-    </div>
+    </>
   );
 }

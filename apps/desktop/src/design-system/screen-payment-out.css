@@ -1,1 +1,11 @@
-/* Payment-Out (#134). Values only from tokens.css, inside @media screen. */
+/* Payment-Out (#134). Values only from tokens.css, inside @media screen.
+   The form uses the .receipt-* rules in screen-payment-in.css. */
+@media screen {
+  .app-shell.premium-workspace[data-screen='payments-out'] {
+    --screen-work: var(--work-payment-out);
+    --screen-work-soft: var(--work-payment-out-soft);
+  }
+  .app-shell.premium-workspace[data-screen='payments-out'] .main-content {
+    padding-bottom: var(--sp-24);
+  }
+}

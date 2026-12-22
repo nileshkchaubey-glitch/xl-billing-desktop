@@ -6,6 +6,7 @@ import type {
   SupplierPaymentInput,
 } from '../../../../../packages/contracts';
 import { PageMemoryProvider } from '../../components/pageMemory';
+import { ToastProvider } from '../../components/SaveMessages';
 import { PaymentOutPage } from './PaymentOutPage';
 import {
   bothParty,
@@ -28,13 +29,15 @@ function renderPage(
   const changed = vi.fn().mockResolvedValue(undefined);
   render(
     <PageMemoryProvider>
-      <PaymentOutPage
-        api={api}
-        parties={[supplier, bothParty, customer]}
-        onChanged={changed}
-        onBusy={vi.fn()}
-        {...props}
-      />
+      <ToastProvider>
+        <PaymentOutPage
+          api={api}
+          parties={[supplier, bothParty, customer]}
+          onChanged={changed}
+          onBusy={vi.fn()}
+          {...props}
+        />
+      </ToastProvider>
     </PageMemoryProvider>,
   );
   return { user, changed };
@@ -51,22 +54,26 @@ async function chooseSupplier(user: User, name = supplier.name) {
 }
 
 const saveButton = () =>
-  screen.getByRole('button', { name: /Save Payment-Out/ });
+  screen.getByRole('button', { name: 'Save Payment-Out' });
+const total = () => screen.getByRole('status', { name: 'Payment total' });
+const list = () => screen.findByRole('region', { name: 'Payment-Out records' });
 const created = (api: BillingApi, call = 0) =>
   vi.mocked(api.createPaymentOut).mock.calls[call][0] as SupplierPaymentInput;
 
 describe('Payment-Out', () => {
-  it('shows the amber PAYMENT-OUT page and only Supplier and Both parties', async () => {
+  it('shows the PAYMENT-OUT page and finds only Supplier and Both parties', async () => {
     const api = paymentOutApi();
     const { user } = renderPage(api);
     expect(
       screen.getByRole('heading', { name: 'Payment-Out', level: 1 }),
     ).toBeVisible();
     expect(
-      screen.getByText('Payment-Out', { selector: '.work-chip' }),
+      screen.getByText('Payment-Out', { selector: '.list-chip' }),
     ).toBeVisible();
     const lookup = screen.getByRole('combobox', { name: 'Supplier' });
+    // The list does not cover the form until the user asks for it.
     expect(lookup).toHaveFocus();
+    expect(lookup).toHaveAttribute('aria-expanded', 'false');
     await user.click(lookup);
     const names = within(screen.getByRole('listbox'))
       .getAllByRole('option')
@@ -76,13 +83,16 @@ describe('Payment-Out', () => {
     expect(names.some((name) => name.includes(customer.name))).toBe(false);
   });
 
-  it('lists open bills oldest first, allocates only on Alt+A and saves with each due', async () => {
+  it('lists unpaid bills oldest first, fills only on Alt+A and saves with each due', async () => {
     const api = paymentOutApi();
     const { user, changed } = renderPage(api);
     await chooseSupplier(user);
-    expect(await screen.findByText('₹2,300.00')).toBeVisible();
+    expect(
+      screen.getByRole('combobox', { name: 'Supplier' }),
+    ).toHaveAccessibleDescription(/To pay ₹2,300.00/);
+    expect(screen.getByRole('textbox', { name: 'Amount (₹)' })).toHaveFocus();
     const rows = within(
-      screen.getByRole('region', { name: 'Open bills, oldest first' }),
+      screen.getByRole('region', { name: 'Unpaid bills, oldest first' }),
     ).getAllByRole('row') as HTMLTableRowElement[];
     expect(rows.slice(1).map((row) => row.cells[1].textContent)).toEqual(
       dues.map((due) => due.reference),
@@ -95,16 +105,13 @@ describe('Payment-Out', () => {
       screen.getByRole('textbox', { name: 'Amount (₹)' }),
       '1200',
     );
-    // Never automatic: nothing is allocated until Alt+A.
+    // Never automatic: nothing is filled until Alt+A.
     expect(
       screen.getByRole('textbox', {
         name: `Pay now for ${olderBill.reference}`,
       }),
     ).toHaveValue('');
-    expect(saveButton()).toBeDisabled();
-    expect(
-      screen.getByRole('status', { name: 'Allocation status' }),
-    ).toHaveTextContent('Allocated ₹0.00 of ₹1,200.00 · ₹1,200.00 left');
+    expect(total()).toHaveTextContent('₹1,200.00 left to match');
     await user.keyboard('{Alt>}a{/Alt}');
     expect(
       screen.getByRole('textbox', { name: 'Pay now for Opening To pay' }),
@@ -117,10 +124,7 @@ describe('Payment-Out', () => {
     expect(
       screen.getByRole('textbox', { name: 'Pay now for PUR/2026-27/000002' }),
     ).toHaveValue('');
-    expect(
-      screen.getByRole('status', { name: 'Allocation status' }),
-    ).toHaveTextContent('Allocated ₹1,200.00 of ₹1,200.00 ✓');
-    expect(saveButton()).toBeEnabled();
+    expect(total()).toHaveTextContent('₹1,200.00 matched ✓');
 
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Method' }),
@@ -149,10 +153,21 @@ describe('Payment-Out', () => {
     });
     expect(
       await screen.findByText(
-        `Payment-Out saved: ₹1,200.00 to ${supplier.name}.`,
+        `Payment-Out saved · ₹1,200.00 · ${supplier.name}`,
       ),
     ).toBeVisible();
     expect(changed).toHaveBeenCalled();
+    // The form is empty, the supplier stays, and one more key saves nothing.
+    expect(total()).toHaveTextContent(
+      `Last saved: ₹1,200.00 · ${supplier.name}`,
+    );
+    const lookup = screen.getByRole('combobox', { name: 'Supplier' });
+    await waitFor(() => expect(lookup).toHaveFocus());
+    expect(lookup).toHaveValue(supplier.name);
+    expect(screen.getByRole('textbox', { name: 'Amount (₹)' })).toHaveValue('');
+    await user.keyboard('{F8}');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(api.createPaymentOut).toHaveBeenCalledTimes(1);
     // The bills are read again after the save.
     await waitFor(() =>
       expect(
@@ -161,25 +176,38 @@ describe('Payment-Out', () => {
     );
   });
 
-  it('never saves while the allocations differ from the amount', async () => {
+  it('never saves while the bills differ from the amount, and shows each mistake at its field', async () => {
     const api = paymentOutApi();
     const { user } = renderPage(api);
+    await user.keyboard('{F8}');
+    const lookup = screen.getByRole('combobox', { name: 'Supplier' });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Not saved. Check the fields in red.',
+    );
+    expect(lookup).toHaveFocus();
+    expect(lookup).toHaveAccessibleDescription(/Choose a supplier\./);
     await chooseSupplier(user);
     await user.type(screen.getByRole('textbox', { name: 'Amount (₹)' }), '600');
-    await user.type(
-      screen.getByRole('textbox', { name: 'Pay now for Opening To pay' }),
-      '500',
-    );
-    expect(saveButton()).toBeDisabled();
-    expect(
-      screen.getByRole('status', { name: 'Allocation status' }),
-    ).toHaveTextContent('Allocated ₹500.00 of ₹600.00 · ₹100.00 left');
+    const opening = screen.getByRole('textbox', {
+      name: 'Pay now for Opening To pay',
+    });
+    await user.type(opening, '500');
+    expect(total()).toHaveTextContent('₹100.00 left to match');
     await user.keyboard('{Control>}s{/Control}');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Match the full amount to bills: ₹100.00 left to match.',
+    );
+    expect(opening).toHaveFocus();
+    await user.clear(opening);
+    await user.type(opening, '600{F8}');
+    expect(opening).toHaveAccessibleDescription('Only ₹500.00 is due.');
+    // Enter only moves on.
+    await user.keyboard('{Enter}');
     expect(
-      await screen.findByText(
-        'Allocate exactly ₹600.00 before saving (allocated ₹500.00)',
-      ),
-    ).toBeVisible();
+      screen.getByRole('textbox', {
+        name: `Pay now for ${olderBill.reference}`,
+      }),
+    ).toHaveFocus();
     expect(api.createPaymentOut).not.toHaveBeenCalled();
   });
 
@@ -200,18 +228,22 @@ describe('Payment-Out', () => {
     const { user } = renderPage(api);
     await chooseSupplier(user);
     await user.type(screen.getByRole('textbox', { name: 'Amount (₹)' }), '500');
-    await user.click(
-      screen.getByRole('button', { name: /Allocate oldest first/ }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Fill oldest first' }));
     await user.click(saveButton());
-    expect(await screen.findByText('Database is busy')).toBeVisible();
+    expect(
+      await screen.findByText('Not saved. Database is busy'),
+    ).toBeVisible();
     await waitFor(() => expect(saveButton()).toBeEnabled());
     await user.click(saveButton());
     expect(
       await screen.findByText(
-        'PUR/2026-27/000001 changed: To pay is now ₹600.00. Reload and allocate again.',
+        'Not saved. PUR/2026-27/000001 changed: To pay is now ₹600.00. Reload and allocate again.',
       ),
     ).toBeVisible();
+    // Nothing typed is lost.
+    expect(screen.getByRole('textbox', { name: 'Amount (₹)' })).toHaveValue(
+      '500',
+    );
     expect(created(api, 1).idempotencyKey).toBe(created(api, 0).idempotencyKey);
     // After an error the open bills are read again from Rust.
     expect(
@@ -222,15 +254,85 @@ describe('Payment-Out', () => {
     const amount = screen.getByRole('textbox', { name: 'Amount (₹)' });
     await user.clear(amount);
     await user.type(amount, '400');
-    await user.click(
-      screen.getByRole('button', { name: /Allocate oldest first/ }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Fill oldest first' }));
     await waitFor(() => expect(saveButton()).toBeEnabled());
     await user.click(saveButton());
     await waitFor(() => expect(api.createPaymentOut).toHaveBeenCalledTimes(3));
     expect(created(api, 2).idempotencyKey).not.toBe(
       created(api, 0).idempotencyKey,
     );
+  });
+
+  it('says that a payment is saved even when the lists cannot be read again', async () => {
+    const api = paymentOutApi();
+    const { user, changed } = renderPage(api);
+    changed.mockRejectedValue(new Error('Synthetic refresh failure'));
+    await chooseSupplier(user);
+    await user.keyboard('500{Alt>}a{/Alt}{F8}');
+    expect(
+      await screen.findByText(
+        'Payment-Out saved; list refresh failed: Synthetic refresh failure',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/Not saved/)).not.toBeInTheDocument();
+  });
+
+  it('offers Try again when the unpaid bills could not be loaded', async () => {
+    const api = paymentOutApi();
+    vi.mocked(api.supplierOpenBills).mockRejectedValueOnce(
+      new Error('Synthetic load failure'),
+    );
+    const { user } = renderPage(api, { initialSupplierId: supplier.id });
+    expect(
+      await screen.findByText('Unpaid bills could not be loaded.'),
+    ).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Synthetic load failure',
+    );
+    await user.type(screen.getByRole('textbox', { name: 'Amount (₹)' }), '70');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(
+      await screen.findByLabelText(`Pay now for ${olderBill.reference}`),
+    ).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Amount (₹)' })).toHaveValue(
+      '70',
+    );
+  });
+
+  it('shows no old due or "Last saved" after a failed read or a reversal', async () => {
+    const api = paymentOutApi();
+    const { user } = renderPage(api);
+    await chooseSupplier(user);
+    await user.keyboard('500{Alt>}a{/Alt}');
+    vi.mocked(api.supplierOpenBills).mockRejectedValueOnce(
+      new Error('Synthetic load failure'),
+    );
+    await user.keyboard('{F8}');
+    expect(
+      await screen.findByText('Unpaid bills could not be loaded.'),
+    ).toBeVisible();
+    expect(total()).toHaveTextContent('Last saved: ₹500.00');
+    expect(screen.queryByLabelText(/^Pay now for/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: 'Supplier' }),
+    ).toHaveAccessibleDescription(/To pay could not be loaded/);
+    await user.click(
+      await within(await list()).findByRole('button', {
+        name: /^Reverse Payment-Out/,
+      }),
+    );
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Reason for reversal' }),
+      'Synthetic mistake',
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Reverse Payment-Out' }),
+    );
+    expect(
+      await screen.findByLabelText('Pay now for Opening To pay'),
+    ).toBeVisible();
+    expect(total()).not.toHaveTextContent('Last saved');
   });
 
   it('Quick Pay prefills the bill from a fresh read of its due', async () => {
@@ -262,7 +364,7 @@ describe('Payment-Out', () => {
       screen.getByRole('textbox', { name: 'Pay now for Opening To pay' }),
     ).toHaveValue('');
     expect(api.supplierOpenBills).toHaveBeenCalledWith(supplier.id);
-    expect(saveButton()).toBeEnabled();
+    expect(total()).toHaveTextContent('₹1,000.00 matched ✓');
   });
 
   it('Quick Pay says so when the bill has nothing to pay', async () => {
@@ -273,7 +375,7 @@ describe('Payment-Out', () => {
     });
     expect(
       await screen.findByText(
-        'This purchase bill has nothing to pay. Review open bills.',
+        'This purchase bill has nothing to pay. Choose another bill.',
       ),
     ).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Amount (₹)' })).toHaveValue('');
