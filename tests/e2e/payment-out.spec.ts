@@ -321,8 +321,17 @@ test('A Both party shows To receive and To pay separately on Parties', async ({
   // Opening To pay from the party: audited, adds to To pay.
   const form = detail.getByRole('form', { name: 'Set opening To pay' });
   await form.getByRole('textbox', { name: 'Opening To pay (₹)' }).fill('10');
-  await form.getByRole('button', { name: 'Set opening To pay' }).click();
-  await expect(detail.getByText('Opening To pay saved.')).toBeVisible();
+  // Leaving with typed work asks first; Esc keeps it.
+  await goToPage(page, 'Items');
+  await expect(
+    page.getByRole('dialog', { name: 'Discard changes?' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await form.getByRole('textbox', { name: 'Opening To pay (₹)' }).press('F8');
+  await expect(
+    page.getByText(`Opening To pay saved · ₹10.00 · ${BOTH}`),
+  ).toBeVisible();
+  await expect(form).toHaveCount(0);
   await expect(statement.locator('tfoot')).toContainText('₹50.00');
   await expect(row.locator('.party-to-pay-amount')).toHaveText('₹50.00');
   await expect(row.locator('.party-due-amount')).toHaveText('₹105.00');

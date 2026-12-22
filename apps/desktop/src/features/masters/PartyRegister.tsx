@@ -1,7 +1,8 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
 import type { BillingApi, Party } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
+import { DiscardDialog } from '../../components/DiscardDialog';
 import { Button, Select } from '../../components/FormControls';
 import { Icon } from '../../components/Icon';
 import {
@@ -60,6 +61,8 @@ export function PartyRegister({
   renderHistory,
   loadDueTotal,
   toPay,
+  unsaved = false,
+  saving = false,
   renderSupplier,
 }: {
   parties: Party[];
@@ -75,6 +78,10 @@ export function PartyRegister({
   loadDueTotal?: BillingApi['partyDueTotal'];
   /** Supplier To pay by party id (#101); never netted with Due. */
   toPay?: Record<string, string>;
+  /** Something typed in the details is not saved: ask before another Party. */
+  unsaved?: boolean;
+  /** The typed work is being saved: the Party cannot change now. */
+  saving?: boolean;
   /** Supplier side of a Supplier or Both party (#101). */
   renderSupplier?: (party: Party) => ReactNode;
 }) {
@@ -116,9 +123,22 @@ export function PartyRegister({
     [shownParties, sort],
   );
   const selectedParty =
-    shownParties.find((party) => party.id === selectedId) ??
+    // A search never hides the Party that has typed, unsaved work.
+    (unsaved || saving ? parties : shownParties).find(
+      (party) => party.id === selectedId,
+    ) ??
     // Not the first row: sorting must never open another Party by itself.
     shownParties[0];
+  const [nextId, setNextId] = useState<string | null>(null);
+  const openId = selectedParty?.id;
+  useEffect(() => {
+    if (unsaved && openId) setSelectedId(openId);
+  }, [unsaved, openId, setSelectedId]);
+  function choose(id: string) {
+    if (saving || id === openId) return;
+    if (unsaved) setNextId(id);
+    else setSelectedId(id);
+  }
   const selectedType = selectedParty ? partyTypeOf(selectedParty) : null;
   const toPayText = (party: Party) => {
     const value = toPay?.[party.id];
@@ -238,7 +258,7 @@ export function PartyRegister({
                         type="button"
                         aria-label={`Select Party ${party.name}`}
                         aria-pressed={selectedParty?.id === party.id}
-                        onClick={() => setSelectedId(party.id)}
+                        onClick={() => choose(party.id)}
                       >
                         <strong>{party.name}</strong>
                         <span className="record-subtitle">
@@ -407,6 +427,15 @@ export function PartyRegister({
           </section>
         )}
       </div>
+      <DiscardDialog
+        open={nextId !== null}
+        message={`What you typed for ${selectedParty?.name ?? 'this Party'} is not saved.`}
+        onKeepEditing={() => setNextId(null)}
+        onDiscard={() => {
+          if (nextId) setSelectedId(nextId);
+          setNextId(null);
+        }}
+      />
     </>
   );
 }

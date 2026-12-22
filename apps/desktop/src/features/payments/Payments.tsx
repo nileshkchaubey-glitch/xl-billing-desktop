@@ -9,6 +9,7 @@ import type {
   ReportRow,
 } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
+import { enterNext } from '../../components/enterNext';
 import { Button, Input, Select } from '../../components/FormControls';
 import { LastSaved, useToast } from '../../components/SaveMessages';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -482,25 +483,6 @@ export function Payments({
     window.addEventListener('keydown', keyboard);
     return () => window.removeEventListener('keydown', keyboard);
   });
-  /** Enter goes to the next field. Only F8, Ctrl+S and the button save. */
-  function enterNext(event: React.KeyboardEvent<HTMLFormElement>) {
-    if (
-      event.key !== 'Enter' ||
-      event.defaultPrevented ||
-      !(event.target instanceof HTMLElement) ||
-      !event.target.matches('input, select')
-    )
-      return;
-    event.preventDefault();
-    const fields = [
-      ...event.currentTarget.querySelectorAll<HTMLElement>(
-        'input, select, button[type="submit"]',
-      ),
-    ];
-    const next = fields[fields.indexOf(event.target) + 1];
-    next?.focus();
-    if (next instanceof HTMLInputElement) next.select();
-  }
   return (
     <>
       <div className="page-heading receipt-heading">
