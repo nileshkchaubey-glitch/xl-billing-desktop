@@ -35,6 +35,7 @@ export function ListSearch({
   onChange,
   inputRef,
   tableRef,
+  maxLength,
 }: {
   label: string;
   placeholder: string;
@@ -42,6 +43,7 @@ export function ListSearch({
   onChange: (value: string) => void;
   inputRef: RefObject<HTMLInputElement | null>;
   tableRef: RefObject<HTMLTableElement | null>;
+  maxLength?: number;
 }) {
   return (
     <div className="list-search">
@@ -51,6 +53,7 @@ export function ListSearch({
         aria-label={label}
         placeholder={placeholder}
         autoFocus
+        maxLength={maxLength}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
@@ -128,7 +131,7 @@ export function ListMatches({
   onClear,
 }: {
   text: string;
-  dates: Dates;
+  dates?: Dates;
   children?: ReactNode;
   /** Given only while a filter is on. */
   onClear?: () => void;
@@ -137,7 +140,7 @@ export function ListMatches({
     <>
       <div className="list-matches">
         <span role="status">{text}</span>
-        {(dates.from || dates.to) && (
+        {dates && (dates.from || dates.to) && (
           <span>
             {dates.from ? displayDate(dates.from) : 'Through'}
             {dates.to
@@ -156,7 +159,7 @@ export function ListMatches({
           </button>
         )}
       </div>
-      {dates.invalid && (
+      {dates?.invalid && (
         <p id="list-date-problem" className="list-problem" role="alert">
           Choose a From date on or before the To date.
         </p>

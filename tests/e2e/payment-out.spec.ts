@@ -407,6 +407,13 @@ test('A Both party shows To receive and To pay separately on Parties', async ({
     page.getByRole('dialog', { name: 'Discard changes?' }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
+  // Focus goes back to the pressed link a moment later. Wait for it, or it
+  // can take F8 away from the field.
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Main navigation', exact: true })
+      .getByRole('button', { name: 'Items', exact: true }),
+  ).toBeFocused();
   await form.getByRole('textbox', { name: 'Opening To pay (₹)' }).press('F8');
   await expect(
     page.getByText(`Opening To pay saved · ₹10.00 · ${BOTH}`),

@@ -29,32 +29,3 @@ export function ItemColumns({
     />
   );
 }
-
-export function ItemSortHeader({
-  label,
-  direction,
-  numeric,
-  onSort,
-}: {
-  label: string;
-  direction?: 'ascending' | 'descending';
-  numeric?: boolean;
-  onSort: () => void;
-}) {
-  return (
-    <th
-      scope="col"
-      aria-sort={direction}
-      className={numeric ? 'text-right' : undefined}
-    >
-      <button className="item-sort-button" type="button" onClick={onSort}>
-        {label}
-        {direction && (
-          <span aria-hidden="true">
-            {direction === 'ascending' ? '↑' : '↓'}
-          </span>
-        )}
-      </button>
-    </th>
-  );
-}

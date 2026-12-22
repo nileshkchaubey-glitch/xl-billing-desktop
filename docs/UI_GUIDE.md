@@ -28,7 +28,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - `useToast` from `SaveMessages`: `saved(…)` shows for 4 seconds, `notSaved(…)` stays until closed. `LastSaved` is the line in the Save bar. `App` holds the `ToastProvider`; a unit test of one screen needs its own.
 - `DiscardDialog` asks "Discard changes?" with Keep editing focused. Enter and Esc both keep editing.
 - `StatusBadge` tones `paid`, `part`, `due` and `off`.
-- Bill lists: `ListHeading`, `ListSearch`, `ListDates`, `ListMatches`, `ListPages` and `NoMatches` from `register/ListParts` put the title, search, dates and page buttons in the same place on every list, with the `.bill-list` styles in `screen-sales.css`. Sale, Pending Payments and Purchases use them.
+- Lists: `ListHeading`, `ListSearch`, `ListDates`, `ListMatches`, `ListPages` and `NoMatches` from `register/ListParts` put the title, search, dates and page buttons in the same place on every list, with the `.bill-list` styles in `screen-sales.css`. Sale, Pending Payments, Purchases and Items use them.
 - The styles are in `form-parts.css`. Styles for one screen go in its own `screen-<name>.css`, which is already imported. Set `--screen-work` there to give the main button its work colour.
 
 ## Registers (Sales, Parties, Items, Payments)
@@ -95,6 +95,11 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - The Parties list sorts by Party and by exact Due (equal amounts stay in name order) and uses the shared row keys. Its Total row shows the Due of every row that matches search, type and All / Due. Rust `party_due_total` adds it up from the shown Party ids; the row shows "…" until the total of the new list arrives, never the old one.
 - The Parties list has a To pay column (Rust `supplier_to_pay` per Supplier and Both party; "—" for Customers). A Both party shows To receive and To pay as two separate cards, never netted.
 - A Supplier or Both party has a supplier panel: Pay supplier, opening To pay (set once with date and amount; a correction needs a reason and the current version; errors show under the field, the toast says it is saved, and another Party, page or closing the app asks "Discard changes?" while something typed is not saved) and the supplier statement (opening, purchases, cancellations, Payment-Out, reversals and the running To pay). Print supplier statement reuses `StatementPrintPreview` with a supplier view. A Supplier only party shows no customer statement.
+
+## Items
+
+- Items (`features/masters/ItemRegister.tsx`) has two views: Item list and Sales history. The item name is the row button: Enter or a click opens Edit Item. Edit, Sales history, Adjust stock and Fix cost stay on the row.
+- Sales history (`ItemSalesTrace.tsx`) shows the rate and names saved on each bill, for one Item (from its row) or for a search by Item, Party and dates. Esc clears the search, then goes back to the Item list and to the row it was opened from.
 
 ## Stock and purchase reports
 

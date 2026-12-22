@@ -155,7 +155,11 @@ async function captureScreen(page: Page, name: string) {
   expect(foundation.family).toContain('Segoe UI');
   expect(foundation.primary).toBe('#1d4ed8');
   // Screens in the 0.3.0 style have the 20px page title from tokens.css (#122).
-  if (['payment-in', 'parties', 'sales-v2'].includes(name))
+  if (
+    ['payment-in', 'parties', 'sales-v2', 'items', 'items-history'].includes(
+      name,
+    )
+  )
     expect(foundation.heading).toBe(20);
   else expect(foundation.heading).toBeGreaterThanOrEqual(23);
   // #54: one 230px dark sidebar; New Sale Focus Mode hides it (no icon rail).
@@ -450,8 +454,29 @@ test('final review Items preserves master editing and filters saved rates', asyn
   await expect(dialog).toHaveCount(0);
   await expect(edit).toBeFocused();
 
+  // Keys: Down to the first row, Enter opens Edit, Esc goes back.
+  const search = page.getByRole('textbox', {
+    name: 'Search Items',
+    exact: true,
+  });
+  await search.fill(fixture.items[1].name);
+  await search.press('ArrowDown');
+  const row = page.getByRole('button', {
+    name: fixture.items[1].name,
+    exact: true,
+  });
+  await expect(row).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(row).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(search).toHaveValue('');
+
   await page
-    .getByRole('button', { name: 'Sales Rate History', exact: true })
+    .getByRole('button', { name: 'Sales history', exact: true })
     .click();
   const itemSearch = page.getByRole('textbox', {
     name: 'Item name',
@@ -463,6 +488,9 @@ test('final review Items preserves master editing and filters saved rates', asyn
     .fill('aster');
   await expect(page.getByRole('status')).toHaveText('Showing 1–5 sales lines');
   await itemSearch.fill(fixture.items[0].name.split(' ').slice(0, 2).join(' '));
+  await page
+    .getByLabel('Bill dates', { exact: true })
+    .selectOption({ label: 'Choose dates' });
   await page.getByLabel('From date', { exact: true }).fill('2026-10-07');
   await page.getByLabel('To date', { exact: true }).fill('2026-10-10');
   await expect(page.getByRole('status')).toHaveText('Showing 1–3 sales lines');
@@ -473,14 +501,14 @@ test('final review Items preserves master editing and filters saved rates', asyn
     history.getByRole('cell', { name: '08/10/2026', exact: true }),
   ).toHaveCount(0);
   const savedRate = history.getByRole('button', {
-    name: 'Saved rate',
+    name: 'Sort by Saved rate',
     exact: true,
   });
   await savedRate.focus();
   await page.keyboard.press('Enter');
   await expect(history.getByRole('row').nth(1)).toContainText('₹4.22');
   await expect(savedRate).toBeFocused();
-  await captureScreen(page, 'items-rate-history');
+  await captureScreen(page, 'items-history');
   await history
     .getByRole('button', {
       name: `Open invoice ${fixture.invoices[2].invoiceNumber}, line 1`,

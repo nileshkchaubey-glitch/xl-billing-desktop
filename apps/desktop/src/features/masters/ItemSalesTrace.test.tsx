@@ -61,7 +61,7 @@ describe('read-only Item sales trace', () => {
       offset: 0,
       limit: 25,
     });
-    expect(screen.getByRole('button', { name: 'Next sales' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     screen.getByRole('region', { name: /Item sales history/ }).focus();
     for (let step = 0; step < 5; step++) await user.tab();
     expect(buttons[0]).toHaveFocus();
@@ -93,7 +93,7 @@ describe('read-only Item sales trace', () => {
       />,
     );
     await screen.findByText('Showing 1–1 sales lines');
-    await user.click(screen.getByRole('button', { name: 'Next sales' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(
       screen.queryByRole('button', { name: /Open invoice/ }),
     ).not.toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('read-only Item sales trace', () => {
       resolve({ rows: [{ ...row, invoiceNumber: 'PAGE-2' }], hasMore: false }),
     );
     expect(await screen.findByText('Showing 26–26 sales lines')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Previous sales' }));
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
     await screen.findByText('Showing 1–1 sales lines');
     expect(lookup).toHaveBeenLastCalledWith({
       itemId: item.id,
@@ -132,16 +132,12 @@ describe('read-only Item sales trace', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Synthetic read failure',
     );
-    await user.click(
-      screen.getByRole('button', { name: 'Retry sales history' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'No issued sales lines',
+      'No sales match these filters.',
     );
-    expect(
-      screen.getByRole('button', { name: 'Previous sales' }),
-    ).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Next sales' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
   it('debounces combined name search, drops late rows and resets filters and paging', async () => {
@@ -195,7 +191,9 @@ describe('read-only Item sales trace', () => {
       await act(async () => resolveEarlier({ rows: [row], hasMore: true }));
       expect(screen.queryByText(row.invoiceNumber)).not.toBeInTheDocument();
       expect(screen.getByText('LATEST')).toBeVisible();
-      const savedRate = screen.getByRole('button', { name: 'Saved rate' });
+      const savedRate = screen.getByRole('button', {
+        name: 'Sort by Saved rate',
+      });
       savedRate.focus();
       fireEvent.click(savedRate);
       expect(
@@ -210,6 +208,9 @@ describe('read-only Item sales trace', () => {
         offset: 0,
         limit: 25,
       });
+      fireEvent.change(screen.getByLabelText('Bill dates'), {
+        target: { value: 'Custom dates' },
+      });
       fireEvent.change(screen.getByLabelText('From date'), {
         target: { value: '2026-12-02' },
       });
@@ -220,7 +221,7 @@ describe('read-only Item sales trace', () => {
         await vi.advanceTimersByTimeAsync(180);
       });
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'From date must be on or before To date',
+        'Choose a From date on or before the To date.',
       );
       expect(lookup).toHaveBeenCalledTimes(3);
       fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
@@ -228,7 +229,7 @@ describe('read-only Item sales trace', () => {
       expect(itemInput).toHaveValue('');
       expect(partyInput).toHaveValue('');
       expect(screen.getByRole('status')).toHaveTextContent(
-        'Enter an Item or Party name',
+        'Type an Item or Party name',
       );
     } finally {
       vi.useRealTimers();
@@ -265,7 +266,7 @@ describe('read-only Item sales trace', () => {
     );
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(
-        'No issued sales lines',
+        'No sales match these filters.',
       ),
     );
     await act(async () => resolve({ rows: [row], hasMore: true }));

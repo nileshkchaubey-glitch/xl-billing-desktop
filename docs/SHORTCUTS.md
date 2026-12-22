@@ -73,6 +73,17 @@ Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit li
 | Opening To pay: save                                | F8 / Ctrl+S         |
 | Opening To pay: cancel (asks if something is typed) | Escape              |
 
+## Items
+
+| Action                                                 | Key                 |
+| ------------------------------------------------------ | ------------------- |
+| From search to the first Item                          | Down                |
+| Move between Items                                     | Up/Down, Home / End |
+| Edit the focused Item                                  | Enter               |
+| Back to search; in search clear it                     | Escape              |
+| Sales history: open the bill of the focused line       | Enter               |
+| Sales history: back to the Item list when search empty | Escape              |
+
 ## Payment-In
 
 | Action                                                     | Key         |

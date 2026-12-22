@@ -110,7 +110,7 @@ describe('workspace coordination', () => {
       item.name,
     );
     await user.click(
-      screen.getByRole('button', { name: `Trace sales for ${item.name}` }),
+      screen.getByRole('button', { name: `Sales history of ${item.name}` }),
     );
     await user.click(
       await screen.findByRole('button', {
