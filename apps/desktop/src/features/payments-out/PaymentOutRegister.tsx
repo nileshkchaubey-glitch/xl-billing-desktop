@@ -5,12 +5,22 @@ import type {
   SupplierPaymentDetail,
 } from '../../../../../packages/contracts';
 import { usePageMemory } from '../../components/pageMemory';
+import { Button, Select, TextArea } from '../../components/FormControls';
+import { useToast } from '../../components/SaveMessages';
+import { StatusBadge } from '../../components/StatusBadge';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
-import { displayDate, errorMessage, money } from '../../lib/money';
 import {
-  CUSTOM_DATES,
-  useRegisterDateRange,
-} from '../../components/register/dateRange';
+  displayDate,
+  errorMessage,
+  money,
+  todayInIndia,
+} from '../../lib/money';
+import { useRegisterDateRange } from '../../components/register/dateRange';
+import {
+  ListDates,
+  ListMatches,
+  ListPages,
+} from '../../components/register/ListParts';
 import {
   nextSort,
   SortHeader,
@@ -41,23 +51,28 @@ type StatusFilter = 'ALL' | 'ACTIVE' | 'REVERSED';
 
 /**
  * Payment-Out register (#101): every saved payment from list_payments_out,
- * with the shared register parts (dates, sort, export, total row, row keys).
- * View shows get_payment_out; Reverse asks for a reason (audited, Rust moves
- * the payment to its Recycle Bin and the bills are due again).
+ * in the one list style of all bill lists (#134). View shows get_payment_out;
+ * Reverse asks for a reason (audited, Rust moves the payment to its Recycle
+ * Bin and the bills are due again).
  */
 export function PaymentOutRegister({
   api,
   supplierId,
+  saves,
   refresh,
   onReversed,
+  onBusy,
 }: {
   api: BillingApi;
   /** The supplier chosen in the form; blank lists every supplier. */
   supplierId: string;
+  /** Payments saved in the form since the page opened. */
+  saves: number;
   refresh: number;
   onReversed: () => Promise<void>;
+  onBusy: (busy: boolean) => void;
 }) {
-  const [records, setRecords] = useState<PaymentOutRegisterData | null>(null);
+  const toast = useToast();
   const [page, setPage] = usePageMemory('payments-out', 'page', 0);
   const [status, setStatus] = usePageMemory<StatusFilter>(
     'payments-out',
@@ -70,37 +85,63 @@ export function PaymentOutRegister({
     'sort',
     { field: 'DATE', descending: true },
   );
+  // The rows with the filters they belong to: other filters never show them.
+  const [read, setRead] = useState<{
+    filters: string;
+    data: PaymentOutRegisterData;
+  } | null>(null);
+  const filters = JSON.stringify([supplierId, dates.from, dates.to, status]);
+  const records =
+    !dates.invalid && read?.filters === filters ? read.data : null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [detail, setDetail] = useState<SupplierPaymentDetail | null>(null);
   const [reversing, setReversing] = useState<SupplierPayment | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
-  const [own, setOwn] = useState(0);
   const lock = useRef(false);
   const reversalKey = useRef(crypto.randomUUID());
   const reversalIdentity = useRef('');
   const tableRef = useRef<HTMLTableElement>(null);
+  /** The payment whose dialog is open: its row gets the focus back. */
+  const openedId = useRef('');
   const { printing, startPrint } = useRegisterPrint(setError);
-  const invalid = dates.invalid;
+  // Another supplier or a new payment: show the first page.
+  const newest = `${supplierId}:${saves}`;
+  const lastNewest = useRef(newest);
   useEffect(() => {
+    if (lastNewest.current === newest) return;
+    lastNewest.current = newest;
+    setPage(0);
+  }, [newest, setPage]);
+  useEffect(() => {
+    onBusy(busy);
+    return () => onBusy(false);
+  }, [busy, onBusy]);
+  useEffect(() => {
+    if (dates.invalid) {
+      setLoading(false);
+      return;
+    }
     let active = true;
-    setRecords(null);
-    if (invalid) return;
     setLoading(true);
+    setError(null);
     loadPaymentsOut(api, {
       supplierId: supplierId || null,
       fromDate: dates.from || null,
       toDate: dates.to || null,
       status: status === 'ALL' ? null : status,
     })
-      .then((result) => {
-        if (active) setRecords(result);
+      .then((data) => {
+        if (active) setRead({ filters, data });
       })
       .catch((cause) => {
-        if (active) setError(errorMessage(cause));
+        if (!active) return;
+        // Never keep old amounts under an error.
+        setRead(null);
+        setError(errorMessage(cause));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -108,7 +149,9 @@ export function PaymentOutRegister({
     return () => {
       active = false;
     };
-  }, [api, supplierId, dates.from, dates.to, invalid, status, refresh, own]);
+    // `filters` holds supplier, dates and status.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, filters, dates.invalid, refresh, retry]);
   const sorted = useMemo(
     () => (records ? sortPaymentsOut(records.rows, sort) : []),
     [records, sort],
@@ -119,7 +162,13 @@ export function PaymentOutRegister({
     ? sorted
     : sorted.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
   const activeCount = sorted.filter((row) => row.status === 'ACTIVE').length;
+  const hasFilters = status !== 'ALL' || !!dates.from || !!dates.to;
 
+  function clearFilters() {
+    setStatus('ALL');
+    dates.clear();
+    setPage(0);
+  }
   function header(label: string, field: PaymentOutSortField, numeric = false) {
     return (
       <SortHeader
@@ -136,6 +185,7 @@ export function PaymentOutRegister({
   }
   async function view(payment: SupplierPayment) {
     setError(null);
+    openedId.current = payment.id;
     try {
       setDetail(await api.getPaymentOut(payment.id));
     } catch (cause) {
@@ -143,6 +193,7 @@ export function PaymentOutRegister({
     }
   }
   function startReverse(payment: SupplierPayment) {
+    openedId.current = payment.id;
     setDialogError(null);
     setReason('');
     reversalKey.current = crypto.randomUUID();
@@ -150,8 +201,18 @@ export function PaymentOutRegister({
     setDetail(null);
     setReversing(payment);
   }
+  function focusOpenedRow(event: Event) {
+    event.preventDefault();
+    // Reverse can open from the details: then its own dialog has the focus.
+    if (document.querySelector('[role=dialog] textarea')) return;
+    tableRef.current
+      ?.querySelector<HTMLElement>(
+        `tr[data-payment-id="${CSS.escape(openedId.current)}"] [${ROW_FOCUS}]`,
+      )
+      ?.focus();
+  }
   async function reverse() {
-    if (!reversing || lock.current) return;
+    if (!reversing || lock.current || !reason.trim()) return;
     const identity = JSON.stringify({ id: reversing.id, reason });
     if (reversalIdentity.current && reversalIdentity.current !== identity)
       reversalKey.current = crypto.randomUUID();
@@ -166,10 +227,9 @@ export function PaymentOutRegister({
         reason,
       });
       setReversing(null);
-      const text =
-        'Payment-Out reversed and moved to the Recycle Bin. Its bills are due again.';
-      setMessage(text);
-      setOwn((value) => value + 1);
+      toast.saved(
+        'Payment-Out reversed. It is in the Recycle Bin. The bills are due again.',
+      );
       await onReversed();
     } catch (cause) {
       setDialogError(errorMessage(cause));
@@ -180,65 +240,30 @@ export function PaymentOutRegister({
   }
 
   return (
-    <section className="card register workflow-section payment-out-history">
-      <div className="register-toolbar">
-        <h2>Payment-Out register</h2>
-        <span>
-          {records?.totalRows ?? 0} payments · Active total{' '}
-          {money(records?.activeTotalPaise ?? '0')}
-        </span>
-        <label className="no-print">
-          <span className="sr-only">Payment-Out status</span>
-          <select
-            aria-label="Payment-Out status"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value as StatusFilter);
-              setPage(0);
-            }}
-          >
-            <option value="ALL">All</option>
-            <option value="ACTIVE">Active</option>
-            <option value="REVERSED">Reversed</option>
-          </select>
-        </label>
-        <label className="sales-date-control no-print">
-          <span className="sr-only">Payment-Out date range</span>
-          <select
-            aria-label="Payment-Out date range"
-            value={dates.preset}
-            onChange={(event) => dates.choose(event.target.value)}
-          >
-            {dates.presets.map(([label]) => (
-              <option key={label}>{label}</option>
-            ))}
-            <option value={CUSTOM_DATES}>Choose dates</option>
-          </select>
-        </label>
-        {dates.preset === CUSTOM_DATES && (
-          <>
-            <label className="no-print">
-              From
-              <input
-                aria-label="Payment-Out from date"
-                type="date"
-                value={dates.from}
-                aria-invalid={invalid || undefined}
-                onChange={(event) => dates.setFrom(event.target.value)}
-              />
-            </label>
-            <label className="no-print">
-              To
-              <input
-                aria-label="Payment-Out to date"
-                type="date"
-                value={dates.to}
-                aria-invalid={invalid || undefined}
-                onChange={(event) => dates.setTo(event.target.value)}
-              />
-            </label>
-          </>
-        )}
+    <section
+      className="bill-list payment-out-list"
+      aria-labelledby="payment-out-list-title"
+    >
+      <h2 id="payment-out-list-title">Payment-Out register</h2>
+      <div className="list-tools no-print">
+        <ListDates
+          dates={dates}
+          label="Payment-Out date range"
+          fromLabel="Payment-Out from date"
+          toLabel="Payment-Out to date"
+        />
+        <Select
+          aria-label="Payment-Out status"
+          value={status}
+          onChange={(event) => {
+            setStatus(event.target.value as StatusFilter);
+            setPage(0);
+          }}
+        >
+          <option value="ALL">All statuses</option>
+          <option value="ACTIVE">Active</option>
+          <option value="REVERSED">Reversed</option>
+        </Select>
         <RegisterExport
           name="Payment-Out"
           rows={() => paymentOutRows(sorted, records?.activeTotalPaise ?? '0')}
@@ -247,208 +272,223 @@ export function PaymentOutRegister({
         />
       </div>
       <ErrorBanner message={error} />
-      {message && (
-        <p className="payment-out-notice" role="status">
-          {message}
-        </p>
-      )}
-      {invalid && (
-        <p className="field-error no-print" role="alert">
-          Choose a From date on or before the To date.
-        </p>
-      )}
-      {loading && <p role="status">Loading Payment-Out…</p>}
-      <div
-        className="register-scroll"
-        role="region"
-        aria-label="Payment-Out records"
-        tabIndex={0}
-      >
-        <table
-          ref={tableRef}
-          className="payment-out-table"
-          onKeyDown={registerRowKeys(tableRef)}
+      {error && !records && !loading && (
+        <Button
+          className="no-print"
+          onClick={() => setRetry((value) => value + 1)}
         >
-          <caption className="sr-only">
-            Payment-Out. Use Up and Down arrows to move between payments.
-          </caption>
-          <thead>
-            <tr>
-              {header('Payment date', 'DATE')}
-              {header('Supplier', 'SUPPLIER')}
-              {header('Amount', 'AMOUNT', true)}
-              {header('Method / reference', 'METHOD')}
-              {header('Status', 'STATUS')}
-              <th scope="col">Bills paid</th>
-              <th scope="col">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((payment) => (
-              <tr key={payment.id}>
-                <td>{displayDate(payment.paymentDate)}</td>
-                <td>
-                  {payment.supplierName}
-                  <small className="record-subtitle">
-                    {sourceLabel(payment)}
-                  </small>
-                </td>
-                <td className="text-right payment-money">
-                  {money(payment.amountPaise)}
-                </td>
-                <td>
-                  {methodLabel(payment.method)}
-                  {payment.reference && (
+          Try again
+        </Button>
+      )}
+      <ListMatches
+        text={
+          records
+            ? `${records.totalRows} payments · Active total ${money(records.activeTotalPaise)}`
+            : loading
+              ? 'Loading payments…'
+              : 'No payments shown'
+        }
+        dates={dates}
+        onClear={hasFilters ? clearFilters : undefined}
+      />
+      <div className="card register list-table-card">
+        <div
+          className="register-scroll"
+          role="region"
+          aria-label="Payment-Out records"
+          tabIndex={0}
+        >
+          <table
+            ref={tableRef}
+            className="bill-table"
+            onKeyDown={registerRowKeys(tableRef)}
+          >
+            <caption className="sr-only">
+              Payment-Out. Use Up and Down arrows to move between payments and
+              Enter to view one.
+            </caption>
+            <thead>
+              <tr>
+                {header('Payment date', 'DATE')}
+                {header('Supplier', 'SUPPLIER')}
+                {header('Amount', 'AMOUNT', true)}
+                {header('Method / reference', 'METHOD')}
+                {header('Status', 'STATUS')}
+                <th scope="col">Bills paid</th>
+                <th scope="col" className="receipt-action-cell">
+                  Action
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((payment) => (
+                <tr
+                  key={payment.id}
+                  data-payment-id={payment.id}
+                  data-payment-out-state={payment.status}
+                >
+                  <td>{displayDate(payment.paymentDate)}</td>
+                  <td>
+                    {payment.supplierName}
                     <small className="record-subtitle">
-                      {payment.reference}
+                      {sourceLabel(payment)}
                     </small>
-                  )}
-                </td>
-                <td>
-                  <span
-                    className={`receipt-status-pill ${payment.status === 'ACTIVE' ? 'receipt-status-pill--active' : 'receipt-status-pill--reversed'}`}
-                  >
-                    {statusLabel(payment)}
-                  </span>
-                  {payment.reversalReason && (
-                    <small className="record-subtitle">
-                      {payment.reversalReason}
-                    </small>
-                  )}
-                </td>
-                <td>
-                  {payment.allocations.map((row) => (
-                    <small
-                      key={`${row.kind}:${row.targetId}`}
-                      className="record-subtitle"
+                  </td>
+                  <td className="text-right sales-money">
+                    {money(payment.amountPaise)}
+                  </td>
+                  <td>
+                    {methodLabel(payment.method)}
+                    {payment.reference && (
+                      <small className="record-subtitle">
+                        {payment.reference}
+                      </small>
+                    )}
+                  </td>
+                  <td>
+                    <StatusBadge
+                      tone={payment.status === 'ACTIVE' ? 'paid' : 'off'}
                     >
-                      {row.reference}: {money(row.amountPaise)}
-                    </small>
-                  ))}
-                </td>
-                <td className="receipt-action-cell">
-                  <button
-                    type="button"
-                    className="text-button"
-                    {...{ [ROW_FOCUS]: '' }}
-                    aria-label={`View Payment-Out of ${money(payment.amountPaise)} to ${payment.supplierName}`}
-                    onClick={() => void view(payment)}
-                  >
-                    View
-                  </button>
-                  {payment.status === 'ACTIVE' && (
+                      {statusLabel(payment)}
+                    </StatusBadge>
+                    {payment.reversalReason && (
+                      <small className="record-subtitle">
+                        {payment.reversalReason}
+                      </small>
+                    )}
+                  </td>
+                  <td>
+                    {payment.allocations.map((row) => (
+                      <small
+                        key={`${row.kind}:${row.targetId}`}
+                        className="record-subtitle"
+                      >
+                        {row.reference}: {money(row.amountPaise)}
+                      </small>
+                    ))}
+                  </td>
+                  <td className="receipt-action-cell">
                     <button
                       type="button"
                       className="text-button"
-                      aria-label={`Reverse Payment-Out of ${money(payment.amountPaise)} to ${payment.supplierName}`}
-                      disabled={busy}
-                      onClick={() => startReverse(payment)}
+                      {...{ [ROW_FOCUS]: '' }}
+                      aria-label={`View Payment-Out of ${money(payment.amountPaise)} to ${payment.supplierName}`}
+                      onClick={() => void view(payment)}
                     >
-                      Reverse
+                      View
                     </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          {sorted.length > 0 && (
-            <RegisterTotalRow
-              label={`Total (${activeCount} active)`}
-              cells={[
-                { key: 'supplier' },
-                {
-                  key: 'amount',
-                  numeric: true,
-                  content: money(records?.activeTotalPaise ?? '0'),
-                },
-                { key: 'method' },
-                { key: 'status' },
-                { key: 'bills' },
-                { key: 'action' },
-              ]}
-            />
-          )}
-        </table>
+                    {payment.status === 'ACTIVE' && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        aria-label={`Reverse Payment-Out of ${money(payment.amountPaise)} to ${payment.supplierName}`}
+                        disabled={busy}
+                        onClick={() => startReverse(payment)}
+                      >
+                        Reverse
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            {sorted.length > 0 && (
+              <RegisterTotalRow
+                label={`Total (${activeCount} active)`}
+                cells={[
+                  { key: 'supplier' },
+                  {
+                    key: 'amount',
+                    numeric: true,
+                    content: money(records?.activeTotalPaise ?? '0'),
+                  },
+                  { key: 'method' },
+                  { key: 'status' },
+                  { key: 'bills' },
+                  { key: 'action' },
+                ]}
+              />
+            )}
+          </table>
+        </div>
+        {records && !sorted.length && (
+          <p className="payment-out-empty">
+            {hasFilters
+              ? 'No payments match these filters.'
+              : supplierId
+                ? 'No payments to this supplier yet.'
+                : 'No payments yet. Save one above and it shows here.'}
+          </p>
+        )}
+        {sorted.length > 0 && (
+          <ListPages
+            page={currentPage}
+            pageSize={PAGE_SIZE}
+            total={sorted.length}
+            noun="payments"
+            keys="↑ ↓ move · Enter view"
+            onPage={setPage}
+          />
+        )}
       </div>
-      {records && !records.rows.length && (
-        <p className="settings-card muted">No Payment-Out found.</p>
-      )}
-      <div className="register-toolbar no-print">
-        <button
-          type="button"
-          className="button"
-          disabled={loading || currentPage === 0}
-          onClick={() => setPage(currentPage - 1)}
+      {detail && (
+        <Modal
+          open
+          onOpenChange={(open) => {
+            if (!open) setDetail(null);
+          }}
+          title="Payment-Out details"
+          wide
+          onCloseAutoFocus={focusOpenedRow}
         >
-          Previous
-        </button>
-        <span>
-          Page {currentPage + 1} of {pageCount}
-        </span>
-        <button
-          type="button"
-          className="button"
-          disabled={loading || currentPage + 1 >= pageCount}
-          onClick={() => setPage(currentPage + 1)}
-        >
-          Next
-        </button>
-      </div>
-      <Modal
-        open={detail !== null}
-        onOpenChange={(open) => {
-          if (!open) setDetail(null);
-        }}
-        title="Payment-Out details"
-        wide
-      >
-        {detail && (
           <PaymentOutDetailView
             detail={detail}
             onReverse={() => startReverse(detail.payment)}
           />
-        )}
-      </Modal>
-      <Modal
-        open={reversing !== null}
-        onOpenChange={(open) => {
-          if (!open && !busy) setReversing(null);
-        }}
-        title="Reverse Payment-Out?"
-        description={
-          reversing
-            ? `Reverse ${money(reversing.amountPaise)} paid to ${reversing.supplierName} on ${displayDate(reversing.paymentDate)}? The bills it paid will be due again. The payment moves to the Recycle Bin and stays in the audit history.`
-            : undefined
-        }
-      >
-        <ErrorBanner message={dialogError} />
-        <Field label="Reason for reversal">
-          <textarea
-            value={reason}
-            maxLength={1000}
-            disabled={busy}
-            onChange={(event) => setReason(event.target.value)}
-          />
-        </Field>
-        <div className="dialog-actions">
-          <button
-            type="button"
-            className="button"
-            disabled={busy}
-            onClick={() => setReversing(null)}
+        </Modal>
+      )}
+      {reversing && (
+        <Modal
+          open
+          onOpenChange={(open) => {
+            if (!open && !lock.current) setReversing(null);
+          }}
+          title="Reverse Payment-Out?"
+          description={`${money(reversing.amountPaise)} paid to ${reversing.supplierName} on ${displayDate(reversing.paymentDate)} will be reversed. The bills it paid will be due again. The payment moves to the Recycle Bin and stays in the history.`}
+          onCloseAutoFocus={focusOpenedRow}
+        >
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void reverse();
+            }}
           >
-            Keep payment
-          </button>
-          <button
-            type="button"
-            className="button danger-button"
-            disabled={busy || !reason.trim()}
-            onClick={() => void reverse()}
-          >
-            {busy ? 'Reversing…' : 'Reverse Payment-Out'}
-          </button>
-        </div>
-      </Modal>
+            <ErrorBanner message={dialogError} />
+            <Field label="Reason for reversal" required>
+              <TextArea
+                autoFocus
+                value={reason}
+                maxLength={1000}
+                disabled={busy}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </Field>
+            <div className="dialog-actions">
+              <Button disabled={busy} onClick={() => setReversing(null)}>
+                Keep payment
+              </Button>
+              <Button
+                type="submit"
+                kind="danger"
+                disabled={!reason.trim()}
+                busyText={busy ? 'Reversing…' : undefined}
+              >
+                Reverse Payment-Out
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </section>
   );
 }
@@ -490,7 +530,11 @@ function PaymentOutDetailView({
         </div>
         <div>
           <dt>Status</dt>
-          <dd>{statusLabel(payment)}</dd>
+          <dd>
+            <StatusBadge tone={payment.status === 'ACTIVE' ? 'paid' : 'off'}>
+              {statusLabel(payment)}
+            </StatusBadge>
+          </dd>
         </div>
         {payment.notes && (
           <div>
@@ -507,11 +551,13 @@ function PaymentOutDetailView({
         {binEntry && (
           <div>
             <dt>Recycle Bin</dt>
-            <dd>Moved on {binEntry.deletedAt.slice(0, 10)}</dd>
+            <dd>
+              Moved on {displayDate(todayInIndia(new Date(binEntry.deletedAt)))}
+            </dd>
           </div>
         )}
       </dl>
-      <table className="history-table" aria-label="Bills paid">
+      <table aria-label="Bills paid">
         <thead>
           <tr>
             <th scope="col">Bill</th>
@@ -533,9 +579,7 @@ function PaymentOutDetailView({
       </table>
       {payment.status === 'ACTIVE' && (
         <div className="dialog-actions">
-          <button type="button" className="button" onClick={onReverse}>
-            Reverse…
-          </button>
+          <Button onClick={onReverse}>Reverse…</Button>
         </div>
       )}
     </div>
