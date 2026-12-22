@@ -1,14 +1,32 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   BillingApi,
   DashboardProjection,
   ItemSalesRow,
   Party,
 } from '../../../../../packages/contracts';
+import { Button } from '../../components/FormControls';
 import { ErrorBanner } from '../../components/ui';
-import { errorMessage, money, todayInIndia } from '../../lib/money';
+import {
+  errorMessage,
+  displayDate,
+  money,
+  todayInIndia,
+} from '../../lib/money';
 import { completeReport } from './reportExport';
 import { priorityDues, type PriorityDue } from './insightMetrics';
+import {
+  datesText,
+  ReportCards,
+  ReportPage,
+  ReportResults,
+  ReportShowing,
+} from './ReportParts';
+import { ReportHeading } from './ReportTable';
+import { countLabel } from './stockPurchaseReportModel';
+
+const DUES_SHOWN = 12;
+const ITEMS_SHOWN = 10;
 
 function minusDays(date: string, days: number) {
   const d = new Date(`${date}T12:00:00Z`);
@@ -27,11 +45,11 @@ function quantity(value: bigint) {
 function trend(data: DashboardProjection) {
   const before = BigInt(data.comparison?.baseline.salesPaise ?? '0');
   const now = BigInt(data.salesPaise);
-  if (!data.comparison) return 'Comparison unavailable';
-  if (before === 0n) return now === 0n ? 'No change' : 'New sales';
+  if (!data.comparison) return 'Not available';
+  if (before === 0n) return now === 0n ? 'No change' : 'New sale';
   const diff = ((now - before) * 10000n) / before;
   const sign = diff > 0n ? '+' : '';
-  return `${sign}${diff / 100n}% vs previous period`;
+  return `${sign}${diff / 100n}%`;
 }
 
 export function SmartInsights({
@@ -103,194 +121,208 @@ export function SmartInsights({
     };
   }, [api, parties, reload]);
   const data = period === 7 ? result?.weekly : result?.monthly;
+  const items = result?.items ?? [];
+  const dues = result?.dues ?? [];
   return (
-    <section
-      className="smart-insights card"
-      aria-label="Smart Insights and Reports"
-    >
-      <header className="register-toolbar">
-        <div>
-          <h2>Smart Insights &amp; Reports</h2>
-          <p className="muted">
-            Local analysis · No AI API or internet required
-          </p>
-        </div>
-        <button
-          className="button"
-          type="button"
-          disabled={loading}
-          onClick={() => setReload((n) => n + 1)}
-        >
+    <ReportPage label="Smart Insights and Reports">
+      <ReportHeading
+        work="tips"
+        chip="BUSINESS TIPS"
+        title="Business Summary"
+        note="Sale, money received, dues and top items from the bills saved on this computer."
+      >
+        <Button disabled={loading} onClick={() => setReload((n) => n + 1)}>
           Refresh
-        </button>
-      </header>
+        </Button>
+      </ReportHeading>
+      <div className="report-filter-row" role="group" aria-label="Sales period">
+        {([7, 30] as const).map((days) => (
+          <Button
+            key={days}
+            aria-pressed={period === days}
+            onClick={() => setPeriod(days)}
+          >
+            Last {days} days
+          </Button>
+        ))}
+      </div>
       <ErrorBanner message={error} />
-      {loading && <p role="status">Reading saved local reports…</p>}
+      {loading && <p role="status">Loading report…</p>}
       {result && data && (
         <>
-          <div
-            className="smart-insights-period"
-            role="group"
-            aria-label="Sales period"
+          <ReportShowing
+            label="Applied filters"
+            parts={[
+              'All parties',
+              datesText(data.period.fromDate, data.period.toDate),
+            ]}
+            changed={false}
+          />
+          <ReportCards
+            label="Business totals"
+            cards={[
+              {
+                label: 'Sale',
+                value: money(data.salesPaise),
+                note: countLabel(data.invoiceCount, 'bill'),
+              },
+              {
+                label: 'Change in sale',
+                value: trend(data),
+                note: `Against the ${period} days before`,
+              },
+              {
+                label: 'Money received',
+                value: money(data.paymentsReceivedPaise),
+                note: 'After reversed receipts',
+                tone: 'credit',
+              },
+              {
+                label: 'To receive',
+                value: money(data.outstandingPaise),
+                note: `On ${displayDate(data.period.toDate)}`,
+                tone: 'closing',
+              },
+            ]}
+          />
+          <ReportResults
+            title="Ask these parties for payment first"
+            rowsLabel="Priority collections records"
+            below={
+              <>
+                {!dues.length && (
+                  <p className="report-empty">
+                    No due is late, and none is ₹10,000 or more.
+                  </p>
+                )}
+                <p className="report-note">
+                  Dues that are late, or ₹10,000 or more.
+                  {dues.length > DUES_SHOWN &&
+                    ` The first ${DUES_SHOWN} of ${dues.length} parties are shown.`}
+                </p>
+              </>
+            }
           >
-            <button
-              className="button"
-              aria-pressed={period === 7}
-              onClick={() => setPeriod(7)}
-            >
-              Last 7 days
-            </button>
-            <button
-              className="button"
-              aria-pressed={period === 30}
-              onClick={() => setPeriod(30)}
-            >
-              Last 30 days
-            </button>
-          </div>
-          <p className="report-scope-note report-applied">
-            <strong>Sales and collections scope</strong> · All Parties ·{' '}
-            {data.period.fromDate} to {data.period.toDate}
-          </p>
-          <div className="daily-collection-cards">
-            <div className="daily-collection-card">
-              <span>Sales</span>
-              <strong>{money(data.salesPaise)}</strong>
-              <small>{data.invoiceCount} invoices</small>
-            </div>
-            <div className="daily-collection-card">
-              <span>Period trend</span>
-              <strong>{trend(data)}</strong>
-              <small>Compared to prior equal-length period</small>
-            </div>
-            <div className="daily-collection-card">
-              <span>Collections</span>
-              <strong>{money(data.paymentsReceivedPaise)}</strong>
-              <small>Native Rust dashboard total</small>
-            </div>
-            <div className="daily-collection-card">
-              <span>Total outstanding</span>
-              <strong>{money(data.outstandingPaise)}</strong>
-              <small>Outstanding as of {data.period.toDate}</small>
-            </div>
-          </div>
-          <h3>Priority collections</h3>
-          <p className="muted">
-            Overdue due-dates or balance at least ₹10,000. Suggestions only.
-          </p>
-          {result.dues.length === 0 ? (
-            <p>No priority balances in current records.</p>
-          ) : (
-            <div
-              className="register-scroll report-scroll"
-              role="region"
-              aria-label="Priority collections records"
-              tabIndex={0}
-            >
-              <table>
+            {dues.length > 0 && (
+              <table className="report-table bill-table">
+                <caption className="sr-only">
+                  Parties to ask for payment first
+                </caption>
                 <thead>
                   <tr>
-                    <th>Party</th>
-                    <th className="financial-number">Outstanding</th>
-                    <th className="financial-number">Overdue</th>
-                    <th>Reason</th>
+                    <th scope="col">Party</th>
+                    <th scope="col" className="text-right">
+                      To receive
+                    </th>
+                    <th scope="col" className="text-right">
+                      Late
+                    </th>
+                    <th scope="col">Why</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {result.dues
-                    .slice(0, 12)
+                  {dues
+                    .slice(0, DUES_SHOWN)
                     .map(({ party, overduePaise, highBalance }) => (
                       <tr key={party.id}>
-                        <td>{party.name}</td>
-                        <td className="financial-number">
+                        <td className="report-name">{party.name}</td>
+                        <td className="sales-money">
                           {money(party.outstandingPaise)}
                         </td>
-                        <td className="financial-number">
+                        <td className="sales-money">
                           {money(overduePaise.toString())}
                         </td>
                         <td>
                           {overduePaise > 0n
                             ? 'Past due date'
                             : highBalance
-                              ? 'High balance'
+                              ? 'Big due'
                               : ''}
                         </td>
                       </tr>
                     ))}
                 </tbody>
               </table>
-            </div>
-          )}
-          <h3>Top selling items · Last 7 / 30 days</h3>
-          <p className="muted">
-            Saved invoice line quantities and pre-discount line values; not
-            stock/profit.
-          </p>
-          {result.items.length ? (
-            <div
-              className="register-scroll report-scroll"
-              role="region"
-              aria-label="Top selling items records"
-              tabIndex={0}
-            >
-              <table>
+            )}
+          </ReportResults>
+          <ReportResults
+            title="Top selling items"
+            rowsLabel="Top selling items records"
+            actions={
+              items.length > ITEMS_SHOWN && (
+                <Button onClick={() => setShowAllItems((current) => !current)}>
+                  {showAllItems
+                    ? `Show top ${ITEMS_SHOWN} only`
+                    : `Show all ${items.length} items`}
+                </Button>
+              )
+            }
+            below={
+              <>
+                {!items.length && (
+                  <p className="report-empty">
+                    No item was sold in the last 30 days.
+                  </p>
+                )}
+                <p className="report-note">
+                  Quantity and amount before bill discount, from saved bills.
+                  This is not stock and not profit.
+                  {result.excludedUnresolvedLines > 0 &&
+                    ` Left out: ${countLabel(result.excludedUnresolvedLines, 'old bill line')} without a matched item.`}
+                </p>
+              </>
+            }
+          >
+            {items.length > 0 && (
+              <table className="report-table bill-table">
+                <caption className="sr-only">
+                  Items sold in the last 7 and 30 days
+                </caption>
                 <thead>
                   <tr>
-                    <th>Item</th>
-                    <th className="financial-number">7-day Qty</th>
-                    <th className="financial-number">30-day Qty</th>
-                    <th className="financial-number">7-day value</th>
-                    <th className="financial-number">30-day value</th>
+                    <th scope="col">Item</th>
+                    <th scope="col" className="text-right">
+                      Qty, 7 days
+                    </th>
+                    <th scope="col" className="text-right">
+                      Qty, 30 days
+                    </th>
+                    <th scope="col" className="text-right">
+                      Amount, 7 days
+                    </th>
+                    <th scope="col" className="text-right">
+                      Amount, 30 days
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {(showAllItems
-                    ? result.items
-                    : result.items.slice(0, 10)
-                  ).map((item) => (
-                    <tr key={item.id}>
-                      <td>
-                        {item.name} · {item.unit}
-                      </td>
-                      <td className="financial-number">
-                        {quantity(BigInt(item.qty7))}
-                      </td>
-                      <td className="financial-number">
-                        {quantity(BigInt(item.qty30))}
-                      </td>
-                      <td className="financial-number">
-                        {money(item.amount7.toString())}
-                      </td>
-                      <td className="financial-number">
-                        {money(item.amount30.toString())}
-                      </td>
-                    </tr>
-                  ))}
+                  {(showAllItems ? items : items.slice(0, ITEMS_SHOWN)).map(
+                    (item) => (
+                      <tr key={item.id}>
+                        <td className="report-name">
+                          {item.name} · {item.unit}
+                        </td>
+                        <td className="sales-money">
+                          {quantity(BigInt(item.qty7))}
+                        </td>
+                        <td className="sales-money">
+                          {quantity(BigInt(item.qty30))}
+                        </td>
+                        <td className="sales-money">
+                          {money(item.amount7.toString())}
+                        </td>
+                        <td className="sales-money">
+                          {money(item.amount30.toString())}
+                        </td>
+                      </tr>
+                    ),
+                  )}
                 </tbody>
               </table>
-            </div>
-          ) : (
-            <p>No saved item sales in the last 30 days.</p>
-          )}
-          {result.items.length > 10 && (
-            <button
-              className="button"
-              type="button"
-              onClick={() => setShowAllItems((current) => !current)}
-            >
-              {showAllItems
-                ? 'Show top 10 only'
-                : `Show all ${result.items.length} ranked Items`}
-            </button>
-          )}
-          {result.excludedUnresolvedLines > 0 && (
-            <p className="muted" role="status">
-              {result.excludedUnresolvedLines} unresolved legacy invoice line(s)
-              were excluded because no verified Item identity is available.
-            </p>
-          )}
+            )}
+          </ReportResults>
         </>
       )}
-    </section>
+    </ReportPage>
   );
 }

@@ -3,7 +3,10 @@ import type {
   BillingApi,
   StockPurchaseOverview,
 } from '../../../../../packages/contracts';
+import { StatusBadge } from '../../components/StatusBadge';
 import { money } from '../../lib/money';
+import { countText } from './dashboardView';
+import { HomeCard } from './HomeCard';
 
 /**
  * Dashboard "To pay" and "Stock value" cards (#102). Both numbers come from
@@ -28,45 +31,47 @@ export function StockPurchaseCards({ api }: { api: BillingApi }) {
     };
   }, [api]);
   if (!overview) return null;
-  const attention =
-    overview.shortCount + overview.lowCount + overview.costMissingCount;
+  const problems = (
+    [
+      ['due', overview.shortCount, 'short'],
+      ['part', overview.lowCount, 'low'],
+      ['part', overview.costMissingCount, 'cost missing'],
+    ] as const
+  ).filter(([, count]) => count > 0);
   return (
-    <section
-      className="dashboard-summary dashboard-stock-purchase"
-      aria-label="To pay and stock"
-    >
-      <div className="dashboard-kpi dashboard-kpi--to-pay">
-        <div className="dashboard-kpi-title">
-          <span className="dashboard-work-chip">PAYMENT-OUT</span>
-          <span>To pay</span>
-        </div>
-        <strong data-testid="dashboard-to-pay">
-          {money(overview.toPayPaise)}
-        </strong>
-        <div className="dashboard-kpi-meta">
-          <span className="dashboard-count-pill">
-            {overview.suppliersToPay} suppliers · now
-          </span>
-        </div>
-      </div>
-      <div className="dashboard-kpi dashboard-kpi--stock">
-        <div className="dashboard-kpi-title">
-          <span className="dashboard-work-chip">STOCK</span>
-          <span>Stock value</span>
-        </div>
-        <strong data-testid="dashboard-stock-value">
-          {overview.stockStarted
+    <section className="home-card-group" aria-label="To pay and stock">
+      <HomeCard
+        label="To pay"
+        value={money(overview.toPayPaise)}
+        testId="dashboard-to-pay"
+      >
+        <span>{countText(overview.suppliersToPay, 'supplier')} · now</span>
+      </HomeCard>
+      <HomeCard
+        label="Stock value"
+        value={
+          overview.stockStarted
             ? money(overview.stockValuePaise)
-            : 'Not started'}
-        </strong>
-        <div className="dashboard-kpi-meta">
-          <span className="dashboard-count-pill">
-            {overview.stockStarted
-              ? `${attention ? `${overview.shortCount} short · ${overview.lowCount} low · ${overview.costMissingCount} cost missing` : 'All items OK'} · now`
-              : 'Save Opening stock to start'}
-          </span>
-        </div>
-      </div>
+            : 'Not started'
+        }
+        testId="dashboard-stock-value"
+      >
+        {!overview.stockStarted ? (
+          <span>Save Opening stock to start</span>
+        ) : (
+          <>
+            <span>Now</span>
+            {problems.map(([tone, count, text]) => (
+              <StatusBadge key={text} tone={tone}>
+                {count} {text}
+              </StatusBadge>
+            ))}
+            {!problems.length && (
+              <StatusBadge tone="paid">All items OK</StatusBadge>
+            )}
+          </>
+        )}
+      </HomeCard>
     </section>
   );
 }

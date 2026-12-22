@@ -115,20 +115,33 @@ it('Purchase Report shows Rust totals with discount, charges and round-off, filt
     toDate: null,
   });
   // Only Supplier and Both parties are offered.
-  const select = screen.getByRole('combobox', { name: 'Supplier' });
-  expect(within(select).queryByText(party.name)).not.toBeInTheDocument();
-  const table = screen.getByRole('region', { name: 'Purchase Report rows' });
-  const total = within(table).getByText('Total (2 bills)').closest('tr')!;
-  expect(total).toHaveTextContent(
-    '₹785.40₹5.00₹10.00-₹0.40₹790.00₹70.00₹720.00',
+  const supplierBox = screen.getByRole('combobox', { name: 'Supplier' });
+  expect(supplierBox).toHaveValue('All suppliers');
+  await user.click(supplierBox);
+  const names = within(screen.getByRole('listbox'))
+    .getAllByRole('option')
+    .map((option) => option.textContent);
+  expect(names).toHaveLength(2);
+  expect(names.join()).not.toContain(party.name);
+  await user.click(screen.getByRole('option', { name: /Supplier Alpha/ }));
+  // The old numbers stay with a note, and cannot be exported or printed.
+  const applied = screen.getByRole('region', {
+    name: 'Applied purchase filters',
+  });
+  expect(applied).toHaveTextContent(
+    'Showing: All suppliers · All datesFilters changed.',
   );
-  await user.selectOptions(select, 'supplier-1');
+  expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Print' })).toBeDisabled();
+  await user.selectOptions(screen.getByLabelText('Dates'), 'Choose dates');
   await user.type(screen.getByLabelText('From date'), '2026-10-01');
   await user.type(screen.getByLabelText('To date'), '2026-09-01');
   await user.click(screen.getByRole('button', { name: 'Run report' }));
-  expect(screen.getByRole('alert')).toHaveTextContent(
-    'From date must be on or before To date',
+  expect(screen.getByLabelText('From date')).toHaveAccessibleDescription(
+    'From date must be on or before To date.',
   );
+  expect(screen.getByLabelText('From date')).toHaveFocus();
+  expect(purchaseReport).toHaveBeenCalledOnce();
   await user.clear(screen.getByLabelText('To date'));
   await user.type(screen.getByLabelText('To date'), '2026-10-31');
   await user.click(screen.getByRole('button', { name: 'Run report' }));
@@ -140,6 +153,10 @@ it('Purchase Report shows Rust totals with discount, charges and round-off, filt
     }),
   );
   await screen.findByTestId('purchase-report-total');
+  expect(applied).toHaveTextContent(
+    'Showing: Synthetic Supplier Alpha · 01/10/2026 to 31/10/2026',
+  );
+  expect(applied).not.toHaveTextContent('Filters changed');
   await user.click(screen.getByRole('button', { name: 'Export CSV' }));
   const lines = await csv();
   expect(lines[0]).toBe(
