@@ -8,6 +8,7 @@ import type {
   OpeningStockInput,
   StockCorrection,
 } from '../../../../../packages/contracts';
+import { ToastProvider } from '../../components/SaveMessages';
 import { displayDate, todayInIndia } from '../../lib/money';
 import { OpeningStock } from './OpeningStock';
 
@@ -86,8 +87,19 @@ function setup(list: ItemStockList, save?: BillingApi['saveOpeningStock']) {
   const itemStock = vi.fn().mockResolvedValue(list);
   const api = { itemStock, saveOpeningStock } as unknown as BillingApi;
   const onBack = vi.fn();
-  render(<OpeningStock api={api} onBack={onBack} />);
-  return { saveOpeningStock, itemStock, onBack, user: userEvent.setup() };
+  const onDirty = vi.fn();
+  render(
+    <ToastProvider>
+      <OpeningStock api={api} onBack={onBack} onDirty={onDirty} />
+    </ToastProvider>,
+  );
+  return {
+    saveOpeningStock,
+    itemStock,
+    onBack,
+    onDirty,
+    user: userEvent.setup(),
+  };
 }
 
 const notStarted: ItemStockList = {
@@ -115,19 +127,27 @@ describe('Opening stock', () => {
     await user.clear(date);
     await user.type(date, displayDate(tomorrow));
     await user.click(
-      screen.getByRole('button', { name: 'Save opening stock (F8)' }),
+      screen.getByRole('button', { name: 'Save opening stock' }),
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Stock start date cannot be after today',
+      'Not saved. Check the stock start date.',
     );
+    expect(date).toHaveAccessibleDescription(
+      /Stock start date cannot be after today/,
+    );
+    expect(date).toHaveAttribute('aria-invalid', 'true');
+    expect(date).toHaveFocus();
 
     await user.clear(date);
     await user.type(date, '2026-12-01');
     await user.click(
-      screen.getByRole('button', { name: 'Save opening stock (F8)' }),
+      screen.getByRole('button', { name: 'Save opening stock' }),
     );
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Enter dates in DD/MM/YYYY format',
+      'Check the stock start date.',
+    );
+    expect(date).toHaveAccessibleDescription(
+      /Enter dates in DD\/MM\/YYYY format/,
     );
     expect(saveOpeningStock).not.toHaveBeenCalled();
   });
@@ -215,7 +235,7 @@ describe('Opening stock', () => {
     expect(riceQty).toHaveFocus();
     await user.keyboard('2.4{Enter}{Enter}');
     expect(
-      screen.getByRole('button', { name: 'Save opening stock (F8)' }),
+      screen.getByRole('button', { name: 'Save opening stock' }),
     ).toHaveFocus();
 
     await user.keyboard('{F8}');
@@ -241,9 +261,22 @@ describe('Opening stock', () => {
       first.idempotencyKey,
     );
     expect(
-      await screen.findByText(/Opening stock saved: 2 items/),
-    ).toHaveTextContent('stock start ' + displayDate(todayInIndia()));
+      await screen.findByText(
+        'Opening stock saved · 2 items · ₹30.00 · 1 cost missing',
+      ),
+    ).toBeVisible();
     expect(itemStock).toHaveBeenCalledTimes(2);
+    expect(
+      await screen.findByText('Last saved: 2 items · ₹30.00 · 1 cost missing'),
+    ).toBeVisible();
+
+    // Nothing new is typed: F8 again saves nothing and keeps the message.
+    await user.keyboard('{F8}');
+    expect(saveOpeningStock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+    // The next change takes "Last saved" away.
+    await user.type(qty, '7');
+    expect(screen.queryByText(/^Last saved/)).toBeNull();
   });
 
   it('uses a new key when the lines change after a failed save', async () => {
@@ -271,7 +304,7 @@ describe('Opening stock', () => {
       '1.2345',
     );
     await user.click(
-      screen.getByRole('button', { name: 'Save opening stock (F8)' }),
+      screen.getByRole('button', { name: 'Save opening stock' }),
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Synthetic Rice: Qty allows 3 decimal places',
@@ -330,29 +363,54 @@ describe('Opening stock', () => {
     expect(saveOpeningStock).not.toHaveBeenCalled();
   });
 
-  it('Esc goes back at once when nothing is typed, and asks first otherwise', async () => {
-    const { user, onBack } = setup(notStarted);
+  it('tells the app what is typed; Esc and Cancel go back', async () => {
+    const { user, onBack, onDirty } = setup(notStarted);
     const qty = await screen.findByRole('textbox', {
       name: 'Qty Synthetic Foil',
     });
+    expect(onDirty).toHaveBeenLastCalledWith(false);
     await user.keyboard('{Escape}');
     expect(onBack).toHaveBeenCalledTimes(1);
 
+    // The app asks "Discard changes?" (App.stock.test.tsx).
     await user.type(qty, '3');
-    await user.keyboard('{Escape}');
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Leave without saving?',
-    });
-    expect(
-      within(dialog).getByRole('button', { name: 'Keep editing' }),
-    ).toHaveFocus();
-    await user.keyboard('{Escape}');
-    expect(onBack).toHaveBeenCalledTimes(1);
-    expect(qty).toHaveValue('3');
-    await user.keyboard('{Escape}');
-    await user.click(
-      await screen.findByRole('button', { name: 'Leave without saving' }),
-    );
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onBack).toHaveBeenCalledTimes(2);
+    await user.clear(qty);
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it('is not dirty after a save when the list cannot be read again', async () => {
+    const { user, itemStock, onDirty } = setup(notStarted);
+    const date = await screen.findByRole('textbox', {
+      name: 'Stock start date',
+    });
+    await user.clear(date);
+    await user.type(date, '01/12/2026');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Qty Synthetic Foil' }),
+      '5',
+    );
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    itemStock.mockRejectedValueOnce(new Error('Synthetic database is busy'));
+    await user.keyboard('{F8}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The opening stock is saved, but the list is old. Open this page again.',
+    );
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it('finds an item from the search box and clears the search', async () => {
+    const { user } = setup(notStarted);
+    const search = await screen.findByRole('textbox', { name: 'Search items' });
+    await user.type(search, 'rice');
+    expect(screen.getByText('1 of 3 items')).toBeVisible();
+    await user.keyboard('{ArrowDown}');
+    expect(
+      screen.getByRole('textbox', { name: 'Qty Synthetic Rice' }),
+    ).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByText('3 of 3 items')).toBeVisible();
   });
 });
