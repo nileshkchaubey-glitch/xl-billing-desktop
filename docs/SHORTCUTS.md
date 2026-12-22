@@ -42,6 +42,15 @@
 
 Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit like F8, and Esc returns to the purchase page (asks first if changed).
 
+## Sale and Pending Payments
+
+| Action                             | Key                 |
+| ---------------------------------- | ------------------- |
+| From search to the first invoice   | Down                |
+| Move between invoices              | Up/Down, Home / End |
+| Open the focused invoice           | Enter               |
+| Back to search; in search clear it | Escape              |
+
 ## Purchases
 
 | Action                                             | Key                 |

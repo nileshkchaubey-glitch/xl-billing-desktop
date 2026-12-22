@@ -69,7 +69,7 @@ for (const viewport of [
     await expect(actions).toBeFocused();
     await assertNoSeriousAccessibilityIssues(page);
     await page
-      .getByRole('button', { name: 'Filters & view', exact: true })
+      .getByRole('button', { name: 'More filters', exact: true })
       .click();
     await page.getByRole('button', { name: 'Columns', exact: true }).click();
     await page.keyboard.press('End');
@@ -78,7 +78,7 @@ for (const viewport of [
     ).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(
-      page.getByRole('button', { name: 'Filters & view' }),
+      page.getByRole('combobox', { name: 'Column width', exact: true }),
     ).toBeFocused();
     await expect(page.getByRole('menu')).toHaveCount(0);
     await page.getByRole('button', { name: 'Columns', exact: true }).click();

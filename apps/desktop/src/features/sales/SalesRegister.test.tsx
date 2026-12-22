@@ -104,38 +104,35 @@ it('follows stored due dates alongside payment state and keeps missing dates sep
       pendingPayments
     />,
   );
-  const controls = within(
-    screen.getByRole('group', { name: 'Due date follow-up' }),
-  );
+  const dueDate = screen.getByRole('combobox', { name: 'Due date' });
+  const saved = (count: number) =>
+    screen.getByText(`${count} matching / 4 saved invoices`);
   const table = within(screen.getByRole('table'));
   expect(
     table.getByText(displayDate(today), { selector: 'time' }),
   ).toHaveAttribute('datetime', today);
   expect(table.getByText('No due date')).toBeVisible();
-  await user.click(controls.getByRole('button', { name: 'Overdue' }));
+  await user.selectOptions(dueDate, 'Overdue');
   expect(
     table.getByRole('button', { name: 'Open invoice DUE-0' }),
   ).toBeVisible();
-  expect(screen.getByText('1 pending bill')).toBeVisible();
-  const payment = within(
-    screen.getByRole('group', { name: 'Payment state shortcuts' }),
-  );
-  await user.click(payment.getByRole('button', { name: /^Unpaid \(/ }));
-  expect(screen.getByText('0 pending bills')).toBeVisible();
-  await user.click(controls.getByRole('button', { name: 'Due today' }));
+  expect(saved(1)).toBeVisible();
+  await user.selectOptions(screen.getByLabelText('Invoice status'), 'Unpaid');
+  expect(saved(0)).toBeVisible();
+  await user.selectOptions(dueDate, 'Due today');
   expect(
     table.getByRole('button', { name: 'Open invoice DUE-1' }),
   ).toBeVisible();
-  await user.click(controls.getByRole('button', { name: 'Upcoming' }));
+  await user.selectOptions(dueDate, 'Upcoming');
   expect(
     table.getByRole('button', { name: 'Open invoice DUE-2' }),
   ).toBeVisible();
-  await user.click(controls.getByRole('button', { name: 'No due date' }));
+  await user.selectOptions(dueDate, 'No due date');
   expect(
     table.getByRole('button', { name: 'Open invoice DUE-3' }),
   ).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Clear filters' }));
-  expect(screen.getByText('4 pending bills')).toBeVisible();
+  expect(saved(4)).toBeVisible();
 });
 
 it('searches, filters, sorts and paginates historical and Desktop invoices together', async () => {
@@ -163,14 +160,15 @@ it('searches, filters, sorts and paginates historical and Desktop invoices toget
     );
   }
   render(<Register />);
-  expect(
-    screen.getByRole('button', { name: 'Filters & view' }),
-  ).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByRole('button', { name: 'More filters' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
   expect(screen.queryByRole('combobox', { name: 'Invoice source' })).toBeNull();
   expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Next' }));
   expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  await user.click(screen.getByRole('button', { name: 'More filters' }));
   await user.selectOptions(screen.getByLabelText('Invoice source'), 'IMPORTED');
   expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();
   expect(screen.getAllByText('Imported')).toHaveLength(3); // source option plus two rows
@@ -186,13 +184,18 @@ it('searches, filters, sorts and paginates historical and Desktop invoices toget
   ).not.toBeInTheDocument();
   await user.selectOptions(screen.getByLabelText('Invoice status'), 'ALL');
   await user.selectOptions(screen.getByLabelText('Invoice source'), 'ALL');
+  expect(screen.queryByLabelText('Invoice to date')).toBeNull();
+  await user.selectOptions(
+    screen.getByLabelText('Invoice date range'),
+    'Choose dates',
+  );
   fireEvent.change(screen.getByLabelText('Invoice to date'), {
     target: { value: '2024-12-31' },
   });
   expect(
     screen.getByText('2 matching / 28 saved invoices'),
   ).toBeInTheDocument();
-  await user.selectOptions(screen.getByLabelText('Invoice sort'), 'NUMBER_ASC');
+  await user.selectOptions(screen.getByLabelText('Sort by'), 'NUMBER_ASC');
   const rows = tableRows();
   expect(rows[1]).toHaveTextContent('SYN-1');
   await user.type(screen.getByLabelText('Search invoices'), 'SYN-2');
@@ -261,8 +264,8 @@ it('numbers the sorted and filtered rows continuously across pages', async () =>
   expectRow(rows()[0], 1, 'SYN-100');
   await user.click(screen.getByRole('button', { name: 'Next' }));
   expectRow(rows()[0], 26, 'SYN-125');
-  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
-  await user.selectOptions(screen.getByLabelText('Invoice sort'), 'DATE_DESC');
+  await user.click(screen.getByRole('button', { name: 'More filters' }));
+  await user.selectOptions(screen.getByLabelText('Sort by'), 'DATE_DESC');
   expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
   expectRow(rows()[0], 1, 'SYN-126');
   await user.click(screen.getByRole('button', { name: 'Next' }));
@@ -393,10 +396,10 @@ it.each(['STANDARD', 'DETAILED'] as const)(
       screen.queryByRole('columnheader', { name: /Received/ }) !== null,
     ).toBe(receivedInitiallyShown);
     expect(
-      screen.getByText('Cancelled', { selector: '.status-badge' }),
+      screen.getByText('Cancelled', { selector: '.status-label--off' }),
     ).toBeInTheDocument();
     expect(screen.getByText('No amount due')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+    await user.click(screen.getByRole('button', { name: 'More filters' }));
     await user.click(screen.getByRole('button', { name: 'Columns' }));
     const menu = within(screen.getByRole('menu', { name: 'Columns' }));
     expect(menu.getAllByRole('menuitemcheckbox')).toHaveLength(7);
@@ -438,13 +441,11 @@ it.each(['STANDARD', 'DETAILED'] as const)(
     await user.click(screen.getByRole('menuitem', { name: 'Apply' }));
     expect(Boolean(receivedHeader())).toBe(receivedInitiallyShown);
     expect(screen.getByRole('cell', { name: '18/10/2026' })).toBeVisible();
-    await user.selectOptions(
-      screen.getByLabelText('Sales row density'),
+    await user.selectOptions(screen.getByLabelText('Row height'), 'COMPACT');
+    expect(screen.getByRole('table').closest('.bill-list')).toHaveAttribute(
+      'data-table-density',
       'COMPACT',
     );
-    expect(
-      screen.getByRole('table').closest('.sales-register'),
-    ).toHaveAttribute('data-table-density', 'COMPACT');
   },
 );
 
@@ -528,7 +529,7 @@ it('filters all payment states and finds the displayed short partial-payment lab
     );
   }
   render(<Register />);
-  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  await user.click(screen.getByRole('button', { name: 'More filters' }));
   for (const [status, number] of [
     ['Paid', 'PAID-1'],
     ['Partially paid', 'PART-1'],
@@ -541,7 +542,7 @@ it('filters all payment states and finds the displayed short partial-payment lab
     expect(rows[1]).toHaveTextContent(number);
   }
   await user.selectOptions(screen.getByLabelText('Invoice status'), 'ALL');
-  await user.click(screen.getByRole('button', { name: 'Due (2)' }));
+  await user.selectOptions(screen.getByLabelText('Invoice status'), 'DUE');
   expect(tableRows()).toHaveLength(3);
   expect(
     screen.queryByRole('button', { name: 'Open invoice CANCELLED-1' }),
@@ -549,15 +550,20 @@ it('filters all payment states and finds the displayed short partial-payment lab
   expect(
     screen.queryByRole('button', { name: 'Open invoice PAID-1' }),
   ).toBeNull();
-  await user.click(screen.getByRole('button', { name: 'All (4)' }));
+  await user.selectOptions(screen.getByLabelText('Invoice status'), 'ALL');
   await user.type(screen.getByLabelText('Search invoices'), 'Part paid');
-  expect(screen.getByRole('button', { name: 'All (1)' })).toBeVisible();
   expect(
-    screen.getByRole('button', { name: 'Partially paid (1)' }),
-  ).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Unpaid (0)' })).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Paid (0)' })).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Due (1)' })).toBeVisible();
+    within(screen.getByLabelText('Invoice status'))
+      .getAllByRole('option')
+      .map((option) => option.textContent),
+  ).toEqual([
+    'All statuses (1)',
+    'Due (1)',
+    'Paid (0)',
+    'Partially paid (1)',
+    'Unpaid (0)',
+    'Cancelled (0)',
+  ]);
   expect(tableRows()).toHaveLength(2);
   expect(
     screen.getByRole('button', { name: 'Open invoice PART-1' }),
@@ -694,10 +700,11 @@ it('totals all matching active invoices before pagination with exact cash and ne
       onOpenInvoice={vi.fn()}
     />,
   );
+  // One Total row; it counts every page and leaves cancelled invoices out.
   const totals = within(
-    screen.getByRole('region', { name: 'Filtered invoice totals' }),
+    screen.getByRole('table').querySelector('tfoot') as HTMLElement,
   );
-  expect(totals.getByText('26 Active')).toBeVisible();
+  expect(totals.getByText('Total (26)')).toBeVisible();
   expect(totals.getByText('₹9,00,71,99,25,49,909.93')).toBeVisible();
   expect(totals.getByText('₹650.00')).toBeVisible();
   expect(totals.getByText('₹9,00,71,99,25,48,999.93')).toBeVisible();
@@ -705,9 +712,9 @@ it('totals all matching active invoices before pagination with exact cash and ne
   await user.click(screen.getByRole('button', { name: 'Next' }));
   expect(tableRows()).toHaveLength(3);
   expect(totals.getByText('₹650.00')).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  await user.click(screen.getByRole('button', { name: 'More filters' }));
   await user.selectOptions(screen.getByLabelText('Invoice source'), 'IMPORTED');
-  expect(totals.getByText('1 Active')).toBeVisible();
+  expect(totals.getByText('Total (1)')).toBeVisible();
   expect(totals.getByText('₹25.00')).toBeVisible();
   expect(totals.queryByText('₹35.00')).toBeNull();
   expect(totals.queryByText('₹650.00')).toBeNull();
@@ -715,7 +722,7 @@ it('totals all matching active invoices before pagination with exact cash and ne
     screen.getByLabelText('Invoice status'),
     'Cancelled',
   );
-  expect(totals.getByText('0 Active')).toBeVisible();
+  expect(totals.getByText('Total (0)')).toBeVisible();
   expect(totals.getAllByText('₹0.00')).toHaveLength(3);
 });
 
@@ -738,7 +745,7 @@ it('resizes by keyboard and buttons, clamps widths, and persists reset defaults'
     'aria-sort',
     'descending',
   );
-  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  await user.click(screen.getByRole('button', { name: 'More filters' }));
   expect(
     screen.getByRole('button', { name: 'Decrease Party column width' }),
   ).toBeDisabled();
@@ -826,7 +833,7 @@ it('loads native widths on remount and leaves hidden Received widths intact', as
     density: 'COMPACT',
     entryColumns: 'DETAILS',
   });
-  await user.click(screen.getByRole('button', { name: 'Filters & view' }));
+  await user.click(screen.getByRole('button', { name: 'More filters' }));
   await user.click(screen.getByRole('button', { name: 'Columns' }));
   await user.click(screen.getByRole('menuitemcheckbox', { name: 'Received' }));
   await user.click(screen.getByRole('menuitem', { name: 'Apply' }));
@@ -878,6 +885,7 @@ it('retries a failed preference load before enabling resize controls', async () 
       screen.getByText(/Column widths could not be loaded/),
     ).toBeInTheDocument(),
   );
+  await user.click(screen.getByRole('button', { name: 'More filters' }));
   expect(
     screen.getByRole('button', { name: 'Reset column widths' }),
   ).toBeDisabled();
@@ -1082,6 +1090,23 @@ it('moves between invoices with the keyboard and opens with Enter', async () => 
   expect(search).toHaveFocus();
   await user.keyboard('{ArrowDown}{Escape}');
   expect(search).toHaveFocus();
+});
+
+it('clears the search with Esc and keeps the focus in it', async () => {
+  const user = userEvent.setup();
+  const onSearch = vi.fn();
+  render(
+    <SalesRegister
+      invoices={registerInvoices(1)}
+      search="REG"
+      onSearch={onSearch}
+      onNewSale={vi.fn()}
+      onOpenInvoice={vi.fn()}
+    />,
+  );
+  await user.keyboard('{Escape}');
+  expect(onSearch).toHaveBeenCalledWith('');
+  expect(screen.getByLabelText('Search invoices')).toHaveFocus();
 });
 
 it('exports every matching invoice and the total row as CSV', async () => {

@@ -30,3 +30,17 @@ export function invoicePaymentTone(
       return 'neutral';
   }
 }
+
+/** Status label colours of the 0.3.0 style (#122); screens move to it one by one. */
+export function invoiceStatusTone(
+  status: ReturnType<typeof invoicePaymentStatus>,
+) {
+  return (
+    {
+      Paid: 'paid',
+      'Partially paid': 'part',
+      Unpaid: 'due',
+      Cancelled: 'off',
+    } as const
+  )[status];
+}

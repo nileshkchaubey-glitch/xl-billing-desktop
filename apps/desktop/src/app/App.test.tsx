@@ -62,7 +62,7 @@ describe('workspace coordination', () => {
     expect(
       await screen.findByRole('heading', { name: 'Pending Payments' }),
     ).toBeVisible();
-    expect(screen.getByText('1 pending bill')).toBeVisible();
+    expect(screen.getByText('1 matching / 1 saved invoices')).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Open invoice SYN/PARTIAL' }),
     ).toBeVisible();

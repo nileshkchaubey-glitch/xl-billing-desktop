@@ -110,7 +110,7 @@ for (const viewport of [
       .getByRole('button', { name: 'Reset search and filters', exact: true })
       .click();
     await page
-      .getByRole('button', { name: 'Filters & view', exact: true })
+      .getByRole('button', { name: 'More filters', exact: true })
       .click();
     await page.getByLabel('Invoice source').selectOption('IMPORTED');
     await expect(
@@ -123,6 +123,7 @@ for (const viewport of [
     await expect(page.locator('.sales-table tbody tr')).toHaveCount(1);
     await expect(page.locator('.sales-balance')).toHaveText('₹0.00');
     await page.getByLabel('Invoice status').selectOption('ALL');
+    await page.getByLabel('Invoice date range').selectOption('Choose dates');
     await page.getByLabel('Invoice from date').fill('2026-10-28');
     await page.getByLabel('Invoice to date').fill('2026-10-28');
     await expect(page.locator('.sales-table tbody tr')).toHaveCount(1);
@@ -227,9 +228,7 @@ test('Sales view preferences and invoice actions preserve keyboard access', asyn
   await goToPage(page, 'Sale');
   await expect(page.getByLabel('Search invoices')).toBeFocused();
   await expect(page.getByLabel('Invoice source')).toBeHidden();
-  await page
-    .getByRole('button', { name: 'Filters & view', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'More filters', exact: true }).click();
   await page.getByRole('button', { name: 'Columns', exact: true }).click();
   await page.keyboard.press('r');
   await expect(
@@ -250,8 +249,8 @@ test('Sales view preferences and invoice actions preserve keyboard access', asyn
   await expect(
     page.getByRole('button', { name: 'Columns', exact: true }),
   ).toBeFocused();
-  await page.getByLabel('Sales row density').selectOption('COMFORTABLE');
-  await expect(page.locator('.sales-register')).toHaveAttribute(
+  await page.getByLabel('Row height').selectOption('COMFORTABLE');
+  await expect(page.locator('.bill-list')).toHaveAttribute(
     'data-table-density',
     'COMFORTABLE',
   );
