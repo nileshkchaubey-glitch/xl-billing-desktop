@@ -145,7 +145,9 @@ export function FormDialog({
   }, [error, busy]);
   function close() {
     if (busy) return;
-    if (dirty) setDiscarding(true);
+    // A quick second Esc can still land here, not in the question it opened.
+    if (discarding) setDiscarding(false);
+    else if (dirty) setDiscarding(true);
     else onClose();
   }
   return (

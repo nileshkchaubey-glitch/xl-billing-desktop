@@ -453,7 +453,7 @@ it('closes at once when nothing was changed and asks before it loses typed work'
   await user.type(phone, '98{Escape}');
   const question = screen.getByRole('dialog', { name: 'Discard changes?' });
   expect(question).toBeVisible();
-  // Keep editing has the focus, so Enter loses nothing.
+  // Enter in the question keeps editing, so it loses nothing.
   await user.keyboard('{Enter}');
   expect(question).not.toBeInTheDocument();
   await waitFor(() => expect(phone).toHaveFocus());
