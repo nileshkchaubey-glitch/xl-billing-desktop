@@ -344,6 +344,15 @@ it('sorts by Party and by exact Due, with tied amounts in name order (#87)', asy
   await user.click(screen.getByRole('button', { name: 'Sort by Party' }));
   await user.click(screen.getByRole('button', { name: 'Sort by Party' }));
   expect(rowNames()).toEqual(['Echo', 'Delta', 'Charlie', 'Bravo', 'Alpha']);
+  // Not even when the search hides the chosen Party (Bravo).
+  await user.type(screen.getByRole('textbox', { name: 'Search Parties' }), 'l');
+  expect(rowNames()).toEqual(['Delta', 'Charlie', 'Alpha']);
+  const open = () => screen.getByRole('heading', { level: 2 }).textContent;
+  const opened = open();
+  for (const sort of ['Party', 'Due', 'Due']) {
+    await user.click(screen.getByRole('button', { name: `Sort by ${sort}` }));
+    expect(open()).toBe(opened);
+  }
 });
 
 it('shows the Rust Due total of all rows that match search and All / Due (#87)', async () => {

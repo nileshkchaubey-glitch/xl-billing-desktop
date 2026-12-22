@@ -58,7 +58,7 @@ impl Backend {
         let mut due = 0_i64;
         for id in party_ids {
             if !active.remove(id) {
-                return Err("The Party list has changed. Open Parties again.".into());
+                return Err("The Party list has changed. Close the app and open it again.".into());
             }
             due = due
                 .checked_add(party_outstanding(&transaction, id)?)

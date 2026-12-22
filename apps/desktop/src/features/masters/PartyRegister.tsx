@@ -116,8 +116,9 @@ export function PartyRegister({
     [shownParties, sort],
   );
   const selectedParty =
-    matchingParties.find((party) => party.id === selectedId) ??
-    matchingParties[0];
+    shownParties.find((party) => party.id === selectedId) ??
+    // Not the first row: sorting must never open another Party by itself.
+    shownParties[0];
   const selectedType = selectedParty ? partyTypeOf(selectedParty) : null;
   const toPayText = (party: Party) => {
     const value = toPay?.[party.id];

@@ -2,12 +2,12 @@
    statement inside the details keeps the Reports style until #137. */
 @media screen {
   .app-shell.premium-workspace[data-screen='parties'] {
-    .parties-heading {
+    .page-heading.parties-heading {
       min-height: 0;
       margin-bottom: 0;
       padding-block: var(--sp-12);
     }
-    .parties-heading h1 {
+    .page-heading.parties-heading h1 {
       margin: 0;
       font-size: var(--fs-20);
       font-weight: 600;
@@ -35,6 +35,10 @@
       flex: 1 1 100%;
       max-width: none;
     }
+    /* Clear stays on the search line, so the filters below do not move. */
+    .party-list-toolbar:has(> .button) .search-control {
+      flex-basis: calc(100% - 96px);
+    }
     .party-list-toolbar .search-input {
       height: var(--control);
       min-height: 0;
@@ -44,8 +48,7 @@
       font-size: var(--fs-14);
     }
     .party-list-toolbar .form-select {
-      flex: 1;
-      width: auto;
+      flex: 1 1 120px;
       min-width: 0;
     }
     .segmented-control {
@@ -94,17 +97,21 @@
       min-height: 0;
       padding: 0 var(--sp-12);
     }
-    .party-list-table tbody td {
+    .party-list-panel .party-list-table tbody td {
       height: var(--control);
       padding: var(--sp-4) var(--sp-12);
       border-bottom: 1px solid var(--line);
       background: var(--panel);
       color: var(--text);
     }
-    .party-list-table tbody tr:hover td {
+    .party-list-panel .party-list-table tbody tr:hover td {
       background: var(--subtle);
     }
-    .party-list-table tbody tr:is([data-selected='true'], :focus-within) td {
+    .party-list-panel
+      .party-list-table
+      tbody
+      tr:is([data-selected='true'], :focus-within)
+      td {
       background: var(--accent-soft);
     }
     .party-list-table tbody tr[data-selected='true'] td:first-child {
