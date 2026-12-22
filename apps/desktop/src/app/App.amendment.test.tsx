@@ -85,7 +85,7 @@ it('opens the shared full-page editor with saved Unicode content, fixed Party/nu
   ).not.toBeInTheDocument();
   const page = screen.getByRole('region', { name: 'Edit Invoice' });
   expect(page).toHaveClass('invoice-workspace');
-  expect(page).toHaveTextContent(`${record.invoiceNumber} · Revision 3`);
+  expect(page).toHaveTextContent(`${record.invoiceNumber} · Version 3`);
   expect(screen.getByLabelText('Party')).toHaveValue(party.name);
   expect(screen.getByLabelText('Party')).toHaveAttribute('readonly');
   expect(

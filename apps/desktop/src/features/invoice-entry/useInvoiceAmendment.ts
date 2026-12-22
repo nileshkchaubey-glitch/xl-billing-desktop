@@ -15,6 +15,7 @@ export function useInvoiceAmendment({
   reason,
   inputSnapshot,
   previewError,
+  onRefused,
   onDirty,
   onBusy,
   onSaved,
@@ -24,6 +25,8 @@ export function useInvoiceAmendment({
   reason: string;
   inputSnapshot: () => InvoiceInput;
   previewError: string | null;
+  /** A check stopped the save, so nothing was sent. */
+  onRefused: () => void;
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
   onSaved: (invoice: Invoice, print: boolean) => void;
@@ -78,7 +81,7 @@ export function useInvoiceAmendment({
           input.discount.kind !== 'AMOUNT'
         )
           throw new Error(
-            'Amendment must retain Party, use an amount discount and cannot create a receipt',
+            'Party, discount type and receipts cannot change on Edit Invoice',
           );
         lock.current = true;
         setSaving(true);
@@ -96,6 +99,7 @@ export function useInvoiceAmendment({
         onSaved(saved, print);
       } catch (cause) {
         setError(errorMessage(cause));
+        if (!lock.current) onRefused();
       } finally {
         lock.current = false;
         setSaving(false);
@@ -107,6 +111,7 @@ export function useInvoiceAmendment({
       reason,
       inputSnapshot,
       previewError,
+      onRefused,
       onDirty,
       onSaved,
       runActivity,

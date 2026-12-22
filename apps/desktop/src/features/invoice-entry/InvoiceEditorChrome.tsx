@@ -1,5 +1,6 @@
-import { Modal } from '../../components/ui';
 import type { ReactNode } from 'react';
+import { Button } from '../../components/FormControls';
+import { Modal } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 import { money } from '../../lib/money';
 import type { InvoicePreview } from './invoiceSnapshot';
@@ -25,6 +26,7 @@ export function InvoiceHeading({
     <header className="page-heading new-sale-heading">
       <div className="new-sale-title">
         <h1>{editing ? 'Edit Invoice' : 'New Sale'}</h1>
+        <span className="list-chip">Sale</span>
         <span
           className={`draft-chip ${draftStatus.startsWith('Draft not') ? 'draft-chip--error' : ''}`}
           role="status"
@@ -49,9 +51,9 @@ export function InvoiceHeading({
             <Icon name="settings" />
           </button>
         )}
-        <button className="button subtle" onClick={onHelp}>
+        <Button onClick={onHelp}>
           Keyboard help <kbd>?</kbd>
-        </button>
+        </Button>
       </div>
     </header>
   );
@@ -62,6 +64,8 @@ interface ActionsProps {
   draftStatus: string;
   dirty: boolean;
   saving: boolean;
+  /** Why the last save did not work. */
+  problem: string | null;
   onCancel: () => void;
   onSave: (print: boolean) => Promise<void>;
   compactTotals?: InvoicePreview | null;
@@ -72,24 +76,25 @@ export function InvoiceActions({
   draftStatus,
   dirty,
   saving,
+  problem,
   onCancel,
   onSave,
   compactTotals,
 }: ActionsProps) {
   return (
     <footer className="invoice-actions">
+      {problem && (
+        <p className="invoice-problem" role="alert">
+          Not saved. <span>{problem}</span>
+        </p>
+      )}
       <div className="draft-status">
         <span
           className={`status-dot ${draftStatus.startsWith('Draft not') ? 'danger' : ''}`}
         />
         <span>
-          {dirty ? (editing ? 'Changes pending' : 'Draft pending') : 'Ready'}
+          {dirty ? (editing ? 'Changes not saved' : 'Bill not saved') : 'Ready'}
         </span>
-        {dirty && (
-          <span className="unsaved-label">
-            {editing ? 'Unsaved changes' : 'Unsaved invoice'}
-          </span>
-        )}
       </div>
       {compactTotals !== undefined && (
         <div
@@ -110,16 +115,11 @@ export function InvoiceActions({
         </div>
       )}
       <div className="action-buttons">
-        <button
-          className="button"
-          aria-keyshortcuts="Escape"
-          onClick={onCancel}
-          disabled={saving}
-        >
+        <Button shortcut="Esc" onClick={onCancel} disabled={saving}>
           Cancel / Back
-        </button>
-        <button
-          className="button invoice-save-print"
+        </Button>
+        <Button
+          className="invoice-save-print"
           aria-keyshortcuts={editing ? 'Control+Shift+S' : 'Control+Shift+S F9'}
           onClick={() => {
             void onSave(true);
@@ -127,18 +127,19 @@ export function InvoiceActions({
           disabled={saving}
         >
           Save &amp; Print {!editing && <kbd>F9</kbd>}
-        </button>
-        <button
-          className="button primary invoice-save-primary"
+        </Button>
+        {/* The key is part of the name here: "Save invoice F8". */}
+        <Button
+          kind="main"
+          className="invoice-save-primary"
           aria-keyshortcuts="Control+S F8"
           onClick={() => {
             void onSave(false);
           }}
-          disabled={saving}
+          busyText={saving ? 'Saving…' : undefined}
         >
-          {saving ? 'Saving…' : editing ? 'Save Changes' : 'Save invoice'}{' '}
-          <kbd>F8</kbd>
-        </button>
+          {editing ? 'Save Changes' : 'Save invoice'} <kbd>F8</kbd>
+        </Button>
       </div>
     </footer>
   );
@@ -149,30 +150,31 @@ export function InvoicePrintConfirmation({
   open,
   onOpenChange,
   onConfirm,
+  onCloseAutoFocus,
 }: {
   editing: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
+  onCloseAutoFocus: (event: Event) => void;
 }) {
   return (
     <Modal
       open={open}
       onOpenChange={onOpenChange}
+      onCloseAutoFocus={onCloseAutoFocus}
       title="Save before printing?"
       description={
         editing
-          ? 'Save these changes to print the new invoice revision.'
-          : 'Save the invoice to assign its number and open the print flow.'
+          ? 'The changes are saved first. Then the new version prints.'
+          : 'The bill is saved first and gets its number. Then it prints.'
       }
     >
       <div className="dialog-actions">
-        <button className="button" onClick={() => onOpenChange(false)}>
-          Keep editing
-        </button>
-        <button className="button primary" onClick={onConfirm}>
+        <Button onClick={() => onOpenChange(false)}>Keep editing</Button>
+        <Button kind="main" onClick={onConfirm}>
           Save &amp; Print
-        </button>
+        </Button>
       </div>
     </Modal>
   );
