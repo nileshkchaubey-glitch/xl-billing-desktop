@@ -1294,7 +1294,7 @@ function Workspace({
           )}
           {view === 'items' && (
             <ItemStockActions api={api} items={data.items}>
-              {({ rowActions, notice }) => (
+              {(rowActions) => (
                 <ItemRegister
                   items={data.items}
                   search={search}
@@ -1302,7 +1302,6 @@ function Workspace({
                   onAddItem={() => setItemDialog(true)}
                   onEdit={setEditingItem}
                   rowActions={rowActions}
-                  notice={notice}
                   renderTrace={(item) => (
                     <ItemSalesTrace
                       api={api}

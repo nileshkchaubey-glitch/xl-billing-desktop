@@ -1,14 +1,19 @@
 import {
   act,
   fireEvent,
-  render,
+  render as renderPlain,
   screen,
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { expect, it, vi } from 'vitest';
+import { ToastProvider } from '../../components/SaveMessages';
 import { item, makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
 import { ItemDialog, PartyDialog } from './MasterDialogs';
+
+const render = (ui: ReactElement) =>
+  renderPlain(ui, { wrapper: ToastProvider });
 
 it('edits the same Party without opening input, preserves errors and locks duplicate submits', async () => {
   const user = userEvent.setup();

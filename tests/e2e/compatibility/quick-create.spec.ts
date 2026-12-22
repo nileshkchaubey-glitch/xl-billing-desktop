@@ -65,6 +65,7 @@ test('Unicode quick create captures live search, retries and cancels safely, and
     .getByLabel('Party name', { exact: true })
     .fill('Cancelled dialog edits');
   await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Discard', exact: true }).click();
   await expect(partyInput).toBeFocused();
   await expect(partyInput).toHaveValue(`  ${partyName}  `);
   await page.keyboard.press('Alt+n');
@@ -93,7 +94,14 @@ test('Unicode quick create captures live search, retries and cancels safely, and
   await partyDialog
     .getByRole('button', { name: 'Create Party', exact: true })
     .click();
-  await expect(partyDialog.getByRole('alert')).toContainText('already exists');
+  await expect(partyDialog.getByRole('alert')).toHaveText(
+    'Not saved. Check the fields in red.',
+  );
+  await expect(
+    partyDialog.getByLabel('Party name', { exact: true }),
+  ).toHaveAccessibleDescription(
+    'This Party name already exists. Type another name.',
+  );
   expect(
     (await backendCommand<Bootstrap>(request, 'bootstrap')).parties,
   ).toHaveLength(2);
