@@ -1,7 +1,8 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
 import type { BillingApi, Party } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
+import { DiscardDialog } from '../../components/DiscardDialog';
 import { Button, Select } from '../../components/FormControls';
 import { Icon } from '../../components/Icon';
 import {
@@ -60,6 +61,8 @@ export function PartyRegister({
   renderHistory,
   loadDueTotal,
   toPay,
+  unsaved = false,
+  saving = false,
   renderSupplier,
 }: {
   parties: Party[];
@@ -75,6 +78,10 @@ export function PartyRegister({
   loadDueTotal?: BillingApi['partyDueTotal'];
   /** Supplier To pay by party id (#101); never netted with Due. */
   toPay?: Record<string, string>;
+  /** Something typed in the details is not saved: ask before another Party. */
+  unsaved?: boolean;
+  /** The typed work is being saved: the Party cannot change now. */
+  saving?: boolean;
   /** Supplier side of a Supplier or Both party (#101). */
   renderSupplier?: (party: Party) => ReactNode;
 }) {
@@ -115,10 +122,36 @@ export function PartyRegister({
     () => sortParties(shownParties, sort),
     [shownParties, sort],
   );
+  // The Party with typed work stays open, also when a search hides its row, and
+  // after the save until another Party or another search is chosen.
+  const filter = JSON.stringify([search, onlyDue, typeFilter]);
+  const [held, setHeld] = useState<{ id: string; filter: string } | null>(null);
+  const holding = unsaved || saving;
   const selectedParty =
+    (held && (holding || held.filter === filter)
+      ? parties.find((party) => party.id === held.id)
+      : undefined) ??
     shownParties.find((party) => party.id === selectedId) ??
     // Not the first row: sorting must never open another Party by itself.
     shownParties[0];
+  const openId = selectedParty?.id;
+  useEffect(() => {
+    if (holding && openId) {
+      setSelectedId(openId);
+      setHeld({ id: openId, filter });
+    } else if (!holding)
+      setHeld((current) => (current?.filter === filter ? current : null));
+  }, [holding, openId, filter, setSelectedId]);
+  const [nextId, setNextId] = useState<string | null>(null);
+  function open(id: string) {
+    setHeld(null);
+    setSelectedId(id);
+  }
+  function choose(id: string) {
+    if (saving) return;
+    if (unsaved && id !== openId) setNextId(id);
+    else open(id);
+  }
   const selectedType = selectedParty ? partyTypeOf(selectedParty) : null;
   const toPayText = (party: Party) => {
     const value = toPay?.[party.id];
@@ -238,7 +271,7 @@ export function PartyRegister({
                         type="button"
                         aria-label={`Select Party ${party.name}`}
                         aria-pressed={selectedParty?.id === party.id}
-                        onClick={() => setSelectedId(party.id)}
+                        onClick={() => choose(party.id)}
                       >
                         <strong>{party.name}</strong>
                         <span className="record-subtitle">
@@ -394,7 +427,7 @@ export function PartyRegister({
                 </div>
               </dl>
             </div>
-            {renderSupplier && selectedType !== 'CUSTOMER' && (
+            {renderSupplier && (selectedType !== 'CUSTOMER' || holding) && (
               <div className="party-supplier" key={`s:${selectedParty.id}`}>
                 {renderSupplier(selectedParty)}
               </div>
@@ -407,6 +440,15 @@ export function PartyRegister({
           </section>
         )}
       </div>
+      <DiscardDialog
+        open={nextId !== null}
+        message={`What you typed for ${selectedParty?.name ?? 'this Party'} is not saved.`}
+        onKeepEditing={() => setNextId(null)}
+        onDiscard={() => {
+          if (nextId) open(nextId);
+          setNextId(null);
+        }}
+      />
     </>
   );
 }

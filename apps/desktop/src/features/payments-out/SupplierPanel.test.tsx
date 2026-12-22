@@ -1,6 +1,13 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  render as renderPage,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../../components/SaveMessages';
 import type {
   BillingApi,
   OpeningPayable,
@@ -70,6 +77,10 @@ const opening: OpeningPayable = {
   notes: '',
   updatedAt: '2026-11-01T10:00:00Z',
 };
+
+/** The opening To pay shows its save messages through the app's ToastProvider. */
+const render = (page: ReactNode) =>
+  renderPage(page, { wrapper: ToastProvider });
 
 function panelApi(overrides: Partial<BillingApi> = {}) {
   return paymentOutApi({
@@ -199,6 +210,10 @@ describe('Parties: To pay and supplier side (#101)', () => {
         .fn()
         .mockRejectedValueOnce(new Error('Database is busy'))
         .mockResolvedValue(opening),
+      listOpeningPayables: vi
+        .fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValue([{ ...opening, supplierId: supplier.id }]),
     });
     render(
       <SupplierPanel
@@ -215,10 +230,17 @@ describe('Parties: To pay and supplier side (#101)', () => {
       within(form).getByRole('textbox', { name: 'Opening To pay (₹)' }),
       '500',
     );
-    await user.click(
-      within(form).getByRole('button', { name: 'Set opening To pay' }),
-    );
-    expect(await screen.findByText('Database is busy')).toBeVisible();
+    await user.keyboard('{F8}');
+    expect(
+      await screen.findByText('Not saved. Database is busy'),
+    ).toBeVisible();
+    // The keys still work: the focus is back in the field.
+    expect(
+      within(form).getByRole('textbox', { name: 'Opening To pay (₹)' }),
+    ).toHaveFocus();
+    expect(
+      within(form).getByRole('textbox', { name: 'Opening To pay (₹)' }),
+    ).toHaveValue('500');
     await user.click(
       within(form).getByRole('button', { name: 'Set opening To pay' }),
     );
@@ -229,7 +251,15 @@ describe('Parties: To pay and supplier side (#101)', () => {
       amountPaise: '50000',
     });
     expect(calls[1][0].idempotencyKey).toBe(calls[0][0].idempotencyKey);
-    expect(await screen.findByText('Opening To pay saved.')).toBeVisible();
+    expect(
+      await screen.findByText(
+        `Opening To pay saved · ₹500.00 · ${supplier.name}`,
+      ),
+    ).toBeVisible();
+    // The form goes away at once, so it cannot be saved a second time.
+    expect(
+      screen.queryByRole('form', { name: 'Set opening To pay' }),
+    ).toBeNull();
   });
 
   it('corrects the opening To pay with a reason and its revision', async () => {
@@ -257,6 +287,9 @@ describe('Parties: To pay and supplier side (#101)', () => {
       screen.getByRole('button', { name: 'Correct opening To pay' }),
     );
     const form = screen.getByRole('form', { name: 'Correct opening To pay' });
+    expect(
+      within(form).getByRole('textbox', { name: 'Correct amount (₹)' }),
+    ).toHaveFocus();
     await user.type(
       within(form).getByRole('textbox', { name: 'Correct amount (₹)' }),
       '450',
@@ -277,5 +310,125 @@ describe('Parties: To pay and supplier side (#101)', () => {
         reason: 'Supplier ledger check',
       },
     );
+  });
+
+  it('checks the fields, saves with F8 and Ctrl+S, and never with Enter (#87)', async () => {
+    const user = userEvent.setup();
+    const api = panelApi();
+    render(
+      <SupplierPanel
+        api={api}
+        party={supplier}
+        onPay={vi.fn()}
+        onChanged={vi.fn()}
+      />,
+    );
+    const amount = await screen.findByRole('textbox', {
+      name: 'Opening To pay (₹)',
+    });
+    const date = screen.getByRole('textbox', { name: 'Opening date' });
+    await user.click(amount);
+    await user.keyboard('{F8}');
+    expect(
+      screen.getByText('Enter a number like 500 or 500.50.'),
+    ).toBeVisible();
+    expect(amount).toHaveFocus();
+    await user.keyboard('0');
+    await user.clear(date);
+    await user.type(date, '31/12/2999');
+    await user.keyboard('{Control>}s{/Control}');
+    expect(screen.getByText('Date cannot be after today.')).toBeVisible();
+    expect(screen.getByText('Amount must be more than 0.')).toBeVisible();
+    expect(date).toHaveFocus();
+    await user.clear(date);
+    await user.type(date, '05/04/2026{Enter}');
+    expect(amount).toHaveFocus();
+    await user.keyboard('750.50{Enter}');
+    expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveFocus();
+    expect(api.createOpeningPayable).not.toHaveBeenCalled();
+    await user.keyboard('{Control>}s{/Control}');
+    await waitFor(() =>
+      expect(api.createOpeningPayable).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          openingDate: '2026-04-05',
+          amountPaise: '75050',
+        }),
+      ),
+    );
+  });
+
+  it('asks before typed work is lost: Esc, another Party, and search (#87)', async () => {
+    const user = userEvent.setup();
+    const api = panelApi();
+    function Parties() {
+      const [unsaved, setUnsaved] = useState(false);
+      const [search, setSearch] = useState('');
+      return (
+        <PartyRegister
+          parties={[bothParty, party, supplier]}
+          search={search}
+          onSearch={setSearch}
+          onAddParty={vi.fn()}
+          onEditCity={vi.fn()}
+          unsaved={unsaved}
+          renderSupplier={(selected) => (
+            <SupplierPanel
+              key={selected.id}
+              api={api}
+              party={selected}
+              onPay={vi.fn()}
+              onChanged={vi.fn()}
+              onDirty={setUnsaved}
+            />
+          )}
+        />
+      );
+    }
+    render(<Parties />);
+    const row = (name: string) =>
+      screen.getByRole('button', { name: `Select Party ${name}` });
+    const opened = () =>
+      within(
+        screen.getByRole('region', { name: 'Selected Party' }),
+      ).getAllByRole('heading')[0].textContent;
+    const amount = () =>
+      screen.findByRole('textbox', { name: 'Opening To pay (₹)' });
+    // Opened by the search only, not by a click: typing must not change it.
+    const search = screen.getByRole('textbox', { name: 'Search Parties' });
+    await user.click(row(bothParty.name));
+    await user.type(search, supplier.name);
+    expect(opened()).toBe(supplier.name);
+    await user.type(await amount(), '500');
+    expect(await amount()).toHaveValue('500');
+    expect(opened()).toBe(supplier.name);
+
+    // Search can hide the row, but not the Party with typed work.
+    await user.clear(search);
+    await user.type(search, party.name);
+    expect(await amount()).toHaveValue('500');
+    // It stays open when nothing is typed any more, until the search changes.
+    await user.clear(await amount());
+    expect(opened()).toBe(supplier.name);
+    await user.type(await amount(), '500');
+    await user.clear(search);
+    expect(await amount()).toHaveValue('500');
+
+    await user.click(row(party.name));
+    expect(screen.getByRole('button', { name: 'Keep editing' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(await amount()).toHaveValue('500');
+    await user.click(row(party.name));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(screen.getByRole('heading', { name: party.name })).toBeVisible();
+
+    // Nothing is typed now, so nothing is asked.
+    await user.click(row(supplier.name));
+    await user.type(await amount(), '7{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(await amount()).toHaveValue('');
+    await user.click(row(party.name));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { name: party.name })).toBeVisible();
+    expect(api.createOpeningPayable).not.toHaveBeenCalled();
   });
 });

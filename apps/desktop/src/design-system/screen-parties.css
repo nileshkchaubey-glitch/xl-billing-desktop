@@ -226,6 +226,104 @@
       margin: 0;
     }
 
+    /* Supplier side: Pay supplier opens Payment-Out, so it has that colour. */
+    .supplier-panel {
+      --screen-work: var(--work-payment-out);
+      gap: var(--sp-12);
+      margin: 0 var(--sp-16) var(--sp-16);
+      padding: var(--sp-12) var(--sp-16) var(--sp-16);
+      border: 1px solid var(--line);
+      border-radius: var(--r-10);
+      background: var(--panel);
+    }
+    .supplier-panel-heading {
+      gap: var(--sp-8) var(--sp-12);
+    }
+    .supplier-panel-heading h3 {
+      color: var(--text);
+      font-size: var(--fs-16);
+      font-weight: 600;
+    }
+    .supplier-panel-heading .action-buttons {
+      gap: var(--sp-8);
+    }
+    .supplier-panel .work-chip {
+      padding: 0 var(--sp-8);
+      font-size: var(--fs-12);
+      font-weight: 600;
+      letter-spacing: normal;
+      line-height: 1.7;
+    }
+    .supplier-opening {
+      padding: var(--sp-12);
+      border-radius: var(--r-6);
+      background: var(--subtle);
+      outline: none;
+    }
+    .supplier-opening h4 {
+      color: var(--text);
+      font-size: var(--fs-14);
+      font-weight: 600;
+    }
+    .supplier-opening p {
+      margin: var(--sp-4) 0 0;
+      color: var(--text-2);
+      font-size: var(--fs-13);
+    }
+    .supplier-opening-form .workflow-fieldset {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: var(--sp-12) var(--sp-16);
+      align-items: start;
+      margin-top: var(--sp-12);
+    }
+    .supplier-opening-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--sp-8);
+      margin-top: var(--sp-12);
+    }
+    .supplier-opening-actions > p[role='alert'] {
+      flex: 1;
+      margin: 0;
+      color: var(--danger);
+      font-weight: 600;
+    }
+    .supplier-panel .supplier-statement-table {
+      width: 100%;
+      font-size: var(--fs-13);
+    }
+    .supplier-panel .supplier-statement-table thead th {
+      height: var(--control);
+      padding: 0 var(--sp-12);
+      background: var(--subtle);
+      color: var(--text);
+      font-size: var(--fs-12);
+      font-weight: 600;
+    }
+    .supplier-panel .supplier-statement-table tbody tr:nth-child(n) td {
+      height: var(--control);
+      padding: var(--sp-4) var(--sp-12);
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+    }
+    .supplier-panel .register-total-row :is(th, td) {
+      height: var(--control);
+      padding: 0 var(--sp-12);
+      border-top: 1px solid var(--field-line);
+      background: var(--subtle);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .supplier-panel .record-subtitle {
+      margin: 0;
+      color: var(--text-2);
+      font-size: var(--fs-12);
+    }
+
     @media (max-width: 1150px) {
       .parties-workspace {
         grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);

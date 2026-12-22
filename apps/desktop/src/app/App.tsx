@@ -452,6 +452,8 @@ function Workspace({
     [purchaseOpen],
   );
   const receiptOpen = view === 'payments';
+  // Typed work without a draft: a receipt, or the opening To pay on Parties.
+  const plainFormOpen = receiptOpen || view === 'parties';
   const [purchaseVersion, setPurchaseVersion] = useState(0);
   const {
     closeDialog,
@@ -588,7 +590,7 @@ function Workspace({
     setBanner(null);
     setView(paymentReturn);
   }
-  function discardReceipt() {
+  function discardTyped() {
     const target = pendingNavigation;
     if (!target) return;
     // The form itself reports "not dirty" when it closes. If the next page
@@ -1196,6 +1198,8 @@ function Workspace({
               onReceivePayment={(party) => navigate('payments', party.id)}
               loadDueTotal={api.partyDueTotal}
               toPay={supplierToPay.toPay}
+              unsaved={dirty}
+              saving={busy}
               renderSupplier={(party) => (
                 <SupplierPanel
                   key={party.id}
@@ -1203,6 +1207,8 @@ function Workspace({
                   party={party}
                   onPay={() => navigate('payments-out', party.id)}
                   onChanged={supplierToPay.reload}
+                  onDirty={setDirty}
+                  onBusy={setBusy}
                 />
               )}
               renderHistory={(partyId) => (
@@ -1406,13 +1412,17 @@ function Workspace({
         </div>
       </Modal>
       <DiscardDialog
-        open={receiptOpen && pendingNavigation !== null}
-        message="This receipt is not saved."
+        open={plainFormOpen && pendingNavigation !== null}
+        message={
+          receiptOpen
+            ? 'This receipt is not saved.'
+            : 'The opening To pay is not saved.'
+        }
         onKeepEditing={() => setPendingNavigation(null)}
-        onDiscard={discardReceipt}
+        onDiscard={discardTyped}
       />
       <Modal
-        open={!receiptOpen && pendingNavigation !== null}
+        open={!plainFormOpen && pendingNavigation !== null}
         onOpenChange={(open) => {
           if (!open && !discarding) setPendingNavigation(null);
         }}
@@ -1506,8 +1516,10 @@ function Workspace({
         title={
           backupBusy
             ? 'Backup or recovery in progress'
-            : receiptOpen
-              ? 'Discard this receipt and close?'
+            : plainFormOpen
+              ? receiptOpen
+                ? 'Discard this receipt and close?'
+                : 'Discard this opening To pay and close?'
               : purchaseEditing
                 ? 'Discard purchase changes and close?'
                 : purchaseOpen
@@ -1519,7 +1531,7 @@ function Workspace({
         description={
           backupBusy
             ? 'Keep XL Billing open until verification finishes. You can close it normally afterwards.'
-            : receiptOpen
+            : plainFormOpen
               ? 'What you typed is not saved.'
               : purchaseEditing
                 ? 'Closing discards unsaved edits. The saved purchase and your New Purchase draft are preserved.'
@@ -1535,8 +1547,8 @@ function Workspace({
           <p className="muted">
             {backupBusy
               ? 'Please wait for the backup or recovery operation to finish.'
-              : receiptOpen
-                ? 'Please wait for the receipt save to finish.'
+              : plainFormOpen
+                ? 'Please wait for the save to finish.'
                 : purchaseOpen
                   ? 'Please wait for the purchase save to finish.'
                   : 'Please wait for the invoice save to finish.'}
@@ -1555,7 +1567,7 @@ function Workspace({
             disabled={busy || backupBusy || closing}
             onClick={keepDraftAndClose}
           >
-            {view === 'edit' || purchaseEditing || receiptOpen
+            {view === 'edit' || purchaseEditing || plainFormOpen
               ? closing
                 ? 'Closing…'
                 : 'Discard changes & close'

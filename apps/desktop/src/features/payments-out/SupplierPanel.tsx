@@ -5,11 +5,16 @@ import type {
   Party,
   SupplierStatement,
 } from '../../../../../packages/contracts';
+import { DiscardDialog } from '../../components/DiscardDialog';
+import { enterNext } from '../../components/enterNext';
+import { Button, Input } from '../../components/FormControls';
+import { useToast } from '../../components/SaveMessages';
 import { ErrorBanner, Field } from '../../components/ui';
 import {
   displayDate,
   errorMessage,
   money,
+  parseDisplayDate,
   parseRupees,
   todayInIndia,
 } from '../../lib/money';
@@ -29,46 +34,60 @@ export function SupplierPanel({
   party,
   onPay,
   onChanged,
+  onDirty,
+  onBusy,
 }: {
   api: BillingApi;
   party: Party;
   onPay: () => void;
   onChanged: () => Promise<void>;
+  /** True while something typed for the opening To pay is not saved. */
+  onDirty?: (dirty: boolean) => void;
+  onBusy?: (busy: boolean) => void;
 }) {
   const [opening, setOpening] = useState<OpeningPayable | null>(null);
   const [statement, setStatement] = useState<SupplierStatement | null>(null);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
   const [printData, setPrintData] = useState<SupplierStatementPrintData | null>(
     null,
   );
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      Promise.resolve().then(() => api.listOpeningPayables(party.id)),
-      Promise.resolve().then(() =>
-        api.supplierStatement({ supplierId: party.id }),
-      ),
-    ])
-      .then(([openings, rows]) => {
+    setError(null);
+    const failed = (cause: unknown) => {
+      if (active) setError(errorMessage(cause));
+    };
+    // Read apart, so a statement that fails does not hide the opening To pay.
+    Promise.resolve()
+      .then(() => api.listOpeningPayables(party.id))
+      .then((openings) => {
         if (!active) return;
         setOpening(
           (openings ?? []).find((row) => row.supplierId === party.id) ?? null,
         );
-        setStatement(rows ?? null);
+        setReady(true);
       })
-      .catch((cause) => {
-        if (active) setError(errorMessage(cause));
-      });
+      .catch(failed);
+    Promise.resolve()
+      .then(() => api.supplierStatement({ supplierId: party.id }))
+      .then((rows) => {
+        if (active) setStatement(rows ?? null);
+      })
+      .catch(failed);
     return () => {
       active = false;
     };
   }, [api, party.id, version]);
-  async function changed(text: string) {
-    setMessage(text);
+  async function changed(saved: OpeningPayable) {
+    setOpening(saved);
     setVersion((value) => value + 1);
-    await onChanged();
+    try {
+      await onChanged();
+    } catch (cause) {
+      setError(`Saved, but the list is not refreshed: ${errorMessage(cause)}`);
+    }
   }
   return (
     <section className="supplier-panel" aria-label="Supplier side">
@@ -78,17 +97,14 @@ export function SupplierPanel({
           pay {statement ? money(statement.closingBalancePaise) : '…'}
         </h3>
         <div className="action-buttons">
-          <button
-            type="button"
-            className="button primary payment-out-save"
+          <Button
+            kind="main"
             aria-label={`Pay supplier ${party.name}`}
             onClick={onPay}
           >
             Pay supplier
-          </button>
-          <button
-            type="button"
-            className="button"
+          </Button>
+          <Button
             disabled={!statement}
             onClick={() =>
               statement &&
@@ -101,21 +117,25 @@ export function SupplierPanel({
             }
           >
             Print supplier statement
-          </button>
+          </Button>
         </div>
       </header>
       <ErrorBanner message={error} />
-      {message && (
-        <p className="payment-out-notice" role="status">
-          {message}
-        </p>
+      {error && (
+        <Button onClick={() => setVersion((value) => value + 1)}>
+          Try again
+        </Button>
       )}
-      <OpeningToPay
-        api={api}
-        party={party}
-        opening={opening}
-        onSaved={changed}
-      />
+      {ready && (
+        <OpeningToPay
+          api={api}
+          party={party}
+          opening={opening}
+          onSaved={changed}
+          onDirty={onDirty}
+          onBusy={onBusy}
+        />
+      )}
       {statement && <SupplierStatementTable statement={statement} />}
       <StatementPrintPreview
         api={api}
@@ -195,46 +215,135 @@ function SupplierStatementTable({
   );
 }
 
+type OpeningProblems = Partial<Record<'date' | 'amount' | 'reason', string>>;
+
 /** Set the opening To pay once; later fixes are audited corrections. */
 function OpeningToPay({
   api,
   party,
   opening,
   onSaved,
+  onDirty,
+  onBusy,
 }: {
   api: BillingApi;
   party: Party;
   opening: OpeningPayable | null;
-  onSaved: (message: string) => Promise<void>;
+  onSaved: (saved: OpeningPayable) => Promise<void>;
+  onDirty?: (dirty: boolean) => void;
+  onBusy?: (busy: boolean) => void;
 }) {
-  const [date, setDate] = useState(todayInIndia());
+  const toast = useToast();
+  const [today] = useState(() => displayDate(todayInIndia()));
+  const [date, setDate] = useState(today);
   const [amount, setAmount] = useState('');
   const [notes, setNotes] = useState('');
   const [reason, setReason] = useState('');
   const [correcting, setCorrecting] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<OpeningProblems>({});
+  const [problemsShown, setProblemsShown] = useState(0);
+  const [discarding, setDiscarding] = useState(false);
+  const section = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const lock = useRef(false);
+  // The field in use is locked while saving; it gets the focus back after.
+  const lastField = useRef<HTMLElement | null>(null);
+  const failed = useRef(false);
   const key = useRef(crypto.randomUUID());
   const identity = useRef('');
+  const dirty =
+    (!opening && date !== today) ||
+    [amount, notes, reason].some((text) => text.trim() !== '');
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  useEffect(() => () => onDirty?.(false), [onDirty]);
+  useEffect(() => {
+    onBusy?.(busy);
+    return () => onBusy?.(false);
+  }, [busy, onBusy]);
+  useEffect(() => {
+    if (busy || !failed.current) return;
+    lastField.current?.focus();
+  }, [busy]);
+  useEffect(
+    () => () => {
+      // The typed work is gone with this form, so its message goes too.
+      if (failed.current) toast.clear();
+    },
+    [toast],
+  );
+  useEffect(() => {
+    // After a bad save: the first field in red.
+    form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [problemsShown]);
   function requestKey(next: string) {
     if (identity.current && identity.current !== next)
       key.current = crypto.randomUUID();
     identity.current = next;
     return key.current;
   }
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    if (busy) return;
-    setError(null);
-    let amountPaise: string;
+  function changed(field?: keyof OpeningProblems) {
+    if (field) setProblems((current) => ({ ...current, [field]: undefined }));
+  }
+  function reset() {
+    setDate(today);
+    setAmount('');
+    setNotes('');
+    setReason('');
+    setProblems({});
+    setCorrecting(false);
+    setDiscarding(false);
+    // The form or its Cancel button goes away: keep the focus here.
+    section.current?.focus();
+  }
+  function cancel() {
+    if (dirty) setDiscarding(true);
+    else if (correcting) reset();
+  }
+  /** Checks what was typed; Rust checks everything again. */
+  function check() {
+    const found: OpeningProblems = {};
+    let amountPaise = '';
+    let openingDate = '';
     try {
       amountPaise = parseRupees(amount.trim());
+      if (!opening && BigInt(amountPaise) === 0n)
+        found.amount = 'Amount must be more than 0.';
     } catch {
-      setError('Amount must be a positive amount with up to 2 decimals');
+      found.amount = 'Enter a number like 500 or 500.50.';
+    }
+    if (opening) {
+      if (!reason.trim()) found.reason = 'Write a reason.';
+    } else {
+      try {
+        openingDate = parseDisplayDate(date.trim());
+        if (openingDate > todayInIndia())
+          found.date = 'Date cannot be after today.';
+      } catch {
+        found.date = 'Enter the date as DD/MM/YYYY.';
+      }
+    }
+    return Object.keys(found).length ? { found } : { amountPaise, openingDate };
+  }
+  async function save() {
+    if (lock.current) return;
+    toast.clear();
+    failed.current = false;
+    const checked = check();
+    if (checked.found) {
+      setProblems(checked.found);
+      setProblemsShown((count) => count + 1);
       return;
     }
+    const { amountPaise, openingDate } = checked;
+    lastField.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    lock.current = true;
     setBusy(true);
     try {
+      let saved: OpeningPayable;
       if (opening) {
         const input = {
           id: opening.id,
@@ -242,39 +351,71 @@ function OpeningToPay({
           amountPaise,
           reason: reason.trim(),
         };
-        await api.correctOpeningPayable({
+        saved = await api.correctOpeningPayable({
           ...input,
           idempotencyKey: requestKey(JSON.stringify(input)),
         });
-        setCorrecting(false);
       } else {
         const input = {
           supplierId: party.id,
-          openingDate: date,
+          openingDate,
           amountPaise,
           notes: notes.trim(),
         };
-        await api.createOpeningPayable({
+        saved = await api.createOpeningPayable({
           ...input,
           idempotencyKey: requestKey(JSON.stringify(input)),
         });
       }
       key.current = crypto.randomUUID();
       identity.current = '';
-      setAmount('');
-      setReason('');
-      setNotes('');
-      await onSaved(
-        opening ? 'Opening To pay corrected.' : 'Opening To pay saved.',
+      reset();
+      toast.saved(
+        `Opening To pay ${opening ? 'corrected' : 'saved'} · ${money(amountPaise)} · ${party.name}`,
       );
+      await onSaved(saved);
     } catch (cause) {
-      setError(errorMessage(cause));
+      failed.current = true;
+      toast.notSaved(errorMessage(cause));
     } finally {
+      lock.current = false;
       setBusy(false);
     }
   }
+  /** These keys work only while the focus is in this form. */
+  function keys(event: React.KeyboardEvent<HTMLFormElement>) {
+    const ctrlS =
+      event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      event.key.toLowerCase() === 's';
+    if (ctrlS || event.key === 'F8') {
+      event.preventDefault();
+      if (!event.repeat) void save();
+    } else if (event.key === 'Escape' && (dirty || correcting)) {
+      event.preventDefault();
+      if (!busy) cancel();
+    } else enterNext(event);
+  }
+  const amountField = (
+    <Field
+      label={opening ? 'Correct amount (₹)' : 'Opening To pay (₹)'}
+      required
+      error={problems.amount}
+    >
+      <Input
+        money
+        autoFocus={opening !== null}
+        value={amount}
+        onChange={(event) => {
+          changed('amount');
+          setAmount(event.target.value);
+        }}
+      />
+    </Field>
+  );
   return (
-    <div className="supplier-opening">
+    <div className="supplier-opening" ref={section} tabIndex={-1}>
       <h4>Opening To pay</h4>
       {opening ? (
         <p>
@@ -283,92 +424,102 @@ function OpeningToPay({
           {!correcting && (
             <>
               {' '}
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => {
-                  setError(null);
-                  setCorrecting(true);
-                }}
-              >
+              <Button onClick={() => setCorrecting(true)}>
                 Correct opening To pay
-              </button>
+              </Button>
             </>
           )}
         </p>
       ) : (
-        <p className="muted">
-          Old dues to this supplier from before you started. Set once.
-        </p>
+        <p>What you had to pay before you started using this app. Set once.</p>
       )}
       {(!opening || correcting) && (
         <form
+          ref={form}
           className="supplier-opening-form"
           aria-label={opening ? 'Correct opening To pay' : 'Set opening To pay'}
-          onSubmit={(event) => void submit(event)}
+          noValidate
+          onKeyDown={keys}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
         >
-          <ErrorBanner message={error} />
           <fieldset disabled={busy} className="workflow-fieldset">
-            {!opening && (
-              <Field label="Opening date">
-                <input
-                  type="date"
-                  required
-                  max={todayInIndia()}
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                />
-              </Field>
-            )}
-            <Field
-              label={opening ? 'Correct amount (₹)' : 'Opening To pay (₹)'}
-            >
-              <input
-                inputMode="decimal"
-                required
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-              />
-            </Field>
             {opening ? (
-              <Field label="Reason for correction">
-                <input
+              <>
+                {amountField}
+                <Field
+                  label="Reason for correction"
                   required
-                  maxLength={1000}
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                />
-              </Field>
-            ) : (
-              <Field label="Notes (optional)">
-                <input
-                  maxLength={1000}
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                />
-              </Field>
-            )}
-            <div className="dialog-actions">
-              {opening && (
-                <button
-                  type="button"
-                  className="button"
-                  onClick={() => setCorrecting(false)}
+                  error={problems.reason}
                 >
-                  Cancel
-                </button>
-              )}
-              <button type="submit" className="button primary">
-                {busy
-                  ? 'Saving…'
-                  : opening
-                    ? 'Save correction'
-                    : 'Set opening To pay'}
-              </button>
-            </div>
+                  <Input
+                    maxLength={1000}
+                    value={reason}
+                    onChange={(event) => {
+                      changed('reason');
+                      setReason(event.target.value);
+                    }}
+                  />
+                </Field>
+              </>
+            ) : (
+              <>
+                <Field label="Opening date" required error={problems.date}>
+                  <Input
+                    inputMode="numeric"
+                    placeholder="DD/MM/YYYY"
+                    maxLength={10}
+                    value={date}
+                    onChange={(event) => {
+                      changed('date');
+                      setDate(event.target.value);
+                    }}
+                  />
+                </Field>
+                {amountField}
+                <Field label="Notes">
+                  <Input
+                    maxLength={1000}
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                  />
+                </Field>
+              </>
+            )}
           </fieldset>
+          <div className="supplier-opening-actions">
+            {Object.values(problems).some(Boolean) && (
+              <p role="alert">Not saved. Check the fields in red.</p>
+            )}
+            {(opening || dirty) && (
+              <Button shortcut="Esc" disabled={busy} onClick={cancel}>
+                Cancel
+              </Button>
+            )}
+            <Button
+              kind="main"
+              type="submit"
+              shortcut="F8"
+              aria-keyshortcuts="F8 Control+S"
+              busyText={busy ? 'Saving…' : undefined}
+            >
+              {opening ? 'Save correction' : 'Set opening To pay'}
+            </Button>
+          </div>
         </form>
       )}
+      <DiscardDialog
+        open={discarding}
+        message={`The opening To pay of ${party.name} is not saved.`}
+        onKeepEditing={() => setDiscarding(false)}
+        onDiscard={() => {
+          toast.clear();
+          failed.current = false;
+          reset();
+        }}
+      />
     </div>
   );
 }
