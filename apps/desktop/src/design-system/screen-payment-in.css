@@ -1,1 +1,239 @@
 /* Payment-In (#131). Values only from tokens.css, inside @media screen. */
+@media screen {
+  .app-shell.premium-workspace[data-screen='payments'] {
+    --screen-work: var(--work-payment-in);
+  }
+  .app-shell.premium-workspace[data-screen='payments'] .main-content {
+    padding-bottom: var(--sp-24);
+  }
+
+  .app-shell.premium-workspace[data-screen='payments']
+    .page-heading.receipt-heading {
+    justify-content: flex-start;
+    min-height: 0;
+    margin-bottom: 0;
+    padding-block: var(--sp-12);
+  }
+  .app-shell.premium-workspace[data-screen='payments']
+    .page-heading.receipt-heading
+    h1 {
+    margin: 0;
+    font-size: var(--fs-20);
+    font-weight: 600;
+    letter-spacing: normal;
+  }
+  .receipt-chip {
+    padding: 0 var(--sp-8);
+    border-radius: var(--r-full);
+    background: var(--work-payment-in-soft);
+    color: var(--work-payment-in);
+    font-size: var(--fs-12);
+    font-weight: 600;
+    line-height: 1.7;
+    text-transform: uppercase;
+  }
+
+  /* Form: fields, bills and Save bar under each other. */
+  .receipt-form {
+    grid-column: 1 / -1;
+    min-width: 0;
+    font-size: var(--fs-14);
+  }
+  .receipt-form .workflow-fieldset {
+    display: grid;
+    gap: var(--sp-12);
+    min-width: 0;
+  }
+  .receipt-panel {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--panel);
+  }
+  .receipt-fields {
+    display: grid;
+    grid-template-columns: minmax(200px, 1.7fr) repeat(3, minmax(0, 1fr));
+    gap: var(--sp-12) var(--sp-16);
+    align-items: start;
+    padding: var(--sp-16);
+  }
+  .receipt-fields > :nth-child(n + 5) {
+    grid-column: span 2;
+  }
+
+  .receipt-bills-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8) var(--sp-16);
+    padding: var(--sp-8) var(--sp-16);
+  }
+  .premium-workspace .receipt-bills-heading h2 {
+    flex: 1;
+    margin: 0;
+    font-size: var(--fs-16);
+    font-weight: 600;
+  }
+  .receipt-bills-heading > span {
+    color: var(--work-payment-in);
+    font-weight: 600;
+  }
+  .receipt-bills-scroll {
+    max-height: 320px;
+    overflow: auto;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 var(--r-10) var(--r-10);
+  }
+  .receipt-bills-scroll:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .receipt-bills-scroll table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-13);
+  }
+  .receipt-bills-scroll th {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    padding: var(--sp-8) var(--sp-16);
+    background: var(--subtle);
+    color: var(--text);
+    font-size: var(--fs-12);
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .receipt-bills-scroll th.text-right {
+    text-align: right;
+  }
+  .receipt-bills-scroll td {
+    padding: var(--sp-4) var(--sp-16);
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  .receipt-bills-scroll tr:focus-within td {
+    background: var(--accent-soft);
+  }
+  .receipt-bills-scroll :is(th, td):last-child {
+    width: 180px;
+  }
+  .receipt-bills-scroll small {
+    display: block;
+    color: var(--text-2);
+    font-size: var(--fs-12);
+  }
+  .receipt-bills-scroll small.receipt-bill-problem {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .receipt-bills-scroll > .form-button {
+    margin: 0 var(--sp-16) var(--sp-16);
+  }
+  .receipt-bills-scroll p {
+    margin: 0;
+    padding: var(--sp-16);
+    color: var(--text-2);
+  }
+
+  /* Stays at the bottom of the window while the form is longer than it. */
+  .receipt-save-bar {
+    position: sticky;
+    z-index: 20;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8) var(--sp-12);
+    margin-top: var(--sp-12);
+    padding: var(--sp-12) var(--sp-16);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--panel);
+  }
+  .receipt-save-bar > p[role='alert'] {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .receipt-save-bar > [role='status'] {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .receipt-match {
+    color: var(--saved);
+  }
+  .receipt-match--open {
+    color: var(--due);
+  }
+  /* A field reached with Tab or Enter stops above the Save bar. */
+  .receipt-form :is(input, select) {
+    scroll-margin-bottom: 96px;
+  }
+
+  /* Receipt history */
+  .app-shell.premium-workspace[data-screen='payments'] .receipt-history {
+    border-color: var(--line);
+    border-radius: var(--r-10);
+    box-shadow: none;
+  }
+  .app-shell.premium-workspace[data-screen='payments'] .receipt-history h2 {
+    margin: 0;
+    font-size: var(--fs-16);
+  }
+  .app-shell.premium-workspace[data-screen='payments']
+    .receipt-history
+    .receipt-history-table
+    thead
+    th {
+    height: var(--control);
+    background: var(--subtle);
+    color: var(--text);
+    font-size: var(--fs-12);
+    font-weight: 600;
+  }
+  .app-shell.premium-workspace[data-screen='payments']
+    .receipt-history
+    .receipt-history-table
+    :is(tbody, tfoot)
+    :is(td, th) {
+    height: var(--control);
+    padding: var(--sp-4) var(--sp-12);
+    border-color: var(--line);
+    color: var(--text);
+    font-size: var(--fs-13);
+    font-weight: 400;
+  }
+  .app-shell.premium-workspace[data-screen='payments']
+    .receipt-history
+    .receipt-history-table
+    :is(tbody td.payment-money, tfoot td, tfoot th) {
+    font-weight: 600;
+  }
+  .app-shell.premium-workspace[data-screen='payments']
+    .receipt-history
+    .receipt-history-table
+    small {
+    margin-top: 0;
+    color: var(--text-2);
+    font-size: var(--fs-12);
+    font-weight: 400;
+  }
+  .app-shell.premium-workspace[data-screen='payments']
+    .receipt-history
+    .receipt-history-table
+    small.receipt-id-tag {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    letter-spacing: normal;
+  }
+  .receipt-history-table details p {
+    margin: var(--sp-4) 0 0;
+  }
+}

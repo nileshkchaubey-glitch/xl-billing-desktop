@@ -38,8 +38,6 @@ const featureFileEdges = new Set([
   `${sourceRoot}features/recycle-bin/RecycleBin.tsx:${sourceRoot}features/purchases/purchaseRegisterModel`,
   // Supplier statement (#101) reuses the read-only statement print sheet.
   `${sourceRoot}features/payments-out/SupplierPanel.tsx:${sourceRoot}features/reports/StatementPrintPreview`,
-  // Receipt CSV shares the reviewed spreadsheet-safe escaping utility.
-  `${sourceRoot}features/payments/receiptExport.ts:${sourceRoot}features/reports/reportExport`,
 ]);
 
 export function importViolation(file, specifier) {

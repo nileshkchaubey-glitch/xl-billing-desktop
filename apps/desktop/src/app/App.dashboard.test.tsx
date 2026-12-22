@@ -112,7 +112,7 @@ it('prefills Payment-In and statements from dashboard overdue follow-ups', async
     }),
   );
   expect(await screen.findByRole('combobox', { name: 'Party' })).toHaveValue(
-    party.id,
+    party.name,
   );
   expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue('');
   expect(api.createPayment).not.toHaveBeenCalled();
@@ -193,7 +193,7 @@ it.each(['ISSUED', 'CANCELLED'] as const)(
     if (status === 'ISSUED') {
       expect(
         await screen.findByRole('combobox', { name: 'Party' }),
-      ).toHaveValue(party.id);
+      ).toHaveValue(party.name);
       await waitFor(() =>
         expect(screen.getByLabelText('Receipt amount (₹)')).toHaveValue(
           '100.00',

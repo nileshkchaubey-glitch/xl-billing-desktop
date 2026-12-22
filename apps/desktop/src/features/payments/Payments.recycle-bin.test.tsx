@@ -1,7 +1,6 @@
 import {
   act,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
@@ -11,6 +10,7 @@ import { expect, it, vi } from 'vitest';
 import type { Payment } from '../../../../../packages/contracts';
 import { makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
 import { Payments } from './Payments';
+import { render } from './Payments.fixtures';
 
 const payment: Payment = {
   id: 'synthetic-independent',
@@ -131,7 +131,7 @@ it('confirms the full allocation impact, retains the failed key, locks duplicate
   expect(api.reversePayment).not.toHaveBeenCalled();
   expect(
     screen.getByText(
-      'Deleted. Saved in Recycle Bin. Payment allocations were reversed and receivable balances have been restored.',
+      'Receipt deleted. It is in the Recycle Bin. The bills are due again.',
     ),
   ).toBeVisible();
 });
@@ -196,7 +196,7 @@ it('keeps Reverse separate and reports a post-move refresh failure without resub
     'Synthetic bootstrap failure',
   );
   expect(screen.getByRole('alert')).toHaveTextContent(
-    'Deleted. Saved in Recycle Bin. Payment allocations were reversed and receivable balances have been restored; list refresh failed',
+    'Receipt deleted. It is in the Recycle Bin. The bills are due again; list refresh failed',
   );
   expect(api.movePaymentToBin).toHaveBeenCalledOnce();
   expect(api.reversePayment).not.toHaveBeenCalled();

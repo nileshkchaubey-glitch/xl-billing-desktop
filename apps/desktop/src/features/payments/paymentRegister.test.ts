@@ -166,6 +166,9 @@ it('builds CSV rows with every receipt and the Rust active total last', () => {
       'Status',
       'Allocations',
       'Source',
+      'Notes',
+      'Reversed at',
+      'Reversal reason',
     ],
     [
       '1',
@@ -178,6 +181,9 @@ it('builds CSV rows with every receipt and the Rust active total last', () => {
       'Active',
       'SYN/001: 100.00; Opening receivable opening-1: 50.50',
       'Desktop',
+      '',
+      '',
+      '',
     ],
     [
       '2',
@@ -190,7 +196,10 @@ it('builds CSV rows with every receipt and the Rust active total last', () => {
       'Reversed',
       '',
       'Imported',
+      '',
+      '',
+      '',
     ],
-    ['Total (1 active)', '', '', '', '150.50', '', '', '', '', ''],
+    ['Total (1 active)', '', '', '', '150.50', '', '', '', '', '', '', '', ''],
   ]);
 });

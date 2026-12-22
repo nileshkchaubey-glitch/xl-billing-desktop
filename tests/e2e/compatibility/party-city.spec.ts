@@ -3,6 +3,7 @@ import type { Bootstrap, Invoice, Party } from '../../../packages/contracts';
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  chooseParty,
   goToPage,
   seedMasters,
   syntheticInvoice,
@@ -208,7 +209,7 @@ test('Party dropdown current outstanding refreshes from Rust after GUI receipt, 
   ).toContainText('Current outstanding: ₹210.00');
   await page.keyboard.press('Escape');
   await goToPage(page, 'Payment-In');
-  await page.getByRole('combobox', { name: /^Party/ }).selectOption(party.id);
+  await chooseParty(page, party.name);
   await page.getByLabel('Receipt amount (₹)', { exact: true }).fill('100.00');
   await page
     .getByLabel('Reference', { exact: true })
@@ -244,7 +245,7 @@ test('Party dropdown current outstanding refreshes from Rust after GUI receipt, 
     .getByRole('button', { name: 'Reverse receipt', exact: true })
     .click();
   await expect(
-    page.getByRole('status').filter({ hasText: 'Receipt reversed' }),
+    page.getByText('Receipt reversed. The bills are due again.'),
   ).toBeVisible();
   await page.getByRole('button', { name: 'New Sale F2', exact: true }).click();
   await picker.fill('balance city');

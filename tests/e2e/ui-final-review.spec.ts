@@ -16,6 +16,7 @@ import type {
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  chooseParty,
   goToPage,
   seedMasters,
   syntheticInvoice,
@@ -153,7 +154,9 @@ async function captureScreen(page: Page, name: string) {
   }));
   expect(foundation.family).toContain('Segoe UI');
   expect(foundation.primary).toBe('#1d4ed8');
-  expect(foundation.heading).toBeGreaterThanOrEqual(23);
+  // Screens in the 0.3.0 style have the 20px page title from tokens.css (#122).
+  if (name === 'payment-in') expect(foundation.heading).toBe(20);
+  else expect(foundation.heading).toBeGreaterThanOrEqual(23);
   // #54: one 230px dark sidebar; New Sale Focus Mode hides it (no icon rail).
   expect(foundation.sidebar).toBe(name === 'new-sale' ? 0 : 230);
   expect(foundation.navigation).toBe('rgb(36, 26, 92)');
@@ -311,9 +314,7 @@ test('final review Payment-In keeps blank entry, manual mixed allocation and sav
   const fixture = await seedReview(request);
   await page.goto('/');
   await goToPage(page, 'Payment-In');
-  await page
-    .getByRole('combobox', { name: 'Party', exact: true })
-    .selectOption(fixture.party.id);
+  await chooseParty(page, fixture.party.name);
   const invoiceAllocation = page.getByLabel(
     `Allocate to ${fixture.invoices[2].invoiceNumber}`,
     { exact: true },
@@ -340,7 +341,7 @@ test('final review Payment-In keeps blank entry, manual mixed allocation and sav
     .getByLabel('Reference', { exact: true })
     .fill('Synthetic operator receipt');
   await page.getByRole('button', { name: 'Save receipt', exact: true }).click();
-  await expect(page.getByText(/Receipt .* saved: ₹60\.00\./)).toBeVisible();
+  await expect(page.getByText(/^Receipt saved · ₹60\.00 · /)).toBeVisible();
   const receipts = await backendCommand<PaymentPage>(request, 'list_payments', {
     filter: {
       partyId: fixture.party.id,
@@ -415,7 +416,7 @@ test('final review Parties exposes selected history and safe Receive Payment pre
   ).toBeVisible();
   await expect(
     page.getByRole('combobox', { name: 'Party', exact: true }),
-  ).toHaveValue(fixture.party.id);
+  ).toHaveValue(fixture.party.name);
   await expect(
     page.getByLabel('Receipt amount (₹)', { exact: true }),
   ).toHaveValue('');

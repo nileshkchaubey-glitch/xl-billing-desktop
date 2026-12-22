@@ -26,7 +26,7 @@ import {
   button,
   click,
   fill,
-  choose,
+  chooseParty,
   screenshot,
   pdf,
 } from './native-harness.mjs';
@@ -450,7 +450,7 @@ export const importedRecordsAcceptance = async () => {
       { fixedA5: true },
     );
     await click(await button('Payment-In'));
-    await choose('Party', party.id);
+    await chooseParty(party.name);
     await until(
       () =>
         execute((id) => {
@@ -505,7 +505,7 @@ export const importedRecordsAcceptance = async () => {
     assert.ok(await button('Open invoice LEGACY-ACTIVE-1'));
     await screenshot('native-unified-sales');
     await click(await button('Payment-In'));
-    await choose('Party', party.id);
+    await chooseParty(party.name);
     await fill('Receipt amount (₹)', '4000.00');
     await fill('Reference', 'Native imported and current settlement');
     await fill('Allocate to LEGACY-ACTIVE-1', '2500.00');

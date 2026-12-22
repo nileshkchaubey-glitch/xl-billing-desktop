@@ -20,6 +20,8 @@ import type {
   WorkspacePreferences,
   AppUpdateService,
 } from '../../../../packages/contracts';
+import { DiscardDialog } from '../components/DiscardDialog';
+import { ToastProvider, useToast } from '../components/SaveMessages';
 import { ErrorBanner, Modal } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { Sidebar, type SidebarGroup } from './Sidebar';
@@ -250,6 +252,13 @@ function detailReturnFor(view: View): DetailReturn {
   return view in detailReturnLabels ? (view as DetailReturn) : 'sales';
 }
 
+// An entry form is not opened again by Back, its list is.
+function paymentReturnFor(view: View): View {
+  if (view === 'new' || view === 'edit') return 'sales';
+  if (view === 'new-purchase' || view === 'edit-purchase') return 'purchases';
+  return view;
+}
+
 // Page memory lives as long as the app window, above every page (#77).
 export default function App(props: {
   api?: BillingApi;
@@ -257,7 +266,9 @@ export default function App(props: {
 }) {
   return (
     <PageMemoryProvider>
-      <Workspace {...props} />
+      <ToastProvider>
+        <Workspace {...props} />
+      </ToastProvider>
     </PageMemoryProvider>
   );
 }
@@ -269,6 +280,7 @@ function Workspace({
   api?: BillingApi;
   appUpdates?: AppUpdateService;
 }) {
+  const toast = useToast();
   const [updateReady, setUpdateReady] = useState<string | null>(null);
   useEffect(() => {
     if (!appUpdates) return;
@@ -322,6 +334,8 @@ function Workspace({
     partyId: string;
     invoiceId: string;
     registerSearch: string;
+    /** Back: open the page as it was, with its filters. */
+    back?: boolean;
   } | null>(null);
   const [discarding, setDiscarding] = useState(false);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
@@ -344,6 +358,8 @@ function Workspace({
   );
   // Invoice page Back returns to the page the invoice was opened from.
   const [detailReturn, setDetailReturn] = useState<DetailReturn>('sales');
+  // Payment-In: Cancel and Esc return to the page it was opened from (#131).
+  const [paymentReturn, setPaymentReturn] = useState<View>('sales');
   const pendingInvoices = useMemo(
     () =>
       data?.invoices.filter(
@@ -435,6 +451,7 @@ function Workspace({
         : editor.current?.flushDraft(),
     [purchaseOpen],
   );
+  const receiptOpen = view === 'payments';
   const [purchaseVersion, setPurchaseVersion] = useState(0);
   const {
     closeDialog,
@@ -525,6 +542,14 @@ function Workspace({
       });
       return;
     }
+    openPage(next, initialPartyId, initialInvoiceId, registerSearch);
+  }
+  function openPage(
+    next: View,
+    initialPartyId = '',
+    initialInvoiceId = '',
+    registerSearch = '',
+  ) {
     if (registerSearch) setSearchFor(next, registerSearch);
     setBanner(null);
     if (next === 'reports') {
@@ -534,6 +559,7 @@ function Workspace({
     if (next === 'payments') {
       setPaymentPartyId(initialPartyId);
       setPaymentInvoiceId(initialInvoiceId);
+      setPaymentReturn(paymentReturnFor(view));
     }
     if (next === 'payments-out') {
       setPayOutSupplierId(initialPartyId);
@@ -547,13 +573,43 @@ function Workspace({
     if (next === 'new-purchase') setPurchaseVersion((current) => current + 1);
     setView(next);
   }
+  function leavePayment() {
+    if (busy || backupBusy) return;
+    if (dirty) {
+      setPendingNavigation({
+        view: paymentReturn,
+        partyId: '',
+        invoiceId: '',
+        registerSearch: '',
+        back: true,
+      });
+      return;
+    }
+    setBanner(null);
+    setView(paymentReturn);
+  }
+  function discardReceipt() {
+    const target = pendingNavigation;
+    if (!target) return;
+    // The form itself reports "not dirty" when it closes. If the next page
+    // cannot open, the typed receipt stays and is still protected.
+    toast.clear();
+    setPendingNavigation(null);
+    if (target.back) setView(target.view);
+    else if (target.view === 'detail') void openInvoice(target.invoiceId);
+    else
+      openPage(
+        target.view,
+        target.partyId,
+        target.invoiceId,
+        target.registerSearch,
+      );
+  }
   // Sidebar "+": open the page's new-entry form. Payment-In always opens an
   // empty receipt; if it is already open, focus goes to its Party field.
   function quickNew(next: View) {
     if (next === 'payments' && view === 'payments' && !busy && !backupBusy) {
-      document
-        .querySelector<HTMLElement>('#payment-entry-form select')
-        ?.focus();
+      document.querySelector<HTMLElement>('#payment-entry-form input')?.focus();
       return;
     }
     if (
@@ -1087,6 +1143,8 @@ function Workspace({
               initialInvoiceId={paymentInvoiceId || undefined}
               invoiceSummaries={data.invoices}
               onBusy={setBusy}
+              onDirty={setDirty}
+              onBack={leavePayment}
               onChanged={async () => setData(await api.bootstrap())}
             />
           )}
@@ -1346,8 +1404,14 @@ function Workspace({
           </button>
         </div>
       </Modal>
+      <DiscardDialog
+        open={receiptOpen && pendingNavigation !== null}
+        message="This receipt is not saved."
+        onKeepEditing={() => setPendingNavigation(null)}
+        onDiscard={discardReceipt}
+      />
       <Modal
-        open={pendingNavigation !== null}
+        open={!receiptOpen && pendingNavigation !== null}
         onOpenChange={(open) => {
           if (!open && !discarding) setPendingNavigation(null);
         }}
@@ -1393,6 +1457,7 @@ function Workspace({
                 if (pendingNavigation?.view === 'reports')
                   setReportPartyId(pendingNavigation.partyId);
                 if (pendingNavigation?.view === 'payments') {
+                  setPaymentReturn(paymentReturnFor(view));
                   setPaymentPartyId(pendingNavigation.partyId);
                   setPaymentInvoiceId(pendingNavigation.invoiceId);
                 }
@@ -1440,24 +1505,28 @@ function Workspace({
         title={
           backupBusy
             ? 'Backup or recovery in progress'
-            : purchaseEditing
-              ? 'Discard purchase changes and close?'
-              : purchaseOpen
-                ? 'Keep your unfinished purchase?'
-                : view === 'edit'
-                  ? 'Discard invoice changes and close?'
-                  : 'Keep your unfinished invoice?'
+            : receiptOpen
+              ? 'Discard this receipt and close?'
+              : purchaseEditing
+                ? 'Discard purchase changes and close?'
+                : purchaseOpen
+                  ? 'Keep your unfinished purchase?'
+                  : view === 'edit'
+                    ? 'Discard invoice changes and close?'
+                    : 'Keep your unfinished invoice?'
         }
         description={
           backupBusy
             ? 'Keep XL Billing open until verification finishes. You can close it normally afterwards.'
-            : purchaseEditing
-              ? 'Closing discards unsaved edits. The saved purchase and your New Purchase draft are preserved.'
-              : purchaseOpen
-                ? 'Keep a working draft on this device before closing. It does not create a saved purchase.'
-                : view === 'edit'
-                  ? 'Closing discards unsaved edits. The saved invoice and your New Sale draft are preserved.'
-                  : 'Keep a working draft on this device before closing. It does not create a saved sale.'
+            : receiptOpen
+              ? 'What you typed is not saved.'
+              : purchaseEditing
+                ? 'Closing discards unsaved edits. The saved purchase and your New Purchase draft are preserved.'
+                : purchaseOpen
+                  ? 'Keep a working draft on this device before closing. It does not create a saved purchase.'
+                  : view === 'edit'
+                    ? 'Closing discards unsaved edits. The saved invoice and your New Sale draft are preserved.'
+                    : 'Keep a working draft on this device before closing. It does not create a saved sale.'
         }
       >
         <ErrorBanner message={closeError} />
@@ -1465,9 +1534,11 @@ function Workspace({
           <p className="muted">
             {backupBusy
               ? 'Please wait for the backup or recovery operation to finish.'
-              : purchaseOpen
-                ? 'Please wait for the purchase save to finish.'
-                : 'Please wait for the invoice save to finish.'}
+              : receiptOpen
+                ? 'Please wait for the receipt save to finish.'
+                : purchaseOpen
+                  ? 'Please wait for the purchase save to finish.'
+                  : 'Please wait for the invoice save to finish.'}
           </p>
         )}
         <div className="dialog-actions">
@@ -1483,7 +1554,7 @@ function Workspace({
             disabled={busy || backupBusy || closing}
             onClick={keepDraftAndClose}
           >
-            {view === 'edit' || purchaseEditing
+            {view === 'edit' || purchaseEditing || receiptOpen
               ? closing
                 ? 'Closing…'
                 : 'Discard changes & close'

@@ -19,7 +19,7 @@ import {
   type,
   replace,
   fill,
-  choose,
+  chooseParty,
   screenshot,
   newSale,
   pdf,
@@ -162,7 +162,7 @@ export const cityLookupAndBalance = async () => {
   await screenshot('party-city-keyboard-native');
   await press('Escape');
   await click(await button('Payment-In'));
-  await choose('Party', party.id);
+  await chooseParty(party.name);
   await fill('Receipt amount (₹)', '30.00');
   await fill('Reference', 'Synthetic City receipt');
   await fill(`Allocate to ${invoice.invoiceNumber}`, '30.00');
@@ -217,9 +217,9 @@ export const cityLookupAndBalance = async () => {
   await until(
     () =>
       execute(() =>
-        [...document.querySelectorAll('[role="status"]')].some((node) =>
-          node.textContent.includes('Receipt reversed'),
-        ),
+        document
+          .querySelector('.toast')
+          ?.textContent.includes('Receipt reversed'),
       ),
     'Native City reversal did not complete',
   );

@@ -15,6 +15,7 @@ import type {
 import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
+  chooseParty,
   goToPage,
   seedMasters,
   syntheticInvoice,
@@ -243,9 +244,7 @@ test('Payment-In save stays reachable in narrow and short windows with last-row 
   const before = await backendCommand<Bootstrap>(request, 'bootstrap');
   await page.goto('/');
   await goToPage(page, 'Payment-In');
-  await page
-    .getByRole('combobox', { name: 'Party', exact: true })
-    .selectOption(fixture.party.id);
+  await chooseParty(page, fixture.party.name);
   const allocations = page.getByRole('region', {
     name: 'Outstanding receivables',
     exact: true,
@@ -271,22 +270,21 @@ test('Payment-In save stays reachable in narrow and short windows with last-row 
     await expect(last).toBeFocused();
     await expect(last).toBeInViewport({ ratio: 1 });
     const inputBounds = await last.boundingBox();
-    const bar = await page.locator('.payment-save-bar').boundingBox();
-    const fixed = await page
-      .locator('.payment-save-bar')
-      .evaluate((element) => getComputedStyle(element).position === 'fixed');
-    if (fixed)
-      expect(inputBounds!.y + inputBounds!.height).toBeLessThanOrEqual(bar!.y);
+    const saveBar = page.locator('.receipt-save-bar');
+    const bar = await saveBar.boundingBox();
+    expect(inputBounds!.y + inputBounds!.height).toBeLessThanOrEqual(bar!.y);
     await page.evaluate(() =>
       window.scrollTo(0, document.documentElement.scrollHeight),
     );
     await expect(
       page.getByRole('button', { name: 'Next', exact: true }),
     ).toBeInViewport({ ratio: 1 });
+    // The Save bar belongs to the form, so it never covers the history.
     const next = await page
       .getByRole('button', { name: 'Next', exact: true })
       .boundingBox();
-    if (fixed) expect(next!.y + next!.height).toBeLessThanOrEqual(bar!.y);
+    const scrolledBar = await saveBar.boundingBox();
+    expect(scrolledBar!.y + scrolledBar!.height).toBeLessThanOrEqual(next!.y);
   }
   await capture(page, 'payment-in');
   await page.setViewportSize({ width: 1366, height: 614 });
@@ -303,7 +301,7 @@ test('Payment-In save stays reachable in narrow and short windows with last-row 
     .fill('5.00');
   await save.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByText(/Receipt .* saved: ₹15\.00\./)).toBeVisible();
+  await expect(page.getByText(/^Receipt saved · ₹15\.00 · /)).toBeVisible();
   const after = await backendCommand<Bootstrap>(request, 'bootstrap');
   expect(
     BigInt(
