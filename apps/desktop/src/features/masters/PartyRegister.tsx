@@ -1,13 +1,24 @@
-import { useRef, type ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
-import type { Party } from '../../../../../packages/contracts';
+import type { BillingApi, Party } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
+import { Button, Select } from '../../components/FormControls';
 import { Icon } from '../../components/Icon';
-import { PageHeader } from '../../components/PageHeader';
 import {
   filterRegisterRows,
   RegisterSearch,
 } from '../../components/RegisterSearch';
+import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
+import {
+  focusFirstRow,
+  registerRowKeys,
+  ROW_FOCUS,
+} from '../../components/register/rowKeyboard';
+import {
+  nextSort,
+  SortHeader,
+  type RegisterSort,
+} from '../../components/register/SortHeader';
 import { money } from '../../lib/money';
 import {
   matchesPartyTypeFilter,
@@ -16,6 +27,26 @@ import {
   partyTypeOf,
   type PartyTypeFilter,
 } from '../../lib/partyType';
+import { usePartyDueTotal } from './usePartyDueTotal';
+
+type PartySortField = 'PARTY' | 'DUE';
+
+/** Exact Due order; Parties with the same Due stay in name order. */
+function sortParties(parties: Party[], sort: RegisterSort<PartySortField>) {
+  const byName = (left: Party, right: Party) =>
+    left.name.localeCompare(right.name) || left.id.localeCompare(right.id);
+  const direction = sort.descending ? -1 : 1;
+  return [...parties].sort((left, right) => {
+    if (sort.field === 'PARTY') return direction * byName(left, right);
+    const difference =
+      BigInt(left.outstandingPaise) - BigInt(right.outstandingPaise);
+    return difference === 0n
+      ? byName(left, right)
+      : difference > 0n
+        ? direction
+        : -direction;
+  });
+}
 
 export function PartyRegister({
   parties,
@@ -27,6 +58,7 @@ export function PartyRegister({
   onViewHistory,
   onReceivePayment,
   renderHistory,
+  loadDueTotal,
   toPay,
   renderSupplier,
 }: {
@@ -39,6 +71,8 @@ export function PartyRegister({
   onViewHistory?: (party: Party) => void;
   onReceivePayment?: (party: Party) => void;
   renderHistory?: (partyId: string) => ReactNode;
+  /** Checked Due total from Rust; without it the list has no Total row. */
+  loadDueTotal?: BillingApi['partyDueTotal'];
   /** Supplier To pay by party id (#101); never netted with Due. */
   toPay?: Record<string, string>;
   /** Supplier side of a Supplier or Both party (#101). */
@@ -56,20 +90,35 @@ export function PartyRegister({
     'type',
     'ALL',
   );
+  const [sort, setSort] = usePageMemory<RegisterSort<PartySortField>>(
+    'parties',
+    'sort',
+    { field: 'PARTY', descending: false },
+  );
   const searchInput = useRef<HTMLInputElement>(null);
-  const searchMatches = filterRegisterRows(parties, search, (party) => [
-    party.name,
-    party.city,
-    party.phone,
-  ]);
-  const matchingParties = searchMatches.filter(
-    (party) =>
-      matchesPartyTypeFilter(party, typeFilter) &&
-      (!onlyDue || BigInt(party.outstandingPaise) > 0n),
+  const table = useRef<HTMLTableElement>(null);
+  const shownParties = useMemo(
+    () =>
+      filterRegisterRows(parties, search, (party) => [
+        party.name,
+        party.city,
+        party.phone,
+      ]).filter(
+        (party) =>
+          matchesPartyTypeFilter(party, typeFilter) &&
+          (!onlyDue || BigInt(party.outstandingPaise) > 0n),
+      ),
+    [parties, search, typeFilter, onlyDue],
+  );
+  const dueTotal = usePartyDueTotal(loadDueTotal, shownParties);
+  const matchingParties = useMemo(
+    () => sortParties(shownParties, sort),
+    [shownParties, sort],
   );
   const selectedParty =
-    matchingParties.find((party) => party.id === selectedId) ??
-    matchingParties[0];
+    shownParties.find((party) => party.id === selectedId) ??
+    // Not the first row: sorting must never open another Party by itself.
+    shownParties[0];
   const selectedType = selectedParty ? partyTypeOf(selectedParty) : null;
   const toPayText = (party: Party) => {
     const value = toPay?.[party.id];
@@ -79,20 +128,26 @@ export function PartyRegister({
   };
   return (
     <>
-      <PageHeader
-        eyebrow="CUSTOMER MASTER"
-        title="Parties"
-        description="Parties & balances"
-        actions={
-          <button className="button primary" onClick={onAddParty}>
-            <Icon name="plus" />
-            Add Party
-          </button>
-        }
-      />
+      <div className="page-heading parties-heading">
+        <h1>Parties</h1>
+        <Button kind="main" onClick={onAddParty}>
+          <Icon name="plus" />
+          Add Party
+        </Button>
+      </div>
       <div className="parties-workspace">
         <section className="card party-list-panel" aria-label="Party directory">
-          <div className="party-list-toolbar">
+          <div
+            className="party-list-toolbar"
+            onKeyDown={(event) => {
+              if (
+                event.key === 'ArrowDown' &&
+                event.target === searchInput.current &&
+                focusFirstRow(table)
+              )
+                event.preventDefault();
+            }}
+          >
             <RegisterSearch
               inputRef={searchInput}
               label="Search Parties"
@@ -121,8 +176,7 @@ export function PartyRegister({
                 Due
               </button>
             </div>
-            <select
-              className="party-type-filter"
+            <Select
               aria-label="Party type filter"
               title="Both type Parties show under Customers and Suppliers"
               value={typeFilter}
@@ -135,7 +189,7 @@ export function PartyRegister({
                   {choice.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div
             className="register-scroll"
@@ -143,13 +197,26 @@ export function PartyRegister({
             aria-label="Party list, scroll for all records"
             tabIndex={0}
           >
-            <table className="party-list-table">
+            <table
+              ref={table}
+              className="party-list-table"
+              onKeyDown={registerRowKeys(table, searchInput)}
+            >
               <thead>
                 <tr>
-                  <th scope="col">Party</th>
-                  <th scope="col" className="text-right">
-                    Due
-                  </th>
+                  <SortHeader
+                    label="Party"
+                    field="PARTY"
+                    sort={sort}
+                    onSort={(field) => setSort(nextSort(sort, field))}
+                  />
+                  <SortHeader
+                    label="Due"
+                    field="DUE"
+                    sort={sort}
+                    onSort={(field) => setSort(nextSort(sort, field))}
+                    numeric
+                  />
                   {toPay && (
                     <th scope="col" className="text-right">
                       To pay
@@ -167,6 +234,7 @@ export function PartyRegister({
                     <td>
                       <button
                         className="party-select-button"
+                        {...{ [ROW_FOCUS]: '' }}
                         type="button"
                         aria-label={`Select Party ${party.name}`}
                         aria-pressed={selectedParty?.id === party.id}
@@ -181,11 +249,7 @@ export function PartyRegister({
                       </button>
                     </td>
                     <td className="text-right party-due-amount">
-                      <span
-                        className={`balance-pill ${BigInt(party.outstandingPaise) > 0n ? 'balance-pill--due' : BigInt(party.outstandingPaise) === 0n ? 'balance-pill--paid' : 'balance-pill--credit'}`}
-                      >
-                        {money(party.outstandingPaise)}
-                      </span>
+                      {money(party.outstandingPaise)}
                     </td>
                     {toPay && (
                       <td className="text-right party-to-pay-amount">
@@ -195,8 +259,31 @@ export function PartyRegister({
                   </tr>
                 ))}
               </tbody>
+              {loadDueTotal && matchingParties.length > 0 && (
+                <RegisterTotalRow
+                  label={`Total due (${matchingParties.length})`}
+                  cells={[
+                    {
+                      key: 'due',
+                      numeric: true,
+                      content:
+                        dueTotal.duePaise === null
+                          ? dueTotal.error
+                            ? '—'
+                            : '…'
+                          : money(dueTotal.duePaise),
+                    },
+                    ...(toPay ? [{ key: 'to-pay' }] : []),
+                  ]}
+                />
+              )}
             </table>
           </div>
+          {dueTotal.error && (
+            <p className="party-total-problem" role="alert">
+              {dueTotal.error}
+            </p>
+          )}
           {!parties.length ? (
             <EmptyState
               title="Add your first Party"
@@ -207,8 +294,7 @@ export function PartyRegister({
           ) : !matchingParties.length ? (
             <div className="party-no-results">
               <p role="status">No Parties match these filters.</p>
-              <button
-                className="button"
+              <Button
                 onClick={() => {
                   onSearch('');
                   setOnlyDue(false);
@@ -217,7 +303,7 @@ export function PartyRegister({
                 }}
               >
                 Clear Party filters
-              </button>
+              </Button>
             </div>
           ) : (
             <p className="muted party-list-footer" role="status">
@@ -239,44 +325,45 @@ export function PartyRegister({
               </div>
               <div className="action-buttons">
                 {onEdit && (
-                  <button
-                    className="button"
+                  <Button
                     aria-label={`Edit Party ${selectedParty.name}`}
                     onClick={() => onEdit(selectedParty)}
                   >
                     Edit
-                  </button>
+                  </Button>
                 )}
                 {onReceivePayment &&
                   BigInt(selectedParty.outstandingPaise) > 0n && (
-                    <button
-                      className="button primary"
+                    <Button
+                      kind="main"
+                      className="party-receive"
                       aria-label={`Receive Payment for ${selectedParty.name}`}
                       onClick={() => onReceivePayment(selectedParty)}
                     >
                       Receive Payment
-                    </button>
+                    </Button>
                   )}
                 {onViewHistory && (
-                  <button
-                    className="button"
+                  <Button
                     aria-label={`View history for ${selectedParty.name}`}
                     onClick={() => onViewHistory(selectedParty)}
                   >
                     View history
-                  </button>
+                  </Button>
                 )}
-                <button
-                  className="text-button"
+                <Button
                   aria-label={`Edit City for ${selectedParty.name}`}
                   onClick={() => onEditCity(selectedParty)}
                 >
                   Edit City
-                </button>
+                </Button>
               </div>
             </header>
             <div className="party-detail-summary">
-              <div className="party-due-card">
+              <div
+                className="party-due-card"
+                data-has-due={BigInt(selectedParty.outstandingPaise) > 0n}
+              >
                 <span>
                   {BigInt(selectedParty.outstandingPaise) < 0n
                     ? 'Credit balance'

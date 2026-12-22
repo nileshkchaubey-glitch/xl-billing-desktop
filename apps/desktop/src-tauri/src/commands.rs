@@ -600,6 +600,17 @@ async fn supplier_to_pay(
 }
 
 #[tauri::command]
+async fn party_due_total(
+    db: State<'_, Arc<Workspace>>,
+    party_ids: Vec<String>,
+) -> Result<PartyDueTotal, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.party_due_total(&party_ids)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn stock_summary(
     db: State<'_, Arc<Workspace>>,
     filter: StockSummaryFilter,
@@ -1295,6 +1306,7 @@ pub fn run() {
         get_payment_out,
         list_payments_out,
         supplier_to_pay,
+        party_due_total,
         supplier_open_bills,
         supplier_statement,
         stock_summary,

@@ -1194,6 +1194,7 @@ function Workspace({
               onEdit={setEditingMasterParty}
               onViewHistory={(party) => navigate('reports', party.id)}
               onReceivePayment={(party) => navigate('payments', party.id)}
+              loadDueTotal={api.partyDueTotal}
               toPay={supplierToPay.toPay}
               renderSupplier={(party) => (
                 <SupplierPanel
