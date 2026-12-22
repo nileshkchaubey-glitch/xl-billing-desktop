@@ -84,6 +84,17 @@ Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit li
 | Sales history: open the bill of the focused line       | Enter               |
 | Sales history: back to the Item list when search empty | Escape              |
 
+## Reports
+
+| Action                                                    | Key            |
+| --------------------------------------------------------- | -------------- |
+| Clear "Find a report"                                     | Escape         |
+| Open the Party or Item list and choose                    | Down, Enter    |
+| Close that list and keep the old choice                   | Escape         |
+| Run report from a date                                    | Enter          |
+| Party / Item wise Sale: move between bills, open the bill | Up/Down, Enter |
+| Statement preview: close                                  | Escape         |
+
 ## Payment-In
 
 | Action                                                     | Key         |

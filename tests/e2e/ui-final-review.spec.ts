@@ -17,6 +17,7 @@ import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
   chooseParty,
+  chooseReport,
   goToPage,
   seedMasters,
   syntheticInvoice,
@@ -531,9 +532,7 @@ test('final review Reports uses real report results, complete CSV and receipt le
   const fixture = await seedReview(request);
   await page.goto('/');
   await goToPage(page, 'Reports');
-  await page
-    .getByRole('combobox', { name: 'Report', exact: true })
-    .selectOption('RECEIVABLES');
+  await chooseReport(page, 'Who has to pay (Outstanding)');
   await page.getByRole('button', { name: 'Run report', exact: true }).click();
   await expect(page.locator('.report-table tbody tr').first()).toBeVisible();
   await captureScreen(page, 'reports');

@@ -1,31 +1,17 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { usePageMemory } from '../../components/pageMemory';
-import {
-  useCsvDownload,
-  useUpdateActivity,
-} from '../../services/update-activity';
+import { useId, useRef, type ReactNode } from 'react';
 import type {
   BillingApi,
-  FinancialReport,
   InvoiceSummary,
   Item,
   Party,
-  Payment,
   ReportFilter,
 } from '../../../../../packages/contracts';
-import { ErrorBanner, Field } from '../../components/ui';
 import { Button, Input } from '../../components/FormControls';
-import { Icon } from '../../components/Icon';
+import { usePageMemory } from '../../components/pageMemory';
 import { ListHeading } from '../../components/register/ListParts';
-import { errorMessage, money, todayInIndia } from '../../lib/money';
-import { completeReport, reportCsv } from './reportExport';
-import {
-  dateRange,
-  matchingReportParties,
-  reportDatePresets,
-} from './reportFilters';
 import { DailyCollections } from './DailyCollections';
 import { SmartInsights } from './SmartInsights';
+import { FinancialReports, type FinancialKind } from './FinancialReports';
 import { PartyItemSales } from './PartyItemSales';
 import { PeriodSales } from './PeriodSales';
 import { ReorderOpportunities } from './ReorderOpportunities';
@@ -43,19 +29,6 @@ import {
   PurchaseReportView,
 } from './PurchaseReports';
 import type { StockPurchaseView } from './stockPurchaseReportModel';
-import {
-  StatementPrintPreview,
-  type StatementPrintData,
-} from './StatementPrintPreview';
-
-// Same names as the report list below (#57, #70). Only labels; the
-// report kinds, queries and figures are unchanged.
-const financialKinds = {
-  RECEIVABLES: 'Who has to pay (Outstanding)',
-  AGING: 'Overdue by days (Ageing)',
-  STATEMENT: 'Party Statement',
-  SALES: 'Sale Report',
-} satisfies Record<ReportFilter['kind'], string>;
 
 type ReportView =
   | 'COLLECTIONS'
@@ -68,7 +41,7 @@ type ReportView =
   | 'DEMAND_TRENDS'
   | StockPurchaseView;
 
-type ReportChoice = ReportFilter['kind'] | ReportView | 'PAYMENTS';
+type ReportChoice = FinancialKind | ReportView | 'PAYMENTS';
 
 // Short, simple names in Vyapar-style groups. Each entry opens the same
 // report view as before; only the list names and grouping changed (#55).
@@ -239,67 +212,14 @@ export function Reports({
   /** Page name under which choices and filters are remembered (#77). */
   memoryPage?: string;
 }) {
-  const runActivity = useUpdateActivity();
-  const downloadCsv = useCsvDownload();
   // The chosen report, its filters and search stay while the app is open,
   // so Back from an invoice shows the same report (#77).
   const memory = memoryPage;
-  const [kind, setKind] = usePageMemory<ReportFilter['kind']>(
+  const [kind, setKind] = usePageMemory<FinancialKind>(
     memory,
     'kind',
     initialFilter?.kind ?? (initialPartyId ? 'STATEMENT' : 'RECEIVABLES'),
   );
-  const [partyId, setPartyId] = usePageMemory(
-    memory,
-    'party',
-    initialFilter ? (initialFilter.partyId ?? '') : (initialPartyId ?? ''),
-  );
-  const [partySearch, setPartySearch] = usePageMemory(
-    memory,
-    'partySearch',
-    '',
-  );
-  const visibleParties = matchingReportParties(parties, partySearch, partyId);
-  const [fromDate, setFromDate] = usePageMemory(
-    memory,
-    'from',
-    initialFilter?.fromDate ?? '',
-  );
-  const [toDate, setToDate] = usePageMemory(
-    memory,
-    'to',
-    initialFilter?.toDate ?? '',
-  );
-  const [asOfDate, setAsOfDate] = usePageMemory(
-    memory,
-    'asOf',
-    initialFilter?.asOfDate ?? todayInIndia(),
-  );
-  const [filter, setFilter] = usePageMemory<ReportFilter | null>(
-    memory,
-    'filter',
-    () =>
-      initialFilter ??
-      (initialPartyId
-        ? {
-            kind: 'STATEMENT',
-            partyId: initialPartyId,
-            fromDate: null,
-            toDate: null,
-            asOfDate,
-            offset: 0,
-            limit: 50,
-          }
-        : null),
-  );
-  const [report, setReport] = useState<FinancialReport | null>(null);
-  const resultsHeading = useRef<HTMLHeadingElement>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [preparingPrint, setPreparingPrint] = useState(false);
-  const [printData, setPrintData] = useState<StatementPrintData | null>(null);
-  const [receipts, setReceipts] = useState<Payment[]>([]);
   const [reportView, setReportView] = usePageMemory<ReportView | null>(
     memory,
     'view',
@@ -318,73 +238,6 @@ export function Reports({
   const reportPanel = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const activeReport = reportView ?? kind;
-  const filtersChanged =
-    filter !== null &&
-    (kind !== filter.kind ||
-      partyId !== (filter.partyId ?? '') ||
-      fromDate !== (filter.fromDate ?? '') ||
-      toDate !== (filter.toDate ?? '') ||
-      asOfDate !== filter.asOfDate);
-  const reportActionsBusy = exporting || preparingPrint;
-  useEffect(() => {
-    let active = true;
-    if (!filter) return;
-    setLoading(true);
-    setError(null);
-    setReport(null);
-    api
-      .financialReport(filter)
-      .then((result) => {
-        if (active) setReport(result);
-      })
-      .catch((cause) => {
-        if (active) setError(errorMessage(cause));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [api, filter]);
-  useEffect(() => {
-    let active = true;
-    setReceipts([]);
-    if (!report || filter?.kind !== 'STATEMENT') return;
-    const dates = report.rows
-      .filter((row) => row.kind === 'RECEIPT')
-      .map((row) => row.date)
-      .sort();
-    if (!dates.length) return;
-    // Labels only: query the visible receipts' date window, not all Party history.
-    // A reversal may refer to an older receipt outside this window; fall back to
-    // its exact identity disclosure rather than guessing a payment date.
-    void api
-      .listPayments({
-        partyId: filter.partyId,
-        fromDate: dates[0],
-        toDate: dates[dates.length - 1],
-        offset: 0,
-        limit: 200,
-      })
-      .then((result) => {
-        if (active) setReceipts(result.rows);
-      })
-      .catch(() => {
-        // Optional presentation enrichment must not hide a valid statement.
-      });
-    return () => {
-      active = false;
-    };
-  }, [api, filter, report]);
-
-  function changePage(offset: number) {
-    if (!filter) return;
-    resultsHeading.current?.focus();
-    setReport(null);
-    setLoading(true);
-    setFilter({ ...filter, offset });
-  }
 
   function selectReport(value: ReportChoice) {
     switch (value) {
@@ -555,470 +408,21 @@ export function Reports({
               <PayablesReportView api={api} memory={memory} />
             )}
             {!reportView && (
-              <>
-                <ErrorBanner message={error} />
-                {!embedded && (kind === 'RECEIVABLES' || kind === 'AGING') && (
-                  <div className="report-scope-note">
-                    <p>Outstanding · As of selected date</p>
-                    {onShowParties && (
-                      <button
-                        className="button"
-                        type="button"
-                        onClick={onShowParties}
-                      >
-                        View current Party balances
-                      </button>
-                    )}
-                  </div>
-                )}
-                <form
-                  className="card report-filters"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (fromDate && toDate && fromDate > toDate) {
-                      setError('From date must be on or before To date');
-                      return;
-                    }
-                    if (kind === 'STATEMENT' && !partyId) {
-                      setError('Select a Party for a statement');
-                      return;
-                    }
-                    setReport(null);
-                    setError(null);
-                    setLoading(true);
-                    setFilter({
-                      kind,
-                      partyId: partyId || null,
-                      fromDate: fromDate || null,
-                      toDate: toDate || null,
-                      asOfDate,
-                      offset: 0,
-                      limit: 50,
-                    });
-                  }}
-                >
-                  {!embedded && (
-                    <h2 className="report-filter-title">Report filters</h2>
-                  )}
-                  <div className="workflow-fields report-filter-fields">
-                    <Field label="Report">
-                      <select
-                        value={kind}
-                        onChange={(event) =>
-                          setKind(event.target.value as ReportFilter['kind'])
-                        }
-                      >
-                        {Object.entries(financialKinds).map(
-                          ([value, label]) => (
-                            <option key={value} value={value}>
-                              {label}
-                            </option>
-                          ),
-                        )}
-                      </select>
-                    </Field>
-                    <Field label="Find Party">
-                      <input
-                        type="search"
-                        value={partySearch}
-                        placeholder="Name, city or phone"
-                        onChange={(event) => setPartySearch(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Escape' && partySearch) {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            setPartySearch('');
-                          }
-                        }}
-                      />
-                    </Field>
-                    <Field label="Party">
-                      <select
-                        value={partyId}
-                        onChange={(event) => setPartyId(event.target.value)}
-                      >
-                        <option value="">All Parties</option>
-                        {visibleParties.map((party) => (
-                          <option key={party.id} value={party.id}>
-                            {party.name}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                    <Field label="From date">
-                      <input
-                        type="date"
-                        value={fromDate}
-                        onChange={(event) => setFromDate(event.target.value)}
-                      />
-                    </Field>
-                    <Field label="To date">
-                      <input
-                        type="date"
-                        value={toDate}
-                        onChange={(event) => setToDate(event.target.value)}
-                      />
-                    </Field>
-                    <Field label="As of date">
-                      <input
-                        type="date"
-                        required
-                        value={asOfDate}
-                        onChange={(event) => setAsOfDate(event.target.value)}
-                      />
-                    </Field>
-                  </div>
-                  <div
-                    className="report-date-presets"
-                    role="group"
-                    aria-label="Quick date range"
-                  >
-                    {reportDatePresets.map(({ value, label }) => (
-                      <button
-                        key={value}
-                        type="button"
-                        className="button report-date-preset"
-                        onClick={() => {
-                          const range = dateRange(value, todayInIndia());
-                          setFromDate(range.fromDate);
-                          setToDate(range.toDate);
-                        }}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                    <span className="muted">
-                      Date range only; As of date stays unchanged.
-                    </span>
-                  </div>
-                  <button
-                    type="submit"
-                    className="button primary report-run"
-                    disabled={loading || reportActionsBusy}
-                  >
-                    <Icon name="reports" />
-                    {loading ? 'Loading report…' : 'Run report'}
-                  </button>
-                  <p className="muted report-help">
-                    {kind === 'STATEMENT'
-                      ? 'Includes the opening balance before From date. As of date limits which events are included.'
-                      : kind === 'SALES'
-                        ? 'Date range uses invoice dates. As of date controls which saved invoice state is used.'
-                        : 'Date range limits the records included. As of date controls outstanding balances and aging.'}
-                  </p>
-                </form>
-                {filter && (
-                  <section className="card register workflow-section report-results">
-                    <div className="register-toolbar report-results-heading">
-                      <h2 ref={resultsHeading} tabIndex={-1}>
-                        {financialKinds[filter.kind]}
-                      </h2>
-                      {loading && <span role="status">Loading report…</span>}
-                      {report && (
-                        <>
-                          <button
-                            className="button"
-                            disabled={filtersChanged || reportActionsBusy}
-                            onClick={async () => {
-                              setExporting(true);
-                              setError(null);
-                              try {
-                                await runActivity('print', async () => {
-                                  const csv = await reportCsv(
-                                    api,
-                                    filter,
-                                    report.datasetToken,
-                                    parties.find(
-                                      (party) => party.id === filter.partyId,
-                                    )?.name,
-                                  );
-                                  await downloadCsv(
-                                    csv,
-                                    `xl-billing-${filter.kind.toLowerCase()}-${filter.asOfDate}.csv`,
-                                  );
-                                });
-                              } catch (cause) {
-                                setError(errorMessage(cause));
-                              } finally {
-                                setExporting(false);
-                              }
-                            }}
-                          >
-                            {exporting ? 'Exporting…' : 'Export all rows (CSV)'}
-                          </button>
-                          {filter.kind === 'STATEMENT' && filter.partyId && (
-                            <button
-                              type="button"
-                              className="button"
-                              disabled={
-                                filtersChanged || reportActionsBusy || loading
-                              }
-                              onClick={async () => {
-                                setPreparingPrint(true);
-                                setError(null);
-                                try {
-                                  await runActivity('print', async () => {
-                                    const { summary, rows } =
-                                      await completeReport(
-                                        api,
-                                        filter,
-                                        report.datasetToken,
-                                      );
-                                    setPrintData({
-                                      summary,
-                                      rows,
-                                      filter,
-                                      partyName:
-                                        parties.find(
-                                          (party) =>
-                                            party.id === filter.partyId,
-                                        )?.name ?? 'Selected Party',
-                                    });
-                                  });
-                                } catch (cause) {
-                                  setError(errorMessage(cause));
-                                } finally {
-                                  setPreparingPrint(false);
-                                }
-                              }}
-                            >
-                              {preparingPrint
-                                ? 'Preparing statement…'
-                                : 'Preview / print statement'}
-                            </button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                    <section
-                      className="report-scope-note report-applied"
-                      aria-label="Applied report filters"
-                    >
-                      <p>
-                        <strong>Applied scope</strong> ·{' '}
-                        {financialKinds[filter.kind]} ·{' '}
-                        {filter.partyId
-                          ? (parties.find(
-                              (party) => party.id === filter.partyId,
-                            )?.name ?? 'Selected Party')
-                          : 'All Parties'}
-                        {' · '}
-                        {filter.fromDate || filter.toDate
-                          ? `From ${filter.fromDate ?? 'earliest'} to ${filter.toDate ?? 'latest'}`
-                          : 'All dates'}
-                        {' · As of '}
-                        {filter.asOfDate}
-                      </p>
-                      {filtersChanged && (
-                        <p role="status">
-                          Filters changed. Results still use the applied
-                          filters. Run report to update.
-                        </p>
-                      )}
-                    </section>
-                    {report && (
-                      <section
-                        className="report-kpi-grid"
-                        aria-label="Report financial summary"
-                      >
-                        {filter.kind === 'STATEMENT' && (
-                          <div className="report-kpi-card">
-                            <span>Opening</span>
-                            <strong>{money(report.openingBalancePaise)}</strong>
-                          </div>
-                        )}
-                        <div className="report-kpi-card">
-                          <span>
-                            {filter.kind === 'STATEMENT'
-                              ? 'Debit'
-                              : filter.kind === 'SALES'
-                                ? 'Net invoice sales'
-                                : 'Debit on outstanding records'}
-                          </span>
-                          <strong>{money(report.debitPaise)}</strong>
-                        </div>
-                        <div className="report-kpi-card report-kpi-card--credit">
-                          <span>
-                            {filter.kind === 'STATEMENT'
-                              ? 'Credit'
-                              : 'Applied credits'}
-                          </span>
-                          <strong>{money(report.creditPaise)}</strong>
-                        </div>
-                        <div className="report-kpi-card report-kpi-card--closing">
-                          <span>
-                            {filter.kind === 'STATEMENT'
-                              ? 'Closing'
-                              : 'Outstanding'}
-                          </span>
-                          <strong>{money(report.closingBalancePaise)}</strong>
-                        </div>
-                      </section>
-                    )}
-                    {report && (
-                      <>
-                        <div
-                          className="register-scroll report-scroll"
-                          role="region"
-                          aria-label="Report records"
-                          tabIndex={0}
-                        >
-                          <table className="report-table">
-                            <caption className="sr-only">
-                              Saved financial report records
-                            </caption>
-                            <thead>
-                              <tr>
-                                <th>Date</th>
-                                <th>Reference</th>
-                                <th>Party</th>
-                                <th>Type</th>
-                                <th className="financial-number">Debit</th>
-                                <th className="financial-number">Credit</th>
-                                <th className="financial-number">Balance</th>
-                                <th>Due date / aging</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {report.rows.map((row) => (
-                                <tr key={`${row.kind}-${row.id}`}>
-                                  <td>{row.date}</td>
-                                  <td className="report-reference">
-                                    {row.kind === 'RECEIPT' ||
-                                    row.kind === 'REVERSAL' ? (
-                                      <details className="statement-reference">
-                                        <summary>
-                                          {receiptLabel(
-                                            row,
-                                            receipts,
-                                            invoiceSummaries,
-                                          )}
-                                        </summary>
-                                        <dl>
-                                          <dt>Record ID</dt>
-                                          <dd>{row.id}</dd>
-                                          <dt>Source reference</dt>
-                                          <dd>{row.reference}</dd>
-                                        </dl>
-                                      </details>
-                                    ) : (
-                                      row.reference
-                                    )}
-                                  </td>
-                                  <td className="report-party">
-                                    {row.partyName}
-                                  </td>
-                                  <td>
-                                    {row.kind.charAt(0) +
-                                      row.kind
-                                        .slice(1)
-                                        .toLowerCase()
-                                        .replaceAll('_', ' ')}
-                                  </td>
-                                  <td className="financial-number">
-                                    {money(row.debitPaise)}
-                                  </td>
-                                  <td className="financial-number">
-                                    {money(row.creditPaise)}
-                                  </td>
-                                  <td className="financial-number report-balance">
-                                    {money(row.balancePaise)}
-                                  </td>
-                                  <td>
-                                    {row.dueDate ?? '—'}
-                                    <small className="record-subtitle">
-                                      {agingLabels[row.agingBucket] ??
-                                        row.agingBucket}
-                                    </small>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                        {!report.rows.length && (
-                          <p className="settings-card muted">
-                            No records match these filters.
-                          </p>
-                        )}
-                        <div className="register-toolbar report-pagination">
-                          <button
-                            className="button"
-                            disabled={
-                              loading ||
-                              filtersChanged ||
-                              reportActionsBusy ||
-                              !filter.offset
-                            }
-                            onClick={() =>
-                              changePage(Math.max(0, filter.offset - 50))
-                            }
-                          >
-                            Previous
-                          </button>
-                          <span>
-                            {report.totalRows} rows · Page{' '}
-                            {Math.floor(filter.offset / 50) + 1}
-                          </span>
-                          <button
-                            className="button"
-                            disabled={
-                              loading ||
-                              filtersChanged ||
-                              reportActionsBusy ||
-                              filter.offset + report.rows.length >=
-                                report.totalRows
-                            }
-                            onClick={() => changePage(filter.offset + 50)}
-                          >
-                            Next
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </section>
-                )}
-              </>
+              <FinancialReports
+                api={api}
+                kind={kind}
+                parties={parties}
+                invoiceSummaries={invoiceSummaries}
+                initialPartyId={initialPartyId}
+                initialFilter={initialFilter}
+                onShowParties={onShowParties}
+                embedded={embedded}
+                memory={memory}
+              />
             )}
           </div>
         </LayoutBox>
       </LayoutBox>
-      <StatementPrintPreview
-        api={api}
-        data={printData}
-        onClose={() => setPrintData(null)}
-      />
     </>
   );
 }
-
-function receiptLabel(
-  row: FinancialReport['rows'][number],
-  receipts: Payment[],
-  invoices: InvoiceSummary[],
-) {
-  const id =
-    row.kind === 'REVERSAL' ? row.id.replace(/^reversal:/, '') : row.id;
-  const receipt = receipts.find(
-    (payment) => payment.id === id && payment.partyId === row.partyId,
-  );
-  if (receipt?.reference.trim()) return receipt.reference;
-  const invoiceId = row.reference.startsWith('invoice:')
-    ? row.reference.slice('invoice:'.length)
-    : null;
-  const invoice = invoices.find((entry) => entry.id === invoiceId);
-  return invoice
-    ? `Receipt · ${invoice.invoiceNumber}`
-    : row.kind === 'REVERSAL'
-      ? 'Receipt reversal'
-      : 'Receipt';
-}
-
-const agingLabels: Record<string, string> = {
-  NOT_DUE: 'Not due',
-  '1_30': '1–30 days',
-  '31_60': '31–60 days',
-  '61_90': '61–90 days',
-  '90_PLUS': 'Over 90 days',
-  UNKNOWN: 'No due date',
-};

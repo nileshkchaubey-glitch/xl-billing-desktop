@@ -245,12 +245,54 @@
       overflow-wrap: anywhere;
       white-space: normal;
     }
+    .statement-reference summary {
+      color: var(--accent-hover);
+      font-weight: 600;
+    }
   }
   .app-shell.premium-workspace[data-screen='reports']
     .report-page
     .report-table--wide {
     min-width: 960px;
   }
+  /* The statement inside Parties: shorter, below the Party details. */
+  .app-shell.premium-workspace[data-screen='parties']
+    .report-page
+    .register-scroll {
+    max-height: 380px;
+  }
+
+  /* Statement preview: only its look on the screen. The printed statement has
+     its own sizes in statement-print.css. The dialog is outside .app-shell. */
+  .report-print-controls {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8);
+    margin-bottom: var(--sp-12);
+  }
+  .report-print-controls .pdf-export-actions .button {
+    height: var(--control);
+    min-height: 0;
+    padding: 0 var(--sp-16);
+    border-color: var(--field-line);
+    border-radius: var(--r-6);
+    background: var(--panel);
+    color: var(--text);
+    font-size: var(--fs-14);
+    font-weight: 600;
+  }
+  .report-print-controls :is(.pdf-export-saved, .pdf-export-error) {
+    font-size: var(--fs-13);
+    font-weight: 600;
+  }
+  .report-print-controls ~ .statement-print-sheet {
+    border-color: var(--line);
+    font-size: var(--fs-13);
+  }
+  .report-print-controls ~ .statement-print-sheet table {
+    font-size: var(--fs-12);
+  }
+
   .report-empty,
   .report-note {
     margin: 0;
