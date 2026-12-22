@@ -13,6 +13,7 @@ import type {
   ItemRateHistory,
 } from '../../../../../packages/contracts';
 import { item, makeApi, record } from '../invoice-entry/InvoiceEditor.fixtures';
+import { ToastProvider } from '../../components/SaveMessages';
 import { InvoiceDetailEditorFixture as InvoiceDetail } from './InvoiceEdit.fixtures';
 
 const second = {
@@ -55,6 +56,7 @@ async function openEdit(
       onSales={vi.fn()}
       onPrintDone={vi.fn()}
     />,
+    { wrapper: ToastProvider },
   );
   await user.click(screen.getByRole('button', { name: 'Edit Invoice' }));
   return {

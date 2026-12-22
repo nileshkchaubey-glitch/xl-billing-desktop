@@ -10,17 +10,19 @@ import { DiscardDialog } from './DiscardDialog';
 import { Button } from './FormControls';
 import { Modal } from './ui';
 
+type Problems<F extends PropertyKey> = Partial<Record<F, string | null>>;
+
 /**
- * What is typed in one add or edit dialog, its mistakes by field, the save lock
- * and a failed save. Give the result to FormDialog.
+ * What is typed in one add or edit dialog, the save lock and a failed save.
+ * The screen works out its mistakes again on every change; `shown` gives the
+ * ones to show: found by the last save, in a field not touched since.
  */
 export function useFormDialog<V extends Record<string, string>>(
   start: () => V,
 ) {
-  type Problems = Partial<Record<keyof V, string | null>>;
   const [initial] = useState(start);
   const [values, setValues] = useState(initial);
-  const [problems, setProblems] = useState<Problems>({});
+  const [marked, setMarked] = useState<(keyof V)[]>([]);
   const [badSaves, setBadSaves] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,7 +36,6 @@ export function useFormDialog<V extends Record<string, string>>(
   }, []);
   return {
     values,
-    problems,
     badSaves,
     error,
     busy,
@@ -45,19 +46,24 @@ export function useFormDialog<V extends Record<string, string>>(
       onChange: (event: { target: { value: string } }) => {
         const { value } = event.target;
         setValues((current) => ({ ...current, [field]: value }));
-        setProblems((current) => ({ ...current, [field]: null }));
+        setMarked((current) => current.filter((name) => name !== field));
       },
     }),
+    shown: (found: Problems<keyof V>): Problems<keyof V> =>
+      Object.fromEntries(
+        marked.map((field) => [field, found[field]]),
+      ) as Problems<keyof V>,
     /** Shows the mistakes found; without one it sends, once at a time. */
     async save<T>(
-      found: Problems,
+      found: Problems<keyof V>,
       send: () => Promise<T>,
       done: (saved: T) => void,
     ) {
       if (lock.current) return;
       setError(null);
-      setProblems(found);
-      if (Object.values(found).some(Boolean)) {
+      const bad = Object.keys(found).filter((field) => found[field]);
+      setMarked(bad);
+      if (bad.length) {
         setBadSaves((count) => count + 1);
         return;
       }
@@ -99,6 +105,7 @@ export function FormDialog({
   title,
   description,
   form,
+  problems,
   saveLabel,
   onSave,
   onClose,
@@ -110,8 +117,10 @@ export function FormDialog({
   description: string;
   form: Pick<
     ReturnType<typeof useFormDialog>,
-    'problems' | 'badSaves' | 'error' | 'busy' | 'dirty'
+    'badSaves' | 'error' | 'busy' | 'dirty'
   >;
+  /** The mistakes on the screen now. */
+  problems: Problems<string>;
   saveLabel: string;
   onSave: () => void;
   onClose: () => void;
@@ -167,7 +176,7 @@ export function FormDialog({
             Not saved. <span>{error}</span>
           </p>
         ) : (
-          Object.values(form.problems).some(Boolean) && (
+          Object.values(problems).some(Boolean) && (
             <p className="form-dialog-problem" role="alert">
               Not saved. Check the fields in red.
             </p>

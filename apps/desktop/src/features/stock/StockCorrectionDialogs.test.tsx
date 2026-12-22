@@ -231,7 +231,10 @@ describe('Adjust stock and Fix cost from Items', () => {
     expect(note).toHaveAccessibleDescription('Reason Other needs a short note');
     expect(note).toHaveFocus();
     expect(adjustStock).not.toHaveBeenCalled();
+    // Another reason needs no note: the old mistake goes away.
     await user.selectOptions(reason, 'Damaged');
+    expect(note).not.toHaveAttribute('aria-invalid');
+    expect(within(dialog).queryByRole('alert')).toBeNull();
     // Enter on the select submits too.
     reason.focus();
     await user.keyboard('{Enter}');

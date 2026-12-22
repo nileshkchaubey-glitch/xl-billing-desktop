@@ -318,6 +318,23 @@ it('rejects negative and fractional paise before creating Party or debt', async 
     ).toHaveAccessibleDescription(/Enter a number like 500 or 500\.50\./);
   }
   expect(api.createParty).not.toHaveBeenCalled();
+  // A Supplier has no opening balance: its old mistakes and values do not count.
+  fireEvent.change(screen.getByLabelText('Opening date'), {
+    target: { value: '' },
+  });
+  await user.click(screen.getByRole('button', { name: 'Create Party' }));
+  expect(screen.getByRole('alert')).toBeVisible();
+  await user.selectOptions(screen.getByLabelText('Party type'), 'SUPPLIER');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Create Party' }));
+  expect(api.createParty).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      creation: expect.objectContaining({
+        openingBalancePaise: '0',
+        openingDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      }),
+    }),
+  );
 });
 
 it('defaults Party type to Customer and hides opening balance for a Supplier (#90)', async () => {

@@ -72,18 +72,26 @@ function StockNow({ row }: { row: ItemStockRow }) {
 const noReason = { reason: '', note: '' };
 type ReasonForm = Pick<
   ReturnType<typeof useFormDialog<typeof noReason>>,
-  'values' | 'problems' | 'bind'
+  'values' | 'bind'
 >;
 const reasonOf = ({ values }: ReasonForm) => values as ReasonEntry;
 
 /** The mistake under Reason, or under Note when only the note is missing. */
 function reasonProblems(form: ReasonForm) {
   const problem = checkReason(reasonOf(form));
-  return form.values.reason ? { note: problem } : { reason: problem };
+  return form.values.reason
+    ? { reason: null, note: problem }
+    : { reason: problem, note: null };
 }
 
-function ReasonInputs({ form }: { form: ReasonForm }) {
-  const { problems, bind } = form;
+function ReasonInputs({
+  form,
+  problems,
+}: {
+  form: ReasonForm;
+  problems: { reason?: string | null; note?: string | null };
+}) {
+  const { bind } = form;
   const other = form.values.reason === 'OTHER';
   return (
     <div className="form-dialog-row">
@@ -117,7 +125,7 @@ interface StockFormProps {
 
 function AdjustStockDialog({ api, row, onClose, onSaved }: StockFormProps) {
   const form = useFormDialog(() => ({ counted: '', rate: '', ...noReason }));
-  const { values, problems, bind } = form;
+  const { values, bind } = form;
   const keyFor = useRequestKey();
   const before = stockQtyMilli(row.qty);
   const counted = read(values.counted, (text) =>
@@ -131,18 +139,20 @@ function AdjustStockDialog({ api, row, onClose, onSaved }: StockFormProps) {
     counted.value === null
       ? null
       : previewCount(row, counted.value, rate.value?.millipaise ?? null);
+  const found = {
+    counted: !values.counted.trim()
+      ? 'Type the qty you counted.'
+      : counted.value === before
+        ? `Stock is already ${row.qty} ${row.unit}. Nothing to adjust.`
+        : countedProblem,
+    rate: rate.problem,
+    ...reasonProblems(form),
+  };
+  const problems = form.shown(found);
 
   function save() {
     void form.save(
-      {
-        counted: !values.counted.trim()
-          ? 'Type the qty you counted.'
-          : counted.value === before
-            ? `Stock is already ${row.qty} ${row.unit}. Nothing to adjust.`
-            : countedProblem,
-        rate: rate.problem,
-        ...reasonProblems(form),
-      },
+      found,
       () => {
         const entry = reasonOf(form);
         const payload = {
@@ -164,6 +174,7 @@ function AdjustStockDialog({ api, row, onClose, onSaved }: StockFormProps) {
       description="Type the qty you counted. The stock value changes at the average cost. A saved correction cannot be changed."
       className="stock-form-dialog"
       form={form}
+      problems={problems}
       saveLabel="Save adjustment"
       onSave={save}
       onClose={onClose}
@@ -189,7 +200,7 @@ function AdjustStockDialog({ api, row, onClose, onSaved }: StockFormProps) {
           <Input money {...bind('rate')} />
         </Field>
       )}
-      <ReasonInputs form={form} />
+      <ReasonInputs form={form} problems={problems} />
       <p className="form-dialog-note" role="status">
         {preview && preview.qtyChange !== 0n ? (
           <>
@@ -209,19 +220,21 @@ function AdjustStockDialog({ api, row, onClose, onSaved }: StockFormProps) {
 
 function FixCostDialog({ api, row, onClose, onSaved }: StockFormProps) {
   const form = useFormDialog(() => ({ rate: '', ...noReason }));
-  const { values, problems, bind } = form;
+  const { values, bind } = form;
   const keyFor = useRequestKey();
   const rate = read(values.rate, parseCostRate);
   const preview = rate.value
     ? previewFixCost(row, rate.value.millipaise)
     : null;
+  const found = {
+    rate: values.rate.trim() ? rate.problem : 'Type the new average cost.',
+    ...reasonProblems(form),
+  };
+  const problems = form.shown(found);
 
   function save() {
     void form.save(
-      {
-        rate: values.rate.trim() ? rate.problem : 'Type the new average cost.',
-        ...reasonProblems(form),
-      },
+      found,
       () => {
         const entry = reasonOf(form);
         const payload = {
@@ -242,6 +255,7 @@ function FixCostDialog({ api, row, onClose, onSaved }: StockFormProps) {
       description="Set the average cost of one unit. Old bills do not change. A saved correction cannot be changed."
       className="stock-form-dialog"
       form={form}
+      problems={problems}
       saveLabel="Save new cost"
       onSave={save}
       onClose={onClose}
@@ -255,7 +269,7 @@ function FixCostDialog({ api, row, onClose, onSaved }: StockFormProps) {
       >
         <Input money autoFocus {...bind('rate')} />
       </Field>
-      <ReasonInputs form={form} />
+      <ReasonInputs form={form} problems={problems} />
       <p className="form-dialog-note" role="status">
         {preview?.revalued ? (
           <>

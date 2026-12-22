@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { z } from 'zod';
 import type {
   BillingApi,
   Item,
@@ -36,15 +37,20 @@ function nameProblem(
     ? 'Name must have at most 160 characters.'
     : null;
 }
-/** Exact paise, or null when it is not an amount like 500 or 500.50. */
-function paiseOf(text: string) {
+/** Exact paise, or why the typed amount cannot be used. */
+function readAmount(text: string) {
   try {
-    return parseRupees(text.trim());
-  } catch {
-    return null;
+    return { paise: parseRupees(text.trim()), problem: null };
+  } catch (cause) {
+    return {
+      paise: '0',
+      problem:
+        cause instanceof z.ZodError
+          ? 'Enter a number like 500 or 500.50.'
+          : 'This amount is too big.',
+    };
   }
 }
-const AMOUNT_PROBLEM = 'Enter a number like 500 or 500.50.';
 
 interface PartyDialogProps {
   open: boolean;
@@ -87,7 +93,7 @@ function PartyForm({
     opening: '0.00',
     openingDate: todayInIndia(),
   }));
-  const { values, problems, bind } = form;
+  const { values, bind } = form;
   const partyType = values.partyType as PartyType;
   const typeChoices = PARTY_TYPES.filter(
     (choice) =>
@@ -99,21 +105,24 @@ function PartyForm({
   const showOpening = !editing && partyType !== 'SUPPLIER';
   const requestKey = useRef(crypto.randomUUID());
   const badName = nameProblem('Party', values.name, existing, editing);
+  // The opening fields count only while they are on the screen.
+  const opening = readAmount(showOpening ? values.opening : '0');
+  const openingDate = showOpening ? values.openingDate : todayInIndia();
+  const found = {
+    name: values.name.trim() ? badName : 'Type the Party name.',
+    city: cityProblem(values.city),
+    opening: opening.problem,
+    openingDate: !openingDate
+      ? 'Choose the opening date.'
+      : openingDate > todayInIndia()
+        ? 'Date cannot be after today.'
+        : null,
+  };
+  const problems = form.shown(found);
 
   function save() {
-    const openingPaise = showOpening ? paiseOf(values.opening) : '0';
-    const dateProblem = !values.openingDate
-      ? 'Choose the opening date.'
-      : values.openingDate > todayInIndia()
-        ? 'Date cannot be after today.'
-        : null;
     void form.save(
-      {
-        name: values.name.trim() ? badName : 'Type the Party name.',
-        city: cityProblem(values.city),
-        opening: openingPaise === null ? AMOUNT_PROBLEM : null,
-        openingDate: showOpening ? dateProblem : null,
-      },
+      found,
       () => {
         const contact = {
           name: values.name.trim(),
@@ -128,8 +137,8 @@ function PartyForm({
               ...contact,
               creation: {
                 idempotencyKey: requestKey.current,
-                openingBalancePaise: openingPaise ?? '0',
-                openingDate: values.openingDate,
+                openingBalancePaise: opening.paise,
+                openingDate,
               },
             });
       },
@@ -151,6 +160,7 @@ function PartyForm({
           : 'Only the name is needed. You can add the rest later.'
       }
       form={form}
+      problems={problems}
       saveLabel={editing ? 'Save Party' : 'Create Party'}
       onSave={save}
       onClose={onClose}
@@ -211,15 +221,18 @@ export function PartyCityDialog({
   const toast = useToast();
   const form = useFormDialog(() => ({ city: party.city }));
   const { city } = form.values;
+  const found = { city: cityProblem(city) };
+  const problems = form.shown(found);
   return (
     <FormDialog
       title="Edit Party City"
       description={`${party.name}. Saved bills do not change.`}
       form={form}
+      problems={problems}
       saveLabel="Save City"
       onSave={() =>
         void form.save(
-          { city: cityProblem(city) },
+          found,
           () => api.updatePartyCity({ partyId: party.id, city: city.trim() }),
           (updated) => {
             onUpdated(updated);
@@ -233,7 +246,7 @@ export function PartyCityDialog({
       <Field
         label="City (optional)"
         hint="Leave it empty if you do not know."
-        error={form.problems.city}
+        error={problems.city}
       >
         <Input autoFocus {...form.bind('city')} />
       </Field>
@@ -274,21 +287,23 @@ function ItemForm({
     brand: editing?.brand ?? '',
     packing: editing?.packing ?? '',
   }));
-  const { values, problems, bind } = form;
+  const { values, bind } = form;
   const badName = nameProblem('Item', values.name, existing, editing);
+  const saleRate = readAmount(values.rate);
+  const found = {
+    name: values.name.trim() ? badName : 'Type the Item name.',
+    unit: values.unit.trim() ? null : 'Type the unit, like pcs or kg.',
+    rate: saleRate.problem,
+  };
+  const problems = form.shown(found);
 
   function save() {
-    const saleRatePaise = paiseOf(values.rate);
     void form.save(
-      {
-        name: values.name.trim() ? badName : 'Type the Item name.',
-        unit: values.unit.trim() ? null : 'Type the unit, like pcs or kg.',
-        rate: saleRatePaise === null ? AMOUNT_PROBLEM : null,
-      },
+      found,
       () => {
         const details = {
           name: values.name.trim(),
-          saleRatePaise: saleRatePaise ?? '0',
+          saleRatePaise: saleRate.paise,
           brand: values.brand.trim(),
           packing: values.packing.trim(),
         };
@@ -318,6 +333,7 @@ function ItemForm({
           : 'The sale rate is for one unit. Adding an Item does not change stock.'
       }
       form={form}
+      problems={problems}
       saveLabel={editing ? 'Save Item' : 'Create Item'}
       onSave={save}
       onClose={onClose}
