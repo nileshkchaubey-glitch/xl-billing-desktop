@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  allocateOldestFirst,
-  allocationSummary,
-  buildPaymentOut,
+  checkPaymentOut,
+  fillOldestFirst,
   keepUnchangedAllocations,
   paymentOutRows,
   sortPaymentsOut,
@@ -19,7 +18,7 @@ import {
 function form(change: Partial<PaymentOutForm> = {}): PaymentOutForm {
   return {
     supplierId: 'sup1',
-    paymentDate: '2026-12-20',
+    date: '20/12/2026',
     amount: '1200',
     method: 'BANK',
     reference: ' NEFT-1 ',
@@ -30,93 +29,101 @@ function form(change: Partial<PaymentOutForm> = {}): PaymentOutForm {
 }
 
 describe('Payment-Out model', () => {
-  it('allocates oldest first in Rust order and stops at the amount', () => {
+  it('fills oldest first in Rust order and stops at the amount', () => {
     // ₹1,200 = opening ₹500 + ₹700 of the older bill; the newer bill gets nothing.
-    expect(allocateOldestFirst(dues, 120000n)).toEqual({
+    expect(fillOldestFirst(dues, 120000n)).toEqual({
       'OPENING:op1': '500.00',
       'PURCHASE:pb1': '700.00',
     });
     // More than every due: each row gets only its due (no advance).
-    expect(allocateOldestFirst(dues, 999999n)).toEqual({
+    expect(fillOldestFirst(dues, 999999n)).toEqual({
       'OPENING:op1': '500.00',
       'PURCHASE:pb1': '1000.00',
       'PURCHASE:pb2': '800.00',
     });
-    expect(allocateOldestFirst(dues, 0n)).toEqual({});
+    expect(fillOldestFirst(dues, 0n)).toEqual({});
   });
 
-  it('sums typed allocations exactly and says when they equal the amount', () => {
-    expect(
-      allocationSummary('1200', {
+  it('sends each amount with the due the screen showed', () => {
+    const typed = form({
+      allocations: {
         'OPENING:op1': '500',
-        'PURCHASE:pb1': '700.00',
-      }),
-    ).toEqual({ amount: 120000n, allocated: 120000n, left: 0n, equal: true });
-    expect(allocationSummary('1200', { 'OPENING:op1': '500' })).toMatchObject({
-      left: 70000n,
-      equal: false,
+        'PURCHASE:pb1': '700',
+        'PURCHASE:pb2': '0',
+      },
     });
-    expect(allocationSummary('100', { 'OPENING:op1': '500' })).toMatchObject({
-      left: -40000n,
-      equal: false,
-    });
-    // Nothing typed is never "equal".
-    expect(allocationSummary('', {})).toMatchObject({ equal: false });
-    expect(allocationSummary('1.234', {})).toBeNull();
-  });
-
-  it('sends each allocation with the due the screen showed', () => {
-    const input = buildPaymentOut(
-      form({
-        allocations: {
-          'OPENING:op1': '500',
-          'PURCHASE:pb1': '700',
-          'PURCHASE:pb2': '0',
-        },
-      }),
-      dues,
-    );
-    expect(input).toEqual({
-      supplierId: 'sup1',
-      paymentDate: '2026-12-20',
-      amountPaise: '120000',
-      method: 'BANK',
-      reference: 'NEFT-1',
-      notes: '',
-      allocations: [
-        {
-          kind: 'OPENING',
-          targetId: 'op1',
-          amountPaise: '50000',
-          expectedDuePaise: '50000',
-        },
-        {
-          kind: 'PURCHASE',
-          targetId: 'pb1',
-          amountPaise: '70000',
-          expectedDuePaise: '100000',
-        },
-      ],
+    expect(checkPaymentOut(typed, dues, true)).toEqual({
+      problems: null,
+      payment: {
+        supplierId: 'sup1',
+        paymentDate: '2026-12-20',
+        amountPaise: '120000',
+        method: 'BANK',
+        reference: 'NEFT-1',
+        notes: '',
+        allocations: [
+          {
+            kind: 'OPENING',
+            targetId: 'op1',
+            amountPaise: '50000',
+            expectedDuePaise: '50000',
+          },
+          {
+            kind: 'PURCHASE',
+            targetId: 'pb1',
+            amountPaise: '70000',
+            expectedDuePaise: '100000',
+          },
+        ],
+      },
     });
   });
 
-  it('refuses a sum that does not equal the amount, and unknown rows', () => {
-    expect(() =>
-      buildPaymentOut(form({ allocations: { 'OPENING:op1': '500' } }), dues),
-    ).toThrow('Allocate exactly ₹1,200.00 before saving (allocated ₹500.00)');
-    expect(() => buildPaymentOut(form(), dues)).toThrow('Allocate exactly');
-    expect(() =>
-      buildPaymentOut(
-        form({ amount: '5', allocations: { 'PURCHASE:gone': '5' } }),
-        dues,
-      ),
-    ).toThrow('Open bills changed');
-    expect(() => buildPaymentOut(form({ supplierId: '' }), dues)).toThrow(
-      'Select a Supplier',
-    );
-    expect(() => buildPaymentOut(form({ amount: '0' }), dues)).toThrow(
-      'greater than zero',
-    );
+  it('gives each mistake its own field and never lets the amounts differ', () => {
+    const problems = (change: Partial<PaymentOutForm>, ready = true) =>
+      checkPaymentOut(form(change), ready ? dues : [], ready).problems;
+    expect(
+      problems({ supplierId: '', amount: '', date: '31/02/2026' }),
+    ).toEqual({
+      supplier: 'Choose a supplier.',
+      amount: 'Amount must be more than 0.',
+      date: 'Enter the date as DD/MM/YYYY.',
+    });
+    expect(problems({}, false)).toEqual({
+      supplier: 'Unpaid bills are not loaded yet.',
+    });
+    expect(checkPaymentOut(form(), [], true).problems).toEqual({
+      supplier: 'This supplier has no unpaid bills.',
+    });
+    expect(problems({ amount: '1.234' })).toEqual({
+      amount: 'Use numbers only, with up to 2 decimals.',
+    });
+    expect(problems({ amount: '2300.01' })).toEqual({
+      amount: 'Only ₹2,300.00 is due.',
+    });
+    expect(
+      problems({
+        allocations: { 'OPENING:op1': '500.01', 'PURCHASE:pb1': 'x' },
+      }),
+    ).toEqual({
+      bills: {
+        'OPENING:op1': 'Only ₹500.00 is due.',
+        'PURCHASE:pb1': 'Use numbers only, with up to 2 decimals.',
+      },
+    });
+    const left = {
+      match: 'Match the full amount to bills: ₹700.00 left to match.',
+    };
+    expect(problems({ allocations: { 'OPENING:op1': '500' } })).toEqual(left);
+    // An amount on a bill that is not on the screen does not count.
+    expect(
+      problems({
+        allocations: { 'OPENING:op1': '500', 'PURCHASE:gone': '700' },
+      }),
+    ).toEqual(left);
+    expect(
+      problems({ amount: '100', allocations: { 'OPENING:op1': '500' } }),
+    ).toEqual({ match: 'Match the full amount to bills: ₹400.00 too much.' });
   });
 
   it('keeps typed amounts only for rows whose due did not change', () => {

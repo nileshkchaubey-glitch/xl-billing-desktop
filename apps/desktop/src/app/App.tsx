@@ -252,11 +252,28 @@ function detailReturnFor(view: View): DetailReturn {
   return view in detailReturnLabels ? (view as DetailReturn) : 'sales';
 }
 
-// An entry form is not opened again by Back, its list is.
-function paymentReturnFor(view: View): View {
-  if (view === 'new' || view === 'edit') return 'sales';
-  if (view === 'new-purchase' || view === 'edit-purchase') return 'purchases';
-  return view;
+// Payment-In and Payment-Out: Cancel and Esc return to the page it was opened
+// from (#131, #134).
+type PaymentReturns = Record<'payments' | 'payments-out', View>;
+function paymentReturnsAfter(
+  returns: PaymentReturns,
+  next: keyof PaymentReturns,
+  view: View,
+): PaymentReturns {
+  // Opened from each other: Esc must not go round between the two for ever.
+  if (
+    (view === 'payments' || view === 'payments-out') &&
+    returns[view] === next
+  )
+    return returns;
+  // An entry form is not opened again by Back, its list is.
+  const back: View =
+    view === 'new' || view === 'edit'
+      ? 'sales'
+      : view === 'new-purchase' || view === 'edit-purchase'
+        ? 'purchases'
+        : view;
+  return { ...returns, [next]: back };
 }
 
 // Page memory lives as long as the app window, above every page (#77).
@@ -358,8 +375,10 @@ function Workspace({
   );
   // Invoice page Back returns to the page the invoice was opened from.
   const [detailReturn, setDetailReturn] = useState<DetailReturn>('sales');
-  // Payment-In: Cancel and Esc return to the page it was opened from (#131).
-  const [paymentReturn, setPaymentReturn] = useState<View>('sales');
+  const [paymentReturns, setPaymentReturns] = useState<PaymentReturns>({
+    payments: 'sales',
+    'payments-out': 'purchases',
+  });
   const pendingInvoices = useMemo(
     () =>
       data?.invoices.filter(
@@ -451,9 +470,17 @@ function Workspace({
         : editor.current?.flushDraft(),
     [purchaseOpen],
   );
-  const receiptOpen = view === 'payments';
-  // Typed work without a draft: a receipt, or the opening To pay on Parties.
-  const plainFormOpen = receiptOpen || view === 'parties';
+  // Typed work without a draft: a receipt, a Payment-Out, or the opening To pay
+  // on Parties.
+  const plainForm =
+    view === 'payments'
+      ? 'receipt'
+      : view === 'payments-out'
+        ? 'Payment-Out'
+        : view === 'parties'
+          ? 'opening To pay'
+          : null;
+  const plainFormOpen = plainForm !== null;
   const [purchaseVersion, setPurchaseVersion] = useState(0);
   const {
     closeDialog,
@@ -558,15 +585,7 @@ function Workspace({
       setReportPartyId(initialPartyId);
       setReportFilter(null);
     }
-    if (next === 'payments') {
-      setPaymentPartyId(initialPartyId);
-      setPaymentInvoiceId(initialInvoiceId);
-      setPaymentReturn(paymentReturnFor(view));
-    }
-    if (next === 'payments-out') {
-      setPayOutSupplierId(initialPartyId);
-      setPayOutPurchaseId(initialInvoiceId);
-    }
+    openPaymentForm(next, initialPartyId, initialInvoiceId);
     if (next === 'new' && view !== 'new') {
       setInitialDraft(null);
       setDraftLabel(undefined);
@@ -575,11 +594,36 @@ function Workspace({
     if (next === 'new-purchase') setPurchaseVersion((current) => current + 1);
     setView(next);
   }
-  function leavePayment() {
+  function openPaymentForm(next: View, partyId: string, billId: string) {
+    if (next === 'payments') {
+      setPaymentPartyId(partyId);
+      setPaymentInvoiceId(billId);
+    } else if (next === 'payments-out') {
+      setPayOutSupplierId(partyId);
+      setPayOutPurchaseId(billId);
+    } else return;
+    setPaymentReturns((returns) => paymentReturnsAfter(returns, next, view));
+  }
+  /** Back from Payment-In or Payment-Out, with nothing typed or after Discard. */
+  function backFromPayment(target: View) {
+    setBanner(null);
+    if (target === 'purchase-detail' && purchase)
+      // Its Paid and To pay may have changed just now.
+      return void openPurchase(purchase.purchase.id);
+    if (target === 'payments' || target === 'payments-out') {
+      // A money form starts empty: no second Quick Pay of the same bill.
+      setPaymentPartyId('');
+      setPaymentInvoiceId('');
+      setPayOutSupplierId('');
+      setPayOutPurchaseId('');
+    }
+    setView(target);
+  }
+  function leavePayment(from: keyof PaymentReturns) {
     if (busy || backupBusy) return;
     if (dirty) {
       setPendingNavigation({
-        view: paymentReturn,
+        view: paymentReturns[from],
         partyId: '',
         invoiceId: '',
         registerSearch: '',
@@ -587,8 +631,7 @@ function Workspace({
       });
       return;
     }
-    setBanner(null);
-    setView(paymentReturn);
+    backFromPayment(paymentReturns[from]);
   }
   function discardTyped() {
     const target = pendingNavigation;
@@ -597,7 +640,7 @@ function Workspace({
     // cannot open, the typed receipt stays and is still protected.
     toast.clear();
     setPendingNavigation(null);
-    if (target.back) setView(target.view);
+    if (target.back) backFromPayment(target.view);
     else if (target.view === 'detail') void openInvoice(target.invoiceId);
     else
       openPage(
@@ -1146,7 +1189,7 @@ function Workspace({
               invoiceSummaries={data.invoices}
               onBusy={setBusy}
               onDirty={setDirty}
-              onBack={leavePayment}
+              onBack={() => leavePayment('payments')}
               onChanged={async () => setData(await api.bootstrap())}
             />
           )}
@@ -1158,6 +1201,8 @@ function Workspace({
               initialSupplierId={payOutSupplierId || undefined}
               initialPurchaseId={payOutPurchaseId || undefined}
               onBusy={setBusy}
+              onDirty={setDirty}
+              onBack={() => leavePayment('payments-out')}
               onChanged={async () => setData(await api.bootstrap())}
             />
           )}
@@ -1414,9 +1459,9 @@ function Workspace({
       <DiscardDialog
         open={plainFormOpen && pendingNavigation !== null}
         message={
-          receiptOpen
-            ? 'This receipt is not saved.'
-            : 'The opening To pay is not saved.'
+          plainForm === 'opening To pay'
+            ? 'The opening To pay is not saved.'
+            : `This ${plainForm} is not saved.`
         }
         onKeepEditing={() => setPendingNavigation(null)}
         onDiscard={discardTyped}
@@ -1467,15 +1512,12 @@ function Workspace({
                 setEditorVersion((current) => current + 1);
                 if (pendingNavigation?.view === 'reports')
                   setReportPartyId(pendingNavigation.partyId);
-                if (pendingNavigation?.view === 'payments') {
-                  setPaymentReturn(paymentReturnFor(view));
-                  setPaymentPartyId(pendingNavigation.partyId);
-                  setPaymentInvoiceId(pendingNavigation.invoiceId);
-                }
-                if (pendingNavigation?.view === 'payments-out') {
-                  setPayOutSupplierId(pendingNavigation.partyId);
-                  setPayOutPurchaseId(pendingNavigation.invoiceId);
-                }
+                if (pendingNavigation)
+                  openPaymentForm(
+                    pendingNavigation.view,
+                    pendingNavigation.partyId,
+                    pendingNavigation.invoiceId,
+                  );
                 if (
                   pendingNavigation?.view === 'detail' &&
                   pendingNavigation.invoiceId
@@ -1517,9 +1559,7 @@ function Workspace({
           backupBusy
             ? 'Backup or recovery in progress'
             : plainFormOpen
-              ? receiptOpen
-                ? 'Discard this receipt and close?'
-                : 'Discard this opening To pay and close?'
+              ? `Discard this ${plainForm} and close?`
               : purchaseEditing
                 ? 'Discard purchase changes and close?'
                 : purchaseOpen

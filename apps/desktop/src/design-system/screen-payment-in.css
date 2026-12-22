@@ -1,4 +1,5 @@
-/* Payment-In (#131). Values only from tokens.css, inside @media screen. */
+/* Payment-In (#131). Values only from tokens.css, inside @media screen.
+   Payment-Out (#134) uses the same form: .receipt-form to .receipt-save-bar. */
 @media screen {
   .app-shell.premium-workspace[data-screen='payments'] {
     --screen-work: var(--work-payment-in);
@@ -75,7 +76,7 @@
     font-weight: 600;
   }
   .receipt-bills-heading > span {
-    color: var(--work-payment-in);
+    color: var(--screen-work);
     font-weight: 600;
   }
   .receipt-bills-scroll {

@@ -14,13 +14,14 @@ import type {
   SupplierToPay,
 } from '../../packages/contracts';
 import {
+  assertNoSeriousAccessibilityIssues,
   backendCommand,
   goToPage,
   seedMasters,
   syntheticInvoice,
 } from './helpers';
 
-// Payment-Out (#101) through the real Rust bridge: oldest-first allocation,
+// Payment-Out (#101, #134) through the real Rust bridge: fill oldest first,
 // To pay 0, reversal, Quick Pay with Paid now, and a Both party's separate
 // balances. Synthetic data only.
 
@@ -93,19 +94,21 @@ async function chooseSupplier(page: Page, name: string) {
   await lookup.fill(name.slice(0, 12));
   await page.keyboard.press('Enter');
   await expect(
-    page.getByRole('region', { name: 'Open bills, oldest first' }),
+    page.getByRole('region', { name: 'Unpaid bills, oldest first' }),
   ).toBeVisible();
 }
 
-const allocated = (page: Page) =>
-  page.getByRole('status', { name: 'Allocation status' });
+const total = (page: Page) =>
+  page.getByRole('status', { name: 'Payment total' });
+const supplierBox = (page: Page) =>
+  page.getByRole('combobox', { name: 'Supplier', exact: true });
 
 test.beforeEach(async ({ page, request }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   expect((await request.post('/__test/reset')).ok()).toBe(true);
 });
 
-test('Payment-Out allocates oldest first, clears To pay and a reversal brings it back', async ({
+test('Payment-Out fills oldest first, clears To pay and a reversal brings it back', async ({
   page,
   request,
 }) => {
@@ -132,18 +135,18 @@ test('Payment-Out allocates oldest first, clears To pay and a reversal brings it
     'payments-out',
   );
   await expect(
-    page.locator('.payment-out-workspace .work-chip').first(),
-  ).toHaveText('Payment-Out');
+    page.getByRole('heading', { name: 'Payment-Out', exact: true }),
+  ).toHaveCSS('font-size', '20px');
   await chooseSupplier(page, SUPPLIER);
-  await expect(page.locator('.payment-out-to-pay')).toHaveText('To pay ₹50.00');
+  await expect(supplierBox(page)).toHaveAccessibleDescription(/To pay ₹50.00$/);
   const bills = page
-    .getByRole('region', { name: 'Open bills, oldest first' })
+    .getByRole('region', { name: 'Unpaid bills, oldest first' })
     .locator('tbody tr');
   await expect(bills).toHaveCount(2);
   await expect(bills.nth(0)).toContainText(older.purchaseNumber);
   await expect(bills.nth(1)).toContainText(newer.purchaseNumber);
 
-  const save = page.getByRole('button', { name: /Save Payment-Out/ });
+  const save = page.getByRole('button', { name: 'Save Payment-Out' });
   const amount = page.getByRole('textbox', { name: 'Amount (₹)', exact: true });
   const payOlder = page.getByRole('textbox', {
     name: `Pay now for ${older.purchaseNumber}`,
@@ -154,24 +157,42 @@ test('Payment-Out allocates oldest first, clears To pay and a reversal brings it
   // ₹21: Alt+A fills the older bill (₹20) first, then ₹1 of the newer one.
   await amount.fill('21');
   await expect(payOlder).toHaveValue('');
-  await expect(save).toBeDisabled();
+  await expect(total(page)).toHaveText('₹21.00 left to match');
   await page.keyboard.press('Alt+a');
   await expect(payOlder).toHaveValue('20.00');
   await expect(payNewer).toHaveValue('1.00');
-  await expect(allocated(page)).toHaveText('Allocated ₹21.00 of ₹21.00 ✓');
+  await expect(total(page)).toHaveText('₹21.00 matched ✓');
   // The whole To pay: both bills in full.
   await amount.fill('50');
-  await expect(allocated(page)).toContainText('₹29.00 left');
-  await expect(save).toBeDisabled();
+  await expect(total(page)).toHaveText('₹29.00 left to match');
+  // The amount must match bills: this press saves nothing.
+  await save.click();
+  await expect(
+    page.getByText('Match the full amount to bills: ₹29.00 left to match.'),
+  ).toBeVisible();
+  await expect(payOlder).toBeFocused();
+  expect(await toPay(request, supplier)).toBe('5000');
+  await assertNoSeriousAccessibilityIssues(page);
   await page.keyboard.press('Alt+a');
   await expect(payOlder).toHaveValue('20.00');
   await expect(payNewer).toHaveValue('30.00');
-  await expect(save).toBeEnabled();
+  // Esc asks first; Enter keeps editing.
+  await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('dialog', { name: 'Discard changes?' }),
+  ).toContainText('This Payment-Out is not saved.');
+  await page.keyboard.press('Enter');
+  await expect(payNewer).toHaveValue('30.00');
+  // Pressing the key twice still saves one payment.
+  await page.keyboard.press('F8');
   await page.keyboard.press('F8');
   await expect(
-    page.getByText(`Payment-Out saved: ₹50.00 to ${SUPPLIER}.`),
-  ).toBeVisible();
-  await expect(page.locator('.payment-out-to-pay')).toHaveText('To pay ₹0.00');
+    page.getByText(`Payment-Out saved · ₹50.00 · ${SUPPLIER}`),
+  ).toBeInViewport({ ratio: 1 });
+  await expect(total(page)).toHaveText(`Last saved: ₹50.00 · ${SUPPLIER}`);
+  await expect(amount).toHaveValue('');
+  await expect(supplierBox(page)).toBeFocused();
+  await expect(supplierBox(page)).toHaveAccessibleDescription(/To pay ₹0.00$/);
   await expect(
     page.getByText('Nothing to pay for this supplier.', { exact: true }),
   ).toBeVisible();
@@ -199,7 +220,7 @@ test('Payment-Out allocates oldest first, clears To pay and a reversal brings it
     ),
   ).toBeVisible();
   await expect(records).toContainText('Reversed');
-  await expect(page.locator('.payment-out-to-pay')).toHaveText('To pay ₹50.00');
+  await expect(supplierBox(page)).toHaveAccessibleDescription(/To pay ₹50.00$/);
   await expect(bills).toHaveCount(2);
   expect(await toPay(request, supplier)).toBe('5000');
   const open = await backendCommand<SupplierDue[]>(
@@ -208,6 +229,64 @@ test('Payment-Out allocates oldest first, clears To pay and a reversal brings it
     { supplierId: supplier.id },
   );
   expect(open.map((row) => row.duePaise)).toEqual(['2000', '3000']);
+  // Nothing typed: Esc goes back without a question.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.app-shell')).toHaveAttribute(
+    'data-screen',
+    'sales',
+  );
+});
+
+test('Payment-Out keeps its form sizes and Save bar at 1024, 1366 and 1920', async ({
+  page,
+  request,
+}, testInfo) => {
+  const { items } = await seedMasters(request);
+  const supplier = await party(request, SUPPLIER, 'SUPPLIER');
+  await backendCommand<PurchaseBill>(request, 'create_purchase', {
+    input: purchase(supplier, items[0], 'e2e-size', isoDaysAgo(2), '300'),
+  });
+  await page.goto('/');
+  await goToPage(page, 'Payment-Out');
+  await chooseSupplier(page, SUPPLIER);
+  await page.getByRole('textbox', { name: 'Amount (₹)' }).fill('30');
+  await page.getByRole('button', { name: 'Fill oldest first' }).click();
+  const save = page.getByRole('button', { name: 'Save Payment-Out' });
+  for (const [width, height] of [
+    [1024, 768],
+    [1366, 768],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect(save).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width + 1);
+    const problems = await page
+      .getByRole('form', { name: 'New Payment-Out' })
+      .evaluate((element) => {
+        const outer = element.getBoundingClientRect();
+        return [...element.querySelectorAll('input, select, button')].flatMap(
+          (control) => {
+            const box = control.getBoundingClientRect();
+            const name =
+              control.getAttribute('aria-label') ??
+              control.parentElement?.innerText;
+            return [
+              Math.round(box.height) !== 36 && `${name}: height ${box.height}`,
+              (box.left < outer.left || box.right > outer.right) &&
+                `${name}: outside the form`,
+              box.width < 90 && `${name}: only ${box.width}px wide`,
+            ].filter(Boolean);
+          },
+        );
+      });
+    expect(problems).toEqual([]);
+    await page.screenshot({
+      path: testInfo.outputPath(`payment-out-${width}.png`),
+      fullPage: true,
+    });
+  }
 });
 
 test('New Purchase Paid now and Quick Pay settle the bill', async ({
@@ -271,10 +350,10 @@ test('New Purchase Paid now and Quick Pay settle the bill', async ({
   await expect(
     page.getByRole('textbox', { name: 'Amount (₹)', exact: true }),
   ).toHaveValue('30.00');
-  await expect(allocated(page)).toHaveText('Allocated ₹30.00 of ₹30.00 ✓');
+  await expect(total(page)).toHaveText('₹30.00 matched ✓');
   await page.keyboard.press('Control+s');
   await expect(
-    page.getByText(`Payment-Out saved: ₹30.00 to ${SUPPLIER}.`),
+    page.getByText(`Payment-Out saved · ₹30.00 · ${SUPPLIER}`),
   ).toBeVisible();
   expect(await toPay(request, supplier)).toBe('0');
   // The Paid now payment and the Quick Pay payment are both listed.
