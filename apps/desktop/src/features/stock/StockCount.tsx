@@ -12,18 +12,22 @@ import type {
   ItemStockRow,
   StockCorrection,
 } from '../../../../../packages/contracts';
-import { ErrorBanner, Modal } from '../../components/ui';
-import { PageHeader } from '../../components/PageHeader';
-import { StatusBadge } from '../../components/StatusBadge';
+import { Button, Input, Select } from '../../components/FormControls';
+import { filterRegisterRows } from '../../components/RegisterSearch';
 import {
-  RegisterSearch,
-  filterRegisterRows,
-} from '../../components/RegisterSearch';
+  ListHeading,
+  ListMatches,
+  ListSearch,
+} from '../../components/register/ListParts';
+import { useToast } from '../../components/SaveMessages';
+import { StatusBadge } from '../../components/StatusBadge';
+import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
-import { ReasonFields } from './ReasonFields';
 import { StockCorrectionList } from './StockCorrectionList';
 import {
   MAX_COUNT_LINES,
+  MAX_NOTE,
+  REASONS,
   type ReasonEntry,
   checkCount,
   checkReason,
@@ -33,27 +37,15 @@ import {
   signedMoney,
   signedQty,
 } from './stockCountModel';
+import {
+  StockSaveBar,
+  isPlainEnter,
+  revealAboveSaveBar,
+  useFocusAfterSave,
+  useStockKeys,
+} from './stockSheet';
 
 const CORRECTION_PAGE = 20;
-
-// Keep the focused row above the sticky Save bar (WCAG 2.2, 2.4.11), the
-// same way the Opening stock page does for its own footer.
-function revealAboveFooter(target: Element) {
-  const row = target.closest('tr');
-  const footer = document.querySelector('.stock-count-actions');
-  if (!row) return;
-  const box = row.getBoundingClientRect();
-  if (!box.height) return;
-  const top = 8;
-  const bottom =
-    Math.min(
-      window.innerHeight,
-      footer?.getBoundingClientRect().top ?? window.innerHeight,
-    ) - 8;
-  if (box.top < top) window.scrollBy(0, box.top - top);
-  else if (box.bottom > bottom)
-    window.scrollBy(0, Math.min(box.top - top, box.bottom - bottom));
-}
 
 const emptyReason: ReasonEntry = { reason: '', note: '' };
 
@@ -62,23 +54,26 @@ export function StockCount({
   onBack,
   onOpenOpeningStock,
   onBusy,
+  onDirty,
 }: {
   api: BillingApi;
-  /** Esc / Back: return to Items. Asks first when something is typed. */
+  /** Cancel and Esc. The app asks "Discard changes?" when something is typed. */
   onBack: () => void;
   onOpenOpeningStock: () => void;
   onBusy?: (busy: boolean) => void;
+  /** True while something typed on the page is not saved. */
+  onDirty?: (dirty: boolean) => void;
 }) {
+  const toast = useToast();
   const [stock, setStock] = useState<ItemStockList | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [counted, setCounted] = useState<Record<string, string>>({});
   const [reason, setReason] = useState<ReasonEntry>(emptyReason);
-  const [invalid, setInvalid] = useState<'reason' | 'note' | null>(null);
+  const [reasonProblem, setReasonProblem] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<StockCorrection | null>(null);
-  const [leaving, setLeaving] = useState(false);
+  const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [corrections, setCorrections] = useState<{
     rows: StockCorrection[];
     totalRows: number;
@@ -86,6 +81,7 @@ export function StockCount({
     error: string | null;
   }>({ rows: [], totalRows: 0, loading: false, error: null });
   const searchRef = useRef<HTMLInputElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
   const reasonRef = useRef<HTMLSelectElement>(null);
   const noteRef = useRef<HTMLInputElement>(null);
   const saveRef = useRef<HTMLButtonElement>(null);
@@ -150,6 +146,12 @@ export function StockCount({
     Object.values(counted).some((text) => text.trim() !== '') ||
     reason.reason !== '' ||
     reason.note.trim() !== '';
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
+  useEffect(() => () => onDirty?.(false), [onDirty]);
+  const { lastField, justSaved } = useFocusAfterSave(saving, () => {
+    if (visibleRows[0]) focusCell(visibleRows[0].itemId);
+    else searchRef.current?.focus();
+  });
 
   useEffect(() => {
     if (!stock || focusedOnLoad.current || !stock.startDate) return;
@@ -164,16 +166,29 @@ export function StockCount({
     input?.select();
   }
 
+  /** Any change takes the messages of the last save away. */
+  function changed() {
+    setLastSaved(null);
+    setError(null);
+  }
+
   function update(itemId: string, text: string) {
-    setSaved(null);
+    changed();
     setCounted((current) => ({ ...current, [itemId]: text }));
   }
 
+  function changeReason(change: Partial<ReasonEntry>) {
+    changed();
+    setReasonProblem(null);
+    setReason((current) => ({ ...current, ...change }));
+  }
+
   async function save() {
-    if (saving || !stock || !started) return;
-    setError(null);
-    setSaved(null);
-    setInvalid(null);
+    // Nothing is typed since the last save: keep its message on the screen.
+    if (saving || !stock || !started || (lastSaved && !dirty)) return;
+    toast.clear();
+    changed();
+    setReasonProblem(null);
     const { lines, errors } = collectCount(rows, counted);
     if (errors.length) {
       const first = errors[0];
@@ -197,12 +212,11 @@ export function StockCount({
       );
       return;
     }
-    const reasonError = checkReason(reason);
-    if (reasonError) {
-      const field = reason.reason ? 'note' : 'reason';
-      setInvalid(field);
-      setError(reasonError);
-      (field === 'note' ? noteRef : reasonRef).current?.focus();
+    const problem = checkReason(reason);
+    if (problem) {
+      setReasonProblem(problem);
+      setError('Check the reason.');
+      (reason.reason ? noteRef : reasonRef).current?.focus();
       return;
     }
     const payload = {
@@ -220,7 +234,16 @@ export function StockCount({
         ...payload,
       });
       request.current = { key: '', identity: '' };
-      setSaved(result);
+      const items = result.lines.filter(
+        (line) => line.costStatus !== 'NONE',
+      ).length;
+      const number = result.number ? `${result.number} ` : '';
+      const record =
+        `${items} item${items === 1 ? '' : 's'} changed` +
+        ` · ${signedMoney(BigInt(result.valueChangePaise))}`;
+      setLastSaved(number ? `${number}· ${record}` : record);
+      toast.saved(`Stock count ${number}saved · ${record}`);
+      justSaved.current = true;
       const savedIds = new Set(result.lines.map((line) => line.itemId));
       setCounted((current) =>
         Object.fromEntries(
@@ -231,9 +254,10 @@ export function StockCount({
       void loadCorrections(0);
       try {
         await load();
+        setLoadError(null);
       } catch (cause) {
-        setError(
-          `Stock count saved. List refresh failed: ${errorMessage(cause)}`,
+        setLoadError(
+          `The stock count is saved, but the list is old. Open this page again. ${errorMessage(cause)}`,
         );
       }
     } catch (cause) {
@@ -244,96 +268,37 @@ export function StockCount({
     }
   }
 
-  function requestBack() {
-    if (saving) return;
-    if (dirty) setLeaving(true);
-    else onBack();
+  function back() {
+    if (!saving) onBack();
   }
-
-  // F8 / Ctrl+S save; Esc goes back (asks first when something is typed).
-  useEffect(() => {
-    function keyboard(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing) return;
-      const control =
-        event.ctrlKey &&
-        !event.altKey &&
-        !event.metaKey &&
-        event.key.toLowerCase() === 's';
-      const f8 =
-        event.key === 'F8' && !event.ctrlKey && !event.altKey && !event.metaKey;
-      if (control) event.preventDefault();
-      if (
-        document.querySelector(
-          '[role=dialog]:not([aria-modal="false"]), [role=alertdialog]',
-        )
-      )
-        return;
-      const target = event.target;
-      const outside =
-        target instanceof Element &&
-        target !== document.body &&
-        !target.closest('.stock-count-page');
-      if (control || f8) {
-        if (outside || event.repeat) return;
-        event.preventDefault();
-        void save();
-      } else if (event.key === 'Escape') {
-        if (outside || event.repeat) return;
-        event.preventDefault();
-        requestBack();
-      }
-    }
-    window.addEventListener('keydown', keyboard);
-    return () => window.removeEventListener('keydown', keyboard);
-  });
+  useStockKeys(() => void save(), back);
 
   function onCellKey(
     event: ReactKeyboardEvent<HTMLInputElement>,
     row: ItemStockRow,
   ) {
-    if (
-      event.key !== 'Enter' ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.nativeEvent.isComposing
-    )
-      return;
+    if (!isPlainEnter(event)) return;
     event.preventDefault();
     const next = visibleRows[visibleRows.indexOf(row) + 1];
     if (next) focusCell(next.itemId);
     else reasonRef.current?.focus();
   }
 
-  const savedChanged =
-    saved?.lines.filter((line) => line.costStatus !== 'NONE').length ?? 0;
-
-  const header = (
-    <PageHeader
-      eyebrow="Items & Stock"
-      title="Stock Count"
-      description="Type what you counted. Items left blank stay as they are."
-      actions={
-        <>
-          <span className="stock-chip">Correction</span>
-          <button
-            type="button"
-            className="button"
-            aria-keyshortcuts="Escape"
-            disabled={saving}
-            onClick={requestBack}
-          >
-            Back to Items
-          </button>
-        </>
-      }
-    />
-  );
-
   return (
-    <div className="opening-stock-page stock-count-page" aria-busy={saving}>
-      {header}
+    <div
+      className="stock-page"
+      aria-busy={saving}
+      onFocus={(event) => {
+        lastField.current = event.target;
+      }}
+    >
+      <ListHeading title="Stock Count" chip="Stock">
+        {!started && (
+          <Button shortcut="Esc" onClick={back}>
+            Back to Items
+          </Button>
+        )}
+      </ListHeading>
       <ErrorBanner message={loadError} />
       {!stock && !loadError && (
         <p className="muted" role="status">
@@ -341,47 +306,48 @@ export function StockCount({
         </p>
       )}
       {stock && !started && (
-        <section className="card opening-stock-start" role="status">
+        <section className="stock-panel" role="status">
           <p>
             <strong>Stock has not started yet.</strong> Save opening stock
             first; then you can count and correct stock here.
           </p>
-          <button
-            type="button"
-            className="button primary opening-stock-save"
-            onClick={onOpenOpeningStock}
-          >
+          <Button kind="main" onClick={onOpenOpeningStock}>
             Open Opening stock
-          </button>
+          </Button>
         </section>
       )}
       {stock && started && (
         <>
-          <section className="card opening-stock-start stock-count-help">
+          <section className="stock-panel">
             <p>
-              Value moves at each item&apos;s current average cost. Saved counts
+              Type what you counted. Items left blank stay as they are. Value
+              moves at each item&apos;s current average cost. Saved counts
               cannot be edited; fix a mistake with another correction. Old bills
               keep their profit.
             </p>
           </section>
-          <div className="register-toolbar opening-stock-toolbar">
-            <RegisterSearch
+          <div className="list-tools">
+            <ListSearch
               inputRef={searchRef}
+              tableRef={tableRef}
               label="Search items"
               placeholder="Search item name or unit"
-              clearLabel="Clear item search"
               value={query}
               onChange={setQuery}
             />
           </div>
+          <ListMatches
+            text={`${visibleRows.length} of ${rows.length} items`}
+            onClear={query ? () => setQuery('') : undefined}
+          />
           <div
-            className="register-scroll opening-stock-grid"
+            className="stock-sheet"
             role="region"
             aria-label="Stock count items"
             tabIndex={-1}
-            onFocus={(event) => revealAboveFooter(event.target)}
+            onFocus={(event) => revealAboveSaveBar(event.target)}
           >
-            <table>
+            <table ref={tableRef}>
               <thead>
                 <tr>
                   <th scope="col">Item</th>
@@ -414,7 +380,9 @@ export function StockCount({
                         {row.qty} {row.unit}
                       </td>
                       <td className="numeric">
-                        <input
+                        <Input
+                          money
+                          data-row-focus=""
                           ref={(node) => {
                             if (node) cells.current.set(row.itemId, node);
                             else cells.current.delete(row.itemId);
@@ -422,8 +390,6 @@ export function StockCount({
                           aria-label={`Counted ${row.itemName}`}
                           aria-invalid={check.kind === 'ERROR'}
                           aria-describedby={hintId}
-                          inputMode="decimal"
-                          autoComplete="off"
                           placeholder="Not counted"
                           value={text}
                           disabled={saving}
@@ -445,29 +411,23 @@ export function StockCount({
                       </td>
                       <td id={hintId}>
                         {check.kind === 'ERROR' && (
-                          <span className="opening-stock-error">
-                            {check.message}
-                          </span>
+                          <span className="stock-problem">{check.message}</span>
                         )}
-                        {check.kind === 'EMPTY' && (
-                          <span className="muted">Not counted</span>
-                        )}
+                        {check.kind === 'EMPTY' && <small>Not counted</small>}
                         {check.kind === 'OK' && change === 0n && (
-                          <StatusBadge tone="neutral">No change</StatusBadge>
+                          <StatusBadge tone="off">No change</StatusBadge>
                         )}
                         {check.kind === 'OK' &&
                           change !== null &&
                           change > 0n &&
                           check.preview.costMissing && (
-                            <StatusBadge tone="warning">
-                              Cost missing
-                            </StatusBadge>
+                            <StatusBadge tone="part">Cost missing</StatusBadge>
                           )}
                         {check.kind === 'OK' &&
                           change !== null &&
                           change !== 0n &&
                           !(change > 0n && check.preview.costMissing) && (
-                            <StatusBadge tone="info">
+                            <StatusBadge tone="paid">
                               Will be {qtyText(check.preview.afterQty)}
                             </StatusBadge>
                           )}
@@ -478,74 +438,81 @@ export function StockCount({
               </tbody>
             </table>
             {!visibleRows.length && (
-              <p className="muted opening-stock-empty">
+              <p className="stock-empty">
                 {rows.length
                   ? 'No items match this search.'
                   : 'No items with stock yet. Add them on Opening stock first.'}
               </p>
             )}
           </div>
-          <section className="card stock-count-reason">
-            <ReasonFields
-              id="stock-count"
-              value={reason}
-              disabled={saving}
-              invalid={invalid}
-              reasonRef={reasonRef}
-              noteRef={noteRef}
-              onChange={(next) => {
-                setSaved(null);
-                setInvalid(null);
-                setReason(next);
-              }}
-            />
-            <small className="muted">
-              One reason for the whole count. It is saved with every changed
-              item.
-            </small>
-          </section>
-          {saved && (
-            <p className="scope-callout opening-stock-saved" role="status">
-              ✓ Stock count saved: {saved.number ?? 'Stock count'} ·{' '}
-              {savedChanged} item{savedChanged === 1 ? '' : 's'} changed · value
-              change {signedMoney(BigInt(saved.valueChangePaise))}
-            </p>
-          )}
-          <ErrorBanner message={error} />
-          <div className="opening-stock-actions stock-count-actions">
-            <p className="opening-stock-totals" aria-live="polite">
-              <span>
-                <strong>{sheet.changed}</strong> item
-                {sheet.changed === 1 ? '' : 's'} changed
-              </span>
-              <span>{sheet.lines.length} counted</span>
-              <span>
-                Value change (preview){' '}
-                <strong>{signedMoney(sheet.valueChange)}</strong>
-              </span>
-              {sheet.costMissing > 0 && (
-                <span>{sheet.costMissing} cost missing</span>
-              )}
-              {sheet.errors.length > 0 && (
-                <span className="opening-stock-error">
-                  {sheet.errors.length} to check
-                </span>
-              )}
-            </p>
-            <span className="muted opening-stock-keys">
-              Enter next item · F8 / Ctrl+S save · Esc back
-            </span>
-            <button
-              ref={saveRef}
-              type="button"
-              className="button primary opening-stock-save"
-              aria-keyshortcuts="F8 Control+S"
-              disabled={saving}
-              onClick={() => void save()}
+          <section className="stock-panel stock-reason-panel">
+            <Field
+              label="Reason"
+              required
+              hint="One reason for the whole count."
+              error={reason.reason ? null : reasonProblem}
             >
-              {saving ? 'Saving…' : 'Save stock count (F8)'}
-            </button>
-          </div>
+              <Select
+                ref={reasonRef}
+                value={reason.reason}
+                disabled={saving}
+                onChange={(event) =>
+                  changeReason({
+                    reason: event.target.value as ReasonEntry['reason'],
+                  })
+                }
+              >
+                <option value="">Choose a reason</option>
+                {REASONS.map((choice) => (
+                  <option key={choice.code} value={choice.code}>
+                    {choice.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field
+              label={reason.reason === 'OTHER' ? 'Note' : 'Note (optional)'}
+              required={reason.reason === 'OTHER'}
+              error={reason.reason ? reasonProblem : null}
+            >
+              <Input
+                ref={noteRef}
+                maxLength={MAX_NOTE}
+                value={reason.note}
+                disabled={saving}
+                onChange={(event) => changeReason({ note: event.target.value })}
+              />
+            </Field>
+          </section>
+          <StockSaveBar
+            className="stock-count-actions"
+            error={error}
+            lastSaved={lastSaved}
+            keys="Enter next item · F8 / Ctrl+S save · Esc back"
+            saveLabel="Save stock count"
+            saving={saving}
+            saveRef={saveRef}
+            onSave={() => void save()}
+            onBack={back}
+          >
+            <span>
+              <strong>{sheet.changed}</strong> item
+              {sheet.changed === 1 ? '' : 's'} changed
+            </span>
+            <span>{sheet.lines.length} counted</span>
+            <span>
+              Value change (preview){' '}
+              <strong>{signedMoney(sheet.valueChange)}</strong>
+            </span>
+            {sheet.costMissing > 0 && (
+              <span>{sheet.costMissing} cost missing</span>
+            )}
+            {sheet.errors.length > 0 && (
+              <span className="stock-problem">
+                {sheet.errors.length} to check
+              </span>
+            )}
+          </StockSaveBar>
           <StockCorrectionList
             rows={corrections.rows}
             totalRows={corrections.totalRows}
@@ -555,33 +522,6 @@ export function StockCount({
           />
         </>
       )}
-      <Modal
-        open={leaving}
-        onOpenChange={setLeaving}
-        title="Leave without saving?"
-        description="The stock count you typed is not saved yet."
-      >
-        <div className="dialog-actions">
-          <button
-            type="button"
-            className="button"
-            autoFocus
-            onClick={() => setLeaving(false)}
-          >
-            Keep editing
-          </button>
-          <button
-            type="button"
-            className="button danger-button"
-            onClick={() => {
-              setLeaving(false);
-              onBack();
-            }}
-          >
-            Leave without saving
-          </button>
-        </div>
-      </Modal>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import {
 import { Button } from '../../components/FormControls';
 import { LastSaved } from '../../components/SaveMessages';
 
-// Parts of the stock pages (#136).
+// Shared by the two stock pages (#136): Opening stock and Stock Count.
 
 /**
  * Keeps the row in use above the sticky Save bar (WCAG 2.2, 2.4.11). Same idea

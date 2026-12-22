@@ -24,6 +24,7 @@ const stockRow = {
   purchaseRatePaise: null,
   minStock: null,
 };
+const counted = { ...stockRow, qty: '5', hasOpening: true, hasMovements: true };
 
 it.each([
   {
@@ -31,6 +32,12 @@ it.each([
     field: `Qty ${item.name}`,
     list: { startDate: null, rows: [stockRow] },
     text: 'The opening stock is not saved.',
+  },
+  {
+    page: 'Stock Count',
+    field: `Counted ${item.name}`,
+    list: { startDate: '2026-12-01', rows: [counted] },
+    text: 'This stock count is not saved.',
   },
 ])(
   '$page asks before a page link or Esc loses what is typed (#136)',

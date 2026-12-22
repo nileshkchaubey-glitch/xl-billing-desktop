@@ -1,8 +1,11 @@
-/* Opening stock (#136). Values only from tokens.css, inside @media screen.
+/* Opening stock and Stock Count (#136). Values only from tokens.css, inside @media screen.
    Heading and search: .list-* in screen-sales.css. The Save bar keeps its old
    class names until #140 removes stock-purchase.css rules for it. */
 @media screen {
-  .app-shell.premium-workspace[data-screen='opening-stock'] {
+  .app-shell.premium-workspace:is(
+      [data-screen='opening-stock'],
+      [data-screen='stock-count']
+    ) {
     --screen-work: var(--work-stock);
     --screen-work-soft: var(--work-stock-soft);
 
@@ -78,13 +81,20 @@
   .stock-panel > .field > .form-input[inputmode='numeric'] {
     max-width: 160px;
   }
+  .stock-reason-panel {
+    margin-top: var(--sp-12);
+  }
+  .stock-reason-panel > .field {
+    flex: 1 1 220px;
+    max-width: 360px;
+  }
   .stock-message {
     margin: 0 0 var(--sp-8);
     color: var(--text);
     font-weight: 600;
   }
 
-  /* The sheet and the CSV check. */
+  /* The sheet, the CSV check and the saved corrections. */
   .stock-sheet {
     min-width: 0;
     overflow-x: auto;
@@ -166,5 +176,23 @@
   .stock-keys {
     color: var(--text-2);
     font-size: var(--fs-12);
+  }
+
+  /* Saved stock corrections */
+  .premium-workspace .stock-corrections {
+    margin-top: var(--sp-24);
+  }
+  .premium-workspace .stock-corrections h2 {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--fs-16);
+    font-weight: 600;
+  }
+  .stock-corrections > p {
+    margin: var(--sp-4) 0 var(--sp-8);
+    color: var(--text-2);
+  }
+  .stock-corrections > .form-button {
+    margin-top: var(--sp-8);
   }
 }

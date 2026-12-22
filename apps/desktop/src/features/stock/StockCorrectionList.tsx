@@ -1,4 +1,5 @@
 import type { StockCorrection } from '../../../../../packages/contracts';
+import { Button } from '../../components/FormControls';
 import { displayDate } from '../../lib/money';
 import { KIND_LABELS, signedMoney } from './stockCountModel';
 
@@ -23,22 +24,22 @@ export function StockCorrectionList({
 }) {
   return (
     <section
-      className="card stock-corrections"
+      className="stock-corrections"
       aria-labelledby="stock-corrections-title"
     >
       <h2 id="stock-corrections-title">Stock corrections</h2>
-      <p className="muted">
+      <p>
         Saved corrections cannot be edited. Fix a mistake with another
         correction.
       </p>
       {error && (
-        <p className="opening-stock-error" role="alert">
+        <p className="stock-problem" role="alert">
           {error}
         </p>
       )}
       {rows.length > 0 ? (
         <div
-          className="register-scroll stock-corrections-table"
+          className="stock-sheet"
           role="region"
           aria-label="Saved stock corrections"
           tabIndex={0}
@@ -75,20 +76,15 @@ export function StockCorrectionList({
         </div>
       ) : (
         !error && (
-          <p className="muted" role="status">
+          <p role="status">
             {loading ? 'Loading corrections…' : 'No stock corrections yet.'}
           </p>
         )
       )}
       {rows.length < totalRows && (
-        <button
-          type="button"
-          className="button"
-          disabled={loading}
-          onClick={onMore}
-        >
+        <Button disabled={loading} onClick={onMore}>
           Show more ({totalRows - rows.length} older)
-        </button>
+        </Button>
       )}
     </section>
   );
