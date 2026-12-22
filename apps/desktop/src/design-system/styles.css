@@ -33,3 +33,19 @@
 @import './purchase-entry.css';
 @import './purchases.css';
 @import './payments-out.css';
+
+/* New style (#122): shared parts, then one file for each screen. */
+@import './form-parts.css';
+@import './screen-payment-in.css';
+@import './screen-parties.css';
+@import './screen-sales.css';
+@import './screen-purchases.css';
+@import './screen-items.css';
+@import './screen-payment-out.css';
+@import './screen-bills.css';
+@import './screen-purchase-entry.css';
+@import './screen-stock.css';
+@import './screen-reports.css';
+@import './screen-home.css';
+@import './screen-settings.css';
+@import './screen-old-records.css';

@@ -22,6 +22,14 @@ Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISI
 
 Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBanner`, `Modal`, `EmptyState` and the shared [`RegisterSearch`](../apps/desktop/src/components/RegisterSearch.tsx). Do not build a second version of an existing control.
 
+For a screen that moves to the new style (#122), also use these. No screen uses them before Payment-In (#131).
+
+- `Field` with `required` (shows `*`) and `error` (shows under the control). `Input`, `Select` and `Button` from `FormControls` read their name, hint and error from it; another control can call `useFieldControl`.
+- `useToast` from `SaveMessages`: `saved(…)` shows for 4 seconds, `notSaved(…)` stays until closed. `LastSaved` is the line in the Save bar. The screen needs a `ToastProvider` above it.
+- `DiscardDialog` asks "Discard changes?" with Keep editing focused. Enter and Esc both keep editing.
+- `StatusBadge` tones `paid`, `part`, `due` and `off`.
+- The styles are in `form-parts.css`. Styles for one screen go in its own `screen-<name>.css`, which is already imported. Set `--screen-work` there to give the main button its work colour.
+
 ## Registers (Sales, Parties, Items, Payments)
 
 - `PageHeader` holds the title and main action. Search and view controls stay visible above the table; secondary filters go in a disclosure.
