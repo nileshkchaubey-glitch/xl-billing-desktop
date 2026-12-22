@@ -482,8 +482,8 @@ export function Dashboard({
             <div
               className={
                 presentation.trend && presentation.insights
-                  ? 'dashboard-support'
-                  : 'dashboard-support dashboard-support--single'
+                  ? 'home-panels'
+                  : 'home-panels home-panels--one'
               }
             >
               {presentation.trend && (
@@ -498,8 +498,8 @@ export function Dashboard({
               )}
               {presentation.insights && (
                 <aside
-                  className="dashboard-insights"
-                  aria-label="Offline Smart Insights"
+                  className="home-panel home-dues-panel"
+                  aria-label="Dues to follow up"
                 >
                   <OfflineSmartInsights
                     api={api}
@@ -509,13 +509,9 @@ export function Dashboard({
                     onViewStatement={onViewStatement}
                     onNewSale={onNewSale}
                   />
-                  <button
-                    className="button dashboard-explain-button"
-                    disabled={loading}
-                    onClick={() => setExplain(true)}
-                  >
+                  <Button disabled={loading} onClick={() => setExplain(true)}>
                     Compare periods
-                  </button>
+                  </Button>
                 </aside>
               )}
             </div>

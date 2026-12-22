@@ -57,7 +57,7 @@ async function props() {
     onNewSale: vi.fn(),
   };
 }
-describe('Offline Smart Insights', () => {
+describe('Dues to follow up', () => {
   it('shows exactly three distinct follow-ups and navigates with verified party identities', async () => {
     const p = await props();
     render(<OfflineSmartInsights {...p} />);
@@ -78,10 +78,10 @@ describe('Offline Smart Insights', () => {
       screen.queryByText('Rule-based local analysis'),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText('Overdue parties').nextElementSibling,
+      screen.getByText('Late parties').nextElementSibling,
     ).toHaveTextContent('4');
     expect(
-      screen.getByText('Parties with a balance').nextElementSibling,
+      screen.getByText('Parties with a due').nextElementSibling,
     ).toHaveTextContent('4');
   });
   it('keeps full Unicode names and exact totals, and never labels today, future or undated balances overdue', async () => {
@@ -112,15 +112,13 @@ describe('Offline Smart Insights', () => {
       name,
     );
     expect(within(row).getByText('₹1,72,507.20')).toBeInTheDocument();
-    expect(within(row).getByText('Outstanding')).toBeInTheDocument();
+    expect(within(row).getByText('Due')).toBeInTheDocument();
+    expect(screen.queryByText('Late', { exact: true })).not.toBeInTheDocument();
     expect(
-      screen.queryByText('Overdue', { exact: true }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText('Overdue parties').nextElementSibling,
+      screen.getByText('Late parties').nextElementSibling,
     ).toHaveTextContent('0');
     expect(
-      screen.getByText('Parties with a balance').nextElementSibling,
+      screen.getByText('Parties with a due').nextElementSibling,
     ).toHaveTextContent('1');
     expect(screen.getByText('Parties').nextElementSibling).toHaveTextContent(
       '1',
@@ -141,14 +139,12 @@ describe('Offline Smart Insights', () => {
         }),
     );
     render(<OfflineSmartInsights {...p} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Loading balances');
-    expect(
-      screen.queryByText('Parties with a balance'),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading dues');
+    expect(screen.queryByText('Parties with a due')).not.toBeInTheDocument();
     await act(async () => finish(report([])));
-    expect(screen.getByText('No unpaid balances.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing is due.')).toBeInTheDocument();
     expect(
-      screen.getByText('Parties with a balance').nextElementSibling,
+      screen.getByText('Parties with a due').nextElementSibling,
     ).toHaveTextContent('0');
     expect(screen.getByText('₹0.00')).toBeInTheDocument();
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
@@ -164,7 +160,7 @@ describe('Offline Smart Insights', () => {
       'Synthetic read failed',
     );
     await userEvent.click(
-      screen.getByRole('button', { name: 'Retry insights' }),
+      screen.getByRole('button', { name: 'Load dues again' }),
     );
     await screen.findByText('Party a');
     vi.mocked(p.api.financialReport).mockImplementationOnce(
@@ -177,11 +173,11 @@ describe('Offline Smart Insights', () => {
     expect(screen.queryByText('Party a')).not.toBeInTheDocument();
     const next = makeApi();
     view.rerender(<OfflineSmartInsights {...p} api={next} />);
-    await screen.findByText('No unpaid balances.');
+    await screen.findByText('Nothing is due.');
     await act(async () => late(report(rows)));
     expect(screen.queryByText('Party a')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Create a sale' }),
+      screen.getByRole('button', { name: 'Make a sale' }),
     ).toBeInTheDocument();
   });
   it('labels undated high outstanding suggestions without calling them overdue', async () => {
@@ -194,13 +190,11 @@ describe('Offline Smart Insights', () => {
     render(<OfflineSmartInsights {...p} />);
     await screen.findByText('Party a');
     expect(
-      screen.getByRole('heading', { name: 'Largest balances due' }),
+      screen.getByRole('heading', { name: 'Biggest dues' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Total due')).toBeInTheDocument();
-    expect(screen.getByText('Outstanding')).toBeInTheDocument();
-    expect(
-      screen.queryByText('Overdue', { exact: true }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText('To receive')).toBeInTheDocument();
+    expect(screen.getByText('Due')).toBeInTheDocument();
+    expect(screen.queryByText('Late', { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByText(/Missing due dates/)).not.toBeInTheDocument();
   });
 });
@@ -281,7 +275,7 @@ describe('Dashboard invoice actions and chart', () => {
     );
     expect(
       screen.getByRole('region', { name: 'Exact sales chart values' }),
-    ).toHaveTextContent('2026-10-29');
+    ).toHaveTextContent('29/10/2026');
     expect(
       screen.getByRole('group', { name: /Sales trend/ }),
     ).not.toHaveAttribute('viewBox', expect.stringContaining('NaN'));

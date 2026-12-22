@@ -163,7 +163,7 @@ describe('Dashboard full-period comparison', () => {
       screen.getByText(/Selected period vs comparison period/),
     ).toHaveTextContent('3 days vs 31 days');
     await user.click(
-      screen.getByRole('button', { name: 'Baseline invoices →' }),
+      screen.getByRole('button', { name: 'See bills of the time before' }),
     );
     expect(onViewInvoices).toHaveBeenCalledWith({
       fromDate: '2026-01-01',

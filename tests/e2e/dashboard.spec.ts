@@ -140,7 +140,7 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
     await page.screenshot({
       path: resolve(output, `dashboard-weekly-${width}x768.png`),
     });
-    await page.locator('.dashboard-trend').screenshot({
+    await page.locator('.home-trend').screenshot({
       path: resolve(output, `chart-weekly-${width}x768.png`),
     });
     await page.locator('.home-period').screenshot({
@@ -209,10 +209,12 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
   await expect(
     page
       .getByRole('region', { name: 'Exact sales chart values' })
-      .getByText('Outside current scope / unelapsed'),
+      .getByText('Not yet, or not in this period'),
   ).toHaveCount(4);
   await page.getByRole('button', { name: 'Hide exact chart values' }).click();
-  await page.getByRole('button', { name: 'Baseline invoices →' }).click();
+  await page
+    .getByRole('button', { name: 'See bills of the time before' })
+    .click();
   await expect(page.getByLabel('From date', { exact: true })).toHaveValue(
     '2026-10-12',
   );
