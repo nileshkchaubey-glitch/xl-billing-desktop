@@ -5,19 +5,37 @@ import type {
   PeriodSalesFilter,
   PeriodSalesReport,
 } from '../../../../../packages/contracts';
-import { Icon } from '../../components/Icon';
+import { Button, Select } from '../../components/FormControls';
+import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
 import { ErrorBanner, Field } from '../../components/ui';
-import { errorMessage, money, todayInIndia } from '../../lib/money';
+import {
+  displayDate,
+  errorMessage,
+  money,
+  todayInIndia,
+} from '../../lib/money';
 import {
   useCsvDownload,
   useUpdateActivity,
 } from '../../services/update-activity';
-import {
-  dateRange,
-  matchingReportParties,
-  reportDatePresets,
-} from './reportFilters';
 import { csvCell } from './reportExport';
+import { dateRange } from './reportFilters';
+import {
+  datesText,
+  ReportAsOf,
+  ReportCards,
+  ReportDates,
+  ReportFilters,
+  ReportPage,
+  ReportPages,
+  ReportPartyField,
+  ReportResults,
+  ReportShowing,
+  without,
+  type FilterProblems,
+} from './ReportParts';
+import { ReportHeading } from './ReportTable';
+import { countLabel } from './stockPurchaseReportModel';
 
 const PAGE_SIZE = 50;
 
@@ -55,6 +73,15 @@ export function periodSalesCsv(
   return '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
 }
 
+const periodNames = {
+  DAY: { every: 'Day by day', one: 'day', many: 'Days' },
+  MONTH: { every: 'Month by month', one: 'month', many: 'Months' },
+  YEAR: { every: 'Year by year', one: 'year', many: 'Years' },
+} satisfies Record<
+  PeriodSalesFilter['groupBy'],
+  { every: string; one: string; many: string }
+>;
+
 export function PeriodSales({
   api,
   parties,
@@ -70,12 +97,12 @@ export function PeriodSales({
     partyId: null,
     groupBy: 'DAY',
   }));
-  const [search, setSearch] = useState('');
   const [applied, setApplied] = useState<PeriodSalesFilter | null>(null);
   const [data, setData] = useState<PeriodSalesReport | null>(null);
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<FilterProblems>({});
   const request = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const changed =
@@ -83,23 +110,20 @@ export function PeriodSales({
     (Object.keys(draft) as (keyof PeriodSalesFilter)[]).some(
       (key) => draft[key] !== applied[key],
     );
-  const visible = matchingReportParties(parties, search, draft.partyId ?? '');
   function update(patch: Partial<PeriodSalesFilter>) {
     setDraft((previous) => ({ ...previous, ...patch }));
   }
 
   async function run() {
     if (request.current) return;
-    if (
-      !draft.fromDate ||
-      !draft.toDate ||
-      !draft.asOfDate ||
-      draft.fromDate > draft.toDate ||
-      draft.toDate > draft.asOfDate
-    ) {
-      setError('Choose a valid date range ending on or before As of date.');
-      return;
-    }
+    const found: FilterProblems = {};
+    if (!draft.fromDate || !draft.toDate) found.dates = 'Choose both dates.';
+    else if (draft.fromDate > draft.toDate)
+      found.dates = 'From date must be on or before To date.';
+    else if (!draft.asOfDate || draft.toDate > draft.asOfDate)
+      found.asOf = 'As of date must be on or after To date.';
+    setProblems(found);
+    if (Object.keys(found).length) return;
     request.current = true;
     setBusy(true);
     setError(null);
@@ -128,7 +152,7 @@ export function PeriodSales({
           !verified.datasetToken ||
           verified.datasetToken !== data.datasetToken
         )
-          throw new Error('Sales data changed. Run sales summary again.');
+          throw new Error('Sale bills changed. Run the report again.');
         await downloadCsv(
           periodSalesCsv(applied, verified),
           `xl-billing-net-sales-${applied.groupBy.toLowerCase()}-${applied.fromDate}-${applied.toDate}.csv`,
@@ -143,240 +167,168 @@ export function PeriodSales({
     }
   }
   return (
-    <section className="party-item-workspace" aria-label="Net sales summary">
-      <form
-        className="card report-filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void run();
-        }}
+    <ReportPage label="Net sales summary">
+      <ReportHeading
+        work="sale"
+        chip="SALE"
+        title="Day / Month Sale Summary"
+        note="Bill totals after bill discount, by bill date. This is not money received and not profit."
+      />
+      <ReportFilters
+        onRun={() => void run()}
+        loading={busy}
+        problems={problems}
       >
-        <h2>Sales summary</h2>
-        <p className="muted report-help">
-          Net issued invoice totals after invoice-level discounts, using the
-          existing financial report as of the selected date. Not collections or
-          profit. Year means calendar year.
-        </p>
-        <div className="workflow-fields report-filter-fields">
-          <Field label="Find Party">
-            <input
-              type="search"
-              disabled={busy}
-              value={search}
-              placeholder="Name, city or phone"
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </Field>
-          <Field label="Party">
-            <select
-              disabled={busy}
-              value={draft.partyId ?? ''}
-              onChange={(e) => update({ partyId: e.target.value || null })}
-            >
-              <option value="">All Parties</option>
-              {visible.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="From date">
-            <input
-              required
-              type="date"
-              disabled={busy}
-              value={draft.fromDate}
-              onChange={(e) => update({ fromDate: e.target.value })}
-            />
-          </Field>
-          <Field label="To date">
-            <input
-              required
-              type="date"
-              disabled={busy}
-              value={draft.toDate}
-              onChange={(e) => update({ toDate: e.target.value })}
-            />
-          </Field>
-          <Field label="As of date">
-            <input
-              required
-              type="date"
-              disabled={busy}
-              value={draft.asOfDate}
-              onChange={(e) => update({ asOfDate: e.target.value })}
-            />
-          </Field>
-          <Field label="Group by">
-            <select
-              disabled={busy}
-              value={draft.groupBy}
-              onChange={(e) =>
-                update({
-                  groupBy: e.target.value as PeriodSalesFilter['groupBy'],
-                })
-              }
-            >
-              <option value="DAY">Day</option>
-              <option value="MONTH">Month</option>
-              <option value="YEAR">Year</option>
-            </select>
-          </Field>
-        </div>
-        <div
-          className="report-date-presets"
-          role="group"
-          aria-label="Quick sales date range"
-        >
-          {reportDatePresets
-            .filter((p) => p.value !== 'all')
-            .map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                className="button report-date-preset"
-                disabled={busy}
-                onClick={() => update(dateRange(value, todayInIndia()))}
-              >
-                {label}
-              </button>
-            ))}
-        </div>
-        <button
-          type="submit"
-          className="button primary report-run"
+        <ReportPartyField
+          parties={parties}
+          value={draft.partyId ?? ''}
           disabled={busy}
-        >
-          <Icon name="reports" />
-          Run sales summary
-        </button>
-      </form>
+          onChange={(id) => update({ partyId: id || null })}
+        />
+        <ReportDates
+          from={draft.fromDate}
+          to={draft.toDate}
+          needed
+          disabled={busy}
+          problem={problems.dates}
+          onChange={(range) => {
+            update(range);
+            setProblems({});
+          }}
+        />
+        <ReportAsOf
+          value={draft.asOfDate}
+          disabled={busy}
+          problem={problems.asOf}
+          onChange={(asOfDate) => {
+            update({ asOfDate });
+            setProblems(without('asOf'));
+          }}
+        />
+        <Field label="Group by">
+          <Select
+            disabled={busy}
+            value={draft.groupBy}
+            onChange={(e) =>
+              update({
+                groupBy: e.target.value as PeriodSalesFilter['groupBy'],
+              })
+            }
+          >
+            <option value="DAY">Day</option>
+            <option value="MONTH">Month</option>
+            <option value="YEAR">Year</option>
+          </Select>
+        </Field>
+      </ReportFilters>
       <ErrorBanner message={error} />
-      {busy && <p role="status">Preparing sales summary…</p>}
       {applied && (
-        <div className="report-scope-note report-applied">
-          <p>
-            <strong>Applied:</strong>{' '}
-            {applied.partyId
+        <ReportShowing
+          label="Applied sales summary filters"
+          parts={[
+            applied.partyId
               ? (parties.find((p) => p.id === applied.partyId)?.name ??
-                'Selected Party')
-              : 'All Parties'}{' '}
-            · {applied.fromDate} to {applied.toDate} · As of {applied.asOfDate}{' '}
-            ·{' '}
-            {applied.groupBy === 'DAY'
-              ? 'Daily'
-              : applied.groupBy === 'MONTH'
-                ? 'Monthly'
-                : 'Calendar-year'}
-          </p>
-          {changed && (
-            <p role="status">Filters changed. Run sales summary to update.</p>
-          )}
-        </div>
+                'Selected party')
+              : 'All parties',
+            datesText(applied.fromDate, applied.toDate),
+            `As of ${displayDate(applied.asOfDate)}`,
+            periodNames[applied.groupBy].every,
+          ]}
+          changed={changed}
+        />
       )}
-      {data && (
+      {data && applied && (
         <>
-          <section className="report-kpi-grid" aria-label="Net sales totals">
-            <div className="report-kpi-card">
-              <span>Net invoice sales</span>
-              <strong>{money(data.netSalesPaise)}</strong>
-            </div>
-            <div className="report-kpi-card">
-              <span>Issued invoices</span>
-              <strong>{data.invoiceCount}</strong>
-            </div>
-            <div className="report-kpi-card">
-              <span>Periods</span>
-              <strong>{data.rows.length}</strong>
-            </div>
-          </section>
-          <section className="card register workflow-section report-results">
-            <div className="register-toolbar report-results-heading">
-              <h2 ref={heading} tabIndex={-1}>
-                Period totals
-              </h2>
-              <button
-                type="button"
-                className="button"
+          <ReportCards
+            label="Net sales totals"
+            cards={[
+              { label: 'Net sale', value: money(data.netSalesPaise) },
+              { label: 'Bills', value: data.invoiceCount },
+              {
+                label: periodNames[applied.groupBy].many,
+                value: data.rows.length,
+              },
+            ]}
+          />
+          <ReportResults
+            title="Sale by period"
+            titleRef={heading}
+            rowsLabel="Period totals records"
+            actions={
+              <Button
                 disabled={changed || busy}
                 onClick={() => void exportRows()}
               >
                 Export all rows (CSV)
-              </button>
-            </div>
-            <div
-              className="register-scroll report-scroll"
-              role="region"
-              tabIndex={0}
-              aria-label="Period totals records"
-            >
-              <table className="party-item-sales-table">
-                <caption className="sr-only">
-                  Net sales by selected calendar period
-                </caption>
-                <thead>
-                  <tr>
-                    <th>Period</th>
-                    <th>From date</th>
-                    <th>To date</th>
-                    <th>Coverage</th>
-                    <th className="financial-number">Invoices</th>
-                    <th className="financial-number">Net invoice sales</th>
+              </Button>
+            }
+            below={
+              <>
+                {data.invoiceCount === 0 && (
+                  <p className="report-empty">No sale bills in these dates.</p>
+                )}
+                <ReportPages
+                  offset={offset}
+                  total={data.rows.length}
+                  noun={periodNames[applied.groupBy].many.toLowerCase()}
+                  disabled={changed || busy}
+                  onOffset={(next) => {
+                    heading.current?.focus();
+                    setOffset(next);
+                  }}
+                />
+              </>
+            }
+          >
+            <table className="report-table bill-table">
+              <caption className="sr-only">
+                Net sale for each day, month or year
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Period</th>
+                  <th scope="col">From date</th>
+                  <th scope="col">To date</th>
+                  <th scope="col">Full or part</th>
+                  <th scope="col" className="text-right">
+                    Bills
+                  </th>
+                  <th scope="col" className="text-right">
+                    Net sale
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.rows.slice(offset, offset + PAGE_SIZE).map((row) => (
+                  <tr key={row.period}>
+                    {/* 05/12/2026, 12/2026 or 2026 */}
+                    <td>{displayDate(row.period)}</td>
+                    <td>{displayDate(row.fromDate)}</td>
+                    <td>{displayDate(row.toDate)}</td>
+                    <td>{row.partial ? 'Part' : 'Full'}</td>
+                    <td className="sales-money">{row.invoiceCount}</td>
+                    <td className="sales-money">{money(row.netSalesPaise)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {data.rows.slice(offset, offset + PAGE_SIZE).map((row) => (
-                    <tr key={row.period}>
-                      <td>{row.period}</td>
-                      <td>{row.fromDate}</td>
-                      <td>{row.toDate}</td>
-                      <td>{row.partial ? 'Partial' : 'Full'}</td>
-                      <td className="financial-number">{row.invoiceCount}</td>
-                      <td className="financial-number">
-                        {money(row.netSalesPaise)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {data.invoiceCount === 0 && (
-              <p className="muted">No issued sales in this date range.</p>
-            )}
-            <div className="register-toolbar report-pagination">
-              <button
-                type="button"
-                className="button"
-                disabled={changed || busy || offset === 0}
-                onClick={() => {
-                  heading.current?.focus();
-                  setOffset(Math.max(0, offset - PAGE_SIZE));
-                }}
-              >
-                Previous
-              </button>
-              <span>
-                {data.rows.length} periods · Page{' '}
-                {Math.floor(offset / PAGE_SIZE) + 1}
-              </span>
-              <button
-                type="button"
-                className="button"
-                disabled={
-                  changed || busy || offset + PAGE_SIZE >= data.rows.length
-                }
-                onClick={() => {
-                  heading.current?.focus();
-                  setOffset(offset + PAGE_SIZE);
-                }}
-              >
-                Next
-              </button>
-            </div>
-          </section>
+                ))}
+              </tbody>
+              <RegisterTotalRow
+                label={`Total (${countLabel(data.rows.length, periodNames[applied.groupBy].one)})`}
+                cells={[
+                  { key: 'from' },
+                  { key: 'to' },
+                  { key: 'part' },
+                  { key: 'bills', numeric: true, content: data.invoiceCount },
+                  {
+                    key: 'net',
+                    numeric: true,
+                    content: money(data.netSalesPaise),
+                  },
+                ]}
+              />
+            </table>
+          </ReportResults>
         </>
       )}
-    </section>
+    </ReportPage>
   );
 }

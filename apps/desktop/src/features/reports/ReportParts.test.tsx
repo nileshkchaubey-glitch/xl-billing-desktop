@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { party } from '../invoice-entry/InvoiceEditor.fixtures';
 import { dateRange } from './reportFilters';
 import { todayInIndia } from '../../lib/money';
-import { ReportDates, ReportPartyField } from './ReportParts';
+import { ReportDates, ReportPages, ReportPartyField } from './ReportParts';
 
 const second = {
   ...party,
@@ -119,4 +119,26 @@ it('shows From and To for given dates and keeps them open while they change', as
   // Both empty means all dates, but the boxes stay for the next date.
   expect(screen.getByLabelText('From date')).toBe(from);
   expect(screen.getByLabelText('Dates')).toHaveValue('choose');
+});
+
+it('locks the page buttons while the filters are different', async () => {
+  const onOffset = vi.fn();
+  const page = (disabled: boolean) => (
+    <ReportPages
+      offset={50}
+      total={120}
+      noun="rows"
+      disabled={disabled}
+      onOffset={onOffset}
+    />
+  );
+  const { rerender } = render(page(true));
+  expect(screen.getByText('Showing 51–100 of 120 rows')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
+  rerender(page(false));
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(onOffset).toHaveBeenLastCalledWith(100);
+  await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+  expect(onOffset).toHaveBeenLastCalledWith(0);
 });
