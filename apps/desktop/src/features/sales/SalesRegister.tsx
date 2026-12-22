@@ -18,11 +18,20 @@ import {
   textMatches,
   type AmountRange,
 } from '../../components/register/columnFilters';
-import { PageHeader } from '../../components/PageHeader';
+import { Button, Select } from '../../components/FormControls';
+import {
+  ListDates,
+  ListHeading,
+  ListMatches,
+  ListPages,
+  ListSearch,
+  NoMatches,
+} from '../../components/register/ListParts';
 import { StatusBadge } from '../../components/StatusBadge';
+import { Field } from '../../components/ui';
 import {
   invoicePaymentStatus,
-  invoicePaymentTone,
+  invoiceStatusTone,
 } from '../invoices/invoicePaymentStatus';
 import { displayDate, money, rupees, todayInIndia } from '../../lib/money';
 import { useRegisterDateRange } from '../../components/register/dateRange';
@@ -32,7 +41,6 @@ import {
   type RegisterSort,
 } from '../../components/register/SortHeader';
 import {
-  focusFirstRow,
   registerRowKeys,
   ROW_FOCUS,
 } from '../../components/register/rowKeyboard';
@@ -49,6 +57,8 @@ import {
   type SalesPreferencesApi,
 } from './salesColumnWidths';
 import { useSalesColumnWidths } from './useSalesColumnWidths';
+
+const PAGE_SIZE = 25;
 
 type SortField = 'DATE' | 'NUMBER' | 'PARTY' | 'TOTAL' | 'RECEIVED' | 'BALANCE';
 const dueDateFilters = [
@@ -237,7 +247,7 @@ export function SalesRegister({
             ['received', invoice.receivedPaise],
             ['due', invoice.balancePaise],
           ] as const) {
-            // Reserve room for the full formatted value, including the Due pill.
+            // Reserve room for the full formatted value.
             minimums[key] = Math.max(
               minimums[key],
               money(value).length * 9 + 48,
@@ -366,12 +376,9 @@ export function SalesRegister({
     toDate ||
     hasDueDateFilter,
   );
-  const invalidDates = dates.invalid;
   const statusOptions: [string, string][] = [
     ['ALL', 'All statuses'],
-    ...(!pendingPayments
-      ? [['DUE', 'Due (active invoices)'] as [string, string]]
-      : []),
+    ...(!pendingPayments ? [['DUE', 'Due'] as [string, string]] : []),
     ...(pendingPayments
       ? ['Partially paid', 'Unpaid']
       : ['Paid', 'Partially paid', 'Unpaid', 'Cancelled']
@@ -432,7 +439,7 @@ export function SalesRegister({
         ),
     [scopedInvoices, status, sort],
   );
-  const pageCount = Math.max(1, Math.ceil(filtered.length / 25));
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
   const totals = filtered.reduce(
     (sum, record) =>
@@ -446,6 +453,11 @@ export function SalesRegister({
           },
     { sales: 0n, received: 0n, due: 0n, count: 0 },
   );
+  const moneyTotals: [SalesColumnKey, bigint][] = [
+    ['total', totals.sales],
+    ['received', totals.received],
+    ['due', totals.due],
+  ];
   function changeSort(field: SortField) {
     setSort(nextSort(sort, field));
     setPage(0);
@@ -549,8 +561,8 @@ export function SalesRegister({
   }
   const shownRows = printing
     ? filtered
-    : filtered.slice(currentPage * 25, (currentPage + 1) * 25);
-  const firstShown = printing ? 0 : currentPage * 25;
+    : filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const firstShown = printing ? 0 : currentPage * PAGE_SIZE;
   function clearFilters() {
     onSearch('');
     setStatus('ALL');
@@ -560,85 +572,142 @@ export function SalesRegister({
     setTextFilters({ invoice: '', party: '' });
     setAmountFilters({});
     setPage(0);
+    searchRef.current?.focus();
   }
   return (
     <>
-      <PageHeader
-        eyebrow={pendingPayments ? 'COLLECTIONS' : 'SALES REGISTER'}
+      <ListHeading
         title={pendingPayments ? 'Pending Payments' : 'Sales'}
-        description={
-          pendingPayments
-            ? 'Invoices with money still due'
-            : 'Invoices & balances'
-        }
-        actions={
-          pendingPayments ? (
-            <button className="button" onClick={onViewAging}>
-              <Icon name="reports" />
-              Aging report
-            </button>
-          ) : (
-            <button className="button primary" onClick={onNewSale}>
-              <Icon name="plus" />
-              New Sale
-            </button>
-          )
-        }
-      />
-      <div className="sales-register" data-table-density={density}>
-        <div className="sales-search-toolbar">
-          <div className="search-control">
-            <Icon name="search" />
-            <input
-              className="search-input"
-              aria-label="Search invoices"
-              placeholder="Invoice no. or party"
-              autoFocus
-              autoComplete="off"
-              ref={searchRef}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowDown' && focusFirstRow(tableRef))
-                  event.preventDefault();
-              }}
-              value={search}
+        chip="Sale"
+      >
+        <RegisterExport
+          name={pendingPayments ? 'Pending payments' : 'Sales'}
+          rows={exportRows}
+          onPrint={startPrint}
+          disabled={!filtered.length}
+        />
+        {pendingPayments ? (
+          <Button onClick={onViewAging}>Aging report</Button>
+        ) : (
+          <Button kind="main" onClick={onNewSale}>
+            <Icon name="plus" />
+            New Sale
+          </Button>
+        )}
+      </ListHeading>
+      <div className="bill-list" data-table-density={density}>
+        <div className="list-tools no-print">
+          <ListSearch
+            label="Search invoices"
+            placeholder="Invoice no. or party"
+            value={search}
+            onChange={(value) => {
+              onSearch(value);
+              setPage(0);
+            }}
+            inputRef={searchRef}
+            tableRef={tableRef}
+          />
+          <ListDates
+            dates={dates}
+            label="Invoice date range"
+            fromLabel="Invoice from date"
+            toLabel="Invoice to date"
+          />
+          {pendingPayments && (
+            <Select
+              aria-label="Due date"
+              value={dueDateFilter}
               onChange={(event) => {
-                onSearch(event.target.value);
+                setDueDateFilter(event.target.value as DueDateFilter);
                 setPage(0);
               }}
-            />
-          </div>
-          <label className="sales-date-control">
-            <Icon name="calendar" />
-            <span className="sr-only">Invoice date range</span>
-            <select
-              value={dates.preset}
-              onChange={(event) => {
-                if (!dates.choose(event.target.value)) setAdvanced(true);
-              }}
             >
-              {dates.presets.map(([label]) => (
-                <option key={label}>{label}</option>
+              {dueDateFilters.map((filter) => (
+                <option key={filter}>{filter}</option>
               ))}
-              <option value="Custom dates">Choose dates</option>
-            </select>
-          </label>
-          <label className="sales-status-control">
-            <span className="sr-only">Status</span>
-            <select
-              aria-label="Invoice status"
-              value={status}
+            </Select>
+          )}
+          <Select
+            aria-label="Invoice status"
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              setPage(0);
+            }}
+          >
+            {statusOptions.map(([value, text]) => (
+              <option key={value} value={value}>
+                {text} ({paymentCounts[value] ?? 0})
+              </option>
+            ))}
+          </Select>
+          <Button
+            aria-expanded={advanced}
+            aria-controls="sales-more-filters"
+            onClick={() => setAdvanced(!advanced)}
+          >
+            More filters
+            <Icon name="chevron-down" />
+          </Button>
+        </div>
+        <div
+          id="sales-more-filters"
+          className="list-tools list-more no-print"
+          role="group"
+          aria-label="More filters"
+          hidden={!advanced}
+        >
+          <Field label="Invoice source">
+            <Select
+              value={source}
               onChange={(event) => {
-                setStatus(event.target.value);
+                setSource(event.target.value);
                 setPage(0);
               }}
             >
-              {statusOptions.map(([value, text]) => (
-                <option key={value} value={value}>
-                  {text}
+              <option value="ALL">All sources</option>
+              <option value="IMPORTED">Imported</option>
+              <option value="DESKTOP">Desktop</option>
+            </Select>
+          </Field>
+          <Field label="Sort by">
+            <Select
+              value={`${sort.field}_${sort.descending ? 'DESC' : 'ASC'}`}
+              onChange={(event) => {
+                const [field, direction] = event.target.value.split('_');
+                const selected = sortOptions.find(
+                  (option) =>
+                    option.field === field && option.direction === direction,
+                );
+                if (selected)
+                  setSort({
+                    field: selected.field,
+                    descending: selected.direction === 'DESC',
+                  });
+                setPage(0);
+              }}
+            >
+              {sortOptions.map((option) => (
+                <option
+                  key={`${option.field}_${option.direction}`}
+                  value={`${option.field}_${option.direction}`}
+                >
+                  {option.label}
                 </option>
               ))}
-            </select>
-          </label>
+            </Select>
+          </Field>
+          <Field label="Row height">
+            <Select
+              value={density}
+              onChange={(event) => setDensity(event.target.value)}
+            >
+              <option value="DEFAULT">Normal</option>
+              <option value="COMPACT">Small</option>
+              <option value="COMFORTABLE">Big</option>
+            </Select>
+          </Field>
           <ActionMenu
             label="Columns"
             text="Columns"
@@ -667,113 +736,8 @@ export function SalesRegister({
               },
             ]}
           />
-          <button
-            className="button sales-more-filters"
-            type="button"
-            aria-expanded={advanced}
-            aria-controls="sales-detailed-filters"
-            onClick={() => setAdvanced(!advanced)}
-          >
-            Filters &amp; view
-          </button>
-          <RegisterExport
-            name={pendingPayments ? 'Pending payments' : 'Sales'}
-            rows={exportRows}
-            onPrint={startPrint}
-            disabled={!filtered.length}
-          />
-        </div>
-        {exportError && (
-          <p className="field-error no-print" role="alert">
-            {exportError}
-          </p>
-        )}
-        <div
-          className="sales-status-filters"
-          role="group"
-          aria-label="Payment state shortcuts"
-        >
-          {[
-            ['All', 'ALL'],
-            ['Unpaid', 'Unpaid'],
-            ['Partially paid', 'Partially paid'],
-            ...(!pendingPayments
-              ? [
-                  ['Paid', 'Paid'],
-                  ['Due', 'DUE'],
-                ]
-              : []),
-          ].map(([label, value]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={status === value}
-              data-payment-state={value}
-              onClick={() => {
-                setStatus(value);
-                setPage(0);
-              }}
-            >
-              {label} ({paymentCounts[value] ?? 0})
-            </button>
-          ))}
-        </div>
-        {pendingPayments && (
-          <div
-            className="sales-status-filters"
-            role="group"
-            aria-label="Due date follow-up"
-          >
-            {dueDateFilters.map((filter) => (
-              <button
-                key={filter}
-                type="button"
-                aria-pressed={dueDateFilter === filter}
-                onClick={() => {
-                  setDueDateFilter(filter);
-                  setPage(0);
-                }}
-              >
-                {filter}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="sales-range-line">
-          <span className="muted sales-match-count" role="status">
-            {filtered.length} matching / {invoices.length} saved invoices
-          </span>
-          {(fromDate || toDate) && (
-            <span>
-              {fromDate ? displayDate(fromDate) : 'Through'}
-              {toDate
-                ? `${fromDate ? ' – ' : ' '}${displayDate(toDate)}`
-                : ' onwards'}
-            </span>
-          )}
-          {hasFilters && (
-            <button className="text-button" onClick={clearFilters}>
-              Clear filters
-            </button>
-          )}
-        </div>
-        <div id="sales-detailed-filters" hidden={!advanced}>
-          <div className="sales-view-controls">
-            <label className="sr-only" htmlFor="sales-density">
-              Sales row density
-            </label>
-            <select
-              id="sales-density"
-              value={density}
-              onChange={(event) => setDensity(event.target.value)}
-            >
-              <option value="DEFAULT">Workspace density</option>
-              <option value="COMPACT">Compact rows</option>
-              <option value="COMFORTABLE">Comfortable rows</option>
-            </select>
-            <label htmlFor="sales-width-column">Column width</label>
-            <select
-              id="sales-width-column"
+          <Field label="Column width">
+            <Select
               value={widthColumn}
               onChange={(event) => {
                 const key = salesColumnKeys.find(
@@ -787,183 +751,86 @@ export function SalesRegister({
                   {salesColumnSpecs[key].label}
                 </option>
               ))}
-            </select>
-            <button
-              type="button"
-              className="button"
-              aria-label={`Decrease ${salesColumnSpecs[widthColumn].label} column width`}
-              disabled={
-                !columnWidths.ready ||
-                actualWidth(widthColumn) <= minimumWidth(widthColumn)
-              }
-              onClick={() =>
-                resizeColumn(widthColumn, actualWidth(widthColumn) - 16)
-              }
-            >
-              −
-            </button>
-            <output aria-label="Selected column width">
-              {actualWidth(widthColumn)} px
-            </output>
-            <button
-              type="button"
-              className="button"
-              aria-label={`Increase ${salesColumnSpecs[widthColumn].label} column width`}
-              disabled={
-                !columnWidths.ready ||
-                actualWidth(widthColumn) >= salesColumnSpecs[widthColumn].max
-              }
-              onClick={() =>
-                resizeColumn(widthColumn, actualWidth(widthColumn) + 16)
-              }
-            >
-              +
-            </button>
-          </div>
-          <div
-            className="sales-filters"
-            role="group"
-            aria-label="Invoice filters"
+            </Select>
+          </Field>
+          <Button
+            aria-label={`Decrease ${salesColumnSpecs[widthColumn].label} column width`}
+            disabled={
+              !columnWidths.ready ||
+              actualWidth(widthColumn) <= minimumWidth(widthColumn)
+            }
+            onClick={() =>
+              resizeColumn(widthColumn, actualWidth(widthColumn) - 16)
+            }
           >
-            <label>
-              Source
-              <select
-                aria-label="Invoice source"
-                value={source}
-                onChange={(event) => {
-                  setSource(event.target.value);
-                  setPage(0);
-                }}
-              >
-                <option value="ALL">All sources</option>
-                <option value="IMPORTED">Imported</option>
-                <option value="DESKTOP">Desktop</option>
-              </select>
-            </label>
-            <label>
-              From
-              <input
-                aria-label="Invoice from date"
-                type="date"
-                value={fromDate}
-                aria-invalid={invalidDates || undefined}
-                aria-describedby={invalidDates ? 'sales-date-error' : undefined}
-                onChange={(event) => dates.setFrom(event.target.value)}
-              />
-            </label>
-            <label>
-              To
-              <input
-                aria-label="Invoice to date"
-                type="date"
-                value={toDate}
-                aria-invalid={invalidDates || undefined}
-                aria-describedby={invalidDates ? 'sales-date-error' : undefined}
-                onChange={(event) => dates.setTo(event.target.value)}
-              />
-            </label>
-            <label>
-              Sort
-              <select
-                aria-label="Invoice sort"
-                value={`${sort.field}_${sort.descending ? 'DESC' : 'ASC'}`}
-                onChange={(event) => {
-                  const [field, direction] = event.target.value.split('_');
-                  const selected = sortOptions.find(
-                    (option) =>
-                      option.field === field && option.direction === direction,
-                  );
-                  if (selected)
-                    setSort({
-                      field: selected.field,
-                      descending: selected.direction === 'DESC',
-                    });
-                  setPage(0);
-                }}
-              >
-                {sortOptions.map((option) => (
-                  <option
-                    key={`${option.field}_${option.direction}`}
-                    value={`${option.field}_${option.direction}`}
-                  >
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+            −
+          </Button>
+          <output aria-label="Selected column width">
+            {actualWidth(widthColumn)} px
+          </output>
+          <Button
+            aria-label={`Increase ${salesColumnSpecs[widthColumn].label} column width`}
+            disabled={
+              !columnWidths.ready ||
+              actualWidth(widthColumn) >= salesColumnSpecs[widthColumn].max
+            }
+            onClick={() =>
+              resizeColumn(widthColumn, actualWidth(widthColumn) + 16)
+            }
+          >
+            +
+          </Button>
+          <Button
+            disabled={!columnWidths.ready}
+            onClick={() => {
+              cancelDrag();
+              columnWidths.reset();
+            }}
+          >
+            Reset column widths
+          </Button>
+          <p id="sales-resize-help">
+            You can also drag the line between two headings, or press Tab to
+            reach it and use ← →.
+          </p>
         </div>
-        {invalidDates && (
-          <p
-            id="sales-date-error"
-            className="field-error sales-date-error"
-            role="alert"
-          >
-            Choose a From date on or before the To date.
+        {columnWidths.failed && (
+          <p className="list-problem no-print" role="status">
+            {columnWidths.message}{' '}
+            <button
+              type="button"
+              className="text-button"
+              onClick={columnWidths.retry}
+            >
+              Retry column widths
+            </button>
           </p>
         )}
-        <section
-          aria-label="Filtered invoice totals"
-          className="invoice-totals-section"
+        {exportError && (
+          <p className="list-problem no-print" role="alert">
+            {exportError}
+          </p>
+        )}
+        <ListMatches
+          text={`${filtered.length} matching / ${invoices.length} saved invoices`}
+          dates={dates}
+          onClear={hasFilters ? clearFilters : undefined}
         >
-          <span className="register-count-pill">
-            {totals.count}{' '}
-            {pendingPayments
-              ? totals.count === 1
-                ? 'pending bill'
-                : 'pending bills'
-              : 'Active'}
-          </span>
-          <div className="invoice-total-cards">
-            <div className="card">
-              <span>Sales</span>
-              <strong>{money(totals.sales)}</strong>
-            </div>
-            <div className="card">
-              <span>Invoice cash received</span>
-              <strong>{money(totals.received)}</strong>
-            </div>
-            <div className="card">
-              <span>
-                {pendingPayments ? 'Remaining balance' : 'Invoice due'}
+          {/* A hidden money column still shows its total here. */}
+          {moneyTotals
+            .filter(([key]) => !isColumnVisible(key))
+            .map(([key, value]) => (
+              <span key={key}>
+                Total {key === 'total' ? 'sales' : key} {money(value)}
               </span>
-              <strong>{money(totals.due)}</strong>
-            </div>
-          </div>
-        </section>
-        <div className="card register sales-table-card">
-          <div className="sales-resize-toolbar">
-            <span id="sales-resize-help">
-              Drag header dividers or focus one and use ← / →. Width buttons are
-              in Filters &amp; view.
-            </span>
-            <button
-              type="button"
-              className="button"
-              disabled={!columnWidths.ready}
-              onClick={() => {
-                cancelDrag();
-                columnWidths.reset();
-              }}
-            >
-              Reset column widths
-            </button>
-            <span
-              role="status"
-              className={columnWidths.failed ? 'field-error' : 'muted'}
-            >
+            ))}
+          {!columnWidths.failed && (
+            <span className="no-print" role="status">
               {columnWidths.message}
             </span>
-            {columnWidths.failed && (
-              <button
-                type="button"
-                className="text-button"
-                onClick={columnWidths.retry}
-              >
-                Retry column widths
-              </button>
-            )}
-          </div>
+          )}
+        </ListMatches>
+        <div className="card register list-table-card">
           <div
             className="register-scroll"
             role="region"
@@ -974,7 +841,7 @@ export function SalesRegister({
               id="sales-invoice-table"
               ref={tableRef}
               onKeyDown={registerRowKeys(tableRef, searchRef)}
-              className="sales-table sales-table--resizable"
+              className="bill-table sales-table sales-table--resizable"
               style={{
                 width: visibleColumns.reduce(
                   (sum, key) => sum + actualWidth(key),
@@ -1103,11 +970,7 @@ export function SalesRegister({
                       )}
                       {isColumnVisible('due') && (
                         <td className="text-right sales-money sales-balance">
-                          <span
-                            className={`balance-pill ${record.status === 'CANCELLED' ? 'balance-pill--neutral' : BigInt(record.balancePaise) > 0n ? 'balance-pill--due' : 'balance-pill--paid'}`}
-                          >
-                            {money(record.balancePaise)}
-                          </span>
+                          {money(record.balancePaise)}
                           {followUp && (
                             <small
                               className="record-subtitle sales-due-date"
@@ -1128,7 +991,7 @@ export function SalesRegister({
                       )}
                       {isColumnVisible('status') && (
                         <td>
-                          <StatusBadge tone={invoicePaymentTone(state)}>
+                          <StatusBadge tone={invoiceStatusTone(state)}>
                             {state}
                           </StatusBadge>
                           {record.status === 'CANCELLED' && (
@@ -1182,57 +1045,28 @@ export function SalesRegister({
                       key,
                       numeric:
                         key === 'total' || key === 'received' || key === 'due',
-                      content:
-                        key === 'total'
-                          ? money(totals.sales)
-                          : key === 'received'
-                            ? money(totals.received)
-                            : key === 'due'
-                              ? money(totals.due)
-                              : null,
+                      content: moneyTotals
+                        .filter(([column]) => column === key)
+                        .map(([, value]) => money(value)),
                     }))}
                 />
               )}
             </table>
           </div>
           {invoices.length > 0 && !filtered.length && (
-            <div className="sales-no-results">
-              <Icon name="search" />
-              <h2>No invoices match these filters.</h2>
-
-              <button className="button" onClick={clearFilters}>
-                Reset search and filters
-              </button>
-            </div>
+            <NoMatches
+              text="No invoices match these filters."
+              onReset={clearFilters}
+            />
           )}
           {filtered.length > 0 && (
-            <div className="sales-pagination no-print">
-              <span className="muted">
-                Showing {currentPage * 25 + 1}–
-                {Math.min((currentPage + 1) * 25, filtered.length)} of{' '}
-                {filtered.length}{' '}
-                {pendingPayments ? 'pending invoices' : 'sales'}
-              </span>
-              <div>
-                <button
-                  className="button"
-                  disabled={currentPage === 0}
-                  onClick={() => setPage(currentPage - 1)}
-                >
-                  Previous
-                </button>
-                <span role="status">
-                  Page {currentPage + 1} of {pageCount}
-                </span>
-                <button
-                  className="button"
-                  disabled={currentPage + 1 >= pageCount}
-                  onClick={() => setPage(currentPage + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+            <ListPages
+              page={currentPage}
+              pageSize={PAGE_SIZE}
+              total={filtered.length}
+              noun={pendingPayments ? 'pending invoices' : 'sales'}
+              onPage={setPage}
+            />
           )}
           {!invoices.length && pendingPayments && (
             <div className="empty-state">

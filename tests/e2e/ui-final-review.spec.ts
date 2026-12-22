@@ -155,7 +155,7 @@ async function captureScreen(page: Page, name: string) {
   expect(foundation.family).toContain('Segoe UI');
   expect(foundation.primary).toBe('#1d4ed8');
   // Screens in the 0.3.0 style have the 20px page title from tokens.css (#122).
-  if (['payment-in', 'parties'].includes(name))
+  if (['payment-in', 'parties', 'sales-v2'].includes(name))
     expect(foundation.heading).toBe(20);
   else expect(foundation.heading).toBeGreaterThanOrEqual(23);
   // #54: one 230px dark sidebar; New Sale Focus Mode hides it (no icon rail).
@@ -277,7 +277,7 @@ test('final review Sales V2 keeps exact saved records and keyboard invoice actio
   ).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
-  await page.getByRole('button', { name: /^Unpaid \(\d+\)$/ }).click();
+  await page.getByLabel('Invoice status').selectOption('Unpaid');
   await expect(
     page.getByRole('button', {
       name: `Open invoice ${fixture.invoices[3].invoiceNumber}`,
