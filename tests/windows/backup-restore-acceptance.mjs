@@ -15,7 +15,7 @@ import {
   button,
   click,
   fill,
-  choose,
+  chooseParty,
   screenshot,
 } from './native-harness.mjs';
 
@@ -26,7 +26,7 @@ export const customerBackupAndOpening = () =>
     button,
     fill,
     field,
-    choose,
+    chooseParty,
     execute,
     until,
     selectNativeFolder,
