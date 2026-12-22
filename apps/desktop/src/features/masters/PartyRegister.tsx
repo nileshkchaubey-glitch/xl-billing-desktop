@@ -122,22 +122,35 @@ export function PartyRegister({
     () => sortParties(shownParties, sort),
     [shownParties, sort],
   );
+  // The Party with typed work stays open, also when a search hides its row, and
+  // after the save until another Party or another search is chosen.
+  const filter = JSON.stringify([search, onlyDue, typeFilter]);
+  const [held, setHeld] = useState<{ id: string; filter: string } | null>(null);
+  const holding = unsaved || saving;
   const selectedParty =
-    // A search never hides the Party that has typed, unsaved work.
-    (unsaved || saving ? parties : shownParties).find(
-      (party) => party.id === selectedId,
-    ) ??
+    (held && (holding || held.filter === filter)
+      ? parties.find((party) => party.id === held.id)
+      : undefined) ??
+    shownParties.find((party) => party.id === selectedId) ??
     // Not the first row: sorting must never open another Party by itself.
     shownParties[0];
-  const [nextId, setNextId] = useState<string | null>(null);
   const openId = selectedParty?.id;
   useEffect(() => {
-    if (unsaved && openId) setSelectedId(openId);
-  }, [unsaved, openId, setSelectedId]);
+    if (holding && openId) {
+      setSelectedId(openId);
+      setHeld({ id: openId, filter });
+    } else if (!holding)
+      setHeld((current) => (current?.filter === filter ? current : null));
+  }, [holding, openId, filter, setSelectedId]);
+  const [nextId, setNextId] = useState<string | null>(null);
+  function open(id: string) {
+    setHeld(null);
+    setSelectedId(id);
+  }
   function choose(id: string) {
-    if (saving || id === openId) return;
-    if (unsaved) setNextId(id);
-    else setSelectedId(id);
+    if (saving) return;
+    if (unsaved && id !== openId) setNextId(id);
+    else open(id);
   }
   const selectedType = selectedParty ? partyTypeOf(selectedParty) : null;
   const toPayText = (party: Party) => {
@@ -414,7 +427,7 @@ export function PartyRegister({
                 </div>
               </dl>
             </div>
-            {renderSupplier && selectedType !== 'CUSTOMER' && (
+            {renderSupplier && (selectedType !== 'CUSTOMER' || holding) && (
               <div className="party-supplier" key={`s:${selectedParty.id}`}>
                 {renderSupplier(selectedParty)}
               </div>
@@ -432,7 +445,7 @@ export function PartyRegister({
         message={`What you typed for ${selectedParty?.name ?? 'this Party'} is not saved.`}
         onKeepEditing={() => setNextId(null)}
         onDiscard={() => {
-          if (nextId) setSelectedId(nextId);
+          if (nextId) open(nextId);
           setNextId(null);
         }}
       />

@@ -230,12 +230,14 @@ describe('Parties: To pay and supplier side (#101)', () => {
       within(form).getByRole('textbox', { name: 'Opening To pay (₹)' }),
       '500',
     );
-    await user.click(
-      within(form).getByRole('button', { name: 'Set opening To pay' }),
-    );
+    await user.keyboard('{F8}');
     expect(
       await screen.findByText('Not saved. Database is busy'),
     ).toBeVisible();
+    // The keys still work: the focus is back in the field.
+    expect(
+      within(form).getByRole('textbox', { name: 'Opening To pay (₹)' }),
+    ).toHaveFocus();
     expect(
       within(form).getByRole('textbox', { name: 'Opening To pay (₹)' }),
     ).toHaveValue('500');
@@ -285,6 +287,9 @@ describe('Parties: To pay and supplier side (#101)', () => {
       screen.getByRole('button', { name: 'Correct opening To pay' }),
     );
     const form = screen.getByRole('form', { name: 'Correct opening To pay' });
+    expect(
+      within(form).getByRole('textbox', { name: 'Correct amount (₹)' }),
+    ).toHaveFocus();
     await user.type(
       within(form).getByRole('textbox', { name: 'Correct amount (₹)' }),
       '450',
@@ -382,16 +387,31 @@ describe('Parties: To pay and supplier side (#101)', () => {
     render(<Parties />);
     const row = (name: string) =>
       screen.getByRole('button', { name: `Select Party ${name}` });
-    await user.click(row(supplier.name));
+    const opened = () =>
+      within(
+        screen.getByRole('region', { name: 'Selected Party' }),
+      ).getAllByRole('heading')[0].textContent;
     const amount = () =>
       screen.findByRole('textbox', { name: 'Opening To pay (₹)' });
+    // Opened by the search only, not by a click: typing must not change it.
+    const search = screen.getByRole('textbox', { name: 'Search Parties' });
+    await user.click(row(bothParty.name));
+    await user.type(search, supplier.name);
+    expect(opened()).toBe(supplier.name);
     await user.type(await amount(), '500');
+    expect(await amount()).toHaveValue('500');
+    expect(opened()).toBe(supplier.name);
 
     // Search can hide the row, but not the Party with typed work.
-    const search = screen.getByRole('textbox', { name: 'Search Parties' });
+    await user.clear(search);
     await user.type(search, party.name);
     expect(await amount()).toHaveValue('500');
+    // It stays open when nothing is typed any more, until the search changes.
+    await user.clear(await amount());
+    expect(opened()).toBe(supplier.name);
+    await user.type(await amount(), '500');
     await user.clear(search);
+    expect(await amount()).toHaveValue('500');
 
     await user.click(row(party.name));
     expect(screen.getByRole('button', { name: 'Keep editing' })).toHaveFocus();

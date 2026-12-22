@@ -55,24 +55,27 @@ export function SupplierPanel({
   );
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      Promise.resolve().then(() => api.listOpeningPayables(party.id)),
-      Promise.resolve().then(() =>
-        api.supplierStatement({ supplierId: party.id }),
-      ),
-    ])
-      .then(([openings, rows]) => {
+    setError(null);
+    const failed = (cause: unknown) => {
+      if (active) setError(errorMessage(cause));
+    };
+    // Read apart, so a statement that fails does not hide the opening To pay.
+    Promise.resolve()
+      .then(() => api.listOpeningPayables(party.id))
+      .then((openings) => {
         if (!active) return;
         setOpening(
           (openings ?? []).find((row) => row.supplierId === party.id) ?? null,
         );
-        setStatement(rows ?? null);
         setReady(true);
-        setError(null);
       })
-      .catch((cause) => {
-        if (active) setError(errorMessage(cause));
-      });
+      .catch(failed);
+    Promise.resolve()
+      .then(() => api.supplierStatement({ supplierId: party.id }))
+      .then((rows) => {
+        if (active) setStatement(rows ?? null);
+      })
+      .catch(failed);
     return () => {
       active = false;
     };
@@ -118,6 +121,11 @@ export function SupplierPanel({
         </div>
       </header>
       <ErrorBanner message={error} />
+      {error && (
+        <Button onClick={() => setVersion((value) => value + 1)}>
+          Try again
+        </Button>
+      )}
       {ready && (
         <OpeningToPay
           api={api}
@@ -239,6 +247,9 @@ function OpeningToPay({
   const section = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const lock = useRef(false);
+  // The field in use is locked while saving; it gets the focus back after.
+  const lastField = useRef<HTMLElement | null>(null);
+  const failed = useRef(false);
   const key = useRef(crypto.randomUUID());
   const identity = useRef('');
   const dirty =
@@ -250,6 +261,17 @@ function OpeningToPay({
     onBusy?.(busy);
     return () => onBusy?.(false);
   }, [busy, onBusy]);
+  useEffect(() => {
+    if (busy || !failed.current) return;
+    lastField.current?.focus();
+  }, [busy]);
+  useEffect(
+    () => () => {
+      // The typed work is gone with this form, so its message goes too.
+      if (failed.current) toast.clear();
+    },
+    [toast],
+  );
   useEffect(() => {
     // After a bad save: the first field in red.
     form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
@@ -306,6 +328,7 @@ function OpeningToPay({
   async function save() {
     if (lock.current) return;
     toast.clear();
+    failed.current = false;
     const checked = check();
     if (checked.found) {
       setProblems(checked.found);
@@ -313,6 +336,10 @@ function OpeningToPay({
       return;
     }
     const { amountPaise, openingDate } = checked;
+    lastField.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     lock.current = true;
     setBusy(true);
     try {
@@ -348,6 +375,7 @@ function OpeningToPay({
       );
       await onSaved(saved);
     } catch (cause) {
+      failed.current = true;
       toast.notSaved(errorMessage(cause));
     } finally {
       lock.current = false;
@@ -377,6 +405,7 @@ function OpeningToPay({
     >
       <Input
         money
+        autoFocus={opening !== null}
         value={amount}
         onChange={(event) => {
           changed('amount');
@@ -487,6 +516,7 @@ function OpeningToPay({
         onKeepEditing={() => setDiscarding(false)}
         onDiscard={() => {
           toast.clear();
+          failed.current = false;
           reset();
         }}
       />
