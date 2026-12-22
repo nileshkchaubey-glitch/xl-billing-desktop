@@ -133,6 +133,7 @@ it('follows stored due dates alongside payment state and keeps missing dates sep
   ).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Clear filters' }));
   expect(saved(4)).toBeVisible();
+  expect(screen.getByLabelText('Search invoices')).toHaveFocus();
 });
 
 it('searches, filters, sorts and paginates historical and Desktop invoices together', async () => {
@@ -432,6 +433,10 @@ it.each(['STANDARD', 'DETAILED'] as const)(
     await user.click(reopened.getByRole('menuitem', { name: 'Apply' }));
     expect(trigger).toHaveFocus();
     expect(Boolean(receivedHeader())).toBe(!receivedInitiallyShown);
+    // Its total never leaves the screen: in the Total row or above the table.
+    expect(screen.queryAllByText(/^Total received ₹/)).toHaveLength(
+      receivedInitiallyShown ? 1 : 0,
+    );
     expect(screen.queryByRole('columnheader', { name: 'Date' })).toBeNull();
     expect(screen.getByRole('columnheader', { name: 'Invoice' })).toBeVisible();
     expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeVisible();

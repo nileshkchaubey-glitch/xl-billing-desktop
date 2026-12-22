@@ -108,13 +108,11 @@
     align-self: center;
     font-variant-numeric: tabular-nums;
   }
-  .list-more > :is(p, [role='status']) {
+  .list-more > p {
+    flex-basis: 100%;
     margin: 0;
     color: var(--text-2);
     font-size: var(--fs-12);
-  }
-  .list-more > p {
-    flex-basis: 100%;
   }
   .list-matches {
     display: flex;
@@ -143,6 +141,8 @@
     position: relative;
     overflow: auto;
     max-height: max(240px, calc(100dvh - 280px));
+    /* A row reached with the arrow keys stops clear of the sticky rows. */
+    scroll-padding-block: calc(var(--control) + var(--sp-8));
     border: 0;
   }
   .bill-list .register-scroll:focus-visible {
@@ -165,7 +165,7 @@
       top: 0;
       box-sizing: border-box;
       height: var(--control);
-      padding: 0 18px 0 var(--sp-12);
+      padding: 0 var(--sp-16) 0 var(--sp-12);
       border-bottom: 1px solid var(--line);
       background: var(--subtle);
       color: var(--text);
@@ -213,7 +213,7 @@
       box-shadow: inset 3px 0 0 var(--accent);
     }
     tbody td.sales-actions-cell {
-      padding-inline: 2px;
+      padding-inline: var(--sp-4);
     }
     .text-right {
       text-align: right;

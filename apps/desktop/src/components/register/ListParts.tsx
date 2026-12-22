@@ -120,14 +120,16 @@ export function ListDates({
   );
 }
 
-/** How many rows match, the chosen dates and Clear filters. */
+/** How many rows match, the chosen dates, other short notes and Clear filters. */
 export function ListMatches({
   text,
   dates,
+  children,
   onClear,
 }: {
   text: string;
   dates: Dates;
+  children?: ReactNode;
   /** Given only while a filter is on. */
   onClear?: () => void;
 }) {
@@ -143,6 +145,7 @@ export function ListMatches({
               : ' onwards'}
           </span>
         )}
+        {children}
         {onClear && (
           <button
             type="button"

@@ -453,6 +453,11 @@ export function SalesRegister({
           },
     { sales: 0n, received: 0n, due: 0n, count: 0 },
   );
+  const moneyTotals: [SalesColumnKey, bigint][] = [
+    ['total', totals.sales],
+    ['received', totals.received],
+    ['due', totals.due],
+  ];
   function changeSort(field: SortField) {
     setSort(nextSort(sort, field));
     setPage(0);
@@ -567,6 +572,7 @@ export function SalesRegister({
     setTextFilters({ invoice: '', party: '' });
     setAmountFilters({});
     setPage(0);
+    searchRef.current?.focus();
   }
   return (
     <>
@@ -787,9 +793,6 @@ export function SalesRegister({
             You can also drag the line between two headings, or press Tab to
             reach it and use ← →.
           </p>
-          {!columnWidths.failed && (
-            <span role="status">{columnWidths.message}</span>
-          )}
         </div>
         {columnWidths.failed && (
           <p className="list-problem no-print" role="status">
@@ -812,7 +815,21 @@ export function SalesRegister({
           text={`${filtered.length} matching / ${invoices.length} saved invoices`}
           dates={dates}
           onClear={hasFilters ? clearFilters : undefined}
-        />
+        >
+          {/* A hidden money column still shows its total here. */}
+          {moneyTotals
+            .filter(([key]) => !isColumnVisible(key))
+            .map(([key, value]) => (
+              <span key={key}>
+                Total {key === 'total' ? 'sales' : key} {money(value)}
+              </span>
+            ))}
+          {!columnWidths.failed && (
+            <span className="no-print" role="status">
+              {columnWidths.message}
+            </span>
+          )}
+        </ListMatches>
         <div className="card register list-table-card">
           <div
             className="register-scroll"
@@ -1028,14 +1045,9 @@ export function SalesRegister({
                       key,
                       numeric:
                         key === 'total' || key === 'received' || key === 'due',
-                      content:
-                        key === 'total'
-                          ? money(totals.sales)
-                          : key === 'received'
-                            ? money(totals.received)
-                            : key === 'due'
-                              ? money(totals.due)
-                              : null,
+                      content: moneyTotals
+                        .filter(([column]) => column === key)
+                        .map(([, value]) => money(value)),
                     }))}
                 />
               )}
