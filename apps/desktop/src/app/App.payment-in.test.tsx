@@ -85,6 +85,14 @@ it('takes a receipt with the keyboard only: one save, a saved message and an emp
   expect(amount()).toHaveValue('');
   await waitFor(() => expect(picker).toHaveFocus());
   expect(picker).toHaveValue('');
+  // One more press after the save must not hide the message behind an error.
+  await user.keyboard('{F8}');
+  expect(screen.getByText('Last saved: ₹120.00 · Demo Traders')).toBeVisible();
+  expect(
+    screen.getByText('Receipt saved · ₹120.00 · Demo Traders'),
+  ).toBeVisible();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(createPayment).toHaveBeenCalledOnce();
   await user.type(amount(), '5');
   expect(screen.queryByText(/Last saved/)).not.toBeInTheDocument();
 });

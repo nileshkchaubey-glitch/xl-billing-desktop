@@ -75,7 +75,9 @@ test('Payment-In by keyboard: one press saves once, a failed save keeps everythi
   ).toBeVisible();
   await expect(picker).toBeFocused();
   await page.keyboard.type(party.name.slice(0, 6));
-  await expect(page.getByRole('option')).toContainText('To receive ₹315.00');
+  await expect(page.getByRole('listbox').getByRole('option')).toContainText(
+    'To receive ₹315.00',
+  );
   await shot('2-party-search');
   await page.keyboard.press('Enter');
   await expect(amount).toBeFocused();
@@ -136,6 +138,10 @@ test('Payment-In by keyboard: one press saves once, a failed save keeps everythi
   await expect(saveBar(page)).toContainText('Last saved: ₹150.00');
   await expect(amount).toHaveValue('');
   await expect(picker).toBeFocused();
+  // One more press keeps the message; it does not save or show an error.
+  await page.keyboard.press('F8');
+  await expect(saved).toBeVisible();
+  await expect(notSaved).toBeHidden();
   await shot('7-saved');
   expect(sent).toHaveLength(2);
   expect(sent[1]).toEqual(sent[0]);

@@ -399,10 +399,10 @@ export function Payments({
     setAllocations(fillOldestFirst(invoices, paise));
   }
   async function savePayment() {
-    if (lock.current) return;
+    // Nothing is typed since the last save: keep its message on the screen.
+    if (lock.current || lastSaved) return;
     toast.clear();
     setError(null);
-    setLastSaved(null);
     const checked = checkReceipt({
       partyId,
       amount,
