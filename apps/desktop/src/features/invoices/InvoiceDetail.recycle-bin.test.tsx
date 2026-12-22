@@ -107,12 +107,7 @@ it('cancels Delete without a financial call and restores keyboard focus', async 
   await user.click(opener);
   const dialog = screen.getByRole('dialog', { name: 'Delete transaction?' });
   const reason = within(dialog).getByRole('textbox');
-  await waitFor(() =>
-    expect(
-      within(dialog).getByRole('button', { name: 'Close dialog' }),
-    ).toHaveFocus(),
-  );
-  await user.tab();
+  // Ready to type the reason; the red button never has the focus first.
   await waitFor(() => expect(reason).toHaveFocus());
   fireEvent.change(reason, { target: { value: '   ' } });
   expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeDisabled();

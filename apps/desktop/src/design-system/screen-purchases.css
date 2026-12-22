@@ -1,1 +1,78 @@
-/* Purchases list and purchase page (#133). Values only from tokens.css, inside @media screen. */
+/* Purchases list and purchase page (#133). Values only from tokens.css, inside @media screen.
+   The list itself uses the .list-* and .bill-* rules in screen-sales.css. */
+@media screen {
+  .app-shell.premium-workspace:is(
+      [data-screen='purchases'],
+      [data-screen='purchase-detail']
+    ) {
+    --screen-work: var(--work-purchase);
+    --screen-work-soft: var(--work-purchase-soft);
+  }
+  .bill-list > .error-banner {
+    margin-top: var(--sp-8);
+  }
+
+  /* Purchase page: actions, bill details, lines with totals, versions. */
+  .purchase-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8);
+  }
+  .purchase-page-actions > span:not(.status-label) {
+    margin-right: auto;
+    color: var(--text-2);
+  }
+  .purchase-page-actions > p {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--text-2);
+  }
+  /* Opens a dialog that asks for a reason; the red button is in the dialog. */
+  :is(.purchase-danger, #form-parts):not(:disabled) {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+  :is(.purchase-quick-pay, #form-parts):not(:disabled) {
+    border-color: var(--work-payment-out);
+    color: var(--work-payment-out);
+  }
+  .app-shell.premium-workspace[data-screen='purchase-detail']
+    .purchase-detail
+    > .list-table-card {
+    margin-top: var(--sp-12);
+    padding: 0;
+  }
+  .purchase-detail .list-table-card h2 {
+    margin: 0;
+    padding: var(--sp-12) var(--sp-16) var(--sp-8);
+    font-size: var(--fs-16);
+    font-weight: 600;
+  }
+  .purchase-detail dl {
+    font-size: var(--fs-14);
+  }
+  .purchase-detail .purchase-saved-facts {
+    gap: var(--sp-12) var(--sp-24);
+    margin: 0;
+    padding: var(--sp-12) var(--sp-16);
+  }
+  .purchase-detail :is(.purchase-saved-facts, .purchase-saved-totals) dt {
+    color: var(--text-2);
+    font-size: var(--fs-12);
+  }
+  .purchase-detail .purchase-saved-facts dd {
+    overflow-wrap: anywhere;
+  }
+  .purchase-detail .purchase-saved-totals {
+    gap: var(--sp-8);
+    margin: 0 0 0 auto;
+    padding: var(--sp-12) var(--sp-16);
+    border-top: 0;
+  }
+  .purchase-detail .purchase-saved-totals .grand-total dd {
+    color: var(--text);
+    font-size: var(--fs-20);
+    font-weight: 600;
+  }
+}

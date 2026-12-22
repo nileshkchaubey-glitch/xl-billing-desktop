@@ -159,7 +159,7 @@ test('save a purchase, find it in Purchases, cancel it and stock goes back', asy
     .getByRole('button', { name: 'Confirm cancellation', exact: true })
     .click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('.purchase-detail .status-badge')).toHaveText(
+  await expect(page.locator('.purchase-detail .status-label')).toHaveText(
     'Cancelled',
   );
   expect(await stockOf(request, items[0])).toBe('5');
@@ -247,7 +247,7 @@ test('edit a purchase with a reason, then move another to the Recycle Bin', asyn
   await dialog.getByRole('textbox').fill('Synthetic duplicate');
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('.purchase-detail .status-badge')).toHaveText(
+  await expect(page.locator('.purchase-detail .status-label')).toHaveText(
     'In bin',
   );
   expect(await stockOf(request, items[0])).toBe('11');

@@ -21,6 +21,17 @@ export function Input({
   );
 }
 
+/** For a reason or a note of more than one line. */
+export function TextArea({ className, ...props }: ComponentProps<'textarea'>) {
+  return (
+    <textarea
+      {...useFieldControl()}
+      {...props}
+      className={join('form-input', className)}
+    />
+  );
+}
+
 /** Only for short fixed lists such as Method. Party and Item use Autocomplete. */
 export function Select({ className, ...props }: ComponentProps<'select'>) {
   return (

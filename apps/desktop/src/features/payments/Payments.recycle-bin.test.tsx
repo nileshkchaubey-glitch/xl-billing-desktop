@@ -221,12 +221,7 @@ it('returns keyboard focus on dismissal and gives a changed reason a new Move re
   await user.click(opener);
   const dialog = screen.getByRole('dialog', { name: 'Delete transaction?' });
   const reason = within(dialog).getByRole('textbox');
-  await waitFor(() =>
-    expect(
-      within(dialog).getByRole('button', { name: 'Close dialog' }),
-    ).toHaveFocus(),
-  );
-  await user.tab();
+  // Ready to type the reason; the red button never has the focus first.
   await waitFor(() => expect(reason).toHaveFocus());
   expect(api.movePaymentToBin).not.toHaveBeenCalled();
   await user.type(reason, 'Synthetic cancelled Delete');

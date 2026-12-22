@@ -58,7 +58,7 @@ Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit li
 | From search to the first bill                      | Down                |
 | Move between bills                                 | Up/Down, Home / End |
 | Open the focused bill                              | Enter               |
-| Back to search                                     | Escape              |
+| Back to search; in search clear it                 | Escape              |
 | Purchase page: back to Purchases when nothing open | Escape              |
 
 ## Parties

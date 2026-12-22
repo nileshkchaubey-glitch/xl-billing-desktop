@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Button, TextArea } from './FormControls';
 import { ErrorBanner, Field, Modal } from './ui';
 import { errorMessage } from '../lib/money';
 
@@ -58,9 +59,10 @@ export function MoveToBinDialog({
         }}
       >
         <ErrorBanner message={error} />
-        <Field label="Reason for deletion (1–1000 characters)">
-          <textarea
+        <Field label="Reason for deletion (1–1000 characters)" required>
+          <TextArea
             required
+            autoFocus
             maxLength={1000}
             disabled={busy}
             value={reason}
@@ -68,21 +70,17 @@ export function MoveToBinDialog({
           />
         </Field>
         <div className="dialog-actions">
-          <button
-            type="button"
-            className="button"
-            disabled={busy}
-            onClick={onClose}
-          >
+          <Button disabled={busy} onClick={onClose}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
-            className="button danger-button"
-            disabled={busy || !valid}
+            kind="danger"
+            disabled={!valid}
+            busyText={busy ? 'Deleting…' : undefined}
           >
-            {busy ? 'Deleting…' : 'Delete'}
-          </button>
+            Delete
+          </Button>
         </div>
       </form>
     </Modal>

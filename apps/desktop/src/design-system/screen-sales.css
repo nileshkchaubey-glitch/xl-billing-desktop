@@ -155,7 +155,7 @@
     border-spacing: 0;
     font-size: var(--fs-13);
 
-    &.sales-table--resizable {
+    &:is(.sales-table--resizable, .register-table--sized) {
       table-layout: fixed;
       min-width: 0;
     }
@@ -239,8 +239,17 @@
       font-weight: 600;
       text-overflow: ellipsis;
     }
-    tr[data-invoice-state='CANCELLED'] :is(td, .invoice-link) {
+    tr:is(
+        [data-invoice-state='CANCELLED'],
+        [data-purchase-state='Cancelled'],
+        [data-purchase-state='In bin']
+      )
+      :is(td, .invoice-link) {
       color: var(--text-2);
+    }
+    .sales-party-cell {
+      min-width: 0;
+      font-weight: 400;
     }
     .sales-party-cell span {
       max-width: none;

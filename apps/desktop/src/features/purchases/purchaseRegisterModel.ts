@@ -17,10 +17,10 @@ export function purchaseState(
 
 export function purchaseStateTone(state: PurchaseState) {
   return state === 'Active'
-    ? ('success' as const)
+    ? ('paid' as const)
     : state === 'In bin'
-      ? ('warning' as const)
-      : ('neutral' as const);
+      ? ('part' as const)
+      : ('off' as const);
 }
 
 /** "1 item", "3 items". */
@@ -124,6 +124,18 @@ export function indiaDateOf(timestamp: string): string {
   return Number.isNaN(time.getTime())
     ? timestamp.slice(0, 10)
     : todayInIndia(time);
+}
+
+/** Saved time in India, for example "11/12/2026, 01:30 am". */
+export function savedAt(timestamp: string): string {
+  const time = new Date(timestamp);
+  if (Number.isNaN(time.getTime())) return timestamp;
+  const clock = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(time);
+  return `${displayDate(indiaDateOf(timestamp))}, ${clock}`;
 }
 
 /** One purchase bill in the Recycle Bin (read-only; restore is not built). */
