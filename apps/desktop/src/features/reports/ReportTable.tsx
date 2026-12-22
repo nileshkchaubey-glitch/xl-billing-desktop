@@ -208,7 +208,14 @@ export function ReportHeading({
   note,
   children,
 }: {
-  work: 'sale' | 'party' | 'payment-in' | 'stock' | 'purchase' | 'payment-out';
+  work:
+    | 'sale'
+    | 'party'
+    | 'payment-in'
+    | 'stock'
+    | 'purchase'
+    | 'payment-out'
+    | 'tips';
   chip: string;
   title: string;
   note: string;
