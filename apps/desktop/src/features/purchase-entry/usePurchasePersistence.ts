@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   BillingApi,
   PurchaseBill,
@@ -22,7 +16,8 @@ interface Options {
   api: BillingApi;
   form: PurchaseForm;
   restored: boolean;
-  supplierInput: RefObject<HTMLInputElement | null>;
+  /** The purchase was not saved; a check here or Rust says why. */
+  onRefused: (message: string) => void;
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
   onSaved: (bill: PurchaseBill, andNew: boolean) => void;
@@ -44,7 +39,7 @@ export function usePurchasePersistence({
   api,
   form,
   restored,
-  supplierInput,
+  onRefused,
   onDirty,
   onBusy,
   onSaved,
@@ -148,7 +143,7 @@ export function usePurchasePersistence({
         input = buildPurchase(form).input;
       } catch (cause) {
         setError(errorMessage(cause));
-        if (!form.supplierId) supplierInput.current?.focus();
+        onRefused(errorMessage(cause));
         return;
       }
       const signature = purchaseSignature(input);
@@ -169,13 +164,16 @@ export function usePurchasePersistence({
       } catch (cause) {
         // Rust errors are shown as they are (for example a duplicate
         // supplier bill no.); the bill stays on screen.
-        if (mounted.current) setError(errorMessage(cause));
+        if (mounted.current) {
+          setError(errorMessage(cause));
+          onRefused(errorMessage(cause));
+        }
       } finally {
         saveLock.current = false;
         if (mounted.current) setSaving(false);
       }
     },
-    [api, form, supplierInput, onDirty, onSaved],
+    [api, form, onRefused, onDirty, onSaved],
   );
   return {
     dirty,

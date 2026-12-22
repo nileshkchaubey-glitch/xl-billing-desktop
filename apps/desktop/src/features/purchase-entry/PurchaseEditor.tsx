@@ -17,7 +17,9 @@ import type {
   PurchaseInput,
   PurchaseRateHistory,
 } from '../../../../../packages/contracts';
-import { ErrorBanner, Field } from '../../components/ui';
+import { TextArea } from '../../components/FormControls';
+import { Field } from '../../components/ui';
+import { withoutProblems, withoutRow } from '../../lib/fieldProblems';
 import { errorMessage, parseDisplayDate, rupees } from '../../lib/money';
 import { PURCHASE_PARTY_TYPES } from '../../lib/partyType';
 import { ItemDialog, PartyDialog } from '../masters/MasterDialogs';
@@ -37,6 +39,10 @@ import {
   type PurchaseEditorLine,
   type PurchaseForm,
 } from './purchaseModel';
+import {
+  findPurchaseProblems,
+  type PurchaseProblems,
+} from './purchaseProblems';
 import { usePurchaseAmendment } from './usePurchaseAmendment';
 import { usePurchasePersistence } from './usePurchasePersistence';
 import { usePurchasePreview } from './usePurchasePreview';
@@ -113,7 +119,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
     const [numberPreview, setNumberPreview] = useState(
       editingBill
         ? `${editingBill.purchaseNumber} · Version ${editingBill.revision}`
-        : 'Number on save',
+        : 'Purchase no. given on save',
     );
     useEffect(() => {
       if (editingBill) return;
@@ -121,7 +127,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
       try {
         date = parseDisplayDate(form.billDate);
       } catch {
-        setNumberPreview('Number preview needs a valid bill date');
+        setNumberPreview('Check the bill date to see the purchase no.');
         return;
       }
       let current = true;
@@ -133,7 +139,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
         .catch((cause) => {
           if (current)
             setNumberPreview(
-              `Number preview unavailable: ${errorMessage(cause)}`,
+              `Cannot show the next purchase no.: ${errorMessage(cause)}`,
             );
         });
       return () => {
@@ -215,11 +221,45 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
       (saving: boolean) => onBusy(saving || !!createIntent),
       [onBusy, createIntent],
     );
+    // Red text under the fields, found by the last refused save (#136).
+    const [problems, setProblems] = useState<PurchaseProblems>({});
+    const [marked, setMarked] = useState(false);
+    const [refusals, setRefusals] = useState(0);
+    const workspace = useRef<HTMLDivElement>(null);
+    // The field in use, also while a save locks the fields.
+    const lastField = useRef<HTMLElement | null>(null);
+    const showProblems = useCallback(
+      (refusal: string) => {
+        const found = findPurchaseProblems(
+          form,
+          items,
+          refusal,
+          editingBill ? reason : undefined,
+        );
+        setProblems(found);
+        setMarked(Object.keys(found).length > 0);
+        setRefusals((count) => count + 1);
+      },
+      [form, items, editingBill, reason],
+    );
+    useEffect(() => {
+      if (refusals)
+        workspace.current
+          ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+          ?.focus();
+    }, [refusals]);
+    // Once all the red fields are changed, no old message stays.
+    const messages = Object.values(problems);
+    const problemText =
+      messages.length > 1 ? 'Check the fields in red.' : (messages[0] ?? null);
+    const showRefusal = !marked || (!!problems.supplierBillNo && !messages[1]);
+    const fixed = (match: (field: string) => boolean) =>
+      setProblems((current) => withoutProblems(current, match));
     const creation = usePurchasePersistence({
       api,
       form,
       restored: !editingBill && !!initialDraft,
-      supplierInput,
+      onRefused: showProblems,
       onDirty,
       onBusy: reportBusy,
       onSaved,
@@ -230,6 +270,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
       bill: editingBill,
       form,
       reason,
+      onRefused: showProblems,
       onDirty,
       onBusy: reportBusy,
       onSaved,
@@ -247,10 +288,18 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
     const createSave = creation.save;
     const amendSave = amendment.save;
     const save = useCallback(
-      (andNew: boolean) =>
-        editingBill ? amendSave(false) : createSave(andNew),
+      (andNew: boolean) => {
+        setProblems({});
+        setMarked(false);
+        return editingBill ? amendSave(false) : createSave(andNew);
+      },
       [editingBill, amendSave, createSave],
     );
+    // The fields are locked while saving; the one in use gets the focus back.
+    useEffect(() => {
+      if (error && !saving && document.activeElement === document.body)
+        lastField.current?.focus();
+    }, [error, saving]);
     useImperativeHandle(ref, () => ({ discard, flushDraft }), [
       discard,
       flushDraft,
@@ -264,10 +313,27 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
 
     function change(next: Partial<PurchaseForm>) {
       markDirty();
+      fixed(
+        (field) =>
+          field in next ||
+          (field === 'supplier' && 'supplierId' in next) ||
+          (field === 'dueDate' && 'billDate' in next) ||
+          (field === 'supplierBillNo' && 'supplierId' in next) ||
+          (field === 'discount' && 'discountKind' in next) ||
+          // These are compared with the total, which changes with the others.
+          (field === 'paidNow' &&
+            ['discount', 'otherCharges', 'roundOff'].some(
+              (name) => name in next,
+            )),
+      );
       setForm((current) => ({ ...current, ...next }));
     }
     function updateLine(row: number, next: Partial<PurchaseEditorLine>) {
       markDirty();
+      fixed(
+        (field) =>
+          /^(items|discount|paidNow)$/.test(field) || field.endsWith(`-${row}`),
+      );
       setForm((current) => ({
         ...current,
         lines: current.lines.map((line, index) =>
@@ -293,6 +359,8 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
       focusItem(form.lines.length);
     }
     function removeRow(row: number) {
+      fixed((field) => /^(discount|paidNow)$/.test(field));
+      setProblems((current) => withoutRow(current, row));
       change({
         lines:
           form.lines.length === 1
@@ -328,7 +396,13 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
 
     return (
       <div
+        ref={workspace}
         className="invoice-workspace purchase-workspace"
+        onFocusCapture={(event) => {
+          // React also sends the focus of the dialogs opened from here.
+          if (event.currentTarget.contains(event.target))
+            lastField.current = event.target;
+        }}
         role="region"
         aria-label={editingBill ? 'Edit Purchase' : 'New Purchase'}
       >
@@ -345,23 +419,22 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
             {notice}
           </p>
         )}
-        <ErrorBanner message={error} />
         {editingBill && (
           <div className="invoice-edit-reason card purchase-edit-reason">
             <p>
               Purchase number and Supplier cannot change. The earlier version
-              stays saved and stock is posted again.
+              stays saved, and stock changes with this edit.
             </p>
-            <Field label="Reason for changes">
-              <textarea
+            <Field label="Reason for changes" required error={problems.reason}>
+              <TextArea
                 ref={reasonInput}
                 rows={1}
-                required
                 maxLength={1000}
                 value={reason}
                 disabled={saving}
                 onChange={(event) => {
                   markDirty();
+                  fixed((field) => field === 'reason');
                   setReason(event.target.value);
                 }}
               />
@@ -374,6 +447,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
               form={form}
               parties={parties}
               saving={saving}
+              problems={problems}
               fixedSupplierName={editingBill?.supplierName}
               toPay={toPay?.id === form.supplierId ? toPay.paise : null}
               supplierInput={supplierInput}
@@ -398,6 +472,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
               rates={rates}
               rateErrors={rateErrors}
               saving={saving}
+              problems={problems}
               itemInputs={itemInputs}
               packsInputs={packsInputs}
               onChooseItem={chooseItem}
@@ -418,6 +493,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
             totals={preview.totals}
             error={preview.error}
             pending={preview.pending}
+            problems={problems}
             dirty={dirty}
             saving={saving}
             editing={!!editingBill}
@@ -428,6 +504,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
           editing={!!editingBill}
           dirty={dirty}
           saving={saving}
+          problem={showRefusal ? error : problemText}
           total={preview.totals?.totalPaise ?? null}
           onCancel={onCancel}
           onSave={save}

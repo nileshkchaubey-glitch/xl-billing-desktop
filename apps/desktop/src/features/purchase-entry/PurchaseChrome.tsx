@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { PurchaseBill } from '../../../../../packages/contracts';
+import { Button } from '../../components/FormControls';
 import { Modal } from '../../components/ui';
 import { displayDate, money } from '../../lib/money';
 import { signedMoney } from './purchaseModel';
@@ -22,8 +23,8 @@ export function PurchaseHeading({
   return (
     <header className="page-heading new-sale-heading purchase-heading">
       <div className="new-sale-title">
-        <span className="work-chip">Purchase</span>
         <h1>{title}</h1>
+        <span className="list-chip">Purchase</span>
         <span
           className={`draft-chip ${draftStatus.startsWith('Draft not') ? 'draft-chip--error' : ''}`}
           role="status"
@@ -34,11 +35,11 @@ export function PurchaseHeading({
       <div className="new-sale-heading-actions">
         {workspaceControls}
         <div role="status">
-          <span className="muted purchase-number">{numberPreview}</span>
+          <span className="muted">{numberPreview}</span>
         </div>
-        <button type="button" className="button subtle" onClick={onHelp}>
+        <Button onClick={onHelp}>
           Keyboard help <kbd>?</kbd>
-        </button>
+        </Button>
       </div>
     </header>
   );
@@ -59,6 +60,7 @@ export function PurchaseActions({
   editing = false,
   dirty,
   saving,
+  problem,
   total,
   onCancel,
   onSave,
@@ -67,22 +69,28 @@ export function PurchaseActions({
   editing?: boolean;
   dirty: boolean;
   saving: boolean;
+  /** Why the last save did not work. */
+  problem: string | null;
   total: string | null;
   onCancel: () => void;
   onSave: (andNew: boolean) => Promise<void>;
 }) {
   return (
     <footer className="invoice-actions purchase-actions">
+      {problem && (
+        <p className="invoice-problem" role="alert">
+          Not saved. <span>{problem}</span>
+        </p>
+      )}
       <div className="draft-status">
         <span className="status-dot" />
         <span>
-          {dirty ? (editing ? 'Changes pending' : 'Draft pending') : 'Ready'}
+          {dirty
+            ? editing
+              ? 'Changes not saved'
+              : 'Purchase not saved'
+            : 'Ready'}
         </span>
-        {dirty && (
-          <span className="unsaved-label">
-            {editing ? 'Unsaved changes' : 'Unsaved purchase'}
-          </span>
-        )}
       </div>
       <div
         className="invoice-action-totals purchase-action-totals"
@@ -94,36 +102,27 @@ export function PurchaseActions({
         </span>
       </div>
       <div className="action-buttons">
-        <button
-          type="button"
-          className="button"
-          aria-keyshortcuts="Escape"
-          onClick={onCancel}
-          disabled={saving}
-        >
+        <Button shortcut="Esc" onClick={onCancel} disabled={saving}>
           Cancel / Back
-        </button>
+        </Button>
+        {/* The key is part of the name here: "Save & New F9". */}
         {!editing && (
-          <button
-            type="button"
-            className="button purchase-save-new"
+          <Button
             aria-keyshortcuts="Control+Shift+S F9"
             onClick={() => void onSave(true)}
             disabled={saving}
           >
             Save &amp; New <kbd>F9</kbd>
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className="button primary purchase-save"
+        <Button
+          kind="main"
           aria-keyshortcuts="Control+S F8"
           onClick={() => void onSave(false)}
-          disabled={saving}
+          busyText={saving ? 'Saving…' : undefined}
         >
-          {saving ? 'Saving…' : editing ? 'Save changes' : 'Save purchase'}{' '}
-          <kbd>F8</kbd>
-        </button>
+          {editing ? 'Save changes' : 'Save purchase'} <kbd>F8</kbd>
+        </Button>
       </div>
       <ul className="key-hint-bar" aria-label="Purchase keys">
         {KEY_HINTS.filter(

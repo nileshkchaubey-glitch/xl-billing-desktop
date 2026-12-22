@@ -6,7 +6,10 @@ import {
   parseRupees,
   type EditorLine,
 } from '../../lib/money';
+import type { FieldProblems } from '../../lib/fieldProblems';
 import type { InvoiceEditorValues } from './invoiceSnapshot';
+
+export { withoutProblems, withoutRow } from '../../lib/fieldProblems';
 
 /**
  * Where the mistakes are after a save was refused (#135). This never decides
@@ -14,7 +17,7 @@ import type { InvoiceEditorValues } from './invoiceSnapshot';
  * Rust checks again. Keys are 'party', 'invoiceDate' …, 'qty-0' for a row,
  * or 'items' when there is no row to save.
  */
-export type InvoiceProblems = Record<string, string>;
+export type InvoiceProblems = FieldProblems;
 
 function mistake(check: () => unknown): string | null {
   try {
@@ -91,33 +94,6 @@ export function findProblems(
     }
   }
   return found;
-}
-
-/** Changing a field takes its red text away; the other fields keep theirs. */
-export function withoutProblems(
-  problems: InvoiceProblems,
-  match: (field: string) => boolean,
-): InvoiceProblems {
-  const left = Object.entries(problems).filter(([field]) => !match(field));
-  return left.length === Object.keys(problems).length
-    ? problems
-    : Object.fromEntries(left);
-}
-
-/** The rows below a removed row move up, and their red text goes with them. */
-export function withoutRow(
-  problems: InvoiceProblems,
-  removed: number,
-): InvoiceProblems {
-  return Object.fromEntries(
-    Object.entries(problems).flatMap(([field, message]) => {
-      const [name, row] = field.split('-');
-      if (row === undefined || Number(row) < removed) return [[field, message]];
-      return Number(row) === removed
-        ? []
-        : [[`${name}-${Number(row) - 1}`, message]];
-    }),
-  );
 }
 
 /** The totals cannot be worked out, and the reason is already at a field. */

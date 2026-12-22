@@ -17,6 +17,8 @@ interface Options {
   bill?: PurchaseBill;
   form: PurchaseForm;
   reason: string;
+  /** The edit was not saved; a check here or Rust says why. */
+  onRefused: (message: string) => void;
   onDirty: (dirty: boolean) => void;
   onBusy: (busy: boolean) => void;
   onSaved: (bill: PurchaseBill, andNew: boolean) => void;
@@ -36,6 +38,7 @@ export function usePurchaseAmendment({
   bill,
   form,
   reason,
+  onRefused,
   onDirty,
   onBusy,
   onSaved,
@@ -90,6 +93,7 @@ export function usePurchaseAmendment({
         input = buildPurchase(form).input;
       } catch (cause) {
         setError(errorMessage(cause));
+        onRefused(errorMessage(cause));
         return;
       }
       const signature = `${purchaseSignature(input)}\n${reason.trim()}`;
@@ -110,13 +114,16 @@ export function usePurchaseAmendment({
         onDirty(false);
         onSaved(saved, andNew);
       } catch (cause) {
-        if (mounted.current) setError(errorMessage(cause));
+        if (mounted.current) {
+          setError(errorMessage(cause));
+          onRefused(errorMessage(cause));
+        }
       } finally {
         lock.current = false;
         if (mounted.current) setSaving(false);
       }
     },
-    [api, bill, form, reason, onDirty, onSaved],
+    [api, bill, form, reason, onRefused, onDirty, onSaved],
   );
   return {
     dirty,

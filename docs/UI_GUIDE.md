@@ -47,7 +47,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - An invoice number is reserved only on successful save. Suggest the Party's last rate or the master rate; the user can override.
 - Show Packs, Qty, Final Qty and Rate separately. After stock starts, the Item cell shows "Stock now" and a text "Short: will be …" label as plain text (never focusable, never blocks Save); saved-bill stock warnings use the existing message above the saved invoice. Totals, discount, Received now and balance stay visible. The opaque Save/Print bar keeps clearance; `revealRow` keeps the focused row above it.
 - A save that is refused shows "Not saved." and the reason in the Save bar, red text at each wrong field (`invoiceProblems.ts`) and puts the focus on the first one. Changing a field clears its text. `findProblems` only says where the mistakes are; the save checks and Rust decide. After a failed save the focus returns to the field in use.
-- Styles are in `screen-bills.css`, in the Sale blue. Column widths, the place of the totals card and the sticky parts stay in `billing-focus.css`. New Purchase still has the old style (#136).
+- Styles are in `screen-bills.css`, in the Sale blue. Column widths, the place of the totals card and the sticky parts stay in `billing-focus.css`. New Purchase uses the same rules.
 - Inputs keep stable focus during live calculation. Reject invalid quantity precision, dates, overpayment and negative values through the existing rules.
 - Drafts survive debounce, guarded navigation and save errors with explicit Resume or Discard. Save submits once while pending, clears the matching draft, then opens the saved invoice and shows "Bill … saved". The next New Sale shows "Last saved" in its Save bar until something is typed. Print only confirmed saved data.
 
@@ -73,11 +73,11 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 
 ## New Purchase
 
-- Same Focus Mode, layout and draft rules as New Sale, in teal (`--work-purchase`): top band, PURCHASE chip, tinted header and totals cards, teal table header, Save button and key-hint bar. Styles live in `purchase-entry.css`.
+- Same Focus Mode, look, red text and draft rules as New Sale, in teal (`--work-purchase`): PURCHASE chip, count, Total and Save button. The look comes from `screen-bills.css`; `screen-purchase-entry.css` has what is only here (key list, more totals) and `purchase-entry.css` the column widths.
 - Supplier lookup lists only Supplier and Both parties; quick-create offers Supplier first. The number shows as "PUR/… given on save" and is taken only on save.
 - Every amount (line Amount, Final Qty, Subtotal, Discount, Round-off, Total) comes from Rust `preview_purchase`; React only sends what was typed. The note "Discount and freight stay separate from item cost" stays under the totals.
 - Under each line: last buy rate per unit, its date and % change (text only, never focusable). Over 25% either way shows a warning text; it never blocks Save.
-- Request key: a retry of the same bill reuses it; after a change the next save gets a new one. Rust messages (for example a duplicate supplier bill no.) are shown as they are and the bill stays on screen.
+- Request key: a retry of the same bill reuses it; after a change the next save gets a new one. Rust messages (for example a duplicate supplier bill no.) are shown as they are in the Save bar and the bill stays on screen. `findPurchaseProblems` (`purchaseProblems.ts`) then puts red text at the fields it can name; it never decides whether a purchase can be saved.
 - F8 shows the saved bill; F9 opens a fresh form with a one-line "Saved PUR/…" note. The purchase draft is separate from the sale draft.
 - Esc (or Cancel / Back, or Done on the saved bill) goes to Purchases.
 - The supplier line shows the supplier's To pay (Rust `supplier_to_pay`). Footer: Paid now (₹), its method and reference (Enter moves Round-off → Paid now → Method → Reference) and a Balance preview. Paid now is sent as `paidNow` only when more than 0; Rust saves it as an allocated Payment-Out in the same save. Edit Purchase does not show Paid now. The saved bill shows Paid now and To pay, and Quick Pay when something is left to pay.

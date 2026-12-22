@@ -1,1 +1,127 @@
-/* New Purchase and Edit Purchase (#136). Values only from tokens.css, inside @media screen. */
+/* New Purchase and Edit Purchase (#136). Values only from tokens.css, inside @media screen.
+   The entry look is shared with New Sale in screen-bills.css; here is only what
+   is different: the teal work colour, more columns, more totals and the key
+   list. */
+@media screen {
+  .app-shell.premium-workspace:is(
+      [data-screen='new-purchase'],
+      [data-screen='edit-purchase']
+    ) {
+    --screen-work: var(--work-purchase);
+    --screen-work-soft: var(--work-purchase-soft);
+
+    /* The key list makes the Save bar higher than on New Sale. */
+    .main-content.editor-content {
+      padding-bottom: 180px;
+    }
+
+    .purchase-workspace {
+      .purchase-meta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .purchase-meta .party-field {
+        grid-column: 1 / -1;
+      }
+
+      /* Lines: numbers on the right, the rate kind on the left. */
+      .purchase-line-table th:not(.item-column, :nth-child(7)) {
+        text-align: right;
+      }
+      .purchase-line-table th:is(.row-number, :nth-child(7)) {
+        text-align: left;
+      }
+      .purchase-line-table :is(.stock-column, .final-qty, .amount-column) {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .purchase-line-table td.stock-column {
+        color: var(--work-stock);
+        font-size: var(--fs-12);
+        font-weight: 600;
+      }
+      .purchase-line-table select {
+        width: 100%;
+        height: calc(var(--control) - var(--sp-8));
+        min-height: 0;
+        padding: 0 var(--sp-4);
+        border: 1px solid var(--line);
+        border-radius: var(--r-6);
+        background-color: var(--panel);
+        color: var(--text);
+        font-size: var(--fs-13);
+      }
+      .purchase-line-table select:focus-visible {
+        border-color: var(--accent);
+        outline: 2px solid var(--accent);
+        outline-offset: 0;
+      }
+      /* Last buy rate under each line: text only, never focusable. */
+      .purchase-line-table .line-buy {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--sp-8);
+        margin-top: var(--sp-4);
+        color: var(--text-2);
+        font-size: var(--fs-12);
+        line-height: 1.3;
+      }
+      .purchase-line-table .line-buy-change {
+        color: var(--text);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Totals */
+      .purchase-totals .purchase-charges {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 104px);
+      }
+      .purchase-totals .purchase-paid-now {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 96px);
+      }
+      .purchase-totals .summary-row strong {
+        font-variant-numeric: tabular-nums;
+      }
+      .purchase-totals[data-stale] strong {
+        opacity: 0.6;
+      }
+      .purchase-totals .purchase-hint {
+        display: block;
+        margin: var(--sp-4) 0 0;
+        color: var(--text-2);
+        font-size: var(--fs-12);
+      }
+
+      .key-hint-bar {
+        display: flex;
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+        gap: 0 var(--sp-12);
+        margin: 0;
+        padding: 0;
+        color: var(--text-2);
+        font-size: var(--fs-12);
+        list-style: none;
+      }
+      .key-hint-bar kbd {
+        color: inherit;
+        font-size: var(--fs-12);
+      }
+    }
+  }
+
+  @container billing (min-width: 970px) {
+    .app-shell.premium-workspace:is(
+        [data-screen='new-purchase'],
+        [data-screen='edit-purchase']
+      )
+      .purchase-workspace {
+      .purchase-meta {
+        grid-template-columns: minmax(0, 1.4fr) 200px 124px 150px minmax(0, 1fr);
+      }
+      .purchase-meta .party-field {
+        grid-column: auto;
+      }
+    }
+  }
+}

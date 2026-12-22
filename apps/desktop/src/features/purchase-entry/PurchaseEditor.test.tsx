@@ -415,14 +415,20 @@ describe('New Purchase', () => {
     const user = await openPurchase(api);
     await user.keyboard('{F8}');
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Select a Supplier',
+      'Not saved. Check the fields in red.',
     );
-    expect(screen.getByRole('combobox', { name: 'Supplier' })).toHaveFocus();
+    const lookup = screen.getByRole('combobox', { name: 'Supplier' });
+    const itemBox = screen.getByRole('combobox', { name: 'Item 1' });
+    expect(lookup).toHaveFocus();
+    expect(lookup).toHaveAccessibleDescription(/Choose a Supplier\./);
+    expect(itemBox).toHaveAccessibleDescription(/Add at least one Item\./);
     await chooseSupplier(user);
+    expect(lookup).not.toHaveAttribute('aria-invalid', 'true');
     await user.keyboard('{F8}');
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Add at least one Item',
+      'Not saved. Add at least one Item.',
     );
+    expect(itemBox).toHaveFocus();
     expect(api.createPurchase).not.toHaveBeenCalled();
   });
 
