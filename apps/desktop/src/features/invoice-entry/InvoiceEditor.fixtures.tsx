@@ -168,6 +168,10 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
       .fn()
       .mockResolvedValue({ rows: [], totalRows: 0, activeTotalPaise: '0' }),
     supplierToPay: vi.fn(),
+    partyDueTotal: vi.fn(async (partyIds: string[]) => ({
+      partyCount: partyIds.length,
+      duePaise: '0',
+    })),
     supplierOpenBills: vi.fn().mockResolvedValue([]),
     supplierStatement: vi.fn(),
     stockSummary: vi.fn(),

@@ -13,6 +13,10 @@ export interface BusinessInput {
 }
 /** Stored in `parties.party_type` (schema 12). Missing in old data means CUSTOMER. */
 export type PartyType = 'CUSTOMER' | 'SUPPLIER' | 'BOTH';
+export interface PartyDueTotal {
+  partyCount: number;
+  duePaise: Paise;
+}
 export interface Party {
   city: string;
   id: string;
@@ -962,6 +966,8 @@ export interface BillingApi {
   getPaymentOut(id: string): Promise<SupplierPaymentDetail>;
   listPaymentsOut(filter: SupplierPaymentFilter): Promise<SupplierPaymentPage>;
   supplierToPay(supplierId: string): Promise<SupplierToPay>;
+  /** Due total of the Parties shown in the Party list, added up in Rust. */
+  partyDueTotal(partyIds: string[]): Promise<PartyDueTotal>;
   supplierOpenBills(supplierId: string): Promise<SupplierDue[]>;
   supplierStatement(
     filter: SupplierStatementFilter,

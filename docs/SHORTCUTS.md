@@ -61,6 +61,15 @@ Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit li
 | Back to search                                     | Escape              |
 | Purchase page: back to Purchases when nothing open | Escape              |
 
+## Parties
+
+| Action                                  | Key                 |
+| --------------------------------------- | ------------------- |
+| From search to the first Party          | Down                |
+| Move between Parties                    | Up/Down, Home / End |
+| Show the details of the focused Party   | Enter               |
+| Back to search; again clears the search | Escape              |
+
 ## Payment-In
 
 | Action                                                     | Key         |
