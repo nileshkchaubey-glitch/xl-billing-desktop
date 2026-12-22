@@ -129,7 +129,9 @@ it('routes between collection view and existing native financial reports', async
       name: 'Who has to pay (Outstanding)',
     }),
   );
-  expect(screen.getByLabelText('Report')).toHaveValue('RECEIVABLES');
+  expect(
+    screen.getByRole('heading', { name: 'Who has to pay (Outstanding)' }),
+  ).toBeVisible();
   expect(
     screen.queryByLabelText('Daily collection summary'),
   ).not.toBeInTheDocument();

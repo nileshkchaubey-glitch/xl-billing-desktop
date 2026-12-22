@@ -140,17 +140,21 @@ it('keeps the chosen report and its filters when coming back to Reports', async 
   await screen.findByRole('heading', { name: 'New Sale' });
   await openPage(user, 'Reports');
   await user.click(screen.getByRole('button', { name: 'Sale Report' }));
-  await user.selectOptions(screen.getByLabelText('Report'), 'AGING');
+  const aging = 'Overdue by days (Ageing)';
+  await user.click(screen.getByRole('button', { name: aging }));
   await user.click(screen.getByRole('button', { name: 'Run report' }));
-  await screen.findByText('No records match these filters.');
+  await screen.findByText('Nothing matches these filters.');
 
   await openPage(user, 'Sale');
   vi.mocked(api.financialReport).mockClear();
   await openPage(user, 'Reports');
-  expect(screen.getByLabelText('Report')).toHaveValue('AGING');
+  expect(screen.getByRole('button', { name: aging })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   // The shown report is loaded again with fresh data.
   expect(
-    await screen.findByText('No records match these filters.'),
+    await screen.findByText('Nothing matches these filters.'),
   ).toBeVisible();
   expect(api.financialReport).toHaveBeenCalledWith(
     expect.objectContaining({ kind: 'AGING' }),

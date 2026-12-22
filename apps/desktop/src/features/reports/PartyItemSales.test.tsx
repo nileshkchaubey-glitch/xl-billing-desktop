@@ -77,7 +77,9 @@ it('opens the new workspace and runs exact Party and Item filters explicitly', a
   await user.click(
     screen.getByRole('button', { name: 'Who has to pay (Outstanding)' }),
   );
-  expect(screen.getByLabelText('Report')).toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { name: 'Who has to pay (Outstanding)' }),
+  ).toBeInTheDocument();
   expect(
     screen.queryByRole('region', { name: 'Party and Item sales analytics' }),
   ).not.toBeInTheDocument();
