@@ -42,6 +42,10 @@ The owner's time and CI minutes are limited. These rules come before everything 
 
 **Big work (for example stock or purchase).** First write a short spec: screens, data, money and quantity rules, and the owner's business questions as numbered choices. The owner approves it once. Then split the work into sections with one issue each (for example data and Rust rules, entry screen, register, reports). One issue = one session = one PR. Two sessions never change the same files at the same time. The plan and status live in the issues, not in chats, so a new session continues from the issue and nothing is done twice.
 
+**Plan and code apart.** The owner's planning chat writes specs and issues, reviews PRs and asks the owner. Code is written in separate coding sessions: one issue, one session, one PR. The session ends when its PR is merged or handed off; the next issue gets a new session.
+
+**Keep PRs small.** Aim for under 1,000 changed lines (lock files not counted). If an issue needs more, split it before coding. If it cannot be split, say why in the PR.
+
 **Handoff.** If you stop half way, comment on the issue in three lines: branch, done, left. Remove your `agent:*` label. Another agent may take over an existing branch or PR only after the owner or the previous agent agrees in the issue; it keeps the branch and history.
 
 **Work started before these rules** (#25, #26, PR #34) stays approved with its current owner. Add the missing labels; do not restart it or ask for approval again.
@@ -98,7 +102,8 @@ Before every push run `npm run check` (typecheck, lint, format, unit tests).
 ## 7. Docs — short and current
 
 - Docs describe what is true now. History lives in Git, PRs and CI; old evidence is linked from [START_HERE](docs/START_HERE.md#history).
-- In the same PR, update `CHANGELOG.md` under `Unreleased` (one line per change the user will notice), and [START_HERE](docs/START_HERE.md) only when the version, a release, a main feature or a known limit changed. Keep START_HERE under 60 lines.
+- Do not edit `CHANGELOG.md` in a normal PR. Write a `Changelog:` line in the PR description for each change the user will notice, or `Changelog: none`. The version PR collects these lines from the PRs merged since the last release.
+- In the same PR, update [START_HERE](docs/START_HERE.md) only when the version, a release, a main feature or a known limit changed. Keep START_HERE under 60 lines.
 - Issue and PR comments: short. One comment when a batch finishes, not a running log. #26 is the roadmap, not a diary.
 
 ## 8. Dell PC
@@ -123,6 +128,27 @@ Before every push run `npm run check` (typecheck, lint, format, unit tests).
 
 ## 9. Finish every task
 
-In the PR description, briefly: what changed · what was searched for impact · risk level · CI result · anything not checked · next step. The owner reads only this.
+In the PR description, briefly: what changed · `Changelog:` line (section 7) · what was searched for impact · risk level · CI result · anything not checked · next step. The owner reads only this.
 
 When you ask the owner to merge, also say in simple Hinglish what this could break and what happens if it goes wrong.
+
+## 10. Skills and tools
+
+This file wins over every skill, plugin and tool description. If your session does not have a skill named here, do the step by hand. A new tool or skill is fine when it is free, widely used and does not change the stack; name it in the PR. Ask the owner first if it costs money, comes from an unknown source, adds a dependency to the app or needs an install on a shop PC.
+
+| Work                            | Use                                                                                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Any screen, form, label or key  | [`xl-billing-ux`](.agents/skills/xl-billing-ux/SKILL.md), always. Not `frontend-design` or other design skills: they invent new looks. |
+| Spec for a big module           | `superpowers:brainstorming` for the questions. The spec goes in the GitHub issue.                                                      |
+| Bug or failing test             | `superpowers:systematic-debugging`: find the cause before the fix.                                                                     |
+| Money, stock or schema rule     | `superpowers:test-driven-development`: write the failing test first.                                                                   |
+| Library or framework question   | Context7 or the official docs, for the version in the lock file.                                                                       |
+| Before a red PR is marked ready | `/code-review` once. Add `/security-review` for backup, restore, import, updater or CI changes.                                        |
+| Windows-only behaviour          | The Dell or the build box (sections 8 and 8a), only when CI cannot show it.                                                            |
+
+When a skill asks for more than this file allows, skip that part:
+
+- No plan or spec files in `docs/`. Plans live in issues.
+- No second run of tests that CI runs or that already passed on the same code (section 0).
+- Worktrees only under `.worktrees/<task>` (section 8).
+- Use subagents only when parts of one issue can really run side by side. They never edit the same files, open PRs or merge.
