@@ -242,6 +242,10 @@
     tr[data-invoice-state='CANCELLED'] :is(td, .invoice-link) {
       color: var(--text-2);
     }
+    .sales-party-cell {
+      min-width: 0;
+      font-weight: 400;
+    }
     .sales-party-cell span {
       max-width: none;
     }
