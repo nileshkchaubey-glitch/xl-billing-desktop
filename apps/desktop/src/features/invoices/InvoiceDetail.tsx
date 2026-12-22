@@ -11,6 +11,7 @@ import { Button, Select, TextArea } from '../../components/FormControls';
 import { useToast } from '../../components/SaveMessages';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
 import { MoveToBinDialog } from '../../components/MoveToBinDialog';
+import { revisionAction, savedAt } from '../../lib/billVersions';
 import { displayDate, errorMessage, money } from '../../lib/money';
 import { InvoiceDocument } from './InvoiceDocument';
 import type { PrintTemplate } from './printOptions';
@@ -19,7 +20,6 @@ import {
   pdfFileName,
 } from '../../components/PdfExportActions';
 import { StatusBadge } from '../../components/StatusBadge';
-import { revisionAction, savedAt } from '../purchases/purchaseRegisterModel';
 import {
   invoicePaymentStatus,
   invoiceStatusTone,

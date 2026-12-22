@@ -10,15 +10,10 @@ import { ListHeading } from '../../components/register/ListParts';
 import { useToast } from '../../components/SaveMessages';
 import { StatusBadge } from '../../components/StatusBadge';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
+import { indiaDateOf, revisionAction, savedAt } from '../../lib/billVersions';
 import { displayDate, errorMessage, money } from '../../lib/money';
 import { signedMoney } from '../purchase-entry/purchaseModel';
-import {
-  indiaDateOf,
-  purchaseState,
-  purchaseStateTone,
-  revisionAction,
-  savedAt,
-} from './purchaseRegisterModel';
+import { purchaseState, purchaseStateTone } from './purchaseRegisterModel';
 
 function discountText(bill: PurchaseBill) {
   return bill.discount.kind === 'PERCENT'

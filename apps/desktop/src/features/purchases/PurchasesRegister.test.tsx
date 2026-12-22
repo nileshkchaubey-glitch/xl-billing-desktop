@@ -3,13 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { BillingApi } from '../../../../../packages/contracts';
 import App from '../../app/App';
+import { savedAt } from '../../lib/billVersions';
 import { openPage } from '../../app/testNavigation';
 import {
   activeTotals,
   loadAllPurchases,
   purchaseExportRows,
   purchaseState,
-  savedAt,
 } from './purchaseRegisterModel';
 import { purchasesApi, registerRows, summary } from './purchases.fixtures';
 
