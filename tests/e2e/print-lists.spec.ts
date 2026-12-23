@@ -48,6 +48,15 @@ async function printed(page: Page, width: number) {
   return paper;
 }
 
+/** Page counts need one letter width: a build machine without Segoe UI falls
+ *  back to a much wider font. Arial, or Liberation Sans of the same width, is
+ *  on all of them. */
+async function sameLetters(paper: Page) {
+  await paper.addStyleTag({
+    content: '* { font-family: Arial, "Liberation Sans" !important; }',
+  });
+}
+
 async function pdfPages(paper: Page, path: string) {
   const pdf = await paper.pdf({
     path,
@@ -120,6 +129,7 @@ test('the Sale list prints on A4 with whole words, the Total once and no filters
     'contents',
   );
   await expect(paper.getByLabel('Search invoices')).toBeHidden();
+  await sameLetters(paper);
   const pages = await pdfPages(paper, testInfo.outputPath('sale-list.pdf'));
   expect(new Set(pages)).toEqual(new Set(['595x842']));
   expect(pages.length).toBeLessThanOrEqual(5);
@@ -191,6 +201,7 @@ test('a report prints without its menu and filters, and a wide one is landscape'
   await expect(paper.getByPlaceholder('Find a report')).toBeHidden();
   await expect(paper.locator('.report-filter-row')).toBeHidden();
   await expect(paper.getByRole('button', { name: 'Print' })).toHaveCount(0);
+  await sameLetters(paper);
   const pages = await pdfPages(paper, testInfo.outputPath('purchases.pdf'));
   expect(new Set(pages)).toEqual(new Set(['842x595']));
   expect(pages.length).toBeLessThanOrEqual(3);
