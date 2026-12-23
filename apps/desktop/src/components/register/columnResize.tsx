@@ -143,6 +143,8 @@ interface SessionWidths {
   widths: Record<string, number>;
   /** The column that was moved last. */
   moved: string;
+  /** The column that takes the extra room. */
+  grow: string | undefined;
 }
 const sessionWidths = new Map<string, SessionWidths>();
 
@@ -177,7 +179,7 @@ export function useSessionColumnWidths<K extends string>(
   ) as Record<K, number>;
   const moved = saved?.moved as K | undefined;
   const shown = sized
-    ? fillWidths(keys, widths, room, growColumn(keys, widths, moved))
+    ? fillWidths(keys, widths, room, saved?.grow as K | undefined)
     : undefined;
   function clamp(key: K, value: number) {
     const spec = specs[key];
@@ -205,15 +207,26 @@ export function useSessionColumnWidths<K extends string>(
     // Another column than before: the widths on the screen are the new start.
     for (const column of keys)
       next[column] = sized && moved === key ? widths[column] : width(column);
-    if (!sized && table.current) {
-      // The column that takes the extra room gives its empty part first.
-      const grow = growColumn(keys, next, key);
-      const content = grow && contentWidth(table.current, keys.indexOf(grow));
+    let grow = saved?.grow as K | undefined;
+    if (!sized || moved !== key) {
+      // Texts take the extra room, amounts only when there is no text.
+      const money = table.current ? moneyWidths(table.current) : [];
+      grow =
+        growColumn(
+          keys.filter((column, at) => column === key || !money[at]),
+          next,
+          key,
+        ) ?? growColumn(keys, next, key);
+      // It gives its empty part first.
+      const content =
+        grow && table.current
+          ? contentWidth(table.current, keys.indexOf(grow))
+          : 0;
       if (grow && content)
         next[grow] = Math.min(next[grow], Math.max(smallest(grow), content));
     }
     next[key] = clamp(key, value);
-    const state = { widths: next, moved: key };
+    const state = { widths: next, moved: key, grow };
     sessionWidths.set(register, state);
     setSaved(state);
   }
