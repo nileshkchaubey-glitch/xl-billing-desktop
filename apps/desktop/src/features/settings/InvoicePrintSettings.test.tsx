@@ -1,10 +1,21 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  render as renderPlain,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { expect, it, vi } from 'vitest';
 import type { WorkspacePreferences } from '../../../../../packages/contracts';
+import { ToastProvider } from '../../components/SaveMessages';
 import { makeApi, record } from '../invoice-entry/InvoiceEditor.fixtures';
 import { InvoicePrintSettings } from './InvoicePrintSettings';
 import { defaultPrintOptions } from '../invoices/printOptions';
+
+// Saves show the app's toast, so every render needs its provider.
+const render = (ui: ReactElement) =>
+  renderPlain(ui, { wrapper: ToastProvider });
 
 it.each([undefined, 'classic', 'compact-wholesale-a5'] as const)(
   'loads the saved default template %s without changing preferences',
@@ -78,7 +89,7 @@ it('persists and reloads the default, saves explicit Classic, and restores Class
     await user.click(
       screen.getByRole('button', { name: 'Save print settings' }),
     );
-    await screen.findByText('A5 print settings saved.');
+    await screen.findByText(/^Last saved: /);
     expect(onSaved).toHaveBeenLastCalledWith(saved);
     expect(saved).toMatchObject({
       density: 'COMFORTABLE',
@@ -164,7 +175,7 @@ it('keeps the chosen template for retry when saving fails', async () => {
     screen.getByRole('combobox', { name: 'Default print template' }),
   ).toHaveValue('compact-wholesale-a5');
   await user.click(screen.getByRole('button', { name: 'Save print settings' }));
-  await screen.findByText('A5 print settings saved.');
+  await screen.findByText(/^Last saved: /);
   expect(vi.mocked(api.savePreferences).mock.calls[1][0]).toEqual(
     vi.mocked(api.savePreferences).mock.calls[0][0],
   );
@@ -210,7 +221,7 @@ it.each([false, true])(
     await user.click(
       screen.getByRole('button', { name: 'Save print settings' }),
     );
-    await screen.findByText('A5 print settings saved.');
+    await screen.findByText(/^Last saved: /);
     expect(api.savePreferences).toHaveBeenLastCalledWith({
       ...initial,
       printOptions: { ...initial.printOptions, qty: false, finalQty: true },

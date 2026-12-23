@@ -534,11 +534,10 @@ try {
         page.getByRole('button', { name: /Backup Now/ }),
       ).toBeVisible();
       await capture('settings', width);
-      await page.getByRole('link', { name: /Workspace/ }).click();
+      await page.getByRole('link', { name: 'Business & Layout' }).click();
       await expect(
         page.getByRole('button', {
-          name: 'Save workspace layout',
-          exact: true,
+          name: 'Save screen layout',
         }),
       ).toBeVisible();
     });

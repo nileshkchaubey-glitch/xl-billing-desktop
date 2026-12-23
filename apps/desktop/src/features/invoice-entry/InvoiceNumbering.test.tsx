@@ -42,23 +42,34 @@ it('opens the shared settings editor over a dirty draft, preserves entry values 
   fireEvent.keyDown(window, { key: 'F8' });
   fireEvent.keyDown(window, { key: 'F9' });
   expect(api.createInvoice).not.toHaveBeenCalled();
-  await within(dialog).findByText('Indicative next number: XL/2026-27/000001');
+  await within(dialog).findByText('XL/2026-27/000001', { selector: 'strong' });
   await user.selectOptions(
-    within(dialog).getByLabelText('Invoice number format'),
+    within(dialog).getByLabelText('Bill number style'),
     'INV_CONTINUOUS',
   );
   await user.click(
-    within(dialog).getByRole('button', { name: 'Save invoice numbering' }),
+    within(dialog).getByRole('button', { name: 'Save bill numbers' }),
   );
-  await within(dialog).findByText(/Invoice numbering saved/);
+  await screen.findByText(/^Bill numbers saved/);
   await user.selectOptions(
-    within(dialog).getByLabelText('Entry column preset'),
+    within(dialog).getByLabelText('Columns in New Sale'),
+    'DETAILS',
+  );
+  // A choice that is not saved is not lost without a question.
+  await user.keyboard('{Escape}');
+  await user.click(
+    within(screen.getByRole('dialog', { name: 'Discard changes?' })).getByRole(
+      'button',
+      { name: 'Keep editing' },
+    ),
+  );
+  expect(within(dialog).getByLabelText('Columns in New Sale')).toHaveValue(
     'DETAILS',
   );
   await user.click(
-    within(dialog).getByRole('button', { name: 'Save entry columns' }),
+    within(dialog).getByRole('button', { name: 'Save columns' }),
   );
-  await within(dialog).findByText('Entry columns saved.');
+  await screen.findByText('New Sale columns saved');
   expect(api.savePreferences).toHaveBeenCalledWith({
     density: 'COMFORTABLE',
     salesColumns: 'DETAILED',

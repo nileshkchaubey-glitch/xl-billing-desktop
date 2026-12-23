@@ -1,12 +1,23 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  render as renderPlain,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { expect, it, vi } from 'vitest';
 import type {
   InvoiceNumberingConfiguration,
   InvoiceNumberPreview,
 } from '../../../../../packages/contracts';
+import { ToastProvider } from '../../components/SaveMessages';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 import { InvoiceNumberingSettings } from './InvoiceNumberingSettings';
+
+// Saves show the app's toast, so every render needs its provider.
+const render = (ui: ReactElement) =>
+  renderPlain(ui, { wrapper: ToastProvider });
 
 it('offers only fixed formats and saves explicitly with a read-only native preview', async () => {
   const user = userEvent.setup();
@@ -24,25 +35,23 @@ it('offers only fixed formats and saves explicitly with a read-only native previ
     />,
   );
   expect(
-    await screen.findByText('Indicative next number: XL/2026-27/000001'),
+    await screen.findByText('XL/2026-27/000001', { selector: 'strong' }),
   ).toBeInTheDocument();
   expect(screen.getAllByRole('option')).toHaveLength(2);
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   await user.selectOptions(
-    screen.getByLabelText('Invoice number format'),
+    screen.getByLabelText('Bill number style'),
     'INV_CONTINUOUS',
   );
   expect(
-    await screen.findByText('Indicative next number: INV-1096'),
+    await screen.findByText('INV-1096', { selector: 'strong' }),
   ).toBeInTheDocument();
   expect(api.previewInvoiceNumber).toHaveBeenLastCalledWith(
     '2026-10-22',
     'INV_CONTINUOUS',
   );
   expect(api.setInvoiceNumbering).not.toHaveBeenCalled();
-  await user.click(
-    screen.getByRole('button', { name: 'Save invoice numbering' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Save bill numbers' }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
   expect(api.setInvoiceNumbering).toHaveBeenCalledWith({
     mode: 'INV_CONTINUOUS',
@@ -67,30 +76,22 @@ it('keeps the selected format after a save failure and supports retry without ch
     .mockResolvedValueOnce({ mode: 'XL_FY' })
     .mockResolvedValue({ mode: 'INV_CONTINUOUS' });
   render(<InvoiceNumberingSettings api={api} />);
-  await screen.findByText('Indicative next number: XL/2026-27/000001');
+  await screen.findByText('XL/2026-27/000001', { selector: 'strong' });
   await user.selectOptions(
-    screen.getByLabelText('Invoice number format'),
+    screen.getByLabelText('Bill number style'),
     'INV_CONTINUOUS',
   );
-  await user.click(
-    screen.getByRole('button', { name: 'Save invoice numbering' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Save bill numbers' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Synthetic numbering busy',
   );
-  expect(screen.getByLabelText('Invoice number format')).toHaveValue(
+  expect(screen.getByLabelText('Bill number style')).toHaveValue(
     'INV_CONTINUOUS',
   );
-  await user.click(
-    screen.getByRole('button', { name: 'Save invoice numbering' }),
-  );
-  expect(
-    screen.getByRole('button', { name: 'Saving numbering…' }),
-  ).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Save bill numbers' }));
+  expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
   await act(async () => finish({ mode: 'INV_CONTINUOUS' }));
-  expect(
-    await screen.findByText(/Invoice numbering saved/),
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/^Bill numbers saved/)).toBeInTheDocument();
   expect(setInvoiceNumbering).toHaveBeenCalledTimes(2);
   expect(api.createInvoice).not.toHaveBeenCalled();
 });
@@ -119,10 +120,10 @@ it('ignores a stale preview after format selection changes and permits XL after 
     />,
   );
   await waitFor(() =>
-    expect(screen.getByLabelText('Invoice number format')).toBeEnabled(),
+    expect(screen.getByLabelText('Bill number style')).toBeEnabled(),
   );
   await user.selectOptions(
-    screen.getByLabelText('Invoice number format'),
+    screen.getByLabelText('Bill number style'),
     'INV_CONTINUOUS',
   );
   expect(
@@ -132,11 +133,8 @@ it('ignores a stale preview after format selection changes and permits XL after 
     finish({ mode: 'XL_FY', invoiceDate: '2026-10-22', nextNumber: 'STALE' }),
   );
   expect(screen.queryByText(/STALE/)).not.toBeInTheDocument();
-  await user.selectOptions(
-    screen.getByLabelText('Invoice number format'),
-    'XL_FY',
-  );
+  await user.selectOptions(screen.getByLabelText('Bill number style'), 'XL_FY');
   expect(
-    await screen.findByText('Indicative next number: XL/2026-27/000002'),
+    await screen.findByText('XL/2026-27/000002', { selector: 'strong' }),
   ).toBeInTheDocument();
 });

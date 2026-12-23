@@ -121,4 +121,11 @@ Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit li
 | Close the detail or Reverse dialog                         | Escape         |
 | Register: move between payments, view one                  | Up/Down, Enter |
 
-Source owners include `useInvoiceShortcuts.ts`, `usePurchaseShortcuts.ts` (New Purchase only; New Sale keys are separate), `features/stock/OpeningStock.tsx`, `features/stock/StockCount.tsx`, `components/FormDialog.tsx`, `features/payments/Payments.tsx`, `features/payments-out/PaymentOutForm.tsx`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).
+## Settings
+
+| Action                                                   | Key         |
+| -------------------------------------------------------- | ----------- |
+| Save what you changed in the open section                | F8 / Ctrl+S |
+| New Sale settings: close (asks if a choice is not saved) | Escape      |
+
+Source owners include `useInvoiceShortcuts.ts`, `usePurchaseShortcuts.ts` (New Purchase only; New Sale keys are separate), `features/stock/OpeningStock.tsx`, `features/stock/StockCount.tsx`, `components/FormDialog.tsx`, `features/payments/Payments.tsx`, `features/payments-out/PaymentOutForm.tsx`, `features/settings/Settings.tsx`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).

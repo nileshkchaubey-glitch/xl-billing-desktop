@@ -131,6 +131,13 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - Period and Compare with sit in one row; "Choose dates" opens the date boxes, and a mistake shows under the field. Choose what shows picks the chart type and which parts are on the page.
 - Last bills is a `bill-table`: Up/Down moves between bills, Enter opens the bill, Receive opens Payment-In for it. Styles live in `screen-home.css`; the chart still uses the old `.dashboard-chart` rules until #140.
 
+## Settings
+
+- The list of sections on the left, the open section on the right (`features/settings/Settings.tsx`, styles in `screen-settings.css`). A section that is not open stays in memory, so nothing typed there is lost; the list then says "Not saved yet".
+- Every form is a `SettingsForm`: F8 / Ctrl+S saves the changed forms of the open section, a toast and "Last saved" say so, a failed save keeps what was typed. Leaving Settings or closing the app with a change asks "Discard changes?". An app update waits until the change is saved.
+- Bill numbers shows the next number of the chosen style before Save. Rust gives the real number when the bill is saved.
+- First setup uses the same `BusinessForm`. New Sale settings (`NewSaleSettingsDialog.tsx`) uses the same forms in a dialog.
+
 ## Print
 
 Saved Classic and Compact A5 use the stored invoice snapshot and totals. Check long rows, headers, page breaks, packing, Unicode and margins when print styles change.

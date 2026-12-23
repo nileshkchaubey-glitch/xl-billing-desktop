@@ -480,7 +480,7 @@ function Workspace({
     [purchaseOpen],
   );
   // Typed work without a draft: a receipt, a Payment-Out, the opening To pay on
-  // Parties, or the two stock pages.
+  // Parties, the two stock pages, or Settings.
   const plainForm =
     view === 'payments'
       ? 'receipt'
@@ -492,7 +492,9 @@ function Workspace({
             ? 'opening stock'
             : view === 'stock-count'
               ? 'stock count'
-              : null;
+              : view === 'settings'
+                ? 'settings page'
+                : null;
   const plainFormOpen = plainForm !== null;
   const [purchaseVersion, setPurchaseVersion] = useState(0);
   const {
@@ -1393,7 +1395,8 @@ function Workspace({
                 dirty || busy || restore || pendingNavigation !== null
               }
               onBackupBusy={setBackupBusy}
-              onNumberingBusy={setBusy}
+              onSaving={setBusy}
+              onDirty={setDirty}
               onWorkspaceOpened={() => window.location.reload()}
               onMastersUpdated={() => window.location.reload()}
               preferences={preferences}
@@ -1536,13 +1539,15 @@ function Workspace({
       <DiscardDialog
         open={pendingNavigation !== null}
         message={
-          plainForm?.startsWith('opening')
-            ? `The ${plainForm} is not saved.`
-            : plainForm
-              ? `This ${plainForm} is not saved.`
-              : view === 'edit' || purchaseEditing
-                ? `The changes to this ${billName} are not saved. The saved ${billName} stays as it was.`
-                : `This ${billName} is not saved. Discard also removes its draft.`
+          view === 'settings'
+            ? 'Some settings you changed are not saved.'
+            : plainForm?.startsWith('opening')
+              ? `The ${plainForm} is not saved.`
+              : plainForm
+                ? `This ${plainForm} is not saved.`
+                : view === 'edit' || purchaseEditing
+                  ? `The changes to this ${billName} are not saved. The saved ${billName} stays as it was.`
+                  : `This ${billName} is not saved. Discard also removes its draft.`
         }
         busy={discarding}
         onKeepEditing={() => setPendingNavigation(null)}
@@ -1556,9 +1561,9 @@ function Workspace({
         title={
           backupBusy
             ? 'Backup or recovery in progress'
-            : plainFormOpen
+            : plainFormOpen && view !== 'settings'
               ? `Discard this ${plainForm} and close?`
-              : view === 'edit' || purchaseEditing
+              : view === 'edit' || purchaseEditing || view === 'settings'
                 ? 'Discard changes and close?'
                 : purchaseOpen
                   ? 'Keep your unfinished purchase?'
