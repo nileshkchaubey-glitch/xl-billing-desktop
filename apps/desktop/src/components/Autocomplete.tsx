@@ -84,11 +84,12 @@ export function Autocomplete({
             .includes(search.toLocaleLowerCase()),
         )
         .slice(0, 30);
-  // Enter takes the marked option. Before the user types or marks something it
-  // is the name already chosen, or none (-1) when that is not in this list.
+  // The box shows its chosen name and the user did not type or mark anything:
+  // Enter keeps that name.
+  const untouched = !!selected && !typed && marked === null;
   const active =
     marked ??
-    (value && !typed ? visible.findIndex((option) => option.id === value) : 0);
+    (untouched ? visible.findIndex((option) => option.id === value) : 0);
   const { popup, style } = useAutocompletePopup(container, open, search);
   useLayoutEffect(() => {
     if (!open) return;
@@ -113,9 +114,14 @@ export function Autocomplete({
     }
     if (selectedId) createQuery.current = null;
   }, [selectedId, selectedName]);
+  useLayoutEffect(() => {
+    // The chosen name is selected, so the first letter typed replaces it.
+    if (!typed && focused.current)
+      container.current?.querySelector('input')?.select();
+  }, [typed, query, open]);
   function create() {
     if (!onAdd || disabled) return;
-    createQuery.current = typed || !value ? query : null;
+    createQuery.current = typed || !selected ? query : null;
     setOpen(false);
     onAdd(search.trim());
   }
@@ -129,8 +135,7 @@ export function Autocomplete({
     setOpen(true);
   }
   function choose(option: Choice) {
-    // Keeping the same name is no change: a typed rate or amount must stay.
-    if (option.id !== value) onChange(option.id);
+    onChange(option.id);
     setQuery(option.name);
     setTyped(false);
     setMarked(null);
@@ -214,7 +219,7 @@ export function Autocomplete({
             create();
           } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
-            if (!open && (!openOnFocus || value)) return showAll();
+            if (!open && (!openOnFocus || selected)) return showAll();
             setOpen(true);
             setMarked(
               Math.min(
@@ -224,11 +229,12 @@ export function Autocomplete({
             );
           } else if (event.key === 'Enter') {
             event.preventDefault();
-            if (open && visible[active]) choose(visible[active]);
-            else if (value && !typed) {
+            if (untouched) {
+              // No onChange: a rate or amount typed for this name must stay.
               setOpen(false);
               onChosen?.();
-            } else if (!openOnFocus && !open && !value) showAll();
+            } else if (open && visible[active]) choose(visible[active]);
+            else if (!openOnFocus && !open && !value) showAll();
             else if (onAdd && (!query || (open && !visible.length))) create();
             else onChosen?.();
           } else if (event.key === 'Escape') {

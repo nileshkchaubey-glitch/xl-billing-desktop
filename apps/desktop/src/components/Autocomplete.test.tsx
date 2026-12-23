@@ -213,6 +213,24 @@ describe.each([
     expect(box).toHaveValue('Amizara');
   });
 
+  it('lets the first letter replace the name after an arrow key opened the list', async () => {
+    const user = userEvent.setup();
+    const { box, change } = filledBox(openOnFocus);
+    act(() => box.focus());
+    await user.keyboard('{Escape}{ArrowDown}ami');
+    expect(box).toHaveValue('ami');
+    await user.keyboard('{Enter}');
+    expect(change).toHaveBeenLastCalledWith('a');
+  });
+
+  it('tells the form when the user picks the same name again', async () => {
+    const user = userEvent.setup();
+    const { box, change } = filledBox(openOnFocus);
+    await user.click(box);
+    await user.click(screen.getByRole('option', { name: 'Test-2' }));
+    expect(change).toHaveBeenCalledExactlyOnceWith('t');
+  });
+
   it('stays chosen on Tab and Esc', async () => {
     const user = userEvent.setup();
     const { box, change } = filledBox(openOnFocus);
