@@ -276,7 +276,7 @@ export function SalesRegister({
   function minimumWidth(key: SalesColumnKey) {
     if (key === 'due' && pendingPayments)
       // "Overdue · 23/12/2026" stands beside the amount.
-      return moneyMinimums.due + 110;
+      return moneyMinimums.due + 90;
     return key === 'total' || key === 'received' || key === 'due'
       ? moneyMinimums[key]
       : salesColumnSpecs[key].min;

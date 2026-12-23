@@ -108,30 +108,34 @@ export function useTableRoom(table: RefObject<HTMLTableElement | null>) {
   return room;
 }
 
+/** The width that the cells of one column need, or 0 without a layout. */
+function contentWidth(table: HTMLTableElement, column: number) {
+  const columns = table.tHead?.rows[0]?.cells.length;
+  const range = document.createRange();
+  let widest = 0;
+  for (const row of table.rows) {
+    const cell = row.cells[column];
+    if (row.parentElement === table.tHead || row.cells.length !== columns)
+      continue;
+    range.selectNodeContents(cell);
+    // jsdom has no layout.
+    const { width = 0 } = range.getBoundingClientRect?.() ?? {};
+    const { paddingLeft, paddingRight } = getComputedStyle(cell);
+    widest = Math.max(
+      widest,
+      width + (parseFloat(paddingLeft) || 0) + (parseFloat(paddingRight) || 0),
+    );
+  }
+  return Math.ceil(widest);
+}
+
 /** An amount is never cut: money columns keep room for their longest one. */
 function moneyWidths(table: HTMLTableElement) {
-  const heads = Array.from(table.tHead?.rows[0]?.cells ?? []);
-  const range = document.createRange();
-  return heads.map((head, column) => {
-    if (!head.matches('.text-right, .numeric, .sales-money')) return 0;
-    let widest = 0;
-    for (const row of table.rows) {
-      const cell = row.cells[column];
-      if (row.parentElement === table.tHead || row.cells.length < heads.length)
-        continue;
-      range.selectNodeContents(cell);
-      // jsdom has no layout.
-      const { width = 0 } = range.getBoundingClientRect?.() ?? {};
-      const { paddingLeft, paddingRight } = getComputedStyle(cell);
-      widest = Math.max(
-        widest,
-        width +
-          (parseFloat(paddingLeft) || 0) +
-          (parseFloat(paddingRight) || 0),
-      );
-    }
-    return widest && Math.ceil(widest) + 1;
-  });
+  return Array.from(table.tHead?.rows[0]?.cells ?? []).map((head, column) =>
+    head.matches('.text-right, .numeric, .sales-money')
+      ? contentWidth(table, column)
+      : 0,
+  );
 }
 
 // Widths live for this app session only (no browser storage, no database).
@@ -201,6 +205,13 @@ export function useSessionColumnWidths<K extends string>(
     // Another column than before: the widths on the screen are the new start.
     for (const column of keys)
       next[column] = sized && moved === key ? widths[column] : width(column);
+    if (!sized && table.current) {
+      // The column that takes the extra room gives its empty part first.
+      const grow = growColumn(keys, next, key);
+      const content = grow && contentWidth(table.current, keys.indexOf(grow));
+      if (grow && content)
+        next[grow] = Math.min(next[grow], Math.max(smallest(grow), content));
+    }
     next[key] = clamp(key, value);
     const state = { widths: next, moved: key };
     sessionWidths.set(register, state);

@@ -140,7 +140,7 @@ it('keeps room for the longest amount, also when it comes later', () => {
     expect(cols()[2]).toBe('48px');
     amount = 150;
     view.rerender(<List money />);
-    expect(cols()[2]).toBe('153px'); // with 1 px padding on each side and 1 to spare
+    expect(cols()[2]).toBe('152px'); // with 1 px padding on each side
     fireEvent.doubleClick(total, { clientX: 297 });
   } finally {
     Reflect.deleteProperty(Range.prototype, 'getBoundingClientRect');
