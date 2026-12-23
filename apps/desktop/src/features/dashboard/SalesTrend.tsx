@@ -1,12 +1,12 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import type {
   DashboardPoint,
   DashboardProjection,
 } from '../../../../../packages/contracts';
-import { Button } from '../../components/FormControls';
-import { displayDate, money } from '../../lib/money';
-import { periodLabel } from './dashboardPeriod';
-import { trendFormats, type TrendFormat } from './dashboardView';
+import { displayDate, money, todayInIndia } from '../../lib/money';
+import { axisTop, shortMoney } from './chartMoney';
+import type { PeriodNames } from './dashboardPeriod';
+import { countText, trendFormats, type TrendFormat } from './dashboardView';
 
 export function alignedSeries(data: DashboardProjection) {
   const baseline = data.comparison?.baseline.series ?? [];
@@ -18,126 +18,109 @@ export function alignedSeries(data: DashboardProjection) {
     }),
   );
 }
+const dateText = (point: DashboardPoint, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('en-IN', { ...options, timeZone: 'UTC' }).format(
+    new Date(
+      `${point.date.length === 7 ? `${point.date}-01` : point.date}T00:00:00Z`,
+    ),
+  );
+const say = (point: DashboardPoint) =>
+  `${displayDate(point.date)}: ${money(point.salesPaise)}, ${countText(point.invoiceCount, 'bill')}`;
+
+/**
+ * Sale of each day or month (#186). The chart is one Tab stop: ← → Home End move
+ * between the days, and the line above it says the exact numbers of that day.
+ */
 export function SalesTrend({
   data,
+  names,
   caption,
-  onViewBaseline,
-  format = 'Line',
+  format = 'Bar',
   onFormat,
 }: {
   data: DashboardProjection;
+  names: PeriodNames;
+  /** How the two times compare, for a screen reader. */
+  caption: string;
   format?: TrendFormat;
   onFormat?: (format: TrendFormat) => void;
-  caption: string;
-  onViewBaseline: () => void;
 }) {
-  const [showValues, setShowValues] = useState(false);
-  const [active, setActive] = useState<{
-    data: DashboardProjection;
-    row: DashboardPoint;
-    format: TrendFormat;
-    index: number;
-    kind: 'current' | 'baseline';
-  } | null>(null);
-  const tooltipId = useId();
-  const selected =
-    active?.data === data && active.format === format ? active : null;
-  const gradientId = useId().replace(/:/g, '');
-  const chart = useRef<SVGSVGElement>(null);
-  const [chartSize, setChartSize] = useState({ width: 768, height: 240 });
-  const { width: chartWidth, height: chartHeight } = chartSize;
-  useEffect(() => {
-    const element = chart.current;
-    if (!element) return;
-    const measure = () => {
-      const rect = element.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0)
-        setChartSize({
-          width: Math.round(rect.width),
-          height: Math.round(rect.height),
-        });
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [format, data.invoiceCount, data.comparison?.baseline.invoiceCount]);
-  const aligned = alignedSeries(data),
-    comparison = data.comparison;
-  const peak = aligned.reduce(
-    (max, point) =>
-      [point.current, point.baseline].reduce(
-        (value, row) =>
-          row && BigInt(row.salesPaise) > value
-            ? BigInt(row.salesPaise)
-            : value,
-        max,
-      ),
-    0n,
+  const points = alignedSeries(data);
+  const last = points.length - 1;
+  const [stop, setStop] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const bars = useRef<HTMLDivElement>(null);
+  const tabStop = Math.min(stop, last);
+  const at = hovered ?? (focused ? tabStop : null);
+  const chosen = at === null ? null : (points[at] ?? null);
+
+  const peak = points
+    .flatMap((point) => [point.current, point.baseline])
+    .reduce(
+      (most, point) =>
+        point && BigInt(point.salesPaise) > most
+          ? BigInt(point.salesPaise)
+          : most,
+      0n,
+    );
+  // Only the height of a bar becomes a number. Money stays exact.
+  const { top, lines } = axisTop(peak);
+  const percent = (paise: bigint) =>
+    top ? Number((paise * 1000n) / top) / 10 : 0;
+  const height = (point: DashboardPoint | null) =>
+    point ? percent(BigInt(point.salesPaise)) : 0;
+  const best = data.series.reduce<DashboardPoint | null>(
+    (most, point) =>
+      BigInt(point.salesPaise) > BigInt(most?.salesPaise ?? '0') ? point : most,
+    null,
   );
-  const x = (index: number) =>
-    aligned.length > 1
-      ? 44 + (index * (chartWidth - 64)) / (aligned.length - 1)
-      : chartWidth / 2;
-  // Only dimensionless, bounded pixel ratios become numbers. Money stays exact.
-  const floor = chartHeight - 36;
-  const y = (amount: string) =>
-    peak
-      ? floor -
-        Number((BigInt(amount) * BigInt(Math.max(1, floor - 30))) / peak)
-      : floor;
-  const points = (kind: 'current' | 'baseline') =>
-    aligned
+
+  const monthly = data.series[0]?.date.length === 7;
+  const unit = monthly ? 'month' : 'day';
+  const today = todayInIndia().slice(0, monthly ? 7 : 10);
+  const todayAt = points.findIndex((point) => point.current?.date === today);
+  const few = points.length <= 12;
+  const every = few ? 1 : Math.ceil(points.length / 8);
+  /** Not every day has a name in a long period; today always has. */
+  const under = (index: number) => {
+    if (index === todayAt) return monthly ? 'Now' : 'Today';
+    const nearToday = todayAt >= 0 && Math.abs(index - todayAt) < every;
+    if (index % every || (nearToday && !few)) return '';
+    const point = points[index].current ?? points[index].baseline;
+    if (!point) return '';
+    if (monthly) return dateText(point, { month: 'short', year: '2-digit' });
+    return points.length <= 7
+      ? dateText(point, { weekday: 'short' })
+      : dateText(point, { day: 'numeric', month: 'short' });
+  };
+  function move(event: KeyboardEvent) {
+    const next = {
+      ArrowRight: tabStop + 1,
+      ArrowLeft: tabStop - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setHovered(null);
+    const days = bars.current?.querySelectorAll('button');
+    days?.[Math.max(0, Math.min(last, next))]?.focus();
+  }
+  const line = (kind: 'current' | 'baseline') =>
+    points
       .flatMap((point, index) =>
-        point[kind] ? [`${x(index)},${y(point[kind].salesPaise)}`] : [],
+        point[kind]
+          ? [
+              `${((index + 0.5) * 100) / points.length},${100 - height(point[kind])}`,
+            ]
+          : [],
       )
       .join(' ');
-  const currentCoordinates = data.series.map((row, index) => ({
-    px: x(index),
-    py: y(row.salesPaise),
-  }));
-  const currentLine = currentCoordinates
-    .map((point, index) => {
-      if (index === 0) return `M ${point.px} ${point.py}`;
-      const previous = currentCoordinates[index - 1];
-      const midpoint = (previous.px + point.px) / 2;
-      return `C ${midpoint} ${previous.py}, ${midpoint} ${point.py}, ${point.px} ${point.py}`;
-    })
-    .join(' ');
-  const currentArea = currentCoordinates.length
-    ? `${currentLine} L ${currentCoordinates[currentCoordinates.length - 1].px} ${floor} L ${currentCoordinates[0].px} ${floor} Z`
-    : '';
-  const groupWidth = Math.min(
-    26,
-    (Math.max(1, chartWidth - 64) * 0.6) / Math.max(1, aligned.length),
-  );
-  const barWidth = comparison ? groupWidth / 2 : groupWidth;
-  const monthly = data.series[0]?.date.length === 7;
-  const ticks = [
-    ...new Set([
-      0,
-      ...(chartWidth >= 480 ? [Math.floor((aligned.length - 1) / 2)] : []),
-      aligned.length - 1,
-    ]),
-  ].filter((index) => index >= 0);
-  const tickLabel = (index: number) => {
-    const date =
-      aligned[index]?.current?.date ?? aligned[index]?.baseline?.date;
-    if (!date) return '';
-    const label = new Intl.DateTimeFormat('en-IN', {
-      ...(monthly
-        ? { month: 'short' as const, year: 'numeric' as const }
-        : { day: 'numeric' as const, month: 'short' as const }),
-      timeZone: 'UTC',
-    }).format(new Date(`${date.length === 7 ? `${date}-01` : date}T00:00:00Z`));
-    return aligned[index]?.current ? label : `Before: ${label}`;
-  };
   return (
     <section className="home-trend" aria-labelledby="sales-trend-title">
       <div className="home-panel-heading">
         <h3 id="sales-trend-title">Sales trend</h3>
-        <span>{monthly ? 'Month by month' : 'Day by day'}</span>
         {onFormat && (
           <div className="home-kind" role="group" aria-label="Chart type">
             {trendFormats.map((value) => (
@@ -153,241 +136,8 @@ export function SalesTrend({
           </div>
         )}
       </div>
-      <div className="dashboard-chart-legend" id="dashboard-chart-legend">
-        <span>
-          <i className="current-line-key" />
-          This period{' '}
-          <span className="sr-only">{periodLabel(data.period)}</span>
-        </span>
-        {comparison && (
-          <span>
-            <i className="baseline-line-key" />
-            Before{' '}
-            <span className="sr-only">
-              {periodLabel(comparison.baseline.period)}
-            </span>
-          </span>
-        )}
-      </div>
       {caption && <span className="sr-only">{caption}</span>}
-      {format !== 'Table' && (
-        <div
-          className="dashboard-chart-frame"
-          onMouseLeave={() => setActive(null)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              setActive(null);
-              event.stopPropagation();
-            }
-          }}
-        >
-          {data.invoiceCount === 0 && !comparison?.baseline.invoiceCount ? (
-            <div className="dashboard-chart-empty">No sales</div>
-          ) : (
-            <svg
-              className="dashboard-chart"
-              ref={chart}
-              viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-              role="group"
-              aria-roledescription="interactive chart"
-              aria-label={`Sales trend. Current ${money(data.salesPaise)}${comparison ? `; baseline ${money(comparison.baseline.salesPaise)}` : ''}. Aligned by ${monthly ? 'calendar month' : 'day'} position; unelapsed current dates are unplotted.`}
-              aria-describedby="dashboard-chart-legend"
-            >
-              <defs>
-                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="0%"
-                    stopColor="var(--accent)"
-                    stopOpacity="0.34"
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor="var(--accent)"
-                    stopOpacity="0.015"
-                  />
-                </linearGradient>
-              </defs>
-              {[30, (30 + floor) / 2, floor].map((row) => (
-                <line
-                  key={row}
-                  x1="44"
-                  y1={row}
-                  x2={chartWidth - 20}
-                  y2={row}
-                  stroke="var(--line)"
-                  strokeDasharray="4 6"
-                />
-              ))}
-              {format === 'Line' && (
-                <>
-                  {currentArea && (
-                    <path
-                      className="dashboard-current-area"
-                      d={currentArea}
-                      fill={`url(#${gradientId})`}
-                    />
-                  )}
-                  {comparison && (
-                    <polyline
-                      className="dashboard-baseline-line"
-                      points={points('baseline')}
-                      stroke="var(--field-line)"
-                      strokeWidth="2.5"
-                      strokeDasharray="7 5"
-                      fill="none"
-                    />
-                  )}
-                  <path
-                    className="dashboard-current-line"
-                    d={currentLine}
-                    stroke="var(--accent)"
-                    strokeWidth="3.4"
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </>
-              )}
-              {(format === 'Bar' || aligned.length <= 366) &&
-                aligned.flatMap((point, index) =>
-                  (['baseline', 'current'] as const).flatMap((kind) => {
-                    const row = point[kind];
-                    if (!row) return [];
-                    const top = y(row.salesPaise);
-                    const fill =
-                      kind === 'current'
-                        ? 'var(--accent)'
-                        : 'var(--field-line)';
-                    const activate = () =>
-                      setActive({ data, row, index, kind, format });
-                    const interactive =
-                      aligned.length <= 366
-                        ? {
-                            role: 'button',
-                            tabIndex: 0,
-                            'aria-label': `${kind === 'current' ? 'Current' : 'Baseline'} ${row.date}: ${money(row.salesPaise)}, ${row.invoiceCount} invoices`,
-                            'aria-describedby':
-                              selected?.index === index &&
-                              selected.kind === kind
-                                ? tooltipId
-                                : undefined,
-                            onMouseEnter: activate,
-                            onFocus: activate,
-                            onBlur: () => setActive(null),
-                            onClick: activate,
-                            onKeyDown: (event: KeyboardEvent<SVGElement>) => {
-                              if (event.key === 'Enter' || event.key === ' ') {
-                                event.preventDefault();
-                                activate();
-                              }
-                            },
-                          }
-                        : {};
-                    const key = `${kind}-${index}`;
-                    return format === 'Bar' ? (
-                      <rect
-                        key={key}
-                        {...interactive}
-                        className="dashboard-chart-point"
-                        x={
-                          x(index) -
-                          groupWidth / 2 +
-                          (comparison && kind === 'current' ? barWidth : 0)
-                        }
-                        y={Math.min(top, floor - 1)}
-                        width={barWidth}
-                        height={Math.max(1, floor - top)}
-                        fill={fill}
-                      />
-                    ) : (
-                      <circle
-                        key={key}
-                        {...interactive}
-                        className="dashboard-chart-point"
-                        cx={x(index)}
-                        cy={top}
-                        r={kind === 'current' ? '5' : '4'}
-                        stroke="var(--panel)"
-                        strokeWidth="1.7"
-                        fill={fill}
-                      />
-                    );
-                  }),
-                )}
-              <text x="44" y="18">
-                {money(peak)}
-              </text>
-              <text x="36" y={floor + 4} textAnchor="end">
-                0
-              </text>
-              {ticks.map((index) => (
-                <text
-                  key={index}
-                  x={x(index)}
-                  y={chartHeight - 10}
-                  textAnchor={
-                    index === 0
-                      ? 'start'
-                      : index === aligned.length - 1
-                        ? 'end'
-                        : 'middle'
-                  }
-                >
-                  {tickLabel(index)}
-                </text>
-              ))}
-            </svg>
-          )}
-          {selected && (
-            <div
-              id={tooltipId}
-              role="tooltip"
-              className="dashboard-chart-tooltip"
-              style={{
-                left: `clamp(8px, calc(${(x(selected.index) / chartWidth) * 100}% - 110px), calc(100% - 228px))`,
-                top: Math.max(
-                  8,
-                  Math.min(
-                    chartHeight - 112,
-                    y(selected.row.salesPaise) < 120
-                      ? y(selected.row.salesPaise) + 16
-                      : y(selected.row.salesPaise) - 110,
-                  ),
-                ),
-              }}
-            >
-              <span>
-                {selected.kind === 'current' ? 'This period' : 'Before'}
-                {monthly ? ' · Month total' : ''}
-              </span>
-              <strong>
-                {displayDate(selected.row.date)}
-                {!monthly &&
-                  ` · ${new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(new Date(`${selected.row.date}T00:00:00+05:30`))}`}
-              </strong>
-              <b>{money(selected.row.salesPaise)}</b>
-              <span>
-                {selected.row.invoiceCount}{' '}
-                {selected.row.invoiceCount === 1 ? 'bill' : 'bills'}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
-      <div className="home-actions">
-        {format !== 'Table' && (
-          <Button
-            aria-expanded={showValues}
-            onClick={() => setShowValues(!showValues)}
-          >
-            {showValues ? 'Hide' : 'Show'} exact chart values
-          </Button>
-        )}
-        {comparison && (
-          <Button onClick={onViewBaseline}>See bills of the time before</Button>
-        )}
-      </div>
-      {(format === 'Table' || showValues) && (
+      {format === 'Table' ? (
         <div
           className="home-values"
           tabIndex={0}
@@ -395,15 +145,15 @@ export function SalesTrend({
           aria-label="Exact sales chart values"
         >
           <table>
-            <caption>Sale of each {monthly ? 'month' : 'day'}</caption>
+            <caption>Sale of each {unit}</caption>
             <thead>
               <tr>
-                <th scope="col">This period</th>
+                <th scope="col">{names.now}</th>
                 <th scope="col">Sale</th>
                 <th scope="col">Bills</th>
-                {comparison && (
+                {data.comparison && (
                   <>
-                    <th scope="col">Before</th>
+                    <th scope="col">{names.before}</th>
                     <th scope="col">Sale</th>
                     <th scope="col">Bills</th>
                   </>
@@ -411,30 +161,24 @@ export function SalesTrend({
               </tr>
             </thead>
             <tbody>
-              {aligned.map((point, index) => (
+              {points.map(({ current, baseline }, index) => (
                 <tr key={index}>
                   <td>
-                    {point.current
-                      ? displayDate(point.current.date)
+                    {current
+                      ? displayDate(current.date)
                       : 'Not yet, or not in this period'}
                   </td>
-                  <td>
-                    {point.current ? money(point.current.salesPaise) : '—'}
-                  </td>
-                  <td>{point.current?.invoiceCount ?? '—'}</td>
-                  {comparison && (
+                  <td>{current ? money(current.salesPaise) : '—'}</td>
+                  <td>{current?.invoiceCount ?? '—'}</td>
+                  {data.comparison && (
                     <>
                       <td>
-                        {point.baseline
-                          ? displayDate(point.baseline.date)
+                        {baseline
+                          ? displayDate(baseline.date)
                           : 'Not in that time'}
                       </td>
-                      <td>
-                        {point.baseline
-                          ? money(point.baseline.salesPaise)
-                          : '—'}
-                      </td>
-                      <td>{point.baseline?.invoiceCount ?? '—'}</td>
+                      <td>{baseline ? money(baseline.salesPaise) : '—'}</td>
+                      <td>{baseline?.invoiceCount ?? '—'}</td>
                     </>
                   )}
                 </tr>
@@ -442,6 +186,150 @@ export function SalesTrend({
             </tbody>
           </table>
         </div>
+      ) : (
+        <>
+          <div className="home-legend">
+            <span>
+              <i className="home-key" /> {names.now}
+            </span>
+            {data.comparison && (
+              <span>
+                <i
+                  className={`home-key home-key--${format === 'Line' ? 'dash' : 'before'}`}
+                />{' '}
+                {names.before}
+              </span>
+            )}
+            <span className="home-readout" data-testid="home-chart-readout">
+              {chosen?.current && (
+                <>
+                  {displayDate(chosen.current.date)}:{' '}
+                  <strong>{money(chosen.current.salesPaise)}</strong> ·{' '}
+                  {countText(chosen.current.invoiceCount, 'bill')}
+                </>
+              )}
+              {chosen?.current && chosen.baseline && ' · '}
+              {chosen?.baseline && (
+                <>
+                  {names.before} {money(chosen.baseline.salesPaise)}
+                </>
+              )}
+              {!chosen && best && (
+                <>
+                  Best {unit}:{' '}
+                  {dateText(
+                    best,
+                    monthly
+                      ? { month: 'short', year: 'numeric' }
+                      : { day: 'numeric', month: 'short' },
+                  )}
+                  , <strong>{money(best.salesPaise)}</strong>
+                </>
+              )}
+            </span>
+          </div>
+          <div className="home-plot">
+            <div className="home-axis" aria-hidden="true">
+              {lines.map((amount) => (
+                <span
+                  key={String(amount)}
+                  style={{ bottom: `${percent(amount)}%` }}
+                >
+                  {shortMoney(amount)}
+                </span>
+              ))}
+            </div>
+            <div
+              ref={bars}
+              className="home-bars"
+              role="group"
+              aria-label={`Sales trend, sale of each ${unit}. Use the left and right arrow keys.`}
+              onKeyDown={move}
+              onMouseLeave={() => setHovered(null)}
+              onBlur={() => setFocused(false)}
+            >
+              <div className="home-grid" aria-hidden="true">
+                {lines.map((amount) => (
+                  <i
+                    key={String(amount)}
+                    style={{ bottom: `${percent(amount)}%` }}
+                  />
+                ))}
+              </div>
+              {format === 'Line' && (
+                <svg
+                  className="home-lines"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  {data.comparison && (
+                    <polyline
+                      className="home-line-before"
+                      points={line('baseline')}
+                    />
+                  )}
+                  <polyline points={line('current')} />
+                </svg>
+              )}
+              {points.map(({ current, baseline }, index) => {
+                const now = height(current);
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    className={`home-bar${index === at ? ' home-bar--on' : ''}${index === todayAt ? ' home-bar--today' : ''}`}
+                    tabIndex={index === tabStop ? 0 : -1}
+                    aria-label={[
+                      current
+                        ? `${index === todayAt ? 'Today, ' : ''}${say(current)}`
+                        : 'Not yet, or not in this period',
+                      ...(baseline
+                        ? [`${names.before}, ${say(baseline)}`]
+                        : []),
+                    ].join('. ')}
+                    onFocus={() => {
+                      setStop(index);
+                      setFocused(true);
+                    }}
+                    onMouseEnter={() => setHovered(index)}
+                  >
+                    <span className="home-bar-space">
+                      {format === 'Bar' && baseline && (
+                        <i
+                          className="home-fill home-fill--before"
+                          style={{ height: `${height(baseline)}%` }}
+                        />
+                      )}
+                      {format === 'Bar' && current && (
+                        <i
+                          className="home-fill"
+                          style={{ height: `${now}%` }}
+                        />
+                      )}
+                      {format === 'Line' && current && points.length <= 31 && (
+                        <i className="home-dot" style={{ bottom: `${now}%` }} />
+                      )}
+                      {points.length <= 7 &&
+                        current &&
+                        BigInt(current.salesPaise) > 0n && (
+                          <b
+                            className="home-bar-amount"
+                            style={{
+                              bottom: `${format === 'Bar' ? Math.max(now, height(baseline)) : now}%`,
+                            }}
+                          >
+                            {shortMoney(BigInt(current.salesPaise))}
+                          </b>
+                        )}
+                    </span>
+                    <span className="home-day">{under(index)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
       )}
     </section>
   );

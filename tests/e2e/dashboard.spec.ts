@@ -113,30 +113,35 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
   await expect(
     page.getByText(/This week so far vs full last week/),
   ).toContainText('3 days vs 7 days');
-  await expect(page.locator('.dashboard-current-line')).toHaveAttribute(
-    'd',
-    /^M .+ C /,
+  const chart = page.getByRole('group', { name: /^Sales trend/ });
+  await expect(chart.getByRole('button')).toHaveCount(7);
+  await expect(chart.getByRole('button', { name: /^Not yet/ })).toHaveCount(4);
+  await expect(chart.getByRole('button', { name: /^Today, / })).toHaveCount(1);
+  await expect(page.locator('.home-fill--before')).toHaveCount(7);
+  await page.getByRole('button', { name: 'Line', exact: true }).click();
+  for (const [line, days] of [
+    ['.home-lines polyline:not(.home-line-before)', 3],
+    ['.home-line-before', 7],
+  ] as const)
+    expect(
+      (await page.locator(line).getAttribute('points'))!.trim().split(' '),
+    ).toHaveLength(days);
+  await page.getByRole('button', { name: 'Bar', exact: true }).click();
+  // One Tab stop: the keys move between the days, the line above says the rest.
+  await chart.getByRole('button').first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByTestId('home-chart-readout')).toContainText(
+    '20/10/2026: ₹90.00 · 1 bill · Last week ₹100.00',
   );
-  await expect(
-    page.locator('.dashboard-chart').getByRole('button', { name: /^Current / }),
-  ).toHaveCount(3);
-  expect(
-    (await page.locator('.dashboard-baseline-line').getAttribute('points'))!
-      .trim()
-      .split(' '),
-  ).toHaveLength(7);
   const geometry = [];
   for (const width of [1366, 1024]) {
     await page.setViewportSize({ width, height: 768 });
     await expect
       .poll(() =>
-        page.locator('.dashboard-chart').evaluate((svg) => {
-          const matrix = (svg as SVGSVGElement).getScreenCTM();
-          const label = svg.querySelector('text')!;
-          return (
-            parseFloat(getComputedStyle(label).fontSize) * (matrix?.d ?? 0)
-          );
-        }),
+        page
+          .locator('.home-day')
+          .first()
+          .evaluate((label) => parseFloat(getComputedStyle(label).fontSize)),
       )
       .toBeGreaterThanOrEqual(12);
     await page.screenshot({
@@ -207,13 +212,14 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
       .getByRole('button', { name: 'Cancel comparison', exact: true })
       .click();
   }
-  await page.getByRole('button', { name: 'Show exact chart values' }).click();
+  await page.getByRole('button', { name: 'Table', exact: true }).click();
   await expect(
     page
       .getByRole('region', { name: 'Exact sales chart values' })
       .getByText('Not yet, or not in this period'),
   ).toHaveCount(4);
-  await page.getByRole('button', { name: 'Hide exact chart values' }).click();
+  await page.getByRole('button', { name: 'Bar', exact: true }).click();
+  await page.getByRole('button', { name: 'Compare periods' }).click();
   await page
     .getByRole('button', { name: 'See bills of the time before' })
     .click();
@@ -260,7 +266,7 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
     .getByRole('combobox', { name: 'Compare with', exact: true })
     .selectOption('Off');
   await expect(page.getByRole('progressbar')).toHaveCount(0);
-  await expect(page.locator('.dashboard-baseline-line')).toHaveCount(0);
+  await expect(page.locator('.home-fill--before')).toHaveCount(0);
   await page.screenshot({
     path: resolve(output, 'comparison-off-1024x768.png'),
   });

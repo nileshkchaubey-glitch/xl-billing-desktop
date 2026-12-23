@@ -168,6 +168,7 @@ describe('Dashboard full-period comparison', () => {
     expect(
       screen.getByText(/Selected period vs comparison period/),
     ).toHaveTextContent('3 days vs 31 days');
+    await user.click(screen.getByRole('button', { name: 'Compare periods' }));
     await user.click(
       screen.getByRole('button', { name: 'See bills of the time before' }),
     );

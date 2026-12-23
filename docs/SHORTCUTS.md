@@ -25,6 +25,14 @@
 | Add / Edit Party, Item, City; Adjust stock; Fix cost: save  | Enter           |
 | The same dialogs: close (asks if something was changed)     | Escape          |
 
+## Home
+
+| Action                                   | Key                    |
+| ---------------------------------------- | ---------------------- |
+| New Sale                                 | F2                     |
+| Close Choose what shows or a dialog      | Escape                 |
+| Sales trend: move between days or months | Left/Right, Home / End |
+
 ## New Purchase
 
 | Action                                                     | Key               |
