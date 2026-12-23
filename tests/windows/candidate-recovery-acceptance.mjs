@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join, resolve, toNamespacedPath } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { expect } from '@playwright/test';
+import { goToSidebarPage } from './sidebar-page.mjs';
 
 const fileName = 'xl-billing-test-profile.sqlite3';
 const fixture =
@@ -57,19 +58,7 @@ export async function candidateRecoveryAcceptance({
 }) {
   const page = () => getPage();
   const button = (name) => page().getByRole('button', { name, exact: true });
-  // Sidebar page links. New Sale opens in Focus Mode without the sidebar, so
-  // press Show navigation first when it is visible.
-  const goTo = async (name) => {
-    const show = button('Show navigation');
-    if (await show.isVisible()) await show.click();
-    await page()
-      .getByRole('navigation', { name: 'Main navigation', exact: true })
-      .getByRole(
-        'button',
-        typeof name === 'string' ? { name, exact: true } : { name },
-      )
-      .click();
-  };
+  const goTo = (name) => goToSidebarPage(page(), name);
   const field = (name) =>
     page().getByLabel(
       new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
