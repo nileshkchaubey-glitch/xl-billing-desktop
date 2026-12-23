@@ -129,6 +129,13 @@ test('stock count: preview, reason required, one numbered save with one ADJUSTME
   const question = page.getByRole('dialog', { name: 'Discard changes?' });
   await expect(question).toContainText('This stock count is not saved.');
   await question.getByRole('button', { name: 'Keep editing' }).click();
+  // Focus goes back to the pressed link a moment later. Wait for it, or it
+  // can take Esc away from the field.
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Main navigation', exact: true })
+      .getByRole('button', { name: 'Items', exact: true }),
+  ).toBeFocused();
   await expect(counted).toHaveValue('27');
   await counted.focus();
   await page.keyboard.press('Escape');
