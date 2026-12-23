@@ -21,12 +21,13 @@ export function row(
   balancePaise = '100',
   dueDate: string | null = '2026-10-28',
   kind = 'INVOICE',
+  date = '2026-10-01',
 ): ReportRow {
   return {
     id,
     partyId,
     partyName: `Party ${partyId}`,
-    date: '2026-10-01',
+    date,
     reference: id,
     kind,
     debitPaise: '10000',
@@ -93,20 +94,60 @@ describe('dashboard native receivable priorities', () => {
     expect(result?.outstandingCount).toBe(5);
     expect(result?.overduePaise).toBe(1400n);
   });
-  it('never invents overdue dates for openings or undated invoices; shows high outstanding only when none overdue', async () => {
+  it('never calls an opening or a bill of today late; shows high outstanding only when none overdue', async () => {
     const api = makeApi({
       financialReport: vi
         .fn()
         .mockResolvedValue(
           page([
             row('1', 'b', '1000000', null, 'OPENING'),
-            row('2', 'a', '200', null),
+            row('2', 'a', '200', null, 'INVOICE', today),
           ]),
         ),
     });
     const result = await dashboardInsights(api, parties, today, () => true);
     expect(result?.overdueCount).toBe(0);
     expect(result?.list.map((x) => [x.id, x.latePaise])).toEqual([['b', 0n]]);
+  });
+  it('counts a bill without a due date as late from the day after its bill date', async () => {
+    const api = makeApi({
+      financialReport: vi
+        .fn()
+        .mockResolvedValue(
+          page([
+            row('old', 'a', '900', null, 'OPENING', '2026-01-01'),
+            row('paid', 'a', '0', null, 'INVOICE', '2026-09-01'),
+            row('later', 'a', '400', '2026-11-05', 'INVOICE', '2026-09-01'),
+            row('dated', 'a', '300', '2026-10-28', 'INVOICE', '2026-10-01'),
+            row('cash', 'a', '200', null, 'INVOICE', '2026-10-26'),
+            row('yesterday', 'b', '100', null, 'INVOICE', '2026-10-28'),
+            row('today', 'c', '100', null, 'INVOICE', today),
+          ]),
+        ),
+    });
+    const result = await dashboardInsights(api, parties, today, () => true);
+    expect(
+      result?.list.map((x) => [x.id, x.latePaise, x.lateDays, x.duePaise]),
+    ).toEqual([
+      ['a', 500n, 3, '1800'],
+      ['b', 100n, 1, '100'],
+    ]);
+    // The oldest late bill first, by the day it had to be paid.
+    expect(result?.list[0].bills).toEqual([
+      {
+        reference: 'cash',
+        billDate: '2026-10-26',
+        dueDate: null,
+        balancePaise: '200',
+      },
+      {
+        reference: 'dated',
+        billDate: '2026-10-01',
+        dueDate: '2026-10-28',
+        balancePaise: '300',
+      },
+    ]);
+    expect(result?.overduePaise).toBe(600n);
   });
   it('breaks exact priority ties by party ID regardless of input order', () => {
     const ranked = priorityDues(
@@ -136,7 +177,7 @@ describe('dashboard native receivable priorities', () => {
   });
   it('reads all pages, including overdue rows beyond page one, using today and exact offsets', async () => {
     const first = Array.from({ length: 200 }, (_, i) =>
-      row(String(i), 'a', '100', null),
+      row(String(i), 'a', '100', null, 'INVOICE', today),
     );
     const api = makeApi({
       financialReport: vi

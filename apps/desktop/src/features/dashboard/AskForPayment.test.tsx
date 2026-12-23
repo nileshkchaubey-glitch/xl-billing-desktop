@@ -113,7 +113,7 @@ describe('Ask for payment', () => {
     expect(p.onPendingPayments).toHaveBeenCalledOnce();
     expect(p.api.createPayment).not.toHaveBeenCalled();
   });
-  it('keeps full Unicode names and exact totals, and never labels today, future or undated balances late', async () => {
+  it('keeps full Unicode names and exact totals, and never labels bills of today, future or paid balances late', async () => {
     const p = await props();
     const name = 'Synthetic Long Party व्यापार नाम '.repeat(4);
     p.parties = [{ ...parties[0], name }];
@@ -123,7 +123,8 @@ describe('Ask for payment', () => {
           ...rows[0],
           id: 'today',
           balancePaise: '17000000',
-          dueDate: todayInIndia(),
+          date: todayInIndia(),
+          dueDate: null,
         },
         {
           ...rows[0],
@@ -131,7 +132,7 @@ describe('Ask for payment', () => {
           balancePaise: '250720',
           dueDate: '9999-12-31',
         },
-        { ...rows[0], id: 'undated', balancePaise: '0', dueDate: null },
+        { ...rows[0], id: 'paid', balancePaise: '0', dueDate: null },
       ]),
     );
     render(<Subject {...p} />);
@@ -222,7 +223,12 @@ describe('Payment reminder', () => {
           latePaise: 500n,
           lateDays: 1,
           bills: [
-            { reference: 'a', dueDate: '2000-01-01', balancePaise: '500' },
+            {
+              reference: 'a',
+              billDate: '2026-10-01',
+              dueDate: '2000-01-01',
+              balancePaise: '500',
+            },
           ],
         },
         'English',

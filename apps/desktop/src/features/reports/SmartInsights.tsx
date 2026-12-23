@@ -234,7 +234,7 @@ export function SmartInsights({
                         </td>
                         <td>
                           {overduePaise > 0n
-                            ? 'Past due date'
+                            ? 'Late bill'
                             : highBalance
                               ? 'Big due'
                               : ''}

@@ -3,6 +3,7 @@ import type {
   Party,
   ReportRow,
 } from '../../../../../packages/contracts';
+import { isLateBill, payBy } from '../../lib/lateBill';
 import { priorityDues } from '../../lib/priorityDues';
 import { periodDays } from './dashboardPeriod';
 import type { DueParty } from './reminder';
@@ -10,6 +11,10 @@ import type { DueParty } from './reminder';
 const isOpen = (row: ReportRow) =>
   (row.kind === 'INVOICE' || row.kind === 'OPENING') &&
   BigInt(row.balancePaise) > 0n;
+
+/** Sorts by the day to pay by; an old balance has none, so it comes last. */
+const payByOrLast = (row: ReportRow) =>
+  row.kind === 'INVOICE' ? payBy(row.dueDate, row.date) : '9999';
 
 export type DashboardDues = NonNullable<
   Awaited<ReturnType<typeof dashboardInsights>>
@@ -86,11 +91,7 @@ export async function dashboardInsights(
       ),
     ),
   }));
-  const priorities = priorityDues(
-    reportParties,
-    rows.filter((row) => row.kind === 'INVOICE'),
-    today,
-  );
+  const priorities = priorityDues(reportParties, rows, today);
   const overdue = priorities.filter((row) => row.overduePaise > 0n);
   return {
     overdueCount: overdue.length,
@@ -98,24 +99,22 @@ export async function dashboardInsights(
     overduePaise: overdue.reduce((sum, row) => sum + row.overduePaise, 0n),
     list: priorities.map(({ party, overduePaise }): DueParty => {
       const own = [...(open.get(party.id) ?? [])].sort((a, b) =>
-        (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'),
+        payByOrLast(a).localeCompare(payByOrLast(b)),
       );
-      // The same rule as priorityDues: only a bill can be late.
-      const late = own.filter(
-        (row) => row.kind === 'INVOICE' && row.dueDate && row.dueDate < today,
-      );
+      const late = own.filter((row) => isLateBill(row, today));
       return {
         id: party.id,
         name: party.name,
         phone: party.phone,
         duePaise: party.outstandingPaise,
         latePaise: overduePaise,
-        lateDays: late[0]?.dueDate
-          ? periodDays({ fromDate: late[0].dueDate, toDate: today }) - 1
+        lateDays: late.length
+          ? periodDays({ fromDate: payByOrLast(late[0]), toDate: today }) - 1
           : 0,
         bills: (late.length ? late : own).map((row) => ({
           // The customer reads this name in the reminder.
           reference: row.kind === 'OPENING' ? 'Old balance' : row.reference,
+          billDate: row.kind === 'OPENING' ? null : row.date,
           dueDate: row.dueDate,
           balancePaise: row.balancePaise,
         })),

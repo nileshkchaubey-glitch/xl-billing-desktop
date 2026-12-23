@@ -3,6 +3,7 @@ import { reminderText, type DueParty } from './reminder';
 
 const bill = (index: number, dueDate: string | null = '2026-10-05') => ({
   reference: `SYNTHETIC-${index}`,
+  billDate: '2026-10-01',
   dueDate,
   balancePaise: '150050',
 });
@@ -45,7 +46,30 @@ it('never says that something is late when it is not', () => {
     'English',
   );
   expect(text).not.toContain('Past the due date');
-  expect(text).toContain('\nSYNTHETIC-1 · ₹1,500.50\n');
+  expect(text).toContain('\nSYNTHETIC-1 · bill date 01/10/2026 · ₹1,500.50\n');
+});
+it('never tells the customer about a due date that the bill does not have', () => {
+  const cash = { ...party, bills: [bill(1, null), bill(2)] };
+  const english = reminderText('Demo Shop', cash, 'English');
+  expect(english).toContain('\nLate: ₹3,001.00\n');
+  expect(english).not.toContain('Past the due date');
+  expect(english).toContain(
+    '\nSYNTHETIC-1 · bill date 01/10/2026 · ₹1,500.50\n',
+  );
+  expect(english).toContain('\nSYNTHETIC-2 · due 05/10/2026 · ₹1,500.50\n');
+  const hinglish = reminderText('Demo Shop', cash, 'Hinglish');
+  expect(hinglish).toContain('\nLate: ₹3,001.00\n');
+  expect(hinglish).not.toContain('Due date nikal chuki');
+});
+it('writes the old balance without a date', () => {
+  const old = { ...bill(1, null), reference: 'Old balance', billDate: null };
+  expect(
+    reminderText(
+      'Demo Shop',
+      { ...party, latePaise: 0n, lateDays: 0, bills: [old] },
+      'English',
+    ),
+  ).toContain('\nOld balance · ₹1,500.50\n');
 });
 it('lists five bills and counts the rest', () => {
   const bills = [1, 2, 3, 4, 5, 6].map((index) => bill(index));

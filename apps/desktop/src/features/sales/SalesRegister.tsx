@@ -49,6 +49,7 @@ import {
   useRegisterPrint,
 } from '../../components/register/RegisterExport';
 import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
+import { payBy } from '../../lib/lateBill';
 import { nativeBillingApi } from '../../services/billing-api';
 import {
   clampSalesColumnWidth,
@@ -90,13 +91,20 @@ function matchesPayment(record: InvoiceSummary, selection: string) {
   return selection === 'ALL' || invoicePaymentStatus(record) === selection;
 }
 
-function dueDateStatus(
-  dueDate: InvoiceSummary['dueDate'],
+function dueDateStatus(record: InvoiceSummary, today: string) {
+  const day = payBy(record.dueDate, record.invoiceDate);
+  if (day < today) return 'Overdue';
+  return day === today ? 'Due today' : 'Upcoming';
+}
+
+function matchesDueDate(
+  record: InvoiceSummary,
+  filter: DueDateFilter,
   today: string,
-): Exclude<DueDateFilter, 'All due dates'> {
-  if (!dueDate) return 'No due date';
-  if (dueDate < today) return 'Overdue';
-  return dueDate === today ? 'Due today' : 'Upcoming';
+) {
+  // These bills are also Overdue, Due today or Upcoming, by their Bill date.
+  if (filter === 'No due date') return !record.dueDate;
+  return dueDateStatus(record, today) === filter;
 }
 
 function compareInvoices(
@@ -395,8 +403,7 @@ export function SalesRegister({
           Boolean(record.imported) === (source === 'IMPORTED')) &&
         (!fromDate || record.invoiceDate >= fromDate) &&
         (!toDate || record.invoiceDate <= toDate) &&
-        (!hasDueDateFilter ||
-          dueDateStatus(record.dueDate, today) === dueDateFilter) &&
+        (!hasDueDateFilter || matchesDueDate(record, dueDateFilter, today)) &&
         textMatches(record.invoiceNumber, textFilters.invoice) &&
         textMatches(record.partyName, textFilters.party) &&
         amountMatches(record.totalPaise, amountFilters.total) &&
@@ -919,7 +926,7 @@ export function SalesRegister({
                 {shownRows.map((record, rowIndex) => {
                   const state = invoicePaymentStatus(record);
                   const followUp = pendingPayments
-                    ? dueDateStatus(record.dueDate, today)
+                    ? dueDateStatus(record, today)
                     : null;
                   return (
                     <tr

@@ -1,4 +1,5 @@
-import type { Party } from '../../../../packages/contracts';
+import type { Party, ReportRow } from '../../../../packages/contracts';
+import { isLateBill } from './lateBill';
 
 export interface PriorityDue {
   party: Party;
@@ -7,17 +8,15 @@ export interface PriorityDue {
 }
 export function priorityDues(
   parties: readonly Party[],
-  receivables: ReadonlyArray<{
-    partyId: string;
-    dueDate: string | null;
-    balancePaise: string;
-  }>,
+  receivables: ReadonlyArray<
+    Pick<ReportRow, 'partyId' | 'kind' | 'date' | 'dueDate' | 'balancePaise'>
+  >,
   asOf: string,
   highBalancePaise = 1000000n,
 ): PriorityDue[] {
   const overdue = new Map<string, bigint>();
   for (const row of receivables) {
-    if (row.dueDate && row.dueDate < asOf && BigInt(row.balancePaise) > 0n)
+    if (isLateBill(row, asOf))
       overdue.set(
         row.partyId,
         (overdue.get(row.partyId) ?? 0n) + BigInt(row.balancePaise),
