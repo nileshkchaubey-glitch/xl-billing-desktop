@@ -4,6 +4,7 @@ import {
   defaultComparison,
   periodDays,
   periodError,
+  periodNames,
   presetPeriod,
 } from './dashboardPeriod';
 import { todayInIndia } from '../../lib/money';
@@ -102,5 +103,19 @@ describe('complete-period historical benchmarks', () => {
       comparisonPeriod(selected, { mode: 'Custom range', custom }),
     ).toEqual(custom);
     expect(comparisonPeriod(selected, { mode: 'Off', custom })).toBeNull();
+  });
+  it('names the period and the time before in plain words', () => {
+    expect(periodNames('This week', 'Previous period')).toEqual({
+      now: 'This week',
+      before: 'Last week',
+    });
+    expect(periodNames('Custom range', 'Previous period')).toEqual({
+      now: 'Chosen dates',
+      before: 'The time before',
+    });
+    expect(periodNames('Today', 'Same period last year').before).toBe(
+      'The same dates last year',
+    );
+    expect(periodNames('Today', 'Custom range').before).toBe('The other dates');
   });
 });

@@ -130,10 +130,11 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 ## Home
 
 - Four `NowCard`s on top are of now: Sale today and Money received today (each with yesterday), To receive and To pay. The whole card opens its page. The icon has the work colour of that page (`brand.css`); it is the only colour on Home that is not a status.
-- Below, left is the chosen period (Period, Compare with, Sale, Money received, chart, last bills); a period that ended before today also shows To receive on its last day. Right is what needs work now: dues and Stock (short, low and cost missing items, worst first). In a window under 1280px the right side comes below.
+- Below, left is one panel for the chosen period: its name and dates, Period, Compare with, Sale and Money received (each with the amount of the time before), and the chart; Last bills follows it. A period that ended before today also shows To receive on its last day. Right is what needs work now: dues and Stock (short, low and cost missing items, worst first). In a window under 1280px the right side comes below.
 - Each part has its own read (`useRead`): grey blocks while it loads, and a message with its own "Load again" if it fails. One failed read never hides the others.
-- Colour is only for a status, always with text: the change against the time before (green is good, red is bad; for To receive less is good) and Short, Low, Cost missing or All items OK.
-- Period and Compare with sit in one row; "Choose dates" opens the date boxes, and a mistake shows under the field. Choose what shows (`ShowMenu`) has one On/Off switch for each part, with a line that says what it holds; the button says how many are hidden, and Esc, Close or a click outside closes it. Line, Bar and Table are buttons on the chart. Both choices stay until the app closes.
+- A period that includes today is still running, so it shows no red or green change. It says how far it is: "24% of last week. ₹760.00 more to match it."
+- Colour is only for a status, always with text: for a period that is over, the change against the time before (green is good, red is bad; for To receive less is good) and Short, Low, Cost missing or All items OK.
+- Period and Compare with sit in the heading of that panel; "Choose dates" (`DateRange`) opens the date boxes there, and a mistake shows under the field. Choose what shows (`ShowMenu`) has one On/Off switch for each part, with a line that says what it holds; the button says how many are hidden, and Esc, Close or a click outside closes it. Line, Bar and Table are buttons on the chart. Both choices stay until the app closes.
 - Last bills is a `bill-table`: Up/Down moves between bills, Enter opens the bill, Receive opens Payment-In for it. Styles live in `screen-home.css`; the chart still uses the old `.dashboard-chart` rules until #140.
 
 ## Settings

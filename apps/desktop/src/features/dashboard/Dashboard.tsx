@@ -4,7 +4,7 @@ import type {
   DashboardPeriod,
   DashboardProjection,
 } from '../../../../../packages/contracts';
-import { Button, Input, Select } from '../../components/FormControls';
+import { Button, Select } from '../../components/FormControls';
 import {
   registerRowKeys,
   ROW_FOCUS,
@@ -26,19 +26,20 @@ import {
   type ComparisonSelection,
   periodError,
   periodLabel,
+  periodNames,
   periodPresets,
   presetPeriod,
   type PeriodSelection,
 } from './dashboardPeriod';
-import { HomeCard } from './HomeCard';
+import { DateRange } from './DateRange';
+import { PeriodFigures } from './PeriodFigures';
 import { SalesTrend } from './SalesTrend';
 import {
-  countText,
   defaultPresentation,
   type DashboardPresentation,
   type TrendFormat,
 } from './dashboardView';
-import { BenchmarkBar, SummaryComparison, TrendPill } from './DashboardMetrics';
+import { BenchmarkBar, SummaryComparison } from './DashboardMetrics';
 
 export function Dashboard({
   api,
@@ -86,14 +87,8 @@ export function Dashboard({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-  const [custom, setCustom] = useState(false);
-  const [comparisonCustom, setComparisonCustom] = useState(false);
-  const [comparisonFrom, setComparisonFrom] = useState('');
-  const [comparisonTo, setComparisonTo] = useState('');
-  const [comparisonError, setComparisonError] = useState<string | null>(null);
-  const [fromDate, setFromDate] = useState(selection.fromDate);
-  const [toDate, setToDate] = useState(selection.toDate);
-  const [customError, setCustomError] = useState<string | null>(null);
+  /** Which date boxes "Choose dates" has open. */
+  const [choosing, setChoosing] = useState<'period' | 'before' | null>(null);
   const [explain, setExplain] = useState(false);
   const recentTable = useRef<HTMLTableElement>(null);
   const { fromDate: from, toDate: to, preset } = selection;
@@ -139,7 +134,7 @@ export function Dashboard({
         });
       })
       .catch((cause) => {
-        if (active) setError(errorMessage(cause));
+        if (active) setError(`Could not load the sale. ${errorMessage(cause)}`);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -148,270 +143,143 @@ export function Dashboard({
       active = false;
     };
   }, [api, from, to, preset, mode, baselineFrom, baselineTo, retry]);
-  const applied = data?.period;
   const appliedBaseline = data?.comparison?.baseline;
-  const appliedTitle = loaded
-    ? benchmarkTitle(loaded.selection.preset, loaded.mode)
+  const shown = data && loaded ? loaded : { selection, mode };
+  const names = periodNames(shown.selection.preset, shown.mode);
+  const appliedTitle = benchmarkTitle(shown.selection.preset, shown.mode);
+  const appliedCaption = appliedBaseline
+    ? comparisonCaption(shown.selection, shown.mode, appliedBaseline.period)
     : '';
-  const appliedCaption =
-    loaded && appliedBaseline
-      ? comparisonCaption(loaded.selection, loaded.mode, appliedBaseline.period)
-      : '';
+  const anySale = !!(data?.invoiceCount || appliedBaseline?.invoiceCount);
   return (
-    <div>
-      <div className="home-period">
-        <Field label="Period">
-          <Select
-            value={custom ? 'Custom range' : selection.preset}
-            onChange={(event) => {
-              const preset = periodPresets.find(
-                (value) => value === event.target.value,
-              );
-              if (!preset) return;
-              if (preset === 'Custom range') {
-                setFromDate(selection.fromDate);
-                setToDate(selection.toDate);
-                setCustomError(null);
-                setCustom(true);
-                setComparisonCustom(false);
-              } else {
-                setCustom(false);
-                onSelection(presetPeriod(preset));
-              }
-            }}
-          >
-            {periodPresets.map((preset) => (
-              <option key={preset} value={preset}>
-                {preset === 'Custom range' ? 'Choose dates' : preset}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Compare with">
-          <Select
-            value={comparisonCustom ? 'Custom range' : mode}
-            onChange={(event) => {
-              const next = comparisonModes.find(
-                (value) => value === event.target.value,
-              );
-              if (!next) return;
-              if (next === 'Custom range') {
-                setComparisonFrom(
-                  comparisonSelection.custom?.fromDate ??
-                    baseline?.fromDate ??
-                    from,
-                );
-                setComparisonTo(
-                  comparisonSelection.custom?.toDate ?? baseline?.toDate ?? to,
-                );
-                setComparisonError(null);
-                setComparisonCustom(true);
-                setCustom(false);
-              } else {
-                setComparisonCustom(false);
-                onComparison({ ...comparisonSelection, mode: next });
-              }
-            }}
-          >
-            {comparisonModes.map((value) => (
-              <option key={value} value={value}>
-                {value === 'Custom range' ? 'Choose dates' : value}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <div className="home-period-dates">
-          <span>Showing</span>
-          <strong data-testid="dashboard-period">
-            {applied ? periodLabel(applied) : periodLabel(selection)}
-          </strong>
-          {appliedBaseline && (
-            <span data-testid="dashboard-baseline-period">
-              Compared with {periodLabel(appliedBaseline.period)}
+    <>
+      <section
+        className="home-panel home-sale"
+        aria-labelledby="home-sale-title"
+      >
+        <div className="home-period">
+          <div className="home-period-dates">
+            <h2 id="home-sale-title">{names.now}</h2>
+            <span data-testid="dashboard-period">
+              {periodLabel(data?.period ?? selection)}
             </span>
-          )}
+            {appliedBaseline && (
+              <span data-testid="dashboard-baseline-period">
+                Compared with {periodLabel(appliedBaseline.period)}
+              </span>
+            )}
+          </div>
+          <Field label="Period">
+            <Select
+              value={choosing === 'period' ? 'Custom range' : selection.preset}
+              onChange={(event) => {
+                const preset = periodPresets.find(
+                  (value) => value === event.target.value,
+                );
+                if (!preset) return;
+                if (preset === 'Custom range') return setChoosing('period');
+                setChoosing(null);
+                onSelection(presetPeriod(preset));
+              }}
+            >
+              {periodPresets.map((preset) => (
+                <option key={preset} value={preset}>
+                  {preset === 'Custom range' ? 'Choose dates' : preset}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Compare with">
+            <Select
+              value={choosing === 'before' ? 'Custom range' : mode}
+              onChange={(event) => {
+                const next = comparisonModes.find(
+                  (value) => value === event.target.value,
+                );
+                if (!next) return;
+                if (next === 'Custom range') return setChoosing('before');
+                setChoosing(null);
+                onComparison({ ...comparisonSelection, mode: next });
+              }}
+            >
+              {comparisonModes.map((value) => (
+                <option key={value} value={value}>
+                  {value === 'Custom range' ? 'Choose dates' : value}
+                </option>
+              ))}
+            </Select>
+          </Field>
         </div>
-      </div>
-      {custom && (
-        <form
-          className="home-range"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            const next = { fromDate, toDate };
-            const validation = periodError(next);
-            setCustomError(validation);
-            if (!validation) {
-              setCustom(false);
-              onSelection({ ...next, preset: 'Custom range' });
-            }
-          }}
-        >
-          <Field label="From" error={customError}>
-            <Input
-              type="date"
-              value={fromDate}
-              min="1900-01-01"
-              max="9998-12-31"
-              onChange={(event) => {
-                setFromDate(event.target.value);
-                setCustomError(null);
-              }}
-            />
-          </Field>
-          <Field label="To">
-            <Input
-              type="date"
-              value={toDate}
-              min="1900-01-01"
-              max="9998-12-31"
-              onChange={(event) => {
-                setToDate(event.target.value);
-                setCustomError(null);
-              }}
-            />
-          </Field>
-          <Button kind="main" type="submit">
-            Apply
+        {choosing === 'period' && (
+          <DateRange
+            start={selection}
+            onCancel={() => setChoosing(null)}
+            onApply={(period) => {
+              setChoosing(null);
+              onSelection({ ...period, preset: 'Custom range' });
+            }}
+          />
+        )}
+        {choosing === 'before' && (
+          <DateRange
+            comparison
+            start={comparisonSelection.custom ?? baseline ?? selection}
+            onCancel={() => setChoosing(null)}
+            onApply={(custom) => {
+              setChoosing(null);
+              onComparison({ mode: 'Custom range', custom });
+            }}
+          />
+        )}
+        <ErrorBanner message={error} />
+        {error && (
+          <Button onClick={() => setRetry((value) => value + 1)}>
+            Load again
           </Button>
-          <Button onClick={() => setCustom(false)}>Cancel</Button>
-        </form>
-      )}
-      {comparisonCustom && (
-        <form
-          className="home-range"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            const next = { fromDate: comparisonFrom, toDate: comparisonTo };
-            const validation = periodError(next);
-            setComparisonError(validation);
-            if (!validation) {
-              setComparisonCustom(false);
-              onComparison({ mode: 'Custom range', custom: next });
-            }
-          }}
-        >
-          <Field label="Comparison From" error={comparisonError}>
-            <Input
-              type="date"
-              min="1900-01-01"
-              max="9998-12-31"
-              value={comparisonFrom}
-              onChange={(event) => {
-                setComparisonFrom(event.target.value);
-                setComparisonError(null);
-              }}
-            />
-          </Field>
-          <Field label="Comparison To">
-            <Input
-              type="date"
-              min="1900-01-01"
-              max="9998-12-31"
-              value={comparisonTo}
-              onChange={(event) => {
-                setComparisonTo(event.target.value);
-                setComparisonError(null);
-              }}
-            />
-          </Field>
-          <Button kind="main" type="submit">
-            Apply comparison
-          </Button>
-          <Button onClick={() => setComparisonCustom(false)}>
-            Cancel comparison
-          </Button>
-        </form>
-      )}
-      <ErrorBanner message={error} />
-      {error && (
-        <Button onClick={() => setRetry((value) => value + 1)}>
-          Load again
-        </Button>
-      )}
-      {loading && (
-        <p className="home-note" role="status">
-          Loading {periodLabel(selection)}…
-        </p>
-      )}
+        )}
+        {loading && (
+          <div className={data ? undefined : 'home-wait'} role="status">
+            <span className="sr-only">Loading {periodLabel(selection)}…</span>
+            {!data && (
+              <>
+                <i /> <i /> <i />
+              </>
+            )}
+          </div>
+        )}
+        {data && (
+          <div aria-busy={loading}>
+            {(loading || error) && (
+              <p className="home-note">
+                These numbers are of {periodLabel(data.period)}.
+                {appliedBaseline
+                  ? ` Compared with ${periodLabel(appliedBaseline.period)}.`
+                  : ''}
+              </p>
+            )}
+            <PeriodFigures data={data} names={names} goalTitle={appliedTitle} />
+            {presentation.trend && anySale && (
+              <SalesTrend
+                format={presentation.format}
+                onFormat={onFormat}
+                data={data}
+                caption={appliedCaption}
+                onViewBaseline={() =>
+                  appliedBaseline && onViewInvoices(appliedBaseline.period)
+                }
+              />
+            )}
+            {!anySale && <p className="home-empty">No sale in this period.</p>}
+            <div className="home-actions">
+              <Button disabled={loading} onClick={() => setExplain(true)}>
+                Compare periods
+              </Button>
+            </div>
+          </div>
+        )}
+      </section>
       {data && (
-        <div aria-busy={loading}>
-          {(loading || error) && (
-            <p className="home-note">
-              These numbers are of {periodLabel(data.period)}.
-              {appliedBaseline
-                ? ` Compared with ${periodLabel(appliedBaseline.period)}.`
-                : ''}
-            </p>
-          )}
-          <div className="home-cards">
-            <section className="home-card-group" aria-label="Period summary">
-              <HomeCard
-                label="Sale"
-                value={money(data.salesPaise)}
-                testId="dashboard-sales"
-              >
-                <span>{countText(data.invoiceCount, 'bill')}</span>
-                {data.comparison && (
-                  <TrendPill
-                    current={data.salesPaise}
-                    baseline={data.comparison.baseline.salesPaise}
-                  />
-                )}
-                <BenchmarkBar
-                  comparison={data.comparison}
-                  title={appliedTitle}
-                />
-              </HomeCard>
-              <HomeCard
-                label="Money received"
-                value={money(data.paymentsReceivedPaise)}
-                testId="dashboard-payments"
-              >
-                <span>After reversed receipts</span>
-                {data.comparison && (
-                  <TrendPill
-                    current={data.paymentsReceivedPaise}
-                    baseline={data.comparison.baseline.paymentsReceivedPaise}
-                  />
-                )}
-              </HomeCard>
-              {/* The card of now is above; this is the due on the last day. */}
-              {data.period.toDate < todayInIndia() && (
-                <HomeCard
-                  label={`To receive on ${displayDate(data.period.toDate)}`}
-                  value={money(data.outstandingPaise)}
-                  testId="home-receive-then"
-                >
-                  <span>{countText(data.receivableCount, 'open due')}</span>
-                  {data.comparison && (
-                    <TrendPill
-                      current={data.outstandingPaise}
-                      baseline={data.comparison.baseline.outstandingPaise}
-                      inverse
-                    />
-                  )}
-                </HomeCard>
-              )}
-            </section>
-          </div>
-          {presentation.trend && (
-            <SalesTrend
-              format={presentation.format}
-              onFormat={onFormat}
-              data={data}
-              caption={appliedCaption}
-              onViewBaseline={() =>
-                appliedBaseline && onViewInvoices(appliedBaseline.period)
-              }
-            />
-          )}
-          <div className="home-actions">
-            <Button disabled={loading} onClick={() => setExplain(true)}>
-              Compare periods
-            </Button>
-          </div>
+        <>
           {presentation.recent && (
             <section
               className="home-bills bill-list"
@@ -420,6 +288,7 @@ export function Dashboard({
               <div className="card list-table-card">
                 <div className="home-panel-heading">
                   <h2 id="home-bills-title">Last bills</h2>
+                  <span>{names.now}</span>
                   <Button
                     disabled={loading}
                     onClick={() => onViewInvoices(data.period)}
@@ -580,7 +449,11 @@ export function Dashboard({
               ]}
             />
             {data.comparison?.benchmark && (
-              <BenchmarkBar comparison={data.comparison} title={appliedTitle} />
+              <BenchmarkBar
+                benchmark={data.comparison.benchmark}
+                title={appliedTitle}
+                before={names.before}
+              />
             )}
             <div className="home-actions">
               {appliedBaseline && (
@@ -593,9 +466,9 @@ export function Dashboard({
               </Button>
             </div>
           </Modal>
-        </div>
+        </>
       )}
       <span className="sr-only">India today: {todayInIndia()}</span>
-    </div>
+    </>
   );
 }

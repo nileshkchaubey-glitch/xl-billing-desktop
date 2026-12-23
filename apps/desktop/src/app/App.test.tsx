@@ -499,7 +499,15 @@ it('keeps workspace navigation disabled during backup verification and unlocks a
 
 it('keeps dashboard presentation choices when moving between workspace screens', async () => {
   const user = userEvent.setup();
-  render(<App api={makeApi()} />);
+  const api = makeApi();
+  const empty = vi.mocked(api.dashboard).getMockImplementation()!;
+  vi.mocked(api.dashboard).mockImplementation(async (period, comparison) => ({
+    ...(await empty(period, comparison)),
+    invoiceCount: 1,
+    salesPaise: '10000',
+    series: [{ date: period.fromDate, invoiceCount: 1, salesPaise: '10000' }],
+  }));
+  render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
   const openDashboard = () => openPage(user, /^Home$/);
   await openDashboard();
@@ -510,7 +518,7 @@ it('keeps dashboard presentation choices when moving between workspace screens',
   await user.click(screen.getByRole('button', { name: 'Choose what shows' }));
   await user.click(screen.getByRole('switch', { name: 'Last bills' }));
   expect(screen.queryByRole('heading', { name: 'Last bills' })).toBeNull();
-  expect(screen.getByRole('region', { name: 'Period summary' })).toBeVisible();
+  expect(screen.getByTestId('dashboard-sales')).toBeVisible();
 
   await openPage(user, /^Sale$/);
   await openDashboard();
