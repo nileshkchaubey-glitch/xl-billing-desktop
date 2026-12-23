@@ -135,8 +135,9 @@ it('shows the Stock Summary from Rust with its total, statuses and CSV', async (
   expect(lines[1]).toBe(
     '"Synthetic Container","500","pcs","1.35","675.00","600","Low"',
   );
+  // Minus numbers stay numbers, so the total in Excel counts them (#223).
   expect(lines[2]).toBe(
-    `"Synthetic Foil roll","'-20","pcs","1.20","'-4.00","","Short"`,
+    '"Synthetic Foil roll","-20","pcs","1.20","-4.00","","Short"',
   );
   expect(lines[5]).toBe('"Total (4 items)","","","","671.00","",""');
 });
@@ -275,7 +276,7 @@ it('Item Stock Ledger needs an item, then shows opening, in, out and balance', a
   await user.click(screen.getByRole('button', { name: 'Export CSV' }));
   const lines = await csv();
   expect(lines[1]).toBe(
-    `"15/10/2026","Sale","XL/2026-27/0001","0","200","'-270.00","500","675.00","EXACT"`,
+    `"15/10/2026","Sale","XL/2026-27/0001","0","200","-270.00","500","675.00","EXACT"`,
   );
   expect(lines[2]).toBe('"Total (1 row)","","","0","200","","500","675.00",""');
 });

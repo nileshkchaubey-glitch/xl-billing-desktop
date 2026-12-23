@@ -574,6 +574,18 @@ function Workspace({
       ),
     [],
   );
+  // Items and Parties changed from a CSV: read them again without starting the
+  // app again, so the saved message stays on the screen (#223).
+  const mastersUpdated = useCallback(() => {
+    void api
+      .bootstrap()
+      .then((bootstrap) => setData(bootstrap))
+      .catch((cause) =>
+        setBanner(
+          `The changes are saved, but the lists are old. Open the app again. ${errorMessage(cause)}`,
+        ),
+      );
+  }, [api]);
   function navigate(
     next: View,
     initialPartyId = '',
@@ -1429,7 +1441,7 @@ function Workspace({
               onSaving={setBusy}
               onDirty={setDirty}
               onWorkspaceOpened={() => window.location.reload()}
-              onMastersUpdated={() => window.location.reload()}
+              onMastersUpdated={mastersUpdated}
               preferences={preferences}
               previewInvoiceId={data.invoices[0]?.id}
               onPreferences={setPreferences}

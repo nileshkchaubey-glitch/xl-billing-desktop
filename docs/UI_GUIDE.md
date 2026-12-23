@@ -126,6 +126,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - Amounts, the cards and the Total row come from Rust and are for all rows, not only the page on screen. CSV files keep their own headings and paise. The printed statement has its own styles in `statement-print.css`.
 - The customer statement inside Parties is the same report without heading and filters.
 - Business tips use the reports colour and shop words: bill, sale, "This period" and "Period before", "Late" and "Due soon". What customers buy is called a sale; Purchase is only for what the shop buys. `TipsParts` has the bill button and the line about old records. The customer types are explained under the table. ↑ and ↓ move between the bills of the rows.
+- In a CSV (`lib/csv.ts`) text that starts with = + - or @ gets a guard; a cell that is only a minus number stays a number, so a spreadsheet counts it.
 
 ## Stock and purchase reports
 
@@ -152,7 +153,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - Bill numbers shows the next number of the chosen style before Save. Rust gives the real number when the bill is saved.
 - Backup & Restore has one card for this PC or a USB drive and one for OneDrive. The state of OneDrive shows its words with the colour. The steps, the ticks and the button names stay as they are: the Windows checks wait for them (`tests/windows`).
 - Restore always says that it makes a separate copy, asks for a tick before it, and asks again before the app opens the copy. A backup time shows as 23/12/2026, 05:42 pm (`lib/displayTime.ts`).
-- Excel / CSV shows two steps, Download and Bring the changes back. Every change shows as Before and After in a `bill-table` and is saved only after the tick; then a toast says how many were saved.
+- Excel / CSV shows two steps, Download and Bring the changes back. Every change shows as Before and After in a `bill-table` and is saved only after the tick; then a toast says how many were saved. The app reads the lists again; it does not start again, so the toast can be read.
 - First setup uses the same `BusinessForm`. New Sale settings (`NewSaleSettingsDialog.tsx`) uses the same forms in a dialog.
 
 ## Old records

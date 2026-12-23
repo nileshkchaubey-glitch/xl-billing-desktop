@@ -166,7 +166,7 @@ it('Purchase Report shows Rust totals with discount, charges and round-off, filt
     '"10/10/2026","PUR/2026-27/000001","A-17","Synthetic Supplier Alpha","685.00","5.00","10.00","0.00","690.00","50.00","640.00"',
   );
   expect(lines[3]).toBe(
-    `"Total (2 bills)","","","","785.40","5.00","10.00","'-0.40","790.00","70.00","720.00"`,
+    `"Total (2 bills)","","","","785.40","5.00","10.00","-0.40","790.00","70.00","720.00"`,
   );
 });
 

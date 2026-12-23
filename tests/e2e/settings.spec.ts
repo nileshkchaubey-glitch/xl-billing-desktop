@@ -84,3 +84,43 @@ test('settings save with the keyboard, say Saved and ask before a change is lost
     'items',
   );
 });
+
+// #223: the app used to start again after a CSV, so nobody could read "saved".
+test('a CSV with new Item names says that it is saved and shows the new name', async ({
+  page,
+  request,
+}) => {
+  const {
+    items: [first],
+  } = await seedMasters(request);
+  await page.goto('/');
+  await goToPage(page, 'Settings');
+  await page
+    .getByRole('navigation', { name: 'Settings sections' })
+    .getByRole('link', { name: 'Excel & CSV' })
+    .click();
+  await page
+    .getByLabel('Import CSV for preview', { exact: true })
+    .setInputFiles({
+      name: 'items.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        [
+          'record_id,name,brand,packing,sale_rate_paise',
+          [first.id, 'Synthetic CSV Item', first.brand, first.packing, '750']
+            .map((cell) => `"${cell}"`)
+            .join(','),
+        ].join('\r\n'),
+      ),
+    });
+  await page.getByRole('checkbox', { name: /I reviewed all changes/ }).check();
+  await page.getByRole('button', { name: 'Apply 1 changes' }).click();
+  await expect(page.getByText('1 change saved', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Excel / CSV' }),
+  ).toBeVisible();
+  await goToPage(page, 'Items');
+  await expect(
+    page.getByRole('button', { name: 'Synthetic CSV Item', exact: true }),
+  ).toBeVisible();
+});
