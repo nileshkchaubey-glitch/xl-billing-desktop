@@ -18,6 +18,20 @@
         padding: 6px 14px;
         grid-template-columns: minmax(0, 1fr) auto;
       }
+      /* One line: a longer draft text ends with "…" and never makes the heading
+         higher, so the items do not move while you type. An error wraps. */
+      .new-sale-title {
+        flex-wrap: nowrap;
+      }
+      .new-sale-title > :is(h1, .list-chip) {
+        flex: none;
+        white-space: nowrap;
+      }
+      .new-sale-title .draft-chip:not(.draft-chip--error) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .new-sale-heading .button {
         height: 30px;
         padding: 0 10px;

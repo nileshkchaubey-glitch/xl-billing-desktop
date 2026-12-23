@@ -32,6 +32,7 @@ export function InvoiceHeading({
         <span
           className={`draft-chip ${draftStatus.startsWith('Draft not') ? 'draft-chip--error' : ''}`}
           role="status"
+          title={draftStatus}
         >
           {saving ? 'Saving invoice…' : draftStatus}
         </span>
