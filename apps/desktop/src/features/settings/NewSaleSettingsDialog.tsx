@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type {
   BillingApi,
   WorkspacePreferences,
 } from '../../../../../packages/contracts';
+import { DiscardDialog } from '../../components/DiscardDialog';
 import { EntryColumnPreset } from '../../components/EntryColumnPreset';
-import { ErrorBanner, Modal } from '../../components/ui';
-import { errorMessage } from '../../lib/money';
+import { Modal } from '../../components/ui';
 import { InvoiceNumberingSettings } from './InvoiceNumberingSettings';
+import { SettingsForm } from './SettingsForm';
 
+/** Two small settings over New Sale; the bill behind it stays as it is. */
 export function NewSaleSettingsDialog({
   api,
   invoiceDate,
@@ -25,70 +27,66 @@ export function NewSaleSettingsDialog({
   onClose: () => void;
   onBusy: (busy: boolean) => void;
 }) {
-  const [entryColumns, setEntryColumns] = useState(
+  const [savedColumns, setSavedColumns] = useState(
     preferences.entryColumns ?? 'STANDARD',
   );
-  const [numberingBusy, setNumberingBusy] = useState(false);
-  const [layoutBusy, setLayoutBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [entryColumns, setEntryColumns] = useState(savedColumns);
+  const [numberChanged, setNumberChanged] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  const saves = useRef(0);
+  function busy(started: boolean) {
+    saves.current += started ? 1 : -1;
+    onBusy(saves.current > 0);
+  }
   return (
     <Modal
       open
       onOpenChange={(open) => {
-        if (!open && !numberingBusy && !layoutBusy) onClose();
+        if (open || saves.current) return;
+        if (discarding) setDiscarding(false);
+        else if (numberChanged || entryColumns !== savedColumns)
+          setDiscarding(true);
+        else onClose();
       }}
       title="New Sale settings"
-      description="Invoice numbering and entry columns. Your current draft stays open."
+      description="The bill you are making stays open behind this."
+      contentClassName="form-dialog settings-dialog"
     >
-      <h2>Invoice Numbering</h2>
-      <InvoiceNumberingSettings
-        api={api}
-        invoiceDate={invoiceDate}
-        disabled={layoutBusy}
-        onSaved={onNumberingSaved}
-        onBusy={(busy) => {
-          setNumberingBusy(busy);
-          onBusy(busy || layoutBusy);
-        }}
-      />
-      <h2>Entry columns</h2>
-      <form
-        className="form-stack"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (layoutBusy || numberingBusy) return;
-          setLayoutBusy(true);
-          onBusy(true);
-          setError(null);
-          setMessage(null);
-          try {
+      <section>
+        <h3>Bill numbers</h3>
+        <InvoiceNumberingSettings
+          api={api}
+          invoiceDate={invoiceDate}
+          onSaved={onNumberingSaved}
+          onChanged={setNumberChanged}
+          onBusy={busy}
+        />
+      </section>
+      <section>
+        <h3>Columns</h3>
+        <SettingsForm
+          changed={entryColumns !== savedColumns}
+          saveLabel="Save columns"
+          savedText="New Sale columns saved"
+          onSave={async () => {
             const latest = await api.getPreferences();
             const saved = await api.savePreferences({
               ...latest,
               entryColumns,
             });
+            setSavedColumns(entryColumns);
             onPreferences(saved);
-            setMessage('Entry columns saved.');
-          } catch (cause) {
-            setError(errorMessage(cause));
-          } finally {
-            setLayoutBusy(false);
-            onBusy(false);
-          }
-        }}
-      >
-        <ErrorBanner message={error} />
-        <EntryColumnPreset
-          value={entryColumns}
-          disabled={layoutBusy || numberingBusy}
-          onChange={setEntryColumns}
-        />
-        <button className="button" disabled={layoutBusy || numberingBusy}>
-          {layoutBusy ? 'Saving columns…' : 'Save entry columns'}
-        </button>
-        {message && <p role="status">{message}</p>}
-      </form>
+          }}
+          onBusy={busy}
+        >
+          <EntryColumnPreset value={entryColumns} onChange={setEntryColumns} />
+        </SettingsForm>
+      </section>
+      <DiscardDialog
+        open={discarding}
+        onKeepEditing={() => setDiscarding(false)}
+        onDiscard={onClose}
+      />
     </Modal>
   );
 }

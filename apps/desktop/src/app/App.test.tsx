@@ -388,13 +388,11 @@ it('reloads the saved entry preset and keeps billing inputs in their existing ta
   await openPage(user, 'Settings');
   await user.click(screen.getByRole('link', { name: 'Business & Layout' }));
   await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Entry column preset' }),
+    screen.getByRole('combobox', { name: 'Columns in New Sale' }),
     'DETAILS',
   );
-  await user.click(
-    screen.getByRole('button', { name: 'Save workspace layout' }),
-  );
-  await screen.findByText('Workspace layout saved on this device.');
+  await user.click(screen.getByRole('button', { name: 'Save screen layout' }));
+  await screen.findByText('Screen layout saved');
   first.unmount();
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });

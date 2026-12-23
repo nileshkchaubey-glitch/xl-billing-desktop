@@ -1,9 +1,21 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  render as renderPlain,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { BackupResult, Health } from '../../../../../packages/contracts';
+import { ToastProvider } from '../../components/SaveMessages';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 import { Settings } from './Settings';
+
+// Saves show the app's toast, so every render needs its provider.
+const render = (ui: ReactElement) =>
+  renderPlain(ui, { wrapper: ToastProvider });
 
 beforeEach(() => window.history.replaceState(null, '', '/'));
 
@@ -22,15 +34,15 @@ it('exposes the shared Invoice Numbering editor from Settings', async () => {
       onBusiness={vi.fn()}
     />,
   );
-  expect(screen.getByRole('link', { name: 'Invoices' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Bills' })).toHaveAttribute(
     'href',
     '#settings-numbering',
   );
-  await user.click(screen.getByRole('link', { name: 'Invoices' }));
+  await user.click(screen.getByRole('link', { name: 'Bills' }));
   expect(
-    await screen.findByText('Indicative next number: XL/2026-27/000001'),
+    await screen.findByText('XL/2026-27/000001', { selector: 'strong' }),
   ).toBeInTheDocument();
-  expect(screen.getByLabelText('Invoice number format')).toHaveValue('XL_FY');
+  expect(screen.getByLabelText('Bill number style')).toHaveValue('XL_FY');
   expect(api.setInvoiceNumbering).not.toHaveBeenCalled();
 });
 
@@ -170,18 +182,19 @@ it('preserves exact workspace preference saving through the compact Settings lay
     />,
   );
   await user.click(screen.getByRole('link', { name: 'Business & Layout' }));
-  await user.selectOptions(screen.getByLabelText('Table density'), 'COMPACT');
   await user.selectOptions(
-    screen.getByLabelText('Sales column preset'),
+    screen.getByLabelText('Row height in lists'),
+    'COMPACT',
+  );
+  await user.selectOptions(
+    screen.getByLabelText('Columns in the Sale list'),
     'STANDARD',
   );
   await user.selectOptions(
-    screen.getByLabelText('Entry column preset'),
+    screen.getByLabelText('Columns in New Sale'),
     'DETAILS',
   );
-  await user.click(
-    screen.getByRole('button', { name: 'Save workspace layout' }),
-  );
+  await user.click(screen.getByRole('button', { name: 'Save screen layout' }));
   await waitFor(() => expect(onPreferences).toHaveBeenCalledWith(saved));
   expect(savePreferences).toHaveBeenCalledWith(saved);
   expect(screen.queryByRole('button', { name: 'Off' })).not.toBeInTheDocument();
@@ -321,13 +334,16 @@ it('selects a deep-linked category and hides other panels without losing their s
   expect(
     screen.getByRole('link', { name: 'Business & Layout' }),
   ).toHaveAttribute('aria-current', 'location');
-  await user.selectOptions(screen.getByLabelText('Table density'), 'COMPACT');
+  await user.selectOptions(
+    screen.getByLabelText('Row height in lists'),
+    'COMPACT',
+  );
   await user.click(screen.getByRole('link', { name: 'Backup & Restore' }));
   expect(
-    screen.queryByRole('combobox', { name: 'Table density' }),
+    screen.queryByRole('combobox', { name: 'Row height in lists' }),
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole('link', { name: 'Business & Layout' }));
-  expect(screen.getByLabelText('Table density')).toHaveValue('COMPACT');
+  expect(screen.getByLabelText('Row height in lists')).toHaveValue('COMPACT');
   await act(async () => {
     window.location.hash = '#settings-diagnostics';
     window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -339,4 +355,58 @@ it('selects a deep-linked category and hides other panels without losing their s
     screen.queryByRole('button', { name: 'Backup Now' }),
   ).not.toBeInTheDocument();
   expect(api.health).not.toHaveBeenCalled();
+});
+
+it('saves only the changed form of the open section with F8 and marks what is not saved', async () => {
+  window.history.replaceState(null, '', '#settings-business');
+  const user = userEvent.setup();
+  const saveBusiness = vi.fn(async (input) => ({ id: 'synthetic', ...input }));
+  const savePreferences = vi.fn(async (input) => input);
+  const onDirty = vi.fn();
+  const { unmount } = render(
+    <Settings
+      api={makeApi({ saveBusiness, savePreferences })}
+      business={{
+        id: 'synthetic',
+        name: 'Synthetic Shop',
+        address: '',
+        phone: '',
+      }}
+      onBusiness={vi.fn()}
+      onDirty={onDirty}
+    />,
+  );
+  await user.keyboard('{F8}');
+  expect(saveBusiness).not.toHaveBeenCalled();
+
+  const link = screen.getByRole('link', { name: 'Business & Layout' });
+  await user.type(screen.getByLabelText('Business phone'), '0000000000');
+  expect(link).toHaveAccessibleDescription('Not saved yet');
+  expect(onDirty).toHaveBeenLastCalledWith(true);
+
+  // Another section is open: F8 leaves the hidden form alone.
+  await user.click(screen.getByRole('link', { name: 'Bills' }));
+  await user.keyboard('{F8}');
+  expect(saveBusiness).not.toHaveBeenCalled();
+  await user.click(link);
+  expect(screen.getByLabelText('Business phone')).toHaveValue('0000000000');
+
+  await user.keyboard('{F8}');
+  expect(await screen.findByText('Business details saved')).toBeVisible();
+  expect(saveBusiness).toHaveBeenCalledExactlyOnceWith({
+    name: 'Synthetic Shop',
+    address: '',
+    phone: '0000000000',
+  });
+  expect(savePreferences).not.toHaveBeenCalled();
+  expect(onDirty).toHaveBeenLastCalledWith(false);
+  expect(link).not.toHaveAccessibleDescription('Not saved yet');
+
+  await user.selectOptions(
+    screen.getByLabelText('Row height in lists'),
+    'COMPACT',
+  );
+  expect(onDirty).toHaveBeenLastCalledWith(true);
+  unmount();
+  expect(onDirty).toHaveBeenLastCalledWith(false);
 });

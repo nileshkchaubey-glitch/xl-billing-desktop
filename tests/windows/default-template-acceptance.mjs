@@ -63,11 +63,8 @@ export async function defaultTemplateAcceptance() {
   async function settings() {
     await click(await button('Settings'));
     const link = await until(
-      () =>
-        execute(() =>
-          document.querySelector('a[aria-label="Invoice Settings"]'),
-        ),
-      'Accessible Invoice Settings link is missing',
+      () => execute(() => document.querySelector('a[aria-label="Bills"]')),
+      'Bills link in Settings is missing',
     );
     await click(link);
     const select = await field('Default print template');
@@ -98,11 +95,11 @@ export async function defaultTemplateAcceptance() {
     await until(
       () =>
         execute(() =>
-          [...document.querySelectorAll('[role="status"]')].some(
-            (node) => node.textContent === 'A5 print settings saved.',
-          ),
+          document
+            .querySelector('.toast--saved')
+            ?.textContent.includes('Bill print settings saved'),
         ),
-      'GUI did not confirm saved A5 print settings',
+      'GUI did not confirm saved bill print settings',
     );
     assert.deepEqual(await native('get_preferences'), expected);
     assert.deepEqual(await native('bootstrap'), before);

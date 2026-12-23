@@ -1,15 +1,21 @@
 import {
   act,
   fireEvent,
-  render,
+  render as renderPlain,
   screen,
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Business } from '../../../../../packages/contracts';
+import { ToastProvider } from '../../components/SaveMessages';
 import { nativeBillingApi } from '../../services/billing-api';
 import { BusinessForm } from './BusinessForm';
+
+// Saves show the app's toast, so every render needs its provider.
+const render = (ui: ReactElement) =>
+  renderPlain(ui, { wrapper: ToastProvider });
 
 describe('business profile saves', () => {
   it('retains Unicode input after failure and saves trimmed values on retry', async () => {
@@ -71,9 +77,9 @@ describe('business profile saves', () => {
     await act(async () => finishSave(record));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(record));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Business details saved',
-    );
+    expect(screen.getByText('Business details saved')).toBeVisible();
+    expect(screen.getByText(/^Last saved: /)).toBeVisible();
+    expect(screen.getByLabelText('Business name')).toHaveValue(record.name);
   });
 
   it('rejects whitespace-only names before invoking persistence', async () => {
@@ -90,8 +96,11 @@ describe('business profile saves', () => {
       screen.getByRole('button', { name: 'Save business & start' }),
     );
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Business name is required',
+      'Not saved. Check the fields in red.',
     );
+    const name = screen.getByRole('textbox', { name: 'Business name' });
+    expect(name).toHaveFocus();
+    expect(name).toHaveAccessibleDescription('Enter the business name.');
     expect(saveBusiness).not.toHaveBeenCalled();
   });
 });

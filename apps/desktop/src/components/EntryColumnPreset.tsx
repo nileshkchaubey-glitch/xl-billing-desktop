@@ -1,30 +1,24 @@
+import { Select } from './FormControls';
 import { Field } from './ui';
 
 export function EntryColumnPreset({
   value,
-  disabled,
   onChange,
 }: {
   value: 'STANDARD' | 'DETAILS';
-  disabled?: boolean;
   onChange: (value: 'STANDARD' | 'DETAILS') => void;
 }) {
   return (
-    <Field label="Entry column preset">
-      <select
-        disabled={disabled}
+    <Field label="Columns in New Sale">
+      <Select
         value={value}
-        onChange={(event) => {
-          if (
-            event.target.value === 'STANDARD' ||
-            event.target.value === 'DETAILS'
-          )
-            onChange(event.target.value);
-        }}
+        onChange={(event) =>
+          onChange(event.target.value as 'STANDARD' | 'DETAILS')
+        }
       >
-        <option value="STANDARD">Standard: billing fields</option>
-        <option value="DETAILS">Details: include Brand / packing</option>
-      </select>
+        <option value="STANDARD">Without Brand and Packing</option>
+        <option value="DETAILS">With Brand and Packing</option>
+      </Select>
     </Field>
   );
 }

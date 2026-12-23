@@ -4,29 +4,31 @@ import type {
   InvoiceNumberingMode,
   InvoiceNumberPreview,
 } from '../../../../../packages/contracts';
+import { Button, Select } from '../../components/FormControls';
 import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage, todayInIndia } from '../../lib/money';
+import { SettingsForm } from './SettingsForm';
 
 export function InvoiceNumberingSettings({
   api,
   invoiceDate = todayInIndia(),
   onSaved,
   onBusy,
-  disabled = false,
+  onChanged,
+  shortcut = false,
 }: {
   api: BillingApi;
   invoiceDate?: string;
   onSaved?: () => void;
   onBusy?: (busy: boolean) => void;
-  disabled?: boolean;
+  onChanged?: (changed: boolean) => void;
+  shortcut?: boolean;
 }) {
   const [mode, setMode] = useState<InvoiceNumberingMode | null>(null);
   const [savedMode, setSavedMode] = useState<InvoiceNumberingMode | null>(null);
   const [preview, setPreview] = useState<InvoiceNumberPreview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let current = true;
@@ -63,80 +65,61 @@ export function InvoiceNumberingSettings({
     };
   }, [api, invoiceDate, mode, retry]);
   return (
-    <form
-      className="form-stack"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (busy || disabled || mode === null || mode === savedMode) return;
-        setBusy(true);
-        onBusy?.(true);
-        setError(null);
-        setMessage(null);
-        try {
-          const saved = await api.setInvoiceNumbering({ mode });
-          setSavedMode(saved.mode);
-          setMode(saved.mode);
-          setMessage(
-            'Invoice numbering saved. Existing invoice numbers stay unchanged.',
-          );
-          setRetry((value) => value + 1);
-          onSaved?.();
-        } catch (cause) {
-          setError(errorMessage(cause));
-        } finally {
-          setBusy(false);
-          onBusy?.(false);
-        }
+    <SettingsForm
+      changed={mode !== savedMode}
+      saveLabel="Save bill numbers"
+      savedText="Bill numbers saved · Old bills keep their numbers"
+      shortcut={shortcut}
+      disabled={mode === null}
+      actions={
+        <Button onClick={() => setRetry((value) => value + 1)}>
+          Check next number again
+        </Button>
+      }
+      onSave={async () => {
+        if (mode === null) return;
+        const saved = await api.setInvoiceNumbering({ mode });
+        setSavedMode(saved.mode);
+        setMode(saved.mode);
+        setRetry((value) => value + 1);
+        onSaved?.();
       }}
+      onChanged={onChanged}
+      onBusy={onBusy}
     >
       <ErrorBanner message={error} />
-      <Field label="Invoice number format">
-        <select
-          disabled={busy || disabled || mode === null}
+      <Field
+        label="Bill number style"
+        hint="You can change it back later. Each style remembers its own last number."
+      >
+        <Select
           value={mode ?? ''}
           onChange={(event) => {
-            const value = event.target.value;
-            if (value === 'XL_FY' || value === 'INV_CONTINUOUS') {
-              setMode(value);
-              setPreview(null);
-              setMessage(null);
-            }
+            setMode(event.target.value as InvoiceNumberingMode);
+            setPreview(null);
           }}
         >
-          {mode === null && <option value="">Loading formats…</option>}
-          <option value="XL_FY">XL/YYYY-YY/000001 · Financial year</option>
-          <option value="INV_CONTINUOUS">INV-1096 · Continuous</option>
-        </select>
+          {mode === null && <option value="">Loading…</option>}
+          <option value="XL_FY">
+            XL/2026-27/000001: starts again every April
+          </option>
+          <option value="INV_CONTINUOUS">INV-1096: never starts again</option>
+        </Select>
       </Field>
-      <p className="muted">
-        Financial year restarts each April. Continuous resumes above all saved
-        and imported INV numbers, including cancelled invoices.
+      <p className="settings-next-number" role="status">
+        {preview ? (
+          <>
+            Next bill number: <strong>{preview.nextNumber}</strong>
+          </>
+        ) : (
+          (previewError ?? 'Checking the next number…')
+        )}
       </p>
-      <p role="status">
-        {preview
-          ? `Indicative next number: ${preview.nextNumber}`
-          : (previewError ?? 'Loading next number…')}
+      <p className="settings-note">
+        A bill gets its number when you save it. INV numbers go on after the
+        highest INV number in the app; old import bills and cancelled bills
+        count too.
       </p>
-      <p className="muted">
-        Number assigned on Save. Switching formats preserves both counters.
-      </p>
-      <div className="action-buttons">
-        <button
-          className="button primary"
-          disabled={busy || disabled || mode === null || mode === savedMode}
-        >
-          {busy ? 'Saving numbering…' : 'Save invoice numbering'}
-        </button>
-        <button
-          type="button"
-          className="button"
-          disabled={busy || disabled}
-          onClick={() => setRetry((value) => value + 1)}
-        >
-          Refresh numbering
-        </button>
-      </div>
-      {message && <p role="status">{message}</p>}
-    </form>
+    </SettingsForm>
   );
 }
