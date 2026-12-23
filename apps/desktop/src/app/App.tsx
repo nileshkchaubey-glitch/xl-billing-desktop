@@ -401,6 +401,11 @@ function Workspace({
   const screenSearchRef = useRef<HTMLInputElement>(null);
   const focusNavigationSearch = useRef(false);
 
+  // Every page opens at its top, also from a list that was scrolled down.
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [view]);
+
   useLayoutEffect(() => {
     if (sidebarVisible && focusNavigationSearch.current) {
       focusNavigationSearch.current = false;
