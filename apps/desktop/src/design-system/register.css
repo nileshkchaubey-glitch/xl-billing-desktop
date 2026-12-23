@@ -154,7 +154,7 @@
     > tbody
     > tr
     > :is(td, th) {
-    max-width: clamp(200px, 24vw, 460px);
+    max-width: clamp(200px, 40vw - 320px, 460px);
     overflow: hidden;
     overflow-wrap: normal;
     text-overflow: ellipsis;
@@ -206,6 +206,15 @@
     > :is(.sales-money, .text-right)
     small {
     margin: 0 var(--sp-8) 0 0;
+  }
+  .list-table.register-table--sized {
+    table-layout: fixed;
+    min-width: 0;
+    max-width: none;
+  }
+  /* The place of the line below; a heading that stays on top keeps its own. */
+  :where(.list-table > thead > tr > th) {
+    position: relative;
   }
   /* The line between two headings: drag it to make a column wider. */
   .list-table > thead > tr > th::after {

@@ -215,7 +215,8 @@ export function ReorderOpportunities({
           >
             {report.totalRows > 0 && (
               <ListTable
-                name="Items to order again"
+                key={applied.followUpOnly ? 'parties' : 'items'}
+                name={`Items to order again, ${applied.followUpOnly ? 'parties' : 'items'}`}
                 ref={table}
                 className="report-table report-table--wide bill-table"
                 onKeyDown={registerRowKeys(table)}

@@ -852,6 +852,26 @@ it('fills the box: Party takes the room until the owner sets its width', async (
     fireEvent.keyDown(party, { key: 'Home' });
     expect(party).toHaveAttribute('aria-valuenow', '140');
     expect(all()).toBe(2000);
+    // A press on the line of the wide column without a move changes nothing.
+    const wide = screen.getByRole('separator', {
+      name: 'Resize Status column',
+    });
+    const saves = vi.mocked(api.savePreferences).mock.calls.length;
+    const before = wide.getAttribute('aria-valuenow')!;
+    Object.assign(wide, {
+      setPointerCapture: vi.fn(),
+      hasPointerCapture: () => false,
+    });
+    fireEvent.pointerDown(wide, { pointerId: 1, button: 0, clientX: 300 });
+    fireEvent.pointerUp(wide, { pointerId: 1, clientX: 300 });
+    expect(wide).toHaveAttribute('aria-valuenow', before);
+    expect(api.savePreferences).toHaveBeenCalledTimes(saves);
+    // Esc in the middle of a move brings the same widths back.
+    fireEvent.pointerDown(wide, { pointerId: 2, button: 0, clientX: 300 });
+    fireEvent.pointerMove(wide, { pointerId: 2, clientX: 200 });
+    expect(wide).not.toHaveAttribute('aria-valuenow', before);
+    fireEvent.keyDown(wide, { key: 'Escape' });
+    expect(wide).toHaveAttribute('aria-valuenow', before);
   } finally {
     vi.restoreAllMocks();
   }

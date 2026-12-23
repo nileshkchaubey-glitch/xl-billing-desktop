@@ -14,21 +14,6 @@ function headCells(table: HTMLTableElement | null) {
   return Array.from(table?.tHead?.rows[0]?.cells ?? []);
 }
 
-/** An amount is never cut, so a money column keeps room for its longest one. */
-function smallestWidth(table: HTMLTableElement, column: number) {
-  const heads = headCells(table);
-  if (!heads[column].matches('.text-right, .numeric')) return 0;
-  const range = document.createRange();
-  let widest = 0;
-  for (const row of table.rows) {
-    if (row.parentElement === table.tHead || row.cells.length !== heads.length)
-      continue;
-    range.selectNodeContents(row.cells[column]);
-    widest = Math.max(widest, range.getBoundingClientRect().width);
-  }
-  return Math.ceil(widest) + 26;
-}
-
 /**
  * The table of every list and report: it fills its box, each row is one line
  * (list-table in register.css), and the line between two headings can be
@@ -74,7 +59,6 @@ export function ListTable({
     pointerId: number;
     startX: number;
     startWidth: number;
-    smallest: number;
   } | null>(null);
   /** The column whose right line is under the mouse. */
   function lineAt(event: { target: EventTarget; clientX: number }) {
@@ -84,7 +68,8 @@ export function ListTable({
     );
     if (index < 0) return -1;
     const { right } = headCells(table.current)[index].getBoundingClientRect();
-    return right - event.clientX <= EDGE ? index : -1;
+    const left = right - event.clientX;
+    return left >= -1 && left <= EDGE ? index : -1;
   }
   function end(event: PointerEvent) {
     if (drag.current?.pointerId === event.pointerId) drag.current = null;
@@ -103,20 +88,22 @@ export function ListTable({
         const index = lineAt(event);
         if (event.button !== 0 || index < 0 || drag.current) return;
         event.preventDefault();
-        event.currentTarget.setPointerCapture(event.pointerId);
+        // Not on the table: a double click must still arrive at the heading.
+        (event.target as Element).setPointerCapture(event.pointerId);
         drag.current = {
           key: labels[index],
           pointerId: event.pointerId,
           startX: event.clientX,
           startWidth: columns.width(labels[index]),
-          smallest: smallestWidth(event.currentTarget, index),
         };
       }}
       onPointerMove={(event) => {
         const active = drag.current;
         if (active?.pointerId !== event.pointerId) return;
-        const width = active.startWidth + event.clientX - active.startX;
-        columns.resize(active.key, Math.max(active.smallest, width));
+        columns.resize(
+          active.key,
+          active.startWidth + event.clientX - active.startX,
+        );
       }}
       onPointerUp={end}
       onPointerCancel={end}

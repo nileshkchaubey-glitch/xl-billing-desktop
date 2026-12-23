@@ -118,7 +118,7 @@
       box-shadow: inset 3px 0 0 var(--accent);
     }
     /* The name takes what the amounts leave. */
-    .party-list-table :is(th, td):first-child {
+    .party-list-table:not(.register-table--sized) :is(th, td):first-child {
       width: 100%;
       min-width: 120px;
     }

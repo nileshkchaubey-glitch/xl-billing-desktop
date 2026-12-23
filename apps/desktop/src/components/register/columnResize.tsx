@@ -20,6 +20,25 @@ export function fillWidths<K extends string>(
     : widths;
 }
 
+/** In a small box the columns in `give` get narrower first, one after another. */
+export function shrinkWidths<K extends string>(
+  keys: K[],
+  widths: Record<K, number>,
+  smallest: Record<K, number>,
+  room: number,
+  give: K[],
+): Record<K, number> {
+  const next = { ...widths };
+  let over = room ? keys.reduce((sum, key) => sum + widths[key], -room) : 0;
+  for (const key of give) {
+    const cut = Math.min(over, next[key] - smallest[key]);
+    if (cut <= 0) continue;
+    next[key] -= Math.ceil(cut);
+    over -= Math.ceil(cut);
+  }
+  return next;
+}
+
 /**
  * The column that takes the extra room after another one was moved: the widest
  * on its right (else on its left), so the moved line stays under the mouse.
@@ -89,6 +108,32 @@ export function useTableRoom(table: RefObject<HTMLTableElement | null>) {
   return room;
 }
 
+/** An amount is never cut: money columns keep room for their longest one. */
+function moneyWidths(table: HTMLTableElement) {
+  const heads = Array.from(table.tHead?.rows[0]?.cells ?? []);
+  const range = document.createRange();
+  return heads.map((head, column) => {
+    if (!head.matches('.text-right, .numeric, .sales-money')) return 0;
+    let widest = 0;
+    for (const row of table.rows) {
+      const cell = row.cells[column];
+      if (row.parentElement === table.tHead || row.cells.length < heads.length)
+        continue;
+      range.selectNodeContents(cell);
+      // jsdom has no layout.
+      const { width = 0 } = range.getBoundingClientRect?.() ?? {};
+      const { paddingLeft, paddingRight } = getComputedStyle(cell);
+      widest = Math.max(
+        widest,
+        width +
+          (parseFloat(paddingLeft) || 0) +
+          (parseFloat(paddingRight) || 0),
+      );
+    }
+    return widest && Math.ceil(widest) + 1;
+  });
+}
+
 // Widths live for this app session only (no browser storage, no database).
 interface SessionWidths {
   widths: Record<string, number>;
@@ -113,7 +158,19 @@ export function useSessionColumnWidths<K extends string>(
   const room = useTableRoom(table);
   const sized =
     keys.length > 0 && keys.every((key) => saved?.widths[key] !== undefined);
-  const widths = (saved?.widths ?? {}) as Record<K, number>;
+  // Other rows can bring a longer amount, so this looks after every change.
+  const [money, setMoney] = useState<number[]>([]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (!sized || !table.current) return;
+    const now = moneyWidths(table.current);
+    setMoney((before) => (before.join() === now.join() ? before : now));
+  });
+  const smallest = (key: K) =>
+    Math.max(specs[key].min, money[keys.indexOf(key)] ?? 0);
+  const widths = Object.fromEntries(
+    keys.map((key) => [key, Math.max(saved?.widths[key] ?? 0, smallest(key))]),
+  ) as Record<K, number>;
   const moved = saved?.moved as K | undefined;
   const shown = sized
     ? fillWidths(keys, widths, room, growColumn(keys, widths, moved))
@@ -122,10 +179,10 @@ export function useSessionColumnWidths<K extends string>(
     const spec = specs[key];
     return Number.isFinite(value)
       ? Math.max(
-          spec.min,
+          smallest(key),
           Math.min(Math.max(spec.max, shown?.[key] ?? 0), Math.round(value)),
         )
-      : spec.min;
+      : smallest(key);
   }
   function measured(key: K) {
     // Spec keys are in column order, one header cell per column.

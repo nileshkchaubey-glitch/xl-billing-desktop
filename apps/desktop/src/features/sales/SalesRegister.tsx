@@ -51,13 +51,13 @@ import {
 import {
   fillWidths,
   growColumn,
+  shrinkWidths,
   useTableRoom,
 } from '../../components/register/columnResize';
 import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
 import { payBy } from '../../lib/lateBill';
 import { nativeBillingApi } from '../../services/billing-api';
 import {
-  clampSalesColumnWidth,
   salesColumnKeys,
   salesColumnSpecs,
   type SalesPreferencesApi,
@@ -250,6 +250,7 @@ export function SalesRegister({
     pointerId: number;
     startX: number;
     startWidth: number;
+    movedBefore: SalesColumnKey;
   } | null>(null);
   const moneyMinimums = useMemo(
     () =>
@@ -295,11 +296,25 @@ export function SalesRegister({
   // First room for "Cancelled" with "No amount due" beside it.
   const sum = visibleColumns.reduce((total, key) => total + smallest[key], 0);
   const withStatus = columnWidths.free('status') && isColumnVisible('status');
-  const shownWidths = fillWidths(
+  // On a small screen Party and Invoice give room, so the buttons stay in view.
+  const fitting = shrinkWidths(
     visibleColumns,
     withStatus
       ? fillWidths(visibleColumns, smallest, Math.min(room, sum + 60), 'status')
       : smallest,
+    {
+      ...smallest,
+      party: salesColumnSpecs.party.min,
+      invoice: salesColumnSpecs.invoice.min,
+    },
+    room,
+    (['party', 'invoice'] as const).filter(
+      (key) => columnWidths.free(key) && isColumnVisible(key),
+    ),
+  );
+  const shownWidths = fillWidths(
+    visibleColumns,
+    fitting,
     room,
     partyFills ? 'party' : growColumn(visibleColumns, smallest, moved),
   );
@@ -318,21 +333,20 @@ export function SalesRegister({
   function cancelDrag() {
     const active = drag.current;
     drag.current = null;
-    if (active) columnWidths.back();
+    if (!active) return;
+    columnWidths.back();
+    setMoved(active.movedBefore);
   }
   function endDrag(event: PointerEvent<HTMLSpanElement>) {
     const active = drag.current;
     if (!active || active.pointerId !== event.pointerId) return;
     drag.current = null;
-    const width = Math.max(
-      minimumWidth(active.key),
-      clampSalesColumnWidth(
-        active.key,
-        active.startWidth + event.clientX - active.startX,
-      ),
-    );
-    if (width === active.startWidth) columnWidths.back();
-    else resizeColumn(active.key, width);
+    const by = event.clientX - active.startX;
+    if (by) resizeColumn(active.key, active.startWidth + by);
+    else {
+      columnWidths.back();
+      setMoved(active.movedBefore);
+    }
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -346,7 +360,7 @@ export function SalesRegister({
         aria-label={`Resize ${spec.label} column`}
         aria-orientation="vertical"
         aria-valuemin={minimumWidth(key)}
-        aria-valuemax={spec.max}
+        aria-valuemax={Math.max(spec.max, actualWidth(key))}
         aria-valuenow={actualWidth(key)}
         aria-valuetext={`${actualWidth(key)} pixels`}
         aria-controls="sales-invoice-table"
@@ -367,6 +381,7 @@ export function SalesRegister({
             pointerId: event.pointerId,
             startX: event.clientX,
             startWidth: actualWidth(key),
+            movedBefore: moved,
           };
         }}
         onPointerMove={(event) => {

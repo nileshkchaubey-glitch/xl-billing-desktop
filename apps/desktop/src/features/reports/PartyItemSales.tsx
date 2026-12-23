@@ -322,7 +322,8 @@ export function PartyItemSales({
           >
             {result && result.rows.length > 0 && (
               <ListTable
-                name="Party and item sale"
+                key={view}
+                name={`Party and item sale, ${view}`}
                 ref={table}
                 className="report-table report-table--wide bill-table"
                 onKeyDown={registerRowKeys(table)}

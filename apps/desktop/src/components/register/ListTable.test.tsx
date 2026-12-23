@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { fillWidths, growColumn } from './columnResize';
+import { fillWidths, growColumn, shrinkWidths } from './columnResize';
 import { ListTable } from './ListTable';
 
 const keys = ['date', 'party', 'total'];
@@ -15,6 +15,19 @@ it('gives the room that is left to one column and never makes one narrower', () 
   // Before the first measure there is no room to give.
   expect(fillWidths(keys, widths, 0, 'party')).toBe(widths);
   expect(fillWidths([], widths, 1000, undefined)).toBe(widths);
+});
+
+it('makes the given columns narrower on a small screen, and no other', () => {
+  const smallest = { date: 90, party: 140, total: 120 };
+  expect(shrinkWidths(keys, widths, smallest, 400, ['party', 'date'])).toEqual({
+    ...widths,
+    party: 180,
+  });
+  expect(shrinkWidths(keys, widths, smallest, 100, ['party', 'date'])).toEqual(
+    smallest,
+  );
+  expect(shrinkWidths(keys, widths, smallest, 900, ['party'])).toEqual(widths);
+  expect(shrinkWidths(keys, widths, smallest, 0, ['party'])).toEqual(widths);
 });
 
 it('gives the room to the widest column on the right of the moved one', () => {
@@ -113,6 +126,25 @@ it('goes back to the normal layout when a column appears', () => {
   expect(cols()).toEqual([]);
   view.rerender(<List />);
   fireEvent.doubleClick(date, { clientX: 97 });
+});
+
+it('keeps room for the longest amount, also when it comes later', () => {
+  let amount = 40;
+  Range.prototype.getBoundingClientRect = () => new DOMRect(0, 0, amount, 20);
+  try {
+    const view = render(<List money />);
+    const total = screen.getByRole('columnheader', { name: 'Total' });
+    fireEvent.pointerDown(total, { pointerId: 1, button: 0, clientX: 297 });
+    fireEvent.pointerMove(total, { pointerId: 1, clientX: 100 });
+    fireEvent.pointerUp(total, { pointerId: 1 });
+    expect(cols()[2]).toBe('48px');
+    amount = 150;
+    view.rerender(<List money />);
+    expect(cols()[2]).toBe('153px'); // with 1 px padding on each side and 1 to spare
+    fireEvent.doubleClick(total, { clientX: 297 });
+  } finally {
+    Reflect.deleteProperty(Range.prototype, 'getBoundingClientRect');
+  }
 });
 
 it('shows the full text of a cut cell when the mouse rests on it', () => {
