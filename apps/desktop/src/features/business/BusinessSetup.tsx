@@ -16,21 +16,24 @@ export function BusinessSetup({
   busy?: boolean;
 }) {
   return (
-    <div className="setup-screen">
-      <div className="setup-brand">
+    <div className="first-setup">
+      <div className="first-setup-brand">
         <div className="brand-mark">XL</div>
         <strong>XL Billing</strong>
       </div>
-      <section className="setup-card card">
+      <section className="first-setup-card">
         <h1>Set up your business</h1>
-        <p className="muted">
-          Your business name and contact details appear on new invoices.
+        <p className="settings-note">
+          Your bills print these details. You can change them later in Settings.
         </p>
-        {recovery}
-        {cloudRecovery}
-        <fieldset className="workflow-fieldset" disabled={busy}>
+        <fieldset className="settings-lock" disabled={busy}>
           <BusinessForm api={api} onSaved={onSaved} />
         </fieldset>
+      </section>
+      <section className="first-setup-card" aria-label="Restore a backup">
+        <h2>Do you already have a backup?</h2>
+        <div className="settings-actions">{cloudRecovery}</div>
+        {recovery}
       </section>
     </div>
   );

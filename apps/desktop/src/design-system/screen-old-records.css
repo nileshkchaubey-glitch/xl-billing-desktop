@@ -3,11 +3,17 @@
 @media screen {
   .app-shell.premium-workspace:is(
       [data-screen='recycle-bin'],
-      [data-screen='archive'],
-      [data-screen='openings']
+      [data-screen='archive']
     ) {
     --screen-work: var(--work-old);
     --screen-work-soft: var(--work-old-soft);
+  }
+  .app-shell.premium-workspace[data-screen='openings'] {
+    --screen-work: var(--work-sale);
+    --screen-work-soft: var(--work-sale-soft);
+  }
+  .opening-dialog {
+    --screen-work: var(--work-sale);
   }
 
   .old-note {
@@ -56,5 +62,73 @@
   }
   .old-more > .old-note {
     margin: var(--sp-8) 0 0;
+  }
+
+  /* Opening receivables and Old Import Records. */
+  .opening-due {
+    font-weight: 600;
+  }
+  .app-shell.premium-workspace[data-screen]
+    .old-table
+    .bill-table
+    .opening-due[data-due] {
+    color: var(--due);
+  }
+  .old-table details > summary {
+    color: var(--accent-hover);
+    cursor: pointer;
+  }
+  .old-table details > p {
+    margin: var(--sp-4) 0 0;
+    font-size: var(--fs-12);
+    overflow-wrap: anywhere;
+  }
+  :is(.old-table .bill-table td > .form-button, #form-parts) {
+    height: var(--sp-32);
+    padding: 0 var(--sp-12);
+    font-size: var(--fs-13);
+  }
+  .old-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--sp-8);
+    margin: var(--sp-16) 0;
+  }
+
+  /* First setup: the form first, restore below it. */
+  .first-setup {
+    display: grid;
+    align-content: safe center;
+    justify-items: center;
+    gap: var(--sp-16);
+    min-height: 100vh;
+    padding: var(--sp-24);
+    background: var(--page);
+    color: var(--text);
+    font-size: var(--fs-14);
+  }
+  .first-setup-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-8);
+    font-size: var(--fs-20);
+  }
+  .first-setup-card {
+    width: min(520px, 100%);
+    padding: var(--sp-24);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--panel);
+  }
+  .first-setup-card h1 {
+    margin: 0 0 var(--sp-4);
+    font-size: var(--fs-20);
+    font-weight: 600;
+  }
+  .first-setup-card > h2 {
+    margin: 0 0 var(--sp-12);
+    font-size: var(--fs-16);
+    font-weight: 600;
   }
 }

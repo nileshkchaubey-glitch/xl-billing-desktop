@@ -144,6 +144,9 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 ## Old records
 
 - Recycle Bin is a bill list (`ListHeading`, `ListSearch`, `bill-table`, page buttons) with the grey Old records colour. It is only for reading: Restore and Delete Permanently stay locked. ↑ ↓ move the choice, Enter selects, Esc clears it, and Down in the search goes to the first row. Purchase bills have their own table below. Styles: `screen-old-records.css`.
+- Old Import Records is a bill list too. View opens the saved record under the list with the focus on Close snapshot; Esc closes it and goes back to its row. The printed record keeps its own style.
+- Opening receivables (in the Sale group) opens the correction in a `FormDialog`: mistakes under the fields, "Discard changes?" when something is typed, and a toast after the save. A retry of the same correction keeps its request key.
+- First setup shows the business form first and "Do you already have a backup?" below it.
 
 ## Print
 

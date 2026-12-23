@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
 import type { ReactNode } from 'react';
 import type {
@@ -6,9 +6,18 @@ import type {
   LegacyArchivePage,
   LegacyArchiveRecord,
 } from '../../../../../packages/contracts';
-import { ErrorBanner, Field } from '../../components/ui';
+import { Button, Input } from '../../components/FormControls';
+import {
+  ListHeading,
+  ListPages,
+  ListSearch,
+} from '../../components/register/ListParts';
+import { registerRowKeys } from '../../components/register/rowKeyboard';
+import { ErrorBanner } from '../../components/ui';
 import { useCoordinatedPrint } from '../../services/update-activity';
-import { errorMessage, money } from '../../lib/money';
+import { displayDate, errorMessage, money } from '../../lib/money';
+
+const pageSize = 25;
 
 function referenceStatus(record: LegacyArchiveRecord): string {
   try {
@@ -39,6 +48,12 @@ function referenceStatus(record: LegacyArchiveRecord): string {
   } catch {
     return '';
   }
+}
+
+/** An old app may have saved a date in another form; that one shows as it is. */
+function recordDate(date: string | null) {
+  if (!date) return 'Unknown date';
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? displayDate(date) : date;
 }
 
 /** Source strings remain text. Never interpret archived HTML or execute links. */
@@ -94,6 +109,9 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
   const [error, setError] = useState<string | null>(null);
   const print = useCoordinatedPrint(setError);
   const [refresh, setRefresh] = useState(0);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const table = useRef<HTMLTableElement>(null);
+  const openedFrom = useRef<HTMLElement | null>(null);
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -104,7 +122,7 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
         search,
         collection: collection || null,
         offset,
-        limit: 25,
+        limit: pageSize,
       })
       .then((result) => {
         if (active) setPage(result);
@@ -119,34 +137,44 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
       active = false;
     };
   }, [api, search, collection, offset, refresh]);
+  function closeSnapshot() {
+    setSelected(null);
+    openedFrom.current?.focus();
+  }
   return (
-    <div className="invoice-detail">
-      <div className="page-heading no-print">
-        <div>
-          <p className="eyebrow">LEGACY HISTORY</p>
-          <h1>Old Import Records</h1>
-          <p className="muted">Read-only archive</p>
-        </div>
-      </div>
-      <section className="card settings-card form-stack no-print legacy-archive-register">
-        <ErrorBanner message={error} />
-        <div className="workflow-fields">
-          <Field label="Search historical records">
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setOffset(0);
-                setSelected(null);
-              }}
-            />
-          </Field>
-          <Field
-            label="Source collection"
-            hint="Leave blank to search every imported collection."
+    <div className="invoice-detail bill-list">
+      <div className="no-print">
+        <ListHeading title="Old Import Records" chip="Old records">
+          <Button
+            disabled={loading}
+            onClick={() => setRefresh((value) => value + 1)}
           >
-            <input
+            Refresh
+          </Button>
+        </ListHeading>
+        <p className="old-note">
+          Read-only archive of the bills and receipts brought in from your old
+          app.
+        </p>
+        <ErrorBanner message={error} />
+        <div className="list-tools">
+          <ListSearch
+            label="Search historical records"
+            placeholder="Party name or reference"
+            value={search}
+            inputRef={searchInput}
+            tableRef={table}
+            onChange={(value) => {
+              setSearch(value);
+              setOffset(0);
+              setSelected(null);
+            }}
+          />
+          <label className="list-date">
+            <span>Kind</span>
+            <Input
+              aria-label="Source collection"
+              placeholder="All, or for example invoices"
               value={collection}
               onChange={(event) => {
                 setCollection(event.target.value);
@@ -154,101 +182,94 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
                 setSelected(null);
               }}
             />
-          </Field>
+          </label>
         </div>
-        <button
-          className="button"
-          disabled={loading}
-          onClick={() => setRefresh((value) => value + 1)}
-        >
-          Refresh archive
-        </button>
-        {loading && <p role="status">Loading historical records…</p>}
-        <p>
-          <span className="archive-count-pill">
-            {page?.totalRows ?? 0} archived records
-          </span>
-        </p>
-        <div className="register-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Date / reference</th>
-                <th>Party</th>
-                <th>Collection / status</th>
-                <th>Source total</th>
-                <th>Historical paid</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page?.rows.map((record) => (
-                <tr key={record.id}>
-                  <td>
-                    {record.date ?? 'Unknown date'}
-                    <small className="record-subtitle">
-                      {record.reference || record.sourceId}
-                    </small>
-                  </td>
-                  <td className="legacy-party-name">{record.partyName}</td>
-                  <td>
-                    {record.collection}
-                    <small className="legacy-status-pill">
-                      {record.status}
-                    </small>
-                    <small className="record-subtitle">
-                      {referenceStatus(record)}
-                    </small>
-                  </td>
-                  <td className="legacy-amount">{money(record.totalPaise)}</td>
-                  <td className="legacy-amount legacy-amount--paid">
-                    {money(record.paidPaise)}
-                  </td>
-                  <td>
-                    <button
-                      className="text-button"
-                      onClick={() => setSelected(record)}
-                    >
-                      View {record.reference || record.sourceId}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {page && !page.rows.length && (
-          <p className="muted">No historical records found.</p>
+        {loading && (
+          <p className="old-note" role="status">
+            Loading historical records…
+          </p>
         )}
-        <div className="register-toolbar">
-          <button
-            className="button"
-            disabled={loading || offset === 0}
-            onClick={() => setOffset((value) => Math.max(0, value - 25))}
+        <div className="list-table-card old-table">
+          <div
+            className="register-scroll"
+            onKeyDown={registerRowKeys(table, searchInput)}
           >
-            Previous
-          </button>
-          <span>Page {Math.floor(offset / 25) + 1}</span>
-          <button
-            className="button"
-            disabled={
-              loading || !page || offset + page.rows.length >= page.totalRows
-            }
-            onClick={() => setOffset((value) => value + 25)}
-          >
-            Next
-          </button>
+            <table className="bill-table" ref={table}>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Party</th>
+                  <th>Kind</th>
+                  <th>Status</th>
+                  <th className="text-right">Total</th>
+                  <th className="text-right">Paid then</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {page?.rows.map((record) => (
+                  <tr key={record.id}>
+                    <td>{recordDate(record.date)}</td>
+                    <td>{record.partyName}</td>
+                    <td>{record.collection}</td>
+                    <td>
+                      <span className="status-label status-label--off">
+                        {record.status}
+                      </span>
+                      <small>{referenceStatus(record)}</small>
+                    </td>
+                    <td className="sales-money">{money(record.totalPaise)}</td>
+                    <td className="sales-money">{money(record.paidPaise)}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="invoice-link"
+                        data-row-focus
+                        onClick={(event) => {
+                          openedFrom.current = event.currentTarget;
+                          setSelected(record);
+                        }}
+                      >
+                        View {record.reference || record.sourceId}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {page && !page.rows.length && (
+              <div className="list-no-matches">
+                <h2>No historical records found</h2>
+              </div>
+            )}
+          </div>
+          {!!page?.rows.length && (
+            <ListPages
+              page={Math.floor(offset / pageSize)}
+              pageSize={pageSize}
+              total={page.totalRows}
+              noun="old records"
+              disabled={loading}
+              onPage={(next) => setOffset(next * pageSize)}
+            />
+          )}
         </div>
-      </section>
+      </div>
       {selected && (
-        <>
-          <div className="print-toolbar card no-print">
-            <button className="button" onClick={print}>
-              Print historical snapshot
-            </button>
-            <button className="button" onClick={() => setSelected(null)}>
+        // Esc closes the snapshot and goes back to its row.
+        <div
+          key={selected.id}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            closeSnapshot();
+          }}
+        >
+          <div className="old-actions no-print">
+            <Button onClick={print}>Print historical snapshot</Button>
+            <Button autoFocus shortcut="Esc" onClick={closeSnapshot}>
               Close snapshot
-            </button>
+            </Button>
           </div>
           <article
             className="print-document"
@@ -282,7 +303,7 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
               Source ID: {selected.sourceId} · Import batch: {selected.batchId}
             </footer>
           </article>
-        </>
+        </div>
       )}
     </div>
   );

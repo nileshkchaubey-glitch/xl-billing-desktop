@@ -48,6 +48,14 @@ it('searches read-only source records and renders markup as printable text witho
   expect(
     screen.getByRole('button', { name: 'Print historical snapshot' }),
   ).toBeEnabled();
+  // Esc closes the record and goes back to its row; Esc there goes to search.
+  expect(screen.getByRole('button', { name: /^Close snapshot/ })).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('article')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'View OLD/001' })).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(screen.getByLabelText('Search historical records')).toHaveFocus();
+  await user.click(screen.getByRole('button', { name: 'View OLD/001' }));
   await user.type(screen.getByLabelText('Search historical records'), 'OLD');
   await waitFor(() =>
     expect(legacyArchive).toHaveBeenLastCalledWith({
