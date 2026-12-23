@@ -387,7 +387,7 @@ export function Payments({
   function chooseParty(id: string) {
     if (id === partyId) return;
     setAllocations({});
-    changed('party', 'amount', 'bills');
+    changed('party', 'amount', 'bills', 'date');
     if (quickPay) {
       // Never carry a Quick Pay amount to another Party.
       quickPayApplied.current = true;
@@ -407,7 +407,7 @@ export function Payments({
   function fillOldest() {
     const paise = typedPaise(amount);
     if (!paise) return showProblems({ amount: 'Enter the amount first.' });
-    changed('amount', 'bills');
+    changed('amount', 'bills', 'date');
     setAllocations(fillOldestFirst(invoices, paise));
   }
   async function savePayment() {
@@ -671,7 +671,8 @@ export function Payments({
                               }
                               value={allocations[key] ?? ''}
                               onChange={(event) => {
-                                changed('bills');
+                                // The date message can be about this bill.
+                                changed('bills', 'date');
                                 setAllocations((current) => ({
                                   ...current,
                                   [key]: event.target.value,

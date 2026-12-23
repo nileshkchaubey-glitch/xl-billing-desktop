@@ -380,3 +380,38 @@ it('lists what is due now whatever the dates, and only warns about a future date
   );
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
+
+it('removes the "before this bill" message once that bill is no longer paid', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    financialReport: vi.fn().mockResolvedValue({
+      rows: [
+        {
+          id: 'i',
+          kind: 'INVOICE',
+          reference: 'SYN/1',
+          balancePaise: '10000',
+          date: '2099-01-01',
+        },
+      ],
+      totalRows: 1,
+    }),
+  });
+  render(<Payments api={api} parties={[party]} onChanged={vi.fn()} />);
+  await chooseParty(user, party.name);
+  const allocation = await screen.findByLabelText('Allocate to SYN/1');
+  fireEvent.change(screen.getByLabelText('Receipt amount (₹)'), {
+    target: { value: '100' },
+  });
+  fireEvent.change(allocation, { target: { value: '100' } });
+  await user.keyboard('{F8}');
+  const date = screen.getByRole('textbox', { name: 'Payment date' });
+  expect(date).toHaveAccessibleDescription(
+    'This is before SYN/1 (01/01/2099).',
+  );
+  expect(date).toHaveFocus();
+  expect(api.createPayment).not.toHaveBeenCalled();
+  fireEvent.change(allocation, { target: { value: '' } });
+  expect(date).not.toHaveAttribute('aria-invalid');
+  expect(date).not.toHaveAccessibleDescription();
+});
