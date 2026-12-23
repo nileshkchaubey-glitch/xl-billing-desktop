@@ -368,6 +368,18 @@
     overflow-wrap: anywhere;
   }
 
+  /* A long folder name must not make these wider than the page. */
+  .settings-facts,
+  .backup-part,
+  .backup-location,
+  .backup-more-fields,
+  :is(.backup-verified, #form-parts),
+  .onedrive,
+  .onedrive-setup,
+  .restore-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   /* A folder with a Copy path button. */
   .copy-path {
     display: flex;
