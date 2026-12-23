@@ -322,7 +322,19 @@ describe('sidebar', () => {
     // A double-click on a header that did not move opens it once.
     fireEvent.click(groupHeader('Items & Stock'), place);
     expect(openGroups()).toEqual(['Items & Stock']);
+    // Only the next press is checked: after a press at another place, the old
+    // place works again at once.
+    fireEvent.click(screen.getByRole('button', { name: 'Items' }), {
+      clientX: 60,
+      clientY: 260,
+    });
+    await screen.findByRole('heading', { name: 'Items' });
+    fireEvent.click(screen.getByRole('button', { name: 'Parties' }), place);
+    expect(
+      await screen.findByRole('heading', { name: 'Parties' }),
+    ).toBeVisible();
     // A press at another place works at once.
+    fireEvent.click(groupHeader('Purchase'), place);
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }), {
       clientX: 60,
       clientY: 500,

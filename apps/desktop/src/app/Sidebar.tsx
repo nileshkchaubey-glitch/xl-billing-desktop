@@ -143,16 +143,19 @@ export function Sidebar<View extends string>({
   useEffect(() => () => window.clearTimeout(movement.current), []);
 
   // The groups below a closing group move up, so the second press of a
-  // double-click on a header could land on another page. It does nothing.
-  const headerPress = useRef({ x: 0, y: 0, time: -DOUBLE_CLICK_MS });
+  // double-click on a header could land on another page. That press, at the
+  // same place and right after the first, does nothing.
+  const headerPress = useRef<{ x: number; y: number; time: number }>(null);
   function skipSecondPress(event: MouseEvent) {
-    const { x, y, time } = headerPress.current;
+    const first = headerPress.current;
     if (
-      event.timeStamp - time < DOUBLE_CLICK_MS &&
-      Math.abs(event.clientX - x) <= 4 &&
-      Math.abs(event.clientY - y) <= 4
+      first &&
+      event.timeStamp - first.time < DOUBLE_CLICK_MS &&
+      Math.abs(event.clientX - first.x) <= 2 &&
+      Math.abs(event.clientY - first.y) <= 2
     )
       event.stopPropagation();
+    else headerPress.current = null;
   }
 
   function toggleGroup(id: string, event: MouseEvent<HTMLButtonElement>) {
