@@ -151,7 +151,11 @@ export function InvoiceMetadata({
               >
                 Party due <strong>{money(party.outstandingPaise)}</strong>
               </span>
-              {party.city && <span className="party-city">{party.city}</span>}
+              {party.city && (
+                <span className="party-city" title={party.city}>
+                  {party.city}
+                </span>
+              )}
             </>
           ) : (
             'Choose a Party to start'

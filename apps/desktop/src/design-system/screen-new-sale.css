@@ -26,8 +26,8 @@
 
       /* Party, dates, due and old bills in one line */
       .invoice-meta {
-        grid-template-columns: minmax(240px, 560px) 134px 134px minmax(
-            180px,
+        grid-template-columns: minmax(240px, 1.4fr) 134px 134px minmax(
+            220px,
             1fr
           );
         gap: var(--sp-8) var(--sp-12);
@@ -55,8 +55,21 @@
         grid-column: 1 / -1;
         justify-items: stretch;
       }
+      /* One line: a long city ends with "…", so the items never move down. */
       .party-outstanding {
+        flex-wrap: nowrap;
+        max-width: 100%;
         margin: 0;
+      }
+      .party-due-chip {
+        flex: none;
+        white-space: nowrap;
+      }
+      .party-city {
+        overflow: hidden;
+        min-width: 0;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .party-info .party-history {
         margin: 0;

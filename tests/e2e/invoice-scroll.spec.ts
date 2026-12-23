@@ -498,7 +498,8 @@ for (const display of [
               if (index)
                 expect(row.top).toBeCloseTo(metrics.rows[index - 1].bottom, 0);
             }
-            if (count >= 15)
+            // 15 low rows (#208) fit a 1080px window; 40 rows never do.
+            if (count >= 40 || metrics.visibleRows < count)
               expect(metrics.documentHeight).toBeGreaterThan(viewport.height);
             await writeFile(
               testInfo.outputPath('geometry.json'),
