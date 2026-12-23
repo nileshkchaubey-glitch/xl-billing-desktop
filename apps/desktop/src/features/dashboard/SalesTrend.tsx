@@ -134,12 +134,9 @@ export function SalesTrend({
     return aligned[index]?.current ? label : `Before: ${label}`;
   };
   return (
-    <section
-      className="home-panel home-trend"
-      aria-labelledby="sales-trend-title"
-    >
+    <section className="home-trend" aria-labelledby="sales-trend-title">
       <div className="home-panel-heading">
-        <h2 id="sales-trend-title">Sales trend</h2>
+        <h3 id="sales-trend-title">Sales trend</h3>
         <span>{monthly ? 'Month by month' : 'Day by day'}</span>
         {onFormat && (
           <div className="home-kind" role="group" aria-label="Chart type">

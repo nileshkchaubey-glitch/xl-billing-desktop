@@ -49,18 +49,19 @@ export function TrendPill({
   );
 }
 
+/** How far the sale is on the way to the sale of the time before. */
 export function BenchmarkBar({
-  comparison,
+  benchmark,
   title,
+  before,
 }: {
-  comparison: DashboardComparison | null;
+  benchmark: NonNullable<DashboardComparison['benchmark']>;
   title: string;
+  /** Name of the time before, for example "Last week". */
+  before: string;
 }) {
-  if (!comparison) return null;
-  const benchmark = comparison.benchmark;
-  if (!benchmark)
-    return <span className="home-goal-none">No sale before to compare</span>;
   const achieved = benchmark.achievedPercent;
+  const name = before.charAt(0).toLowerCase() + before.slice(1);
   const remaining =
     benchmark.state === 'EXCEEDED'
       ? `Comparison total exceeded by ${benchmark.exceededPercent}%`
@@ -69,16 +70,19 @@ export function BenchmarkBar({
         : `${benchmark.remainingPercent}% · ${money(benchmark.remainingPaise)} remaining`;
   return (
     <div className="home-goal">
-      <div className="home-goal-text">
-        <span>{achieved}% of the sale before</span>
-        <span className="sr-only">vs {title}</span>
-      </div>
       <progress
         aria-label={title}
         aria-valuetext={`${achieved}% achieved. ${remaining}`}
         max={100}
         value={Math.min(100, Number(achieved))}
       />
+      <span>
+        {benchmark.state === 'EXCEEDED'
+          ? `${benchmark.exceededPercent}% more than ${name}.`
+          : benchmark.state === 'MATCHED'
+            ? `Same as ${name}.`
+            : `${achieved}% of ${name}. ${money(benchmark.remainingPaise)} more to match it.`}
+      </span>
     </div>
   );
 }

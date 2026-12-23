@@ -210,6 +210,7 @@ describe('Dashboard period flow', () => {
     });
     const { user } = setup(api);
     await screen.findByText(/No bills in this period/);
+    expect(screen.getByText('No sale in this period.')).toBeVisible();
     expect(
       screen.queryByRole('group', { name: /Sales trend/ }),
     ).not.toBeInTheDocument();

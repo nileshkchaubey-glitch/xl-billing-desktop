@@ -156,42 +156,64 @@
     outline-offset: 1px;
   }
 
+  /* The chosen period: its dates and boxes, then everything that follows them. */
   .home-period,
   .home-range {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
-    gap: var(--sp-12);
-    margin-bottom: var(--sp-12);
+    gap: var(--sp-8) var(--sp-12);
   }
   .home-period > .field,
   .home-range > .field {
-    flex: 0 1 180px;
+    flex: 0 1 170px;
   }
   .home-period-dates {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 var(--sp-8);
-    min-height: var(--control);
-  }
-  .home-period-dates > span {
+    flex: 1 1 200px;
+    flex-direction: column;
+    gap: 2px;
     color: var(--text-2);
     font-size: var(--fs-13);
   }
-  .home-period-dates > strong {
-    font-weight: 600;
-  }
   .home-range {
     align-items: flex-start;
-    padding: var(--sp-12) var(--sp-16);
-    border: 1px solid var(--line);
-    border-radius: var(--r-10);
-    background: var(--panel);
+    margin-top: var(--sp-12);
+    padding-top: var(--sp-12);
+    border-top: 1px solid var(--line);
   }
   /* In line with the date boxes, also when a mistake shows below them. */
   .home-range > .form-button {
     margin-top: var(--sp-24);
+  }
+  .home-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: var(--sp-12) var(--sp-16);
+    margin: var(--sp-12) 0 0;
+    padding-top: var(--sp-12);
+    border-top: 1px solid var(--line);
+  }
+  .home-figures dt {
+    color: var(--text-2);
+    font-weight: 600;
+  }
+  .home-figures dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-4) var(--sp-8);
+    margin: var(--sp-4) 0 0;
+  }
+  .home-figures strong {
+    font-size: var(--fs-20);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .home-sale .home-note {
+    margin: var(--sp-12) 0 0;
   }
   .home-note,
   .home-empty {
@@ -304,48 +326,6 @@
     gap: var(--sp-12);
     min-width: 0;
   }
-  .home-trend,
-  .home-page .home-actions {
-    margin-bottom: var(--sp-12);
-  }
-
-  /* Cards of the chosen period. */
-  .home-cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: var(--sp-12);
-    margin-bottom: var(--sp-12);
-  }
-  .home-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-4);
-    min-width: 0;
-    padding: var(--sp-12) var(--sp-16);
-    border: 1px solid var(--line);
-    border-radius: var(--r-10);
-    background: var(--panel);
-  }
-  .home-card > span {
-    color: var(--text-2);
-    font-weight: 600;
-  }
-  .home-card > strong {
-    font-size: var(--fs-20);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-  }
-  .home-card-notes {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--sp-4) var(--sp-8);
-    color: var(--text-2);
-    font-size: var(--fs-13);
-  }
-
   /* Change against the time before: green is good, red is bad. */
   .home-change {
     padding: 0 var(--sp-8);
@@ -367,13 +347,16 @@
     color: var(--due);
   }
   .home-goal {
-    flex: 1 1 100%;
+    margin-top: var(--sp-12);
+    color: var(--text-2);
+    font-size: var(--fs-13);
+    font-variant-numeric: tabular-nums;
   }
   .home-goal progress {
     display: block;
     width: 100%;
     height: var(--sp-8);
-    margin-top: var(--sp-4);
+    margin-bottom: var(--sp-4);
     overflow: hidden;
     border: 0;
     border-radius: var(--r-full);
@@ -388,7 +371,7 @@
     background: var(--accent);
   }
 
-  /* Sales trend, Dues to follow up, Stock. */
+  /* The chosen period, Dues to follow up, Stock. */
   .home-panel {
     min-width: 0;
     padding: var(--sp-12) var(--sp-16);
@@ -406,7 +389,9 @@
   .home-bills .home-panel-heading {
     padding: var(--sp-8) var(--sp-12);
   }
-  .app-shell.premium-workspace .home-panel-heading h2 {
+  .app-shell.premium-workspace
+    :is(.home-panel-heading, .home-period-dates)
+    :is(h2, h3) {
     margin: 0;
     color: var(--text);
     font-size: var(--fs-16);
@@ -427,6 +412,7 @@
   .home-trend {
     display: flex;
     flex-direction: column;
+    margin-top: var(--sp-16);
   }
   .home-trend .dashboard-chart {
     text {

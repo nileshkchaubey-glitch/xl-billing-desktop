@@ -175,6 +175,34 @@ export function comparisonPeriod(
   }
 }
 
+/** What Home calls the chosen period and the time it is compared with. */
+export type PeriodNames = { now: string; before: string };
+const previousNames: Record<PeriodPreset, string> = {
+  Today: 'Yesterday',
+  Yesterday: 'The day before',
+  'This week': 'Last week',
+  'This month': 'Last month',
+  'Previous month': 'The month before',
+  'This year': 'Last year',
+  'Previous year': 'The year before',
+  'Financial year': 'Last financial year',
+  'Custom range': 'The time before',
+};
+export function periodNames(
+  preset: PeriodPreset,
+  mode: ComparisonMode,
+): PeriodNames {
+  return {
+    now: preset === 'Custom range' ? 'Chosen dates' : preset,
+    before:
+      mode === 'Previous period'
+        ? previousNames[preset]
+        : mode === 'Same period last year'
+          ? 'The same dates last year'
+          : 'The other dates',
+  };
+}
+
 export function benchmarkTitle(
   preset: PeriodPreset,
   mode: ComparisonMode,

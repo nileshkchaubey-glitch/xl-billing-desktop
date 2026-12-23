@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
   BillingApi,
   DashboardPeriod,
@@ -91,12 +91,20 @@ function setup(api: BillingApi) {
       />
     );
   }
-  render(<Subject />);
-  return { user: userEvent.setup(), ...actions };
+  const { unmount } = render(<Subject />);
+  return { user: userEvent.setup(), unmount, ...actions };
 }
+
+/** Only the date is made up, so waiting in the tests works as usual. */
+function setToday(date: string) {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(`${date}T10:00:00+05:30`));
+}
+afterEach(() => vi.useRealTimers());
 
 describe('Dashboard full-period comparison', () => {
   it('requests Monday-to-Wednesday against complete prior Monday-Sunday, then handles Off and custom Apply/Cancel', async () => {
+    setToday('2026-10-21');
     const api = makeApi({
       dashboard: vi
         .fn()
@@ -116,7 +124,9 @@ describe('Dashboard full-period comparison', () => {
     expect(screen.getByRole('progressbar')).toHaveAccessibleName(
       "Last week's sales benchmark",
     );
-    expect(screen.getByText('24% of the sale before')).toBeInTheDocument();
+    expect(
+      screen.getByText('24% of last week. ₹760.00 more to match it.'),
+    ).toBeVisible();
     expect(screen.queryByText(/24% more/)).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Compare with'), 'Off');
     await waitFor(() =>
@@ -167,6 +177,31 @@ describe('Dashboard full-period comparison', () => {
     });
     expect(api.createInvoice).not.toHaveBeenCalled();
     expect(api.createPayment).not.toHaveBeenCalled();
+  });
+  it('shows a red or green change only when the period is over', async () => {
+    const api = makeApi({
+      dashboard: vi
+        .fn()
+        .mockImplementation(async (period, baseline) =>
+          projection(period, baseline),
+        ),
+    });
+    const panel = () => screen.getByRole('region', { name: 'This week' });
+    setToday('2026-10-21');
+    const { unmount } = setup(api);
+    await screen.findByRole('progressbar');
+    expect(panel()).toHaveTextContent('Last week ₹1,000.00');
+    expect(panel()).not.toHaveTextContent(/[▲▼]/);
+    expect(screen.queryByTestId('home-receive-then')).toBeNull();
+    unmount();
+    setToday('2026-10-22');
+    setup(api);
+    expect(await screen.findByTestId('home-receive-then')).toHaveTextContent(
+      '₹1,000.00',
+    );
+    expect(panel()).toHaveTextContent('▼ -76%');
+    expect(panel()).toHaveTextContent('To receive on 21/10/2026');
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
   it('invalidates a late response when only comparison scope changes', async () => {
     let first: (result: DashboardProjection) => void = () => undefined;
