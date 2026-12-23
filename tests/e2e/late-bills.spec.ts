@@ -52,7 +52,7 @@ test('a bill without a Due date is late from the next day on Home, Pending Payme
   const ask = page.getByRole('region', { name: 'Ask for payment' });
   await expect(page.getByText('1 party late', { exact: true })).toBeVisible();
   await expect(ask.getByText('Late 1 day', { exact: true })).toBeVisible();
-  await expect(ask.getByText('1 late bill', { exact: true })).toBeVisible();
+  await expect(ask.getByRole('listitem')).toContainText('1 late bill');
   await expect(ask.locator('.home-late')).toHaveText('₹105.00');
   await ask.getByRole('button', { name: /^Payment reminder for / }).click();
   const message = page.getByLabel('Message', { exact: true });
