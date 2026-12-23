@@ -2,7 +2,7 @@
 export const countText = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? '' : 's'}`;
 
-export const trendFormats = ['Line', 'Bar', 'Table'] as const;
+export const trendFormats = ['Bar', 'Line', 'Table'] as const;
 export type TrendFormat = (typeof trendFormats)[number];
 
 /** Parts of Home that can be off, with the same names and order as on Home. */
@@ -22,7 +22,7 @@ export type DashboardPresentation = {
 } & Record<(typeof optionalSections)[number]['key'], boolean>;
 
 export const defaultPresentation: DashboardPresentation = {
-  format: 'Line',
+  format: 'Bar',
   trend: true,
   insights: true,
   recent: true,
