@@ -15,6 +15,7 @@ Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISI
 ## Sidebar
 
 - Pages sit in `navigationGroups` in `app/App.tsx`. Plain pages (Home, Parties, Reports, Settings) have no header; work groups (Sale, Purchase, Items & Stock, Old records) have a header button with a colour dot and chevron (`aria-expanded`; Enter or Space opens or closes it).
+- Every page opens at its top (`App.tsx`), also from a list that was scrolled down; going back to a list then goes to the row that was opened. The menu never scrolls sideways.
 - Only one group is open at a time (#184). Pressing a header opens its group and closes the one that was open; pressing it again closes it. A page that opens (link, Ctrl+K, shortcut, Back) opens its own group. Pages without a group (Home, Parties, Reports, Settings) keep the open group as it is.
 - The open group is remembered with `usePageMemory` until the app closes (never on disk), also while Focus Mode hides the sidebar. Pages of a closed group leave the Tab and arrow-key order. Ctrl+K still finds every page. If the focus was on a page in a group that closes, it goes to the header of that group.
 - The open group is one light block. The header of a closed group shows the white bar (`aria-current="true"`) when the page on screen is inside it. The groups move for 160 ms after a press on a header (`data-moving` on the `nav`), not when Windows asks for less motion. The second press of a double-click on a header does nothing, because another page can be under the mouse by then.
