@@ -47,6 +47,7 @@ import {
 import { usePurchaseAmendment } from './usePurchaseAmendment';
 import { usePurchasePersistence } from './usePurchasePersistence';
 import { usePurchasePreview } from './usePurchasePreview';
+import { useEntryBars } from '../../components/useEntryBars';
 import { usePurchaseShortcuts } from './usePurchaseShortcuts';
 
 export interface PurchaseEditorHandle {
@@ -386,6 +387,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
       if (target?.isConnected) target.focus();
     }
 
+    useEntryBars(workspace);
     usePurchaseShortcuts({
       save,
       onBack: onCancel,
@@ -484,17 +486,30 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
               onAddRow={addRow}
             />
           </div>
-          <PurchaseTotalsCard
-            form={form}
-            totals={preview.totals}
-            error={preview.error}
-            pending={preview.pending}
-            problems={problems}
-            dirty={dirty}
-            saving={saving}
-            editing={!!editingBill}
-            onChange={change}
-          />
+          <div className="invoice-side">
+            <PurchaseTotalsCard
+              form={form}
+              totals={preview.totals}
+              error={preview.error}
+              pending={preview.pending}
+              problems={problems}
+              dirty={dirty}
+              saving={saving}
+              editing={!!editingBill}
+              onChange={change}
+            />
+            <div className="invoice-notes card">
+              <Field label="Notes (optional)">
+                <TextArea
+                  rows={2}
+                  maxLength={2000}
+                  value={form.notes}
+                  onChange={(event) => change({ notes: event.target.value })}
+                  disabled={saving}
+                />
+              </Field>
+            </div>
+          </div>
         </div>
         <PurchaseActions
           editing={!!editingBill}
@@ -503,7 +518,6 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
           problem={showRefusal ? error : problemText}
           warning={futureDateWarning(form.billDate)}
           lastSaved={lastSaved}
-          total={preview.totals?.totalPaise ?? null}
           onCancel={onCancel}
           onSave={save}
         />

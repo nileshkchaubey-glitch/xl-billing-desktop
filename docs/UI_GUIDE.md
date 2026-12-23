@@ -56,7 +56,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - A save that is refused shows "Not saved." and the reason in the Save bar, red text at each wrong field (`invoiceProblems.ts`) and puts the focus on the first one. Changing a field clears its text. `findProblems` only says where the mistakes are; the save checks and Rust decide. After a failed save the focus returns to the field in use.
 - The totals card with Notes stands beside the items. When the form is under 1240px wide it is a strip above the Save bar (`screen-new-sale.css`); `useEntryBars` gives CSS the real height of both, so Total and Save are always in view. A held Enter never runs through the fields to Save (`entryKeys.ts`).
 - Keys: F4 goes to Discount. Enter goes Bill date → Due date → Item 1, and Discount → Received now → Payment method (when shown) → Save.
-- Styles are in `screen-bills.css`, in the Sale blue, and `screen-new-sale.css` (row height, popups, totals). Column widths, the place of the totals card and the sticky parts stay in `billing-focus.css`. New Purchase uses the same rules.
+- Styles are in `screen-bills.css`, in the Sale blue, and `screen-new-sale.css` (row height, popups, totals). Column widths, the place of the totals card and the sticky parts stay in `billing-focus.css`. New Purchase and Edit Purchase use the same rules in teal; only their columns and totals are in `screen-purchase-entry.css`. Their strip has two lines, and "Last buy" with a rate jump pops up under the Item like the stock.
 - Inputs keep stable focus during live calculation. Reject invalid quantity precision, dates, overpayment and negative values through the existing rules.
 - Drafts survive debounce, guarded navigation and save errors with explicit Resume or Discard. Save submits once while pending, clears the matching draft, then opens the saved invoice and shows "Bill … saved". The next New Sale shows "Last saved" in its Save bar until something is typed. Print only confirmed saved data.
 
@@ -82,10 +82,11 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 
 ## New Purchase
 
-- Same Focus Mode, look, red text, saved message and draft rules as New Sale, in teal (`--work-purchase`): PURCHASE chip, count, Total and Save button. The look comes from `screen-bills.css`; `screen-purchase-entry.css` has what is only here (key list, more totals, the page after a save) and `purchase-entry.css` the column widths.
+- Same Focus Mode, look, red text, saved message and draft rules as New Sale, in teal (`--work-purchase`): PURCHASE chip, count, Total and Save button. The look comes from `screen-bills.css`; `screen-purchase-entry.css` has what is only here (columns, more totals, the page after a save).
 - Supplier lookup lists only Supplier and Both parties; quick-create offers Supplier first. The number shows as "PUR/… given on save" and is taken only on save.
 - Every amount (line Amount, Final Qty, Subtotal, Discount, Round-off, Total) comes from Rust `preview_purchase`; React only sends what was typed. The note "Discount and freight stay separate from item cost" stays under the totals.
-- Under each line: last buy rate per unit, its date and % change (text only, never focusable). Over 25% either way shows a warning text; it never blocks Save.
+- Under the Item, while its row is in use: last buy rate per unit, its date and % change (text only, never focusable). Over 25% either way it is amber with a warning text, and the Item box keeps "Check rate"; it never blocks Save.
+- Notes stand under the totals. F4 goes to Discount; Enter goes Bill date → Due date → first Item.
 - Request key: a retry of the same bill reuses it; after a change the next save gets a new one. Rust messages (for example a duplicate supplier bill no.) are shown as they are in the Save bar and the bill stays on screen. `findPurchaseProblems` (`purchaseProblems.ts`) then puts red text at the fields it can name; it never decides whether a purchase can be saved. A row with something typed but no Item stops the save (`purchaseToSave`), as on New Sale; only an empty row is left out.
 - F8 shows the saved bill; F9 opens a fresh form. Both show "Purchase PUR/… saved", and the next form shows "Last saved" in its Save bar until something is typed. The purchase draft is separate from the sale draft.
 - Esc (or Cancel / Back, or Done on the saved bill) goes to Purchases.

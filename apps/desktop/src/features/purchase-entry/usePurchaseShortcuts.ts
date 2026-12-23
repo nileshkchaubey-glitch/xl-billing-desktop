@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react';
+import { goToField } from '../../components/entryKeys';
 
 interface Options {
   /** andNew: F9 / Ctrl+Shift+S save and open a fresh form. */
@@ -16,7 +17,7 @@ const WORKSPACE = '.purchase-workspace';
 
 /**
  * New Purchase keys (#98). Separate from New Sale's useInvoiceShortcuts so
- * sale keys never change: F2 Supplier, F8 / Ctrl+S Save, F9 / Ctrl+Shift+S
+ * sale keys never change: F2 Supplier, F4 Discount, F8 / Ctrl+S Save, F9 / Ctrl+Shift+S
  * Save & New, Esc closes a popup first and then goes back, ? shows the keys.
  * Alt+N (quick-create) lives in the lookups; Alt+Down in the Rate cell.
  */
@@ -73,6 +74,9 @@ export function usePurchaseShortcuts({
       } else if (event.key === 'F2') {
         event.preventDefault();
         supplierInput.current?.focus();
+      } else if (event.key === 'F4' && !event.altKey) {
+        event.preventDefault();
+        goToField(document.getElementById('purchase-discount'));
       } else if (event.key === 'F8' || event.key === 'F9') {
         event.preventDefault();
         if (!event.repeat && !saving) void save(event.key === 'F9');

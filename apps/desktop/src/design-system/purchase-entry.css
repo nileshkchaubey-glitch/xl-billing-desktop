@@ -1,74 +1,10 @@
-/* New Purchase and Edit Purchase (#98): column widths and the place of the
-   totals card, on top of billing-focus.css. The look is in screen-bills.css
-   and screen-purchase-entry.css (#136). */
+/* Purchases (#98): the rate popup and the facts and totals of a saved purchase.
+   The entry form is in screen-bills.css, screen-new-sale.css and
+   screen-purchase-entry.css. */
 @media screen {
-  .app-shell.premium-workspace[data-billing-layout] .purchase-line-table {
-    min-width: 860px;
-  }
-
-  .app-shell.premium-workspace[data-billing-layout]
-    .purchase-line-table
-    th:nth-child(3) {
-    width: 92px;
-  }
-
-  .app-shell.premium-workspace[data-billing-layout]
-    .purchase-line-table
-    th:nth-child(4) {
-    width: 60px;
-  }
-
-  .app-shell.premium-workspace[data-billing-layout]
-    .purchase-line-table
-    th:nth-child(5) {
-    width: 64px;
-  }
-
-  .app-shell.premium-workspace[data-billing-layout]
-    .purchase-line-table
-    th:nth-child(6) {
-    width: 84px;
-  }
-
-  .app-shell.premium-workspace[data-billing-layout]
-    .purchase-line-table
-    th:nth-child(7) {
-    width: 104px;
-  }
-
-  .app-shell.premium-workspace[data-billing-layout]
-    .purchase-line-table
-    th:nth-child(8) {
-    width: 104px;
-  }
-
   .buy-rate-popup .history-money,
   .buy-rate-popup small {
     white-space: nowrap;
-  }
-
-  /* Totals sit below the lines until there is room for both (purchase
-     lines have more columns than New Sale). */
-  @container billing (max-width: 1199px) {
-    .app-shell.premium-workspace[data-billing-layout]
-      .invoice-entry-layout:has(.purchase-line-table) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .app-shell.premium-workspace[data-billing-layout]
-      .invoice-entry-layout:has(.purchase-line-table)
-      .invoice-bottom {
-      position: static;
-      max-height: none;
-    }
-  }
-
-  /* The Save bar always shows the total (Rust preview). */
-  .app-shell.premium-workspace[data-billing-layout]
-    .purchase-workspace
-    .invoice-actions.purchase-actions
-    .purchase-action-totals {
-    display: flex;
   }
 
   /* Facts and totals of a saved purchase, also on the purchase page and in the

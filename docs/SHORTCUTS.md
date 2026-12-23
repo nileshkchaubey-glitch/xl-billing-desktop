@@ -40,8 +40,10 @@
 | Action                                                     | Key               |
 | ---------------------------------------------------------- | ----------------- |
 | Focus Supplier                                             | F2                |
+| Go to Discount                                             | F4                |
 | Create Supplier or Item from its search field              | Alt+N             |
 | Next cell: Supplier → bill no. → Item; Packs → Qty → Rate  | Enter             |
+| Bill date → Due date → first Item                          | Enter             |
 | Next item (adds a row) from Rate                           | Enter             |
 | Round-off → Paid now → its Method → its Reference          | Enter             |
 | Last 5 buy rates of the Item from Rate                     | Alt+Down          |
