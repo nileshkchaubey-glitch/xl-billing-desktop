@@ -26,7 +26,7 @@
 
   .app-shell.premium-workspace .sidebar .brand strong {
     color: #fff;
-    font-size: 18px;
+    font-size: var(--fs-20);
     letter-spacing: -0.04em;
     font-weight: 750;
   }
@@ -38,7 +38,7 @@
 
   .app-shell.premium-workspace .sidebar .business-switch strong {
     color: var(--sidebar-muted);
-    font-size: 11px;
+    font-size: var(--fs-12);
     font-weight: 500;
   }
 
@@ -61,7 +61,7 @@
 
   .app-shell.premium-workspace .sidebar .sidebar-search input[role='combobox'] {
     color: #fff;
-    font-size: 12px;
+    font-size: var(--fs-12);
     background: transparent;
     caret-color: #fff;
   }
@@ -95,7 +95,7 @@
     border-color: transparent;
     border-radius: 8px;
     color: var(--sidebar-text);
-    font-size: 13px;
+    font-size: var(--fs-13);
     font-weight: 500;
     white-space: nowrap;
   }
@@ -139,7 +139,7 @@
   .app-shell.premium-workspace .sidebar .sidebar-group-label {
     padding: 4px 10px 2px;
     color: var(--sidebar-muted);
-    font-size: 10px;
+    font-size: var(--fs-12);
   }
 
   .app-shell.premium-workspace .sidebar .sidebar-group + .sidebar-group {
@@ -378,6 +378,10 @@
     background: #ffffff12;
   }
 
+  .app-shell.premium-workspace .sidebar .sidebar-status :is(strong, small) {
+    font-size: var(--fs-12);
+  }
+
   .app-shell.premium-workspace .sidebar .sidebar-status strong {
     color: #fff;
   }
@@ -420,13 +424,13 @@
   }
 
   .app-shell.premium-workspace .sidebar .open-anything-label {
-    font-size: 13px;
+    font-size: var(--fs-13);
     font-weight: 600;
   }
 
   .app-shell.premium-workspace .sidebar .open-anything-option small {
     color: var(--sidebar-muted);
-    font-size: 11px;
+    font-size: var(--fs-12);
   }
 
   .app-shell.premium-workspace .sidebar .open-anything-option.active small {
@@ -435,6 +439,7 @@
 
   .app-shell.premium-workspace .sidebar .sidebar-empty {
     color: var(--sidebar-muted);
+    font-size: var(--fs-12);
   }
 
   .app-shell.premium-workspace[data-screen='sales'] {
@@ -657,7 +662,7 @@
     }
 
     .app-shell.premium-workspace .sidebar .brand strong {
-      font-size: 15px;
+      font-size: var(--fs-16);
     }
   }
 
