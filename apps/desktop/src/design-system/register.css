@@ -160,6 +160,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* Receipts: Party, Method and Allocations share the room that the other
+     columns leave, so the buttons of a row stay in view. */
+  :is(.receipt-history-table, #form-parts)
+    > tbody
+    > tr
+    > td:is(:nth-child(2), :nth-child(4), :nth-child(6)) {
+    width: 22%;
+    min-width: 110px;
+    max-width: 0;
+  }
+  :is(.receipt-history-table, #form-parts) > tbody > tr > td:nth-child(2) {
+    width: 30%;
+  }
   /* Business tips have many columns; the long texts take less room. */
   :is(.report-table--wide:has(.tips-bill), #form-parts) > tbody > tr > td {
     max-width: clamp(180px, 13vw, 250px);
