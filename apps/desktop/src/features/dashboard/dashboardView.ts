@@ -5,10 +5,16 @@ export const countText = (count: number, word: string) =>
 export const trendFormats = ['Line', 'Bar', 'Table'] as const;
 export type TrendFormat = (typeof trendFormats)[number];
 
+/** Parts of Home that can be off, with the same names and order as on Home. */
 export const optionalSections = [
-  { key: 'trend', label: 'Show Sales trend' },
-  { key: 'insights', label: 'Show dues to follow up' },
-  { key: 'recent', label: 'Show last bills' },
+  { key: 'trend', label: 'Sales trend', text: 'The chart of each day' },
+  { key: 'recent', label: 'Last bills', text: 'The newest 5 bills' },
+  {
+    key: 'insights',
+    label: 'Dues to follow up',
+    text: 'Late parties and big dues',
+  },
+  { key: 'stock', label: 'Stock', text: 'Short and low items' },
 ] as const;
 
 export type DashboardPresentation = {
@@ -20,4 +26,5 @@ export const defaultPresentation: DashboardPresentation = {
   trend: true,
   insights: true,
   recent: true,
+  stock: true,
 };

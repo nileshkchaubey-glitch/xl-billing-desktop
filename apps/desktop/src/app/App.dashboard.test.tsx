@@ -74,6 +74,41 @@ describe('Dashboard workspace navigation', () => {
   });
 });
 
+it('opens the stock report and Opening stock from Home', async () => {
+  const user = userEvent.setup();
+  const api = makeApi();
+  const { unmount } = render(<App api={api} />);
+  await openPage(user, 'Home');
+  await user.click(await screen.findByRole('button', { name: 'Start stock' }));
+  expect(screen.getByRole('heading', { name: 'Opening stock' })).toBeVisible();
+  unmount();
+  vi.mocked(api.stockSummary).mockResolvedValue({
+    ...(await api.stockSummary({ asOfDate: null })),
+    startDate: '2026-04-01',
+  });
+  render(<App api={api} />);
+  await openPage(user, 'Home');
+  await user.click(
+    await screen.findByRole('button', { name: 'See stock report' }),
+  );
+  expect(
+    await screen.findByRole('region', { name: 'Stock Summary' }),
+  ).toBeVisible();
+  // After a look at another report, the button still opens the stock report.
+  await user.click(screen.getByRole('button', { name: /^Stock corrections/ }));
+  expect(screen.queryByRole('region', { name: 'Stock Summary' })).toBeNull();
+  await openPage(user, 'Home');
+  await user.click(
+    await screen.findByRole('button', { name: 'See stock report' }),
+  );
+  expect(
+    await screen.findByRole('region', { name: 'Stock Summary' }),
+  ).toBeVisible();
+  // The sidebar opens Reports as before, not the stock report again.
+  await openPage(user, 'Home');
+  await openPage(user, 'Reports');
+  expect(screen.queryByRole('region', { name: 'Stock Summary' })).toBeNull();
+});
 it('prefills Payment-In and statements from dashboard overdue follow-ups', async () => {
   const api = makeApi();
   vi.mocked(api.financialReport).mockResolvedValue({

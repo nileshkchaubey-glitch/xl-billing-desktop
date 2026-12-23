@@ -36,6 +36,7 @@ import {
   countText,
   defaultPresentation,
   type DashboardPresentation,
+  type TrendFormat,
 } from './dashboardView';
 import { BenchmarkBar, SummaryComparison, TrendPill } from './DashboardMetrics';
 
@@ -49,9 +50,11 @@ export function Dashboard({
   onOpenInvoice,
   onQuickPayInvoice,
   presentation = defaultPresentation,
+  onFormat,
 }: {
   api: BillingApi;
   presentation?: DashboardPresentation;
+  onFormat?: (format: TrendFormat) => void;
   onQuickPayInvoice: (invoiceId: string) => Promise<void>;
   selection: PeriodSelection;
   onSelection: (period: PeriodSelection) => void;
@@ -396,6 +399,7 @@ export function Dashboard({
           {presentation.trend && (
             <SalesTrend
               format={presentation.format}
+              onFormat={onFormat}
               data={data}
               caption={appliedCaption}
               onViewBaseline={() =>

@@ -21,27 +21,139 @@
     font-size: var(--fs-13);
   }
 
-  .home-view {
+  /* Choose what shows: on and off for each part, under its button. */
+  .home-show {
     position: relative;
   }
-  .home-view-choices {
+  .home-hidden {
+    padding: 0 var(--sp-8);
+    border-radius: var(--r-full);
+    background: var(--part-soft);
+    color: var(--part);
+    font-size: var(--fs-12);
+    line-height: 1.7;
+  }
+  .home-show-box {
     position: absolute;
     z-index: 4;
+    top: calc(100% + var(--sp-4));
     right: 0;
-    display: grid;
-    gap: var(--sp-8);
-    min-width: 220px;
-    margin-top: var(--sp-4);
+    width: 340px;
+    max-width: calc(100vw - var(--sp-32));
+    max-height: calc(100dvh - 140px);
+    overflow: auto;
     padding: var(--sp-12) var(--sp-16);
     border: 1px solid var(--line);
     border-radius: var(--r-10);
     background: var(--panel);
-    box-shadow: 0 4px 16px var(--line);
+    box-shadow: 0 8px 24px var(--line);
   }
-  .home-view-choices > label:has(> input) {
+  .home-show-box p {
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--fs-13);
+  }
+  .home-show-box ul {
+    margin: var(--sp-8) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .home-switch {
     display: flex;
     align-items: center;
+    gap: var(--sp-12);
+    padding: var(--sp-8) 0;
+    border-top: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .home-switch > span {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .home-switch strong {
+    display: block;
+    font-weight: 600;
+  }
+  .home-switch small {
+    display: block;
+    color: var(--text-2);
+    font-size: var(--fs-13);
+  }
+  .home-switch em {
+    color: var(--text-2);
+    font-size: var(--fs-13);
+    font-style: normal;
+  }
+  :is(.home-switch input[type='checkbox'], #form-parts) {
+    position: relative;
+    flex: none;
+    width: 40px;
+    min-width: 40px;
+    height: 22px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-full);
+    appearance: none;
+    background: var(--field-line);
+    cursor: pointer;
+  }
+  :is(.home-switch input[type='checkbox'], #form-parts)::before {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: var(--r-full);
+    background: var(--panel);
+    content: '';
+  }
+  :is(.home-switch input[type='checkbox'], #form-parts):checked {
+    background: var(--accent);
+  }
+  :is(.home-switch input[type='checkbox'], #form-parts):checked::before {
+    left: 21px;
+  }
+  :is(.home-switch input[type='checkbox'], #form-parts):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .home-show-foot {
+    display: flex;
+    justify-content: space-between;
     gap: var(--sp-8);
+    padding-top: var(--sp-12);
+    border-top: 1px solid var(--line);
+  }
+
+  /* Bar, Line or Table, on the chart itself. */
+  .home-kind {
+    display: flex;
+    padding: 2px;
+    border-radius: var(--r-6);
+    background: var(--off-soft);
+  }
+  .home-kind button {
+    height: 28px;
+    padding: 0 var(--sp-12);
+    border: 0;
+    border-radius: var(--r-6);
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    font-size: var(--fs-13);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .home-kind button[aria-pressed='true'] {
+    background: var(--panel);
+    box-shadow: 0 0 0 1px var(--field-line);
+    color: var(--accent);
+  }
+  .home-kind button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
   }
 
   .home-period,
@@ -276,7 +388,7 @@
     background: var(--accent);
   }
 
-  /* Sales trend, Dues to follow up. */
+  /* Sales trend, Dues to follow up, Stock. */
   .home-panel {
     min-width: 0;
     padding: var(--sp-12) var(--sp-16);
@@ -456,8 +568,49 @@
     text-align: center;
   }
 
+  /* Stock: what to buy again. */
+  .home-list {
+    margin: var(--sp-8) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .home-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-8);
+    padding: var(--sp-8) 0;
+    border-top: 1px solid var(--line);
+  }
+  .home-list li:first-child {
+    border-top: 0;
+  }
+  .home-list .home-small {
+    flex: none;
+  }
+  .home-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .home-panel > .home-empty {
+    margin: var(--sp-12) 0 0;
+  }
+
+  /* While a part loads: grey blocks of the same place, no jumping. */
+  .home-wait {
+    display: grid;
+    gap: var(--sp-12);
+    margin-top: var(--sp-16);
+  }
+  .home-wait i {
+    height: var(--sp-32);
+    border-radius: var(--r-6);
+    background: var(--subtle);
+  }
+
   @media (min-width: 1280px) {
-    .home-columns {
+    .home-columns:not(.home-columns--one) {
       grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
     }
   }

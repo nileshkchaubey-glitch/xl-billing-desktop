@@ -6,7 +6,7 @@ import type {
 import { Button } from '../../components/FormControls';
 import { displayDate, money } from '../../lib/money';
 import { periodLabel } from './dashboardPeriod';
-import type { TrendFormat } from './dashboardView';
+import { trendFormats, type TrendFormat } from './dashboardView';
 
 export function alignedSeries(data: DashboardProjection) {
   const baseline = data.comparison?.baseline.series ?? [];
@@ -23,9 +23,11 @@ export function SalesTrend({
   caption,
   onViewBaseline,
   format = 'Line',
+  onFormat,
 }: {
   data: DashboardProjection;
   format?: TrendFormat;
+  onFormat?: (format: TrendFormat) => void;
   caption: string;
   onViewBaseline: () => void;
 }) {
@@ -139,6 +141,20 @@ export function SalesTrend({
       <div className="home-panel-heading">
         <h2 id="sales-trend-title">Sales trend</h2>
         <span>{monthly ? 'Month by month' : 'Day by day'}</span>
+        {onFormat && (
+          <div className="home-kind" role="group" aria-label="Chart type">
+            {trendFormats.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={format === value}
+                onClick={() => onFormat(value)}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="dashboard-chart-legend" id="dashboard-chart-legend">
         <span>
