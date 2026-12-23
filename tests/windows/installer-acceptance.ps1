@@ -221,28 +221,41 @@ try {
         if ([string]$confirm.Pattern.Current.ToggleState -cne 'Off') { throw 'Restore consent must initially be unchecked' }
         $restoreButton = Wait-InstallerAutomationName $root 'Restore Backup'
         if ($restoreButton.Current.IsEnabled) { throw 'Restore Backup was enabled before consent' }
-        Invoke-InstallerOwnedKey -App $app -Control $confirm.Control -Key ' '
-        $deadline = [DateTime]::UtcNow.AddSeconds(15)
-        do {
-          $confirm = Wait-InstallerRestoreConsent $app
-          if ([string]$confirm.Pattern.Current.ToggleState -ceq 'On') { break }
-          Start-Sleep -Milliseconds 200
-        } while ([DateTime]::UtcNow -lt $deadline)
-        if ([string]$confirm.Pattern.Current.ToggleState -cne 'On') { throw 'Restore consent checkbox did not become checked' }
+        $consentKey = @{
+          Name = 'Restore consent'
+          SendKey = {
+            $box = Wait-InstallerRestoreConsent $app
+            Invoke-InstallerOwnedKey -App $app -Control $box.Control -Key ' '
+          }
+          TestResult = { [string](Wait-InstallerRestoreConsent $app).Pattern.Current.ToggleState -ceq 'On' }
+          FailureMessage = 'Restore consent checkbox did not become checked'
+        }
+        $result.restoreConsentKeyPresses = Invoke-InstallerConfirmedKey @consentKey
         $root = [System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
         $null = Wait-InstallerAutomationName $root 'Restore Backup' -RequireEnabled
         Invoke-InstallerControl $root 'Restore Backup'
         $null = Wait-InstallerAutomationName $root 'Your backup is restored'
         # Earlier installed QA needed a real selection action and durable pointer.
-        $open = Wait-InstallerAutomationName $root 'Open Restored Data' -RequireEnabled
-        if ($open.Current.ControlType -ne [System.Windows.Automation.ControlType]::Button) { throw 'Restored data selection is not a button' }
-        Invoke-InstallerOwnedKey -App $app -Control $open -Key '{ENTER}'
-        $deadline = [DateTime]::UtcNow.AddSeconds(15)
-        while (-not (Test-Path -LiteralPath $pointerPath) -and [DateTime]::UtcNow -lt $deadline) {
-          if ($app.HasExited) { throw 'Installed application exited before publishing restored workspace' }
-          Start-Sleep -Milliseconds 200
+        $openKey = @{
+          Name = 'Open Restored Data'
+          SendKey = {
+            param($Try)
+            # Any reaction of the app, an error included, replaces this message.
+            # So a second press is allowed only if the first never arrived.
+            if ($Try -gt 1) { $null = Wait-InstallerAutomationName $root 'Backup restored safely. Your current data is unchanged.' }
+            $open = Wait-InstallerAutomationName $root 'Open Restored Data' -RequireEnabled
+            if ($open.Current.ControlType -ne [System.Windows.Automation.ControlType]::Button) { throw 'Restored data selection is not a button' }
+            Invoke-InstallerOwnedKey -App $app -Control $open -Key '{ENTER}'
+          }
+          TestResult = {
+            if (Test-Path -LiteralPath $pointerPath) { return $true }
+            if ($app.HasExited) { throw 'Installed application exited before publishing restored workspace' }
+            return $false
+          }
+          FailureMessage = 'Restored workspace selection did not publish a pointer'
+          SecondsPerTry = 15
         }
-        if (-not (Test-Path -LiteralPath $pointerPath)) { throw 'Restored workspace selection did not publish a pointer' }
+        $result.openRestoredKeyPresses = Invoke-InstallerConfirmedKey @openKey
       }
       $businessNavigation = Wait-InstallerRestoredBusiness -ExpectedBusiness $expectedBusiness -FindVisible $findVisible -InvokeNavigation $expandNavigation
       $restoredBusinessVisible = $true

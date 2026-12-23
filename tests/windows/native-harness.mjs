@@ -6,7 +6,11 @@ import { platform, release } from 'node:os';
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { waitForOwnedWebView } from './native-webview-startup.mjs';
+import {
+  FIRST_START_TIMEOUT_MS,
+  LATER_START_TIMEOUT_MS,
+  waitForOwnedWebView,
+} from './native-webview-startup.mjs';
 
 if (process.env.XL_NATIVE_PRINT_CASE_MATCH) {
   assert.equal(
@@ -444,7 +448,16 @@ export async function start({
     application.stderr.on('data', (data) =>
       appendFileSync(resolve(output, 'native-stderr.log'), data),
     );
-    await waitForOwnedWebView(application);
+    const firstStart = report.firstWebViewStartMs === undefined;
+    const elapsed = await waitForOwnedWebView(application, {
+      timeoutMs: firstStart ? FIRST_START_TIMEOUT_MS : LATER_START_TIMEOUT_MS,
+    });
+    if (firstStart) {
+      report.firstWebViewStartMs = elapsed;
+      console.log(
+        `Native acceptance: the first WebView2 start took ${(elapsed / 1000).toFixed(1)} seconds.`,
+      );
+    }
   }
   const capabilities = {
     ...(process.env.XL_EDGE_DRIVER_DIRECT === '1'
