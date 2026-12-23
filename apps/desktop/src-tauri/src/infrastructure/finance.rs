@@ -167,8 +167,11 @@ pub(crate) fn reversal_request(
     .optional()
     .map_err(sqlite::error)
 }
+/// The latest day an amendment or a receipt reversal of this invoice was made.
+/// A receipt counts from its date until the day it was reversed. One dated
+/// after that day never counts, so its own date is no limit.
 pub(crate) fn latest_invoice_change(c: &Connection, id: &str) -> Result<Option<String>, String> {
-    c.query_row("SELECT max(event_date) FROM (SELECT date(r.created_at,'+5 hours','+30 minutes') AS event_date FROM invoice_revisions r WHERE r.invoice_id=?1 AND r.action!='ISSUED' UNION ALL SELECT max(p.payment_date,date(p.reversed_at,'+5 hours','+30 minutes')) FROM payment_allocations a JOIN payments p ON p.id=a.payment_id WHERE a.invoice_id=?1 AND p.status='REVERSED')",[id],|r|r.get(0)).map_err(sqlite::error)
+    c.query_row("SELECT max(event_date) FROM (SELECT date(r.created_at,'+5 hours','+30 minutes') AS event_date FROM invoice_revisions r WHERE r.invoice_id=?1 AND r.action!='ISSUED' UNION ALL SELECT date(p.reversed_at,'+5 hours','+30 minutes') FROM payment_allocations a JOIN payments p ON p.id=a.payment_id WHERE a.invoice_id=?1 AND p.status='REVERSED')",[id],|r|r.get(0)).map_err(sqlite::error)
 }
 pub(crate) struct NewPayment<'a> {
     pub id: &'a str,

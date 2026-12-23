@@ -19,6 +19,7 @@ import { PartyHistory } from './PartyHistory';
 import { TextArea } from '../../components/FormControls';
 import { Field } from '../../components/ui';
 import { PartyDialog, ItemDialog } from '../masters/MasterDialogs';
+import { futureDateWarning } from '../../lib/futureDate';
 import { SALE_PARTY_TYPES } from '../../lib/partyType';
 import {
   blankLine,
@@ -623,6 +624,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
           dirty={dirty}
           saving={saving}
           problem={marked ? problemText : error}
+          warning={futureDateWarning(invoiceDate)}
           lastSaved={lastSaved}
           onCancel={onCancel}
           onSave={save}

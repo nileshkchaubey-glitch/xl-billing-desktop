@@ -89,7 +89,12 @@ test('Unicode quick create captures live search, retries and cancels safely, and
   expect(createdParty.city).toBe('Example City');
   expect(state.parties).toHaveLength(2);
   // Alt+N explicitly creates even when an existing option is visible; duplicate validation remains mandatory.
-  await partyInput.fill(partyName);
+  // Typed key by key: the box already shows this name, so fill() changes nothing.
+  // F2, not a click: the open Item 1 list can lie over the Party box.
+  await page.keyboard.press('F2');
+  await expect(partyInput).toBeFocused();
+  await page.keyboard.type(partyName);
+  await expect(partyInput).toHaveValue(partyName);
   await page.keyboard.press('Alt+n');
   await partyDialog
     .getByRole('button', { name: 'Create Party', exact: true })

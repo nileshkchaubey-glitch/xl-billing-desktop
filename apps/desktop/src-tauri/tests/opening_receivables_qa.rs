@@ -632,3 +632,39 @@ fn correction_cannot_take_effect_before_an_existing_future_dated_receipt() {
     assert_eq!(count(&sql, "opening_operations"), 0);
     assert_eq!(count(&sql, "opening_versions"), 1);
 }
+
+#[test]
+fn reversed_future_receipt_blocks_neither_a_receipt_nor_a_correction_of_the_old_balance() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join(DATABASE);
+    let (backend, input) = fixture(&path, "2000000");
+    let mut wrong_year = payment(&input.party_id, "qa-wrong-year", "500000");
+    wrong_year.payment_date = "2099-01-05".into();
+    let wrong = backend.create_payment(wrong_year).unwrap();
+    backend
+        .reverse_payment(ReversePaymentInput {
+            payment_id: wrong.id,
+            idempotency_key: "qa-wrong-year-reverse".into(),
+            reason: "Synthetic wrong year".into(),
+        })
+        .unwrap();
+    backend
+        .correct_opening_receivable(correction("1800000", 1, "qa-after-wrong-year"))
+        .unwrap();
+    let mut right = payment(&input.party_id, "qa-right-date", "500000");
+    right.payment_date = Utc::now()
+        .with_timezone(&FixedOffset::east_opt(19_800).unwrap())
+        .date_naive()
+        .to_string();
+    backend.create_payment(right).unwrap();
+    for as_of in [day(0), "2099-01-05".into(), "9998-12-31".into()] {
+        assert_eq!(
+            backend
+                .financial_report(report("RECEIVABLES", &input.party_id, &as_of))
+                .unwrap()
+                .balance_paise,
+            "1300000",
+            "{as_of}"
+        );
+    }
+}

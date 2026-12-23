@@ -94,3 +94,22 @@ it.each([
 ])('does not save %o', (change, problems) => {
   expect(checkReceipt({ ...typed, ...change })).toEqual({ problems });
 });
+
+it('names the bill when the receipt date is before it', () => {
+  const later = { ...row('later', '10000'), date: '2030-01-01' };
+  const check = (date: string, bill = later) =>
+    checkReceipt({
+      ...typed,
+      date,
+      amount: '100',
+      bills: [bill],
+      allocations: { [`${bill.kind}:later`]: '100' },
+    });
+  expect(check('31/12/2029').problems).toEqual({
+    date: 'This is before BILL-later (01/01/2030).',
+  });
+  expect(check('31/12/2029', { ...later, kind: 'OPENING' }).problems).toEqual({
+    date: 'This is before the old balance (01/01/2030).',
+  });
+  expect(check('01/01/2030').problems).toBeNull();
+});

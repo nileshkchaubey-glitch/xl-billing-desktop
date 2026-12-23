@@ -18,6 +18,7 @@ import {
   rupees,
   todayInIndia,
 } from '../../lib/money';
+import { futureDateWarning } from '../../lib/futureDate';
 import { partyTypeOf } from '../../lib/partyType';
 import { matchBills, typedPaise, typedText } from '../../lib/paymentAmounts';
 import {
@@ -411,7 +412,12 @@ export function PaymentOutForm({
                 ))}
               </Select>
             </Field>
-            <Field label="Payment date" required error={problems.date}>
+            <Field
+              label="Payment date"
+              required
+              warning={futureDateWarning(date)}
+              error={problems.date}
+            >
               <Input
                 inputMode="numeric"
                 placeholder="DD/MM/YYYY"

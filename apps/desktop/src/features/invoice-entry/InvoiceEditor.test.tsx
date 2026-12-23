@@ -24,6 +24,36 @@ import {
 } from './InvoiceEditor.fixtures';
 
 describe('invoice editor safety', () => {
+  it('keeps the Party, Item and rate of a filled bill when Enter only moves on', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    renderEditor(api, {
+      ...draft,
+      partyId: 'p2',
+      lines: [{ ...draft.lines[0], ratePaise: '499' }],
+    });
+    const partyBox = screen.getByRole('combobox', { name: 'Party' });
+    expect(partyBox).toHaveFocus();
+    expect(partyBox).toHaveValue('Second Synthetic Party');
+    await user.keyboard('{Enter}');
+    expect(partyBox).toHaveValue('Second Synthetic Party');
+    const itemBox = screen.getByRole('combobox', { name: 'Item 1' });
+    expect(itemBox).toHaveFocus();
+    expect(itemBox).toHaveValue(item.name);
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('textbox', { name: 'Packs 1' })).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Rate 1' })).toHaveValue('4.99');
+    await user.keyboard('{F8}');
+    await waitFor(() =>
+      expect(api.createInvoice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          partyId: 'p2',
+          lines: [expect.objectContaining({ ratePaise: '499' })],
+        }),
+      ),
+    );
+  });
+
   it('displays DD/MM/YYYY and validates the calendar before sending ISO dates to Rust', async () => {
     const user = userEvent.setup();
     const api = makeApi();
@@ -368,4 +398,37 @@ describe('invoice editor safety', () => {
       screen.queryByRole('button', { name: /Save invoice/ }),
     ).not.toBeInTheDocument();
   });
+
+  it.each([
+    ['New Sale', undefined],
+    ['Edit Invoice', record],
+  ])(
+    'warns about a future bill date on %s, not about a future due date, and never stops the save',
+    async (_, editing) => {
+      const user = userEvent.setup();
+      const api = makeApi({ amendInvoice: vi.fn().mockResolvedValue(record) });
+      renderEditor(api, editing ? null : draft, editing);
+      const warning = 'This date is in the future. Check it.';
+      const change = (name: string, value: string) =>
+        fireEvent.change(screen.getByRole('textbox', { name }), {
+          target: { value },
+        });
+      change('Due date (optional)', '31/12/2099');
+      expect(screen.queryByText(warning)).not.toBeInTheDocument();
+      change('Bill date', '01/12/2099');
+      expect(
+        screen.getByRole('textbox', { name: 'Bill date' }),
+      ).toHaveAccessibleDescription(warning);
+      // Also in the Save bar: the date can be scrolled away.
+      expect(screen.getByText(`Bill date: ${warning}`)).toBeVisible();
+      if (editing) change('Reason for changes', 'Synthetic wrong date');
+      await user.keyboard('{F8}');
+      await waitFor(() =>
+        expect(
+          editing ? api.amendInvoice : api.createInvoice,
+        ).toHaveBeenCalledOnce(),
+      );
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    },
+  );
 });

@@ -2,7 +2,7 @@ import type {
   PaymentInput,
   ReportRow,
 } from '../../../../../packages/contracts';
-import { money, parseDisplayDate, rupees } from '../../lib/money';
+import { displayDate, money, parseDisplayDate, rupees } from '../../lib/money';
 import { matchBills, typedPaise } from '../../lib/paymentAmounts';
 
 /**
@@ -92,6 +92,9 @@ export function checkReceipt({
     return take ? [{ bill, amountPaise: take.toString() }] : [];
   });
   if (Object.keys(wrong).length) problems.bills = wrong;
+  const later = used.find(({ bill }) => bill.date > paymentDate)?.bill;
+  if (later && !problems.date)
+    problems.date = `This is before ${later.kind === 'OPENING' ? 'the old balance' : later.reference} (${displayDate(later.date)}).`;
 
   const match = matchBills(amount, allocations);
   if (!Object.keys(problems).length && !match?.matched)

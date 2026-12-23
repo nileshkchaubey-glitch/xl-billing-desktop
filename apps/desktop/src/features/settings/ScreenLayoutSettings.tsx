@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type {
   BillingApi,
+  WordSize,
+  WordSizeService,
   WorkspacePreferences,
 } from '../../../../../packages/contracts';
 import { EntryColumnPreset } from '../../components/EntryColumnPreset';
@@ -8,16 +10,18 @@ import { Select } from '../../components/FormControls';
 import { Field } from '../../components/ui';
 import { SettingsForm } from '../../components/SettingsForm';
 
-/** Row height and columns of this PC. */
+/** Size of words, row height and columns of this PC. */
 export function ScreenLayoutSettings({
   api,
   preferences,
+  wordSize,
   onSaved,
   onChanged,
   onBusy,
 }: {
   api: BillingApi;
   preferences: WorkspacePreferences;
+  wordSize?: WordSizeService;
   onSaved?: (value: WorkspacePreferences) => void;
   onChanged?: (changed: boolean) => void;
   onBusy?: (busy: boolean) => void;
@@ -27,12 +31,17 @@ export function ScreenLayoutSettings({
     salesColumns: preferences.salesColumns,
     entryColumns: preferences.entryColumns ?? 'STANDARD',
   });
+  const [savedSize, setSavedSize] = useState(
+    () => wordSize?.current() ?? 'NORMAL',
+  );
+  const [size, setSize] = useState(savedSize);
   const [density, setDensity] = useState(saved.density);
   const [salesColumns, setSalesColumns] = useState(saved.salesColumns);
   const [entryColumns, setEntryColumns] = useState(saved.entryColumns);
   return (
     <SettingsForm
       changed={
+        size !== savedSize ||
         density !== saved.density ||
         salesColumns !== saved.salesColumns ||
         entryColumns !== saved.entryColumns
@@ -45,10 +54,29 @@ export function ScreenLayoutSettings({
         const result = await api.savePreferences(chosen);
         setSaved(chosen);
         onSaved?.(result);
+        if (size !== savedSize) {
+          await wordSize?.save(size);
+          setSavedSize(size);
+        }
       }}
       onChanged={onChanged}
       onBusy={onBusy}
     >
+      {wordSize && (
+        <Field
+          label="Size of words and buttons"
+          hint="Normal fits the screen of this PC."
+        >
+          <Select
+            value={size}
+            onChange={(event) => setSize(event.target.value as WordSize)}
+          >
+            <option value="SMALL">Small: more fits on the screen</option>
+            <option value="NORMAL">Normal</option>
+            <option value="BIG">Big</option>
+          </Select>
+        </Field>
+      )}
       <Field label="Row height in lists">
         <Select
           value={density}

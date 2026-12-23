@@ -235,7 +235,18 @@ export const pageScrollingAndChoices = async () => {
             },
             {
               name: 'refresh',
-              run: () => command('POST', '/refresh', {}),
+              // The next check starts in New Sale, so wait until it is open.
+              run: async () => {
+                await command('POST', '/refresh', {});
+                await until(
+                  () =>
+                    execute(
+                      () =>
+                        !!document.querySelector('input[aria-label="Party"]'),
+                    ),
+                  'New Sale did not open after the reload',
+                );
+              },
             },
           ]
         : [

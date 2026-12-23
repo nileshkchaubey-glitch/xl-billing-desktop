@@ -55,6 +55,7 @@ import {
   type PaymentRegisterData,
   type PaymentSortField,
 } from './paymentRegister';
+import { futureDateWarning } from '../../lib/futureDate';
 import { matchBills, typedPaise, typedText } from '../../lib/paymentAmounts';
 import {
   checkReceipt,
@@ -64,6 +65,12 @@ import {
 } from './receiptForm';
 
 const PAGE_SIZE = 25;
+/**
+ * The last day Rust can report on. Unpaid bills as of this day are what is due
+ * now, with every bill and receipt whatever its date: the same due that Rust
+ * checks on save. As of today, a receipt dated later would not count (#202).
+ */
+const LAST_DAY = '9998-12-31';
 const receiptColumns = {
   date: { label: 'Receipt date', min: 96, max: 220 },
   party: { label: 'Party / receipt', min: 140, max: 560 },
@@ -301,7 +308,7 @@ export function Payments({
             partyId,
             fromDate: null,
             toDate: null,
-            asOfDate: todayInIndia(),
+            asOfDate: LAST_DAY,
             offset: next,
             limit: 200,
           });
@@ -380,7 +387,7 @@ export function Payments({
   function chooseParty(id: string) {
     if (id === partyId) return;
     setAllocations({});
-    changed('party', 'amount', 'bills');
+    changed('party', 'amount', 'bills', 'date');
     if (quickPay) {
       // Never carry a Quick Pay amount to another Party.
       quickPayApplied.current = true;
@@ -400,7 +407,7 @@ export function Payments({
   function fillOldest() {
     const paise = typedPaise(amount);
     if (!paise) return showProblems({ amount: 'Enter the amount first.' });
-    changed('amount', 'bills');
+    changed('amount', 'bills', 'date');
     setAllocations(fillOldestFirst(invoices, paise));
   }
   async function savePayment() {
@@ -561,7 +568,12 @@ export function Payments({
                   ))}
                 </Select>
               </Field>
-              <Field label="Payment date" required error={problems.date}>
+              <Field
+                label="Payment date"
+                required
+                warning={futureDateWarning(date)}
+                error={problems.date}
+              >
                 <Input
                   inputMode="numeric"
                   placeholder="DD/MM/YYYY"
@@ -659,7 +671,8 @@ export function Payments({
                               }
                               value={allocations[key] ?? ''}
                               onChange={(event) => {
-                                changed('bills');
+                                // The date message can be about this bill.
+                                changed('bills', 'date');
                                 setAllocations((current) => ({
                                   ...current,
                                   [key]: event.target.value,

@@ -908,6 +908,23 @@ async fn save_preferences(
     database_task(Arc::clone(db.inner()), move |db| db.save_preferences(input)).await
 }
 
+/// The folder of this PC; a synthetic session keeps its own beside its data.
+struct WordSizeFolder(Option<std::path::PathBuf>);
+
+#[tauri::command]
+fn get_word_size(folder: State<'_, WordSizeFolder>) -> Option<String> {
+    crate::word_size::read(folder.0.as_deref()?)
+}
+
+#[tauri::command]
+fn save_word_size(folder: State<'_, WordSizeFolder>, size: String) -> Result<(), String> {
+    let directory = folder
+        .0
+        .as_deref()
+        .ok_or("The size could not be saved on this PC. Try again.")?;
+    crate::word_size::write(directory, &size)
+}
+
 #[tauri::command]
 async fn create_backup(
     db: State<'_, Arc<Workspace>>,
@@ -1227,6 +1244,11 @@ pub fn run() {
             let (path, selection, _synthetic) =
                 crate::profile::startup_profile(app.path().app_data_dir()?, explicit)
                     .map_err(std::io::Error::other)?;
+            app.manage(WordSizeFolder(if _synthetic {
+                path.parent().map(Into::into)
+            } else {
+                app.path().app_local_data_dir().ok()
+            }));
             let db = Backend::open(path).map_err(std::io::Error::other)?;
             let db = Arc::new(Workspace::new(db, selection));
             let startup_db = Arc::clone(&db);
@@ -1339,6 +1361,8 @@ pub fn run() {
         dashboard,
         get_preferences,
         save_preferences,
+        get_word_size,
+        save_word_size,
         select_backup_folder,
         backup_status,
         cloud_restore_list,

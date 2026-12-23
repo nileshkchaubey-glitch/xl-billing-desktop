@@ -19,6 +19,7 @@ import type {
   ReportFilter,
   WorkspacePreferences,
   AppUpdateService,
+  WordSizeService,
 } from '../../../../packages/contracts';
 import { DiscardDialog } from '../components/DiscardDialog';
 import { ToastProvider, useToast } from '../components/SaveMessages';
@@ -285,6 +286,7 @@ function billToSales(back: View): View {
 export default function App(props: {
   api?: BillingApi;
   appUpdates?: AppUpdateService;
+  wordSize?: WordSizeService;
 }) {
   return (
     <PageMemoryProvider>
@@ -298,9 +300,11 @@ export default function App(props: {
 function Workspace({
   api = nativeBillingApi,
   appUpdates,
+  wordSize,
 }: {
   api?: BillingApi;
   appUpdates?: AppUpdateService;
+  wordSize?: WordSizeService;
 }) {
   const toast = useToast();
   const [updateReady, setUpdateReady] = useState<string | null>(null);
@@ -1417,6 +1421,7 @@ function Workspace({
               api={api}
               business={data.business}
               appUpdates={appUpdates}
+              wordSize={wordSize}
               previewBlocked={
                 dirty || busy || restore || pendingNavigation !== null
               }
