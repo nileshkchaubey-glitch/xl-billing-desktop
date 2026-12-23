@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
-import type { Bootstrap, Invoice } from '../../packages/contracts';
-import { backendCommand, seedMasters, syntheticInvoice } from './helpers';
+import type { Bootstrap, Invoice, Party } from '../../packages/contracts';
+import {
+  backendCommand,
+  chooseParty,
+  goToPage,
+  seedMasters,
+  syntheticInvoice,
+} from './helpers';
 
 test('incomplete draft text and latest notes survive a real Rust restart and require correction before issue', async ({
   page,
@@ -107,4 +113,56 @@ test('seven invoice rows and the last Item dropdown remain reachable without a c
     .getByRole('option', { name: /Demo Loose Biscuits/ })
     .first();
   await expect(choice).toBeInViewport({ ratio: 1 });
+});
+
+test('a chosen Party and Item stay visible and chosen when Enter only moves on (#200)', async ({
+  page,
+  request,
+}) => {
+  expect((await request.post('/__test/reset')).ok()).toBe(true);
+  const { items } = await seedMasters(request);
+  // Neither the Party nor the Item is the first one in its list.
+  const party = await backendCommand<Party>(request, 'create_party', {
+    input: { name: 'Test Zebra Traders', address: '', phone: '' },
+  });
+  await backendCommand(request, 'create_invoice', {
+    input: syntheticInvoice(party, items[2], 'keep-chosen-name'),
+  });
+  await page.goto('/');
+  await goToPage(page, 'Sale');
+  await page.getByRole('button', { name: /^Invoice actions for/ }).click();
+  await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).click();
+
+  const partyBox = page.getByRole('combobox', { name: 'Party', exact: true });
+  const itemBox = page.getByRole('combobox', { name: 'Item 1', exact: true });
+  await expect(partyBox).toBeFocused();
+  await expect(partyBox).toHaveValue(party.name);
+  await page.keyboard.press('Enter');
+  await expect(itemBox).toBeFocused();
+  await expect(itemBox).toHaveValue(items[2].name);
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Packs 1', { exact: true })).toBeFocused();
+  await expect(partyBox).toHaveValue(party.name);
+  await expect(itemBox).toHaveValue(items[2].name);
+  await expect(page.getByLabel('Rate 1', { exact: true })).toHaveValue('4.20');
+
+  // A click selects the whole name, so typing replaces it as before.
+  await itemBox.click();
+  await expect(itemBox).toHaveValue(items[2].name);
+  await page.keyboard.type('Demo Oil');
+  await expect(itemBox).toHaveValue('Demo Oil');
+  await page.keyboard.press('Enter');
+  await expect(itemBox).toHaveValue('Demo Oil');
+
+  await goToPage(page, 'Payment-In');
+  await page.getByRole('button', { name: 'Discard', exact: true }).click();
+  await chooseParty(page, party.name);
+  const amount = page.getByLabel('Receipt amount (₹)', { exact: true });
+  await expect(amount).toBeFocused();
+  await partyBox.click();
+  await expect(partyBox).toHaveValue(party.name);
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(partyBox).toHaveValue(party.name);
+  await expect(amount).toBeFocused();
 });

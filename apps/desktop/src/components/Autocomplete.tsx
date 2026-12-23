@@ -55,8 +55,11 @@ export function Autocomplete({
   const selectedId = selected?.id;
   const selectedName = selected?.name;
   const [query, setQuery] = useState(selected?.name ?? '');
+  // False while the box only shows the chosen name: that text is no search.
+  const [typed, setTyped] = useState(false);
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
+  // The option marked by the user; null until an arrow key is used.
+  const [marked, setMarked] = useState<number | null>(null);
   const container = useRef<HTMLDivElement>(null);
   const focused = useRef(false);
   const createQuery = useRef<string | null>(null);
@@ -66,8 +69,9 @@ export function Autocomplete({
     () => new Map(options.map((option) => [option.id, option])),
     [options],
   );
+  const search = typed ? query : '';
   const visible = searchIds
-    ? searchIds(query)
+    ? searchIds(search)
         .flatMap((id) => {
           const option = optionsById.get(id);
           return option ? [option] : [];
@@ -77,10 +81,15 @@ export function Autocomplete({
         .filter((option) =>
           (option.searchText ?? option.name)
             .toLocaleLowerCase()
-            .includes(query.toLocaleLowerCase()),
+            .includes(search.toLocaleLowerCase()),
         )
         .slice(0, 30);
-  const { popup, style } = useAutocompletePopup(container, open, query);
+  // Enter takes the marked option. Before the user types or marks something it
+  // is the name already chosen, or none (-1) when that is not in this list.
+  const active =
+    marked ??
+    (value && !typed ? visible.findIndex((option) => option.id === value) : 0);
+  const { popup, style } = useAutocompletePopup(container, open, search);
   useLayoutEffect(() => {
     if (!open) return;
     const option = popup.current?.querySelector('[aria-selected="true"]');
@@ -96,26 +105,35 @@ export function Autocomplete({
       else if (optionBox.bottom > bottom)
         list.scrollTop += optionBox.bottom - bottom + 1;
     }
-  }, [active, open, query, popup, style.maxHeight]);
+  }, [active, open, search, popup, style.maxHeight]);
   useEffect(() => {
-    if (selectedName !== undefined || !focused.current)
+    if (selectedName !== undefined || !focused.current) {
       setQuery(selectedName ?? '');
+      setTyped(false);
+    }
     if (selectedId) createQuery.current = null;
   }, [selectedId, selectedName]);
   function create() {
     if (!onAdd || disabled) return;
-    createQuery.current = query;
+    createQuery.current = typed || !value ? query : null;
     setOpen(false);
-    onAdd(query.trim());
+    onAdd(search.trim());
+  }
+  function showChosen() {
+    setQuery(selected?.name ?? '');
+    setTyped(false);
+    setMarked(null);
   }
   function showAll() {
-    setQuery('');
-    setActive(0);
+    showChosen();
     setOpen(true);
   }
   function choose(option: Choice) {
-    onChange(option.id);
+    // Keeping the same name is no change: a typed rate or amount must stay.
+    if (option.id !== value) onChange(option.id);
     setQuery(option.name);
+    setTyped(false);
+    setMarked(null);
     setOpen(false);
     onChosen?.();
   }
@@ -131,7 +149,7 @@ export function Autocomplete({
         ) {
           focused.current = false;
           setOpen(false);
-          if (createQuery.current === null) setQuery(selected?.name ?? '');
+          if (createQuery.current === null) showChosen();
         }
       }}
     >
@@ -161,22 +179,27 @@ export function Autocomplete({
         onFocus={(event) => {
           focused.current = true;
           event.target.select();
-          if (!openOnFocus && createQuery.current === null) {
-            setQuery(selected?.name ?? '');
+          if (createQuery.current === null) {
+            if (openOnFocus) showAll();
+            else showChosen();
             return;
           }
-          setQuery(createQuery.current ?? '');
+          setQuery(createQuery.current);
+          setTyped(true);
           createQuery.current = null;
-          setActive(0);
+          setMarked(null);
           setOpen(true);
         }}
-        onClick={() => {
+        onClick={(event) => {
+          // A click must not leave the cursor inside the chosen name.
+          if (!typed) event.currentTarget.select();
           if (!openOnFocus && !open) showAll();
         }}
         onChange={(event) => {
           setQuery(event.target.value);
+          setTyped(true);
           if (value) onChange('');
-          setActive(0);
+          setMarked(null);
           setOpen(true);
         }}
         onKeyDown={(event) => {
@@ -191,18 +214,21 @@ export function Autocomplete({
             create();
           } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
-            if (!openOnFocus && !open) return showAll();
+            if (!open && (!openOnFocus || value)) return showAll();
             setOpen(true);
-            setActive((current) =>
+            setMarked(
               Math.min(
-                Math.max(current + (event.key === 'ArrowDown' ? 1 : -1), 0),
+                Math.max(active + (event.key === 'ArrowDown' ? 1 : -1), 0),
                 Math.max(visible.length - 1, 0),
               ),
             );
           } else if (event.key === 'Enter') {
             event.preventDefault();
             if (open && visible[active]) choose(visible[active]);
-            else if (!openOnFocus && !open && !value) showAll();
+            else if (value && !typed) {
+              setOpen(false);
+              onChosen?.();
+            } else if (!openOnFocus && !open && !value) showAll();
             else if (onAdd && (!query || (open && !visible.length))) create();
             else onChosen?.();
           } else if (event.key === 'Escape') {
@@ -211,14 +237,14 @@ export function Autocomplete({
               event.stopPropagation();
             }
             setOpen(false);
-            setQuery(selected?.name ?? '');
+            showChosen();
           } else if (event.key === 'Tab') {
-            if (!event.shiftKey && open && visible[active] && query) {
+            if (!event.shiftKey && open && visible[active] && search) {
               event.preventDefault();
               choose(visible[active]);
             } else {
               setOpen(false);
-              setQuery(selected?.name ?? '');
+              showChosen();
             }
           }
         }}
