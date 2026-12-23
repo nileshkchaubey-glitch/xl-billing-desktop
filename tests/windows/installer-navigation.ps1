@@ -127,6 +127,34 @@ public static class InstallerOwnedForeground {
   throw 'Owned visible installer control did not receive keyboard focus; no key was sent'
 }
 
+# Windows can lose one key press while it gives the focus back after a native
+# dialog closes. Check the result of the key, and send it again only while the
+# result is still missing. A control that never reacts fails the run.
+# SendKey gets the try number, so it can refuse a second press.
+function Invoke-InstallerConfirmedKey {
+  param(
+    [Parameter(Mandatory = $true)][string]$Name,
+    [Parameter(Mandatory = $true)][scriptblock]$SendKey,
+    [Parameter(Mandatory = $true)][scriptblock]$TestResult,
+    [Parameter(Mandatory = $true)][string]$FailureMessage,
+    [int]$MaxTries = 3,
+    [int]$SecondsPerTry = 5
+  )
+  for ($try = 1; $try -le $MaxTries; $try++) {
+    $null = & $SendKey $try
+    $deadline = [DateTime]::UtcNow.AddSeconds($SecondsPerTry)
+    while ($true) {
+      if (& $TestResult) {
+        if ($try -gt 1) { Write-Host "::warning::Installer check: '$Name' needed $try key presses" }
+        return $try
+      }
+      if ([DateTime]::UtcNow -ge $deadline) { break }
+      Start-Sleep -Milliseconds 200
+    }
+  }
+  throw "$FailureMessage (key presses sent: $MaxTries)"
+}
+
 function Expand-InstallerNavigationControl {
   param(
     [Parameter(Mandatory = $true)]$Control,

@@ -220,6 +220,42 @@ try {
         Expand-InstallerNavigationControl -Control 'show-button' -GetExpansionPattern { $pattern }
     }
 
+    # A lost key press may be sent again; a control that never reacts must fail.
+    Pass 'a key that works the first time is sent once' {
+        $script:keys = 0
+        $tries = Invoke-InstallerConfirmedKey -Name 'Consent' -SendKey { $script:keys++ } -TestResult { $script:keys -ge 1 } -FailureMessage 'Not checked' -SecondsPerTry 0
+        if ($tries -ne 1 -or $script:keys -ne 1) { throw 'Wrong number of key presses' }
+    }
+    Pass 'a slow result does not cause a second key press' {
+        $script:keys = 0; $script:looks = 0
+        $tries = Invoke-InstallerConfirmedKey -Name 'Consent' -SendKey { $script:keys++ } -TestResult { $script:looks++; $script:looks -ge 3 } -FailureMessage 'Not checked'
+        if ($tries -ne 1 -or $script:keys -ne 1) { throw 'A second key was sent too early' }
+    }
+    Pass 'a lost key press is sent again and counted' {
+        $script:keys = 0; $script:seen = @()
+        $tries = Invoke-InstallerConfirmedKey -Name 'Consent' -SendKey { param($Try) $script:keys++; $script:seen += $Try } -TestResult { $script:keys -ge 2 } -FailureMessage 'Not checked' -SecondsPerTry 0
+        if ($tries -ne 2 -or $script:keys -ne 2 -or ($script:seen -join ',') -cne '1,2') { throw 'Wrong number of key presses' }
+    }
+    $script:keys = 0
+    Reject 'a control that never reacts fails after three key presses' '^Not checked \(key presses sent: 3\)$' {
+        Invoke-InstallerConfirmedKey -Name 'Consent' -SendKey { $script:keys++ } -TestResult { $false } -FailureMessage 'Not checked' -SecondsPerTry 0
+    }
+    Pass 'no key press was sent after the third' { if ($script:keys -ne 3) { throw 'Wrong number of key presses' } }
+    $script:keys = 0
+    Reject 'a refused second key press stops at once' 'refused' {
+        Invoke-InstallerConfirmedKey -Name 'Open' -SendKey { param($Try) if ($Try -gt 1) { throw 'refused' }; $script:keys++ } -TestResult { $false } -FailureMessage 'Not opened' -SecondsPerTry 0
+    }
+    Pass 'the refused key press was not sent' { if ($script:keys -ne 1) { throw 'Wrong number of key presses' } }
+    # The installer script runs only at the end of a long run. Find a typing
+    # mistake in it now, without running it.
+    Pass 'installer scripts have no syntax error' {
+        foreach ($name in @('installer-acceptance.ps1', 'installer-navigation.ps1', 'folder-dialog.ps1')) {
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $name), [ref]$null, [ref]$errors)
+            if ($errors.Count -gt 0) { throw "$name line $($errors[0].Extent.StartLineNumber): $($errors[0].Message)" }
+        }
+    }
+
     # Same-name UIA labels must never be used as editable inputs or consent checkboxes.
     Pass 'installer selects the writable Business name edit, not its same-named label' {
         $label = [pscustomobject]@{ Current = [pscustomobject]@{ Name = 'Business name'; ControlType = 'Text'; IsEnabled = $true; IsOffscreen = $false } }
