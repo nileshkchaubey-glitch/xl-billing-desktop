@@ -158,6 +158,10 @@ function setup(
 const counter = (name: string) =>
   screen.getByRole('textbox', { name: `Counted ${name}` });
 
+/** The page gives the first line the focus just after the list shows. */
+const firstLineInUse = () =>
+  waitFor(() => expect(counter('Synthetic Foil')).toHaveFocus());
+
 describe('Stock Count', () => {
   it('before stock starts shows only a link to Opening stock', async () => {
     const { user, onOpenOpeningStock, listStockCorrections } = setup({
@@ -186,7 +190,7 @@ describe('Stock Count', () => {
     });
     // Items without stock rows are not on the sheet.
     expect(within(grid).queryByText('Synthetic New')).toBeNull();
-    expect(counter('Synthetic Foil')).toHaveFocus();
+    await firstLineInUse();
     expect(
       screen.getByText(
         /Value moves at each item's current average cost\. Saved counts cannot be edited; fix a mistake with another correction\. Old bills keep their profit\./,
@@ -272,6 +276,7 @@ describe('Stock Count', () => {
       },
     );
     await screen.findByRole('region', { name: 'Stock count items' });
+    await firstLineInUse();
     // Enter moves to the next item, then to the reason.
     await user.keyboard('78{Enter}');
     expect(counter('Synthetic Rice')).toHaveFocus();
@@ -392,6 +397,7 @@ describe('Stock Count', () => {
     const { user, onBack, onDirty } = setup(started);
     await screen.findByRole('region', { name: 'Stock count items' });
     expect(onDirty).toHaveBeenLastCalledWith(false);
+    await firstLineInUse();
     await user.keyboard('5');
     expect(onDirty).toHaveBeenLastCalledWith(true);
     // The app asks "Discard changes?" (App.stock.test.tsx).

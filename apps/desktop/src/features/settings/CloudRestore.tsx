@@ -6,9 +6,11 @@ import type {
   CloudRestoreCandidate,
   CloudRestoreListing,
 } from '../../../../../packages/contracts';
+import { Button } from '../../components/FormControls';
 import { ErrorBanner, Modal } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
 import { BackupPath } from './BackupPath';
+import { displayTime } from '../../lib/displayTime';
 
 const downloadTimeout = 90_000;
 const downloadTimeoutMessage =
@@ -38,14 +40,9 @@ export function CloudRestoreEntry({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        className="button"
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-      >
+      <Button disabled={disabled} onClick={() => setOpen(true)}>
         Restore from OneDrive
-      </button>
+      </Button>
       {open && <CloudRestore {...props} onClose={() => setOpen(false)} />}
     </>
   );
@@ -197,10 +194,11 @@ export function CloudRestore({
         if (!open) close();
       }}
       title="Restore from OneDrive"
-      description="Choose a backup and verify it before creating a separate copy on this PC."
+      description="Choose a backup and look inside it. Restoring makes a separate copy on this PC."
       wide
+      contentClassName="form-dialog restore-dialog"
     >
-      <div className="cloud-restore">
+      <div className="restore-steps">
         {(loading || progress) && (
           <p role="status">{progress ?? 'Finding OneDrive backups…'}</p>
         )}
@@ -217,21 +215,17 @@ export function CloudRestore({
               <p>No OneDrive backups found.</p>
             )}
             {!!ordered?.length && (
-              <ul className="cloud-restore-list" aria-label="OneDrive backups">
+              <ul className="restore-list" aria-label="OneDrive backups">
                 {ordered.map((candidate) => (
                   <li key={candidate.directory}>
                     <div>
-                      <strong>
-                        {new Date(candidate.createdAt).toLocaleString()}
-                      </strong>
+                      <strong>{displayTime(candidate.createdAt)}</strong>
                       {' · '}
                       {candidate.accountLabel}
-                      <div className="muted">{candidate.name}</div>
+                      <div className="settings-note">{candidate.name}</div>
                     </div>
                     <span>{availability[candidate.state]}</span>
-                    <button
-                      type="button"
-                      className="button"
+                    <Button
                       aria-label={`Preview backup ${candidate.name}`}
                       disabled={
                         !!progress ||
@@ -241,23 +235,15 @@ export function CloudRestore({
                       onClick={() => void choose(candidate)}
                     >
                       Preview
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
             )}
             {active.current ? (
-              <button
-                type="button"
-                className="button"
-                onClick={() => cancelPreview()}
-              >
-                Cancel download
-              </button>
+              <Button onClick={() => cancelPreview()}>Cancel download</Button>
             ) : (
-              <button
-                type="button"
-                className="button"
+              <Button
                 disabled={loading}
                 onClick={() => {
                   setMessage(null);
@@ -266,7 +252,7 @@ export function CloudRestore({
                 }}
               >
                 Check again
-              </button>
+              </Button>
             )}
           </>
         )}
@@ -275,14 +261,14 @@ export function CloudRestore({
             <h3 ref={resultHeading} tabIndex={-1}>
               Verify this backup
             </h3>
-            <dl className="cloud-restore-facts">
+            <dl className="settings-facts">
               <div>
                 <dt>Business</dt>
                 <dd>{preview.business?.name ?? 'No business name'}</dd>
               </div>
               <div>
                 <dt>Backup date</dt>
-                <dd>{new Date(preview.manifest.createdAt).toLocaleString()}</dd>
+                <dd>{displayTime(preview.manifest.createdAt)}</dd>
               </div>
               <div>
                 <dt>Parties</dt>
@@ -300,17 +286,16 @@ export function CloudRestore({
                 disabled={!!progress}
                 onChange={(event) => setConfirmation(event.target.checked)}
               />
-              Create a separate restored copy outside OneDrive and keep my
-              current workspace.
+              Create a separate restored copy on this PC and keep the data I use
+              now.
             </label>
-            <div className="cloud-actions">
-              <button
-                type="button"
-                className="button primary"
+            <div className="settings-actions">
+              <Button
+                kind="main"
                 disabled={!confirmation || !!progress}
                 onClick={() =>
                   void perform(
-                    'Creating and verifying a local copy…',
+                    'Making a copy on this PC and checking it…',
                     async () => {
                       const copy = await api.cloudRestoreCopy(
                         preview.directory,
@@ -324,10 +309,8 @@ export function CloudRestore({
                 }
               >
                 Restore copy
-              </button>
-              <button
-                type="button"
-                className="button"
+              </Button>
+              <Button
                 disabled={!!progress}
                 onClick={() => {
                   setPreview(null);
@@ -336,7 +319,7 @@ export function CloudRestore({
                 }}
               >
                 Choose another backup
-              </button>
+              </Button>
             </div>
           </>
         )}
@@ -346,13 +329,10 @@ export function CloudRestore({
               Backup restored and verified
             </h3>
             <p>
-              The restored copy is on this PC, outside OneDrive. Your current
-              workspace is unchanged.
+              The restored copy is on this PC, not in OneDrive. The data you use
+              now is not changed.
             </p>
-            <BackupPath
-              path={restored.directory}
-              label="restored workspace folder"
-            />
+            <BackupPath path={restored.directory} label="restored folder" />
             <label className="backup-option">
               <input
                 type="checkbox"
@@ -360,14 +340,13 @@ export function CloudRestore({
                 disabled={!!progress}
                 onChange={(event) => setConfirmation(event.target.checked)}
               />
-              I confirm switching to this restored workspace.
+              I confirm switching to this restored copy.
             </label>
-            <button
-              type="button"
-              className="button primary"
+            <Button
+              kind="main"
               disabled={!confirmation || !!progress}
               onClick={() =>
-                void perform('Opening restored workspace…', async () => {
+                void perform('Opening the restored data…', async () => {
                   await api.openRestoredCopy(restored.directory);
                   onWorkspaceOpened?.();
                   onClose();
@@ -375,7 +354,7 @@ export function CloudRestore({
               }
             >
               Open verified restored data
-            </button>
+            </Button>
           </>
         )}
       </div>

@@ -3,6 +3,7 @@ import type {
   BackupResult,
   BillingApi,
 } from '../../../../../packages/contracts';
+import { Button, Input } from '../../components/FormControls';
 import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
 import { BackupPath } from './BackupPath';
@@ -42,20 +43,21 @@ export function EncryptedRestore({
   }
   return (
     <section
-      className="card settings-card"
+      className="restore-old"
       aria-label="Restore encrypted backup"
       aria-busy={!!progress}
     >
       <h2>Restore encrypted backup</h2>
-      <p>
-        Choose a downloaded .xlbenc file. Recovery works offline and creates a
-        separate workspace. Your current data and backup are preserved.
+      <p className="settings-note">
+        Choose the .xlbenc file. It works without internet and makes a separate
+        copy. Your current data and the backup file stay as they are.
       </p>
       <ErrorBanner message={error} />
-      <p role="status">{progress}</p>
-      <fieldset className="workflow-fieldset form-stack" disabled={!!progress}>
-        <button
-          className="button"
+      <p className="backup-feedback" role="status">
+        {progress}
+      </p>
+      <fieldset className="backup-more-fields" disabled={!!progress}>
+        <Button
           onClick={() =>
             void perform('Choosing backup…', async () => {
               setArchive(null);
@@ -68,12 +70,12 @@ export function EncryptedRestore({
           }
         >
           Restore from encrypted file…
-        </button>
+        </Button>
         {archive && !restored && (
           <>
             <BackupPath path={archive} label="encrypted backup file" />
             <Field label="Backup recovery passphrase">
-              <input
+              <Input
                 type="password"
                 autoComplete="off"
                 maxLength={256}
@@ -90,14 +92,14 @@ export function EncryptedRestore({
                 checked={confirmed}
                 onChange={(event) => setConfirmed(event.target.checked)}
               />
-              Create a separate restored copy; preserve my current workspace.
+              Create a separate restored copy and keep the data I use now.
             </label>
-            <button
-              className="button primary"
+            <Button
+              kind="main"
               disabled={!confirmed || !passphrase}
               onClick={() =>
                 void perform(
-                  'Authenticating and verifying recovery…',
+                  'Checking the passphrase and the backup…',
                   async () => {
                     try {
                       setRestored(
@@ -116,7 +118,7 @@ export function EncryptedRestore({
               }
             >
               Decrypt and restore copy
-            </button>
+            </Button>
           </>
         )}
         {restored && (
@@ -125,13 +127,10 @@ export function EncryptedRestore({
             aria-label="Verified encrypted recovery"
           >
             <strong>Backup restored and verified</strong>
-            <BackupPath
-              path={restored.directory}
-              label="restored workspace folder"
-            />
+            <BackupPath path={restored.directory} label="restored folder" />
             <p>
-              Your current workspace is unchanged. Opening this copy selects it
-              for this app and future restarts.
+              The data you use now is not changed. If you open this copy, the
+              app uses it from now on.
             </p>
             <label className="backup-option">
               <input
@@ -139,13 +138,13 @@ export function EncryptedRestore({
                 checked={activate}
                 onChange={(event) => setActivate(event.target.checked)}
               />
-              I confirm switching to this restored workspace.
+              I confirm switching to this restored copy.
             </label>
-            <button
-              className="button primary"
+            <Button
+              kind="main"
               disabled={!activate}
               onClick={() =>
-                void perform('Opening restored workspace…', async () => {
+                void perform('Opening the restored data…', async () => {
                   await api.openRestoredCopy(restored.directory);
                   setActivate(false);
                   setRestored(null);
@@ -155,7 +154,7 @@ export function EncryptedRestore({
               }
             >
               Open verified restored data
-            </button>
+            </Button>
           </aside>
         )}
       </fieldset>

@@ -6,8 +6,11 @@ import type {
   CloudRoot,
   CloudSchedule,
 } from '../../../../../packages/contracts';
+import { Button, Select } from '../../components/FormControls';
+import { Field } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
 import { BackupPath } from './BackupPath';
+import { displayTime } from '../../lib/displayTime';
 import { uploadAge, type CloudBackupModel } from './useCloudBackupStatus';
 
 const headlines: Record<CloudBackupState, string> = {
@@ -36,7 +39,7 @@ const schedules: Record<CloudSchedule, string> = {
   every7Days: 'Every 7 days',
   every15Days: 'Every 15 days',
   monthly: 'Every month',
-  manual: 'Manual only',
+  manual: 'Only when I press Back up now',
 };
 const progressSteps = [
   ['saving', 'Saving your data'],
@@ -50,9 +53,6 @@ const uploadCheckHint =
 const slowUpload =
   'Still uploading. OneDrive may be paused, offline or full. Open OneDrive and check.';
 
-function timestamp(date: string) {
-  return new Date(date).toLocaleString();
-}
 function size(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -226,9 +226,8 @@ export function CloudBackup({
     details?.action === 'checkAgain' ||
     (!status && !!model.error);
   const scheduleControl = (
-    <label className="cloud-schedule">
-      Automatic backup
-      <select
+    <Field label="Automatic backup">
+      <Select
         value={schedule}
         disabled={locked}
         onChange={(event) => {
@@ -241,14 +240,14 @@ export function CloudBackup({
             {label}
           </option>
         ))}
-      </select>
-    </label>
+      </Select>
+    </Field>
   );
 
   return (
-    <div className="cloud-backup">
+    <div className="onedrive">
       <div
-        className="cloud-banner"
+        className="onedrive-state"
         data-tone={tones[state]}
         role="status"
         aria-live="polite"
@@ -266,53 +265,37 @@ export function CloudBackup({
         </h3>
         {caption && <p>{caption}</p>}
       </div>
-      <div className="cloud-actions" hidden={!!stage}>
+      <div className="settings-actions" hidden={!!stage}>
         {canChoose && !canRun && (
-          <button
-            type="button"
-            className="button primary"
-            disabled={locked}
-            onClick={start}
-          >
+          <Button kind="main" disabled={locked} onClick={start}>
             {details?.action === 'chooseFolder' ? 'Choose folder' : 'Set up'}
-          </button>
+          </Button>
         )}
         {canRun && state !== 'savedUnconfirmed' && state !== 'uploading' && (
-          <button
-            type="button"
-            className="button primary"
-            disabled={locked}
-            onClick={run}
-          >
+          <Button kind="main" disabled={locked} onClick={run}>
             {state === 'notSetUp'
               ? 'Make my first backup'
               : state === 'problem'
                 ? 'Try again'
                 : 'Back up now'}
-          </button>
+          </Button>
         )}
         {canCheck && (
-          <button
-            type="button"
-            className="button primary"
-            disabled={locked}
-            onClick={recheck}
-          >
+          <Button kind="main" disabled={locked} onClick={recheck}>
             Check again
-          </button>
+          </Button>
         )}
         {state === 'savedUnconfirmed' && !checked && (
-          <button
-            type="button"
-            className="button primary"
-            onClick={() => setChecked(true)}
-          >
+          <Button kind="main" onClick={() => setChecked(true)}>
             How to check
-          </button>
+          </Button>
         )}
       </div>
       {stage && (
-        <section className="cloud-setup" aria-labelledby="cloud-setup-heading">
+        <section
+          className="onedrive-setup"
+          aria-labelledby="cloud-setup-heading"
+        >
           <h4 id="cloud-setup-heading" ref={setupHeading} tabIndex={-1}>
             {stage === 'welcome'
               ? 'Set up cloud backup'
@@ -325,20 +308,19 @@ export function CloudBackup({
           {stage === 'welcome' && (
             <>
               <p>Keep a copy of your billing data in your own OneDrive.</p>
-              <button
-                type="button"
-                className="button primary"
+              <Button
+                kind="main"
                 disabled={detecting}
                 onClick={() => void findAccounts()}
               >
                 Start
-              </button>
+              </Button>
             </>
           )}
           {stage === 'accounts' &&
             (roots.length ? (
               <>
-                <fieldset className="cloud-account-list">
+                <fieldset className="onedrive-accounts">
                   <legend>
                     {roots.length === 1
                       ? 'OneDrive found'
@@ -357,9 +339,8 @@ export function CloudBackup({
                     </label>
                   ))}
                 </fieldset>
-                <button
-                  type="button"
-                  className="button primary"
+                <Button
+                  kind="main"
                   disabled={!rootId}
                   onClick={() => {
                     setFolder(null);
@@ -368,7 +349,7 @@ export function CloudBackup({
                   }}
                 >
                   Use this OneDrive
-                </button>
+                </Button>
               </>
             ) : (
               <>
@@ -378,14 +359,13 @@ export function CloudBackup({
                   <li>Sign in.</li>
                   <li>Come back here.</li>
                 </ol>
-                <button
-                  type="button"
-                  className="button primary"
+                <Button
+                  kind="main"
                   disabled={detecting}
                   onClick={() => void findAccounts()}
                 >
                   Check again
-                </button>
+                </Button>
               </>
             ))}
           {stage === 'folder' && (
@@ -394,24 +374,20 @@ export function CloudBackup({
                 {roots.find((root) => root.id === rootId)?.label} ·{' '}
                 {folder ?? 'XL Billing Backups'}
               </p>
-              <button
-                type="button"
-                className="button"
+              <Button
                 disabled={locked || detecting}
                 onClick={() => void pickFolder()}
               >
-                Advanced: choose another folder
-              </button>
+                Choose another folder
+              </Button>
               {folder && (
                 <p>
-                  Cloud backup needs a OneDrive folder. Use Local Backup for
-                  other folders.{' '}
-                  <button type="button" className="button" onClick={onLocal}>
-                    Open Local Backup
-                  </button>
+                  This must be a folder inside OneDrive. For any other folder,
+                  make the backup on this PC.{' '}
+                  <Button onClick={onLocal}>Back up on this PC</Button>
                 </p>
               )}
-              <label className="cloud-privacy">
+              <label className="backup-option">
                 <input
                   type="checkbox"
                   checked={acknowledged}
@@ -420,9 +396,8 @@ export function CloudBackup({
                 This copy of your billing data is not password-protected. Anyone
                 who can open this OneDrive can read it.
               </label>
-              <button
-                type="button"
-                className="button primary"
+              <Button
+                kind="main"
                 disabled={!acknowledged || locked || detecting}
                 onClick={async () => {
                   if (
@@ -434,74 +409,48 @@ export function CloudBackup({
                 }}
               >
                 Use this folder
-              </button>
+              </Button>
             </>
           )}
           {stage === 'test' && (
-            <div className="cloud-actions">
+            <div className="settings-actions">
               {!canFinish && (
-                <button
-                  type="button"
-                  className="button primary"
-                  disabled={locked || !canRun}
-                  onClick={run}
-                >
+                <Button kind="main" disabled={locked || !canRun} onClick={run}>
                   {status?.newest ? 'Try again' : 'Make my first backup'}
-                </button>
+                </Button>
               )}
               {canFinish && (
                 <>
                   {scheduleControl}
-                  <button
-                    type="button"
-                    className="button primary"
+                  <Button
+                    kind="main"
                     disabled={locked}
                     onClick={() => setStage(null)}
                   >
                     Finish
-                  </button>
+                  </Button>
                 </>
               )}
               {canCheck && (
-                <button
-                  type="button"
-                  className="button"
-                  disabled={locked}
-                  onClick={recheck}
-                >
+                <Button disabled={locked} onClick={recheck}>
                   Check again
-                </button>
+                </Button>
               )}
               {details?.action === 'chooseFolder' && (
-                <button
-                  type="button"
-                  className="button"
-                  onClick={() => setStage('folder')}
-                >
+                <Button onClick={() => setStage('folder')}>
                   Choose folder
-                </button>
+                </Button>
               )}
               {state === 'savedUnconfirmed' && !checked && (
-                <button
-                  type="button"
-                  className="button"
-                  onClick={() => setChecked(true)}
-                >
-                  How to check
-                </button>
+                <Button onClick={() => setChecked(true)}>How to check</Button>
               )}
             </div>
           )}
           {detecting && <p role="status">Checking OneDrive…</p>}
           {setupError && <p role="alert">{setupError}</p>}
-          <button
-            type="button"
-            className="button"
-            disabled={locked || detecting}
-            onClick={() => setStage(null)}
-          >
+          <Button disabled={locked || detecting} onClick={() => setStage(null)}>
             {stage === 'test' ? 'Close setup' : 'Not now'}
-          </button>
+          </Button>
         </section>
       )}
       {model.error && <p role="alert">{model.error}</p>}
@@ -512,19 +461,17 @@ export function CloudBackup({
         </details>
       )}
       {state === 'savedUnconfirmed' && checked && status?.newest && (
-        <div className="cloud-check">
+        <div className="onedrive-setup">
           <p>
             On onedrive.com, open <strong>{status.newest.name}</strong> and
-            check for both the database and manifest.
+            check that both files are there: the data file and manifest.json.
           </p>
           {status.userConfirmedAt ? (
             <p>
-              You checked this backup on {timestamp(status.userConfirmedAt)}.
+              You checked this backup on {displayTime(status.userConfirmedAt)}.
             </p>
           ) : (
-            <button
-              type="button"
-              className="button"
+            <Button
               disabled={locked}
               onClick={() => {
                 const name = status.newest?.name;
@@ -533,15 +480,15 @@ export function CloudBackup({
               }}
             >
               I checked it
-            </button>
+            </Button>
           )}
         </div>
       )}
-      <dl className="cloud-facts">
+      <dl className="settings-facts">
         <div>
           <dt>Last safe backup</dt>
           <dd>
-            {status?.lastSafeAt ? timestamp(status.lastSafeAt) : 'None yet'}
+            {status?.lastSafeAt ? displayTime(status.lastSafeAt) : 'None yet'}
           </dd>
         </div>
         <div>
@@ -562,42 +509,25 @@ export function CloudBackup({
           <dd>{status?.accountLabel ?? '—'}</dd>
         </div>
       </dl>
-      <div className="cloud-actions" hidden={!!stage}>
+      <div className="settings-actions" hidden={!!stage}>
         {onRestore && (
-          <button type="button" className="button" onClick={() => onRestore()}>
-            Restore from OneDrive
-          </button>
+          <Button onClick={() => onRestore()}>Restore from OneDrive</Button>
         )}
         {!!status?.folder && (
           <>
             {!canCheck && (
-              <button
-                type="button"
-                className="button"
-                disabled={locked}
-                onClick={recheck}
-              >
+              <Button disabled={locked} onClick={recheck}>
                 Check again
-              </button>
+              </Button>
             )}
             {(state === 'uploading' || state === 'savedUnconfirmed') && (
-              <button
-                type="button"
-                className="button"
-                disabled={locked}
-                onClick={run}
-              >
+              <Button disabled={locked} onClick={run}>
                 Back up now
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className="button cloud-text-button"
-              disabled={locked}
-              onClick={start}
-            >
+            <Button disabled={locked} onClick={start}>
               Change folder
-            </button>
+            </Button>
             {state !== 'oneDriveMissing' &&
               details?.action !== 'chooseFolder' &&
               scheduleControl}
@@ -605,7 +535,7 @@ export function CloudBackup({
         )}
       </div>
       {state === 'backingUp' && (
-        <ol className="cloud-progress" aria-label="Backup progress">
+        <ol className="onedrive-progress" aria-label="Backup progress">
           {progressSteps.map(([step, label]) => (
             <li
               key={step}
@@ -621,23 +551,19 @@ export function CloudBackup({
         </ol>
       )}
       {!!status?.history.length && (
-        <div className="cloud-history">
+        <div className="onedrive-history">
           <h4>Recent backups</h4>
           <p>{size(status.totalBytes)} total in the backup folder.</p>
           <ul>
             {status.history.map((entry) => (
               <li key={entry.directory}>
                 {onRestore ? (
-                  <button
-                    type="button"
-                    className="button cloud-text-button"
-                    onClick={() => onRestore(entry)}
-                  >
-                    {timestamp(entry.createdAt)}
-                  </button>
+                  <Button onClick={() => onRestore(entry)}>
+                    {displayTime(entry.createdAt)}
+                  </Button>
                 ) : (
                   <time dateTime={entry.createdAt}>
-                    {timestamp(entry.createdAt)}
+                    {displayTime(entry.createdAt)}
                   </time>
                 )}
                 <span>{size(entry.databaseBytes)}</span>

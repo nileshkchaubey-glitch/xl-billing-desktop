@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { Button } from '../../components/FormControls';
 
 /** Preserve the complete path for access and copying; truncate only visually. */
 export function BackupPath({ path, label }: { path: string; label: string }) {
   const [feedback, setFeedback] = useState({ path: '', message: '' });
   const [busy, setBusy] = useState(false);
   return (
-    <div className="settings-backup-path">
+    <div className="copy-path">
       <span
         className="path-text"
         title={path}
@@ -14,9 +15,7 @@ export function BackupPath({ path, label }: { path: string; label: string }) {
       >
         {path}
       </span>
-      <button
-        type="button"
-        className="button"
+      <Button
         aria-label={`Copy ${label}`}
         disabled={busy}
         onClick={async () => {
@@ -36,7 +35,7 @@ export function BackupPath({ path, label }: { path: string; label: string }) {
         }}
       >
         {busy ? 'Copying…' : 'Copy path'}
-      </button>
+      </Button>
       <span role="status">
         {feedback.path === path ? feedback.message : ''}
       </span>

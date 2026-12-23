@@ -217,6 +217,369 @@
     font-weight: 600;
   }
 
+  /* Backup and restore. Restore also opens over the first setup page, so these
+     rules do not name the Settings page. */
+  .settings-lock {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .settings-lock > .form-button {
+    max-width: 100%;
+    margin-top: var(--sp-16);
+  }
+  .settings-box-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--sp-8) var(--sp-16);
+  }
+  .settings-box-head h2 {
+    margin: 0 0 var(--sp-4);
+    font-size: var(--fs-16);
+    font-weight: 600;
+  }
+  .settings-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8);
+  }
+  .settings-actions > .field {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-8);
+  }
+  :is(.settings-actions > .field > .form-select, #form-parts) {
+    width: auto;
+  }
+  /* Stays in view while a long backup runs. */
+  :is(.backup-feedback, #form-parts) {
+    position: sticky;
+    top: var(--sp-8);
+    z-index: 1;
+    margin: var(--sp-8) 0 var(--sp-12);
+    padding: var(--sp-8) var(--sp-12);
+    border: 1px solid var(--line);
+    border-radius: var(--r-6);
+    background: var(--subtle);
+    color: var(--text);
+    font-size: var(--fs-14);
+    font-weight: 600;
+  }
+  .backup-part {
+    display: grid;
+    gap: var(--sp-12);
+    min-width: 0;
+    margin: 0 0 var(--sp-24);
+    padding: var(--sp-12) var(--sp-16) var(--sp-16);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+  }
+  .backup-part:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .settings-box .backup-part > legend {
+    padding: 0 var(--sp-8);
+    font-size: var(--fs-14);
+    font-weight: 600;
+  }
+  .backup-part .settings-note {
+    margin: 0;
+  }
+  .backup-part > .form-button {
+    justify-self: start;
+  }
+  .backup-location {
+    display: grid;
+    gap: var(--sp-8);
+    min-width: 0;
+  }
+  .backup-location p {
+    margin: 0;
+  }
+  .backup-last-success strong {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-4);
+    color: var(--saved);
+  }
+  /* A found backup, ready to restore, and the restored copy. */
+  :is(.backup-verified, #form-parts) {
+    display: grid;
+    gap: var(--sp-12);
+    min-width: 0;
+    margin: 0;
+    padding: var(--sp-12) var(--sp-16);
+    border: 1px solid var(--saved);
+    border-radius: var(--r-6);
+    background: var(--panel);
+    color: var(--text);
+    font-size: var(--fs-14);
+  }
+  .backup-verified :is(p, h3, .settings-facts) {
+    margin: 0;
+  }
+  .backup-verified .form-button {
+    justify-self: start;
+  }
+  :is(.backup-option, #form-parts) {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-8);
+    color: var(--text);
+    font-size: var(--fs-14);
+    line-height: 1.5;
+    cursor: pointer;
+  }
+  :is(.backup-option, .onedrive-accounts, #form-parts)
+    input:is([type='checkbox'], [type='radio']) {
+    flex-shrink: 0;
+    width: var(--sp-16);
+    height: var(--sp-16);
+    min-height: 0;
+    margin: 3px 0 0;
+    padding: 0;
+  }
+  .backup-more > summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .backup-more-fields {
+    display: grid;
+    gap: var(--sp-12);
+    min-width: 0;
+    max-width: 640px;
+    margin: var(--sp-12) 0 0;
+    padding: 0;
+    border: 0;
+  }
+  .backup-more-fields > .form-button {
+    justify-self: start;
+  }
+  .backup-more-fields .settings-note {
+    margin: 0;
+  }
+  :is(.settings-box, .restore-steps, .restore-old) .path-text {
+    font-size: var(--fs-13);
+    overflow-wrap: anywhere;
+  }
+
+  /* A long folder name must not make these wider than the page. */
+  .settings-facts,
+  .backup-part,
+  .backup-location,
+  .backup-more-fields,
+  :is(.backup-verified, #form-parts),
+  .onedrive,
+  .onedrive-setup,
+  .restore-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* A folder with a Copy path button. */
+  .copy-path {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8);
+    min-width: 0;
+  }
+  .copy-path > .path-text {
+    flex: 1 1 200px;
+    min-width: 0;
+    overflow: hidden;
+    padding: var(--sp-8) var(--sp-12);
+    border-radius: var(--r-6);
+    background: var(--subtle);
+    text-overflow: ellipsis;
+    user-select: text;
+    white-space: nowrap;
+  }
+  .copy-path > .path-text:focus {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .copy-path > [role='status'] {
+    flex-basis: 100%;
+    color: var(--saved);
+    font-size: var(--fs-13);
+  }
+  :is(.copy-path > [role='status'], .backup-feedback, #form-parts):empty {
+    display: none;
+  }
+
+  /* OneDrive. The colour of the state always has its words next to it. */
+  .onedrive {
+    display: grid;
+    gap: var(--sp-16);
+    min-width: 0;
+  }
+  .onedrive :is(h3, h4, p, .settings-facts) {
+    margin: 0;
+  }
+  .onedrive h4 {
+    font-size: var(--fs-14);
+    font-weight: 600;
+  }
+  .onedrive-state {
+    display: grid;
+    gap: var(--sp-4);
+    padding: var(--sp-12) var(--sp-16);
+    border-radius: var(--r-6);
+    background: var(--off-soft);
+    color: var(--off);
+  }
+  .onedrive-state > h3 {
+    color: inherit;
+  }
+  .onedrive-state[data-tone='safe'] {
+    background: var(--paid-soft);
+    color: var(--paid);
+  }
+  .onedrive-state[data-tone='warning'] {
+    background: var(--part-soft);
+    color: var(--part);
+  }
+  .onedrive-state[data-tone='working'] {
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+  }
+  .onedrive-state[data-tone='problem'] {
+    background: var(--due-soft);
+    color: var(--due);
+  }
+  .onedrive-setup {
+    display: grid;
+    justify-items: start;
+    gap: var(--sp-12);
+    min-width: 0;
+    padding: var(--sp-16);
+    border: 1px solid var(--line);
+    border-radius: var(--r-6);
+    background: var(--subtle);
+  }
+  .onedrive-setup :is(ol, fieldset) {
+    margin: 0;
+  }
+  .onedrive-setup > ol {
+    padding-left: var(--sp-24);
+  }
+  .onedrive-accounts {
+    display: grid;
+    gap: var(--sp-8);
+    padding: var(--sp-8) var(--sp-16) var(--sp-12);
+    border: 1px solid var(--line);
+    border-radius: var(--r-6);
+    background: var(--panel);
+  }
+  .onedrive-accounts label {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp-8);
+    cursor: pointer;
+  }
+  .onedrive-progress {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8) var(--sp-32);
+    margin: 0;
+    padding-left: var(--sp-24);
+    color: var(--text-2);
+  }
+  .onedrive-progress > [aria-current] {
+    color: var(--accent-hover);
+    font-weight: 700;
+  }
+  .onedrive-history ul {
+    margin: var(--sp-8) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .onedrive-history li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 96px 170px;
+    align-items: center;
+    gap: var(--sp-12);
+    min-height: var(--control);
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-13);
+  }
+  :is(.onedrive-history li > .form-button, #form-parts) {
+    justify-self: start;
+    height: calc(var(--control) - var(--sp-8));
+    border-color: transparent;
+    padding: 0;
+    color: var(--accent-hover);
+    font-size: var(--fs-13);
+  }
+  .onedrive-history span[data-tone='safe'] {
+    color: var(--paid);
+    font-weight: 600;
+  }
+  .onedrive-history span[data-tone='problem'] {
+    color: var(--due);
+    font-weight: 600;
+  }
+
+  /* Restore from OneDrive, and the old encrypted backup. */
+  :is(.restore-dialog.form-dialog, #form-parts) {
+    width: min(700px, calc(100vw - var(--sp-32)));
+  }
+  .restore-steps {
+    display: grid;
+    justify-items: start;
+    gap: var(--sp-12);
+    min-width: 0;
+  }
+  .restore-steps h3 {
+    font-size: var(--fs-14);
+    font-weight: 600;
+  }
+  .restore-steps :is(h3, p, .settings-facts, .settings-note) {
+    margin: 0;
+  }
+  .restore-steps > :is(.copy-path, .settings-facts, .error-banner) {
+    width: 100%;
+  }
+  .restore-list {
+    display: grid;
+    gap: var(--sp-8);
+    width: 100%;
+    max-height: 304px;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+  }
+  .restore-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--sp-12);
+    padding: var(--sp-8) var(--sp-12);
+    border: 1px solid var(--line);
+    border-radius: var(--r-6);
+    overflow-wrap: anywhere;
+  }
+  .restore-old {
+    margin-top: var(--sp-12);
+    padding: var(--sp-16);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--panel);
+    color: var(--text);
+    font-size: var(--fs-14);
+  }
+  .restore-old > h2 {
+    margin: 0 0 var(--sp-4);
+    font-size: var(--fs-14);
+    font-weight: 600;
+  }
+
   @media (max-width: 1100px) {
     .settings-page {
       grid-template-columns: 200px minmax(0, 1fr);
