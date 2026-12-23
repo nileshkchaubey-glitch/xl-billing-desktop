@@ -27,11 +27,13 @@ pub(crate) fn ids(
         .map_err(sqlite::error)?;
     Ok(rows)
 }
+/// As `finance::latest_invoice_change`, for an old balance.
 pub(crate) fn latest_change(c: &Connection, id: &str) -> Result<Option<String>, String> {
-    c.query_row("SELECT max(day) FROM (SELECT effective_date AS day FROM opening_versions WHERE opening_id=?1 AND revision>1 UNION ALL SELECT max(p.payment_date,date(p.reversed_at,'+5 hours','+30 minutes')) FROM opening_allocations a JOIN payments p ON p.id=a.payment_id WHERE a.opening_id=?1 AND p.status='REVERSED')",[id],|r|r.get(0)).map_err(sqlite::error)
+    c.query_row("SELECT max(day) FROM (SELECT effective_date AS day FROM opening_versions WHERE opening_id=?1 AND revision>1 UNION ALL SELECT date(p.reversed_at,'+5 hours','+30 minutes') FROM opening_allocations a JOIN payments p ON p.id=a.payment_id WHERE a.opening_id=?1 AND p.status='REVERSED')",[id],|r|r.get(0)).map_err(sqlite::error)
 }
+/// A reversed receipt is no limit for a correction made after the reversal.
 pub(crate) fn latest_payment_date(c: &Connection, id: &str) -> Result<Option<String>, String> {
-    c.query_row("SELECT max(p.payment_date) FROM opening_allocations a JOIN payments p ON p.id=a.payment_id WHERE a.opening_id=?1",[id],|r|r.get(0)).map_err(sqlite::error)
+    c.query_row("SELECT max(p.payment_date) FROM opening_allocations a JOIN payments p ON p.id=a.payment_id WHERE a.opening_id=?1 AND p.status='ACTIVE'",[id],|r|r.get(0)).map_err(sqlite::error)
 }
 pub(crate) fn replay(c: &Connection, key: &str) -> Result<Option<(String, String)>, String> {
     c.query_row(

@@ -74,6 +74,30 @@ const lastPreview = (api: BillingApi) =>
   vi.mocked(api.previewPurchase).mock.calls.at(-1)?.[0] as PurchaseInput;
 
 describe('New Purchase', () => {
+  it('warns about a future bill date, not about a future due date, and still saves', async () => {
+    const api = purchaseApi();
+    const user = await openPurchase(api);
+    await chooseSupplier(user);
+    await fillLine(user, 1, { item: item.name, qty: '2', rate: '5' });
+    const warning = 'This date is in the future. Check it.';
+    await user.type(
+      screen.getByRole('textbox', { name: 'Due date (optional)' }),
+      '31/12/2099',
+    );
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    const date = screen.getByRole('textbox', { name: 'Bill date' });
+    await user.clear(date);
+    await user.type(date, '01/12/2099');
+    expect(date).toHaveAccessibleDescription(warning);
+    expect(screen.getByText(`Bill date: ${warning}`)).toBeVisible();
+    await user.keyboard('{F8}');
+    await waitFor(() =>
+      expect(api.createPurchase).toHaveBeenCalledWith(
+        expect.objectContaining({ billDate: '2099-12-01' }),
+      ),
+    );
+  });
+
   it('offers only Supplier and Both parties and quick-creates a Supplier with Alt+N', async () => {
     const api = purchaseApi({
       createParty: vi.fn().mockImplementation(async (input) => ({

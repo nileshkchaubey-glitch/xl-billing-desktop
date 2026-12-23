@@ -98,22 +98,31 @@ export function useFieldControl() {
   return useContext(FieldContext);
 }
 
-/** Label, control, hint and error. Pass `error` to show it under the control. */
+/**
+ * Label, control, hint, warning and error. `error` shows under the control in
+ * place of `warning`, which only asks to check the value and stops nothing.
+ */
 export function Field({
   label,
   children,
   hint,
+  warning,
   error,
   required = false,
 }: {
   label: string;
   children: ReactNode;
   hint?: string;
+  warning?: string;
   error?: string | null;
   required?: boolean;
 }) {
   const id = useId();
-  const describedBy = [hint && `${id}-hint`, error && `${id}-error`]
+  const describedBy = [
+    hint && `${id}-hint`,
+    warning && !error && `${id}-warning`,
+    error && `${id}-error`,
+  ]
     .filter(Boolean)
     .join(' ');
   const control: FieldControl = {
@@ -138,6 +147,11 @@ export function Field({
       {hint && (
         <small id={`${id}-hint`} className="muted">
           {hint}
+        </small>
+      )}
+      {warning && !error && (
+        <small id={`${id}-warning`} className="field-warning">
+          {warning}
         </small>
       )}
       {error && (

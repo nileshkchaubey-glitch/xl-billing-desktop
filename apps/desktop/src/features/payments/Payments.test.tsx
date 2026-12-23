@@ -334,3 +334,49 @@ it('does not invent an allocation when the selected invoice is no longer outstan
   expect(screen.getByLabelText('Allocate to OTHER')).toHaveValue('');
   expect(api.createPayment).not.toHaveBeenCalled();
 });
+
+it('lists what is due now whatever the dates, and only warns about a future date', async () => {
+  const user = userEvent.setup();
+  const createPayment = vi.fn().mockResolvedValue({
+    amountPaise: '10000',
+    partyName: party.name,
+  });
+  const api = makeApi({
+    createPayment,
+    financialReport: vi.fn().mockResolvedValue({
+      rows: [
+        {
+          id: 'i',
+          kind: 'INVOICE',
+          reference: 'SYN/1',
+          balancePaise: '10000',
+          date: '2026-10-01',
+        },
+      ],
+      totalRows: 1,
+    }),
+  });
+  render(<Payments api={api} parties={[party]} onChanged={vi.fn()} />);
+  await chooseParty(user, party.name);
+  const allocation = await screen.findByLabelText('Allocate to SYN/1');
+  expect(api.financialReport).toHaveBeenCalledWith(
+    expect.objectContaining({ kind: 'RECEIVABLES', asOfDate: '9998-12-31' }),
+  );
+  const date = screen.getByRole('textbox', { name: 'Payment date' });
+  expect(date).not.toHaveAccessibleDescription();
+  fireEvent.change(date, { target: { value: '01/01/2099' } });
+  expect(date).toHaveAccessibleDescription(
+    'This date is in the future. Check it.',
+  );
+  fireEvent.change(screen.getByLabelText('Receipt amount (₹)'), {
+    target: { value: '100' },
+  });
+  fireEvent.change(allocation, { target: { value: '100' } });
+  await user.keyboard('{F8}');
+  await waitFor(() =>
+    expect(createPayment).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentDate: '2099-01-01' }),
+    ),
+  );
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
