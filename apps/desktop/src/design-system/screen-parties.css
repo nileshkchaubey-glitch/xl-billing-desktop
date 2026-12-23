@@ -15,7 +15,7 @@
     }
 
     .parties-workspace {
-      grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+      grid-template-columns: clamp(300px, 28vw, 540px) minmax(0, 1fr);
       gap: var(--sp-16);
       font-size: var(--fs-14);
     }

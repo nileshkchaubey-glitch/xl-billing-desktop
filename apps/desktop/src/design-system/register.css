@@ -154,11 +154,19 @@
     > tbody
     > tr
     > :is(td, th) {
-    max-width: clamp(200px, 18vw, 340px);
+    max-width: clamp(200px, 24vw, 460px);
     overflow: hidden;
     overflow-wrap: normal;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* Business tips have many columns; the long texts take less room. */
+  :is(.report-table--wide:has(.tips-bill), #form-parts) > tbody > tr > td {
+    max-width: clamp(180px, 13vw, 250px);
+  }
+  .tips-bill {
+    display: inline-block;
+    margin-right: var(--sp-8);
   }
   /* Amounts, buttons and boxes are never cut. */
   :is(.list-table, .bill-table, .receipt-history-table, #form-parts)
@@ -279,6 +287,12 @@
   .register-table--sized {
     width: 100% !important;
     table-layout: auto !important;
+  }
+  .register-table--sized > colgroup > col {
+    width: auto !important;
+  }
+  :is(.list-table, .sales-table) > tbody > tr > td > small {
+    margin-inline: 6px;
   }
   .receipt-action-cell {
     display: none !important;
