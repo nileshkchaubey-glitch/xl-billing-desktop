@@ -24,8 +24,9 @@ function discountText(bill: PurchaseBill) {
 
 /**
  * One purchase bill (#99): header, lines, totals and every saved version.
- * Edit, Cancel and Move to Recycle Bin each need a reason; Rust checks the
- * revision and any Payment-Out and shows its own message when it refuses.
+ * Edit, Cancel and Move to Recycle Bin each need a reason. They are off while a
+ * Payment-Out is on the bill, like on a paid sale (#222); Rust checks this and
+ * the revision again and shows its own message when it refuses.
  */
 export function PurchaseDetailPage({
   api,
@@ -55,6 +56,8 @@ export function PurchaseDetailPage({
     inBin: detail.binEntry !== null,
   });
   const active = bill.status === 'ACTIVE';
+  const paid = active && BigInt(bill.paidPaise) > 0n;
+  const locked = !active || paid;
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -125,7 +128,7 @@ export function PurchaseDetailPage({
           </Button>
         )}
         <Button
-          disabled={!active || busy}
+          disabled={locked || busy}
           onClick={() => {
             setError(null);
             onEdit();
@@ -135,7 +138,7 @@ export function PurchaseDetailPage({
         </Button>
         <Button
           className="purchase-danger"
-          disabled={!active || busy}
+          disabled={locked || busy}
           onClick={() => {
             setError(null);
             setReason('');
@@ -146,7 +149,7 @@ export function PurchaseDetailPage({
         </Button>
         <Button
           className="purchase-danger"
-          disabled={!active || busy}
+          disabled={locked || busy}
           onClick={() => {
             setError(null);
             setMoving(true);
@@ -160,6 +163,12 @@ export function PurchaseDetailPage({
               ? `In the Recycle Bin since ${displayDate(indiaDateOf(detail.binEntry.deletedAt))}. Reason: ${detail.binEntry.reason}`
               : 'This purchase is cancelled. Its number and earlier versions are saved.'}
             {detail.stockPosted && ' Its stock has been taken out.'}
+          </p>
+        )}
+        {paid && (
+          <p>
+            This purchase has a payment, so it cannot be edited or cancelled.
+            Reverse the payment in Payment-Out first.
           </p>
         )}
         {!detail.stockPosted && active && (

@@ -215,9 +215,7 @@ test('Payment-Out fills oldest first, clears To pay and a reversal brings it bac
     .fill('Synthetic reversal check');
   await confirm.click();
   await expect(
-    page.getByText(
-      'Payment-Out reversed. It is in the Recycle Bin. The bills are due again.',
-    ),
+    page.getByText('Payment-Out reversed. The bills are due again.'),
   ).toBeVisible();
   await expect(records).toContainText('Reversed');
   await expect(supplierBox(page)).toHaveAccessibleDescription(/To pay ₹50.00$/);
