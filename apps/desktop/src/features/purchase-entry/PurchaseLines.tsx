@@ -15,7 +15,7 @@ import type {
 import { Autocomplete } from '../../components/Autocomplete';
 import { money } from '../../lib/money';
 import { createLocalItemSearch } from '../invoice-entry/localItemSearch';
-import { revealRow } from '../invoice-entry/revealRow';
+import { revealRow } from '../../components/revealRow';
 import { formatQtyMilli, parseQtyMilli } from '../invoice-entry/stockHint';
 import { BuyRateInput } from './BuyRateInput';
 import {

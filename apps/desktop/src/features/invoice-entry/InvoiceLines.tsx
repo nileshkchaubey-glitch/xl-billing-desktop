@@ -13,7 +13,7 @@ import { money, rupees, type EditorLine } from '../../lib/money';
 import type { InvoiceProblems } from './invoiceProblems';
 import type { InvoicePreview } from './invoiceSnapshot';
 import { createLocalItemSearch } from './localItemSearch';
-import { revealRow } from './revealRow';
+import { revealRow } from '../../components/revealRow';
 import { lineStockHints, type StockNow } from './stockHint';
 
 interface Props {
