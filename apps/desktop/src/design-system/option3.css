@@ -465,163 +465,9 @@
     letter-spacing: -0.045em;
   }
 
-  .app-shell.premium-workspace[data-screen='sales'] .page-heading .primary {
-    border-color: var(--ui-accent);
-    border-radius: var(--ui-panel-radius);
-    background: var(--ui-accent);
-    padding-inline: 18px;
-  }
-
-  .app-shell.premium-workspace[data-screen='sales']
-    .page-heading
-    .primary:hover {
-    background: var(--ui-accent-hover);
-  }
-
-  .app-shell.premium-workspace[data-screen='sales'] .sales-search-toolbar {
-    display: grid;
-    grid-template-columns:
-      minmax(120px, 1fr) minmax(118px, 0.5fr)
-      minmax(104px, 0.4fr) auto auto;
-    gap: 7px;
-  }
-
-  .app-shell.premium-workspace[data-screen='sales']
-    .sales-search-toolbar
-    .search-control {
-    max-width: none;
-  }
-
-  .sales-date-control,
-  .sales-status-control {
+  .sales-date-control {
     position: relative;
     min-width: 0;
-  }
-
-  .sales-date-control > .ui-icon {
-    position: absolute;
-    inset: 50% auto auto 9px;
-    transform: translateY(-50%);
-    color: var(--ui-secondary);
-    pointer-events: none;
-  }
-
-  .app-shell[data-screen='sales'] .sales-date-control select {
-    padding-left: 31px;
-  }
-
-  .app-shell.premium-workspace[data-screen='sales']
-    .sales-search-toolbar
-    :is(input, select, button) {
-    height: 38px;
-    min-height: 38px;
-    border-radius: var(--ui-control-radius);
-    border-color: var(--ui-outline);
-  }
-
-  .app-shell.premium-workspace[data-screen='sales'] .sales-status-filters {
-    margin-block: 10px 6px;
-  }
-
-  .app-shell.premium-workspace[data-screen='sales']
-    .sales-status-filters
-    button {
-    min-height: 30px;
-    padding-inline: 10px;
-  }
-
-  .app-shell.premium-workspace[data-screen='sales']
-    .sales-status-filters
-    [data-payment-state='ALL'][aria-pressed='true'] {
-    background: var(--ui-accent);
-    border-color: var(--ui-accent);
-  }
-
-  .app-shell.premium-workspace[data-screen='sales']
-    :is(
-      .sales-status-filters [data-payment-state='Paid'],
-      tr[data-payment-state='Paid'] .status-badge
-    ) {
-    background: var(--ui-paid-surface);
-    color: var(--ui-paid-text);
-  }
-
-  .app-shell.premium-workspace[data-screen='sales']
-    :is(
-      .sales-status-filters [data-payment-state='Partially paid'],
-      tr[data-payment-state='Partially paid'] .status-badge
-    ) {
-    background: var(--ui-partial-surface);
-    color: var(--ui-partial-text);
-  }
-
-  .app-shell.premium-workspace[data-screen='sales']
-    :is(
-      .sales-status-filters [data-payment-state='Unpaid'],
-      tr[data-payment-state='Unpaid'] .status-badge
-    ) {
-    background: var(--ui-unpaid-surface);
-    color: var(--ui-unpaid-text);
-  }
-
-  .sales-range-line {
-    gap: 4px 10px;
-    margin-block: 5px 8px;
-    font-size: 12px;
-  }
-
-  .app-shell[data-screen='sales'] .invoice-totals-section {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 5px 8px;
-    margin-bottom: 10px;
-  }
-
-  .app-shell[data-screen='sales'] .invoice-total-cards {
-    flex: 1 1 510px;
-    min-width: 0;
-    gap: 6px;
-  }
-
-  .app-shell[data-screen='sales'] .invoice-total-cards > .card {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 2px 7px;
-    min-height: 0;
-    padding: 5px 8px;
-    border: 1px solid var(--ui-outline);
-    border-radius: var(--ui-control-radius);
-    box-shadow: none;
-  }
-
-  .app-shell[data-screen='sales'] .invoice-total-cards span {
-    font-size: 11px;
-  }
-
-  .app-shell[data-screen='sales'] .invoice-total-cards strong {
-    font-size: 15px;
-    color: var(--ui-ink);
-  }
-
-  .app-shell.premium-workspace[data-screen='sales'] .sales-table-card {
-    border: 1px solid var(--ui-outline);
-    border-radius: var(--ui-panel-radius);
-    box-shadow: none;
-  }
-
-  .sales-resize-toolbar {
-    padding: 5px 8px;
-    gap: 4px 10px;
-    font-size: 11px;
-  }
-
-  .sales-resize-toolbar .button {
-    min-height: 27px;
-    padding: 4px 8px;
-    font-size: inherit;
   }
 
   .app-shell.premium-workspace[data-screen='sales'] .register-scroll {
@@ -685,31 +531,11 @@
     font-weight: 700;
   }
 
-  .app-shell.premium-workspace[data-screen='sales'][data-density='COMFORTABLE']
-    .sales-register[data-table-density='DEFAULT']
-    .sales-table
-    td,
   .app-shell.premium-workspace[data-screen='sales'] .sales-table td {
     padding-block: 4px;
     border-color: var(--ui-outline);
     height: 36px;
     font-size: 13px;
-  }
-
-  .app-shell.premium-workspace[data-screen='sales']
-    .sales-register[data-table-density='COMFORTABLE']
-    .sales-table
-    td {
-    padding-block: 7px;
-    height: 43px;
-  }
-
-  .app-shell.premium-workspace[data-screen='sales']
-    .sales-register[data-table-density='COMPACT']
-    .sales-table
-    td {
-    padding-block: 2px;
-    height: 31px;
   }
 
   .app-shell.premium-workspace[data-screen='sales']
@@ -745,20 +571,8 @@
       inset 0 -1px var(--ui-accent);
   }
 
-  .app-shell.premium-workspace[data-screen='sales'] .sales-table .status-badge {
-    border-radius: 999px;
-    padding: 3px 8px;
-    line-height: 1.2;
-    font-size: 12px;
-  }
-
   .app-shell.premium-workspace[data-screen='sales'] .sales-table .sales-total {
     color: var(--ui-ink);
-  }
-
-  .app-shell.premium-workspace[data-screen='sales'] .sales-pagination {
-    background: var(--ui-panel);
-    padding: 6px 9px;
   }
 
   .action-menu--form {
@@ -855,17 +669,6 @@
 
     .app-shell.premium-workspace .sidebar nav[aria-label='Main navigation'] {
       overflow-x: hidden;
-    }
-
-    .app-shell[data-screen='sales'] .invoice-totals-section {
-      margin-bottom: 6px;
-    }
-
-    .app-shell.premium-workspace[data-screen='sales'] .sales-search-toolbar {
-      grid-template-columns: minmax(125px, 1fr) minmax(113px, auto) minmax(
-          102px,
-          auto
-        );
     }
   }
 }

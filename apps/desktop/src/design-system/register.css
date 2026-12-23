@@ -195,11 +195,7 @@
     table-layout: auto !important;
   }
   .sales-column-resizer,
-  .sales-row-actions,
-  .sales-resize-toolbar,
-  .sales-search-toolbar,
-  .sales-status-filters,
-  #sales-detailed-filters {
+  .sales-row-actions {
     display: none !important;
   }
   .register-total-row th,

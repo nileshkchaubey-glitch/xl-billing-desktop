@@ -3,46 +3,11 @@
    tinted cards, amber table header and Save. A text label always sits next
    to the colour. */
 @media screen {
-  .payment-out-workspace,
-  .supplier-panel,
-  .payment-out-quick-pay {
+  .supplier-panel {
     --payment-out: var(--work-payment-out);
     --payment-out-soft: var(--work-payment-out-soft);
   }
 
-  .payment-out-workspace {
-    display: grid;
-    gap: 12px;
-  }
-
-  .payment-out-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 10px 14px;
-    border-top: 4px solid var(--payment-out);
-    border-radius: var(--ui-control-radius, 8px);
-    background: linear-gradient(var(--payment-out-soft), var(--ui-canvas));
-  }
-
-  .payment-out-heading p {
-    margin: 0;
-  }
-
-  .payment-out-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .payment-out-title h1 {
-    margin: 0;
-  }
-
-  .payment-out-workspace .work-chip,
   .work-chip--payment-out {
     display: inline-flex;
     align-items: center;
@@ -56,109 +21,19 @@
     text-transform: uppercase;
   }
 
-  .payment-out-entry {
-    background: var(--payment-out-soft);
-    border-color: color-mix(in srgb, var(--payment-out) 30%, transparent);
-  }
-
-  .payment-out-fields {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 10px 12px;
-    align-items: start;
-  }
-
-  .payment-out-supplier {
-    grid-column: span 2;
-    min-width: 0;
-  }
-
-  .payment-out-to-pay,
   .purchase-supplier-to-pay {
     color: var(--work-payment-out);
     font-variant-numeric: tabular-nums;
   }
 
-  .payment-out-to-pay {
-    margin-top: 4px;
-    font-size: 12px;
-  }
-
-  .payment-out-amount,
-  .payment-out-bills input {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .payment-out-allocations {
-    margin-top: 12px;
-  }
-
-  .payment-out-allocations .card-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .payment-out-bills thead th,
   .supplier-statement-table thead th {
     background: var(--payment-out-soft);
     color: var(--payment-out);
   }
 
-  .payment-out-bills input {
-    width: 110px;
-  }
-
-  .payment-out-bills .payment-money,
-  .payment-out-table .payment-money,
   .supplier-statement-table .payment-money {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-  }
-
-  .payment-out-rule {
-    margin: 6px 0 0;
-    font-size: 12px;
-  }
-
-  .payment-out-save-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-    margin-top: 12px;
-    padding-top: 10px;
-    border-top: 1px solid
-      color-mix(in srgb, var(--payment-out) 30%, transparent);
-  }
-
-  .payment-out-allocated {
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .payment-out-allocated--ok {
-    color: var(--work-payment-in);
-  }
-
-  .payment-out-notice {
-    margin: 0 0 8px;
-    padding: 6px 10px;
-    border-left: 4px solid var(--payment-out);
-    background: var(--payment-out-soft);
-    color: var(--payment-out);
-    font-weight: 600;
-  }
-
-  .app-shell.premium-workspace[data-screen] .button.primary.payment-out-save,
-  .app-shell.premium-workspace[data-screen] .button.payment-out-quick-pay {
-    background: var(--work-payment-out);
-    border-color: var(--work-payment-out);
-    color: #fff;
   }
 
   .supplier-panel {

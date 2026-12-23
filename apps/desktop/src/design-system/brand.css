@@ -163,26 +163,6 @@
     background-color: var(--ui-accent-soft);
   }
 
-  .app-shell.premium-workspace[data-screen='settings']
-    .settings-hub
-    :is(
-      .settings-section-nav,
-      .settings-content > section,
-      .settings-content > details
-    ) {
-    border-color: var(--ui-outline);
-    border-radius: var(--ui-panel-radius);
-  }
-
-  .app-shell.premium-workspace[data-screen='settings']
-    .settings-hub
-    .settings-section-nav
-    a:hover {
-    color: var(--ui-accent-hover);
-    background: var(--ui-accent-soft);
-    border-radius: var(--ui-control-radius);
-  }
-
   .dialog-overlay {
     background: var(--ui-overlay);
   }

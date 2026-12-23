@@ -28,8 +28,7 @@
     box-shadow: none;
   }
 
-  .premium-workspace .register-scroll table thead th,
-  .app-shell[data-screen='payments'] .payment-allocations thead th {
+  .premium-workspace .register-scroll table thead th {
     background: #f1f5f9;
     color: #475569;
     font-weight: 700;
@@ -48,8 +47,6 @@
   .app-shell[data-screen='new'] .line-card,
   .app-shell[data-screen='new'] .party-history,
   .app-shell[data-screen='new'] .summary,
-  .app-shell[data-screen='payments'] .payment-entry-card,
-  .app-shell[data-screen='payments'] .payment-summary > .card,
   .app-shell[data-screen='payments'] .receipt-history {
     border-radius: 14px;
     border-color: #e0e8f4;
@@ -206,12 +203,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .app-shell[data-screen='new'] .summary .received-input {
-    border-left: 3px solid #10b981;
-    background: #f0fdf4;
-    font-weight: 720;
-  }
-
   .app-shell[data-screen='new'] .summary .balance {
     border-radius: 10px;
     padding: 10px 11px;
@@ -235,15 +226,6 @@
     font-weight: 760;
   }
 
-  /* Match the workspace positional button rule so the action and F9 stay white. */
-  .app-shell[data-screen='new'] .invoice-actions .button.invoice-save-print {
-    background: #047857;
-    border-color: #047857;
-    color: #fff;
-    font-weight: 720;
-    box-shadow: 0 4px 11px rgba(5, 150, 105, 0.22);
-  }
-
   .app-shell[data-screen='new']
     .invoice-actions
     .invoice-save-print:hover:not(:disabled) {
@@ -260,53 +242,6 @@
   }
 
   /* Payment-In: receipts, allocations and status tags. */
-  .app-shell[data-screen='payments'] .payment-entry-card {
-    border-top: 3px solid #10b981;
-    background: linear-gradient(180deg, #f4fdf9 0%, #fff 120px);
-  }
-
-  .app-shell[data-screen='payments'] .payment-receipt-amount {
-    font-size: 19px;
-    font-weight: 780;
-    color: #047857;
-    border-left: 3px solid #10b981;
-    background: #f0fdf4;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .app-shell[data-screen='payments'] .payment-receipt-amount:focus {
-    border: 2px solid #10b981;
-    background: #ecfdf5;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.21);
-  }
-
-  .app-shell[data-screen='payments'] .payment-summary > .card {
-    border-top: 3px solid #10b981;
-    background: linear-gradient(180deg, #f1fcf7 0%, #fff 115px);
-  }
-
-  .app-shell[data-screen='payments'] .payment-summary-received dd {
-    color: #059669;
-    font-weight: 750;
-  }
-
-  .app-shell[data-screen='payments'] .payment-summary-applied dd {
-    color: #2563eb;
-    font-weight: 750;
-  }
-
-  .app-shell[data-screen='payments'] .payment-summary .payment-due {
-    border: 1px solid #fed7aa;
-    background: #fff7ed;
-    border-radius: 10px;
-    padding: 10px 11px;
-    margin-top: 14px;
-  }
-
-  .app-shell[data-screen='payments'] .payment-summary .payment-due dd {
-    color: #c2410c;
-    font-weight: 780;
-  }
 
   .app-shell[data-screen='payments'] .receipt-history table {
     min-width: 880px;
@@ -322,9 +257,7 @@
     color: #334155;
   }
 
-  .app-shell[data-screen='payments']
-    .receipt-history
-    :is(.receipt-id-tag, .receipt-status-pill, .payment-method-pill) {
+  .app-shell[data-screen='payments'] .receipt-history .receipt-id-tag {
     display: inline-flex;
     align-items: center;
     max-width: 100%;
@@ -344,44 +277,6 @@
     color: #64748b;
     border: 1px solid #e2e8f0;
     letter-spacing: 0.02em;
-  }
-
-  .app-shell[data-screen='payments']
-    .receipt-history
-    .receipt-status-pill--active {
-    color: #047857;
-    background: #dcfce7;
-    border: 1px solid #bbf7d0;
-  }
-
-  .app-shell[data-screen='payments']
-    .receipt-history
-    .receipt-status-pill--reversed {
-    color: #991b1b;
-    background: #fee2e2;
-    border: 1px solid #fecaca;
-  }
-
-  .app-shell[data-screen='payments'] .receipt-history .payment-method-pill {
-    color: #1d4ed8;
-    background: #dbeafe;
-    border: 1px solid #bfdbfe;
-  }
-
-  .app-shell[data-screen='payments']
-    .receipt-history
-    .payment-method-pill--cash {
-    color: #047857;
-    background: #dcfce7;
-    border-color: #bbf7d0;
-  }
-
-  .app-shell[data-screen='payments']
-    .receipt-history
-    .payment-method-pill--upi {
-    color: #6d28d9;
-    background: #ede9fe;
-    border-color: #ddd6fe;
   }
 
   .app-shell[data-screen='payments'] .receipt-history .payment-money {

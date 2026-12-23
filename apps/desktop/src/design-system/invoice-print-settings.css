@@ -1,35 +1,6 @@
 .settings-print-options {
   border-top: 3px solid #4f46e5;
 }
-.print-option-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-  gap: 10px;
-  margin: 16px 0;
-}
-.print-option-control {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 12px;
-  border: 1px solid #dbe4f0;
-  border-radius: 10px;
-  background: #f8faff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.print-option-control:has(input:checked) {
-  background: #eef2ff;
-  border-color: #a5b4fc;
-  color: #3730a3;
-}
-.print-option-control input {
-  flex-shrink: 0;
-  accent-color: #4338ca;
-  width: 15px;
-  height: 15px;
-}
 .settings-print-preview {
   margin-top: 20px;
   border-top: 1px solid #dce5f0;
