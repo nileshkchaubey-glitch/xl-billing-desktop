@@ -72,6 +72,32 @@ export function paymentStatusLabel(payment: Payment) {
       : payment.status;
 }
 
+/**
+ * The bills a receipt paid, sorted by number: Rust gives them by internal id,
+ * which looks like a random order. A bill without a known number is "Bill".
+ */
+export function paidBills(
+  payment: Payment,
+  billNumber: (invoiceId: string) => string | undefined,
+) {
+  return [
+    ...payment.allocations
+      .map((row) => ({
+        id: row.invoiceId,
+        name: billNumber(row.invoiceId) ?? 'Bill',
+        amountPaise: row.amountPaise,
+      }))
+      .sort((left, right) =>
+        left.name.localeCompare(right.name, undefined, { numeric: true }),
+      ),
+    ...(payment.openingAllocations ?? []).map((row) => ({
+      id: row.openingReceivableId,
+      name: 'Opening balance',
+      amountPaise: row.amountPaise,
+    })),
+  ];
+}
+
 function compare(left: Payment, right: Payment, field: PaymentSortField) {
   if (field === 'PARTY') return left.partyName.localeCompare(right.partyName);
   if (field === 'METHOD')

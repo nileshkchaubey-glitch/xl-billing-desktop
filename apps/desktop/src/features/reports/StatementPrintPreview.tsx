@@ -10,16 +10,19 @@ import type {
 import { Button } from '../../components/FormControls';
 import { useCoordinatedPrint } from '../../services/update-activity';
 import { ErrorBanner, Modal } from '../../components/ui';
-import { money } from '../../lib/money';
+import { ShopHeading } from '../../components/shop';
+import { displayDate, money } from '../../lib/money';
 import {
   PdfExportActions,
   pdfFileName,
 } from '../../components/PdfExportActions';
+import { partyRowLabel } from './statementRows';
 
 export interface StatementPrintData {
   partyName: string;
   filter: ReportFilter;
   summary: FinancialReport;
+  /** `reference` as it goes on paper (paperReference in statementRows.ts). */
   rows: ReportRow[];
 }
 
@@ -83,7 +86,7 @@ function partySheet(data: StatementPrintData): Sheet {
     rows: data.rows.map((row) => ({
       key: `${row.kind}-${row.id}`,
       date: row.date,
-      type: row.kind.replaceAll('_', ' '),
+      type: partyRowLabel(row.kind),
       reference: row.reference,
       dueDate: row.dueDate,
       first: row.debitPaise,
@@ -191,16 +194,20 @@ export function StatementPrintPreview({
             aria-label={sheet.sheetLabel}
           >
             <header>
-              <strong>XL Billing</strong>
+              <ShopHeading />
               <h2>{sheet.heading}</h2>
               <p>
                 <b>{sheet.nameLabel}:</b> {sheet.name}
               </p>
               <p>
-                <b>Period:</b> {sheet.fromDate ?? 'All dates'} to {sheet.toDate}
+                <b>Period:</b>{' '}
+                {sheet.fromDate
+                  ? `${displayDate(sheet.fromDate)} to`
+                  : 'All dates up to'}{' '}
+                {displayDate(sheet.toDate)}
               </p>
               <p>
-                <b>As of:</b> {sheet.asOfDate}
+                <b>As of:</b> {displayDate(sheet.asOfDate)}
               </p>
             </header>
             <table>
@@ -216,11 +223,13 @@ export function StatementPrintPreview({
               <tbody>
                 {sheet.rows.map((row) => (
                   <tr key={row.key}>
-                    <td>{row.date}</td>
+                    <td>{displayDate(row.date)}</td>
                     <td>
                       <strong>{row.type}</strong>
-                      <small>{row.reference}</small>
-                      {row.dueDate && <small>Due: {row.dueDate}</small>}
+                      {row.reference && <small>{row.reference}</small>}
+                      {row.dueDate && (
+                        <small>Due: {displayDate(row.dueDate)}</small>
+                      )}
                     </td>
                     <td>{money(row.first)}</td>
                     <td>{money(row.second)}</td>
@@ -240,7 +249,11 @@ export function StatementPrintPreview({
                   <strong>{money(total.value)}</strong>
                 </div>
               ))}
-              <p>{sheet.rows.length} transactions · Read-only statement</p>
+              <p>
+                {sheet.rows.length === 1
+                  ? '1 entry'
+                  : `${sheet.rows.length} entries`}
+              </p>
             </footer>
           </article>
         </>

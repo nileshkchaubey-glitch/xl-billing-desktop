@@ -73,6 +73,7 @@ import { SupplierPanel } from '../features/payments-out/SupplierPanel';
 import { useSupplierToPay } from '../features/payments-out/useSupplierToPay';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 import { PageMemoryProvider } from '../components/pageMemory';
+import { ShopContext } from '../components/shop';
 import { Home } from '../features/dashboard/Home';
 import { defaultPresentation } from '../features/dashboard/dashboardView';
 import type { StockPurchaseView } from '../features/reports/stockPurchaseReportModel';
@@ -959,7 +960,7 @@ function Workspace({
     </div>
   );
 
-  return (
+  const workspace = (
     <div
       className="app-shell premium-workspace"
       data-billing-layout={billingOpen ? billingLayout : undefined}
@@ -1644,5 +1645,10 @@ function Workspace({
         </div>
       </Modal>
     </div>
+  );
+  return (
+    <ShopContext.Provider value={data.business}>
+      {workspace}
+    </ShopContext.Provider>
   );
 }
