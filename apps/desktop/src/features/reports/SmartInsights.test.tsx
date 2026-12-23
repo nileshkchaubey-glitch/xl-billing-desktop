@@ -92,7 +92,7 @@ it('uses native complete ranking, alongside locally sourced trends and priority 
   expect(
     screen.getByRole('heading', { name: /Top selling items/ }),
   ).toBeVisible();
-  expect(screen.getByText('Past due date')).toBeVisible();
+  expect(screen.getByText('Late bill')).toBeVisible();
   // Every amount in the cards is the one Rust sent.
   const cards = screen.getByRole('region', { name: 'Business totals' });
   expect(cards).toHaveTextContent('Sale₹1,200.001 bill');

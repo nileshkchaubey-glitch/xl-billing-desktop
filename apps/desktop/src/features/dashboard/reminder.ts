@@ -5,6 +5,8 @@ export const languages = ['English', 'Hinglish'] as const;
 export type Language = (typeof languages)[number];
 export type OpenBill = {
   reference: string;
+  /** Null for the old balance, which is not a bill. */
+  billDate: string | null;
   dueDate: string | null;
   balancePaise: string;
 };
@@ -14,7 +16,7 @@ export type DueParty = {
   phone: string;
   duePaise: string;
   latePaise: bigint;
-  /** Days since the oldest due date that has passed; 0 when nothing is late. */
+  /** Days since the oldest late bill had to be paid; 0 when nothing is late. */
   lateDays: number;
   /** The late bills, or every open one when none is late. Oldest first. */
   bills: OpenBill[];
@@ -30,8 +32,14 @@ export function reminderText(
   const hinglish = language === 'Hinglish';
   const bills = party.bills
     .slice(0, BILLS_SHOWN)
-    .map(({ reference, dueDate, balancePaise }) =>
-      [reference, dueDate && `due ${displayDate(dueDate)}`, money(balancePaise)]
+    .map(({ reference, billDate, dueDate, balancePaise }) =>
+      [
+        reference,
+        dueDate
+          ? `due ${displayDate(dueDate)}`
+          : billDate && `bill date ${displayDate(billDate)}`,
+        money(balancePaise),
+      ]
         .filter(Boolean)
         .join(' · '),
     );
@@ -41,6 +49,8 @@ export function reminderText(
       hinglish ? `aur ${more} bill` : `and ${countText(more, 'more bill')}`,
     );
   const late = party.latePaise > 0n && money(party.latePaise);
+  // The customer never agreed a due date for a bill that has none.
+  const dueDatesPassed = party.bills.every((bill) => bill.dueDate);
   const total = money(party.duePaise);
   return (
     hinglish
@@ -49,7 +59,9 @@ export function reminderText(
           '',
           `${shop} ki taraf se payment ka reminder.`,
           `Total baaki: ${total}`,
-          ...(late ? [`Due date nikal chuki: ${late}`] : []),
+          ...(late
+            ? [`${dueDatesPassed ? 'Due date nikal chuki' : 'Late'}: ${late}`]
+            : []),
           '',
           ...bills,
           '',
@@ -60,7 +72,9 @@ export function reminderText(
           '',
           `This is a payment reminder from ${shop}.`,
           `Total due: ${total}`,
-          ...(late ? [`Past the due date: ${late}`] : []),
+          ...(late
+            ? [`${dueDatesPassed ? 'Past the due date' : 'Late'}: ${late}`]
+            : []),
           '',
           ...bills,
           '',

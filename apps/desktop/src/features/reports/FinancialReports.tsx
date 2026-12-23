@@ -91,7 +91,7 @@ const financialReports: Record<
     title: 'Overdue by days (Ageing)',
     work: 'party',
     chip: 'PARTY',
-    note: 'Dues that are not fully paid on the As of date, with how late they are.',
+    note: 'Dues that are not fully paid on the As of date, with how late they are. A bill without a Due date counts from its Bill date.',
     rows: 'Dues',
     columns: ['Total', 'Paid or adjusted', 'Due'],
     cards: ['Total of these dues', 'Paid or adjusted', 'To receive'],

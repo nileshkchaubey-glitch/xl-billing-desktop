@@ -80,19 +80,24 @@ async function readyHandle(label = 'Party') {
   return handle;
 }
 
-it('follows stored due dates alongside payment state and keeps missing dates separate', async () => {
+it('follows due dates alongside payment state and counts a bill without one from its bill date', async () => {
   const user = userEvent.setup();
   const today = todayInIndia();
-  const invoices = ['2000-01-01', today, '2999-01-01', null].map(
-    (dueDate, index) => ({
-      ...summaryRecord,
-      id: 'due-' + index,
-      invoiceNumber: 'DUE-' + index,
-      dueDate,
-      receivedPaise: index === 0 ? '500' : '0',
-      balancePaise: index === 0 ? '10000' : '10500',
-    }),
-  );
+  const invoices = [
+    ['2000-01-01', '2000-01-01'],
+    ['2000-01-01', today],
+    ['2000-01-01', '2999-01-01'],
+    ['2000-01-01', null],
+    [today, null],
+  ].map(([invoiceDate, dueDate], index) => ({
+    ...summaryRecord,
+    id: 'due-' + index,
+    invoiceNumber: 'DUE-' + index,
+    invoiceDate: invoiceDate!,
+    dueDate,
+    receivedPaise: index === 0 ? '500' : '0',
+    balancePaise: index === 0 ? '10000' : '10500',
+  }));
   render(
     <SalesRegister
       api={widthPreferences()}
@@ -106,33 +111,37 @@ it('follows stored due dates alongside payment state and keeps missing dates sep
   );
   const dueDate = screen.getByRole('combobox', { name: 'Due date' });
   const saved = (count: number) =>
-    screen.getByText(`${count} matching / 4 saved invoices`);
+    screen.getByText(`${count} matching / 5 saved invoices`);
   const table = within(screen.getByRole('table'));
   expect(
     table.getByText(displayDate(today), { selector: 'time' }),
   ).toHaveAttribute('datetime', today);
-  expect(table.getByText('No due date')).toBeVisible();
+  const shown = () =>
+    table
+      .queryAllByRole('button', { name: /^Open invoice / })
+      .map((button) => button.textContent);
+  const state = (number: string) =>
+    table
+      .getByRole('button', { name: `Open invoice ${number}` })
+      .closest('tr')!
+      .querySelector('.sales-due-date');
+  expect(state('DUE-3')).toHaveTextContent(/^Overdue$/);
+  expect(state('DUE-3')).toHaveAttribute('data-overdue', 'true');
+  expect(state('DUE-4')).toHaveTextContent(/^Due today$/);
   await user.selectOptions(dueDate, 'Overdue');
-  expect(
-    table.getByRole('button', { name: 'Open invoice DUE-0' }),
-  ).toBeVisible();
-  expect(saved(1)).toBeVisible();
+  expect(shown().sort()).toEqual(['DUE-0', 'DUE-3']);
+  expect(saved(2)).toBeVisible();
   await user.selectOptions(screen.getByLabelText('Invoice status'), 'Unpaid');
-  expect(saved(0)).toBeVisible();
+  expect(shown()).toEqual(['DUE-3']);
   await user.selectOptions(dueDate, 'Due today');
-  expect(
-    table.getByRole('button', { name: 'Open invoice DUE-1' }),
-  ).toBeVisible();
+  expect(shown().sort()).toEqual(['DUE-1', 'DUE-4']);
   await user.selectOptions(dueDate, 'Upcoming');
-  expect(
-    table.getByRole('button', { name: 'Open invoice DUE-2' }),
-  ).toBeVisible();
+  expect(shown()).toEqual(['DUE-2']);
   await user.selectOptions(dueDate, 'No due date');
-  expect(
-    table.getByRole('button', { name: 'Open invoice DUE-3' }),
-  ).toBeVisible();
+  // Still finds the bills that have no Due date saved, late or not.
+  expect(shown().sort()).toEqual(['DUE-3', 'DUE-4']);
   await user.click(screen.getByRole('button', { name: 'Clear filters' }));
-  expect(saved(4)).toBeVisible();
+  expect(saved(5)).toBeVisible();
   expect(screen.getByLabelText('Search invoices')).toHaveFocus();
 });
 
