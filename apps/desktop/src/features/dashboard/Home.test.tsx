@@ -1,7 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { BillingApi } from '../../../../../packages/contracts';
+import type {
+  BillingApi,
+  StockSummaryRow,
+} from '../../../../../packages/contracts';
 import { todayInIndia } from '../../lib/money';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 import { shiftDays } from './dashboardPeriod';
@@ -36,6 +39,35 @@ function dayReads(api: BillingApi) {
     };
   });
 }
+const row = (
+  itemName: string,
+  more: Partial<StockSummaryRow> = {},
+): StockSummaryRow => ({
+  itemId: itemName,
+  itemName,
+  unit: 'pcs',
+  qtyPrecision: 0,
+  active: true,
+  qty: '50',
+  valuePaise: '1000',
+  unitCostMillipaise: '20000',
+  minStock: null,
+  status: 'OK',
+  short: false,
+  low: false,
+  costMissing: false,
+  ...more,
+});
+const stock = (rows: StockSummaryRow[]) =>
+  vi.fn().mockResolvedValue({
+    startDate: '2026-04-01',
+    asOfDate: null,
+    rows,
+    totalValuePaise: '6710000',
+    shortCount: 0,
+    lowCount: 0,
+    costMissingCount: 0,
+  });
 const payNow = {
   stockStarted: true,
   stockValuePaise: '0',
@@ -65,6 +97,7 @@ function show(api: BillingApi) {
   );
   return { user: userEvent.setup(), ...actions };
 }
+const stockPart = () => screen.getByRole('region', { name: 'Stock' });
 
 describe('the four cards of now', () => {
   it('shows today with yesterday, whatever period is chosen below', async () => {
@@ -117,7 +150,7 @@ describe('the four cards of now', () => {
     await user.click(screen.getByRole('button', { name: /^To pay/ }));
     expect(actions.onPayments).toHaveBeenCalledOnce();
   });
-  it('keeps the rest of Home when one read fails, and loads it again', async () => {
+  it('keeps the rest of Home when the numbers of today fail, and loads them again', async () => {
     const api = makeApi({
       stockPurchaseOverview: vi.fn().mockRejectedValue(new Error('Busy')),
     });
@@ -145,5 +178,73 @@ describe('the four cards of now', () => {
       ),
     );
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+  it('keeps the rest of Home when the stock read fails, and loads it again', async () => {
+    const api = makeApi({
+      stockPurchaseOverview: vi.fn().mockRejectedValue(new Error('Busy')),
+      stockSummary: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('Synthetic stock problem'))
+        .mockImplementation(stock([])),
+    });
+    api.dashboard = dayReads(api);
+    const { user } = show(api);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not load the stock. Synthetic stock problem',
+    );
+    expect(await screen.findByTestId('dashboard-sales')).toHaveTextContent(
+      '₹999.00',
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('home-sale-today')).toHaveTextContent(
+        '₹123.00',
+      ),
+    );
+    expect(screen.getByTestId('dashboard-to-pay')).toHaveTextContent('—');
+    expect(screen.getByText('Could not load')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Load stock again' }));
+    expect(await screen.findByText('All items OK')).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('Stock on Home', () => {
+  it('lists what to buy again, worst first, and leaves out the rest', async () => {
+    const rows = [
+      row('Cost item', { costMissing: true }),
+      row('Low item', { low: true, qty: '8', minStock: '20' }),
+      row('Fine item'),
+      row('Old item', { short: true, active: false }),
+      row('Short item', { short: true, qty: '-12', minStock: '30' }),
+      row('Low item 2', { low: true }),
+      row('Low item 3', { low: true }),
+    ];
+    const { user, onStockReport, onNewPurchase } = show(
+      makeApi({ stockSummary: stock(rows) }),
+    );
+    expect(
+      await screen.findByTestId('dashboard-stock-value'),
+    ).toHaveTextContent('₹67,100.00');
+    const listed = within(stockPart()).getAllByRole('listitem');
+    expect(listed.map((one) => one.textContent)).toEqual([
+      'Short item−12 pcs · min 30Short',
+      'Low item8 pcs · min 20Low',
+      'Low item 250 pcsLow',
+      'Low item 350 pcsLow',
+    ]);
+    await user.click(screen.getByRole('button', { name: 'See 1 more item' }));
+    expect(onStockReport).toHaveBeenCalledWith(true);
+    await user.click(screen.getByRole('button', { name: 'New Purchase' }));
+    expect(onNewPurchase).toHaveBeenCalledOnce();
+  });
+  it('asks for Opening stock before stock is started', async () => {
+    const { user, onOpeningStock } = show(makeApi());
+    await user.click(
+      await screen.findByRole('button', { name: 'Start stock' }),
+    );
+    expect(onOpeningStock).toHaveBeenCalledOnce();
+    expect(
+      screen.queryByTestId('dashboard-stock-value'),
+    ).not.toBeInTheDocument();
   });
 });

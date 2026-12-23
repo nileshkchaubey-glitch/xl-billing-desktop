@@ -1,24 +1,26 @@
 import { useCallback, useEffect, type ComponentProps } from 'react';
 import type { DashboardProjection } from '../../../../../packages/contracts';
-import { Button, Select } from '../../components/FormControls';
+import { Button } from '../../components/FormControls';
 import { Icon } from '../../components/Icon';
-import { ErrorBanner, Field } from '../../components/ui';
+import { ErrorBanner } from '../../components/ui';
 import { money, todayInIndia } from '../../lib/money';
 import { Dashboard } from './Dashboard';
 import { shiftDays } from './dashboardPeriod';
 import {
   countText,
   defaultPresentation,
-  optionalSections,
-  trendFormats,
   type DashboardPresentation,
 } from './dashboardView';
 import { NowCard } from './NowCard';
 import { OfflineSmartInsights } from './OfflineSmartInsights';
-import { StockValueCard } from './StockPurchaseCards';
+import { ShowMenu } from './ShowMenu';
+import { StockPanel } from './StockPanel';
 import { useRead } from './useRead';
 
-type PeriodProps = Omit<ComponentProps<typeof Dashboard>, 'presentation'>;
+type PeriodProps = Omit<
+  ComponentProps<typeof Dashboard>,
+  'presentation' | 'onFormat'
+>;
 
 /**
  * Home (#186). On top the numbers of now, left the chosen period, right what
@@ -35,6 +37,9 @@ export function Home({
   onViewStatement,
   onPendingPayments,
   onPayments,
+  onNewPurchase,
+  onOpeningStock,
+  onStockReport,
   ...period
 }: PeriodProps & {
   presentation?: DashboardPresentation;
@@ -47,6 +52,9 @@ export function Home({
   onPendingPayments: () => void;
   /** Payment-Out. */
   onPayments: () => void;
+  onNewPurchase: () => void;
+  onOpeningStock: () => void;
+  onStockReport: (onlyProblems: boolean) => void;
 }) {
   const { api, onViewInvoices } = period;
   const today = todayInIndia();
@@ -62,6 +70,9 @@ export function Home({
     ),
   );
   const pay = useRead(useCallback(() => api.stockPurchaseOverview(), [api]));
+  const stock = useRead(
+    useCallback(() => api.stockSummary({ asOfDate: null }), [api]),
+  );
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if (event.key !== 'F2' || document.querySelector('[role="dialog"]'))
@@ -74,6 +85,7 @@ export function Home({
   }, [onNewSale]);
   const now = day.value;
   const before = now?.comparison?.baseline;
+  const right = presentation.insights || presentation.stock;
   return (
     <div className="home-page">
       <header className="page-heading list-heading">
@@ -89,41 +101,7 @@ export function Home({
         </span>
         <div className="list-actions">
           {onPresentation && (
-            <details className="home-view">
-              <summary className="form-button">Choose what shows</summary>
-              <div className="home-view-choices">
-                <Field label="Chart type">
-                  <Select
-                    value={presentation.format}
-                    onChange={(event) => {
-                      const format = trendFormats.find(
-                        (value) => value === event.target.value,
-                      );
-                      if (format) onPresentation({ ...presentation, format });
-                    }}
-                  >
-                    {trendFormats.map((format) => (
-                      <option key={format}>{format}</option>
-                    ))}
-                  </Select>
-                </Field>
-                {optionalSections.map(({ key, label }) => (
-                  <label key={key}>
-                    <input
-                      type="checkbox"
-                      checked={presentation[key]}
-                      onChange={(event) =>
-                        onPresentation({
-                          ...presentation,
-                          [key]: event.target.checked,
-                        })
-                      }
-                    />
-                    {label}
-                  </label>
-                ))}
-              </div>
-            </details>
+            <ShowMenu show={presentation} onShow={onPresentation} />
           )}
           <Button onClick={onReceivePayment}>
             <Icon name="payments" />
@@ -204,27 +182,47 @@ export function Home({
           )}
         </NowCard>
       </section>
-      <div className="home-columns">
+      <div
+        className={right ? 'home-columns' : 'home-columns home-columns--one'}
+      >
         <div className="home-column">
-          <Dashboard {...period} presentation={presentation} />
+          <Dashboard
+            {...period}
+            presentation={presentation}
+            onFormat={
+              onPresentation &&
+              ((format) => onPresentation({ ...presentation, format }))
+            }
+          />
         </div>
-        <div className="home-column">
-          {presentation.insights && (
-            <aside
-              className="home-panel home-dues-panel"
-              aria-label="Dues to follow up"
-            >
-              <OfflineSmartInsights
-                api={api}
-                parties={parties}
-                onReceivePayment={onPartyPayment}
-                onViewStatement={onViewStatement}
-                onNewSale={onNewSale}
+        {right && (
+          <div className="home-column">
+            {presentation.insights && (
+              <aside
+                className="home-panel home-dues-panel"
+                aria-label="Dues to follow up"
+              >
+                <OfflineSmartInsights
+                  api={api}
+                  parties={parties}
+                  onReceivePayment={onPartyPayment}
+                  onViewStatement={onViewStatement}
+                  onNewSale={onNewSale}
+                />
+              </aside>
+            )}
+            {presentation.stock && (
+              <StockPanel
+                stock={stock.value}
+                error={stock.error}
+                onAgain={stock.again}
+                onReport={onStockReport}
+                onPurchase={onNewPurchase}
+                onStart={onOpeningStock}
               />
-            </aside>
-          )}
-          <StockValueCard overview={pay.value} />
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

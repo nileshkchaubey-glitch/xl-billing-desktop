@@ -190,6 +190,7 @@ export function Reports({
   onOpenInvoice,
   initialPartyId,
   initialFilter,
+  initialView = null,
   onShowPayments,
   onShowParties,
   embedded = false,
@@ -202,6 +203,8 @@ export function Reports({
   onOpenInvoice?: (id: string) => void;
   initialPartyId?: string;
   initialFilter?: ReportFilter;
+  /** The report to open first, for example from the Stock part of Home. */
+  initialView?: ReportView | null;
   onShowPayments?: () => void;
   onShowParties?: () => void;
   embedded?: boolean;
@@ -219,7 +222,7 @@ export function Reports({
   const [reportView, setReportView] = usePageMemory<ReportView | null>(
     memory,
     'view',
-    null,
+    initialView,
   );
   const [expanded, setExpanded] = usePageMemory(memory, 'expanded', false);
   const [reportSearch, setReportSearch] = usePageMemory(

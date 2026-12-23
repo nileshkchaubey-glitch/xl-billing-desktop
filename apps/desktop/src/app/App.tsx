@@ -74,6 +74,7 @@ import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 import { PageMemoryProvider } from '../components/pageMemory';
 import { Home } from '../features/dashboard/Home';
 import { defaultPresentation } from '../features/dashboard/dashboardView';
+import type { StockPurchaseView } from '../features/reports/stockPurchaseReportModel';
 import {
   defaultComparison,
   presetPeriod,
@@ -440,11 +441,15 @@ function Workspace({
   const [dashboardComparison, setDashboardComparison] =
     useState(defaultComparison);
   const [reportFilter, setReportFilter] = useState<ReportFilter | null>(null);
+  // The stock report that the Stock part of Home opens (#186).
+  const [stockReport, setStockReport] = useState<StockPurchaseView | null>(
+    null,
+  );
   // Each way into Reports (sidebar, a party, a Home or Sale shortcut) keeps
   // its own remembered report and filters (#77).
   const reportKey = reportFilter
     ? JSON.stringify(reportFilter)
-    : reportPartyId || 'all-parties';
+    : (stockReport ?? (reportPartyId || 'all-parties'));
   // Parties "To pay" column (#101): read from Rust only on Parties.
   const supplierToPay = useSupplierToPay(
     api,
@@ -599,6 +604,7 @@ function Workspace({
     if (next === 'reports') {
       setReportPartyId(initialPartyId);
       setReportFilter(null);
+      setStockReport(null);
     }
     openPaymentForm(next, initialPartyId, initialInvoiceId);
     if (next === 'new' && view !== 'new') {
@@ -1047,6 +1053,14 @@ function Workspace({
               onReceivePayment={() => navigate('payments')}
               onPendingPayments={() => navigate('pending-payments')}
               onPayments={() => navigate('payments-out')}
+              onNewPurchase={() => navigate('new-purchase')}
+              onOpeningStock={() => navigate('opening-stock')}
+              onStockReport={(onlyProblems) => {
+                navigate('reports');
+                setStockReport(
+                  onlyProblems ? 'STOCK_ATTENTION' : 'STOCK_SUMMARY',
+                );
+              }}
               onOpenInvoice={openInvoice}
               onViewInvoices={(period) => {
                 navigate('reports');
@@ -1292,6 +1306,7 @@ function Workspace({
               memoryPage={`reports:${reportKey}`}
               api={api}
               initialFilter={reportFilter ?? undefined}
+              initialView={stockReport}
               parties={data.parties}
               initialPartyId={reportPartyId || undefined}
               onShowPayments={() => navigate('payments')}
