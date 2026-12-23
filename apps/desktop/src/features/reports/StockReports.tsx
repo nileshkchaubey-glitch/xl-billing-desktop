@@ -9,6 +9,7 @@ import type {
   StockSummaryRow,
 } from '../../../../../packages/contracts';
 import { StatusBadge } from '../../components/StatusBadge';
+import { DateInput } from '../../components/DateInput';
 import { Input, Select } from '../../components/FormControls';
 import { usePageMemory } from '../../components/pageMemory';
 import { ErrorBanner, Field } from '../../components/ui';
@@ -188,11 +189,7 @@ export function StockSummaryReport({
         onRun={() => setApplied({ asOfDate: asOf || null })}
       >
         <Field label="Stock as on" hint="Empty = now">
-          <Input
-            type="date"
-            value={asOf}
-            onChange={(event) => setAsOf(event.target.value)}
-          />
+          <DateInput value={asOf} onChange={setAsOf} />
         </Field>
         <Field label="Find item">
           <Input

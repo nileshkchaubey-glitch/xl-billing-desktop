@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { DashboardPeriod } from '../../../../../packages/contracts';
-import { Button, Input } from '../../components/FormControls';
+import { DateInput } from '../../components/DateInput';
+import { Button } from '../../components/FormControls';
 import { Field } from '../../components/ui';
 import { periodError } from './dashboardPeriod';
 
@@ -38,21 +39,19 @@ export function DateRange({
       }}
     >
       <Field label={comparison ? 'Comparison From' : 'From'} error={problem}>
-        <Input
-          type="date"
+        <DateInput
           min="1900-01-01"
           max="9998-12-31"
           value={range.fromDate}
-          onChange={(event) => change({ fromDate: event.target.value })}
+          onChange={(fromDate) => change({ fromDate })}
         />
       </Field>
       <Field label={comparison ? 'Comparison To' : 'To'}>
-        <Input
-          type="date"
+        <DateInput
           min="1900-01-01"
           max="9998-12-31"
           value={range.toDate}
-          onChange={(event) => change({ toDate: event.target.value })}
+          onChange={(toDate) => change({ toDate })}
         />
       </Field>
       <Button kind="main" type="submit">

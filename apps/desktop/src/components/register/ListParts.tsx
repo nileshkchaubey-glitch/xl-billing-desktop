@@ -1,4 +1,5 @@
 import type { ReactNode, RefObject } from 'react';
+import { DateInput } from '../DateInput';
 import { Button, Input, Select } from '../FormControls';
 import { Icon } from '../Icon';
 import { displayDate } from '../../lib/money';
@@ -109,13 +110,12 @@ export function ListDates({
         ].map((end) => (
           <label key={end.text} className="list-date">
             <span>{end.text}</span>
-            <Input
-              type="date"
+            <DateInput
               aria-label={end.name}
               value={end.value}
               aria-invalid={dates.invalid || undefined}
               aria-describedby={problem}
-              onChange={(event) => end.set(event.target.value)}
+              onChange={end.set}
             />
           </label>
         ))}

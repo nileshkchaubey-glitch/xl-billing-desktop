@@ -200,8 +200,8 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
       .selectOption('Custom range');
     await page
       .getByLabel('Comparison From', { exact: true })
-      .fill('2026-10-20');
-    await page.getByLabel('Comparison To', { exact: true }).fill('2026-10-12');
+      .fill('20/10/2026');
+    await page.getByLabel('Comparison To', { exact: true }).fill('12/10/2026');
     await page
       .getByRole('button', { name: 'Apply comparison', exact: true })
       .click();
@@ -232,13 +232,13 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
     .getByRole('button', { name: 'See bills of the time before' })
     .click();
   await expect(page.getByLabel('From date', { exact: true })).toHaveValue(
-    '2026-10-12',
+    '12/10/2026',
   );
   await expect(page.getByLabel('To date', { exact: true })).toHaveValue(
-    '2026-10-18',
+    '18/10/2026',
   );
   await expect(page.getByLabel('As of date', { exact: true })).toHaveValue(
-    '2026-10-18',
+    '18/10/2026',
   );
   await expect(
     page.getByRole('cell', { name: invoices[0].invoiceNumber, exact: true }),
@@ -246,17 +246,17 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
   await goToPage(page, 'Home');
   await page.getByRole('button', { name: 'See all bills' }).click();
   await expect(page.getByLabel('From date', { exact: true })).toHaveValue(
-    '2026-10-19',
+    '19/10/2026',
   );
   await expect(page.getByLabel('To date', { exact: true })).toHaveValue(
-    '2026-10-21',
+    '21/10/2026',
   );
   await goToPage(page, 'Home');
   await page
     .getByRole('combobox', { name: 'Compare with', exact: true })
     .selectOption('Custom range');
-  await page.getByLabel('Comparison From', { exact: true }).fill('2026-10-12');
-  await page.getByLabel('Comparison To', { exact: true }).fill('2026-10-13');
+  await page.getByLabel('Comparison From', { exact: true }).fill('12/10/2026');
+  await page.getByLabel('Comparison To', { exact: true }).fill('13/10/2026');
   await page
     .getByRole('button', { name: 'Apply comparison', exact: true })
     .click();

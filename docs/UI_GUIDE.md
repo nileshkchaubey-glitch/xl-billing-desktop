@@ -29,6 +29,7 @@ Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBa
 For a screen that moves to the new style (#122), also use these. Payment-In (`features/payments/Payments.tsx`) is the first one: copy its pattern.
 
 - `Field` with `required` (shows `*`) and `error` (shows under the control). `Input`, `Select` and `Button` from `FormControls` read their name, hint and error from it; another control can call `useFieldControl`.
+- `DateInput` for a date of a filter or a dialog: it always shows and reads DD/MM/YYYY, never in the order of the Windows language, and gives YYYY-MM-DD. The small button opens the calendar. While the text is not a full date the value is empty, a note says what to type, and a form around it does not send. Do not use `type="date"` anywhere else.
 - `useToast` from `SaveMessages`: `saved(…)` shows for 4 seconds, `notSaved(…)` stays until closed. `LastSaved` is the line in the Save bar. `App` holds the `ToastProvider`; a unit test of one screen needs its own.
 - `DiscardDialog` asks "Discard changes?" with Keep editing focused. Enter and Esc both keep editing. Bills and purchases use it too; `busy` locks it while the draft is removed.
 - Add and edit dialogs: `useFormDialog` and `FormDialog` (`components/FormDialog.tsx`). Enter saves, mistakes show under their fields, a failed save keeps what was typed, and Esc, × and Cancel ask "Discard changes?" only when something was changed. Styles are in `screen-items.css`. The caller shows the saved toast.

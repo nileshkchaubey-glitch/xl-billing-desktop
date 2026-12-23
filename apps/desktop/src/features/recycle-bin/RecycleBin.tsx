@@ -5,7 +5,8 @@ import type {
   BillingApi,
   RecycleBinEntry,
 } from '../../../../../packages/contracts';
-import { Button, Input, Select } from '../../components/FormControls';
+import { DateInput } from '../../components/DateInput';
+import { Button, Select } from '../../components/FormControls';
 import { ListHeading, ListSearch } from '../../components/register/ListParts';
 import { ErrorBanner } from '../../components/ui';
 import { displayDate, errorMessage, money } from '../../lib/money';
@@ -24,6 +25,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
   // Filters, page and the chosen row stay while the app is open (#77).
   const [fromDate, setFromDate] = usePageMemory('recycle-bin', 'from', '');
   const [toDate, setToDate] = usePageMemory('recycle-bin', 'to', '');
+  const [cleared, setCleared] = useState(0);
   const [type, setType] = usePageMemory<
     'ALL' | RecycleBinEntry['transactionType'] | 'Purchase'
   >('recycle-bin', 'type', 'ALL');
@@ -149,6 +151,8 @@ export function RecycleBin({ api }: { api: BillingApi }) {
   function clearFilters() {
     setFromDate('');
     setToDate('');
+    // New date boxes, so a half typed date goes too.
+    setCleared((count) => count + 1);
     setType('ALL');
     setSearch('');
     fromStart();
@@ -240,13 +244,14 @@ export function RecycleBin({ api }: { api: BillingApi }) {
           ).map(([label, value, change]) => (
             <label key={label} className="list-date">
               <span>{label}</span>
-              <Input
-                type="date"
+              <DateInput
+                key={cleared}
+                aria-label={label}
                 value={value}
                 aria-invalid={invalidRange || undefined}
                 aria-describedby={invalidRange ? dateProblem : undefined}
-                onChange={(event) => {
-                  change(event.target.value);
+                onChange={(date) => {
+                  change(date);
                   fromStart();
                 }}
               />

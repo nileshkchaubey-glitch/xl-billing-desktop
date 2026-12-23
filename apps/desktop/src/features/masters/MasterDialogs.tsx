@@ -6,6 +6,7 @@ import type {
   Party,
   PartyType,
 } from '../../../../../packages/contracts';
+import { DateInput } from '../../components/DateInput';
 import { Input, Select, TextArea } from '../../components/FormControls';
 import { FormDialog, useFormDialog } from '../../components/FormDialog';
 import { useToast } from '../../components/SaveMessages';
@@ -113,7 +114,7 @@ function PartyForm({
     city: cityProblem(values.city),
     opening: opening.problem,
     openingDate: !openingDate
-      ? 'Choose the opening date.'
+      ? 'Enter the opening date as DD/MM/YYYY.'
       : openingDate > todayInIndia()
         ? 'Date cannot be after today.'
         : null,
@@ -199,7 +200,13 @@ function PartyForm({
             <Input money {...bind('opening')} />
           </Field>
           <Field label="Opening date" required error={problems.openingDate}>
-            <Input type="date" max={todayInIndia()} {...bind('openingDate')} />
+            <DateInput
+              max={todayInIndia()}
+              value={values.openingDate}
+              onChange={(value) =>
+                bind('openingDate').onChange({ target: { value } })
+              }
+            />
           </Field>
         </div>
       )}

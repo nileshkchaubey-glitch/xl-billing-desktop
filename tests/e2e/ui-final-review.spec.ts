@@ -500,8 +500,8 @@ test('final review Items preserves master editing and filters saved rates', asyn
   await page
     .getByLabel('Bill dates', { exact: true })
     .selectOption({ label: 'Choose dates' });
-  await page.getByLabel('From date', { exact: true }).fill('2026-10-07');
-  await page.getByLabel('To date', { exact: true }).fill('2026-10-10');
+  await page.getByLabel('From date', { exact: true }).fill('07/10/2026');
+  await page.getByLabel('To date', { exact: true }).fill('10/10/2026');
   await expect(page.getByRole('status')).toHaveText('Showing 1–3 sales lines');
   const history = page.getByRole('region', {
     name: 'Item sales history, scroll horizontally for all columns',

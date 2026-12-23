@@ -845,9 +845,13 @@ it('applies quick dates only when explicitly run and preserves As of date', asyn
   const dates = screen.getByLabelText('Dates');
   await user.selectOptions(dates, 'Today');
   await user.selectOptions(dates, 'Choose dates');
-  expect(screen.getByLabelText('From date')).toHaveValue(todayInIndia());
-  expect(screen.getByLabelText('To date')).toHaveValue(todayInIndia());
-  expect(screen.getByLabelText('As of date')).toHaveValue('2026-10-31');
+  expect(screen.getByLabelText('From date')).toHaveValue(
+    displayDate(todayInIndia()),
+  );
+  expect(screen.getByLabelText('To date')).toHaveValue(
+    displayDate(todayInIndia()),
+  );
+  expect(screen.getByLabelText('As of date')).toHaveValue('31/10/2026');
   expect(financialReport).toHaveBeenCalledOnce();
   expect(
     screen.getByRole('button', { name: 'Export all rows (CSV)' }),
