@@ -3,6 +3,7 @@ pub mod contracts;
 pub mod domain;
 pub mod infrastructure;
 pub mod profile;
+pub mod word_size;
 pub mod workspace;
 pub use application::dto::*;
 pub use application::Backend;

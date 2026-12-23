@@ -909,6 +909,20 @@ async fn save_preferences(
 }
 
 #[tauri::command]
+fn get_word_size(app: tauri::AppHandle) -> Option<String> {
+    crate::word_size::read(&app.path().app_local_data_dir().ok()?)
+}
+
+#[tauri::command]
+fn save_word_size(app: tauri::AppHandle, size: String) -> Result<(), String> {
+    let directory = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "The size could not be saved on this PC. Try again.")?;
+    crate::word_size::write(&directory, &size)
+}
+
+#[tauri::command]
 async fn create_backup(
     db: State<'_, Arc<Workspace>>,
     destination_directory: String,
@@ -1339,6 +1353,8 @@ pub fn run() {
         dashboard,
         get_preferences,
         save_preferences,
+        get_word_size,
+        save_word_size,
         select_backup_folder,
         backup_status,
         cloud_restore_list,
