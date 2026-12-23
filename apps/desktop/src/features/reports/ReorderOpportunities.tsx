@@ -6,6 +6,7 @@ import type {
   ReorderReport,
 } from '../../../../../packages/contracts';
 import { Select } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import {
   registerRowKeys,
   ROW_FOCUS,
@@ -213,7 +214,9 @@ export function ReorderOpportunities({
             }
           >
             {report.totalRows > 0 && (
-              <table
+              <ListTable
+                key={applied.followUpOnly ? 'parties' : 'items'}
+                name={`Items to order again, ${applied.followUpOnly ? 'parties' : 'items'}`}
                 ref={table}
                 className="report-table report-table--wide bill-table"
                 onKeyDown={registerRowKeys(table)}
@@ -273,15 +276,16 @@ export function ReorderOpportunities({
                             </td>
                             <td className="sales-money">{group.maxDaysLate}</td>
                             <td className="report-name">
-                              {group.previewItems.map((row) => (
-                                <div
+                              {group.previewItems.map((row, index) => (
+                                <span
                                   key={JSON.stringify([row.itemId, row.unit])}
                                 >
+                                  {index > 0 && ', '}
                                   {row.itemName} / {row.unit} ·{' '}
                                   {statuses[row.status][0]}
                                   {row.status === 'LATE' &&
                                     ` (${countLabel(row.daysLate ?? 0, 'day')})`}
-                                </div>
+                                </span>
                               ))}
                               {more > 0 && <small>+{more} more</small>}
                               {!group.previewItems.length &&
@@ -387,7 +391,7 @@ export function ReorderOpportunities({
                     </tbody>
                   </>
                 )}
-              </table>
+              </ListTable>
             )}
           </ReportResults>
         </>

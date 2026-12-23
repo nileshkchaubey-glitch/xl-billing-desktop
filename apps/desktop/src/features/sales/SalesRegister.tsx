@@ -48,11 +48,16 @@ import {
   RegisterExport,
   useRegisterPrint,
 } from '../../components/register/RegisterExport';
+import {
+  fillWidths,
+  growColumn,
+  shrinkWidths,
+  useTableRoom,
+} from '../../components/register/columnResize';
 import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
 import { payBy } from '../../lib/lateBill';
 import { nativeBillingApi } from '../../services/billing-api';
 import {
-  clampSalesColumnWidth,
   salesColumnKeys,
   salesColumnSpecs,
   type SalesPreferencesApi,
@@ -245,6 +250,7 @@ export function SalesRegister({
     pointerId: number;
     startX: number;
     startWidth: number;
+    movedBefore: SalesColumnKey;
   } | null>(null);
   const moneyMinimums = useMemo(
     () =>
@@ -268,34 +274,79 @@ export function SalesRegister({
     [invoices],
   );
   function minimumWidth(key: SalesColumnKey) {
+    if (key === 'due' && pendingPayments)
+      // "Overdue · 23/12/2026" stands beside the amount.
+      return moneyMinimums.due + 90;
     return key === 'total' || key === 'received' || key === 'due'
       ? moneyMinimums[key]
       : salesColumnSpecs[key].min;
   }
-  function actualWidth(key: SalesColumnKey) {
-    return Math.max(minimumWidth(key), columnWidths.widths[key]);
-  }
   const visibleColumns = salesColumnKeys.filter((key) => isColumnVisible(key));
+  const room = useTableRoom(tableRef);
+  // Party takes what is left of the box. After Party was moved, the widest
+  // column right of the last moved one takes it.
+  const [moved, setMoved] = useState<SalesColumnKey>('party');
+  const partyFills = columnWidths.free('party') && isColumnVisible('party');
+  const smallest = Object.fromEntries(
+    salesColumnKeys.map((key) => [
+      key,
+      Math.max(minimumWidth(key), columnWidths.widths[key]),
+    ]),
+  ) as Record<SalesColumnKey, number>;
+  // First room for "Cancelled" with "No amount due" beside it.
+  const sum = visibleColumns.reduce((total, key) => total + smallest[key], 0);
+  const withStatus = columnWidths.free('status') && isColumnVisible('status');
+  // On a small screen Party and Invoice give room, so the buttons stay in view.
+  const fitting = shrinkWidths(
+    visibleColumns,
+    withStatus
+      ? fillWidths(visibleColumns, smallest, Math.min(room, sum + 60), 'status')
+      : smallest,
+    {
+      ...smallest,
+      party: salesColumnSpecs.party.min,
+      invoice: salesColumnSpecs.invoice.min,
+    },
+    room,
+    (['party', 'invoice'] as const).filter(
+      (key) => columnWidths.free(key) && isColumnVisible(key),
+    ),
+  );
+  const shownWidths = fillWidths(
+    visibleColumns,
+    fitting,
+    room,
+    partyFills ? 'party' : growColumn(visibleColumns, smallest, moved),
+  );
+  function actualWidth(key: SalesColumnKey) {
+    return shownWidths[key];
+  }
   function resizeColumn(key: SalesColumnKey, value: number, save = true) {
-    columnWidths.resize(key, Math.max(minimumWidth(key), value), save);
+    // Another column than before: the widths on the screen are the new start.
+    const start =
+      partyFills || key === moved
+        ? {}
+        : Object.fromEntries(visibleColumns.map((k) => [k, shownWidths[k]]));
+    setMoved(key);
+    columnWidths.resize(key, Math.max(minimumWidth(key), value), save, start);
   }
   function cancelDrag() {
     const active = drag.current;
     drag.current = null;
-    if (active) columnWidths.resize(active.key, active.startWidth, false);
+    if (!active) return;
+    columnWidths.back();
+    setMoved(active.movedBefore);
   }
   function endDrag(event: PointerEvent<HTMLSpanElement>) {
     const active = drag.current;
     if (!active || active.pointerId !== event.pointerId) return;
     drag.current = null;
-    const width = Math.max(
-      minimumWidth(active.key),
-      clampSalesColumnWidth(
-        active.key,
-        active.startWidth + event.clientX - active.startX,
-      ),
-    );
-    resizeColumn(active.key, width, width !== active.startWidth);
+    const by = event.clientX - active.startX;
+    if (by) resizeColumn(active.key, active.startWidth + by);
+    else {
+      columnWidths.back();
+      setMoved(active.movedBefore);
+    }
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -309,7 +360,7 @@ export function SalesRegister({
         aria-label={`Resize ${spec.label} column`}
         aria-orientation="vertical"
         aria-valuemin={minimumWidth(key)}
-        aria-valuemax={spec.max}
+        aria-valuemax={Math.max(spec.max, actualWidth(key))}
         aria-valuenow={actualWidth(key)}
         aria-valuetext={`${actualWidth(key)} pixels`}
         aria-controls="sales-invoice-table"
@@ -324,11 +375,13 @@ export function SalesRegister({
           event.stopPropagation();
           event.currentTarget.focus();
           event.currentTarget.setPointerCapture(event.pointerId);
+          columnWidths.mark();
           drag.current = {
             key,
             pointerId: event.pointerId,
             startX: event.clientX,
             startWidth: actualWidth(key),
+            movedBefore: moved,
           };
         }}
         onPointerMove={(event) => {
@@ -977,7 +1030,6 @@ export function SalesRegister({
                       )}
                       {isColumnVisible('due') && (
                         <td className="text-right sales-money sales-balance">
-                          {money(record.balancePaise)}
                           {followUp && (
                             <small
                               className="record-subtitle sales-due-date"
@@ -994,6 +1046,7 @@ export function SalesRegister({
                               )}
                             </small>
                           )}
+                          {money(record.balancePaise)}
                         </td>
                       )}
                       {isColumnVisible('status') && (

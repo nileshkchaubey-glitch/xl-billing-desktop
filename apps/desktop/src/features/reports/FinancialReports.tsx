@@ -8,6 +8,7 @@ import type {
   ReportFilter,
 } from '../../../../../packages/contracts';
 import { Button } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import { usePageMemory } from '../../components/pageMemory';
 import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
 import { ErrorBanner } from '../../components/ui';
@@ -449,7 +450,10 @@ export function FinancialReports({
             }
           >
             {report && (
-              <table className="report-table report-table--wide bill-table">
+              <ListTable
+                name="Bills report"
+                className="report-table report-table--wide bill-table"
+              >
                 <caption className="sr-only">
                   {words.title}: saved records
                 </caption>
@@ -530,7 +534,7 @@ export function FinancialReports({
                     ]}
                   />
                 )}
-              </table>
+              </ListTable>
             )}
           </ReportResults>
         </>

@@ -154,7 +154,7 @@ it('shows one Party follow-up with bounded item previews and opens the full Part
     name: 'Purchase signals',
   });
   expect(within(records).getAllByRole('row')[1]).toHaveTextContent(
-    'Synthetic PartyLate22/10/202611 days ago404Cup / pcs · Late (4 days)Plate / pcs · Late (4 days)Foil / pcs · Late (4 days)+1 moreSee items',
+    'Synthetic PartyLate22/10/202611 days ago404Cup / pcs · Late (4 days), Plate / pcs · Late (4 days), Foil / pcs · Late (4 days)+1 moreSee items',
   );
   expect(
     screen.getByRole('region', { name: 'Reorder totals' }),

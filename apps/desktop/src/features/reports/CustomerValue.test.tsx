@@ -82,7 +82,7 @@ it('opens the report from Reports and displays the applied dates, coverage and e
     screen.getByText(/Old records were brought in up to 01\/11\/2026/),
   ).toHaveTextContent(/“Not buying now” are not shown/);
   expect(screen.getAllByRole('row')[1]).toHaveTextContent(
-    `${party.name}XL-SYNTHETIC01/12/2026 · 5 days agoNew₹9,00,71,99,25,47,409.93₹0.00₹9,00,71,99,25,47,409.93No sale before2 / 01 / 001/12/2026Too few bills1 buying day`,
+    `${party.name}XL-SYNTHETIC01/12/2026 · 5 days agoNew₹9,00,71,99,25,47,409.93₹0.00No sale before₹9,00,71,99,25,47,409.932 / 01 / 001/12/2026Too few bills1 buying day`,
   );
   await user.click(invoice);
   expect(open).toHaveBeenCalledWith('latest-customer-invoice');

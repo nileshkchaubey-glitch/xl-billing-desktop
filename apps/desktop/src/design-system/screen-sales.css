@@ -255,12 +255,9 @@
       max-width: none;
     }
     small {
-      display: block;
-      margin: 0;
       color: var(--text-2);
       font-size: var(--fs-12);
       font-weight: 400;
-      white-space: normal;
     }
     small[data-overdue='true'] {
       color: var(--due);

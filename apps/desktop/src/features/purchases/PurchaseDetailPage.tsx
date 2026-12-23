@@ -5,6 +5,7 @@ import type {
   PurchaseDetail,
 } from '../../../../../packages/contracts';
 import { Button, TextArea } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import { MoveToBinDialog } from '../../components/MoveToBinDialog';
 import { ListHeading } from '../../components/register/ListParts';
 import { useToast } from '../../components/SaveMessages';
@@ -201,7 +202,7 @@ export function PurchaseDetailPage({
           aria-label="Purchase lines table"
           tabIndex={0}
         >
-          <table className="bill-table">
+          <ListTable name="Purchase items" className="bill-table">
             <thead>
               <tr>
                 <th scope="col">#</th>
@@ -242,7 +243,7 @@ export function PurchaseDetailPage({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ListTable>
         </div>
         <dl className="purchase-saved-totals" aria-label="Purchase totals">
           <div>
@@ -283,7 +284,7 @@ export function PurchaseDetailPage({
       >
         <h2 id="purchase-versions-title">Versions</h2>
         <div className="register-scroll">
-          <table className="bill-table">
+          <ListTable name="Purchase versions" className="bill-table">
             <thead>
               <tr>
                 <th scope="col">Version</th>
@@ -308,7 +309,7 @@ export function PurchaseDetailPage({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ListTable>
         </div>
       </section>
       {/* Mounted on open, so the focus goes back to Cancel purchase. */}

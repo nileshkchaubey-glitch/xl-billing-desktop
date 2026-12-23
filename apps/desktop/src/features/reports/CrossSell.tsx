@@ -6,6 +6,7 @@ import type {
   Party,
 } from '../../../../../packages/contracts';
 import { Input } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import { registerRowKeys } from '../../components/register/rowKeyboard';
 import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage, todayInIndia } from '../../lib/money';
@@ -227,7 +228,8 @@ export function CrossSell({
             }
           >
             {data.rows.length > 0 && (
-              <table
+              <ListTable
+                name="Items sold together"
                 ref={table}
                 className="report-table bill-table"
                 onKeyDown={registerRowKeys(table)}
@@ -282,7 +284,7 @@ export function CrossSell({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </ListTable>
             )}
           </ReportResults>
         </>

@@ -8,6 +8,7 @@ import type {
   PartyItemSalesPage,
 } from '../../../../../packages/contracts';
 import { Button } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import {
   registerRowKeys,
   ROW_FOCUS,
@@ -320,7 +321,9 @@ export function PartyItemSales({
             }
           >
             {result && result.rows.length > 0 && (
-              <table
+              <ListTable
+                key={view}
+                name={`Party and item sale, ${view}`}
                 ref={table}
                 className="report-table report-table--wide bill-table"
                 onKeyDown={registerRowKeys(table)}
@@ -434,7 +437,7 @@ export function PartyItemSales({
                     </tbody>
                   </>
                 )}
-              </table>
+              </ListTable>
             )}
           </ReportResults>
         </>

@@ -750,9 +750,9 @@ it('resizes by keyboard and buttons, clamps widths, and persists reset defaults'
   await user.keyboard('{ArrowRight}');
   expect(party).toHaveAttribute('aria-valuenow', '212');
   await user.keyboard('{End}');
-  expect(party).toHaveAttribute('aria-valuenow', '640');
+  expect(party).toHaveAttribute('aria-valuenow', '1600');
   await user.keyboard('{ArrowRight}');
-  expect(party).toHaveAttribute('aria-valuenow', '640');
+  expect(party).toHaveAttribute('aria-valuenow', '1600');
   await user.keyboard('{Home}{ArrowLeft}');
   expect(party).toHaveAttribute('aria-valuenow', '140');
   expect(screen.getByRole('columnheader', { name: 'Date' })).toHaveAttribute(
@@ -818,11 +818,62 @@ it('drags captured pointers without sorting and rolls back cancelled gestures', 
     expect(api.savePreferences).toHaveBeenCalledOnce();
     fireEvent.pointerDown(party, { pointerId: 4, button: 0, clientX: 380 });
     fireEvent.pointerMove(party, { pointerId: 4, clientX: 10000 });
-    expect(party).toHaveAttribute('aria-valuenow', '640');
+    expect(party).toHaveAttribute('aria-valuenow', '1600');
     fireEvent.keyDown(party, { key: 'Escape' });
     expect(party).toHaveAttribute('aria-valuenow', '276');
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+it('fills the box: Party takes the room until the owner sets its width', async () => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(2000);
+  try {
+    const api = widthPreferences();
+    renderWidths(api);
+    const party = await readyHandle();
+    const all = () =>
+      screen
+        .getAllByRole('separator')
+        .reduce((sum, h) => sum + Number(h.getAttribute('aria-valuenow')), 0);
+    expect(all()).toBe(2000);
+    const start = Number(party.getAttribute('aria-valuenow'));
+    expect(start).toBeGreaterThan(196);
+    // Another column: only its own width is saved, Party gives the room.
+    const date = screen.getByRole('separator', { name: 'Resize Date column' });
+    fireEvent.keyDown(date, { key: 'ArrowRight' });
+    expect(all()).toBe(2000);
+    expect(party).toHaveAttribute('aria-valuenow', String(start - 16));
+    await waitFor(() => expect(api.savePreferences).toHaveBeenCalled());
+    expect(
+      Object.keys((await api.getPreferences()).salesColumnWidths ?? {}),
+    ).toEqual(['date']);
+    // Party itself: a column on its right takes the room.
+    fireEvent.keyDown(party, { key: 'Home' });
+    expect(party).toHaveAttribute('aria-valuenow', '140');
+    expect(all()).toBe(2000);
+    // A press on the line of the wide column without a move changes nothing.
+    const wide = screen.getByRole('separator', {
+      name: 'Resize Status column',
+    });
+    const saves = vi.mocked(api.savePreferences).mock.calls.length;
+    const before = wide.getAttribute('aria-valuenow')!;
+    Object.assign(wide, {
+      setPointerCapture: vi.fn(),
+      hasPointerCapture: () => false,
+    });
+    fireEvent.pointerDown(wide, { pointerId: 1, button: 0, clientX: 300 });
+    fireEvent.pointerUp(wide, { pointerId: 1, clientX: 300 });
+    expect(wide).toHaveAttribute('aria-valuenow', before);
+    expect(api.savePreferences).toHaveBeenCalledTimes(saves);
+    // Esc in the middle of a move brings the same widths back.
+    fireEvent.pointerDown(wide, { pointerId: 2, button: 0, clientX: 300 });
+    fireEvent.pointerMove(wide, { pointerId: 2, clientX: 200 });
+    expect(wide).not.toHaveAttribute('aria-valuenow', before);
+    fireEvent.keyDown(wide, { key: 'Escape' });
+    expect(wide).toHaveAttribute('aria-valuenow', before);
+  } finally {
+    vi.restoreAllMocks();
   }
 });
 
