@@ -7,6 +7,7 @@ import {
   formFromDraft,
   lastBuyHint,
   purchaseSignature,
+  purchaseToSave,
   roundOffPaise,
   signedMoney,
   type PurchaseForm,
@@ -107,6 +108,38 @@ describe('purchase form model', () => {
     expect(() => buildPurchase(form({ roundOff: '1.00' }))).toThrow(
       'Round-off must be between -0.99 and 0.99',
     );
+  });
+
+  it('does not save while a row has something typed but no Item (#175)', () => {
+    const [first, blank] = form().lines;
+    const withRow = (change: Partial<typeof blank>) =>
+      form({ lines: [first, { ...blank, ...change }] });
+    for (const typed of [
+      { packs: '2' },
+      { qty: '5' },
+      { qty: '0' },
+      { rate: '12.50' },
+      { rate: 'x' },
+    ])
+      expect(() => purchaseToSave(withRow(typed))).toThrow(
+        'Row 2: Choose an Item for this line.',
+      );
+    // Nothing typed: the row is left out, as before.
+    for (const empty of [
+      {},
+      { qty: '', rate: '' },
+      { packs: ' ', rate: '0' },
+      { rateKind: 'PACK' as const },
+    ])
+      expect(purchaseToSave(withRow(empty)).lines).toEqual([
+        {
+          itemId: 'i1',
+          packs: '10',
+          qty: '50',
+          rateKind: 'UNIT',
+          ratePaise: '137',
+        },
+      ]);
   });
 
   it('reads round-off as signed paise between -99 and 99', () => {

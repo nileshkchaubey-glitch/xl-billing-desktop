@@ -133,6 +133,56 @@ describe('mistakes on New Purchase and Edit Purchase (#136)', () => {
     expect(field('Rate 1')).toHaveAttribute('aria-invalid', 'true');
     expect(api.createPurchase).not.toHaveBeenCalled();
   });
+
+  it('does not save a filled row without an Item, then saves it once the Item is chosen (#175)', async () => {
+    const { api, user } = await resume(
+      {},
+      {
+        ...good,
+        lines: [
+          line,
+          { ...blankPurchaseLine(), qty: '3', rate: '4.00' },
+          blankPurchaseLine(),
+        ],
+      },
+    );
+    // The totals show the rows that have an Item, as on New Sale.
+    await waitFor(() =>
+      expect(screen.getByTestId('purchase-total')).toHaveTextContent('₹10.00'),
+    );
+    await user.keyboard('{F8}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Not saved. Choose an Item for this line.',
+    );
+    const itemBox = screen.getByRole('combobox', { name: 'Item 2' });
+    expect(itemBox).toHaveFocus();
+    expect(itemBox).toHaveAccessibleDescription(
+      /Choose an Item for this line\./,
+    );
+    expect(
+      screen.getByRole('combobox', { name: 'Item 3' }),
+    ).not.toHaveAttribute('aria-invalid', 'true');
+    expect(field('Qty 2')).toHaveValue('3');
+    expect(field('Rate 2')).toHaveValue('4.00');
+    expect(api.createPurchase).not.toHaveBeenCalled();
+
+    await user.type(itemBox, item.name);
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.keyboard('{F8}');
+    expect(
+      await screen.findByRole('heading', { name: 'Purchase saved' }),
+    ).toBeVisible();
+    // The untouched third row is still left out.
+    expect(
+      vi
+        .mocked(api.createPurchase)
+        .mock.calls[0][0].lines.map(({ qty, ratePaise }) => [qty, ratePaise]),
+    ).toEqual([
+      ['5', '200'],
+      ['3', '400'],
+    ]);
+  });
 });
 
 describe('findPurchaseProblems', () => {
@@ -146,6 +196,16 @@ describe('findPurchaseProblems', () => {
     ['a wrong bill date', { billDate: '31/02/2026' }, ['billDate']],
     ['a wrong due date', { dueDate: '1/1/26' }, ['dueDate']],
     ['only an empty row', { lines: [blankPurchaseLine()] }, ['items']],
+    [
+      'a filled row without an Item',
+      { lines: [line, { ...blankPurchaseLine(), qty: '5' }] },
+      ['item-1'],
+    ],
+    [
+      'a filled row without an Item as the only one',
+      { lines: [blankPurchaseLine(), { ...line, itemId: '' }] },
+      ['item-1'],
+    ],
     ['a deleted Item', rows({ itemId: 'gone' }), ['item-0']],
     ['wrong Packs', rows({ packs: '0' }), ['packs-0']],
     ['a pack rate without Packs', rows({ rateKind: 'PACK' }), ['packs-0']],

@@ -274,6 +274,35 @@ describe('Purchase page', () => {
     expect(live.api.savePurchaseDraft).not.toHaveBeenCalled();
   });
 
+  it('does not save an edit while a filled row has no Item (#175)', async () => {
+    const { api } = liveApi({
+      amendPurchase: vi.fn().mockResolvedValue(billOf(registerRows[0])),
+    });
+    const user = await openBill(api);
+    await user.click(screen.getByRole('button', { name: 'Edit purchase' }));
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Reason for changes' }),
+      'Synthetic extra row',
+    );
+    await user.click(screen.getByRole('button', { name: '+ Add row' }));
+    const row = screen.getAllByRole('textbox', { name: /^Rate \d+$/ }).length;
+    const rate = screen.getByRole('textbox', { name: `Rate ${row}` });
+    await user.clear(rate);
+    await user.type(rate, '9.00');
+    await user.keyboard('{F8}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Not saved. Choose an Item for this line.',
+    );
+    expect(screen.getByRole('combobox', { name: `Item ${row}` })).toHaveFocus();
+    expect(rate).toHaveValue('9.00');
+    expect(api.amendPurchase).not.toHaveBeenCalled();
+
+    // Without the row, the edit is saved.
+    await user.click(screen.getByRole('button', { name: `Remove row ${row}` }));
+    await user.keyboard('{F8}');
+    await waitFor(() => expect(api.amendPurchase).toHaveBeenCalledOnce());
+  });
+
   it('Esc in Edit Purchase asks before discarding and returns to the purchase', async () => {
     const user = await openBill(liveApi().api);
     await user.click(screen.getByRole('button', { name: 'Edit purchase' }));
