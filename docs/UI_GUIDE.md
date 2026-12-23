@@ -9,6 +9,7 @@ Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISI
 - Compact, keyboard-first desktop layouts with readable type, visible focus and text status (not colour only).
 - Screen styles live in `workspace.css` inside `@media screen`; `print.css` loads last and stays independent. Colours, text sizes, spacing and corners come from `tokens.css` (screen only; older names point to it), with system fonts and local icons.
 - Money is right-aligned with tabular figures, never wrapped, and sorts by exact value.
+- The app fits the PC screen by itself (#207): `lib/wordSize.ts` has the rule and `services/word-size.ts` sets the zoom of the web view before the first picture. Never write sizes for one screen or a Windows text size into a page. Settings > Screen layout has Small, Normal and Big; the choice stays on the PC, not in a backup.
 - Check at 1024×768, 1366×768 and 1920×1080. Page-level vertical scroll; horizontal overflow stays inside the grid or table. Real Windows scaling is checked once on a release candidate, only if that release changed billing screen layout.
 
 ## Sidebar

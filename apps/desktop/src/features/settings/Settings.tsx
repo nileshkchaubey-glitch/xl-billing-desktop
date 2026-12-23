@@ -9,6 +9,7 @@ import type {
   Health,
   WorkspacePreferences,
   AppUpdateService,
+  WordSizeService,
 } from '../../../../../packages/contracts';
 import { Button } from '../../components/FormControls';
 import { ErrorBanner } from '../../components/ui';
@@ -140,10 +141,12 @@ export function Settings({
   previewInvoiceId,
   cloud,
   appUpdates,
+  wordSize,
   previewBlocked = false,
 }: {
   cloud?: CloudBackupModel;
   appUpdates?: AppUpdateService;
+  wordSize?: WordSizeService;
   previewBlocked?: boolean;
   onBackupBusy?: (busy: boolean) => void;
   onWorkspaceOpened?: () => void;
@@ -379,6 +382,7 @@ export function Settings({
               <ScreenLayoutSettings
                 api={api}
                 preferences={preferences}
+                wordSize={wordSize}
                 onSaved={onPreferences}
                 onChanged={(value) => reportUnsaved('settings-layout', value)}
                 onBusy={countSave}

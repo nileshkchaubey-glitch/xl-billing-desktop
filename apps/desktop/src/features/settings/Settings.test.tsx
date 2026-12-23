@@ -449,3 +449,40 @@ it('keeps the app locked until every form saved with one F8 is done', async () =
   );
   expect(onSaving).toHaveBeenLastCalledWith(false);
 });
+
+it('shows and keeps the size of words of this PC', async () => {
+  const user = userEvent.setup();
+  const save = vi.fn().mockResolvedValue(undefined);
+  const api = makeApi();
+  api.savePreferences = vi.fn(async (value) => value);
+  const view = (wordSize?: Parameters<typeof Settings>[0]['wordSize']) => (
+    <Settings
+      api={api}
+      wordSize={wordSize}
+      preferences={{ density: 'COMFORTABLE', salesColumns: 'STANDARD' }}
+      business={{ id: 'synthetic', name: 'Shop', address: '', phone: '' }}
+      onBusiness={vi.fn()}
+    />
+  );
+  // Not in a browser: there the page has its own zoom.
+  const page = render(view());
+  expect(screen.queryByLabelText(/Size of words/)).not.toBeInTheDocument();
+  page.unmount();
+
+  render(view({ start: vi.fn(), current: () => 'NORMAL', save }));
+  await user.click(screen.getByRole('link', { name: 'Business & Layout' }));
+  const size = screen.getByLabelText(/Size of words and buttons/);
+  expect(size).toHaveValue('NORMAL');
+  await user.selectOptions(size, 'BIG');
+  await user.click(screen.getByRole('button', { name: /Save screen layout/ }));
+  expect(await screen.findByText('Screen layout saved')).toBeVisible();
+  expect(save).toHaveBeenCalledExactlyOnceWith('BIG');
+  // Only the rows change: the size is not saved again.
+  await user.selectOptions(
+    screen.getByLabelText('Row height in lists'),
+    'COMPACT',
+  );
+  await user.click(screen.getByRole('button', { name: /Save screen layout/ }));
+  await waitFor(() => expect(api.savePreferences).toHaveBeenCalledTimes(2));
+  expect(save).toHaveBeenCalledOnce();
+});
