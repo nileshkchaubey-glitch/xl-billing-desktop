@@ -123,8 +123,10 @@ export function PurchaseLines({
       if (document.activeElement) revealRow(grid, document.activeElement);
     };
     window.addEventListener('resize', reveal);
+    // The last buy rate comes after the focus moved: make room for its popup.
+    reveal();
     return () => window.removeEventListener('resize', reveal);
-  }, []);
+  }, [rates]);
   return (
     <div className="card line-card purchase-lines">
       <div className="section-heading">

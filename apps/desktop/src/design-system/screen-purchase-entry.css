@@ -1,6 +1,6 @@
 /* New Purchase and Edit Purchase (#136). Values only from tokens.css, inside @media screen.
    The entry look is shared with New Sale in screen-bills.css; here is only what
-   is different: the teal work colour, more columns, more totals, the key list
+   is different: the teal work colour, more columns, more totals
    and the page after a save. */
 @media screen {
   .app-shell.premium-workspace:is(
@@ -52,12 +52,6 @@
       }
 
       /* Totals */
-      .purchase-totals .purchase-charges {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 104px);
-      }
-      .purchase-totals .purchase-paid-now {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 96px);
-      }
       .purchase-totals .summary-row strong {
         font-variant-numeric: tabular-nums;
       }
@@ -148,8 +142,20 @@
     .purchase-workspace {
     .purchase-meta {
       grid-template-columns:
-        minmax(220px, 480px) minmax(150px, 200px) 134px 134px
-        minmax(130px, 1fr);
+        minmax(220px, 1.4fr) 164px 134px 134px
+        minmax(180px, 1fr);
+    }
+    .purchase-totals .purchase-charges {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 96px);
+    }
+    .purchase-totals .purchase-paid-now {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 88px);
+    }
+    /* Only "Check rate" can stand in this Item box, never "Short". */
+    :is(.line-item:has(.line-stock-mark--rate), #form-parts)
+      .autocomplete
+      > input {
+      padding-right: 118px;
     }
     .purchase-line-table {
       min-width: 0;
@@ -203,6 +209,15 @@
         .purchase-totals > .purchase-hint {
           display: none;
         }
+        /* The text "Auto to the nearest rupee" has no room here; the
+           empty box says Auto. */
+        .purchase-totals .purchase-hint--long {
+          display: none;
+        }
+        .purchase-totals > .field-error {
+          grid-column: 1 / -1;
+          margin: 0;
+        }
         .purchase-totals .summary-row {
           position: relative;
         }
@@ -217,26 +232,20 @@
     }
   }
 
-  @container billing (min-width: 1400px) {
+  /* A small window with the menu open: the dates go to a second line. */
+  @container billing (max-width: 919px) {
     .app-shell.premium-workspace[data-billing-layout]:is(
         [data-screen='new-purchase'],
         [data-screen='edit-purchase']
       )
-      .purchase-line-table {
-      th:is(:nth-child(3), :nth-child(6)) {
-        width: 104px;
+      .purchase-workspace
+      .purchase-meta {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      .party-field {
+        grid-column: 1 / span 2;
       }
-      th:is(:nth-child(4), :nth-child(5)) {
-        width: 88px;
-      }
-      th:nth-child(7) {
-        width: 112px;
-      }
-      th:nth-child(8) {
-        width: 128px;
-      }
-      th:nth-child(9) {
-        width: 148px;
+      .party-info {
+        grid-area: 1 / 3;
       }
     }
   }

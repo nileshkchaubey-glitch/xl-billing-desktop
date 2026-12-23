@@ -187,7 +187,12 @@ export function PurchaseTotalsCard({
             disabled={saving}
           />
           {problemText('roundOff') ?? (
-            <small id="purchase-round-off-hint" className="purchase-hint">
+            <small
+              id="purchase-round-off-hint"
+              className={`purchase-hint${
+                form.roundOff.trim() || !totals ? ' purchase-hint--long' : ''
+              }`}
+            >
               {form.roundOff.trim()
                 ? 'Typed (−0.99 to 0.99)'
                 : totals
