@@ -1,8 +1,8 @@
 /* The one place for colours, text sizes, spacing and corners (#122, #129).
    Work-type colours (--work-*) stay in brand.css. Screen only: print layouts
    keep their own styles, so nothing here may move out of @media screen.
-   Older names (--ui-*, --primary, --muted, --border ...) point here until every
-   screen uses these names; #140 removes them. */
+   Older names (--ui-*, --primary, --muted, --border ...) that the older style
+   files still read point here; do not use them in new styles. */
 @media screen {
   :root {
     /* Surfaces */

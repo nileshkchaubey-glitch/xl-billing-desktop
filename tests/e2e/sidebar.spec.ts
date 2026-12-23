@@ -30,6 +30,23 @@ async function expectOpenGroup(page: Page, open: string | null) {
   ).toHaveCount(open ? 1 : 0);
 }
 
+/** Text on the sidebar that is smaller than the smallest size in tokens.css. */
+const smallText = (page: Page) =>
+  page
+    .locator('.sidebar')
+    .evaluate((sidebar) =>
+      [...sidebar.querySelectorAll<HTMLElement>('*')]
+        .filter(
+          (node) =>
+            node.checkVisibility() &&
+            [...node.childNodes].some(
+              (child) => child.nodeType === 3 && child.textContent?.trim(),
+            ) &&
+            parseFloat(getComputedStyle(node).fontSize) < 12,
+        )
+        .map((node) => node.textContent),
+    );
+
 async function openAnything(page: Page, text: string) {
   await page.keyboard.press('Control+k');
   const search = page.getByRole('combobox', {
@@ -230,6 +247,7 @@ test('one group is open at a time, and every page name fits in small and big win
     }
   }
   await assertNoSeriousAccessibilityIssues(page);
+  expect(await smallText(page)).toEqual([]);
 
   // With less motion asked for, a group opens and closes at once.
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -257,6 +275,7 @@ test('Ctrl+K opens a party, an item and an invoice through the real bridge', asy
 
   // From New Sale Focus Mode, Ctrl+K opens the sidebar and its search.
   let search = await openAnything(page, party.name);
+  expect(await smallText(page)).toEqual([]);
   await expect(
     page.getByRole('option', { name: new RegExp(`^${party.name}`) }),
   ).toHaveAttribute('aria-selected', 'true');
