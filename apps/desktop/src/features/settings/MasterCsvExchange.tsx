@@ -12,6 +12,7 @@ import type {
 } from '../../../../../packages/contracts';
 import { partyTypeLabel } from '../../lib/partyType';
 import { Button, Select } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import { useToast } from '../../components/SaveMessages';
 import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage, todayInIndia } from '../../lib/money';
@@ -257,7 +258,7 @@ export function MasterCsvExchange({
               aria-label="Master import preview"
               tabIndex={0}
             >
-              <table className="bill-table">
+              <ListTable name="CSV check" className="bill-table">
                 <thead>
                   <tr>
                     <th>Record</th>
@@ -294,7 +295,7 @@ export function MasterCsvExchange({
                     ));
                   })}
                 </tbody>
-              </table>
+              </ListTable>
             </div>
           </div>
           {updates.length > 0 ? (

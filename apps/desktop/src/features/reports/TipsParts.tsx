@@ -24,7 +24,7 @@ export function TipsBill({
       {onOpen ? (
         <button
           type="button"
-          className="invoice-link"
+          className="invoice-link tips-bill"
           {...(row ? { [ROW_FOCUS]: '' } : {})}
           disabled={disabled}
           onClick={() => onOpen(bill.id)}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
+import { ListTable } from '../../components/register/ListTable';
 import type { BillingApi, Party } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
 import { DiscardDialog } from '../../components/DiscardDialog';
@@ -230,7 +231,8 @@ export function PartyRegister({
             aria-label="Party list, scroll for all records"
             tabIndex={0}
           >
-            <table
+            <ListTable
+              name="Parties"
               ref={table}
               className="party-list-table"
               onKeyDown={registerRowKeys(table, searchInput)}
@@ -310,7 +312,7 @@ export function PartyRegister({
                   ]}
                 />
               )}
-            </table>
+            </ListTable>
           </div>
           {dueTotal.error && (
             <p className="party-total-problem" role="alert">

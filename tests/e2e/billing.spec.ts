@@ -167,8 +167,8 @@ test('five-line keyboard sale persists through Rust restart and matches print to
     ).toHaveText(line.finalQty);
     if (index < FIVE_LINE_ENTRY.length - 1) await page.keyboard.press('Enter');
   }
-  // Rate -> remove-row action -> Add row -> Notes -> discount type -> discount -> Received.
-  for (let tab = 0; tab < 6; tab += 1) await page.keyboard.press('Tab');
+  // Rate -> remove-row action -> Add row -> discount type -> discount -> Received.
+  for (let tab = 0; tab < 5; tab += 1) await page.keyboard.press('Tab');
   await expect(
     page.getByLabel('Received now (₹)', { exact: true }),
   ).toBeFocused();

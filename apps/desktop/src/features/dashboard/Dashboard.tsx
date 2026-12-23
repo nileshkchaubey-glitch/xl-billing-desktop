@@ -5,6 +5,7 @@ import type {
   DashboardProjection,
 } from '../../../../../packages/contracts';
 import { Button, Select } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import {
   registerRowKeys,
   ROW_FOCUS,
@@ -303,7 +304,8 @@ export function Dashboard({
                     aria-label="Last bills in this period"
                     tabIndex={0}
                   >
-                    <table
+                    <ListTable
+                      name="Last bills"
                       ref={recentTable}
                       className="bill-table"
                       onKeyDown={registerRowKeys(recentTable)}
@@ -377,7 +379,7 @@ export function Dashboard({
                           );
                         })}
                       </tbody>
-                    </table>
+                    </ListTable>
                   </div>
                 )}
               </div>

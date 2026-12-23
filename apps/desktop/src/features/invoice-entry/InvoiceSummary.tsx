@@ -1,3 +1,4 @@
+import { onEnter } from '../../components/entryKeys';
 import type { InvoiceInput } from '../../../../../packages/contracts';
 import { Input, Select, TextArea } from '../../components/FormControls';
 import { Field } from '../../components/ui';
@@ -38,6 +39,13 @@ export function InvoiceSummary({
   onReceivedChange,
   onPaymentMethodChange,
 }: Props) {
+  // Enter: Discount, Received now, Payment method (when shown), Save.
+  const next = (id?: string) =>
+    onEnter(
+      () =>
+        (id && document.getElementById(id)) ||
+        document.querySelector<HTMLElement>('.invoice-save-primary'),
+    );
   return (
     <div className="invoice-bottom">
       <div className="summary card" aria-label="Invoice summary">
@@ -46,7 +54,9 @@ export function InvoiceSummary({
           <strong>{preview ? money(preview.subtotal) : '—'}</strong>
         </div>
         <div className="summary-row">
-          <label htmlFor="discount-value">Discount</label>
+          <label htmlFor="discount-value">
+            Discount <kbd aria-hidden="true">F4</kbd>
+          </label>
           <div className="inline-money">
             <Select
               aria-label="Discount type"
@@ -58,11 +68,13 @@ export function InvoiceSummary({
               }}
               disabled={saving || editing}
             >
-              <option value="AMOUNT">₹ amount</option>
-              {!editing && <option value="PERCENT">% percent</option>}
+              <option value="AMOUNT">₹</option>
+              {!editing && <option value="PERCENT">%</option>}
             </Select>
             <Input
               id="discount-value"
+              aria-label="Discount"
+              aria-keyshortcuts="F4"
               money
               aria-invalid={!!problems.discount || undefined}
               aria-describedby={
@@ -72,6 +84,7 @@ export function InvoiceSummary({
               onChange={(event) => {
                 onDiscountChange(event.target.value);
               }}
+              onKeyDown={next('received-value')}
               disabled={saving}
             />
           </div>
@@ -101,6 +114,7 @@ export function InvoiceSummary({
               onChange={(event) => {
                 onReceivedChange(event.target.value);
               }}
+              onKeyDown={next('payment-method')}
               disabled={saving}
             />
             {problems.received && (
@@ -121,6 +135,7 @@ export function InvoiceSummary({
                   event.target.value as InvoiceInput['paymentMethod'],
                 );
               }}
+              onKeyDown={next()}
               disabled={saving}
             >
               {['Cash', 'Bank', 'UPI', 'Other'].map((method) => (
@@ -164,6 +179,7 @@ export function InvoiceNotes({
           value={notes}
           onChange={(event) => onNotesChange(event.target.value)}
           disabled={saving}
+          rows={2}
           maxLength={2000}
         />
       </Field>

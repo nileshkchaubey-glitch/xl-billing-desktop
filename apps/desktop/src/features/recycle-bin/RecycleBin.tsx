@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
+import { ListTable } from '../../components/register/ListTable';
 import type {
   BillingApi,
   RecycleBinEntry,
@@ -276,7 +277,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
           aria-label="Deleted transactions table"
           tabIndex={0}
         >
-          <table className="bill-table" ref={table}>
+          <ListTable name="Recycle Bin" className="bill-table" ref={table}>
             <caption className="sr-only">Deleted transactions</caption>
             <thead>
               <tr>
@@ -325,7 +326,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ListTable>
           {!loading && !error && !invalidRange && visible.length === 0 && (
             <div className="list-no-matches" role="status">
               <h2>
@@ -395,7 +396,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
               aria-label="Deleted purchase bills table"
               tabIndex={0}
             >
-              <table className="bill-table">
+              <ListTable name="Recycle Bin purchases" className="bill-table">
                 <caption className="sr-only">Deleted purchase bills</caption>
                 <thead>
                   <tr>
@@ -423,7 +424,7 @@ export function RecycleBin({ api }: { api: BillingApi }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </ListTable>
               {!purchasesLoading && !purchaseError && !purchaseRows.length && (
                 <div className="list-no-matches" role="status">
                   <h2>No deleted purchases</h2>

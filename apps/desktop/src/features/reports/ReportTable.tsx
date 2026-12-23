@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
+import { ListTable } from '../../components/register/ListTable';
 import {
   RegisterExport,
   useRegisterPrint,
@@ -23,7 +24,7 @@ export interface ReportColumn<T> {
   key: string;
   label: string;
   numeric?: boolean;
-  /** A name or other long text: it may use two lines. */
+  /** A name or other long text: in a narrow column it ends with "…". */
   long?: boolean;
   cell: (row: T) => ReactNode;
   /** Plain text for CSV. */
@@ -131,7 +132,7 @@ export function ReportTable<T>({
       }
     >
       {shown.length > 0 && (
-        <table className="report-table bill-table">
+        <ListTable key={name} name={name} className="report-table bill-table">
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
@@ -194,7 +195,7 @@ export function ReportTable<T>({
               }))}
             />
           )}
-        </table>
+        </ListTable>
       )}
     </ReportResults>
   );

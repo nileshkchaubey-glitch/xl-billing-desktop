@@ -178,7 +178,11 @@ export const pageScrollingAndChoices = async () => {
             'No nested vertical item scrolling',
           );
           assert.equal(metrics.gridScrollTop, 0);
-          if (count >= 15)
+          // 15 low rows (#208) can fit a 1080px window; 40 rows never do.
+          if (
+            count >= 40 ||
+            metrics.input.bottom + metrics.pageScrollTop > metrics.footer.top
+          )
             assert.ok(
               metrics.pageScrollTop > 0,
               'New row must reveal itself in the main page',
@@ -235,7 +239,18 @@ export const pageScrollingAndChoices = async () => {
             },
             {
               name: 'refresh',
-              run: () => command('POST', '/refresh', {}),
+              // The next check starts in New Sale, so wait until it is open.
+              run: async () => {
+                await command('POST', '/refresh', {});
+                await until(
+                  () =>
+                    execute(
+                      () =>
+                        !!document.querySelector('input[aria-label="Party"]'),
+                    ),
+                  'New Sale did not open after the reload',
+                );
+              },
             },
           ]
         : [

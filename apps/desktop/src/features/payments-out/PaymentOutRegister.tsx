@@ -5,6 +5,7 @@ import type {
   SupplierPaymentDetail,
 } from '../../../../../packages/contracts';
 import { usePageMemory } from '../../components/pageMemory';
+import { ListTable } from '../../components/register/ListTable';
 import { Button, Select, TextArea } from '../../components/FormControls';
 import { useToast } from '../../components/SaveMessages';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -298,7 +299,8 @@ export function PaymentOutRegister({
           aria-label="Payment-Out records"
           tabIndex={0}
         >
-          <table
+          <ListTable
+            name="Payment-Out"
             ref={tableRef}
             className="bill-table"
             onKeyDown={registerRowKeys(tableRef)}
@@ -357,7 +359,7 @@ export function PaymentOutRegister({
                       </small>
                     )}
                   </td>
-                  <td>
+                  <td className="payment-out-bills">
                     {payment.allocations.map((row) => (
                       <small
                         key={`${row.kind}:${row.targetId}`}
@@ -409,7 +411,7 @@ export function PaymentOutRegister({
                 ]}
               />
             )}
-          </table>
+          </ListTable>
         </div>
         {records && !sorted.length && (
           <p className="payment-out-empty">

@@ -58,6 +58,10 @@
     border-collapse: collapse;
     font-size: var(--fs-13);
   }
+  /* This cell has only small texts. */
+  :is(.payment-out-bills, #form-parts) > small:first-child {
+    margin-left: 0;
+  }
   .payment-out-detail :is(th, td) {
     height: var(--control);
     padding: var(--sp-4) var(--sp-12);

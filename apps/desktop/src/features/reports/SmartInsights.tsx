@@ -6,6 +6,7 @@ import type {
   Party,
 } from '../../../../../packages/contracts';
 import { Button } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import { ErrorBanner } from '../../components/ui';
 import {
   errorMessage,
@@ -204,7 +205,10 @@ export function SmartInsights({
             }
           >
             {dues.length > 0 && (
-              <table className="report-table bill-table">
+              <ListTable
+                name="Ask for payment"
+                className="report-table bill-table"
+              >
                 <caption className="sr-only">
                   Parties to ask for payment first
                 </caption>
@@ -242,7 +246,7 @@ export function SmartInsights({
                       </tr>
                     ))}
                 </tbody>
-              </table>
+              </ListTable>
             )}
           </ReportResults>
           <ReportResults
@@ -274,7 +278,7 @@ export function SmartInsights({
             }
           >
             {items.length > 0 && (
-              <table className="report-table bill-table">
+              <ListTable name="Top items" className="report-table bill-table">
                 <caption className="sr-only">
                   Items sold in the last 7 and 30 days
                 </caption>
@@ -318,7 +322,7 @@ export function SmartInsights({
                     ),
                   )}
                 </tbody>
-              </table>
+              </ListTable>
             )}
           </ReportResults>
         </>

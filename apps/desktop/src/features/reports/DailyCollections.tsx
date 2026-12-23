@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { BillingApi, Party } from '../../../../../packages/contracts';
 import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
+import { ListTable } from '../../components/register/ListTable';
 import { ErrorBanner } from '../../components/ui';
 import {
   displayDate,
@@ -163,7 +164,10 @@ export function DailyCollections({
         }
       >
         {summary && summary.days.length > 0 && (
-          <table className="report-table bill-table">
+          <ListTable
+            name="Daily collection"
+            className="report-table bill-table"
+          >
             <caption className="sr-only">
               Money received each day by method
             </caption>
@@ -221,7 +225,7 @@ export function DailyCollections({
                 },
               ]}
             />
-          </table>
+          </ListTable>
         )}
       </ReportResults>
     </ReportPage>

@@ -56,7 +56,7 @@
         font-size: var(--fs-13);
       }
       .billing-view-controls .button {
-        height: var(--control);
+        height: var(--box-height, var(--control));
         min-height: 0;
         padding: 0 var(--sp-12);
         border-color: var(--line);
@@ -102,7 +102,7 @@
 
       /* The id form-parts is only for rank, as in form-parts.css. */
       :is(.invoice-edit-reason, #form-parts) textarea {
-        min-height: var(--control);
+        min-height: var(--box-height, var(--control));
       }
 
       /* Party and dates */
@@ -240,7 +240,7 @@
         box-shadow: inset 3px 0 0 var(--accent);
       }
       .line-table input {
-        height: calc(var(--control) - var(--sp-8));
+        height: calc(var(--box-height, var(--control)) - var(--sp-8));
         min-height: 0;
         border: 1px solid var(--line);
         border-radius: var(--r-6);
@@ -260,7 +260,9 @@
         box-shadow: inset 0 0 0 1px var(--danger);
       }
       .line-table .autocomplete > .autocomplete-icon {
-        top: calc((var(--control) - var(--sp-8) - var(--sp-16)) / 2);
+        top: calc(
+          (var(--box-height, var(--control)) - var(--sp-8) - var(--sp-16)) / 2
+        );
       }
       .line-table :is(.row-number, .unit-cell) {
         color: var(--text-2);
@@ -337,7 +339,7 @@
         font-weight: 600;
       }
       .summary #received-value {
-        height: var(--control);
+        height: var(--box-height, var(--control));
         padding: 0 var(--sp-12);
         font-size: var(--fs-14);
       }

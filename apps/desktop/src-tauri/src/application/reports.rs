@@ -278,15 +278,15 @@ impl Backend {
         if let Some(widths) = &mut input.sales_column_widths {
             // Display pixels only. Money and persisted invoice snapshots are untouched.
             for (width, min, max) in [
-                (&mut widths.sr_no, 72, 140),
-                (&mut widths.invoice, 140, 420),
-                (&mut widths.date, 120, 240),
-                (&mut widths.party, 140, 640),
-                (&mut widths.total, 160, 480),
-                (&mut widths.received, 160, 480),
-                (&mut widths.due, 160, 480),
-                (&mut widths.status, 140, 280),
-                (&mut widths.actions, 64, 120),
+                (&mut widths.sr_no, 72, 1600),
+                (&mut widths.invoice, 140, 1600),
+                (&mut widths.date, 120, 1600),
+                (&mut widths.party, 140, 1600),
+                (&mut widths.total, 160, 1600),
+                (&mut widths.received, 160, 1600),
+                (&mut widths.due, 160, 1600),
+                (&mut widths.status, 140, 1600),
+                (&mut widths.actions, 64, 1600),
             ] {
                 if let Some(value) = width {
                     *value = (*value).clamp(min, max);

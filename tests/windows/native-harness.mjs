@@ -1266,8 +1266,8 @@ export async function enterLines(count, printOnly = false) {
     );
     if (index + 1 < count) await press('Enter');
   }
-  // Rate -> Remove row -> Add row -> Notes -> discount kind -> discount -> received.
-  for (let tab = 0; tab < 6; tab += 1) await press('Tab');
+  // Rate -> Remove row -> Add row -> discount kind -> discount -> received.
+  for (let tab = 0; tab < 5; tab += 1) await press('Tab');
   await expectActive('Received now (₹)');
   await replace('50.00');
   return Date.now() - started;
@@ -1330,8 +1330,9 @@ export async function layout(count, width, height, columns = '') {
     );
   } else {
     assert.ok(
-      metrics.summary.top >= metrics.lineScroll.bottom - 1,
-      `Summary must follow the full item grid on narrow screens: ${JSON.stringify(metrics)}`,
+      metrics.summary.bottom <= metrics.footer.top + 1 &&
+        metrics.footer.top - metrics.summary.top < 100,
+      `Summary must be a strip right above the Save bar on narrow screens: ${JSON.stringify(metrics)}`,
     );
   }
   assert.ok(

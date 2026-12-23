@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
-import type { Invoice, Party } from '../../packages/contracts';
+import type { Invoice, Party, StockCorrection } from '../../packages/contracts';
 import { backendCommand, seedMasters, syntheticInvoice } from './helpers';
 
 test('New Sale visual checkpoint retains Party history, opening due and real payment controls', async ({
@@ -179,4 +179,68 @@ test('New Sale shows each mistake at its field and keeps the Save bar inside the
   ).toBeVisible();
   await page.getByRole('button', { name: '+ New Sale', exact: true }).click();
   await expect(page.getByText(/^Last saved: .+ · ₹/)).toBeInViewport();
+});
+
+test('a short item keeps its row on one line; the stock pops up under the Item (#208)', async ({
+  page,
+  request,
+}) => {
+  expect((await request.post('/__test/reset')).ok()).toBe(true);
+  const { party, items } = await seedMasters(request);
+  await backendCommand<StockCorrection>(request, 'save_opening_stock', {
+    input: {
+      idempotencyKey: 'e2e-short-208',
+      startDate: '2026-01-01',
+      lines: [{ itemId: items[0].id, qty: '10', costRatePaise: '120' }],
+    },
+  });
+  const draft = syntheticInvoice(party, items[0], 'short-208', 3);
+  await backendCommand(request, 'save_draft', { input: draft });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Resume draft' }).click();
+  const popup = page.locator('.line-stock:visible');
+  for (const viewport of [
+    { width: 1920, height: 1080 },
+    { width: 1366, height: 768 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const row of [1, 3]) {
+      await page.getByLabel(`Packs ${row}`, { exact: true }).focus();
+      await expect(popup).toHaveCount(1);
+      await expect(popup).toContainText('Short: will be');
+      await expect(popup).toBeInViewport({ ratio: 1 });
+      const below = (await popup.boundingBox())!;
+      const line = page.locator('.line-table tbody tr').nth(row - 1);
+      expect((await line.boundingBox())!.height).toBeLessThanOrEqual(40);
+      for (const name of ['Packs', 'Qty', 'Rate']) {
+        const box = (await page
+          .getByLabel(`${name} ${row}`, { exact: true })
+          .boundingBox())!;
+        // Beside or above the popup, never under it.
+        expect(
+          box.x >= below.x + below.width || box.y + box.height <= below.y,
+        ).toBe(true);
+      }
+    }
+    await expect(page.getByTestId('grand-total')).toBeInViewport({ ratio: 1 });
+  }
+  // By keyboard: dates to the first Item, then Discount to the Save button.
+  await page.getByLabel('Bill date', { exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel(/^Due date/)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('combobox', { name: 'Item 1', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('F4');
+  await expect(page.getByLabel('Discount', { exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByLabel('Received now (₹)', { exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('button', { name: 'Save invoice F8', exact: true }),
+  ).toBeFocused();
 });

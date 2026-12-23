@@ -205,7 +205,7 @@ export function Home({
       <div
         className={right ? 'home-columns' : 'home-columns home-columns--one'}
       >
-        <div className="home-column">
+        <div className="home-column home-column--period">
           <Dashboard
             {...period}
             presentation={presentation}

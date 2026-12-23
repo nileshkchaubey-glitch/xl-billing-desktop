@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
+import { ListTable } from '../../components/register/ListTable';
 import type { Item } from '../../../../../packages/contracts';
 import { EmptyState } from '../../components/EmptyState';
 import { Button, Select } from '../../components/FormControls';
@@ -284,7 +285,8 @@ export function ItemRegister({
                   aria-label="Items, scroll horizontally for all columns"
                   tabIndex={0}
                 >
-                  <table
+                  <ListTable
+                    name="Items"
                     ref={table}
                     className="bill-table item-table"
                     onKeyDown={registerRowKeys(table, searchInput)}
@@ -361,7 +363,7 @@ export function ItemRegister({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </ListTable>
                 </div>
                 <ListPages
                   page={page}

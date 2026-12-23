@@ -8,6 +8,7 @@ import type {
   Party,
 } from '../../../../../packages/contracts';
 import { Input } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import { registerRowKeys } from '../../components/register/rowKeyboard';
 import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage, money, todayInIndia } from '../../lib/money';
@@ -270,7 +271,8 @@ export function DemandTrends({
             }
           >
             {data.rows.length > 0 && (
-              <table
+              <ListTable
+                name="Top selling items"
                 ref={table}
                 className="report-table report-table--wide bill-table"
                 onKeyDown={registerRowKeys(table)}
@@ -322,12 +324,12 @@ export function DemandTrends({
                         {savedQuantity(row.prior.quantityMicroUnits)}
                       </td>
                       <td className="sales-money">
-                        {savedQuantity(row.quantityChange.absolute)}
-                        {row.quantityChange.percent !== null &&
-                          ` (${row.quantityChange.percent}%)`}
                         {row.quantityTrend && !incomplete && (
                           <small>{trends[row.quantityTrend]}</small>
                         )}
+                        {savedQuantity(row.quantityChange.absolute)}
+                        {row.quantityChange.percent !== null &&
+                          ` (${row.quantityChange.percent}%)`}
                       </td>
                       <td className="sales-money">
                         {money(row.current.lineValuePaise)}
@@ -360,7 +362,7 @@ export function DemandTrends({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </ListTable>
             )}
           </ReportResults>
         </>

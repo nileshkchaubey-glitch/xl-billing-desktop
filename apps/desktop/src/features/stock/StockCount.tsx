@@ -13,6 +13,7 @@ import type {
   StockCorrection,
 } from '../../../../../packages/contracts';
 import { Button, Input, Select } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import { filterRegisterRows } from '../../components/RegisterSearch';
 import {
   ListHeading,
@@ -347,7 +348,7 @@ export function StockCount({
             tabIndex={-1}
             onFocus={(event) => revealAboveSaveBar(event.target)}
           >
-            <table ref={tableRef}>
+            <ListTable name="Stock count" ref={tableRef}>
               <thead>
                 <tr>
                   <th scope="col">Item</th>
@@ -436,7 +437,7 @@ export function StockCount({
                   );
                 })}
               </tbody>
-            </table>
+            </ListTable>
             {!visibleRows.length && (
               <p className="stock-empty">
                 {rows.length

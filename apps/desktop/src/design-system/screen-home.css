@@ -1,4 +1,4 @@
-/* Home (#138, #186). Values only from tokens.css and brand.css, inside
+/* Home (#138, #186, #205). Values only from tokens.css and brand.css, inside
    @media screen. Four cards of now on top, the chosen period on the left, what
    needs work now on the right. The colour of a card icon is the work colour of
    the page that it opens; every other colour is a status.
@@ -10,7 +10,7 @@
     --screen-work-soft: var(--accent-soft);
   }
   .home-page {
-    max-width: 1500px;
+    max-width: 1760px;
     margin: 0 auto;
     color: var(--text);
     font-size: var(--fs-14);
@@ -254,6 +254,7 @@
     border: 1px solid var(--line);
     border-radius: var(--r-10);
     background: var(--panel);
+    container-type: inline-size;
   }
   .home-now-card--payment-in {
     --work: var(--work-payment-in);
@@ -305,8 +306,9 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  /* A long amount gets smaller, so it stays on one line in a small card. */
   .home-now-card > strong {
-    font-size: var(--fs-28);
+    font-size: clamp(var(--fs-16), 11cqi, var(--fs-28));
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
@@ -316,18 +318,36 @@
     min-height: 22px;
   }
 
-  /* Left: the chosen period. Right: what needs work now. */
+  /* Left: the chosen period. Right: what needs work now, as high as the left.
+     Below both: the last bills over the full width. */
   .home-columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    align-items: start;
+    grid-template-areas: 'period' 'right' 'bills';
     gap: var(--sp-12);
+  }
+  .home-columns--one {
+    grid-template-areas: 'period' 'bills';
   }
   .home-column {
     display: flex;
     flex-direction: column;
     gap: var(--sp-12);
     min-width: 0;
+    grid-area: right;
+  }
+  .home-column--period {
+    display: contents;
+  }
+  .home-column--period > .home-panel {
+    grid-area: period;
+  }
+  .home-column--period > .home-bills {
+    grid-area: bills;
+    min-width: 0;
+  }
+  .home-column > .home-panel:last-child {
+    flex: 1 1 auto;
   }
   /* Change against the time before: green is good, red is bad. */
   .home-change {
@@ -692,28 +712,44 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* Ask for payment: two lines for each party. */
+  /* Ask for payment: the name over its small text, then the amount and the
+     buttons. In a narrow panel the buttons go below the amount. */
+  .home-ask {
+    container-type: inline-size;
+  }
   .home-late {
     color: var(--due);
   }
   .home-ask li {
     display: grid;
+    grid-template-areas: 'name amount buttons' 'small amount buttons';
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    justify-content: stretch;
+    gap: var(--sp-4) var(--sp-16);
   }
-  .home-ask li > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-8);
-    min-width: 0;
+  .home-ask .home-name {
+    grid-area: name;
+  }
+  .home-ask .home-small {
+    grid-area: small;
   }
   .home-ask strong {
-    flex: none;
+    grid-area: amount;
     font-variant-numeric: tabular-nums;
+    text-align: right;
   }
-  .home-ask li span:last-child {
+  .home-ask-buttons {
     display: flex;
-    flex: none;
+    grid-area: buttons;
+    justify-content: flex-end;
     gap: var(--sp-8);
+  }
+  @container (max-width: 470px) {
+    .home-ask li {
+      grid-template-areas: 'name amount' 'small buttons';
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--sp-4) var(--sp-8);
+    }
   }
   button.home-name {
     padding: 0;
@@ -739,6 +775,8 @@
   :is(.home-reminder textarea, #form-parts).form-input {
     width: 100%;
     height: auto;
+    /* On a low screen the message scrolls, so the title and buttons stay. */
+    max-height: max(120px, calc(100dvh - 400px));
     line-height: 1.5;
   }
   .home-phone {
@@ -767,7 +805,8 @@
 
   @media (min-width: 1280px) {
     .home-columns:not(.home-columns--one) {
-      grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+      grid-template-areas: 'period right' 'bills bills';
+      grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
     }
   }
   @media (max-width: 1100px) {

@@ -889,14 +889,6 @@
   .receipt-history table {
     min-width: 730px;
   }
-  .receipt-history td:nth-child(2) {
-    max-width: 200px;
-    overflow-wrap: anywhere;
-  }
-  .receipt-history .record-subtitle {
-    max-width: 220px;
-    overflow-wrap: anywhere;
-  }
   .receipt-history td:last-child .text-button {
     margin-inline-end: 8px;
   }
@@ -2072,10 +2064,6 @@
 
   .report-panel[data-expanded='true'] .report-scroll {
     max-height: max(280px, 72dvh);
-  }
-
-  .report-panel:not(.reports-embedded) .report-scroll {
-    scrollbar-gutter: stable;
   }
 }
 

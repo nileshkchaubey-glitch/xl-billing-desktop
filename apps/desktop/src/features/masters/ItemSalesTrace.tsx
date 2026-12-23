@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import { usePageMemory } from '../../components/pageMemory';
 import type {
   BillingApi,
@@ -257,7 +258,8 @@ export function ItemSalesTrace({
             aria-busy={!current}
             tabIndex={0}
           >
-            <table
+            <ListTable
+              name="Item sales history"
               ref={table}
               className="bill-table item-table"
               onKeyDown={registerRowKeys(table, itemInput)}
@@ -324,7 +326,7 @@ export function ItemSalesTrace({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </ListTable>
           </div>
           <div className="list-pages">
             <span className="list-keys">

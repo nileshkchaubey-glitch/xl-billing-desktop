@@ -1,0 +1,507 @@
+/* New Sale and Edit Invoice: more rows on the screen, less empty space.
+   Values only from tokens.css and brand.css. */
+@media screen {
+  .app-shell.premium-workspace[data-billing-layout]:is(
+      [data-screen='new'],
+      [data-screen='edit']
+    ) {
+    /* Lower boxes, so more item rows fit. */
+    --box-height: var(--control-low);
+
+    .main-content.editor-content {
+      padding-bottom: 72px;
+    }
+
+    .invoice-workspace {
+      .new-sale-heading {
+        margin-bottom: var(--sp-8);
+        padding: 6px 14px;
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+      /* One line: a longer draft text ends with "…" and never makes the heading
+         higher, so the items do not move while you type. An error wraps. */
+      .new-sale-title {
+        flex-wrap: nowrap;
+      }
+      .new-sale-title > :is(h1, .list-chip) {
+        flex: none;
+        white-space: nowrap;
+      }
+      .new-sale-title .draft-chip:not(.draft-chip--error) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .new-sale-heading .button {
+        height: 30px;
+        padding: 0 10px;
+        font-size: var(--fs-13);
+      }
+
+      /* Party, dates, due and old bills in one line */
+      .invoice-meta {
+        grid-template-columns: minmax(240px, 1.4fr) 134px 134px minmax(
+            220px,
+            1fr
+          );
+        gap: var(--sp-8) var(--sp-12);
+        padding: 6px var(--sp-12) 10px;
+      }
+      .invoice-meta .field {
+        gap: 2px;
+      }
+      .invoice-meta .field > :is(span, label) {
+        white-space: nowrap;
+      }
+      /* The id form-parts is only for rank, as in form-parts.css. */
+      :is(.party-field, #form-parts) .autocomplete > input {
+        font-size: var(--fs-16);
+        font-weight: 600;
+      }
+      .party-info {
+        display: grid;
+        align-content: end;
+        justify-items: start;
+        gap: var(--sp-4);
+        min-height: 54px;
+      }
+      .party-info:has(details[open]) {
+        grid-column: 1 / -1;
+        justify-items: stretch;
+      }
+      /* One line: a long city ends with "…", so the items never move down. */
+      .party-outstanding {
+        flex-wrap: nowrap;
+        max-width: 100%;
+        margin: 0;
+      }
+      .party-due-chip {
+        flex: none;
+        white-space: nowrap;
+      }
+      .party-city {
+        overflow: hidden;
+        min-width: 0;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .party-info .party-history {
+        margin: 0;
+        border: 0;
+        background: none;
+      }
+      .party-info .billing-party-history > summary {
+        min-height: 0;
+        padding: 0;
+        color: var(--accent-hover);
+        line-height: 22px;
+      }
+
+      /* Totals and notes on the right */
+      .invoice-entry-layout {
+        grid-template-columns: minmax(0, 1fr) 296px;
+        align-items: start;
+        gap: var(--sp-8);
+      }
+      .invoice-side {
+        position: sticky;
+        top: var(--sp-8);
+        display: grid;
+        gap: var(--sp-8);
+        max-height: calc(100dvh - 72px);
+        overflow-y: auto;
+      }
+      .invoice-bottom {
+        position: static;
+        max-height: none;
+        overflow: visible;
+      }
+
+      /* Items: one line for each */
+      .line-card {
+        margin-bottom: 0;
+        /* The stock popup of the last row may lie over the edge. */
+        overflow: visible;
+      }
+      .line-card .section-heading {
+        min-height: 0;
+        padding: var(--sp-4) var(--sp-12);
+      }
+      .line-card .section-heading h2 {
+        font-size: var(--fs-14);
+      }
+      .line-table-wrap {
+        overflow: visible;
+      }
+      .line-table thead th {
+        position: sticky;
+        z-index: 2;
+        top: 0;
+        height: 28px;
+        background: var(--screen-work-soft);
+      }
+      .line-table thead th.item-column {
+        padding-left: 14px;
+      }
+      .line-table tbody td {
+        padding-block: 2px;
+      }
+      .line-table input {
+        height: 28px;
+        font-weight: 600;
+      }
+      .line-table th:is(:nth-child(3), :nth-child(4)) {
+        width: 76px;
+      }
+      .line-table th:nth-child(5) {
+        width: 84px;
+      }
+      .line-table th:nth-child(6) {
+        width: 52px;
+      }
+      .line-table th:nth-child(7) {
+        width: 116px;
+      }
+      .line-table tbody :is(.final-qty, .amount-column) {
+        color: var(--screen-work);
+      }
+      /* The Item box; a short item has its chip inside the box. */
+      .line-item {
+        position: relative;
+      }
+      .line-item > .line-problem {
+        margin: 0;
+      }
+      .line-table .line-meta {
+        display: none;
+      }
+      .line-stock-mark {
+        position: absolute;
+        top: 5px;
+        right: 34px;
+        padding: 0 var(--sp-8);
+        border-radius: var(--r-full);
+        background: var(--part-soft);
+        color: var(--part);
+        font-size: var(--fs-12);
+        font-weight: 600;
+        line-height: 18px;
+        pointer-events: none;
+      }
+      :is(.line-item:has(.line-stock-mark), #form-parts) .autocomplete > input {
+        padding-right: 92px;
+        border-color: var(--part);
+      }
+      :is(.line-item:has(.line-stock-mark--rate), #form-parts)
+        .autocomplete
+        > input {
+        padding-right: 164px;
+      }
+      /* Stock pops up under the Item while its row is in use. It lies over the
+         row below, never over Packs, Qty or Rate, and moves nothing. */
+      .line-item > .line-stock {
+        position: absolute;
+        z-index: 4;
+        top: calc(100% + 3px);
+        left: 0;
+        display: none;
+        width: max-content;
+        flex-wrap: nowrap;
+        gap: 0 var(--sp-12);
+        align-items: center;
+        margin: 0;
+        padding: 6px var(--sp-12);
+        border: 1px solid var(--field-line);
+        border-radius: var(--r-6);
+        background: var(--panel);
+        box-shadow: var(--shadow-popup);
+        font-size: var(--fs-13);
+        line-height: 18px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .line-item > .line-stock::before {
+        position: absolute;
+        top: -5px;
+        left: 18px;
+        width: 8px;
+        height: 8px;
+        border: 1px solid var(--field-line);
+        border-right: 0;
+        border-bottom: 0;
+        background: inherit;
+        content: '';
+        rotate: 45deg;
+      }
+      tr:focus-within
+        .line-item:not(:has([aria-expanded='true']))
+        > .line-stock,
+      .line-item:has(.line-stock-mark):hover:not(:has([aria-expanded='true']))
+        > .line-stock {
+        display: flex;
+      }
+      .line-item > .line-stock:has(.line-stock-short),
+      .line-item > .line-stock:has(.line-stock-short)::before {
+        border-color: var(--part);
+        background: var(--part-soft);
+        color: var(--part);
+      }
+      .line-stock .line-stock-now {
+        color: inherit;
+        font-weight: 400;
+      }
+      .line-table .line-stock .line-stock-short {
+        order: -1;
+        padding: 0;
+        font-size: var(--fs-14);
+        font-weight: 700;
+      }
+
+      /* A strange rate: its box is amber; the reason is in the popup. */
+      .line-table td.rate-check input {
+        border-color: var(--part);
+        background: var(--part-soft);
+      }
+
+      /* Totals card with the colours of the old one */
+      .invoice-bottom .summary {
+        padding: var(--sp-8) var(--sp-12) var(--sp-12);
+      }
+      .invoice-bottom .summary-row {
+        min-height: 32px;
+        align-items: center;
+        padding-block: 2px;
+      }
+      .invoice-bottom
+        .summary-row:is(:has(.form-input, .form-select), #form-parts) {
+        display: grid;
+        grid-template-columns: 116px minmax(0, 1fr);
+      }
+      .summary-row > label {
+        margin: 0;
+        white-space: nowrap;
+        font-size: var(--fs-13);
+      }
+      .summary-problem {
+        grid-column: 1 / -1;
+      }
+      .summary .inline-money {
+        grid-template-columns: 54px minmax(0, 1fr);
+        gap: 6px;
+      }
+      :is(.summary .inline-money, #form-parts) select {
+        padding-inline: var(--sp-8) 0;
+      }
+      .summary #payment-method {
+        width: 100%;
+      }
+      .summary #received-value {
+        background: var(--paid-soft);
+        font-weight: 600;
+      }
+      .invoice-bottom .summary-row.grand-total {
+        margin-block: 6px;
+        padding: var(--sp-4) var(--sp-12);
+        border: 1px solid var(--accent);
+        border-radius: var(--r-6);
+        background: var(--screen-work-soft);
+      }
+      .invoice-bottom .summary-row.balance {
+        margin-top: var(--sp-4);
+        padding: var(--sp-4) var(--sp-12);
+        border-radius: var(--r-6);
+        background: var(--paid-soft);
+        font-weight: 600;
+      }
+      .invoice-bottom .summary-row.balance--due {
+        background: var(--due-soft);
+      }
+      .invoice-notes {
+        margin: 0;
+        padding: 6px var(--sp-12) 10px;
+      }
+      :is(.invoice-notes, #form-parts) textarea {
+        min-height: 60px;
+        height: 60px;
+      }
+
+      .invoice-actions {
+        padding-block: 6px;
+      }
+      .invoice-actions .button {
+        height: var(--box-height, var(--control));
+      }
+      /* The totals stay on the screen in their own card. */
+      .invoice-action-totals {
+        display: none;
+      }
+    }
+  }
+
+  /* Less room on the side: Party info goes under the boxes in one line. */
+  @container billing (max-width: 1239px) {
+    .app-shell.premium-workspace[data-billing-layout]:is(
+        [data-screen='new'],
+        [data-screen='edit']
+      ) {
+      .invoice-workspace {
+        /* Room for the strip; the page keeps room for the Save bar itself. */
+        padding-bottom: calc(
+          var(--totals-side, 70px) + var(--save-bar, 45px) - 45px
+        );
+        /* Only the icons, with the name for a screen reader and on hover. */
+        .billing-view-controls .button > span {
+          position: absolute;
+          overflow: hidden;
+          width: 1px;
+          height: 1px;
+          clip-path: inset(50%);
+        }
+        .new-sale-title .draft-chip {
+          min-inline-size: 0;
+        }
+        .invoice-entry-layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        /* The totals are a strip above the Save bar. */
+        .invoice-side {
+          position: fixed;
+          z-index: 3;
+          top: auto;
+          right: 0;
+          bottom: var(--save-bar, 45px);
+          left: var(--navigation-width);
+          grid-template-columns: minmax(0, 1fr) 150px;
+          align-items: end;
+          gap: var(--sp-8);
+          max-height: none;
+          overflow: visible;
+          padding: 6px 14px;
+          border-top: 1px solid var(--line);
+          background: var(--panel);
+        }
+        .invoice-side :is(.summary, .invoice-notes) {
+          padding: 0;
+          border: 0;
+        }
+        .invoice-bottom .summary {
+          display: flex;
+          align-items: end;
+          gap: var(--sp-8);
+        }
+        .invoice-bottom .summary-row,
+        .invoice-bottom
+          .summary-row:is(:has(.form-input, .form-select), #form-parts) {
+          display: grid;
+          flex: 1 1 100px;
+          grid-template-columns: minmax(0, 1fr);
+          align-content: end;
+          gap: 2px;
+          min-height: 52px;
+          margin: 0;
+          padding-block: 0;
+          font-size: var(--fs-13);
+        }
+        .invoice-bottom .summary-row strong {
+          text-align: left;
+          white-space: nowrap;
+          line-height: 28px;
+        }
+        .invoice-bottom .summary-row:first-child {
+          flex-grow: 0;
+        }
+        .invoice-bottom .summary-row:is(:has(.inline-money), .grand-total) {
+          flex-basis: 148px;
+        }
+        .invoice-bottom .summary-row:is(.grand-total, .balance) {
+          margin: 0;
+          padding: 2px var(--sp-8);
+        }
+        .invoice-bottom .summary-row.grand-total strong {
+          font-size: var(--fs-20);
+          line-height: 28px;
+        }
+        .invoice-notes .field {
+          gap: 2px;
+        }
+        /* A box that gets the focus scrolls above the strip and the Save bar. */
+        .line-table :is(input, button) {
+          scroll-margin-bottom: 96px;
+        }
+        :is(.invoice-notes, #form-parts) textarea {
+          height: var(--box-height, var(--control));
+          min-height: 0;
+          resize: none;
+        }
+      }
+    }
+  }
+
+  /* Wide window: the boxes keep a size that the eye can follow, so the form
+     does not stretch. The totals get a little more room. */
+  @container billing (min-width: 1400px) {
+    .app-shell.premium-workspace[data-billing-layout]:is(
+        [data-screen='new'],
+        [data-screen='edit']
+      )
+      .invoice-workspace {
+      .invoice-entry-layout {
+        grid-template-columns: minmax(0, 1fr) 340px;
+        max-width: 1480px;
+        margin-inline: auto;
+      }
+      .line-table th:is(:nth-child(3), :nth-child(4)) {
+        width: 96px;
+      }
+      .line-table th:nth-child(5) {
+        width: 104px;
+      }
+      .line-table th:nth-child(6) {
+        width: 64px;
+      }
+      .line-table th:nth-child(7) {
+        width: 136px;
+      }
+      .line-table th:nth-child(8) {
+        width: 156px;
+      }
+    }
+  }
+
+  /* Too small for the table: only then it scrolls sideways. */
+  @container billing (max-width: 830px) {
+    .app-shell.premium-workspace[data-billing-layout]:is(
+        [data-screen='new'],
+        [data-screen='edit']
+      )
+      .invoice-workspace
+      .line-table-wrap {
+      /* Room for the popup of the last row. */
+      padding-bottom: 40px;
+      overflow-x: auto;
+    }
+  }
+
+  /* Very small window */
+  @container billing (max-width: 960px) {
+    .app-shell.premium-workspace[data-billing-layout]:is(
+        [data-screen='new'],
+        [data-screen='edit']
+      )
+      .invoice-workspace {
+      .invoice-side {
+        grid-template-columns: minmax(0, 1fr) 96px;
+      }
+      .invoice-notes label {
+        font-size: var(--fs-12);
+        white-space: nowrap;
+      }
+      .invoice-bottom .summary-row {
+        flex-shrink: 1;
+      }
+      .invoice-bottom .summary-row:has(.inline-money) {
+        flex: 0 0 140px;
+      }
+    }
+  }
+}

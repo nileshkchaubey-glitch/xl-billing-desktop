@@ -14,6 +14,7 @@ import {
 export function useSalesColumnWidths(api: SalesPreferencesApi) {
   const [widths, setWidths] = useState(() => resolveSalesColumnWidths());
   const current = useRef<SalesColumnWidths>({});
+  const before = useRef<SalesColumnWidths>({});
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState('Loading column widths…');
   const [failed, setFailed] = useState(false);
@@ -69,10 +70,16 @@ export function useSalesColumnWidths(api: SalesPreferencesApi) {
     );
   }
 
-  function resize(key: SalesColumnKey, value: number, save = true) {
+  function resize(
+    key: SalesColumnKey,
+    value: number,
+    save = true,
+    shown: SalesColumnWidths = {},
+  ) {
     if (!ready) return;
     current.current = {
       ...current.current,
+      ...shown,
       [key]: clampSalesColumnWidth(key, value),
     };
     setWidths(resolveSalesColumnWidths(current.current));
@@ -81,6 +88,16 @@ export function useSalesColumnWidths(api: SalesPreferencesApi) {
 
   return {
     widths,
+    /** Before a drag: back() returns to these widths. */
+    mark: () => {
+      before.current = current.current;
+    },
+    back: () => {
+      current.current = before.current;
+      setWidths(resolveSalesColumnWidths(current.current));
+    },
+    /** True while the owner has not set the width of this column. */
+    free: (key: SalesColumnKey) => current.current[key] === undefined,
     ready,
     message,
     failed,

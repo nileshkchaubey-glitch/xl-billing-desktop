@@ -131,7 +131,7 @@
     background: #eaf0f9;
   }
   /* Column resize handle shared by registers that keep widths for the session. */
-  .receipt-history-table th {
+  .receipt-history-table thead th {
     position: relative;
   }
   .receipt-history-table th:has(.sort-header) {
@@ -146,9 +146,103 @@
     min-width: 0;
     max-width: none;
   }
-  .register-table--sized td {
+  /* Every list and report (#204): one line for each row. What does not fit ends
+     with "…"; the full text is in the title (columnResize.tsx) and shows when
+     the column is made wider. The id form-parts is only for rank, as in
+     form-parts.css. */
+  :is(.list-table, .bill-table, .receipt-history-table, #form-parts)
+    > tbody
+    > tr
+    > :is(td, th) {
+    max-width: clamp(200px, 40vw - 320px, 460px);
     overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Receipts: Party, Method and Allocations share the room that the other
+     columns leave, so the buttons of a row stay in view. */
+  :is(.receipt-history-table, #form-parts)
+    > tbody
+    > tr
+    > td:is(:nth-child(2), :nth-child(4), :nth-child(6)) {
+    width: 22%;
+    min-width: 110px;
+    max-width: 0;
+  }
+  :is(.receipt-history-table, #form-parts) > tbody > tr > td:nth-child(2) {
+    width: 30%;
+  }
+  /* Business tips have many columns; the long texts take less room. */
+  :is(.report-table--wide:has(.tips-bill), #form-parts) > tbody > tr > td {
+    max-width: clamp(180px, 13vw, 250px);
+  }
+  .tips-bill {
+    display: inline-block;
+    margin-right: var(--sp-8);
+  }
+  /* Amounts, buttons and boxes are never cut. */
+  :is(.list-table, .bill-table, .receipt-history-table, #form-parts)
+    > tbody
+    > tr
+    > :is(
+      .text-right,
+      .numeric,
+      .sales-money,
+      :has(button:not(.invoice-link, .party-select-button), input, select)
+    ) {
+    max-width: none;
+  }
+  :is(.list-table, .bill-table, .receipt-history-table, #form-parts)
+    > tbody
+    > tr
+    > :has(button:not(.invoice-link, .party-select-button), input, select) {
+    overflow: visible;
+  }
+  /* Opened details need their lines. */
+  :is(.list-table, #form-parts) > tbody > tr > td:has(details[open]) {
     overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  /* A small second text stands beside the first one. */
+  :is(.list-table, .bill-table, .receipt-history-table, #form-parts)
+    > tbody
+    small {
+    display: inline;
+    margin: 0 0 0 var(--sp-8);
+    white-space: nowrap;
+  }
+  /* Beside an amount it stands on the left, so the amounts stay in one line. */
+  :is(.list-table, .bill-table, #form-parts)
+    > tbody
+    > tr
+    > :is(.sales-money, .text-right)
+    small {
+    margin: 0 var(--sp-8) 0 0;
+  }
+  .list-table.register-table--sized {
+    table-layout: fixed;
+    min-width: 0;
+    max-width: none;
+  }
+  /* The place of the line below; a heading that stays on top keeps its own. */
+  :where(.list-table > thead > tr > th) {
+    position: relative;
+  }
+  /* The line between two headings: drag it to make a column wider. */
+  .list-table > thead > tr > th::after {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 10px;
+    border: solid transparent;
+    border-width: var(--sp-8) var(--sp-4);
+    background: var(--line) content-box;
+    content: '';
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .list-table > thead > tr > th:hover::after {
+    background-color: var(--text-2);
   }
   .register-column-resizer {
     position: absolute;
@@ -215,6 +309,12 @@
   .register-table--sized {
     width: 100% !important;
     table-layout: auto !important;
+  }
+  .register-table--sized > colgroup > col {
+    width: auto !important;
+  }
+  :is(.list-table, .sales-table) > tbody > tr > td > small {
+    margin-inline: 6px;
   }
   .receipt-action-cell {
     display: none !important;

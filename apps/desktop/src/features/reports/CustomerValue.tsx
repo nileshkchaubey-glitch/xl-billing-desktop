@@ -8,6 +8,7 @@ import type {
   Party,
 } from '../../../../../packages/contracts';
 import { Select } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import { registerRowKeys } from '../../components/register/rowKeyboard';
 import { ErrorBanner, Field } from '../../components/ui';
 import {
@@ -255,7 +256,8 @@ export function CustomerValue({
             }
           >
             {report.rows.length > 0 && (
-              <table
+              <ListTable
+                name="Best customers"
                 ref={table}
                 className="report-table report-table--wide bill-table"
                 onKeyDown={registerRowKeys(table)}
@@ -318,12 +320,12 @@ export function CustomerValue({
                         {money(row.prior.netPaise)}
                       </td>
                       <td className="sales-money">
-                        {money(row.changePaise)}
                         <small>
                           {row.changePercent === null
                             ? 'No sale before'
                             : `${row.changePercent}%`}
                         </small>
+                        {money(row.changePaise)}
                       </td>
                       <td className="sales-money">
                         {row.current.invoiceCount} / {row.prior.invoiceCount}
@@ -345,7 +347,7 @@ export function CustomerValue({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </ListTable>
             )}
           </ReportResults>
         </>

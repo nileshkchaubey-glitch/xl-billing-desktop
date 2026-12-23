@@ -12,6 +12,7 @@ import type {
   ItemStockRow,
 } from '../../../../../packages/contracts';
 import { Button, Input } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import { filterRegisterRows } from '../../components/RegisterSearch';
 import {
   ListHeading,
@@ -457,7 +458,7 @@ export function OpeningStock({
             tabIndex={-1}
             onFocus={(event) => revealAboveSaveBar(event.target)}
           >
-            <table ref={tableRef}>
+            <ListTable name="Opening stock" ref={tableRef}>
               <thead>
                 <tr>
                   <th scope="col">Item</th>
@@ -561,7 +562,7 @@ export function OpeningStock({
                   );
                 })}
               </tbody>
-            </table>
+            </ListTable>
             {!visibleRows.length && (
               <p className="stock-empty">
                 {activeRows.length
@@ -625,7 +626,7 @@ export function OpeningStock({
               aria-label="Opening stock CSV preview"
               tabIndex={0}
             >
-              <table>
+              <ListTable name="Opening stock CSV">
                 <thead>
                   <tr>
                     <th scope="col">Line</th>
@@ -671,7 +672,7 @@ export function OpeningStock({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </ListTable>
             </div>
             {csvErrors.length > 0 && (
               <p className="stock-problem">

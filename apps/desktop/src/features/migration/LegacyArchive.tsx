@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
+import { ListTable } from '../../components/register/ListTable';
 import type { ReactNode } from 'react';
 import type {
   BillingApi,
@@ -194,7 +195,11 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
             className="register-scroll"
             onKeyDown={registerRowKeys(table, searchInput)}
           >
-            <table className="bill-table" ref={table}>
+            <ListTable
+              name="Old import records"
+              className="bill-table"
+              ref={table}
+            >
               <thead>
                 <tr>
                   <th>Date</th>
@@ -236,7 +241,7 @@ export function LegacyArchive({ api }: { api: BillingApi }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </ListTable>
             {page && !page.rows.length && (
               <div className="list-no-matches">
                 <h2>No historical records found</h2>

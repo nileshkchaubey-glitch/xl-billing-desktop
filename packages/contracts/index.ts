@@ -1136,6 +1136,15 @@ export interface AppUpdate {
   version: string;
   notes: string | null;
 }
+/** How big words and buttons are; Normal fits the screen of this PC (#207). */
+export type WordSize = 'SMALL' | 'NORMAL' | 'BIG';
+export interface WordSizeService {
+  /** Fits the app to the screen; call it before the first render. */
+  start: () => Promise<void>;
+  current: () => WordSize;
+  /** Keeps the size on this PC (not in a backup) and shows it at once. */
+  save: (size: WordSize) => Promise<void>;
+}
 export interface AppUpdateService {
   /** Returns the newer signed version, or null when the app is up to date. */
   check: () => Promise<AppUpdate | null>;

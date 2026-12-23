@@ -36,8 +36,8 @@ fn widths_clamp_persist_reopen_preserve_old_settings_and_reset() {
     assert_eq!(
         serde_json::to_value(&widths).unwrap(),
         serde_json::json!({
-            "srNo": 72, "invoice": 420, "date": 120, "party": 640,
-            "total": 160, "received": 480, "due": 321, "status": 140, "actions": 120
+            "srNo": 72, "invoice": 1600, "date": 120, "party": 1600,
+            "total": 160, "received": 1600, "due": 321, "status": 140, "actions": 1600
         })
     );
     drop(backend);

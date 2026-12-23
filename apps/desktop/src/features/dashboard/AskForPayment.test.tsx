@@ -85,19 +85,23 @@ function Subject(p: Partial<HomeProps> & Awaited<ReturnType<typeof props>>) {
 const ask = () => screen.getByRole('region', { name: 'Ask for payment' });
 
 describe('Ask for payment', () => {
-  it('lists up to four parties and opens the statement, Payment-In and Pending Payments', async () => {
+  it('lists up to five parties and opens the statement, Payment-In and Pending Payments', async () => {
     const p = await props();
-    p.parties = [...parties, { ...party, id: 'e', name: 'Party e' }];
+    const more = ['e', 'f'];
+    p.parties = [
+      ...parties,
+      ...more.map((id) => ({ ...party, id, name: `Party ${id}` })),
+    ];
     vi.mocked(p.api.financialReport).mockResolvedValue(
-      report([...rows, { ...rows[0], id: 'e', partyId: 'e' }]),
+      report([...rows, ...more.map((id) => ({ ...rows[0], id, partyId: id }))]),
     );
     const user = userEvent.setup();
     render(<Subject {...p} />);
     await within(ask()).findByText('Party a');
-    expect(within(ask()).getAllByRole('listitem')).toHaveLength(4);
-    expect(screen.queryByText('Party e')).not.toBeInTheDocument();
-    expect(ask()).toHaveTextContent('Late ₹25.00');
-    expect(screen.getByText('5 parties late')).toBeVisible();
+    expect(within(ask()).getAllByRole('listitem')).toHaveLength(5);
+    expect(screen.queryByText('Party f')).not.toBeInTheDocument();
+    expect(ask()).toHaveTextContent('Late ₹30.00');
+    expect(screen.getByText('6 parties late')).toBeVisible();
     await user.click(
       screen.getByRole('button', { name: 'Receive payment from Party a' }),
     );

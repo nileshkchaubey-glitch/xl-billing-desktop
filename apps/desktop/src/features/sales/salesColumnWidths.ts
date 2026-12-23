@@ -8,15 +8,15 @@ export const salesColumnSpecs: Record<
   SalesColumnKey,
   { label: string; min: number; max: number; default: number }
 > = {
-  srNo: { label: 'Sr. No.', min: 72, max: 140, default: 72 },
-  invoice: { label: 'Invoice', min: 140, max: 420, default: 158 },
-  date: { label: 'Date', min: 120, max: 240, default: 120 },
-  party: { label: 'Party', min: 140, max: 640, default: 196 },
-  total: { label: 'Total', min: 160, max: 480, default: 160 },
-  received: { label: 'Received', min: 160, max: 480, default: 160 },
-  due: { label: 'Due', min: 160, max: 480, default: 160 },
-  status: { label: 'Status', min: 140, max: 280, default: 140 },
-  actions: { label: 'Actions', min: 64, max: 120, default: 100 },
+  srNo: { label: 'Sr. No.', min: 72, max: 1600, default: 72 },
+  invoice: { label: 'Invoice', min: 140, max: 1600, default: 158 },
+  date: { label: 'Date', min: 120, max: 1600, default: 120 },
+  party: { label: 'Party', min: 140, max: 1600, default: 196 },
+  total: { label: 'Total', min: 160, max: 1600, default: 160 },
+  received: { label: 'Received', min: 160, max: 1600, default: 160 },
+  due: { label: 'Due', min: 160, max: 1600, default: 160 },
+  status: { label: 'Status', min: 140, max: 1600, default: 140 },
+  actions: { label: 'Actions', min: 64, max: 1600, default: 100 },
 };
 export const salesColumnKeys: SalesColumnKey[] = [
   'srNo',

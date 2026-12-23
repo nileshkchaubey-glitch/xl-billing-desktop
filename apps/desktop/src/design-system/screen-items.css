@@ -36,14 +36,10 @@
     .item-text,
     .invoice-link {
       display: block;
-      max-width: 280px;
       overflow: hidden;
       text-align: left;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-    .item-text {
-      max-width: 180px;
     }
     .item-actions {
       width: 1%;

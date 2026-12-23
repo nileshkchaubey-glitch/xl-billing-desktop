@@ -11,6 +11,8 @@ const testOnly =
   /(?:^|\/)(?:tests?|scripts|fixtures)(?:\/|$)|\.(?:test|spec|fixtures)\.[cm]?[jt]sx?$/;
 const nativeAdapters = new Set([
   `${sourceRoot}services/billing-api.ts`,
+  // Reads the screen and sets the zoom of the web view (#207).
+  `${sourceRoot}services/word-size.ts`,
   `${sourceRoot}app/hooks/useWindowCloseProtection.ts`,
 ]);
 const featureOf = (file) =>
