@@ -826,6 +826,37 @@ it('drags captured pointers without sorting and rolls back cancelled gestures', 
   }
 });
 
+it('fills the box: Party takes the room until the owner sets its width', async () => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(2000);
+  try {
+    const api = widthPreferences();
+    renderWidths(api);
+    const party = await readyHandle();
+    const all = () =>
+      screen
+        .getAllByRole('separator')
+        .reduce((sum, h) => sum + Number(h.getAttribute('aria-valuenow')), 0);
+    expect(all()).toBe(2000);
+    const start = Number(party.getAttribute('aria-valuenow'));
+    expect(start).toBeGreaterThan(196);
+    // Another column: only its own width is saved, Party gives the room.
+    const date = screen.getByRole('separator', { name: 'Resize Date column' });
+    fireEvent.keyDown(date, { key: 'ArrowRight' });
+    expect(all()).toBe(2000);
+    expect(party).toHaveAttribute('aria-valuenow', String(start - 16));
+    await waitFor(() => expect(api.savePreferences).toHaveBeenCalled());
+    expect(
+      Object.keys((await api.getPreferences()).salesColumnWidths ?? {}),
+    ).toEqual(['date']);
+    // Party itself: a column on its right takes the room.
+    fireEvent.keyDown(party, { key: 'Home' });
+    expect(party).toHaveAttribute('aria-valuenow', '140');
+    expect(all()).toBe(2000);
+  } finally {
+    vi.restoreAllMocks();
+  }
+});
+
 it('loads native widths on remount and leaves hidden Received widths intact', async () => {
   const user = userEvent.setup();
   const api = widthPreferences({
