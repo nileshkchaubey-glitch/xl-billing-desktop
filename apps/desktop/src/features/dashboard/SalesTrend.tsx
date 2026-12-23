@@ -261,6 +261,7 @@ export function SalesTrend({
                   className="home-lines"
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
+                  fill="none"
                   aria-hidden="true"
                 >
                   {data.comparison && (
