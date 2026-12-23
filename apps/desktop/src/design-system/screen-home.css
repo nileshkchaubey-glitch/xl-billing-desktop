@@ -1,5 +1,7 @@
-/* Home (#138). Values only from tokens.css, inside @media screen.
-   White cards of one size with one big number; colour only for a status.
+/* Home (#138, #186). Values only from tokens.css and brand.css, inside
+   @media screen. Four cards of now on top, the chosen period on the left, what
+   needs work now on the right. The colour of a card icon is the work colour of
+   the page that it opens; every other colour is a status.
    "Last bills" uses the .bill-* rules in screen-sales.css. The .dashboard-chart
    rules of the old files still draw the chart. */
 @media screen {
@@ -86,15 +88,121 @@
     font-size: var(--fs-13);
   }
 
-  /* Five cards of one size: three and two, or all in one row on a wide screen. */
-  .home-cards {
+  .home-small {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-4) var(--sp-8);
+    color: var(--text-2);
+    font-size: var(--fs-13);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Four numbers of now. The whole card opens its page. */
+  .home-now {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--sp-12);
     margin-bottom: var(--sp-12);
   }
-  .home-card-group {
-    display: contents;
+  .home-now-card {
+    --work: var(--work-sale);
+    --work-soft: var(--work-sale-soft);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-8);
+    min-width: 0;
+    padding: var(--sp-16);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--panel);
+  }
+  .home-now-card--payment-in {
+    --work: var(--work-payment-in);
+    --work-soft: var(--work-payment-in-soft);
+  }
+  .home-now-card--payment-out {
+    --work: var(--work-payment-out);
+    --work-soft: var(--work-payment-out-soft);
+  }
+  .home-now-card:hover {
+    border-color: var(--work);
+  }
+  .home-now-head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-8);
+  }
+  .home-now-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--sp-32);
+    height: var(--sp-32);
+    border-radius: var(--r-6);
+    background: var(--work-soft);
+    color: var(--work);
+  }
+  .home-now-open {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .home-now-open::after {
+    position: absolute;
+    border-radius: var(--r-10);
+    content: '';
+    inset: 0;
+  }
+  .home-now-open:focus-visible {
+    outline: none;
+  }
+  .home-now-open:focus-visible::after {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .home-now-card > strong {
+    font-size: var(--fs-28);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .home-now-card > .home-small {
+    min-height: 22px;
+  }
+
+  /* Left: the chosen period. Right: what needs work now. */
+  .home-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sp-12);
+  }
+  .home-column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-12);
+    min-width: 0;
+  }
+  .home-trend,
+  .home-page .home-actions {
+    margin-bottom: var(--sp-12);
+  }
+
+  /* Cards of the chosen period. */
+  .home-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--sp-12);
+    margin-bottom: var(--sp-12);
   }
   .home-card {
     display: flex;
@@ -111,7 +219,7 @@
     font-weight: 600;
   }
   .home-card > strong {
-    font-size: var(--fs-28);
+    font-size: var(--fs-20);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
@@ -169,12 +277,6 @@
   }
 
   /* Sales trend, Dues to follow up. */
-  .home-panels {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--sp-12);
-    margin-bottom: var(--sp-12);
-  }
   .home-panel {
     min-width: 0;
     padding: var(--sp-12) var(--sp-16);
@@ -343,9 +445,6 @@
     border-color: transparent;
     color: var(--accent);
   }
-  .home-dues-panel > .form-button {
-    margin-top: var(--sp-12);
-  }
 
   .app-shell.premium-workspace[data-screen] .home-bills .register-scroll {
     max-height: none;
@@ -358,17 +457,12 @@
   }
 
   @media (min-width: 1280px) {
-    .home-panels:not(.home-panels--one) {
-      grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+    .home-columns {
+      grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
     }
   }
-  @media (min-width: 1500px) {
-    .home-cards {
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    }
-  }
-  @media (max-width: 850px) {
-    .home-cards {
+  @media (max-width: 1100px) {
+    .home-now {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }

@@ -103,6 +103,8 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
   await expect(page.getByTestId('dashboard-outstanding')).toHaveText(
     '₹1,280.00',
   );
+  await expect(page.getByTestId('home-sale-today')).toHaveText('₹100.00');
+  await expect(page.getByTestId('home-received-today')).toHaveText('₹0.00');
   await expect(page.locator('.home-bills tbody tr')).toHaveCount(3);
   await expect(page.getByRole('progressbar')).toHaveAttribute(
     'aria-valuetext',
@@ -269,7 +271,11 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
   await page.getByLabel('To', { exact: true }).fill('1999-01-31');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect(page.getByText(/No bills in this period/)).toBeVisible();
-  await expect(page.getByTestId('dashboard-outstanding')).toHaveText('₹0.00');
+  // The card of now stays; the old period shows the due of its last day.
+  await expect(page.getByTestId('home-receive-then')).toHaveText('₹0.00');
+  await expect(page.getByTestId('dashboard-outstanding')).toHaveText(
+    '₹1,280.00',
+  );
   await page.screenshot({ path: resolve(output, 'empty-1024x768.png') });
   await assertNoSeriousAccessibilityIssues(page);
   expect(rendererErrors).toEqual([]);
