@@ -440,3 +440,44 @@ test('New Purchase shows each mistake at its field and fits every window size', 
   await expect(page.locator('.toast--saved')).toContainText('₹10.00');
   await assertNoSeriousAccessibilityIssues(page);
 });
+
+test('a filled row without an Item stops the save; an empty row does not (#175)', async ({
+  page,
+  request,
+}) => {
+  const { items } = await seed(request);
+  const purchases = () =>
+    backendCommand<PurchasePage>(request, 'list_purchases', {
+      filter: { offset: 0, limit: 10 },
+    });
+  await openNewPurchase(page);
+  await chooseSupplier(page);
+  await page.keyboard.press('Enter');
+  await enterLine(page, items[0].name, '5', '2');
+  await page.keyboard.press('Enter');
+  const second = page.getByRole('combobox', { name: 'Item 2', exact: true });
+  await expect(second).toBeFocused();
+  const rate = page.getByRole('textbox', { name: 'Rate 2', exact: true });
+  await rate.fill('7');
+  await page.keyboard.press('F9');
+  await expect(page.getByRole('alert')).toContainText(
+    'Not saved. Choose an Item for this line.',
+  );
+  await expect(second).toBeFocused();
+  await expect(second).toHaveAttribute('aria-invalid', 'true');
+  await expect(rate).toHaveValue('7');
+  await assertNoSeriousAccessibilityIssues(page);
+  expect((await purchases()).totalRows).toBe(0);
+
+  // Remove the row and add an empty one: the purchase saves without it.
+  await page.getByRole('button', { name: 'Remove row 2', exact: true }).click();
+  await page.getByRole('button', { name: '+ Add row', exact: true }).click();
+  await expect(second).toBeFocused();
+  await page.keyboard.press('F8');
+  await expect(
+    page.getByRole('heading', { name: 'Purchase saved', exact: true }),
+  ).toBeVisible();
+  const saved = await purchases();
+  expect(saved.totalRows).toBe(1);
+  expect(saved.rows[0].totalPaise).toBe('1000');
+});

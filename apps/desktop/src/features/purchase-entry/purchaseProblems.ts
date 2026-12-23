@@ -2,6 +2,8 @@ import type { Item } from '../../../../../packages/contracts';
 import type { FieldProblems } from '../../lib/fieldProblems';
 import { errorMessage, parseDisplayDate, parseRupees } from '../../lib/money';
 import {
+  isEmptyRow,
+  isZero,
   roundOffPaise,
   type PurchaseEditorLine,
   type PurchaseForm,
@@ -22,13 +24,11 @@ function mistake(check: () => unknown): string | null {
   }
 }
 
-const isZero = (text: string) => /^0*(?:\.0*)?$/.test(text);
-
-/** The first mistake of one row with an Item, as [field, message]. */
+/** The first mistake of one row, as [field, message]. */
 function lineMistake(line: PurchaseEditorLine, items: Item[]) {
   const packs = line.packs.trim();
   const qty = line.qty.trim();
-  // The Item can be deleted after a draft was kept or the bill was saved.
+  // No Item yet, or the Item was deleted after a draft was kept or the bill was saved.
   const item = items.find((candidate) => candidate.id === line.itemId);
   if (!item) return ['item', 'Choose an Item for this line.'];
   if (packs && (!/^\d+$/.test(packs) || isZero(packs)))
@@ -84,11 +84,10 @@ export function findPurchaseProblems(
       'dueDate',
       mistake(() => parseDisplayDate(form.dueDate)),
     );
-  // Rows without an Item are not saved, so they have no mistakes.
-  if (!form.lines.some((line) => line.itemId))
-    found.items = 'Add at least one Item.';
+  // An empty row is not saved, so it has no mistakes.
+  if (form.lines.every(isEmptyRow)) found.items = 'Add at least one Item.';
   form.lines.forEach((line, row) => {
-    const bad = line.itemId ? lineMistake(line, items) : null;
+    const bad = isEmptyRow(line) ? null : lineMistake(line, items);
     if (bad) found[`${bad[0]}-${row}`] = bad[1];
   });
   const amount = (field: string, text: string) =>

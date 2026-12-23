@@ -6,8 +6,8 @@ import type {
 } from '../../../../../packages/contracts';
 import { errorMessage } from '../../lib/money';
 import {
-  buildPurchase,
   purchaseSignature,
+  purchaseToSave,
   type PurchaseForm,
 } from './purchaseModel';
 
@@ -90,7 +90,7 @@ export function usePurchaseAmendment({
         if (!reason.trim()) throw new Error('Enter a reason for this change');
         if (Array.from(reason.trim()).length > 1000)
           throw new Error('Reason allows at most 1000 characters');
-        input = buildPurchase(form).input;
+        input = purchaseToSave(form);
       } catch (cause) {
         setError(errorMessage(cause));
         onRefused(errorMessage(cause));
