@@ -92,6 +92,28 @@ it('opens the app also when the screen cannot be read', async () => {
   const service = await load();
   await expect(service.start()).resolves.toBeUndefined();
   expect(service.current()).toBe('NORMAL');
+  // The screen is back a little later.
+  native.monitor.mockResolvedValue({
+    scaleFactor: 1,
+    size: { width: 1920, height: 1080 },
+  });
+  window.dispatchEvent(new Event('resize'));
+  await vi.waitFor(() => expect(native.setZoom).toHaveBeenCalledWith(0.853));
+});
+
+it('fits also when the saved size cannot be read', async () => {
+  native.invoke.mockRejectedValue('no file');
+  const service = await load();
+  await service.start();
+  expect(native.setZoom).toHaveBeenLastCalledWith(0.853);
+});
+
+it('says saved when only the zoom has to wait', async () => {
+  const service = await load();
+  await service.start();
+  native.monitor.mockRejectedValue(new Error('no screen'));
+  await expect(service.save('BIG')).resolves.toBeUndefined();
+  expect(service.current()).toBe('BIG');
 });
 
 it('keeps the old size when the new one cannot be saved', async () => {

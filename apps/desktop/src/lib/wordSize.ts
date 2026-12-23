@@ -11,6 +11,8 @@ export interface PcScreen {
 
 /** Below this width the lists and the bill form get tight. */
 const ROOMY = 1280;
+/** The smallest width that the pages are made for. */
+const SMALLEST = 1024;
 
 /**
  * How much the web view is zoomed so the app fits this screen (#207).
@@ -31,7 +33,7 @@ export function wordZoom(
   const wanted = {
     SMALL: Math.max(normal * 0.9, Math.min(normal, 0.92)),
     NORMAL: normal,
-    BIG: normal * 1.15,
+    BIG: Math.max(normal, Math.min(normal * 1.15, dots / SMALLEST)),
   }[size];
   return Math.round((wanted / asked) * 1000) / 1000;
 }

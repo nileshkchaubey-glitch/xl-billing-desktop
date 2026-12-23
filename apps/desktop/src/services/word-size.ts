@@ -29,23 +29,34 @@ async function fit() {
   if (Math.abs(next - zoom) > 0.01) await setZoom(next);
 }
 
+/** After a reload the web view still has its zoom; it goes back a moment later. */
+async function clearZoom() {
+  const before = devicePixelRatio;
+  await setZoom(1);
+  const [page] = performance.getEntriesByType('navigation');
+  if ((page as PerformanceNavigationTiming | undefined)?.type !== 'reload')
+    return;
+  for (let step = 0; step < 15 && devicePixelRatio === before; step++)
+    await wait(20);
+}
+
 /** Before the first picture. A screen that cannot be read stays as it is. */
 async function start() {
+  // Another screen, display scale or text size, now or later.
+  let later: ReturnType<typeof setTimeout> | undefined;
+  const again = () => {
+    clearTimeout(later);
+    later = setTimeout(() => void fit().catch(() => undefined), 400);
+  };
+  window.addEventListener('resize', again);
+  void getCurrentWindow()
+    .onMoved(again)
+    .catch(() => undefined);
+  const saved = await invoke<string | null>('get_word_size').catch(() => null);
+  size = sizes.find((name) => name === saved) ?? 'NORMAL';
   try {
-    const saved = await invoke<string | null>('get_word_size');
-    size = sizes.find((name) => name === saved) ?? 'NORMAL';
-    // After a reload the web view still has its zoom.
-    await setZoom(1);
-    await wait(30);
+    await clearZoom();
     await fit();
-    // Another screen, display scale or text size.
-    let later: ReturnType<typeof setTimeout> | undefined;
-    const again = () => {
-      clearTimeout(later);
-      later = setTimeout(() => void fit().catch(() => undefined), 400);
-    };
-    window.addEventListener('resize', again);
-    await getCurrentWindow().onMoved(again);
   } catch {
     // The app works at any size.
   }
@@ -54,12 +65,13 @@ async function start() {
 /** The size of words and buttons on this PC (#207); only in the desktop app. */
 export const nativeWordSize: WordSizeService | undefined = isTauri()
   ? {
-      start: () => Promise.race([start(), wait(1500)]).then(() => undefined),
+      start: () => Promise.race([start(), wait(800)]).then(() => undefined),
       current: () => size,
       async save(value) {
         await invoke('save_word_size', { size: value });
         size = value;
-        await fit();
+        // The size is saved; a screen that cannot be read now gets it later.
+        await fit().catch(() => undefined);
       },
     }
   : undefined;

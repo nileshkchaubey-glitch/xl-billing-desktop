@@ -40,6 +40,9 @@ it('has a Small and a Big size', () => {
   expect(appWidth(1920, 1.5, 1, 'SMALL')).toBe(1422);
   expect(appWidth(1920, 1, 1, 'BIG')).toBe(1670);
   expect(appWidth(1366, 1, 1, 'BIG')).toBe(1188);
+  // Never narrower than the pages are made for.
+  expect(appWidth(1100, 1, 1, 'BIG')).toBe(1024);
+  expect(appWidth(1024, 1, 1, 'BIG')).toBe(1024);
 });
 
 it('changes nothing when the screen cannot be read', () => {
