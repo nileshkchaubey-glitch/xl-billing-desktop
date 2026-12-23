@@ -14,7 +14,8 @@ import type {
   DashboardProjection,
 } from '../../../../../packages/contracts';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
-import { Dashboard } from './Dashboard';
+import { Home } from './Home';
+import { homeActions, periodOnly } from './Home.fixtures';
 import { presetPeriod } from './dashboardPeriod';
 
 const month = presetPeriod('This month', '2026-10-21');
@@ -52,43 +53,29 @@ function projection(
   };
 }
 function setup(api: BillingApi) {
-  const onNewSale = vi.fn(),
-    onReceivePayment = vi.fn(),
-    onViewInvoices = vi.fn(),
-    onOpenInvoice = vi.fn();
+  const actions = homeActions();
+  const shared = { ...api, dashboard: periodOnly(api.dashboard) };
   function Subject() {
     const [selection, onSelection] = useState(month);
     const [comparisonSelection, onComparison] = useState<
       import('./dashboardPeriod').ComparisonSelection
     >({ mode: 'Off', custom: null });
     return (
-      <Dashboard
+      <Home
         parties={[]}
-        onPartyPayment={vi.fn()}
-        onViewStatement={vi.fn()}
-        onQuickPayInvoice={vi.fn().mockResolvedValue(undefined)}
         {...{
-          api,
+          ...actions,
+          api: shared,
           selection,
           onSelection,
           comparisonSelection,
           onComparison,
-          onNewSale,
-          onReceivePayment,
-          onViewInvoices,
-          onOpenInvoice,
         }}
       />
     );
   }
   render(<Subject />);
-  return {
-    user: userEvent.setup(),
-    onNewSale,
-    onReceivePayment,
-    onViewInvoices,
-    onOpenInvoice,
-  };
+  return { user: userEvent.setup(), ...actions };
 }
 describe('Dashboard period flow', () => {
   it('edits, validates, cancels and applies custom dates without replacing applied data early', async () => {
@@ -183,7 +170,7 @@ describe('Dashboard period flow', () => {
     expect(screen.getByTestId('dashboard-payments')).toHaveTextContent(
       '₹20.00',
     );
-    expect(screen.getByTestId('dashboard-outstanding')).toHaveTextContent(
+    expect(screen.getByTestId('home-receive-then')).toHaveTextContent(
       '₹250.00',
     );
     await user.click(screen.getByRole('button', { name: 'Compare periods' }));

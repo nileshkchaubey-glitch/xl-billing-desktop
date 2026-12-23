@@ -15,7 +15,8 @@ import type {
   DashboardSnapshot,
 } from '../../../../../packages/contracts';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
-import { Dashboard } from './Dashboard';
+import { Home } from './Home';
+import { homeActions, periodOnly } from './Home.fixtures';
 import {
   comparisonPeriod,
   defaultComparison,
@@ -70,33 +71,28 @@ function projection(
   };
 }
 function setup(api: BillingApi) {
-  const onViewInvoices = vi.fn();
+  const actions = homeActions();
+  const shared = { ...api, dashboard: periodOnly(api.dashboard) };
   function Subject() {
     const [selection, onSelection] = useState(week);
     const [comparisonSelection, onComparison] =
       useState<ComparisonSelection>(defaultComparison);
     return (
-      <Dashboard
+      <Home
         parties={[]}
-        onPartyPayment={vi.fn()}
-        onViewStatement={vi.fn()}
-        onQuickPayInvoice={vi.fn().mockResolvedValue(undefined)}
         {...{
-          api,
+          ...actions,
+          api: shared,
           selection,
           onSelection,
           comparisonSelection,
           onComparison,
-          onViewInvoices,
         }}
-        onNewSale={vi.fn()}
-        onReceivePayment={vi.fn()}
-        onOpenInvoice={vi.fn()}
       />
     );
   }
   render(<Subject />);
-  return { user: userEvent.setup(), onViewInvoices };
+  return { user: userEvent.setup(), ...actions };
 }
 
 describe('Dashboard full-period comparison', () => {
@@ -225,20 +221,14 @@ describe('Dashboard full-period comparison', () => {
     });
     const props = {
       parties: [],
-      onPartyPayment: vi.fn(),
-      onViewStatement: vi.fn(),
-      onQuickPayInvoice: vi.fn().mockResolvedValue(undefined),
+      ...homeActions(),
       selection: week,
       onSelection: vi.fn(),
       comparisonSelection: defaultComparison,
       onComparison: vi.fn(),
-      onNewSale: vi.fn(),
-      onReceivePayment: vi.fn(),
-      onViewInvoices: vi.fn(),
-      onOpenInvoice: vi.fn(),
     };
-    const view = render(<Dashboard {...props} api={firstApi} />);
-    view.rerender(<Dashboard {...props} api={nextApi} />);
+    const view = render(<Home {...props} api={firstApi} />);
+    view.rerender(<Home {...props} api={nextApi} />);
     await waitFor(() =>
       expect(screen.getByTestId('dashboard-sales')).toHaveTextContent(
         '₹880.00',

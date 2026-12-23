@@ -3,10 +3,8 @@ import type {
   BillingApi,
   DashboardPeriod,
   DashboardProjection,
-  Party,
 } from '../../../../../packages/contracts';
 import { Button, Input, Select } from '../../components/FormControls';
-import { Icon } from '../../components/Icon';
 import {
   registerRowKeys,
   ROW_FOCUS,
@@ -33,14 +31,10 @@ import {
   type PeriodSelection,
 } from './dashboardPeriod';
 import { HomeCard } from './HomeCard';
-import { OfflineSmartInsights } from './OfflineSmartInsights';
 import { SalesTrend } from './SalesTrend';
-import { StockPurchaseCards } from './StockPurchaseCards';
 import {
   countText,
   defaultPresentation,
-  optionalSections,
-  trendFormats,
   type DashboardPresentation,
 } from './dashboardView';
 import { BenchmarkBar, SummaryComparison, TrendPill } from './DashboardMetrics';
@@ -51,30 +45,18 @@ export function Dashboard({
   onSelection,
   comparisonSelection,
   onComparison,
-  onNewSale,
-  onReceivePayment,
   onViewInvoices,
   onOpenInvoice,
-  parties,
-  onPartyPayment,
-  onViewStatement,
   onQuickPayInvoice,
   presentation = defaultPresentation,
-  onPresentation,
 }: {
   api: BillingApi;
   presentation?: DashboardPresentation;
-  onPresentation?: (presentation: DashboardPresentation) => void;
-  parties: Party[];
-  onPartyPayment: (partyId: string) => void;
-  onViewStatement: (partyId: string) => void;
   onQuickPayInvoice: (invoiceId: string) => Promise<void>;
   selection: PeriodSelection;
   onSelection: (period: PeriodSelection) => void;
   comparisonSelection: ComparisonSelection;
   onComparison: (selection: ComparisonSelection) => void;
-  onNewSale: () => void;
-  onReceivePayment: () => void;
   onViewInvoices: (period: DashboardPeriod) => void;
   onOpenInvoice: (id: string) => void;
 }) {
@@ -116,16 +98,6 @@ export function Dashboard({
   const baseline = comparisonPeriod(selection, comparisonSelection);
   const baselineFrom = baseline?.fromDate ?? null,
     baselineTo = baseline?.toDate ?? null;
-  useEffect(() => {
-    const shortcut = (event: KeyboardEvent) => {
-      if (event.key !== 'F2' || document.querySelector('[role="dialog"]'))
-        return;
-      event.preventDefault();
-      onNewSale();
-    };
-    window.addEventListener('keydown', shortcut);
-    return () => window.removeEventListener('keydown', shortcut);
-  }, [onNewSale]);
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -183,66 +155,7 @@ export function Dashboard({
       ? comparisonCaption(loaded.selection, loaded.mode, appliedBaseline.period)
       : '';
   return (
-    <div className="home-page">
-      <header className="page-heading list-heading">
-        <h1>Home</h1>
-        <span>
-          {new Intl.DateTimeFormat('en-IN', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-            timeZone: 'Asia/Kolkata',
-          }).format(new Date())}
-        </span>
-        <div className="list-actions">
-          {onPresentation && (
-            <details className="home-view">
-              <summary className="form-button">Choose what shows</summary>
-              <div className="home-view-choices">
-                <Field label="Chart type">
-                  <Select
-                    value={presentation.format}
-                    onChange={(event) => {
-                      const format = trendFormats.find(
-                        (value) => value === event.target.value,
-                      );
-                      if (format) onPresentation({ ...presentation, format });
-                    }}
-                  >
-                    {trendFormats.map((format) => (
-                      <option key={format}>{format}</option>
-                    ))}
-                  </Select>
-                </Field>
-                {optionalSections.map(({ key, label }) => (
-                  <label key={key}>
-                    <input
-                      type="checkbox"
-                      checked={presentation[key]}
-                      onChange={(event) =>
-                        onPresentation({
-                          ...presentation,
-                          [key]: event.target.checked,
-                        })
-                      }
-                    />
-                    {label}
-                  </label>
-                ))}
-              </div>
-            </details>
-          )}
-          <Button onClick={onReceivePayment}>
-            <Icon name="payments" />
-            Receive Payment
-          </Button>
-          <Button kind="main" shortcut="F2" onClick={onNewSale}>
-            <Icon name="plus" />
-            New Sale
-          </Button>
-        </div>
-      </header>
+    <div>
       <div className="home-period">
         <Field label="Period">
           <Select
@@ -461,61 +374,40 @@ export function Dashboard({
                   />
                 )}
               </HomeCard>
-              <HomeCard
-                label="To receive"
-                value={money(data.outstandingPaise)}
-                testId="dashboard-outstanding"
-              >
-                <span>{countText(data.receivableCount, 'open due')}</span>
-                {data.comparison && (
-                  <TrendPill
-                    current={data.outstandingPaise}
-                    baseline={data.comparison.baseline.outstandingPaise}
-                    inverse
-                  />
-                )}
-              </HomeCard>
-            </section>
-            <StockPurchaseCards api={api} />
-          </div>
-          {(presentation.trend || presentation.insights) && (
-            <div
-              className={
-                presentation.trend && presentation.insights
-                  ? 'home-panels'
-                  : 'home-panels home-panels--one'
-              }
-            >
-              {presentation.trend && (
-                <SalesTrend
-                  format={presentation.format}
-                  data={data}
-                  caption={appliedCaption}
-                  onViewBaseline={() =>
-                    appliedBaseline && onViewInvoices(appliedBaseline.period)
-                  }
-                />
-              )}
-              {presentation.insights && (
-                <aside
-                  className="home-panel home-dues-panel"
-                  aria-label="Dues to follow up"
+              {/* The card of now is above; this is the due on the last day. */}
+              {data.period.toDate < todayInIndia() && (
+                <HomeCard
+                  label={`To receive on ${displayDate(data.period.toDate)}`}
+                  value={money(data.outstandingPaise)}
+                  testId="home-receive-then"
                 >
-                  <OfflineSmartInsights
-                    api={api}
-                    parties={parties}
-                    data={data}
-                    onReceivePayment={onPartyPayment}
-                    onViewStatement={onViewStatement}
-                    onNewSale={onNewSale}
-                  />
-                  <Button disabled={loading} onClick={() => setExplain(true)}>
-                    Compare periods
-                  </Button>
-                </aside>
+                  <span>{countText(data.receivableCount, 'open due')}</span>
+                  {data.comparison && (
+                    <TrendPill
+                      current={data.outstandingPaise}
+                      baseline={data.comparison.baseline.outstandingPaise}
+                      inverse
+                    />
+                  )}
+                </HomeCard>
               )}
-            </div>
+            </section>
+          </div>
+          {presentation.trend && (
+            <SalesTrend
+              format={presentation.format}
+              data={data}
+              caption={appliedCaption}
+              onViewBaseline={() =>
+                appliedBaseline && onViewInvoices(appliedBaseline.period)
+              }
+            />
           )}
+          <div className="home-actions">
+            <Button disabled={loading} onClick={() => setExplain(true)}>
+              Compare periods
+            </Button>
+          </div>
           {presentation.recent && (
             <section
               className="home-bills bill-list"

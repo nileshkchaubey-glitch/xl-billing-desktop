@@ -72,7 +72,7 @@ import { SupplierPanel } from '../features/payments-out/SupplierPanel';
 import { useSupplierToPay } from '../features/payments-out/useSupplierToPay';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 import { PageMemoryProvider } from '../components/pageMemory';
-import { Dashboard } from '../features/dashboard/Dashboard';
+import { Home } from '../features/dashboard/Home';
 import { defaultPresentation } from '../features/dashboard/dashboardView';
 import {
   defaultComparison,
@@ -1031,7 +1031,7 @@ function Workspace({
         >
           <ErrorBanner message={banner} />
           {view === 'dashboard' && (
-            <Dashboard
+            <Home
               api={api}
               parties={data.parties}
               onPartyPayment={(id) => navigate('payments', id)}
@@ -1045,6 +1045,8 @@ function Workspace({
               onSelection={setDashboardPeriod}
               onNewSale={() => navigate('new')}
               onReceivePayment={() => navigate('payments')}
+              onPendingPayments={() => navigate('pending-payments')}
+              onPayments={() => navigate('payments-out')}
               onOpenInvoice={openInvoice}
               onViewInvoices={(period) => {
                 navigate('reports');

@@ -223,17 +223,12 @@ describe('Dashboard invoice actions and chart', () => {
     render(
       <Dashboard
         api={p.api}
-        parties={parties}
         selection={selection}
         onSelection={vi.fn()}
         comparisonSelection={{ mode: 'Off', custom: null }}
         onComparison={vi.fn()}
-        onNewSale={vi.fn()}
-        onReceivePayment={vi.fn()}
         onViewInvoices={vi.fn()}
         onOpenInvoice={open}
-        onPartyPayment={vi.fn()}
-        onViewStatement={vi.fn()}
         onQuickPayInvoice={pay}
       />,
     );

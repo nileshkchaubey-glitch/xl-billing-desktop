@@ -1,9 +1,5 @@
 import { useEffect, useState } from 'react';
-import type {
-  BillingApi,
-  DashboardProjection,
-  Party,
-} from '../../../../../packages/contracts';
+import type { BillingApi, Party } from '../../../../../packages/contracts';
 import { Button } from '../../components/FormControls';
 import { StatusBadge } from '../../components/StatusBadge';
 import { ErrorBanner } from '../../components/ui';
@@ -25,7 +21,6 @@ export function OfflineSmartInsights({
 }: {
   api: BillingApi;
   parties: Party[];
-  data: DashboardProjection;
   onReceivePayment: (id: string) => void;
   onViewStatement: (id: string) => void;
   onNewSale: () => void;
