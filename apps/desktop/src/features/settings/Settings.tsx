@@ -198,6 +198,12 @@ export function Settings({
     return () => onDirty?.(false);
   }, [dirty, onDirty]);
   useSaveKeys(page);
+  // F8 can save two forms at once; the app stays locked until both are done.
+  const saves = useRef(0);
+  function countSave(started: boolean) {
+    saves.current += started ? 1 : -1;
+    onSaving?.(saves.current > 0);
+  }
   function selectSection(section: string) {
     if (operationBusy) return;
     pendingFocus.current = true;
@@ -365,7 +371,7 @@ export function Settings({
                 business={business}
                 onSaved={onBusiness}
                 onChanged={(value) => reportUnsaved('settings-business', value)}
-                onBusy={onSaving}
+                onBusy={countSave}
               />
             </section>
             <section
@@ -380,7 +386,7 @@ export function Settings({
                 preferences={preferences}
                 onSaved={onPreferences}
                 onChanged={(value) => reportUnsaved('settings-layout', value)}
-                onBusy={onSaving}
+                onBusy={countSave}
               />
             </section>
           </div>
@@ -399,7 +405,7 @@ export function Settings({
                 }
                 onBusy={(value) => {
                   reportBusy('numbering', value);
-                  onSaving?.(value);
+                  countSave(value);
                 }}
               />
             </section>
@@ -409,7 +415,7 @@ export function Settings({
               previewInvoiceId={previewInvoiceId}
               onSaved={onPreferences}
               onChanged={(value) => reportUnsaved('settings-print', value)}
-              onBusy={onSaving}
+              onBusy={countSave}
             />
           </div>
           {appUpdates && activeCategory === 'settings-updates' && (

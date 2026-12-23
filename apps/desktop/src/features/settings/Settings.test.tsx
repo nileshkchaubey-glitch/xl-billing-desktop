@@ -410,3 +410,42 @@ it('saves only the changed form of the open section with F8 and marks what is no
   unmount();
   expect(onDirty).toHaveBeenLastCalledWith(false);
 });
+
+it('keeps the app locked until every form saved with one F8 is done', async () => {
+  window.history.replaceState(null, '', '#settings-business');
+  const user = userEvent.setup();
+  let finish!: (value: {
+    density: 'COMPACT';
+    salesColumns: 'DETAILED';
+  }) => void;
+  const savePreferences = vi.fn(
+    () =>
+      new Promise<{ density: 'COMPACT'; salesColumns: 'DETAILED' }>(
+        (resolve) => {
+          finish = resolve;
+        },
+      ),
+  );
+  const saveBusiness = vi.fn(async (input) => ({ id: 'synthetic', ...input }));
+  const onSaving = vi.fn();
+  render(
+    <Settings
+      api={makeApi({ saveBusiness, savePreferences })}
+      business={{ id: 'synthetic', name: 'Shop', address: '', phone: '' }}
+      onBusiness={vi.fn()}
+      onSaving={onSaving}
+    />,
+  );
+  await user.type(screen.getByLabelText('Business phone'), '1');
+  await user.selectOptions(
+    screen.getByLabelText('Row height in lists'),
+    'COMPACT',
+  );
+  await user.keyboard('{F8}');
+  expect(await screen.findByText('Business details saved')).toBeVisible();
+  expect(onSaving).toHaveBeenLastCalledWith(true);
+  await act(async () =>
+    finish({ density: 'COMPACT', salesColumns: 'DETAILED' }),
+  );
+  expect(onSaving).toHaveBeenLastCalledWith(false);
+});
