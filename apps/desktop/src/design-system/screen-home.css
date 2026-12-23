@@ -166,7 +166,7 @@
   }
   .home-period > .field,
   .home-range > .field {
-    flex: 0 1 170px;
+    flex: 0 1 160px;
   }
   .home-period-dates {
     display: flex;
@@ -187,12 +187,16 @@
     margin-top: var(--sp-24);
   }
   .home-figures {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--sp-12) var(--sp-16);
     margin: var(--sp-12) 0 0;
     padding-top: var(--sp-12);
     border-top: 1px solid var(--line);
+  }
+  .home-figures > div {
+    flex: 1 1 190px;
+    min-width: 0;
   }
   .home-figures dt {
     color: var(--text-2);
