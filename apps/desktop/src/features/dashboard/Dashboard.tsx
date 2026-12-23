@@ -263,10 +263,8 @@ export function Dashboard({
                 format={presentation.format}
                 onFormat={onFormat}
                 data={data}
+                names={names}
                 caption={appliedCaption}
-                onViewBaseline={() =>
-                  appliedBaseline && onViewInvoices(appliedBaseline.period)
-                }
               />
             )}
             {!anySale && <p className="home-empty">No sale in this period.</p>}

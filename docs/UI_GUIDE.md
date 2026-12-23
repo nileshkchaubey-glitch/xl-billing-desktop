@@ -136,8 +136,9 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - A period that includes today is still running, so it shows no red or green change. It says how far it is: "24% of last week. ₹760.00 more to match it."
 - Colour is only for a status, always with text: for a period that is over, the change against the time before (green is good, red is bad; for To receive less is good) and Short, Low, Cost missing or All items OK.
 - Period and Compare with sit in the heading of that panel; "Choose dates" (`DateRange`) opens the date boxes there, and a mistake shows under the field. Choose what shows (`ShowMenu`) has one On/Off switch for each part, with a line that says what it holds; the button says how many are hidden, and Esc, Close or a click outside closes it. Line, Bar and Table are buttons on the chart. Both choices stay until the app closes.
+- The chart (`SalesTrend`) starts as bars: this period in blue, the time before as a wider grey bar behind it, today as a light blue column named Today. The lines of the scale are round amounts. Short amounts (`chartMoney.ts`: ₹24.9K, ₹1.2L) are only for the chart, cut and never rounded up; the exact money is in the line above the chart and in Table. It is one Tab stop; the arrow keys move between the days.
 - Ask for payment (`AskForPayment`) shows up to 4 parties: late ones first, then dues of ₹10,000 or more, with how many days late. The name opens the statement, Receive opens Payment-In. Reminder opens a ready message (`reminder.ts`, English or Hinglish) that the owner can change and copy. The app sends nothing and saves nothing; "Reminder copied" stays only until the app closes.
-- Last bills is a `bill-table`: Up/Down moves between bills, Enter opens the bill, Receive opens Payment-In for it. Styles live in `screen-home.css`; the chart still uses the old `.dashboard-chart` rules until #140.
+- Last bills is a `bill-table`: Up/Down moves between bills, Enter opens the bill, Receive opens Payment-In for it. Styles live in `screen-home.css`.
 
 ## Settings
 

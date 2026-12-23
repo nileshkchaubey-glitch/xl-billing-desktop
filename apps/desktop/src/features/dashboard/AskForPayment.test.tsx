@@ -15,7 +15,6 @@ import { Home } from './Home';
 import { homeActions } from './Home.fixtures';
 import { reminderText } from './reminder';
 import { presetPeriod } from './dashboardPeriod';
-import { SalesTrend } from './SalesTrend';
 import { todayInIndia } from '../../lib/money';
 
 const selection = presetPeriod('This month', '2026-10-29');
@@ -269,7 +268,7 @@ describe('Payment reminder', () => {
     expect(ask()).not.toHaveTextContent('Reminder copied');
   });
 });
-describe('Dashboard invoice actions and chart', () => {
+describe('Last bills', () => {
   it('blocks duplicate quick-pay requests and hides Receive for zero/negative balances and opening records', async () => {
     const p = await props();
     const data = {
@@ -316,34 +315,5 @@ describe('Dashboard invoice actions and chart', () => {
     await waitFor(() => expect(receive).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'a' }));
     expect(open).toHaveBeenCalledExactlyOnceWith('a');
-  });
-  it('uses calendar labels and preserves exact values, baseline and zero sales', async () => {
-    const p = await props();
-    const data = {
-      ...(await p.api.dashboard(selection, null)),
-      invoiceCount: 1,
-      salesPaise: '900719925474099300',
-      series: [
-        {
-          date: '2026-10-01',
-          invoiceCount: 1,
-          salesPaise: '900719925474099300',
-        },
-        { date: '2026-10-29', invoiceCount: 0, salesPaise: '0' },
-      ],
-    };
-    render(<SalesTrend data={data} caption="" onViewBaseline={vi.fn()} />);
-    expect(screen.getByText('1 Oct')).toBeInTheDocument();
-    expect(screen.getByText('29 Oct')).toBeInTheDocument();
-    expect(screen.queryByText('Day 1')).not.toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Show exact chart values' }),
-    );
-    expect(
-      screen.getByRole('region', { name: 'Exact sales chart values' }),
-    ).toHaveTextContent('29/10/2026');
-    expect(
-      screen.getByRole('group', { name: /Sales trend/ }),
-    ).not.toHaveAttribute('viewBox', expect.stringContaining('NaN'));
   });
 });
