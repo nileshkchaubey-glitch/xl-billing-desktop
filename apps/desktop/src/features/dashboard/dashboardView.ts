@@ -11,8 +11,8 @@ export const optionalSections = [
   { key: 'recent', label: 'Last bills', text: 'The newest 5 bills' },
   {
     key: 'insights',
-    label: 'Dues to follow up',
-    text: 'Late parties and big dues',
+    label: 'Ask for payment',
+    text: 'Late parties and big dues, with a reminder to copy',
   },
   { key: 'stock', label: 'Stock', text: 'Short and low items' },
 ] as const;

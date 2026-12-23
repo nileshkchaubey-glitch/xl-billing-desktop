@@ -1,10 +1,16 @@
 import { useCallback, useEffect, type ComponentProps } from 'react';
-import type { DashboardProjection } from '../../../../../packages/contracts';
+import type {
+  DashboardProjection,
+  Party,
+} from '../../../../../packages/contracts';
 import { Button } from '../../components/FormControls';
 import { Icon } from '../../components/Icon';
+import { StatusBadge } from '../../components/StatusBadge';
 import { ErrorBanner } from '../../components/ui';
 import { money, todayInIndia } from '../../lib/money';
+import { AskForPayment } from './AskForPayment';
 import { Dashboard } from './Dashboard';
+import { dashboardInsights } from './dashboardInsights';
 import { shiftDays } from './dashboardPeriod';
 import {
   countText,
@@ -12,7 +18,6 @@ import {
   type DashboardPresentation,
 } from './dashboardView';
 import { NowCard } from './NowCard';
-import { OfflineSmartInsights } from './OfflineSmartInsights';
 import { ShowMenu } from './ShowMenu';
 import { StockPanel } from './StockPanel';
 import { useRead } from './useRead';
@@ -30,6 +35,7 @@ type PeriodProps = Omit<
 export function Home({
   presentation = defaultPresentation,
   onPresentation,
+  shop,
   parties,
   onNewSale,
   onReceivePayment,
@@ -44,7 +50,9 @@ export function Home({
 }: PeriodProps & {
   presentation?: DashboardPresentation;
   onPresentation?: (presentation: DashboardPresentation) => void;
-  parties: ComponentProps<typeof OfflineSmartInsights>['parties'];
+  /** Name of the business, for the payment reminder. */
+  shop: string;
+  parties: Party[];
   onNewSale: () => void;
   onReceivePayment: () => void;
   onPartyPayment: (partyId: string) => void;
@@ -73,6 +81,13 @@ export function Home({
   const stock = useRead(
     useCallback(() => api.stockSummary({ asOfDate: null }), [api]),
   );
+  const dues = useRead(
+    useCallback(
+      (wanted: () => boolean) => dashboardInsights(api, parties, today, wanted),
+      [api, parties, today],
+    ),
+  );
+  const late = dues.value?.overdueCount ?? 0;
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if (event.key !== 'F2' || document.querySelector('[role="dialog"]'))
@@ -163,6 +178,11 @@ export function Home({
           onOpen={onPendingPayments}
         >
           {now && <span>{countText(now.receivableCount, 'open due')}</span>}
+          {late > 0 && (
+            <StatusBadge tone="due">
+              {late === 1 ? '1 party late' : `${late} parties late`}
+            </StatusBadge>
+          )}
         </NowCard>
         <NowCard
           work="payment-out"
@@ -198,18 +218,15 @@ export function Home({
         {right && (
           <div className="home-column">
             {presentation.insights && (
-              <aside
-                className="home-panel home-dues-panel"
-                aria-label="Dues to follow up"
-              >
-                <OfflineSmartInsights
-                  api={api}
-                  parties={parties}
-                  onReceivePayment={onPartyPayment}
-                  onViewStatement={onViewStatement}
-                  onNewSale={onNewSale}
-                />
-              </aside>
+              <AskForPayment
+                shop={shop}
+                dues={dues.value}
+                error={dues.error}
+                onAgain={dues.again}
+                onReceive={onPartyPayment}
+                onStatement={onViewStatement}
+                onAll={onPendingPayments}
+              />
             )}
             {presentation.stock && (
               <StockPanel

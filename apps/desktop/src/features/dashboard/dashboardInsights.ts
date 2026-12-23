@@ -4,6 +4,16 @@ import type {
   ReportRow,
 } from '../../../../../packages/contracts';
 import { priorityDues } from '../../lib/priorityDues';
+import { periodDays } from './dashboardPeriod';
+import type { DueParty } from './reminder';
+
+const isOpen = (row: ReportRow) =>
+  (row.kind === 'INVOICE' || row.kind === 'OPENING') &&
+  BigInt(row.balancePaise) > 0n;
+
+export type DashboardDues = NonNullable<
+  Awaited<ReturnType<typeof dashboardInsights>>
+>;
 
 // Read a consistent native report in bounded pages; never rank a partial dataset.
 export async function dashboardInsights(
@@ -53,23 +63,28 @@ export async function dashboardInsights(
       rows.push(row);
     }
   } while (rows.length < total);
-  const balances = new Map<string, bigint>();
+  const open = new Map<string, ReportRow[]>();
   const partyIds = new Set(parties.map((party) => party.id));
   for (const row of rows) {
-    if (row.kind !== 'INVOICE' && row.kind !== 'OPENING') continue;
-    const balance = BigInt(row.balancePaise);
-    if (balance > 0n && !partyIds.has(row.partyId))
+    if (!isOpen(row)) continue;
+    if (!partyIds.has(row.partyId))
       throw new Error(
         'Party list changed. Reopen Dashboard to refresh insights.',
       );
-    if (balance > 0n)
-      balances.set(row.partyId, (balances.get(row.partyId) ?? 0n) + balance);
+    const own = open.get(row.partyId);
+    if (own) own.push(row);
+    else open.set(row.partyId, [row]);
   }
   // Use the same as-of report for both overdue and outstanding, rather than
   // comparing historical invoice balances to a different bootstrap snapshot.
   const reportParties = parties.map((party) => ({
     ...party,
-    outstandingPaise: String(balances.get(party.id) ?? 0n),
+    outstandingPaise: String(
+      (open.get(party.id) ?? []).reduce(
+        (sum, row) => sum + BigInt(row.balancePaise),
+        0n,
+      ),
+    ),
   }));
   const priorities = priorityDues(
     reportParties,
@@ -78,14 +93,33 @@ export async function dashboardInsights(
   );
   const overdue = priorities.filter((row) => row.overduePaise > 0n);
   return {
-    today,
     overdueCount: overdue.length,
-    outstandingCount: balances.size,
-    outstandingPaise: [...balances.values()].reduce(
-      (sum, value) => sum + value,
-      0n,
-    ),
+    outstandingCount: open.size,
     overduePaise: overdue.reduce((sum, row) => sum + row.overduePaise, 0n),
-    suggestions: (overdue.length ? overdue : priorities).slice(0, 3),
+    list: priorities.map(({ party, overduePaise }): DueParty => {
+      const own = [...(open.get(party.id) ?? [])].sort((a, b) =>
+        (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'),
+      );
+      // The same rule as priorityDues: only a bill can be late.
+      const late = own.filter(
+        (row) => row.kind === 'INVOICE' && row.dueDate && row.dueDate < today,
+      );
+      return {
+        id: party.id,
+        name: party.name,
+        phone: party.phone,
+        duePaise: party.outstandingPaise,
+        latePaise: overduePaise,
+        lateDays: late[0]?.dueDate
+          ? periodDays({ fromDate: late[0].dueDate, toDate: today }) - 1
+          : 0,
+        bills: (late.length ? late : own).map((row) => ({
+          // The customer reads this name in the reminder.
+          reference: row.kind === 'OPENING' ? 'Old balance' : row.reference,
+          dueDate: row.dueDate,
+          balancePaise: row.balancePaise,
+        })),
+      };
+    }),
   };
 }

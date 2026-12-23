@@ -13,6 +13,7 @@ export const homeActions = () => ({
   onOpenInvoice: vi.fn(),
   onPendingPayments: vi.fn(),
   onPayments: vi.fn(),
+  shop: 'Synthetic Shop',
   onNewPurchase: vi.fn(),
   onOpeningStock: vi.fn(),
   onStockReport: vi.fn(),
