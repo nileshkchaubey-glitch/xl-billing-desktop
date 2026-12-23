@@ -13,7 +13,6 @@
     margin-top: 12px;
     padding: 10px 12px;
     background: #fff;
-    border-top: 3px solid var(--stock);
     box-shadow: 0 -4px 12px rgb(0 0 0 / 8%);
   }
   .opening-stock-totals {
