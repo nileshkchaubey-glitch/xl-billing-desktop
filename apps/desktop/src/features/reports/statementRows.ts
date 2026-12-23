@@ -3,7 +3,7 @@ import type {
   Payment,
   ReportRow,
 } from '../../../../../packages/contracts';
-import { paidBills, paymentMethodLabel } from '../payments/paymentRegister';
+import { paidBills, paymentMethodLabel } from '../../lib/receipts';
 
 const KINDS: Record<string, string> = {
   INVOICE: 'Bill',

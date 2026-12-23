@@ -47,15 +47,17 @@ import {
   type ColumnSpec,
 } from '../../components/register/columnResize';
 import {
-  loadPaymentRegister,
-  paidBills,
-  paymentMethodLabel,
   paymentRegisterRows,
   paymentStatusLabel,
   sortPayments,
-  type PaymentRegisterData,
   type PaymentSortField,
 } from './paymentRegister';
+import {
+  loadPaymentRegister,
+  paidBills,
+  paymentMethodLabel,
+  type PaymentRegisterData,
+} from '../../lib/receipts';
 import { futureDateWarning } from '../../lib/futureDate';
 import { matchBills, typedPaise, typedText } from '../../lib/paymentAmounts';
 import {

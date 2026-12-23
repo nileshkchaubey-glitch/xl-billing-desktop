@@ -1,10 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import type { ListFilter, Payment } from '../../../../../packages/contracts';
-import {
-  loadPaymentRegister,
-  paymentRegisterRows,
-  sortPayments,
-} from './paymentRegister';
+import { loadPaymentRegister } from '../../lib/receipts';
+import { paymentRegisterRows, sortPayments } from './paymentRegister';
 
 function receipt(index: number, overrides: Partial<Payment> = {}): Payment {
   const day = String((index % 28) + 1).padStart(2, '0');

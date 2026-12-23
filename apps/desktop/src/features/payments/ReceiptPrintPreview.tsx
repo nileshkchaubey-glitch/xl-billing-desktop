@@ -8,7 +8,7 @@ import {
   PdfExportActions,
   pdfFileName,
 } from '../../components/PdfExportActions';
-import { paidBills, paymentMethodLabel } from './paymentRegister';
+import { paidBills, paymentMethodLabel } from '../../lib/receipts';
 
 export function ReceiptPrintPreview({
   api,

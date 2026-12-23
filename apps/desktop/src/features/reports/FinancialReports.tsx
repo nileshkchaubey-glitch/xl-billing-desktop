@@ -18,6 +18,7 @@ import {
   money,
   todayInIndia,
 } from '../../lib/money';
+import { loadPaymentRegister } from '../../lib/receipts';
 import {
   useCsvDownload,
   useUpdateActivity,
@@ -42,7 +43,6 @@ import {
   StatementPrintPreview,
   type StatementPrintData,
 } from './StatementPrintPreview';
-import { loadPaymentRegister } from '../payments/paymentRegister';
 import { paperReference } from './statementRows';
 import { countLabel } from './stockPurchaseReportModel';
 
