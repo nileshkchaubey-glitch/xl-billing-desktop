@@ -23,7 +23,9 @@ async function keepPrints(page: Page) {
     const prints: string[] = [];
     Object.assign(window, { __prints: prints });
     window.print = () => {
-      prints.push(document.documentElement.outerHTML);
+      const copy = document.documentElement.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('script').forEach((script) => script.remove());
+      prints.push(copy.outerHTML);
     };
   });
 }
@@ -37,7 +39,7 @@ async function printed(page: Page, width: number) {
   await paper.route('**/__print', (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: `<!doctype html>${html.replace(/<script[\s\S]*?<\/script>/g, '')}`,
+      body: `<!doctype html>${html}`,
     }),
   );
   await paper.goto('/__print');
