@@ -1,1 +1,60 @@
 /* Recycle Bin, Old Import Records, opening receivables and first setup (#139). Values only from tokens.css, inside @media screen. */
+
+@media screen {
+  .app-shell.premium-workspace:is(
+      [data-screen='recycle-bin'],
+      [data-screen='archive'],
+      [data-screen='openings']
+    ) {
+    --screen-work: var(--work-old);
+    --screen-work-soft: var(--work-old-soft);
+  }
+
+  .old-note {
+    margin: 0 0 var(--sp-12);
+    color: var(--text-2);
+    font-size: var(--fs-13);
+  }
+  .old-dates {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8);
+    font-size: var(--fs-13);
+  }
+  .old-table {
+    margin-top: var(--sp-12);
+  }
+  .old-table .list-no-matches p {
+    margin: 0;
+    color: var(--text-2);
+    text-align: center;
+  }
+  /* The chosen row stays blue when the focus is somewhere else. */
+  .app-shell.premium-workspace[data-screen]
+    .old-table
+    .bill-table
+    tr[data-selected='true']
+    td {
+    background: var(--accent-soft);
+  }
+  :is(.old-table, #form-parts) td > input[type='radio'] {
+    width: var(--sp-16);
+    height: var(--sp-16);
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    vertical-align: middle;
+  }
+  .old-more {
+    margin-top: var(--sp-24);
+  }
+  .old-more > h2 {
+    margin: 0;
+    font-size: var(--fs-16);
+    font-weight: 600;
+  }
+  .old-more > .old-note {
+    margin: var(--sp-8) 0 0;
+  }
+}

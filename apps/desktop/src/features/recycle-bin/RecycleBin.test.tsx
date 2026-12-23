@@ -201,7 +201,7 @@ describe('Recycle Bin presentation', () => {
       'No deleted transactions yet',
     );
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Only transactions explicitly moved to Recycle Bin appear here',
+      'Only what you move to the Recycle Bin comes here',
     );
     expect(
       screen.getByRole('table', { name: 'Deleted transactions' }),

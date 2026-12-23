@@ -87,7 +87,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - Purchases (`features/purchases`) sits after New Purchase in the Purchase group. It uses the shared register pieces like Sales: search (our no., supplier bill no. or supplier), bill date range, status filter (Active, Cancelled, In bin — always as text), sortable columns with funnel filters, a sticky Total row of active bills only, Export CSV and Print, ↑ ↓ Home End and Enter to open. Its filters, sort, page and last opened row stay in page memory.
 - The purchase page shows the supplier, bill no., dates, lines (per unit or per pack, with the unit rate of a pack line), Subtotal, Discount, Other charges, Round-off, Total, Paid, To pay and every saved version. Back and Esc return to Purchases with its filters.
 - Edit purchase opens the New Purchase editor in edit mode (Focus Mode, no draft, supplier fixed, reason required, no Save & New). It sends `amend_purchase` with the expected version and a request key that a retry reuses. Cancel purchase and Move to Recycle Bin each need a reason (the dialog opens with the focus in it) and show a saved message when done. Rust messages (for example a Payment-Out on the bill) are shown as they are.
-- Purchase bills in the Recycle Bin show read-only in their own table on the Recycle Bin page, labelled Purchase; the Transaction type filter has a Purchase choice. New styles go in `screen-purchases.css`; `purchases.css` still has the Recycle Bin table, the Edit Purchase supplier line and older rules that #140 removes.
+- Purchase bills in the Recycle Bin show read-only in their own table on the Recycle Bin page, labelled Purchase; the Transaction type filter has a Purchase choice. New styles go in `screen-purchases.css`; `purchases.css` still has the Edit Purchase supplier line and older rules that #140 removes.
 
 ## Payment-Out
 
@@ -140,6 +140,10 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - Restore always says that it makes a separate copy, asks for a tick before it, and asks again before the app opens the copy. A backup time shows as 23/12/2026, 05:42 pm (`lib/displayTime.ts`).
 - Excel / CSV shows two steps, Download and Bring the changes back. Every change shows as Before and After in a `bill-table` and is saved only after the tick; then a toast says how many were saved.
 - First setup uses the same `BusinessForm`. New Sale settings (`NewSaleSettingsDialog.tsx`) uses the same forms in a dialog.
+
+## Old records
+
+- Recycle Bin is a bill list (`ListHeading`, `ListSearch`, `bill-table`, page buttons) with the grey Old records colour. It is only for reading: Restore and Delete Permanently stay locked. ↑ ↓ move the choice, Enter selects, Esc clears it, and Down in the search goes to the first row. Purchase bills have their own table below. Styles: `screen-old-records.css`.
 
 ## Print
 
