@@ -165,6 +165,7 @@ async function captureScreen(page: Page, name: string) {
       'items-history',
       'new-sale',
       'reports',
+      'settings',
     ].includes(name)
   )
     expect(foundation.heading).toBe(20);
