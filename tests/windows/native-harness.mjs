@@ -765,12 +765,38 @@ async function showNavigation() {
   );
   if (show) await click(show);
 }
+// Only one sidebar group is open at a time (#184). When the sidebar is on
+// screen and the group of the page is closed, press its header, as a user
+// does, and wait until the groups stop moving.
+async function openSidebarGroup(name) {
+  const header = await execute((text) => {
+    const nav = document.querySelector('nav[aria-label="Main navigation"]');
+    if (!nav?.getClientRects().length) return null;
+    const label = [...nav.querySelectorAll('.nav-label')].find(
+      (node) => node.textContent.trim() === text,
+    );
+    return (
+      label
+        ?.closest('.sidebar-collapsible')
+        ?.querySelector('.sidebar-group-toggle[aria-expanded="false"]') ?? null
+    );
+  }, name);
+  if (!header) return;
+  await click(header);
+  await until(
+    () => execute(() => !document.querySelector('nav[data-moving]')),
+    `Sidebar group of ${name} did not open`,
+  );
+}
 export async function button(name) {
   const sidebarOnly = sidebarPages.has(name);
+  const newSaleLink = name === 'New Sale' || name === '+ New Sale';
   return until(async () => {
     // After a reload the app can open New Sale in Focus Mode a moment
     // later, so look for Show navigation on every try, not only once.
     if (sidebarOnly) await showNavigation();
+    if (sidebarOnly || newSaleLink)
+      await openSidebarGroup(newSaleLink ? 'New Sale' : name);
     return execute(
       (text, inSidebar) =>
         [...document.querySelectorAll('button')].find((node) => {

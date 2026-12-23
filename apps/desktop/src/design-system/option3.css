@@ -5,6 +5,7 @@
     --navigation-width: var(--nav-width);
     --sidebar-bg: #241a5c;
     --sidebar-hover: #34297a;
+    --sidebar-open: #ffffff12;
     --sidebar-active: #4a3cb0;
     --sidebar-text: #ece8ff;
     --sidebar-muted: #bdb5e6;
@@ -100,7 +101,9 @@
   }
 
   .sidebar .nav-label {
+    overflow: hidden;
     min-width: 0;
+    text-overflow: ellipsis;
   }
 
   .app-shell.premium-workspace .sidebar .nav-button:hover {
@@ -122,6 +125,7 @@
 
   .app-shell.premium-workspace .sidebar :is(kbd, .sidebar-count) {
     flex: none;
+    font-size: var(--fs-12);
     box-shadow: none;
   }
 
@@ -151,8 +155,24 @@
   }
 
   .app-shell.premium-workspace .sidebar nav .sidebar-group + .sidebar-group {
-    margin-top: 4px;
-    padding-top: 4px;
+    margin-top: var(--sp-8);
+    padding-top: var(--sp-8);
+  }
+
+  /* A line only between plain pages and groups, not between two groups. */
+  .app-shell.premium-workspace
+    .sidebar
+    nav
+    .sidebar-collapsible
+    + .sidebar-collapsible {
+    margin-top: 2px;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* One group is open at a time (#184): its header and pages are one block. */
+  .app-shell.premium-workspace .sidebar nav .sidebar-collapsible {
+    gap: 0;
   }
 
   .app-shell.premium-workspace .sidebar .sidebar-group[data-tone='sale'] {
@@ -178,21 +198,35 @@
   .app-shell.premium-workspace .sidebar .sidebar-group-toggle {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--sp-12);
     width: 100%;
-    min-height: 30px;
-    padding: 4px 10px;
+    min-height: var(--control);
+    padding: var(--sp-4) 10px;
     border: 0;
     border-radius: 8px;
     background: transparent;
     color: var(--sidebar-muted);
     font: inherit;
-    font-size: 11px;
+    font-size: var(--fs-12);
     font-weight: 700;
     letter-spacing: 0.04em;
     text-align: left;
     text-transform: uppercase;
     cursor: pointer;
+  }
+
+  .app-shell.premium-workspace
+    .sidebar
+    .sidebar-group-toggle[aria-expanded='true'] {
+    border-radius: 8px 8px 0 0;
+    background: var(--sidebar-open);
+    color: #fff;
+  }
+
+  /* Closed, but the page on screen is inside: the same white bar as a page. */
+  .app-shell.premium-workspace .sidebar .sidebar-group-toggle[aria-current] {
+    box-shadow: inset 3px 0 #fff;
+    color: #fff;
   }
 
   .app-shell.premium-workspace .sidebar .sidebar-group-toggle:hover {
@@ -209,6 +243,8 @@
     flex: none;
     width: 8px;
     height: 8px;
+    /* The dot is in line with the page icons, the name with the page names. */
+    margin-inline: 6px 4px;
     border-radius: 50%;
     background: var(--group-dot, var(--sidebar-muted));
   }
@@ -221,12 +257,11 @@
   .app-shell.premium-workspace .sidebar .sidebar-group-chevron {
     display: inline-flex;
     flex: none;
-    transition: transform 120ms ease;
   }
 
   .app-shell.premium-workspace .sidebar .sidebar-group-chevron svg {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
   }
 
   .app-shell.premium-workspace
@@ -239,10 +274,21 @@
   .app-shell.premium-workspace .sidebar .sidebar-group-entries {
     display: grid;
     gap: 2px;
+    overflow: clip;
+    padding: 2px var(--sp-4) var(--sp-4);
+    border-radius: 0 0 8px 8px;
+    background: var(--sidebar-open);
   }
 
   .app-shell.premium-workspace .sidebar .sidebar-group-entries[hidden] {
     display: none;
+    height: 0;
+    padding-block: 0;
+    opacity: 0;
+  }
+
+  .app-shell.premium-workspace .sidebar .sidebar-group-entries .nav-button {
+    padding-inline: 6px 8px;
   }
 
   /* An entry with a "+" quick-new button beside it. */
@@ -290,9 +336,37 @@
     opacity: 0.5;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .app-shell.premium-workspace .sidebar .sidebar-group-chevron {
-      transition: none;
+  /* The old group closes and the new one opens in one calm movement. It runs
+     only after a press on a header (`data-moving`, Sidebar.tsx). An older
+     WebView2 without these features opens and closes at once. */
+  @media (prefers-reduced-motion: no-preference) {
+    .app-shell.premium-workspace
+      .sidebar
+      nav[data-moving]
+      .sidebar-group-chevron {
+      transition: transform 160ms ease;
+    }
+
+    .app-shell.premium-workspace
+      .sidebar
+      nav[data-moving]
+      .sidebar-group-entries {
+      interpolate-size: allow-keywords;
+      transition-behavior: allow-discrete;
+      transition-duration: 160ms;
+      transition-property: display, height, padding, opacity;
+      transition-timing-function: ease;
+    }
+
+    @starting-style {
+      .app-shell.premium-workspace
+        .sidebar
+        nav[data-moving]
+        .sidebar-group-entries:not([hidden]) {
+        height: 0;
+        padding-block: 0;
+        opacity: 0;
+      }
     }
   }
 
@@ -745,6 +819,27 @@
 
     .app-shell.premium-workspace .sidebar {
       padding-inline: 6px;
+    }
+
+    /* Room for the longest name with its count beside it. */
+    .app-shell.premium-workspace .sidebar .sidebar-group-entries {
+      padding-inline: 0;
+    }
+
+    .app-shell.premium-workspace
+      .sidebar
+      nav
+      :is(.nav-button, .sidebar-group-toggle) {
+      gap: var(--sp-8);
+      padding-inline: 6px;
+    }
+
+    .app-shell.premium-workspace .sidebar .sidebar-group-entries .nav-button {
+      padding-inline: 6px;
+    }
+
+    .app-shell.premium-workspace .sidebar .sidebar-group-dot {
+      margin-inline: 6px;
     }
 
     .app-shell.premium-workspace .sidebar .brand strong {

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import App from '../../app/App';
+import { openPage } from '../../app/testNavigation';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 
 it('keeps backup recovery and CSV masters reachable from the App without exposing legacy JSON import', async () => {
@@ -10,11 +11,10 @@ it('keeps backup recovery and CSV masters reachable from the App without exposin
   const api = makeApi();
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
-  await user.click(screen.getByRole('button', { name: 'Show navigation' }));
-  await user.click(screen.getByRole('button', { name: 'Old Import Records' }));
+  await openPage(user, 'Old Import Records');
   await screen.findByRole('heading', { name: 'Old Import Records' });
   expect(api.legacyArchive).toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Opening receivables' }));
+  await openPage(user, 'Opening receivables');
   await screen.findByRole('heading', { name: 'Opening receivables' });
   expect(api.listOpeningReceivables).toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Settings' }));

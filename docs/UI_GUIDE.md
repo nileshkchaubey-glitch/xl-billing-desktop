@@ -14,7 +14,10 @@ Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISI
 ## Sidebar
 
 - Pages sit in `navigationGroups` in `app/App.tsx`. Plain pages (Home, Parties, Reports, Settings) have no header; work groups (Sale, Purchase, Items & Stock, Old records) have a header button with a colour dot and chevron (`aria-expanded`; Enter or Space opens or closes it).
-- Groups start open. The group of the open page opens by itself. A closed group is remembered with `usePageMemory` until the app closes (never on disk); its pages leave the Tab and arrow-key order. Ctrl+K still finds every page.
+- Only one group is open at a time (#184). Pressing a header opens its group and closes the one that was open; pressing it again closes it. A page that opens (link, Ctrl+K, shortcut, Back) opens its own group. Pages without a group (Home, Parties, Reports, Settings) keep the open group as it is.
+- The open group is remembered with `usePageMemory` until the app closes (never on disk), also while Focus Mode hides the sidebar. Pages of a closed group leave the Tab and arrow-key order. Ctrl+K still finds every page. If the focus was on a page in a group that closes, it goes to the header of that group.
+- The open group is one light block. The header of a closed group shows the white bar (`aria-current="true"`) when the page on screen is inside it. The groups move for 160 ms after a press on a header (`data-moving` on the `nav`), not when Windows asks for less motion. The second press of a double-click on a header does nothing, because another page can be under the mouse by then.
+- Tests: use `openPage` (unit), `goToPage` or `clickPageLink` (`tests/e2e/helpers.ts`), `goToSidebarPage` or `button` (`tests/windows`). They open a closed group first; a page inside it cannot be clicked.
 - A `quickNew` name adds a small "+" button that opens the page's new-entry form (Payment-In now; New Sale is itself the new-entry page).
 - Work-type colours are CSS tokens in `brand.css`: `--work-<type>`, `--work-<type>-soft` and `--work-<type>-dot` for sale, purchase, payment-out, payment-in, stock, reports and old. Text colours keep at least 4.5:1 on white and on their soft tint. Always show a text label next to a colour.
 
