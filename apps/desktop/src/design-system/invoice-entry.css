@@ -73,6 +73,9 @@
   color: #5b687c;
 }
 .autocomplete-options .add-option {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
   color: var(--primary);
   font-size: 12px;
   border-top: 1px solid #e7edf5;

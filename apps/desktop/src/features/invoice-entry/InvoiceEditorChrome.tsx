@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ignoreHeldEnter } from '../../components/entryKeys';
 import { Button } from '../../components/FormControls';
 import { LastSaved } from '../../components/SaveMessages';
 import { Modal } from '../../components/ui';
@@ -31,6 +32,7 @@ export function InvoiceHeading({
         <span
           className={`draft-chip ${draftStatus.startsWith('Draft not') ? 'draft-chip--error' : ''}`}
           role="status"
+          title={draftStatus}
         >
           {saving ? 'Saving invoice…' : draftStatus}
         </span>
@@ -152,6 +154,7 @@ export function InvoiceActions({
           kind="main"
           className="invoice-save-primary"
           aria-keyshortcuts="Control+S F8"
+          onKeyDown={ignoreHeldEnter}
           onClick={() => {
             void onSave(false);
           }}
@@ -230,6 +233,12 @@ export function InvoiceKeyboardHelp({
           <dt>Focus Party</dt>
           <dd>
             <kbd>F2</kbd>
+          </dd>
+        </div>
+        <div>
+          <dt>Go to Discount. Enter goes on to Received now</dt>
+          <dd>
+            <kbd>F4</kbd> <kbd>Enter</kbd>
           </dd>
         </div>
         <div>

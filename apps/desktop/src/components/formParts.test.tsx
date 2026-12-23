@@ -250,7 +250,7 @@ it('takes colours only from tokens.css and loads every screen file', () => {
   const files = readdirSync(folder).filter((file) =>
     /^(form-parts|screen-.*)\.css$/.test(file),
   );
-  expect(files).toHaveLength(14);
+  expect(files).toHaveLength(15);
   for (const file of files) {
     expect(main).toContain(`@import './${file}';`);
     const css = readFileSync(`${folder}/${file}`, 'utf8').replace(

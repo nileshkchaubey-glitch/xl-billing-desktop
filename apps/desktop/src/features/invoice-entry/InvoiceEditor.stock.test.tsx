@@ -141,6 +141,15 @@ describe('New Sale stock hint (display only)', () => {
     expect(screen.queryByText(/Short:/)).not.toBeInTheDocument();
   });
 
+  it('marks the Item box and reads the stock with Packs and Qty (#208)', async () => {
+    await renderWithStock(stockList('20'));
+    expect(screen.getByText('Short')).toHaveAttribute('aria-hidden', 'true');
+    for (const name of ['Packs 1', 'Qty 1'])
+      expect(screen.getByRole('textbox', { name })).toHaveAccessibleDescription(
+        /Stock now 20 pcs\s*Short: will be −5 pcs/,
+      );
+  });
+
   it('keeps the exact Tab order through the line', async () => {
     const plain = await renderWithStock({ startDate: null, rows: [] });
     const before = await tabOrderFromItem(6);
