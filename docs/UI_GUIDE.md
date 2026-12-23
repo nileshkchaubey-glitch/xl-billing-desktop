@@ -42,7 +42,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - Search placeholders name the fields searched. Clear or Escape resets the search and returns focus to it. Search is independent of balance filters. A paginated register resets to page 1 when the query changes.
 - Every list page (and any new one) keeps its search, filters, sort, page and selected row with `usePageMemory` from [`pageMemory`](../apps/desktop/src/components/pageMemory.tsx), not `useState`, so they survive opening an invoice and coming back. Memory lasts until the app closes and is never written to disk. Forms that enter money (Payment-In receipt, opening amounts) start fresh instead.
 - The invoice page's Back button and Esc return to the page the invoice was opened from; App tracks it, so a new page that opens invoices only needs a label in `detailReturnLabels`.
-- Date after today: the Bill date and Payment date fields show "This date is in the future. Check it." (`lib/futureDate.ts`, `warning` of `Field`), and a bill also shows it in the Save bar. It never stops the save and opens no dialog. A Due date has no such warning (FIN-18).
+- Date after today: the Bill date and Payment date fields show "This date is in the future. Check it." (`lib/futureDate.ts`, `warning` of `Field`), and a bill also shows it in the Save bar. It never stops the save and opens no dialog. A Due date has no such warning (FIN-18). Home counts such bills and payments in To receive and Ask for payment, as Parties does, but the payment reminder never asks for a bill before its own date. Pending Payments and the reports show the due on their day.
 - Late: an unpaid bill is late from the day after its Due date. A bill without a Due date is late from the day after its Bill date (`lib/lateBill.ts`, FIN-17). Pending Payments, Home, Business Summary and the Ageing report all say the same. The payment reminder of such a bill shows the Bill date and never says that a due date has passed.
 
 ## New Sale and Edit Invoice
@@ -131,7 +131,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 
 ## Home
 
-- Four `NowCard`s on top are of now: Sale today and Money received today (each with yesterday), To receive and To pay. To receive and Ask for payment count every saved bill and payment, whatever its date, the same as Parties (FIN-18). The whole card opens its page. The icon has the work colour of that page (`brand.css`); it is the only colour on Home that is not a status.
+- Four `NowCard`s on top are of now: Sale today and Money received today (each with yesterday), To receive and To pay. The whole card opens its page. The icon has the work colour of that page (`brand.css`); it is the only colour on Home that is not a status.
 - Below, left is one panel for the chosen period: its name and dates, Period, Compare with, Sale and Money received (each with the amount of the time before), and the chart; Last bills follows it. A period that ended before today also shows To receive on its last day. Right is what needs work now: Ask for payment and Stock (short, low and cost missing items, worst first). In a window under 1280px the right side comes below.
 - Each part has its own read (`useRead`): grey blocks while it loads, and a message with its own "Load again" if it fails. One failed read never hides the others.
 - A period that includes today is still running, so it shows no red or green change. It says how far it is: "24% of last week. ₹760.00 more to match it."

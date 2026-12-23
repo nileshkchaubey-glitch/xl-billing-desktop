@@ -14,7 +14,10 @@ export type DueParty = {
   id: string;
   name: string;
   phone: string;
+  /** Every saved bill counts, as on Parties. */
   duePaise: string;
+  /** The same without bills dated after today: what the reminder asks for. */
+  askPaise: string;
   latePaise: bigint;
   /** Days since the oldest late bill had to be paid; 0 when nothing is late. */
   lateDays: number;
@@ -51,7 +54,7 @@ export function reminderText(
   const late = party.latePaise > 0n && money(party.latePaise);
   // The customer never agreed a due date for a bill that has none.
   const dueDatesPassed = party.bills.every((bill) => bill.dueDate);
-  const total = money(party.duePaise);
+  const total = money(party.askPaise);
   return (
     hinglish
       ? [

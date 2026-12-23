@@ -11,7 +11,9 @@ const party: DueParty = {
   id: 'a',
   name: 'Sample Party',
   phone: '',
-  duePaise: '12345678',
+  // With a bill of a later day; the customer reads askPaise.
+  duePaise: '99999999',
+  askPaise: '12345678',
   latePaise: 300100n,
   lateDays: 20,
   bills: [bill(1), bill(2)],

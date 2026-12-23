@@ -144,8 +144,6 @@ export function Dashboard({
     };
   }, [api, from, to, preset, mode, baselineFrom, baselineTo, retry]);
   const appliedBaseline = data?.comparison?.baseline;
-  // A period that is not over yet owes what is due now, as the card on top.
-  const running = !!data && data.period.toDate >= todayInIndia();
   const shown = data && loaded ? loaded : { selection, mode };
   const names = periodNames(shown.selection.preset, shown.mode);
   const appliedTitle = benchmarkTitle(shown.selection.preset, shown.mode);
@@ -432,16 +430,14 @@ export function Dashboard({
                   baseline: appliedBaseline?.nonCashDiscountsPaise,
                 },
                 {
-                  label: 'To receive',
-                  current: running ? data.dueNowPaise : data.outstandingPaise,
+                  label: 'To receive on last day',
+                  current: data.outstandingPaise,
                   baseline: appliedBaseline?.outstandingPaise,
                   inverse: true,
                 },
                 {
-                  label: 'Open dues',
-                  current: String(
-                    running ? data.dueNowCount : data.receivableCount,
-                  ),
+                  label: 'Open dues on last day',
+                  current: String(data.receivableCount),
                   baseline: appliedBaseline
                     ? String(appliedBaseline.receivableCount)
                     : undefined,

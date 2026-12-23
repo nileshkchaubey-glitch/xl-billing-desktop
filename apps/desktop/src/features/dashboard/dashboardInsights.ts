@@ -99,28 +99,35 @@ export async function dashboardInsights(
     overdueCount: overdue.length,
     outstandingCount: open.size,
     overduePaise: overdue.reduce((sum, row) => sum + row.overduePaise, 0n),
-    list: priorities.map(({ party, overduePaise }): DueParty => {
-      const own = [...(open.get(party.id) ?? [])].sort((a, b) =>
-        payByOrLast(a).localeCompare(payByOrLast(b)),
-      );
+    list: priorities.flatMap(({ party, overduePaise }): DueParty[] => {
+      // Nobody is asked to pay a bill before its own date.
+      const own = (open.get(party.id) ?? [])
+        .filter((row) => row.kind === 'OPENING' || row.date <= today)
+        .sort((a, b) => payByOrLast(a).localeCompare(payByOrLast(b)));
+      if (!own.length) return [];
       const late = own.filter((row) => isLateBill(row, today));
-      return {
-        id: party.id,
-        name: party.name,
-        phone: party.phone,
-        duePaise: party.outstandingPaise,
-        latePaise: overduePaise,
-        lateDays: late.length
-          ? periodDays({ fromDate: payByOrLast(late[0]), toDate: today }) - 1
-          : 0,
-        bills: (late.length ? late : own).map((row) => ({
-          // The customer reads this name in the reminder.
-          reference: row.kind === 'OPENING' ? 'Old balance' : row.reference,
-          billDate: row.kind === 'OPENING' ? null : row.date,
-          dueDate: row.dueDate,
-          balancePaise: row.balancePaise,
-        })),
-      };
+      return [
+        {
+          id: party.id,
+          name: party.name,
+          phone: party.phone,
+          duePaise: party.outstandingPaise,
+          askPaise: String(
+            own.reduce((sum, row) => sum + BigInt(row.balancePaise), 0n),
+          ),
+          latePaise: overduePaise,
+          lateDays: late.length
+            ? periodDays({ fromDate: payByOrLast(late[0]), toDate: today }) - 1
+            : 0,
+          bills: (late.length ? late : own).map((row) => ({
+            // The customer reads this name in the reminder.
+            reference: row.kind === 'OPENING' ? 'Old balance' : row.reference,
+            billDate: row.kind === 'OPENING' ? null : row.date,
+            dueDate: row.dueDate,
+            balancePaise: row.balancePaise,
+          })),
+        },
+      ];
     }),
   };
 }

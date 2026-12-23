@@ -194,9 +194,17 @@ describe('dashboard native receivable priorities', () => {
       overduePaise: 300n,
     });
     expect(result?.list).toMatchObject([
-      { id: 'a', duePaise: '800', latePaise: 300n, lateDays: 1 },
-      { id: 'b', duePaise: '1000000', latePaise: 0n, lateDays: 0 },
+      {
+        id: 'a',
+        duePaise: '800',
+        askPaise: '300',
+        latePaise: 300n,
+        lateDays: 1,
+        bills: [{ reference: 'old' }],
+      },
     ]);
+    // Party b has only a bill of a later day: nothing to ask for yet.
+    expect(result?.list).toHaveLength(1);
   });
   it('reads all pages, including overdue rows beyond page one, of everything saved now and with exact offsets', async () => {
     const first = Array.from({ length: 200 }, (_, i) =>
