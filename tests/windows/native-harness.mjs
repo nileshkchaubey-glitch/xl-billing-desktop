@@ -1266,8 +1266,8 @@ export async function enterLines(count, printOnly = false) {
     );
     if (index + 1 < count) await press('Enter');
   }
-  // Rate -> Remove row -> Add row -> Notes -> discount kind -> discount -> received.
-  for (let tab = 0; tab < 6; tab += 1) await press('Tab');
+  // Rate -> Remove row -> Add row -> discount kind -> discount -> received.
+  for (let tab = 0; tab < 5; tab += 1) await press('Tab');
   await expectActive('Received now (₹)');
   await replace('50.00');
   return Date.now() - started;

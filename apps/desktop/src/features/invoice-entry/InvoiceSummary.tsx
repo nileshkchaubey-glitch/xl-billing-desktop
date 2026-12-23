@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import { onEnter } from '../../components/entryKeys';
 import type { InvoiceInput } from '../../../../../packages/contracts';
 import { Input, Select, TextArea } from '../../components/FormControls';
 import { Field } from '../../components/ui';
@@ -40,14 +40,12 @@ export function InvoiceSummary({
   onPaymentMethodChange,
 }: Props) {
   // Enter: Discount, Received now, Payment method (when shown), Save.
-  const next = (id: string) => (event: KeyboardEvent) => {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-    event.preventDefault();
-    (
-      document.getElementById(id) ??
-      document.querySelector<HTMLElement>('.invoice-save-primary')
-    )?.focus();
-  };
+  const next = (id?: string) =>
+    onEnter(
+      () =>
+        (id && document.getElementById(id)) ||
+        document.querySelector<HTMLElement>('.invoice-save-primary'),
+    );
   return (
     <div className="invoice-bottom">
       <div className="summary card" aria-label="Invoice summary">
@@ -137,6 +135,7 @@ export function InvoiceSummary({
                   event.target.value as InvoiceInput['paymentMethod'],
                 );
               }}
+              onKeyDown={next()}
               disabled={saving}
             >
               {['Cash', 'Bank', 'UPI', 'Other'].map((method) => (

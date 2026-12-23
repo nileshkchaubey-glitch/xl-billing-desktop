@@ -145,6 +145,9 @@
       .line-item > .line-problem {
         margin: 0;
       }
+      .line-table .line-meta {
+        display: none;
+      }
       .line-stock-mark {
         position: absolute;
         top: 5px;
@@ -161,6 +164,11 @@
       :is(.line-item:has(.line-stock-mark), #form-parts) .autocomplete > input {
         padding-right: 92px;
         border-color: var(--part);
+      }
+      :is(.line-item:has(.line-stock-mark--rate), #form-parts)
+        .autocomplete
+        > input {
+        padding-right: 164px;
       }
       /* Stock pops up under the Item while its row is in use. It lies over the
          row below, never over Packs, Qty or Rate, and moves nothing. */
@@ -222,38 +230,10 @@
         font-weight: 700;
       }
 
-      /* A strange rate: the box stays amber, the reason pops up under it while
-         the row is in use, so the row keeps its height. */
-      td:has(> .rate-inline-alert) {
-        position: relative;
-      }
-      td:has(> .rate-inline-alert) input {
+      /* A strange rate: its box is amber; the reason is in the popup. */
+      .line-table td.rate-check input {
         border-color: var(--part);
         background: var(--part-soft);
-      }
-      td > .rate-inline-alert {
-        position: absolute;
-        z-index: 4;
-        top: calc(100% - 1px);
-        right: 0;
-        display: none;
-        width: max-content;
-        max-width: none;
-        margin: 0;
-        padding: 6px var(--sp-12);
-        border: 1px solid var(--part);
-        border-radius: var(--r-6);
-        background: var(--part-soft);
-        box-shadow: var(--shadow-popup);
-        color: var(--part);
-        font-size: var(--fs-13);
-        line-height: 18px;
-        white-space: nowrap;
-        pointer-events: none;
-      }
-      tr:focus-within td:not(:has([aria-expanded='true'])) > .rate-inline-alert,
-      td:hover > .rate-inline-alert {
-        display: block;
       }
 
       /* Totals card with the colours of the old one */
@@ -337,13 +317,11 @@
         [data-screen='new'],
         [data-screen='edit']
       ) {
-      .main-content.editor-content {
-        padding-bottom: 136px;
-      }
-      .main-content.editor-content:has(.invoice-problem) {
-        padding-bottom: 192px;
-      }
       .invoice-workspace {
+        /* Room for the strip; the page keeps room for the Save bar itself. */
+        padding-bottom: calc(
+          var(--totals-side, 70px) + var(--save-bar, 45px) - 45px
+        );
         /* Only the icons, with the name for a screen reader and on hover. */
         .billing-view-controls .button > span {
           position: absolute;
@@ -364,7 +342,7 @@
           z-index: 3;
           top: auto;
           right: 0;
-          bottom: 45px;
+          bottom: var(--save-bar, 45px);
           left: var(--navigation-width);
           grid-template-columns: minmax(0, 1fr) 150px;
           align-items: end;
@@ -374,10 +352,6 @@
           padding: 6px 14px;
           border-top: 1px solid var(--line);
           background: var(--panel);
-        }
-        /* The red line makes the Save bar higher. */
-        &:has(.invoice-problem) .invoice-side {
-          bottom: 72px;
         }
         .invoice-side :is(.summary, .invoice-notes) {
           padding: 0;
@@ -475,6 +449,8 @@
       )
       .invoice-workspace
       .line-table-wrap {
+      /* Room for the popup of the last row. */
+      padding-bottom: 40px;
       overflow-x: auto;
     }
   }

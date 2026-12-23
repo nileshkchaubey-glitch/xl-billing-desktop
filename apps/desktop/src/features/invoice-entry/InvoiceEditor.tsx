@@ -50,6 +50,7 @@ import {
 import { invoiceSnapshot } from './invoiceSnapshot';
 import { useInvoicePersistence } from './useInvoicePersistence';
 import { useInvoiceAmendment } from './useInvoiceAmendment';
+import { useEntryBars } from '../../components/useEntryBars';
 import { useInvoiceShortcuts } from './useInvoiceShortcuts';
 import { useLastRate } from './useLastRate';
 import { savedStockWarning, stockNow } from './stockHint';
@@ -439,6 +440,7 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
       createFocus.current = null;
       if (target?.isConnected) target.focus();
     }
+    useEntryBars(workspace);
     useInvoiceShortcuts({
       save,
       onPrint: () => {

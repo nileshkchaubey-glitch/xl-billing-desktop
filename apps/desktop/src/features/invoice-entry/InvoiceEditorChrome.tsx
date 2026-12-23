@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ignoreHeldEnter } from '../../components/entryKeys';
 import { Button } from '../../components/FormControls';
 import { LastSaved } from '../../components/SaveMessages';
 import { Modal } from '../../components/ui';
@@ -152,6 +153,7 @@ export function InvoiceActions({
           kind="main"
           className="invoice-save-primary"
           aria-keyshortcuts="Control+S F8"
+          onKeyDown={ignoreHeldEnter}
           onClick={() => {
             void onSave(false);
           }}

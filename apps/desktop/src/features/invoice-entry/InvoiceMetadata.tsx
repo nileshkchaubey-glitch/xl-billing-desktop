@@ -1,12 +1,7 @@
-import {
-  useMemo,
-  useRef,
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import type { Party } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
+import { onEnter } from '../../components/entryKeys';
 import { Input } from '../../components/FormControls';
 import { Field } from '../../components/ui';
 import { futureDateWarning } from '../../lib/futureDate';
@@ -51,11 +46,6 @@ export function InvoiceMetadata({
   onDatesDone,
   children,
 }: Props) {
-  const onEnter = (next: () => void) => (event: KeyboardEvent) => {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-    event.preventDefault();
-    next();
-  };
   const dueInput = useRef<HTMLInputElement>(null);
   // Display filter only (#90): Supplier only Parties are not offered for a
   // sale. The chosen Party always stays, so an old draft still shows it.
@@ -132,7 +122,7 @@ export function InvoiceMetadata({
           maxLength={10}
           value={invoiceDate}
           onChange={(event) => onInvoiceDateChange(event.target.value)}
-          onKeyDown={onEnter(() => dueInput.current?.focus())}
+          onKeyDown={onEnter(() => dueInput.current)}
           disabled={saving}
         />
       </Field>
@@ -145,7 +135,10 @@ export function InvoiceMetadata({
           value={dueDate}
           ref={dueInput}
           onChange={(event) => onDueDateChange(event.target.value)}
-          onKeyDown={onEnter(() => onDatesDone?.())}
+          onKeyDown={onEnter(() => {
+            onDatesDone?.();
+            return null;
+          })}
           disabled={saving}
         />
       </Field>

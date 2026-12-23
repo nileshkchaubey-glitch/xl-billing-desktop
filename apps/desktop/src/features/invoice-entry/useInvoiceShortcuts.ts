@@ -1,3 +1,4 @@
+import { goToField } from '../../components/entryKeys';
 import { useEffect, type RefObject } from 'react';
 
 interface Options {
@@ -80,7 +81,7 @@ export function useInvoiceShortcuts({
         partyInput.current?.focus();
       } else if (event.key === 'F4' && !event.altKey) {
         event.preventDefault();
-        document.getElementById('discount-value')?.focus();
+        goToField(document.getElementById('discount-value'));
       } else if (event.key === 'F8' || event.key === 'F9') {
         event.preventDefault();
         if (!event.repeat && (event.key === 'F8' || !editing))

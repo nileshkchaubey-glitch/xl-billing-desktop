@@ -201,6 +201,12 @@ export function InvoiceLines({
             {lines.map((line, index) => {
               const item = itemById.get(line.itemId);
               const stockHint = stockHints[index];
+              const rateAlert =
+                rateHistory[index]?.itemId === line.itemId &&
+                unusualRateAlert(
+                  line.rate,
+                  rateHistory[index].rates[0]?.ratePaise,
+                );
               const noItems = index === 0 ? problems.items : undefined;
               const bad = noItems
                 ? 'item'
@@ -255,23 +261,39 @@ export function InvoiceLines({
                             ? 'Open box or parcel quantity'
                             : 'Choose an item to enter quantity')}
                       </small>
-                      {stockHint && (
+                      {(stockHint || rateAlert) && (
                         // Popup under the Item while the row is in use. Text only:
                         // not focusable, no keys. It never blocks a save.
                         <small id={stockId} className="line-stock">
-                          <span className="line-stock-now">
-                            {stockHint.now}
-                          </span>
-                          {stockHint.short && (
+                          {stockHint && (
+                            <span className="line-stock-now">
+                              {stockHint.now}
+                            </span>
+                          )}
+                          {rateAlert && (
+                            <span className="line-stock-short" role="note">
+                              {rateAlert}
+                            </span>
+                          )}
+                          {stockHint?.short && (
                             <span className="line-stock-short">
                               {stockHint.short}
                             </span>
                           )}
                         </small>
                       )}
-                      {stockHint?.short && (
-                        <span className="line-stock-mark" aria-hidden="true">
-                          Short
+                      {(stockHint?.short || rateAlert) && (
+                        // Stays on the Item box when the row is not in use.
+                        <span
+                          className={`line-stock-mark ${rateAlert ? 'line-stock-mark--rate' : ''}`}
+                          aria-hidden="true"
+                        >
+                          {[
+                            stockHint?.short && 'Short',
+                            rateAlert && 'Check rate',
+                          ]
+                            .filter(Boolean)
+                            .join(', ')}
                         </span>
                       )}
                     </div>
@@ -325,7 +347,7 @@ export function InvoiceLines({
                   <td className="unit-cell">
                     <span className="unit-badge">{item?.unit || '—'}</span>
                   </td>
-                  <td>
+                  <td className={rateAlert ? 'rate-check' : undefined}>
                     <RateHistory
                       loading={
                         manualRateHistory &&
@@ -358,18 +380,6 @@ export function InvoiceLines({
                       onLoad={() => void onLoadRateHistory(index, line.itemId)}
                       onUse={(rate) => onRateChange(index, rupees(rate))}
                     />
-                    {rateHistory[index]?.itemId === line.itemId &&
-                      unusualRateAlert(
-                        line.rate,
-                        rateHistory[index].rates[0]?.ratePaise,
-                      ) && (
-                        <small className="rate-inline-alert" role="note">
-                          {unusualRateAlert(
-                            line.rate,
-                            rateHistory[index].rates[0]?.ratePaise,
-                          )}
-                        </small>
-                      )}
                   </td>
                   <td className="amount-column">
                     {preview ? money(preview.lines[index]?.amount ?? 0n) : '—'}
