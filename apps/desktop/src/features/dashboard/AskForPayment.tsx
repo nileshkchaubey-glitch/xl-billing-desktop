@@ -9,7 +9,7 @@ import { countText } from './dashboardView';
 import type { DueParty } from './reminder';
 import { ReminderDialog } from './ReminderDialog';
 
-const SHOWN = 4;
+const SHOWN = 5;
 
 /** Who to ask today: late parties first, then dues of ₹10,000 or more (#186). */
 export function AskForPayment({
@@ -61,47 +61,43 @@ export function AskForPayment({
           <ul className="home-list home-ask">
             {dues.list.slice(0, SHOWN).map((party) => (
               <li key={party.id}>
-                <div>
-                  <button
-                    type="button"
-                    className="home-name"
-                    title={party.name}
-                    aria-label={`View statement for ${party.name}`}
-                    onClick={() => onStatement(party.id)}
+                <button
+                  type="button"
+                  className="home-name"
+                  title={party.name}
+                  aria-label={`View statement for ${party.name}`}
+                  onClick={() => onStatement(party.id)}
+                >
+                  {party.name}
+                </button>
+                <strong>{money(party.duePaise)}</strong>
+                <span className="home-small">
+                  <StatusBadge tone={party.lateDays ? 'due' : 'part'}>
+                    {party.lateDays
+                      ? `Late ${countText(party.lateDays, 'day')}`
+                      : 'Big due'}
+                  </StatusBadge>
+                  {copied[party.id] === today
+                    ? 'Reminder copied'
+                    : countText(
+                        party.bills.length,
+                        party.lateDays ? 'late bill' : 'open due',
+                      )}
+                </span>
+                <span className="home-ask-buttons">
+                  <Button
+                    aria-label={`Payment reminder for ${party.name}`}
+                    onClick={() => setOpen(party)}
                   >
-                    {party.name}
-                  </button>
-                  <strong>{money(party.duePaise)}</strong>
-                </div>
-                <div>
-                  <span className="home-small">
-                    <StatusBadge tone={party.lateDays ? 'due' : 'part'}>
-                      {party.lateDays
-                        ? `Late ${countText(party.lateDays, 'day')}`
-                        : 'Big due'}
-                    </StatusBadge>
-                    {copied[party.id] === today
-                      ? 'Reminder copied'
-                      : countText(
-                          party.bills.length,
-                          party.lateDays ? 'late bill' : 'open due',
-                        )}
-                  </span>
-                  <span>
-                    <Button
-                      aria-label={`Payment reminder for ${party.name}`}
-                      onClick={() => setOpen(party)}
-                    >
-                      Reminder
-                    </Button>
-                    <Button
-                      aria-label={`Receive payment from ${party.name}`}
-                      onClick={() => onReceive(party.id)}
-                    >
-                      Receive
-                    </Button>
-                  </span>
-                </div>
+                    Reminder
+                  </Button>
+                  <Button
+                    aria-label={`Receive payment from ${party.name}`}
+                    onClick={() => onReceive(party.id)}
+                  >
+                    Receive
+                  </Button>
+                </span>
               </li>
             ))}
           </ul>
