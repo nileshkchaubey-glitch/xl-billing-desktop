@@ -166,6 +166,8 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 
 Saved Classic and Compact A5 use the stored invoice snapshot and totals. Check long rows, headers, page breaks, packing, Unicode and margins when print styles change.
 
+Lists with a Print button and all Reports print on A4 (`print-lists.css`, #215): portrait, or landscape for a table with many columns. Whole names and amounts, headings on every page, the Total once after the last row, and no menu, filters or buttons. Statements and receipts stay on A5 (`statement-print.css`).
+
 ## Accessibility
 
 Visible labels, clear errors, dialog focus trap and return, skip link, accessible scroll regions, full long names and exact Unicode.
