@@ -347,10 +347,7 @@ export function Settings({
               </fieldset>
             </section>
           </div>
-          <div
-            hidden={activeCategory !== 'settings-master-csv'}
-            className="settings-hub"
-          >
+          <div hidden={activeCategory !== 'settings-master-csv'}>
             <MasterCsvExchange api={api} onApplied={onMastersUpdated} />
           </div>
           <div hidden={activeCategory !== 'settings-business'}>

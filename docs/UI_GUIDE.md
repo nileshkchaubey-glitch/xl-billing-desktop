@@ -138,6 +138,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 - Bill numbers shows the next number of the chosen style before Save. Rust gives the real number when the bill is saved.
 - Backup & Restore has one card for this PC or a USB drive and one for OneDrive. The state of OneDrive shows its words with the colour. The steps, the ticks and the button names stay as they are: the Windows checks wait for them (`tests/windows`).
 - Restore always says that it makes a separate copy, asks for a tick before it, and asks again before the app opens the copy. A backup time shows as 23/12/2026, 05:42 pm (`lib/displayTime.ts`).
+- Excel / CSV shows two steps, Download and Bring the changes back. Every change shows as Before and After in a `bill-table` and is saved only after the tick; then a toast says how many were saved.
 - First setup uses the same `BusinessForm`. New Sale settings (`NewSaleSettingsDialog.tsx`) uses the same forms in a dialog.
 
 ## Print
