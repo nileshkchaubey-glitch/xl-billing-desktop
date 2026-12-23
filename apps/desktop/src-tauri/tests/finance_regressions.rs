@@ -714,3 +714,68 @@ fn receivables_as_of_the_last_day_equal_what_is_due_now() {
     let bills: Vec<_> = due.rows.iter().map(|row| &*row.balance_paise).collect();
     assert_eq!(bills, ["6000", "2500"]);
 }
+
+/// Home shows the due of now: every saved bill and receipt counts, whatever its
+/// date, so "To receive" equals Parties (FIN-18). A day that is over keeps its
+/// own figures.
+#[test]
+fn dashboard_of_today_owes_what_parties_owe_with_future_bills_and_receipts() {
+    let directory = tempfile::tempdir().unwrap();
+    let (db, party, item) = fixture(&directory.path().join("home-now.sqlite3"));
+    let day = |offset: i64| {
+        (chrono::Utc::now()
+            .with_timezone(&chrono::FixedOffset::east_opt(19_800).unwrap())
+            .date_naive()
+            + chrono::Duration::days(offset))
+        .to_string()
+    };
+    let bill = |key: &str, rate: &str, date: String| {
+        let mut input = invoice(&party, &item, key, rate);
+        input.invoice_date = date;
+        db.create_invoice(input).unwrap()
+    };
+    let old = bill("three-days-ago", "10000", day(-3));
+    bill("next-month", "2500", day(30));
+    let mut ahead = payment(&party, &old.id, "4000");
+    ahead.payment_date = day(20);
+    db.create_payment(ahead).unwrap();
+    let paid_later = bill("paid-next-month", "700", day(-3));
+    let mut full = payment(&party, &paid_later.id, "700");
+    full.idempotency_key = "paid-later".into();
+    full.payment_date = day(20);
+    db.create_payment(full).unwrap();
+
+    let home = db
+        .dashboard(
+            dash_period(&day(0), &day(0)),
+            Some(dash_period(&day(-1), &day(-1))),
+        )
+        .unwrap();
+    let parties: i64 = db
+        .bootstrap()
+        .unwrap()
+        .parties
+        .iter()
+        .map(|party| party.outstanding_paise.parse::<i64>().unwrap())
+        .sum();
+    assert_eq!(home.due_now_paise, "8500");
+    assert_eq!(home.due_now_paise, parties.to_string());
+    assert_eq!(home.due_now_count, 2);
+    // It is the same for every period, also one that is over.
+    let old = db.dashboard(dash_period(&day(-9), &day(-8)), None).unwrap();
+    assert_eq!(old.due_now_paise, "8500");
+    assert_eq!(old.current.outstanding_paise, "0");
+    // The due on a day, here and in reports, leaves out what is dated later.
+    let before = home.comparison.unwrap().baseline;
+    for on_day in [home.current, before] {
+        assert_eq!(on_day.outstanding_paise, "10700");
+        assert_eq!(on_day.receivable_count, 2);
+        assert_eq!(on_day.payments_received_paise, "0");
+    }
+    assert_eq!(
+        db.financial_report(report("RECEIVABLES", &day(0)))
+            .unwrap()
+            .balance_paise,
+        "10700"
+    );
+}

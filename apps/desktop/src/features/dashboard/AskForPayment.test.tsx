@@ -223,6 +223,7 @@ describe('Payment reminder', () => {
           name: 'Party a',
           phone: '',
           duePaise: '500',
+          askPaise: '500',
           latePaise: 500n,
           lateDays: 1,
           bills: [

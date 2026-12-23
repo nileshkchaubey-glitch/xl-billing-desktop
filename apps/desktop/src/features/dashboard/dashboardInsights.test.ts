@@ -175,7 +175,38 @@ describe('dashboard native receivable priorities', () => {
       'Party list changed',
     );
   });
-  it('reads all pages, including overdue rows beyond page one, using today and exact offsets', async () => {
+  it('counts a bill dated later in the due, but not as late', async () => {
+    const api = makeApi({
+      financialReport: vi
+        .fn()
+        .mockResolvedValue(
+          page([
+            row('old', 'a', '300'),
+            row('ahead', 'a', '500', null, 'INVOICE', '2026-12-01'),
+            row('big', 'b', '1000000', null, 'INVOICE', '2026-12-01'),
+          ]),
+        ),
+    });
+    const result = await dashboardInsights(api, parties, today, () => true);
+    expect(result).toMatchObject({
+      overdueCount: 1,
+      outstandingCount: 2,
+      overduePaise: 300n,
+    });
+    expect(result?.list).toMatchObject([
+      {
+        id: 'a',
+        duePaise: '800',
+        askPaise: '300',
+        latePaise: 300n,
+        lateDays: 1,
+        bills: [{ reference: 'old' }],
+      },
+    ]);
+    // Party b has only a bill of a later day: nothing to ask for yet.
+    expect(result?.list).toHaveLength(1);
+  });
+  it('reads all pages, including overdue rows beyond page one, of everything saved now and with exact offsets', async () => {
     const first = Array.from({ length: 200 }, (_, i) =>
       row(String(i), 'a', '100', null, 'INVOICE', today),
     );
@@ -192,7 +223,8 @@ describe('dashboard native receivable priorities', () => {
       partyId: null,
       fromDate: null,
       toDate: null,
-      asOfDate: today,
+      // Not today: a bill or receipt dated later counts too, as on Parties.
+      asOfDate: '9998-12-31',
       offset: 200,
       limit: 200,
     });

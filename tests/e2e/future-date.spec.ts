@@ -71,7 +71,13 @@ test('a future date only warns, and a wrong receipt date can be put right (#202)
   await page.keyboard.press('F8');
   await expect(page.getByText('Receipt saved · ₹105.00')).toBeVisible();
 
+  // Home counts it too, so it owes the same as Parties (#213).
+  await goToPage(page, 'Home');
+  await expect(page.getByTestId('dashboard-outstanding')).toHaveText('₹0.00');
+  await expect(page.getByText('Nothing is due.')).toBeVisible();
+
   // The bill is paid, so the form does not offer it again.
+  await goToPage(page, 'Payment-In');
   await chooseParty(page, party.name);
   await expect(page.getByText('No unpaid bills.')).toBeVisible();
 

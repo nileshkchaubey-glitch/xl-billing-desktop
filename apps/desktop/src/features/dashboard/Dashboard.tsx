@@ -432,13 +432,13 @@ export function Dashboard({
                   baseline: appliedBaseline?.nonCashDiscountsPaise,
                 },
                 {
-                  label: 'To receive',
+                  label: 'To receive on last day',
                   current: data.outstandingPaise,
                   baseline: appliedBaseline?.outstandingPaise,
                   inverse: true,
                 },
                 {
-                  label: 'Open dues',
+                  label: 'Open dues on last day',
                   current: String(data.receivableCount),
                   baseline: appliedBaseline
                     ? String(appliedBaseline.receivableCount)

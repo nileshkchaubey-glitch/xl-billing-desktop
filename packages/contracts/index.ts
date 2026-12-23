@@ -368,6 +368,12 @@ export interface DashboardComparison {
 }
 export interface DashboardProjection extends DashboardSnapshot {
   comparison: DashboardComparison | null;
+  /**
+   * Due now with every saved bill and receipt, whatever its date: the same as
+   * Parties. `outstandingPaise` is the due on the last day of the period.
+   */
+  dueNowPaise: Paise;
+  dueNowCount: number;
 }
 
 export type SalesColumnKey =

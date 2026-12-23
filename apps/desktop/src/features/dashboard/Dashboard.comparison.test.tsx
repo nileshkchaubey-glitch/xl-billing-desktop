@@ -53,6 +53,8 @@ function projection(
 ): DashboardProjection {
   return {
     ...snapshot(period, '24000'),
+    dueNowPaise: '130000',
+    dueNowCount: 2,
     comparison: baseline
       ? {
           baseline: snapshot(baseline, '100000'),
