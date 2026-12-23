@@ -33,13 +33,16 @@ test('date boxes show and read the day first, also with a month-first language',
   ).toBeFocused();
 
   // A day that does not exist: the report does not run and the box says why.
+  // The note must not move the button away from under the mouse.
+  const run = page.getByRole('button', { name: 'Run report', exact: true });
   await from.fill('31/02/2026');
-  await page.getByRole('button', { name: 'Run report', exact: true }).click();
-  await expect(from).toBeFocused();
-  await from.blur();
+  const place = await run.boundingBox();
+  await run.click();
   await expect(from).toHaveAccessibleDescription(
     'Enter the date as DD/MM/YYYY.',
   );
+  expect(await run.boundingBox()).toEqual(place);
+  await expect(from).toBeFocused();
   await assertNoSeriousAccessibilityIssues(page);
 
   // Picking a day in the calendar behind the box.

@@ -120,28 +120,26 @@
     width: var(--sp-16);
     height: var(--sp-16);
   }
+  /* The note comes when the focus leaves the box, often with a click on a
+     button. It lies over what is below: a button that moves loses the click. */
   :is(.date-input, #form-parts) > .date-input-problem {
-    display: block;
-    margin-top: var(--sp-4);
-    color: var(--danger);
-    font-size: var(--fs-12);
-    font-weight: 600;
-  }
-  /* In a row of filters the note lies over what is below; nothing moves. */
-  :is(.list-date, .receipt-history-toolbar) .date-input {
-    flex: none;
-    width: 136px;
-  }
-  :is(.list-date, .receipt-history-toolbar) .date-input-problem {
     position: absolute;
     z-index: 5;
     top: 100%;
+    right: 0;
     left: 0;
     padding: var(--sp-4) var(--sp-8);
     border: 1px solid var(--danger);
     border-radius: var(--r-6);
     background: var(--panel);
-    white-space: nowrap;
+    color: var(--danger);
+    font-size: var(--fs-12);
+    font-weight: 600;
+    pointer-events: none;
+  }
+  :is(.list-date, .receipt-history-toolbar) .date-input {
+    flex: none;
+    width: 136px;
   }
 
   :is(.field-star, #form-parts) {
