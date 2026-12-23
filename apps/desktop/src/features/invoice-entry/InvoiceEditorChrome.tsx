@@ -233,6 +233,12 @@ export function InvoiceKeyboardHelp({
           </dd>
         </div>
         <div>
+          <dt>Go to Discount. Enter goes on to Received now</dt>
+          <dd>
+            <kbd>F4</kbd> <kbd>Enter</kbd>
+          </dd>
+        </div>
+        <div>
           <dt>Choose search result</dt>
           <dd>
             <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd>

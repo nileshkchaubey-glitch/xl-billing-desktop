@@ -60,13 +60,16 @@ function revealRow(grid: HTMLDivElement, target: Element) {
     grid.scrollLeft += targetBox.left - gridBox.left - 4;
   else if (targetBox.right > gridBox.right)
     grid.scrollLeft += targetBox.right - gridBox.right + 4;
-  const top = 8;
+  const top = 8 + (grid.querySelector('thead')?.clientHeight ?? 0);
+  // On a small screen the totals are a strip above the Save bar.
   const bottom =
     Math.min(
       window.innerHeight,
-      document.querySelector('.invoice-actions')?.getBoundingClientRect().top ??
-        window.innerHeight,
-    ) - 8;
+      ...['.invoice-actions', '.invoice-side']
+        .map((name) => document.querySelector(name)?.getBoundingClientRect())
+        .filter((bar) => bar && bar.width >= grid.clientWidth)
+        .map((bar) => bar!.top),
+    ) - (row.querySelector('.line-stock') ? 48 : 8);
   // Move only as far as needed in the page. The table has no vertical scroller.
   if (rowBox.top < top) window.scrollBy(0, rowBox.top - top);
   else if (rowBox.bottom > bottom)
@@ -205,62 +208,73 @@ export function InvoiceLines({
                     (field) => problems[`${field}-${index}`],
                   );
               const problemId = `line-problem-${index}`;
+              const stockId = stockHint ? `line-stock-${index}` : undefined;
               const problemOf = (field: string) =>
                 field === bad ? problemId : undefined;
               return (
                 <tr key={index}>
                   <td className="row-number">{index + 1}</td>
                   <td>
-                    <Autocomplete
-                      label={`Item ${index + 1}`}
-                      value={line.itemId}
-                      options={itemOptions}
-                      searchIds={itemSearch.search}
-                      onChange={(id) => {
-                        void onChooseItem(index, id);
-                      }}
-                      onChosen={() =>
-                        packsInputs.current[index]?.focus({
-                          preventScroll: true,
-                        })
-                      }
-                      onAdd={(initialName) => onAddItem(index, initialName)}
-                      inputRef={(element) => {
-                        itemInputs.current[index] = element;
-                      }}
-                      placeholder="Search or add Item"
-                      disabled={saving}
-                      problemId={problemOf('item')}
-                    />
-                    {bad && (
-                      <small id={problemId} className="line-problem">
-                        {noItems ?? problems[`${bad}-${index}`]}
+                    <div className="line-item">
+                      <Autocomplete
+                        label={`Item ${index + 1}`}
+                        value={line.itemId}
+                        options={itemOptions}
+                        searchIds={itemSearch.search}
+                        onChange={(id) => {
+                          void onChooseItem(index, id);
+                        }}
+                        onChosen={() =>
+                          packsInputs.current[index]?.focus({
+                            preventScroll: true,
+                          })
+                        }
+                        onAdd={(initialName) => onAddItem(index, initialName)}
+                        inputRef={(element) => {
+                          itemInputs.current[index] = element;
+                        }}
+                        placeholder="Search or add Item"
+                        disabled={saving}
+                        problemId={problemOf('item')}
+                      />
+                      {bad && (
+                        <small id={problemId} className="line-problem">
+                          {noItems ?? problems[`${bad}-${index}`]}
+                        </small>
+                      )}
+                      <small
+                        className="line-meta"
+                        title={[item?.brand, item?.packing]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      >
+                        {[item?.brand, item?.packing]
+                          .filter(Boolean)
+                          .join(' · ') ||
+                          (line.itemId
+                            ? 'Open box or parcel quantity'
+                            : 'Choose an item to enter quantity')}
                       </small>
-                    )}
-                    <small
-                      className="line-meta"
-                      title={[item?.brand, item?.packing]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    >
-                      {[item?.brand, item?.packing]
-                        .filter(Boolean)
-                        .join(' · ') ||
-                        (line.itemId
-                          ? 'Open box or parcel quantity'
-                          : 'Choose an item to enter quantity')}
-                    </small>
-                    {stockHint && (
-                      // Text only: not focusable, no role, no keys. Never blocks save.
-                      <small className="line-stock">
-                        <span className="line-stock-now">{stockHint.now}</span>
-                        {stockHint.short && (
-                          <span className="line-stock-short">
-                            {stockHint.short}
+                      {stockHint && (
+                        // Popup under the Item while the row is in use. Text only:
+                        // not focusable, no keys. It never blocks a save.
+                        <small id={stockId} className="line-stock">
+                          <span className="line-stock-now">
+                            {stockHint.now}
                           </span>
-                        )}
-                      </small>
-                    )}
+                          {stockHint.short && (
+                            <span className="line-stock-short">
+                              {stockHint.short}
+                            </span>
+                          )}
+                        </small>
+                      )}
+                      {stockHint?.short && (
+                        <span className="line-stock-mark" aria-hidden="true">
+                          Short
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td>
                     <input
@@ -270,7 +284,7 @@ export function InvoiceLines({
                       aria-label={`Packs ${index + 1}`}
                       aria-description="Blank Packs means Open Box; positive Packs multiply Qty."
                       aria-invalid={bad === 'packs' || undefined}
-                      aria-describedby={problemOf('packs')}
+                      aria-describedby={problemOf('packs') ?? stockId}
                       inputMode="numeric"
                       placeholder="—"
                       value={line.packs}
@@ -290,7 +304,7 @@ export function InvoiceLines({
                         line.packs ? 'Quantity per pack' : 'Loose quantity'
                       }
                       aria-invalid={bad === 'qty' || undefined}
-                      aria-describedby={problemOf('qty')}
+                      aria-describedby={problemOf('qty') ?? stockId}
                       inputMode="decimal"
                       value={line.qty}
                       onChange={(event) =>

@@ -1,4 +1,10 @@
-import { useMemo, type RefObject } from 'react';
+import {
+  useMemo,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import type { Party } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { Input } from '../../components/FormControls';
@@ -22,6 +28,10 @@ interface Props {
   onAddParty: (initialName: string) => void;
   onInvoiceDateChange: (value: string) => void;
   onDueDateChange: (value: string) => void;
+  /** Enter in Due date goes on to the first Item. */
+  onDatesDone?: () => void;
+  /** Old bills of the Party, at the end of the same line. */
+  children?: ReactNode;
 }
 
 export function InvoiceMetadata({
@@ -38,7 +48,15 @@ export function InvoiceMetadata({
   onAddParty,
   onInvoiceDateChange,
   onDueDateChange,
+  onDatesDone,
+  children,
 }: Props) {
+  const onEnter = (next: () => void) => (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    next();
+  };
+  const dueInput = useRef<HTMLInputElement>(null);
   // Display filter only (#90): Supplier only Parties are not offered for a
   // sale. The chosen Party always stays, so an old draft still shows it.
   const partyOptions = useMemo(
@@ -100,20 +118,6 @@ export function InvoiceMetadata({
             />
           )}
         </Field>
-        <div className="party-outstanding">
-          {party ? (
-            <>
-              <span
-                className={`party-due-chip ${BigInt(party.outstandingPaise) === 0n ? 'party-due-chip--clear' : 'party-due-chip--pending'}`}
-              >
-                Party due <strong>{money(party.outstandingPaise)}</strong>
-              </span>
-              {party.city && <span className="party-city">{party.city}</span>}
-            </>
-          ) : (
-            'Choose a Party to start'
-          )}
-        </div>
       </div>
       <Field
         label="Bill date"
@@ -128,6 +132,7 @@ export function InvoiceMetadata({
           maxLength={10}
           value={invoiceDate}
           onChange={(event) => onInvoiceDateChange(event.target.value)}
+          onKeyDown={onEnter(() => dueInput.current?.focus())}
           disabled={saving}
         />
       </Field>
@@ -138,10 +143,29 @@ export function InvoiceMetadata({
           placeholder="DD/MM/YYYY"
           maxLength={10}
           value={dueDate}
+          ref={dueInput}
           onChange={(event) => onDueDateChange(event.target.value)}
+          onKeyDown={onEnter(() => onDatesDone?.())}
           disabled={saving}
         />
       </Field>
+      <div className="party-info">
+        <div className="party-outstanding">
+          {party ? (
+            <>
+              <span
+                className={`party-due-chip ${BigInt(party.outstandingPaise) === 0n ? 'party-due-chip--clear' : 'party-due-chip--pending'}`}
+              >
+                Party due <strong>{money(party.outstandingPaise)}</strong>
+              </span>
+              {party.city && <span className="party-city">{party.city}</span>}
+            </>
+          ) : (
+            'Choose a Party to start'
+          )}
+        </div>
+        {children}
+      </div>
     </div>
   );
 }

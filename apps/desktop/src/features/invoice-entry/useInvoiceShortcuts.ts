@@ -78,6 +78,9 @@ export function useInvoiceShortcuts({
       } else if (event.key === 'F2') {
         event.preventDefault();
         partyInput.current?.focus();
+      } else if (event.key === 'F4' && !event.altKey) {
+        event.preventDefault();
+        document.getElementById('discount-value')?.focus();
       } else if (event.key === 'F8' || event.key === 'F9') {
         event.preventDefault();
         if (!event.repeat && (event.key === 'F8' || !editing))

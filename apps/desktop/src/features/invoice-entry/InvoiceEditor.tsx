@@ -542,15 +542,19 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
                 fixed((field) => field === 'dueDate');
                 setDueDate(value);
               }}
-            />
-            {partyId && !editingInvoice && (
-              <PartyHistory
-                key={partyId}
-                api={api}
-                partyId={partyId}
-                collapsible={!!workspaceControls}
-              />
-            )}
+              onDatesDone={() =>
+                itemInputs.current[0]?.focus({ preventScroll: true })
+              }
+            >
+              {partyId && !editingInvoice && (
+                <PartyHistory
+                  key={partyId}
+                  api={api}
+                  partyId={partyId}
+                  collapsible={!!workspaceControls}
+                />
+              )}
+            </InvoiceMetadata>
             <InvoiceLines
               manualRateHistory={!!editingInvoice}
               entryColumns={entryColumns}
@@ -576,6 +580,40 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
               onRemoveRow={removeRow}
               onAddRow={addRow}
             />
+          </div>
+          <div className="invoice-side">
+            <InvoiceSummary
+              editing={!!editingInvoice}
+              discountKind={discountKind}
+              discount={discount}
+              received={received}
+              paymentMethod={paymentMethod}
+              preview={preview}
+              previewError={previewError}
+              problems={problems}
+              dirty={dirty}
+              saving={saving}
+              onDiscountKindChange={(value) => {
+                markDirty();
+                fixed((field) => /^(discount|received)$/.test(field));
+                setDiscountKind(value);
+                setDiscount('0.00');
+              }}
+              onDiscountChange={(value) => {
+                markDirty();
+                fixed((field) => /^(discount|received)$/.test(field));
+                setDiscount(value);
+              }}
+              onReceivedChange={(value) => {
+                markDirty();
+                fixed((field) => field === 'received');
+                setReceived(value);
+              }}
+              onPaymentMethodChange={(value) => {
+                markDirty();
+                setPaymentMethod(value);
+              }}
+            />
             <InvoiceNotes
               notes={notes}
               saving={saving}
@@ -585,38 +623,6 @@ export const InvoiceEditor = forwardRef<EditorHandle, Props>(
               }}
             />
           </div>
-          <InvoiceSummary
-            editing={!!editingInvoice}
-            discountKind={discountKind}
-            discount={discount}
-            received={received}
-            paymentMethod={paymentMethod}
-            preview={preview}
-            previewError={previewError}
-            problems={problems}
-            dirty={dirty}
-            saving={saving}
-            onDiscountKindChange={(value) => {
-              markDirty();
-              fixed((field) => /^(discount|received)$/.test(field));
-              setDiscountKind(value);
-              setDiscount('0.00');
-            }}
-            onDiscountChange={(value) => {
-              markDirty();
-              fixed((field) => /^(discount|received)$/.test(field));
-              setDiscount(value);
-            }}
-            onReceivedChange={(value) => {
-              markDirty();
-              fixed((field) => field === 'received');
-              setReceived(value);
-            }}
-            onPaymentMethodChange={(value) => {
-              markDirty();
-              setPaymentMethod(value);
-            }}
-          />
         </div>
         <InvoiceActions
           editing={!!editingInvoice}
