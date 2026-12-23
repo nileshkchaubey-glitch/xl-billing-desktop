@@ -423,6 +423,10 @@
         .invoice-notes .field {
           gap: 2px;
         }
+        /* A box that gets the focus scrolls above the strip and the Save bar. */
+        .line-table :is(input, button) {
+          scroll-margin-bottom: 96px;
+        }
         :is(.invoice-notes, #form-parts) textarea {
           height: var(--control);
           min-height: 0;
@@ -484,6 +488,10 @@
       .invoice-workspace {
       .invoice-side {
         grid-template-columns: minmax(0, 1fr) 96px;
+      }
+      .invoice-notes label {
+        font-size: var(--fs-12);
+        white-space: nowrap;
       }
       .invoice-bottom .summary-row {
         flex-shrink: 1;
