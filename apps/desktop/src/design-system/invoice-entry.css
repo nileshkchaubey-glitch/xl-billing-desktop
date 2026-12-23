@@ -270,19 +270,6 @@ th {
   font-size: 12px;
   min-height: 80px;
 }
-.scope-note {
-  color: #5b687c;
-  font-size: 10px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding-top: 13px;
-}
-.scope-note .status-dot {
-  background: #94a6be;
-  width: 5px;
-  height: 5px;
-}
 .summary {
   width: 350px;
   flex-shrink: 0;

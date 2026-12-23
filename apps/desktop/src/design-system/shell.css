@@ -126,26 +126,6 @@
   font-size: 9px;
   border-color: #d4def2;
 }
-.roadmap-note {
-  margin: auto 5px 23px;
-  padding-top: 30px;
-}
-.roadmap-note .eyebrow {
-  color: #5b687c;
-  font-size: 9px;
-}
-.roadmap-note p {
-  color: #5b687c;
-  font-size: 11px;
-  line-height: 1.5;
-  margin: 6px 0;
-}
-.roadmap-note small {
-  color: #5b687c;
-  font-size: 10px;
-  line-height: 1.7;
-  display: block;
-}
 .sidebar-status {
   border-top: 1px solid var(--border);
   display: flex;
