@@ -7,7 +7,7 @@ import { DiscardDialog } from '../../components/DiscardDialog';
 import { EntryColumnPreset } from '../../components/EntryColumnPreset';
 import { Modal } from '../../components/ui';
 import { InvoiceNumberingSettings } from './InvoiceNumberingSettings';
-import { SettingsForm } from './SettingsForm';
+import { SettingsForm } from '../../components/SettingsForm';
 
 /** Two small settings over New Sale; the bill behind it stays as it is. */
 export function NewSaleSettingsDialog({

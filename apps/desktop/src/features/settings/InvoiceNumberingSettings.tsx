@@ -7,7 +7,7 @@ import type {
 import { Button, Select } from '../../components/FormControls';
 import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage, todayInIndia } from '../../lib/money';
-import { SettingsForm } from './SettingsForm';
+import { SettingsForm } from '../../components/SettingsForm';
 
 export function InvoiceNumberingSettings({
   api,

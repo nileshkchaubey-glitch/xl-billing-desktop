@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { BillingApi, Business } from '../../../../../packages/contracts';
 import { Input, TextArea } from '../../components/FormControls';
 import { Field } from '../../components/ui';
-import { SettingsForm } from '../settings/SettingsForm';
+import { SettingsForm } from '../../components/SettingsForm';
 
 /** First setup (no `business` yet) and Settings use the same form. */
 export function BusinessForm({

@@ -13,7 +13,7 @@ import {
   defaultPrintOptions,
   printOptionLabels,
 } from '../invoices/printOptions';
-import { SettingsForm } from './SettingsForm';
+import { SettingsForm } from '../../components/SettingsForm';
 
 /** Native SQLite preferences, never browser storage or editable invoice data. */
 export function InvoicePrintSettings({

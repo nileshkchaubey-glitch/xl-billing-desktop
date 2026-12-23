@@ -6,7 +6,7 @@ import type {
 import { EntryColumnPreset } from '../../components/EntryColumnPreset';
 import { Select } from '../../components/FormControls';
 import { Field } from '../../components/ui';
-import { SettingsForm } from './SettingsForm';
+import { SettingsForm } from '../../components/SettingsForm';
 
 /** Row height and columns of this PC. */
 export function ScreenLayoutSettings({

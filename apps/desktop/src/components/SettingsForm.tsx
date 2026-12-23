@@ -5,16 +5,10 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Button } from '../../components/FormControls';
-import { LastSaved, useToast } from '../../components/SaveMessages';
-import { errorMessage } from '../../lib/money';
-
-function timeNow() {
-  return new Date().toLocaleString('en-IN', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  });
-}
+import { Button } from './FormControls';
+import { LastSaved, useToast } from './SaveMessages';
+import { displayTime } from '../lib/displayTime';
+import { errorMessage } from '../lib/money';
 
 /**
  * One settings form (#139): save lock, saved toast, "Last saved" line, and a
@@ -97,7 +91,7 @@ export function SettingsForm({
     onBusy?.(true);
     try {
       await onSave();
-      setLastSaved(timeNow());
+      setLastSaved(displayTime(new Date()));
       toast.saved(savedText);
     } catch (cause) {
       setError(errorMessage(cause));
