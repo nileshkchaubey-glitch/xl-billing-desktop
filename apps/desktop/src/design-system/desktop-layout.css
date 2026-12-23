@@ -25,10 +25,6 @@
   .invoice-workspace .page-heading h1 {
     font-size: 24px;
   }
-  .invoice-workspace .page-heading p.muted {
-    margin-top: 4px;
-    font-size: 11px;
-  }
   .invoice-meta {
     padding: 12px 16px 10px;
     margin-bottom: 13px;
@@ -106,20 +102,11 @@
     grid-template-columns: minmax(200px, 2fr) 1.2fr 1.15fr 1.15fr;
     padding: 14px;
   }
-  .number-field small {
-    font-size: 8px;
-  }
   .invoice-bottom {
     gap: 20px;
   }
   .summary {
     width: 320px;
-  }
-  .unsaved-label {
-    display: none;
-  }
-  .invoice-actions .button {
-    padding: 9px 11px;
   }
   .draft-status > span:nth-child(2) {
     max-width: 180px;
@@ -185,9 +172,6 @@
   }
   .invoice-actions {
     justify-content: flex-end;
-  }
-  .settings-grid {
-    grid-template-columns: 1fr;
   }
   .section-heading > .muted {
     display: none;

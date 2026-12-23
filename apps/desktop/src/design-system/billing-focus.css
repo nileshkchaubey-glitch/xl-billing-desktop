@@ -242,12 +242,6 @@
     margin-inline-start: auto;
   }
 
-  .app-shell.premium-workspace[data-billing-layout] .invoice-actions .button {
-    min-height: 32px;
-    padding: 5px 9px;
-    font-size: 12px;
-  }
-
   .invoice-action-totals {
     display: flex;
     flex-wrap: wrap;

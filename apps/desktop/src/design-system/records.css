@@ -4,18 +4,6 @@
   align-items: center;
   padding: 16px;
 }
-.sales-filter-toolbar {
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.sales-filter-toolbar label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.register-toolbar .muted {
-  font-size: 11px;
-}
 .search-input {
   max-width: 320px;
 }
@@ -34,9 +22,6 @@
 }
 .register tr:last-child td {
   border-bottom: 0;
-}
-.register td strong {
-  color: #354763;
 }
 .register tbody tr:hover {
   background: #fbfcff;
@@ -71,35 +56,12 @@
 .empty-state .button {
   margin-top: 5px;
 }
-.settings-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 23px;
-}
 .settings-card {
   padding: 23px;
-}
-.settings-card h2 {
-  margin-bottom: 20px;
-}
-.settings-card > p {
-  line-height: 1.6;
-  margin-bottom: 16px;
-  font-size: 12px;
-}
-.settings-card .form-stack {
-  max-width: 420px;
 }
 .health-details {
   font-size: 12px;
   margin-top: 20px;
-}
-.health-details > div {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 15px;
-  padding: 10px 0;
-  border-bottom: 1px solid #edf0f5;
 }
 .health-details dt {
   color: #5b687c;
@@ -121,11 +83,6 @@
   color: #5b687c;
   line-height: 1.65;
 }
-.scope-callout strong {
-  display: block;
-  color: #5d6e86;
-  margin-bottom: 4px;
-}
 .loading-screen {
   min-height: 100vh;
   display: flex;
@@ -141,59 +98,13 @@
 .connection-error {
   max-width: 580px;
 }
-.setup-screen {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px;
-  gap: 28px;
-  background: #f6f8fc;
-}
 /* Short Windows viewports: keep the heading reachable above the form. */
-@media screen and (max-height: 800px) {
-  .setup-screen {
-    justify-content: flex-start;
-    gap: 16px;
-    padding: 24px;
-  }
-  .setup-card {
-    padding: 24px;
-    width: min(460px, 100%);
-  }
-}
-.setup-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 20px;
-}
-.setup-card {
-  width: 460px;
-  padding: 32px;
-}
-.setup-card h1 {
-  margin-top: 8px;
-}
-.setup-card > .muted {
-  margin: 12px 0 26px;
-  line-height: 1.7;
-  font-size: 12px;
-}
-.workflow-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 16px;
-  margin-bottom: 18px;
-}
 .workflow-fieldset {
   border: 0;
   padding: 0;
   margin: 0;
   min-width: 0;
 }
-.workflow-fieldset > .button,
 .workflow-fieldset > .field {
   margin-top: 16px;
 }
@@ -230,14 +141,6 @@
   grid-column: 1 / -1;
   min-width: 0;
 }
-.backup-card .form-stack {
-  max-width: 760px;
-}
-.backup-step {
-  border-top: 1px solid var(--border, #e1e6ee);
-  padding-top: 16px;
-  margin-top: 24px;
-}
 .backup-card legend {
   font-weight: 700;
   font-size: 16px;
@@ -269,12 +172,6 @@
 .backup-card .path-text {
   overflow-wrap: anywhere;
   word-break: break-word;
-}
-.backup-card .health-details > div {
-  grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr);
-}
-.backup-card .scope-callout ol {
-  padding-left: 20px;
 }
 .backup-feedback:not(:empty) {
   position: sticky;

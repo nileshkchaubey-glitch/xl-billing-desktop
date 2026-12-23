@@ -57,7 +57,3 @@
 .shortcut-list dd {
   margin: 0;
 }
-.shortcut-list + p {
-  margin-top: 18px;
-  font-size: 11px;
-}
