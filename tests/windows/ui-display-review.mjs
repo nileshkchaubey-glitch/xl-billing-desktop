@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium, expect } from '@playwright/test';
 import { SYNTHETIC_BUSINESS, SYNTHETIC_ITEMS } from '../fixtures/synthetic.ts';
+import { goToSidebarPage } from './sidebar-page.mjs';
 
 assert.equal(process.platform, 'win32');
 assert.equal(process.env.XL_WINDOWS_ACCEPTANCE_SYNTHETIC, '1');
@@ -99,19 +100,7 @@ function command(command, args = {}) {
   });
 }
 let app, browser, page;
-// Clicks a sidebar page link. New Sale opens in Focus Mode without the
-// sidebar, so press Show navigation first when it is visible.
-async function goToPage(name) {
-  const show = page.getByRole('button', {
-    name: 'Show navigation',
-    exact: true,
-  });
-  if (await show.isVisible()) await show.click();
-  await page
-    .getByRole('navigation', { name: 'Main navigation', exact: true })
-    .getByRole('button', { name, exact: true })
-    .click();
-}
+const goToPage = (name) => goToSidebarPage(page, name);
 async function native(command, args = {}) {
   return page.evaluate(
     ({ command, args }) => window.__TAURI_INTERNALS__.invoke(command, args),

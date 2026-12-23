@@ -18,6 +18,7 @@ import {
   backendCommand,
   chooseParty,
   chooseReport,
+  clickPageLink,
   goToPage,
   seedMasters,
   syntheticInvoice,
@@ -623,7 +624,7 @@ test('shared shell preserves supporting recovery and retained history navigation
     ['Old Import Records', 'archive'],
     ['Recycle Bin', 'recycle-bin'],
   ]) {
-    await page.getByRole('button', { name: label, exact: true }).click();
+    await clickPageLink(page, label);
     await expect(page.locator('.app-shell')).toHaveAttribute(
       'data-screen',
       screen,

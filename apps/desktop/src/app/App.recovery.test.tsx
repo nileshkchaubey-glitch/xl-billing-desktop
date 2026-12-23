@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { makeApi } from '../features/invoice-entry/InvoiceEditor.fixtures';
 import App from './App';
+import { openPage } from './testNavigation';
 
 it('offers encrypted recovery without legacy JSON import before creating a business and cancels without saving business data', async () => {
   let cancelPicker!: (path: null) => void;
@@ -55,13 +56,12 @@ it('keeps archive, receivables, CSV masters and backup recovery accessible witho
   await screen.findByRole('heading', { name: 'New Sale' });
   expect(screen.queryByText(/Import Existing Data/i)).not.toBeInTheDocument();
 
-  await user.click(screen.getByRole('button', { name: 'Show navigation' }));
-  await user.click(screen.getByRole('button', { name: 'Old Import Records' }));
+  await openPage(user, 'Old Import Records');
   expect(
     await screen.findByRole('heading', { name: 'Old Import Records' }),
   ).toBeVisible();
   expect(api.legacyArchive).toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Opening receivables' }));
+  await openPage(user, 'Opening receivables');
   expect(
     await screen.findByRole('heading', { name: 'Opening receivables' }),
   ).toBeVisible();

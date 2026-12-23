@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import type { Bootstrap } from '../../../../../packages/contracts';
 import App from '../../app/App';
+import { openPage } from '../../app/testNavigation';
 import {
   business,
   draft,
@@ -29,9 +30,8 @@ it('opens an empty Bin without reading payments or reclassifying cancelled/impor
   });
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
-  await user.click(screen.getByRole('button', { name: 'Show navigation' }));
+  await openPage(user, 'Recycle Bin');
   const navigation = screen.getByRole('button', { name: 'Recycle Bin' });
-  await user.click(navigation);
   expect(screen.getByRole('heading', { name: 'Recycle Bin' })).toBeVisible();
   expect(navigation).toHaveAttribute('aria-current', 'page');
   expect(
@@ -51,9 +51,9 @@ it('opens an empty Bin without reading payments or reclassifying cancelled/impor
   expect(api.reversePayment).not.toHaveBeenCalled();
   expect(api.createPayment).not.toHaveBeenCalled();
   expect(api.createInvoice).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Sale' }));
+  await openPage(user, 'Sale');
   expect(screen.getByRole('heading', { name: 'Sales' })).toBeVisible();
-  await user.click(navigation);
+  await openPage(user, 'Recycle Bin');
   await waitFor(() =>
     expect(api.listRecycleBinEntries).toHaveBeenCalledTimes(2),
   );
@@ -76,8 +76,7 @@ it('keeps the existing unsaved draft guard, cancel, failure and retry when navig
   });
   render(<App api={api} />);
   await user.click(await screen.findByRole('button', { name: 'Resume draft' }));
-  await user.click(screen.getByRole('button', { name: 'Show navigation' }));
-  await user.click(screen.getByRole('button', { name: 'Recycle Bin' }));
+  await openPage(user, 'Recycle Bin');
   expect(
     screen.getByRole('dialog', { name: 'Discard changes?' }),
   ).toBeVisible();
@@ -87,7 +86,7 @@ it('keeps the existing unsaved draft guard, cancel, failure and retry when navig
   await user.click(screen.getByRole('button', { name: 'Keep editing' }));
   expect(screen.getByRole('textbox', { name: 'Qty 1' })).toHaveValue('25');
   expect(api.clearDraft).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Recycle Bin' }));
+  await openPage(user, 'Recycle Bin');
   await user.click(screen.getByRole('button', { name: 'Discard' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Synthetic draft is locked',
@@ -96,7 +95,7 @@ it('keeps the existing unsaved draft guard, cancel, failure and retry when navig
   expect(
     screen.queryByRole('heading', { name: 'Recycle Bin' }),
   ).not.toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Recycle Bin' }));
+  await openPage(user, 'Recycle Bin');
   await user.click(screen.getByRole('button', { name: 'Discard' }));
   await waitFor(() =>
     expect(screen.getByRole('heading', { name: 'Recycle Bin' })).toBeVisible(),
@@ -150,15 +149,14 @@ it('reloads the real Bin after a successful Payment-In move and refreshes bootst
   });
   render(<App api={api} />);
   await screen.findByRole('heading', { name: 'New Sale' });
-  await user.click(screen.getByRole('button', { name: 'Show navigation' }));
-  await user.click(screen.getByRole('button', { name: 'Recycle Bin' }));
+  await openPage(user, 'Recycle Bin');
   await screen.findByText('No deleted transactions yet');
-  await user.click(screen.getByRole('button', { name: 'Payment-In' }));
+  await openPage(user, 'Payment-In');
   await user.click(await screen.findByRole('button', { name: 'Delete' }));
   await user.type(screen.getByRole('textbox'), 'Synthetic correction');
   await user.click(screen.getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(api.bootstrap).toHaveBeenCalledTimes(2));
-  await user.click(screen.getByRole('button', { name: 'Recycle Bin' }));
+  await openPage(user, 'Recycle Bin');
   expect(
     await screen.findByRole('cell', { name: 'SYN-PAYMENT' }),
   ).toBeVisible();

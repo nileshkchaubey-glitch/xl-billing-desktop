@@ -1,7 +1,9 @@
 import {
   type KeyboardEvent,
+  type MouseEvent,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -40,7 +42,8 @@ export type SidebarGroup<View extends string> =
   | { id?: undefined; label?: undefined; entries: SidebarEntry<View>[] }
   /**
    * A collapsible group: a header button with a colour dot opens or closes
-   * it. Groups start open; the group of the open page opens by itself.
+   * it. Only one group is open at a time (#184); the group of the page on
+   * screen opens by itself.
    */
   | {
       id: string;
@@ -51,10 +54,15 @@ export type SidebarGroup<View extends string> =
 
 const RESULTS_ID = 'open-anything-results';
 const optionId = (id: string) => `open-anything-${id}`;
+/** A little longer than the group movement in option3.css. */
+const MOVEMENT_MS = 200;
+/** The time Windows gives for the second press of a double-click. */
+const DOUBLE_CLICK_MS = 500;
 
 export function Sidebar<View extends string>({
   hidden,
   groups,
+  page,
   isActive,
   businessName,
   pendingCount,
@@ -72,6 +80,8 @@ export function Sidebar<View extends string>({
 }: {
   hidden: boolean;
   groups: SidebarGroup<View>[];
+  /** The page on screen. */
+  page: View;
   isActive: (view: View) => boolean;
   businessName: string;
   pendingCount: number;
@@ -100,30 +110,88 @@ export function Sidebar<View extends string>({
   );
   const open = query.trim() !== '';
   const activeResult = open ? results[active] : undefined;
-  // Closed groups are remembered while the app is open (never on disk), so
-  // Focus Mode and page changes keep the owner's choice.
-  const [closed, setClosed] = usePageMemory<Record<string, boolean>>(
-    'sidebar',
-    'closed-groups',
-    {},
-  );
   const activeGroup = groups.find(
     (group) => group.id && group.entries.some((entry) => isActive(entry.view)),
   )?.id;
-  useEffect(() => {
-    if (!activeGroup) return;
-    setClosed((current) =>
-      current[activeGroup] ? { ...current, [activeGroup]: false } : current,
+  // Only one group is open at a time. It is remembered while the app is open
+  // (never on disk), so Focus Mode and pages without a group keep it.
+  const [openGroup, setOpenGroup] = usePageMemory<string | null>(
+    'sidebar',
+    'open-group',
+    null,
+  );
+  // Counts Ctrl+K choices of the page that is already on screen: they open
+  // its group too.
+  const [choices, setChoices] = useState(0);
+  useLayoutEffect(() => {
+    if (activeGroup) setOpenGroup(activeGroup);
+  }, [activeGroup, page, choices, setOpenGroup]);
+
+  // A group that closes while one of its pages has the focus gives the focus
+  // to its header, so the next key still works from the same place.
+  useLayoutEffect(() => {
+    const closed = document.activeElement?.closest(
+      '.sidebar-group-entries[hidden]',
     );
-  }, [activeGroup, setClosed]);
+    if (closed && navRef.current?.contains(closed))
+      closed.parentElement
+        ?.querySelector<HTMLButtonElement>('.sidebar-group-toggle')
+        ?.focus();
+  }, [openGroup]);
+
+  const movement = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(movement.current), []);
+
+  // The groups below a closing group move up, so the second press of a
+  // double-click on a header could land on another page. That press, at the
+  // same place and right after the first, does nothing.
+  const headerPress = useRef<{ x: number; y: number; time: number }>(null);
+  function skipSecondPress(event: MouseEvent) {
+    const first = headerPress.current;
+    if (
+      first &&
+      event.timeStamp - first.time < DOUBLE_CLICK_MS &&
+      Math.abs(event.clientX - first.x) <= 2 &&
+      Math.abs(event.clientY - first.y) <= 2
+    )
+      event.stopPropagation();
+    else headerPress.current = null;
+  }
+
+  function toggleGroup(id: string, event: MouseEvent<HTMLButtonElement>) {
+    const header = event.currentTarget;
+    // Enter and Space also come here as a click, but without a place.
+    if (event.clientX || event.clientY)
+      headerPress.current = {
+        x: event.clientX,
+        y: event.clientY,
+        time: event.timeStamp,
+      };
+    // The groups move only after a press on a header, never when the sidebar
+    // itself appears.
+    const nav = navRef.current;
+    if (nav) {
+      nav.dataset.moving = 'true';
+      window.clearTimeout(movement.current);
+      movement.current = window.setTimeout(() => {
+        delete nav.dataset.moving;
+        // In a low window the opened pages may be below the edge.
+        header.parentElement?.scrollIntoView?.({ block: 'nearest' });
+      }, MOVEMENT_MS);
+    }
+    setOpenGroup((current) => (current === id ? null : id));
+  }
 
   function choose(result: OpenResult<View>) {
     setQuery('');
     setActive(0);
-    if (result.kind === 'page') onPage(result.view);
-    else if (result.kind === 'party') onParty(result.party);
+    if (result.kind === 'page') {
+      if (isActive(result.view)) setChoices((count) => count + 1);
+      onPage(result.view);
+    }
+    if (result.kind === 'party') onParty(result.party);
     else if (result.kind === 'item') onItem(result.item);
-    else onInvoice(result.invoice);
+    else if (result.kind === 'invoice') onInvoice(result.invoice);
   }
 
   function moveActive(step: number) {
@@ -328,6 +396,7 @@ export function Sidebar<View extends string>({
         ref={navRef}
         aria-label="Main navigation"
         hidden={open}
+        onClickCapture={skipSecondPress}
         onKeyDown={onNavKeyDown}
       >
         {groups.map((group, index) => {
@@ -337,7 +406,7 @@ export function Sidebar<View extends string>({
                 {group.entries.map(renderEntry)}
               </div>
             );
-          const expanded = !closed[group.id];
+          const expanded = openGroup === group.id;
           const headerId = `sidebar-group-${group.id}`;
           return (
             <div
@@ -353,12 +422,11 @@ export function Sidebar<View extends string>({
                 aria-label={`${group.label} group`}
                 aria-expanded={expanded}
                 aria-controls={`${headerId}-entries`}
-                onClick={() =>
-                  setClosed((current) => ({
-                    ...current,
-                    [group.id]: expanded,
-                  }))
+                // The page on screen is in this closed group.
+                aria-current={
+                  !expanded && group.id === activeGroup ? 'true' : undefined
                 }
+                onClick={(event) => toggleGroup(group.id, event)}
               >
                 <span className="sidebar-group-dot" aria-hidden="true" />
                 {/* The name comes from aria-label; the visible text is hidden

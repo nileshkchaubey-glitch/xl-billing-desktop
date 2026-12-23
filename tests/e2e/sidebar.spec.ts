@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { Invoice } from '../../packages/contracts';
 import {
+  assertNoSeriousAccessibilityIssues,
   backendCommand,
+  clickPageLink,
   goToPage,
   seedMasters,
   syntheticInvoice,
@@ -9,6 +11,24 @@ import {
 
 const mainNavigation = (page: Page) =>
   page.getByRole('navigation', { name: 'Main navigation', exact: true });
+
+const groupHeader = (page: Page, name: string) =>
+  mainNavigation(page).getByRole('button', {
+    name: `${name} group`,
+    exact: true,
+  });
+
+/** Only this group is open; the other three are closed and hidden. */
+async function expectOpenGroup(page: Page, open: string | null) {
+  for (const name of ['Sale', 'Purchase', 'Items & Stock', 'Old records'])
+    await expect(groupHeader(page, name)).toHaveAttribute(
+      'aria-expanded',
+      String(name === open),
+    );
+  await expect(
+    mainNavigation(page).locator('.sidebar-group-entries:visible'),
+  ).toHaveCount(open ? 1 : 0);
+}
 
 async function openAnything(page: Page, text: string) {
   await page.keyboard.press('Control+k');
@@ -62,15 +82,8 @@ test('one sidebar names every page, highlights the current one and has no icon r
     'Old Import Records',
     'Recycle Bin',
   ]);
-  for (const group of [
-    'Sale group',
-    'Purchase group',
-    'Items & Stock group',
-    'Old records group',
-  ])
-    await expect(
-      navigation.getByRole('button', { name: group, exact: true }),
-    ).toHaveAttribute('aria-expanded', 'true');
+  // Only one group is open at a time (#184): the one of New Sale.
+  await expectOpenGroup(page, 'Sale');
   const sidebar = await page.locator('.sidebar').evaluate((node) => ({
     width: node.getBoundingClientRect().width,
     color: getComputedStyle(node).backgroundColor,
@@ -94,7 +107,7 @@ test('one sidebar names every page, highlights the current one and has no icon r
     ['Recycle Bin', 'recycle-bin'],
     ['Home', 'dashboard'],
   ]) {
-    await navigation.getByRole('button', { name: label, exact: true }).click();
+    await clickPageLink(page, label);
     await expect(page.locator('.app-shell')).toHaveAttribute(
       'data-screen',
       screen,
@@ -105,6 +118,7 @@ test('one sidebar names every page, highlights the current one and has no icon r
   }
 
   // Keyboard: arrows move through group headers and page links.
+  await groupHeader(page, 'Sale').click();
   await navigation.getByRole('button', { name: 'Home', exact: true }).focus();
   await page.keyboard.press('ArrowDown');
   await expect(
@@ -121,14 +135,15 @@ test('one sidebar names every page, highlights the current one and has no icon r
     'sales',
   );
 
-  // Enter closes a group: its pages leave the page and the arrow order.
-  const oldRecords = navigation.getByRole('button', {
-    name: 'Old records group',
-    exact: true,
-  });
+  // Enter opens a group and closes the one that was open.
+  const oldRecords = groupHeader(page, 'Old records');
   await oldRecords.focus();
   await page.keyboard.press('Enter');
-  await expect(oldRecords).toHaveAttribute('aria-expanded', 'false');
+  await expectOpenGroup(page, 'Old records');
+  // Enter closes it: its pages leave the page and the arrow order.
+  await page.keyboard.press('Enter');
+  await expectOpenGroup(page, null);
+  await expect(oldRecords).toBeFocused();
   await expect(
     navigation.getByRole('button', { name: 'Recycle Bin', exact: true }),
   ).toBeHidden();
@@ -139,9 +154,9 @@ test('one sidebar names every page, highlights the current one and has no icon r
   // Space opens it again; Ctrl+K still finds a page in a closed group.
   await oldRecords.focus();
   await page.keyboard.press('Space');
-  await expect(oldRecords).toHaveAttribute('aria-expanded', 'true');
+  await expectOpenGroup(page, 'Old records');
   await page.keyboard.press('Enter');
-  await expect(oldRecords).toHaveAttribute('aria-expanded', 'false');
+  await expectOpenGroup(page, null);
   await page.keyboard.press('Control+k');
   await page.keyboard.type('Recycle');
   await page.keyboard.press('Enter');
@@ -149,7 +164,82 @@ test('one sidebar names every page, highlights the current one and has no icon r
     'data-screen',
     'recycle-bin',
   );
-  await expect(oldRecords).toHaveAttribute('aria-expanded', 'true');
+  await expectOpenGroup(page, 'Old records');
+});
+
+test('one group is open at a time, and every page name fits in small and big windows', async ({
+  page,
+  request,
+}, testInfo) => {
+  await seedMasters(request);
+  await page.goto('/');
+  await goToPage(page, 'Sale');
+  await expectOpenGroup(page, 'Sale');
+
+  // A page in the closed group has the focus: its header gets it, not nothing.
+  await mainNavigation(page)
+    .getByRole('button', { name: 'Pending Payments', exact: true })
+    .focus();
+  await groupHeader(page, 'Purchase').evaluate((node: HTMLElement) =>
+    node.click(),
+  );
+  await expectOpenGroup(page, 'Purchase');
+  await expect(groupHeader(page, 'Sale')).toBeFocused();
+  // The page on screen is in the closed Sale group, and its header shows it.
+  await expect(groupHeader(page, 'Sale')).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  // Home has no group: the open group stays as it is.
+  await goToPage(page, 'Home');
+  await expectOpenGroup(page, 'Purchase');
+
+  for (const [width, height] of [
+    [1024, 768],
+    [1366, 614],
+    [1366, 768],
+    [1920, 992],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ['Sale', 'Purchase', 'Items & Stock', 'Old records']) {
+      await groupHeader(page, name).click();
+      await expectOpenGroup(page, name);
+      const pages = mainNavigation(page).locator(
+        '.sidebar-group-entries:visible',
+      );
+      // The movement ends, and no page name is cut.
+      await expect(mainNavigation(page)).not.toHaveAttribute('data-moving');
+      expect(
+        await pages
+          .locator('.nav-label')
+          .evaluateAll((labels) =>
+            labels
+              .filter((label) => label.scrollWidth > label.clientWidth)
+              .map((label) => label.textContent),
+          ),
+        `${name} at ${width} px`,
+      ).toEqual([]);
+      await expect(pages.getByRole('button').last()).toBeInViewport({
+        ratio: 0.9,
+      });
+      await page.locator('.sidebar').screenshot({
+        path: testInfo.outputPath(
+          `sidebar-${width}x${height}-${name.replace(/\W+/g, '-')}.png`,
+        ),
+      });
+    }
+  }
+  await assertNoSeriousAccessibilityIssues(page);
+
+  // With less motion asked for, a group opens and closes at once.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await groupHeader(page, 'Sale').click();
+  expect(
+    await mainNavigation(page).evaluate(
+      (nav) => nav.getAnimations({ subtree: true }).length,
+    ),
+  ).toBe(0);
+  await expectOpenGroup(page, 'Sale');
 });
 
 test('Ctrl+K opens a party, an item and an invoice through the real bridge', async ({
