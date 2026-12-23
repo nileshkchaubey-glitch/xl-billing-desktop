@@ -179,7 +179,7 @@
         border: 1px solid var(--field-line);
         border-radius: var(--r-6);
         background: var(--panel);
-        box-shadow: 0 6px 16px rgb(23 32 51 / 0.18);
+        box-shadow: var(--shadow-popup);
         font-size: var(--fs-13);
         line-height: 18px;
         white-space: nowrap;
@@ -244,7 +244,7 @@
         border: 1px solid var(--part);
         border-radius: var(--r-6);
         background: var(--part-soft);
-        box-shadow: 0 6px 16px rgb(23 32 51 / 0.18);
+        box-shadow: var(--shadow-popup);
         color: var(--part);
         font-size: var(--fs-13);
         line-height: 18px;
