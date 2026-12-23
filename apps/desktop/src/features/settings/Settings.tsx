@@ -277,12 +277,9 @@ export function Settings({
           )}
         </nav>
         <div className="settings-view">
-          <div
-            hidden={activeCategory !== 'settings-backup'}
-            className="settings-hub settings-category-stack"
-          >
+          <div hidden={activeCategory !== 'settings-backup'}>
             <fieldset
-              className="workflow-fieldset"
+              className="settings-lock"
               disabled={operations.restore || operations.cloudRestore}
             >
               <LocalBackup
@@ -294,10 +291,13 @@ export function Settings({
             </fieldset>
             <section
               id="settings-cloud"
-              className="settings-backup-group"
+              className="settings-box"
               aria-labelledby="settings-cloud-heading"
             >
               <h2 id="settings-cloud-heading">Cloud</h2>
+              <p className="settings-note">
+                A copy in your own OneDrive, away from this PC.
+              </p>
               {cloud && (
                 <CloudBackup
                   api={api}
@@ -322,20 +322,18 @@ export function Settings({
                 />
               )}
               <fieldset
-                className="workflow-fieldset"
+                className="settings-lock"
                 disabled={operations.local || operations.cloudRestore}
               >
-                <button
-                  type="button"
+                <Button
                   id="settings-encrypted-restore"
-                  className="button"
                   aria-expanded={encryptedRestoreOpen}
                   aria-controls="settings-encrypted-restore-panel"
                   disabled={operations.restore}
                   onClick={() => setEncryptedRestoreOpen((open) => !open)}
                 >
                   Restore an old encrypted backup (.xlbenc)
-                </button>
+                </Button>
                 <div
                   id="settings-encrypted-restore-panel"
                   hidden={!encryptedRestoreOpen}

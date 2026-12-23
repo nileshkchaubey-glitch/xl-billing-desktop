@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Button, Input } from '../../components/FormControls';
 import { Icon } from '../../components/Icon';
 import type {
   BackupPreview,
@@ -10,6 +11,7 @@ import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
 import { BackupPath } from './BackupPath';
 import { isBackupFolderMissing } from './backupErrors';
+import { displayTime } from '../../lib/displayTime';
 
 export function LocalBackup({
   api,
@@ -70,7 +72,7 @@ export function LocalBackup({
     setRestored(null);
     const checked = await api.previewBackup(path);
     setPreview(checked);
-    setMessage('Backup checked. Review the details before restoring.');
+    setMessage('Backup checked. Look at the details below, then restore it.');
   }
   function chooseFolder(afterChoice?: string) {
     void perform('Choosing your backup folder…', async () => {
@@ -84,21 +86,22 @@ export function LocalBackup({
   return (
     <section
       id="settings-backup"
-      className="card settings-card backup-card"
+      className="settings-box backup-card"
       aria-busy={busy}
       aria-labelledby="backup-heading"
     >
-      <div className="backup-heading">
+      <div className="settings-box-head">
         <div>
           <h2 id="backup-heading">Backup & Restore</h2>
-          <p className="muted">
-            Keep a computer copy and a copy away from this device.
+          <p className="settings-note">
+            Keep one copy on this PC and one away from it, for example on a USB
+            drive.
           </p>
         </div>
         {onRestoreBackup && (
-          <button className="button" disabled={busy} onClick={onRestoreBackup}>
+          <Button disabled={busy} onClick={onRestoreBackup}>
             <Icon name="import" /> Restore a Backup
-          </button>
+          </Button>
         )}
       </div>
       <ErrorBanner
@@ -112,227 +115,197 @@ export function LocalBackup({
         }
       />
       {isBackupFolderMissing(error) && (
-        <div className="dialog-actions">
-          <button
-            className="button"
+        <div className="settings-actions">
+          <Button
             disabled={busy}
             onClick={() =>
               chooseFolder('Folder chosen. Click Backup Now to save a backup.')
             }
           >
             <Icon name="archive" /> Choose Backup Folder
-          </button>
+          </Button>
         </div>
       )}
       <p className="backup-feedback" role="status" aria-live="polite">
         {progress || message}
       </p>
-      <div className="settings-backup-actions">
-        <fieldset
-          className="workflow-fieldset form-stack backup-create"
-          disabled={busy}
-        >
-          <legend>
-            <Icon name="archive" /> Back up to Computer
-          </legend>
-          <div className="backup-create-layout">
-            <div className="dialog-actions backup-primary-actions">
-              <button
-                className="button primary"
-                onClick={() => {
-                  void perform('Saving your backup safely…', async () => {
-                    const selected =
-                      location ||
-                      (await api.selectBackupFolder('BACKUP_DESTINATION'));
-                    if (!selected) return;
-                    const result = await api.createManualBackup(selected);
-                    setDestination('');
-                    setStatus({
-                      destination: selected,
-                      lastBackup: result,
-                      automaticStatus:
-                        status?.automaticStatus ??
-                        'Check automatic backup status below.',
-                    });
-                    setMessage(
-                      'Backup saved and checked. Next time, just click Backup Now.',
-                    );
-                  });
-                }}
-              >
-                Backup Now
-              </button>
-              <button className="button" onClick={() => chooseFolder()}>
-                Change Folder
-              </button>
-            </div>
-            <div className="backup-location">
-              <p>Save backups in:</p>
-              {location ? (
-                <BackupPath path={location} label="backup destination" />
-              ) : (
-                <p className="muted">
-                  Choose a folder when you make your first backup.
-                </p>
-              )}
-              {status && !status.lastBackup && (
-                <p className="muted">
-                  No manual backup recorded. Save and verify a copy now.
-                </p>
-              )}
-              {status?.lastBackup && (
-                <div className="backup-verified backup-last-success">
-                  <strong>
-                    <Icon name="check" /> Last backup saved safely
-                  </strong>
-                  <p>
-                    {new Date(
-                      status.lastBackup.manifest.createdAt,
-                    ).toLocaleString()}
-                  </p>
-                  <BackupPath
-                    path={status.lastBackup.directory}
-                    label="last backup folder"
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        </fieldset>
-      </div>
-      <div className="settings-restore-heading">
-        <h3>Restore a saved backup</h3>
-        <p className="muted">Restoring creates a separate copy.</p>
-      </div>
-      <div className="settings-restore-options">
-        <fieldset
-          id="settings-local-restore"
-          tabIndex={-1}
-          className="workflow-fieldset form-stack backup-restore"
-          disabled={busy}
-        >
-          <legend>Local or USB folder</legend>
-          <p className="muted">
-            Choose the original backup folder from your computer or USB. Check
-            its contents before restoring.
-          </p>
-          <button
-            className="button"
+      <fieldset className="backup-part" disabled={busy}>
+        <legend>Make a backup on this PC or a USB drive</legend>
+        <div className="settings-actions">
+          <Button
+            kind="main"
             onClick={() => {
-              void perform('Checking the selected backup…', async () => {
+              void perform('Saving your backup safely…', async () => {
                 const selected =
-                  await api.selectBackupFolder('EXISTING_BACKUP');
+                  location ||
+                  (await api.selectBackupFolder('BACKUP_DESTINATION'));
                 if (!selected) return;
-                setBackupPath(selected);
-                await verify(selected);
+                const result = await api.createManualBackup(selected);
+                setDestination('');
+                setStatus({
+                  destination: selected,
+                  lastBackup: result,
+                  automaticStatus:
+                    status?.automaticStatus ??
+                    'Check automatic backup status below.',
+                });
+                setMessage(
+                  'Backup saved and checked. Next time, just click Backup Now.',
+                );
               });
             }}
           >
-            Choose Backup
-          </button>
-          {preview && (
-            <div
-              className="backup-verified"
-              aria-label="Verified backup details"
-            >
-              <strong>Backup is ready to restore</strong>
-              <dl className="health-details">
-                <div>
-                  <dt>Business</dt>
-                  <dd>{preview.business?.name ?? 'No business saved'}</dd>
-                </div>
-                <div>
-                  <dt>Backup date</dt>
-                  <dd>
-                    {new Date(preview.manifest.createdAt).toLocaleString()}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Contains</dt>
-                  <dd>
-                    {preview.invoiceCount} invoices · {preview.partyCount}{' '}
-                    Parties
-                  </dd>
-                </div>
-                <div>
-                  <dt>Folder</dt>
-                  <dd className="path-text">{preview.directory}</dd>
-                </div>
-              </dl>
-              {!restored && (
-                <>
-                  <label className="backup-option">
-                    <input
-                      type="checkbox"
-                      checked={confirmed}
-                      onChange={(event) => setConfirmed(event.target.checked)}
-                    />
-                    I understand this opens a separate saved copy. Keep my
-                    current data safe and unchanged.
-                  </label>
-                  <button
-                    className="button primary"
-                    disabled={!confirmed}
-                    onClick={() => {
-                      void perform('Restoring a safe copy…', async () => {
-                        const result = await api.restoreBackupCopy(
-                          preview.directory,
-                          preview.manifest.databaseSha256,
-                          confirmed,
-                        );
-                        setRestored(result);
-                        setConfirmed(false);
-                        setMessage(
-                          'Backup restored safely. Your current data is unchanged.',
-                        );
-                      });
-                    }}
-                  >
-                    Restore Backup
-                  </button>
-                </>
-              )}
+            Backup Now
+          </Button>
+          <Button onClick={() => chooseFolder()}>Change Folder</Button>
+        </div>
+        <div className="backup-location">
+          <p>Save backups in:</p>
+          {location ? (
+            <BackupPath path={location} label="backup destination" />
+          ) : (
+            <p className="settings-note">
+              Choose a folder when you make your first backup.
+            </p>
+          )}
+          {status && !status.lastBackup && (
+            <p className="settings-note">
+              No manual backup recorded. Save and verify a copy now.
+            </p>
+          )}
+          {status?.lastBackup && (
+            <div className="backup-last-success">
+              <strong>
+                <Icon name="check" /> Last backup saved safely
+              </strong>
+              <p>{displayTime(status.lastBackup.manifest.createdAt)}</p>
+              <BackupPath
+                path={status.lastBackup.directory}
+                label="last backup folder"
+              />
             </div>
           )}
-          {restored && (
-            <aside
-              className="scope-callout backup-restored"
-              aria-label="Restored workspace"
+        </div>
+      </fieldset>
+      <h3>Restore a saved backup</h3>
+      <p className="settings-note">
+        This makes a separate copy. The data you use now stays as it is.
+      </p>
+      <fieldset
+        id="settings-local-restore"
+        tabIndex={-1}
+        className="backup-part"
+        disabled={busy}
+      >
+        <legend>Local or USB folder</legend>
+        <p className="settings-note">
+          Choose the backup folder on this PC or a USB drive. You see what is
+          inside before you restore it.
+        </p>
+        <Button
+          onClick={() => {
+            void perform('Checking the selected backup…', async () => {
+              const selected = await api.selectBackupFolder('EXISTING_BACKUP');
+              if (!selected) return;
+              setBackupPath(selected);
+              await verify(selected);
+            });
+          }}
+        >
+          Choose Backup
+        </Button>
+        {preview && (
+          <div className="backup-verified" aria-label="Verified backup details">
+            <strong>Backup is ready to restore</strong>
+            <dl className="settings-facts">
+              <div>
+                <dt>Business</dt>
+                <dd>{preview.business?.name ?? 'No business saved'}</dd>
+              </div>
+              <div>
+                <dt>Backup date</dt>
+                <dd>{displayTime(preview.manifest.createdAt)}</dd>
+              </div>
+              <div>
+                <dt>Contains</dt>
+                <dd>
+                  {preview.invoiceCount} invoices · {preview.partyCount} Parties
+                </dd>
+              </div>
+              <div>
+                <dt>Folder</dt>
+                <dd className="path-text">{preview.directory}</dd>
+              </div>
+            </dl>
+            {!restored && (
+              <>
+                <label className="backup-option">
+                  <input
+                    type="checkbox"
+                    checked={confirmed}
+                    onChange={(event) => setConfirmed(event.target.checked)}
+                  />
+                  I understand this opens a separate saved copy. Keep my current
+                  data safe and unchanged.
+                </label>
+                <Button
+                  kind="main"
+                  disabled={!confirmed}
+                  onClick={() => {
+                    void perform('Restoring a safe copy…', async () => {
+                      const result = await api.restoreBackupCopy(
+                        preview.directory,
+                        preview.manifest.databaseSha256,
+                        confirmed,
+                      );
+                      setRestored(result);
+                      setConfirmed(false);
+                      setMessage(
+                        'Backup restored safely. Your current data is unchanged.',
+                      );
+                    });
+                  }}
+                >
+                  Restore Backup
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+        {restored && (
+          <aside
+            className="backup-verified backup-restored"
+            aria-label="Restored workspace"
+          >
+            <h3>Your backup is restored</h3>
+            <p className="path-text">{restored.directory}</p>
+            <p>
+              Press Open Restored Data to use it. After that the app opens this
+              copy every time. Your old data and the backup stay safe.
+            </p>
+            <Button
+              kind="main"
+              onClick={() => {
+                void perform('Opening your restored data…', async () => {
+                  await api.openRestoredCopy(restored.directory);
+                  onWorkspaceOpened?.();
+                });
+              }}
             >
-              <h3>Your backup is restored</h3>
-              <p className="path-text">{restored.directory}</p>
-              <p>
-                Open the restored data to review and continue. Your current data
-                and original backup are safe. The normal app shortcut will open
-                the selected copy next time.
-              </p>
-              <button
-                className="button primary"
-                onClick={() => {
-                  void perform('Opening your restored data…', async () => {
-                    await api.openRestoredCopy(restored.directory);
-                    onWorkspaceOpened?.();
-                  });
-                }}
-              >
-                Open Restored Data
-              </button>
-            </aside>
-          )}
-        </fieldset>
-      </div>
-      <details className="backup-diagnostics">
+              Open Restored Data
+            </Button>
+          </aside>
+        )}
+      </fieldset>
+      <details className="backup-more">
         <summary>Technical Details</summary>
-        <fieldset className="workflow-fieldset form-stack" disabled={busy}>
-          <p className="muted">
+        <fieldset className="backup-more-fields" disabled={busy}>
+          <p className="settings-note">
             The app also makes a safety backup when it starts. These copies stay
-            saved until you remove them.
+            until you delete them.
           </p>
-          <p className="path-text">
-            {status?.automaticStatus ?? 'Automatic status unavailable'}
-          </p>
-          <button
-            className="button"
+          <p className="path-text">{status?.automaticStatus ?? 'Not known'}</p>
+          <Button
             onClick={() => {
               void perform('Checking backup status…', async () =>
                 setStatus(await api.backupStatus()),
@@ -340,15 +313,15 @@ export function LocalBackup({
             }}
           >
             Check Backup Status
-          </button>
+          </Button>
           <Field label="Backup location (advanced)">
-            <input
+            <Input
               value={destination}
               onChange={(event) => setDestination(event.target.value)}
             />
           </Field>
           <Field label="Backup folder (advanced)">
-            <input
+            <Input
               value={backupPath}
               onChange={(event) => {
                 setBackupPath(event.target.value);
@@ -358,20 +331,19 @@ export function LocalBackup({
               }}
             />
           </Field>
-          <button
-            className="button"
+          <Button
             disabled={!backupPath.trim()}
             onClick={() => {
-              void perform('Verifying selected backup…', () =>
+              void perform('Checking the selected backup…', () =>
                 verify(backupPath),
               );
             }}
           >
             Verify selected backup
-          </button>
+          </Button>
           {preview && (
             <p className="path-text">
-              Schema {preview.manifest.schemaVersion} · SHA-256{' '}
+              Data version {preview.manifest.schemaVersion} · SHA-256{' '}
               {preview.manifest.databaseSha256}
             </p>
           )}

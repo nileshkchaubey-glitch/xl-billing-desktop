@@ -3,6 +3,7 @@ import type {
   AppUpdate,
   AppUpdateService,
 } from '../../../../../packages/contracts';
+import { Button } from '../../components/FormControls';
 import { Icon } from '../../components/Icon';
 import { ErrorBanner } from '../../components/ui';
 import { errorMessage } from '../../lib/money';
@@ -62,50 +63,42 @@ export function AppUpdates({
     <section
       id="settings-updates"
       tabIndex={-1}
-      className="card settings-card"
+      className="settings-box"
       aria-labelledby="settings-updates-heading"
     >
       <h2 id="settings-updates-heading">App Updates</h2>
-      <p className="muted">
-        Updates are signed by XL Billing and checked before they are installed.
-        A backup is saved first.
+      <p className="settings-note">
+        The app checks every update before it installs it, and saves a backup
+        first.
       </p>
       {blocked && !busy && (
         <p role="status">Finish your work before updating.</p>
       )}
       <ErrorBanner message={error} />
       {onOpenBackupSettings && !busy && isBackupFolderMissing(error) && (
-        <div className="dialog-actions">
-          <button
-            type="button"
-            className="button"
-            onClick={onOpenBackupSettings}
-          >
+        <div className="settings-actions">
+          <Button onClick={onOpenBackupSettings}>
             <Icon name="settings" /> Open Backup Settings
-          </button>
+          </Button>
         </div>
       )}
-      <div className="dialog-actions">
-        <button
-          type="button"
-          className="button"
-          disabled={busy || blocked}
-          onClick={() => void run('check')}
-        >
+      <div className="settings-actions">
+        <Button disabled={busy || blocked} onClick={() => void run('check')}>
           <Icon name="search" /> Check for updates
-        </button>
+        </Button>
         {offer && (
-          <button
-            type="button"
-            className="button primary"
+          <Button
+            kind="main"
             disabled={busy || blocked}
             onClick={() => void run('install')}
           >
             <Icon name="archive" /> Back up and install {offer.version}
-          </button>
+          </Button>
         )}
       </div>
-      <p role="status">{message}</p>
+      <p className="backup-feedback" role="status">
+        {message}
+      </p>
       {offer?.notes && (
         <details>
           <summary>What is new in {offer.version}</summary>
