@@ -1330,8 +1330,9 @@ export async function layout(count, width, height, columns = '') {
     );
   } else {
     assert.ok(
-      metrics.summary.top >= metrics.lineScroll.bottom - 1,
-      `Summary must follow the full item grid on narrow screens: ${JSON.stringify(metrics)}`,
+      metrics.summary.bottom <= metrics.footer.top + 1 &&
+        metrics.footer.top - metrics.summary.top < 100,
+      `Summary must be a strip right above the Save bar on narrow screens: ${JSON.stringify(metrics)}`,
     );
   }
   assert.ok(

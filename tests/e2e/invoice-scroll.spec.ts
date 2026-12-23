@@ -258,9 +258,17 @@ async function expectClearOfActions(page: Page, control: Locator) {
       return {
         top: row.top,
         bottom: row.bottom,
-        usableBottom: document
-          .querySelector('.invoice-actions')!
-          .getBoundingClientRect().top,
+        // On a small window the totals are a strip above the Save bar (#208).
+        usableBottom: Math.min(
+          ...['.invoice-actions', '.invoice-side']
+            .map((name) => document.querySelector(name)!)
+            .filter(
+              (bar) =>
+                bar.matches('.invoice-actions') ||
+                getComputedStyle(bar).position === 'fixed',
+            )
+            .map((bar) => bar.getBoundingClientRect().top),
+        ),
         scroll: scrollY,
       };
     };
@@ -420,6 +428,11 @@ for (const display of [
                 const box = row.getBoundingClientRect();
                 return { top: box.top, bottom: box.bottom, height: box.height };
               });
+              const side = document.querySelector('.invoice-side')!;
+              const sideTop =
+                getComputedStyle(side).position === 'fixed'
+                  ? side.getBoundingClientRect().top
+                  : Infinity;
               const box = grid.getBoundingClientRect();
               const footer = document
                 .querySelector('.invoice-actions')!
@@ -449,10 +462,15 @@ for (const display of [
                 summaryLeft: document
                   .querySelector('.summary')!
                   .getBoundingClientRect().left,
+                summaryBottom: document
+                  .querySelector('.summary')!
+                  .getBoundingClientRect().bottom,
+                footerTop: footer.top,
                 documentWidth: document.documentElement.scrollWidth,
                 documentHeight: document.documentElement.scrollHeight,
                 visibleRows: rows.filter(
-                  (row) => row.top >= 0 && row.bottom <= footer.top,
+                  (row) =>
+                    row.top >= 0 && row.bottom <= Math.min(footer.top, sideTop),
                 ).length,
                 dpr: devicePixelRatio,
               };
@@ -461,19 +479,19 @@ for (const display of [
               metrics.grid.height + 1,
             );
             expect(metrics.grid.scrollTop).toBe(0);
-            // Billing Focus Mode uses container width, with separate STANDARD/DETAILS breakpoints.
-            if (
-              metrics.editorInlineSize >=
-              (entryColumns === 'DETAILS' ? 1084 : 970)
-            ) {
+            // The totals stand beside the items, or on a small window in a strip
+            // right above the Save bar. They are always in view (#208).
+            expect(metrics.summaryTop).toBeGreaterThanOrEqual(0);
+            expect(metrics.summaryBottom).toBeLessThanOrEqual(
+              metrics.footerTop,
+            );
+            if (metrics.editorInlineSize >= 1240) {
               expect(metrics.summaryLeft).toBeGreaterThanOrEqual(
                 metrics.grid.right,
               );
               expect(metrics.summaryTop).toBeLessThan(metrics.grid.bottom);
             } else
-              expect(metrics.summaryTop).toBeGreaterThanOrEqual(
-                metrics.grid.bottom,
-              );
+              expect(metrics.footerTop - metrics.summaryTop).toBeLessThan(100);
             expect(metrics.documentWidth).toBeLessThanOrEqual(viewport.width);
             for (const [index, row] of metrics.rows.entries()) {
               expect(row.height).toBeLessThanOrEqual(64);

@@ -5,6 +5,7 @@
 | Focus Party without losing draft                            | F2              |
 | Save with existing validation/idempotency                   | F8              |
 | Save & Print after successful save                          | F9              |
+| Go to Discount (New Sale, Edit Invoice)                     | F4              |
 | Open focused autocomplete's add flow where available        | Alt+N           |
 | Open Item rate history where available                      | Alt+Down        |
 | Move within a lookup and select                             | Up/Down, Enter  |

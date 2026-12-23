@@ -222,6 +222,40 @@
         font-weight: 700;
       }
 
+      /* A strange rate: the box stays amber, the reason pops up under it while
+         the row is in use, so the row keeps its height. */
+      td:has(> .rate-inline-alert) {
+        position: relative;
+      }
+      td:has(> .rate-inline-alert) input {
+        border-color: var(--part);
+        background: var(--part-soft);
+      }
+      td > .rate-inline-alert {
+        position: absolute;
+        z-index: 4;
+        top: calc(100% - 1px);
+        right: 0;
+        display: none;
+        width: max-content;
+        max-width: none;
+        margin: 0;
+        padding: 6px var(--sp-12);
+        border: 1px solid var(--part);
+        border-radius: var(--r-6);
+        background: var(--part-soft);
+        box-shadow: 0 6px 16px rgb(23 32 51 / 0.18);
+        color: var(--part);
+        font-size: var(--fs-13);
+        line-height: 18px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      tr:focus-within td:not(:has([aria-expanded='true'])) > .rate-inline-alert,
+      td:hover > .rate-inline-alert {
+        display: block;
+      }
+
       /* Totals card with the colours of the old one */
       .invoice-bottom .summary {
         padding: var(--sp-8) var(--sp-12) var(--sp-12);
@@ -306,6 +340,9 @@
       .main-content.editor-content {
         padding-bottom: 136px;
       }
+      .main-content.editor-content:has(.invoice-problem) {
+        padding-bottom: 192px;
+      }
       .invoice-workspace {
         /* Only the icons, with the name for a screen reader and on hover. */
         .billing-view-controls .button > span {
@@ -376,6 +413,7 @@
           flex-basis: 148px;
         }
         .invoice-bottom .summary-row:is(.grand-total, .balance) {
+          margin: 0;
           padding: 2px var(--sp-8);
         }
         .invoice-bottom .summary-row.grand-total strong {
@@ -388,6 +426,7 @@
         :is(.invoice-notes, #form-parts) textarea {
           height: var(--control);
           min-height: 0;
+          resize: none;
         }
       }
     }
@@ -421,6 +460,18 @@
       .line-table th:nth-child(8) {
         width: 156px;
       }
+    }
+  }
+
+  /* Too small for the table: only then it scrolls sideways. */
+  @container billing (max-width: 830px) {
+    .app-shell.premium-workspace[data-billing-layout]:is(
+        [data-screen='new'],
+        [data-screen='edit']
+      )
+      .invoice-workspace
+      .line-table-wrap {
+      overflow-x: auto;
     }
   }
 
