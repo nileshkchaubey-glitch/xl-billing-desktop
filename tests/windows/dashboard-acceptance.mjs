@@ -287,7 +287,7 @@ try {
       partyId: party.id,
       invoiceDate: shift(today, 1),
       dueDate: null,
-      notes: 'Excluded future synthetic invoice',
+      notes: 'Future synthetic invoice: due now, not in the sale',
       lines: [{ itemId: item.id, packs: '', qty: '1', ratePaise: '999999' }],
       discount: { kind: 'AMOUNT', value: '0' },
       receivedPaise: '0',
@@ -397,7 +397,7 @@ try {
           '₹30.00',
         );
         await expect(page.getByTestId('dashboard-outstanding')).toHaveText(
-          '₹1,280.00',
+          '₹11,279.99',
         );
         await expect(page.getByRole('progressbar')).toHaveAttribute(
           'aria-valuetext',

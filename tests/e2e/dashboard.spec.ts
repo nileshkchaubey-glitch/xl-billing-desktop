@@ -100,8 +100,16 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
   ).toHaveValue('Previous period');
   await expect(page.getByTestId('dashboard-sales')).toHaveText('₹240.00');
   await expect(page.getByTestId('dashboard-payments')).toHaveText('₹30.00');
+  // The bill dated later is due too, so Home owes the same as Parties (#213).
   await expect(page.getByTestId('dashboard-outstanding')).toHaveText(
-    '₹1,280.00',
+    '₹11,279.99',
+  );
+  const { parties } = await backendCommand<{ parties: Party[] }>(
+    request,
+    'bootstrap',
+  );
+  expect(parties.find(({ id }) => id === party.id)?.outstandingPaise).toBe(
+    '1127999',
   );
   await expect(page.getByTestId('home-sale-today')).toHaveText('₹100.00');
   await expect(page.getByTestId('home-received-today')).toHaveText('₹0.00');
@@ -280,7 +288,7 @@ test('Dashboard weekly benchmark reconciles both scopes, gaps, custom, Off and d
   // The card of now stays; the old period shows the due of its last day.
   await expect(page.getByTestId('home-receive-then')).toHaveText('₹0.00');
   await expect(page.getByTestId('dashboard-outstanding')).toHaveText(
-    '₹1,280.00',
+    '₹11,279.99',
   );
   await page.screenshot({ path: resolve(output, 'empty-1024x768.png') });
   await assertNoSeriousAccessibilityIssues(page);
