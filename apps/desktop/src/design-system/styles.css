@@ -10,17 +10,13 @@
 @import './invoice-preview.css';
 @import './desktop-layout.css';
 @import './workspace.css';
-@import './dashboard-premium.css';
 @import './entry-premium.css';
 @import './remaining-premium.css';
 @import './option3.css';
-@import './dashboard-compact.css';
 @import './invoice-print-settings.css';
 @import './invoice-status-ux.css';
-@import './recycle-bin.css';
 @import './print.css';
 @import './statement-print.css';
-@import './daily-collections.css';
 @import './smart-insights.css';
 @import './master-csv.css';
 @import './csv-premium.css';

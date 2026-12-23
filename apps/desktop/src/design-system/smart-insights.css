@@ -1,74 +1,4 @@
-.smart-insights {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-  padding: 18px;
-}
-.smart-insights > header {
-  padding: 0;
-}
-.smart-insights h2 {
-  margin: 0;
-  font-size: 19px;
-  color: #163b72;
-}
-.smart-insights h3 {
-  font-size: 15px;
-  color: #173e77;
-  margin: 12px 0 0;
-}
-.smart-insights p {
-  margin: 0;
-  line-height: 1.5;
-}
-.smart-insights-period {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.smart-insights-period .button[aria-pressed='true'] {
-  background: #1d4b93;
-  color: #fff;
-  border-color: #1d4b93;
-}
-.smart-insights .register-scroll {
-  max-width: 100%;
-  overflow: auto;
-}
-.smart-insights table {
-  border-collapse: collapse;
-  min-width: 600px;
-  width: 100%;
-  font-size: 12px;
-}
-.smart-insights th,
-.smart-insights td {
-  border-bottom: 1px solid #e3e9f2;
-  text-align: left;
-  padding: 9px 10px;
-}
-.smart-insights th {
-  background: #f1f6fc;
-  color: #315070;
-}
-.smart-insights .daily-collection-card small {
-  display: block;
-  margin-top: 7px;
-  color: #526781;
-}
-.invoice-quick-actions {
-  padding: 10px 16px;
-  margin-block: 8px;
-}
-.invoice-quick-actions .action-buttons {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.invoice-quick-actions > .muted {
-  font-size: 12px;
-  margin: 6px 0 0;
-}
+/* The amount on a printed receipt, and the rate warning under a bill line. */
 .receipt-print-highlight {
   display: flex;
   justify-content: space-between;
@@ -85,9 +15,4 @@
   color: #9b5a07;
   font-size: 11px;
   line-height: 1.3;
-}
-@media print {
-  .smart-insights {
-    display: none !important;
-  }
 }

@@ -170,40 +170,6 @@
 /* Stock and purchase reports and Dashboard cards (#102). Purple stock, teal
    purchase, amber payment-out; every colour has a text chip next to it. */
 @media screen {
-  .stock-purchase-report {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    min-width: 0;
-  }
-  .stock-purchase-report > * {
-    min-width: 0;
-  }
-  .stock-purchase-report-heading {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    border-top: 4px solid var(--work);
-    border-radius: 8px;
-    background: var(--work-soft);
-  }
-  .stock-purchase-report-heading h2 {
-    margin: 0;
-    font-size: 17px;
-  }
-  .stock-purchase-report-heading p {
-    margin: 2px 0 0;
-  }
-  .stock-purchase-report-chip {
-    flex: none;
-    padding: 2px 10px;
-    border-radius: 999px;
-    background: #fff;
-    color: var(--work);
-    font-size: 12px;
-    font-weight: 700;
-  }
   .work-stock {
     --work: var(--work-stock);
     --work-soft: var(--work-stock-soft);
@@ -222,28 +188,6 @@
     align-items: flex-end;
     gap: 10px 14px;
   }
-  .stock-purchase-filters .report-date-presets {
-    flex-basis: 100%;
-  }
-  .stock-purchase-report-table .register-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-  }
-  .stock-purchase-report-table .register-toolbar h3 {
-    margin: 0;
-  }
-  .stock-purchase-report-table .register-export {
-    margin-left: auto;
-  }
-  .stock-purchase-report-table th,
-  .stock-purchase-report-table td {
-    white-space: nowrap;
-  }
-  .stock-purchase-report-table td.text-right {
-    font-variant-numeric: tabular-nums;
-  }
   .stock-status-chips {
     display: inline-flex;
     gap: 4px;
@@ -256,29 +200,5 @@
   }
   .payment-out-kpi {
     border-top: 3px solid var(--work-payment-out);
-  }
-  .dashboard-summary.dashboard-stock-purchase {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: 0;
-  }
-  .dashboard-summary > .dashboard-kpi--to-pay {
-    --kpi-accent: var(--work-payment-out);
-    --kpi-tint: var(--work-payment-out-soft);
-    border-top-color: var(--kpi-accent);
-    border-left-color: var(--kpi-accent);
-  }
-  .dashboard-summary > .dashboard-kpi--stock {
-    --kpi-accent: var(--work-stock);
-    --kpi-tint: var(--work-stock-soft);
-    border-top-color: var(--kpi-accent);
-    border-left-color: var(--kpi-accent);
-  }
-  .dashboard-work-chip {
-    padding: 1px 8px;
-    border-radius: 999px;
-    background: var(--kpi-tint);
-    color: var(--kpi-accent);
-    font-size: 11px;
-    font-weight: 700;
   }
 }
