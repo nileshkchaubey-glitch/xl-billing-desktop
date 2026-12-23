@@ -24,39 +24,6 @@ import {
 } from './InvoiceEditor.fixtures';
 
 describe('invoice editor safety', () => {
-  it.each([
-    ['New Sale', undefined],
-    ['Edit Invoice', record],
-  ])(
-    'warns about a future bill date on %s, not about a future due date, and never stops the save',
-    async (_, editing) => {
-      const user = userEvent.setup();
-      const api = makeApi({ amendInvoice: vi.fn().mockResolvedValue(record) });
-      renderEditor(api, editing ? null : draft, editing);
-      const warning = 'This date is in the future. Check it.';
-      const change = (name: string, value: string) =>
-        fireEvent.change(screen.getByRole('textbox', { name }), {
-          target: { value },
-        });
-      change('Due date (optional)', '31/12/2099');
-      expect(screen.queryByText(warning)).not.toBeInTheDocument();
-      change('Bill date', '01/12/2099');
-      expect(
-        screen.getByRole('textbox', { name: 'Bill date' }),
-      ).toHaveAccessibleDescription(warning);
-      // Also in the Save bar: the date can be scrolled away.
-      expect(screen.getByText(`Bill date: ${warning}`)).toBeVisible();
-      if (editing) change('Reason for changes', 'Synthetic wrong date');
-      await user.keyboard('{F8}');
-      await waitFor(() =>
-        expect(
-          editing ? api.amendInvoice : api.createInvoice,
-        ).toHaveBeenCalledOnce(),
-      );
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    },
-  );
-
   it('displays DD/MM/YYYY and validates the calendar before sending ISO dates to Rust', async () => {
     const user = userEvent.setup();
     const api = makeApi();
@@ -401,4 +368,37 @@ describe('invoice editor safety', () => {
       screen.queryByRole('button', { name: /Save invoice/ }),
     ).not.toBeInTheDocument();
   });
+
+  it.each([
+    ['New Sale', undefined],
+    ['Edit Invoice', record],
+  ])(
+    'warns about a future bill date on %s, not about a future due date, and never stops the save',
+    async (_, editing) => {
+      const user = userEvent.setup();
+      const api = makeApi({ amendInvoice: vi.fn().mockResolvedValue(record) });
+      renderEditor(api, editing ? null : draft, editing);
+      const warning = 'This date is in the future. Check it.';
+      const change = (name: string, value: string) =>
+        fireEvent.change(screen.getByRole('textbox', { name }), {
+          target: { value },
+        });
+      change('Due date (optional)', '31/12/2099');
+      expect(screen.queryByText(warning)).not.toBeInTheDocument();
+      change('Bill date', '01/12/2099');
+      expect(
+        screen.getByRole('textbox', { name: 'Bill date' }),
+      ).toHaveAccessibleDescription(warning);
+      // Also in the Save bar: the date can be scrolled away.
+      expect(screen.getByText(`Bill date: ${warning}`)).toBeVisible();
+      if (editing) change('Reason for changes', 'Synthetic wrong date');
+      await user.keyboard('{F8}');
+      await waitFor(() =>
+        expect(
+          editing ? api.amendInvoice : api.createInvoice,
+        ).toHaveBeenCalledOnce(),
+      );
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    },
+  );
 });
