@@ -105,7 +105,7 @@ type View =
 type BillingLayout = 'focus' | 'expanded' | 'wide';
 
 // Grouped sidebar (#89): Sale work, Purchase work (#98), Items & Stock (#94,
-// #95) and old records in groups. A later issue adds the Reports group.
+// #95) and old records in groups; one group is open at a time (#184).
 const navigationGroups: SidebarGroup<View>[] = [
   {
     entries: [
@@ -969,6 +969,7 @@ function Workspace({
         <Sidebar
           hidden={!sidebarVisible}
           groups={navigationGroups}
+          page={view}
           isActive={(screen) => isActiveScreen(view, screen)}
           businessName={data.business.name}
           pendingCount={pendingInvoices.length}

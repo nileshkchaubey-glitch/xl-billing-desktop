@@ -27,7 +27,8 @@ export async function backendCommand<T>(
 
 /**
  * Clicks a page link in the sidebar. New Sale and Edit Invoice open in Focus
- * Mode without the sidebar, so this presses Show navigation first when needed.
+ * Mode without the sidebar, so this presses Show navigation first when needed,
+ * and opens the group of the page when that group is closed (#184).
  */
 export async function goToPage(page: Page, name: string | RegExp) {
   await page.locator('.app-shell').waitFor();
@@ -36,8 +37,25 @@ export async function goToPage(page: Page, name: string | RegExp) {
     exact: true,
   });
   if (await show.isVisible()) await show.click();
-  await page
-    .getByRole('navigation', { name: 'Main navigation', exact: true })
+  await clickPageLink(page, name);
+}
+
+/** Clicks a page link in the open sidebar; opens its closed group first. */
+export async function clickPageLink(page: Page, name: string | RegExp) {
+  const navigation = page.getByRole('navigation', {
+    name: 'Main navigation',
+    exact: true,
+  });
+  const label = page.locator('.nav-label', {
+    hasText: typeof name === 'string' ? new RegExp(`^${name}$`) : name,
+  });
+  await navigation.locator(label).waitFor({ state: 'attached' });
+  const closedGroup = navigation
+    .locator('.sidebar-collapsible')
+    .filter({ has: label })
+    .locator('.sidebar-group-toggle[aria-expanded="false"]');
+  if (await closedGroup.count()) await closedGroup.click();
+  await navigation
     .getByRole(
       'button',
       typeof name === 'string' ? { name, exact: true } : { name },

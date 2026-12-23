@@ -1,4 +1,11 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -43,6 +50,20 @@ async function openSearch(user: ReturnType<typeof userEvent.setup>) {
   return search;
 }
 
+/** The names of the open groups: "Sale", "Purchase" and so on. */
+function openGroups() {
+  return within(screen.getByRole('navigation', { name: 'Main navigation' }))
+    .getAllByRole('button', { name: / group$/ })
+    .filter((header) => header.getAttribute('aria-expanded') === 'true')
+    .map((header) => header.textContent);
+}
+
+function groupHeader(name: string) {
+  return within(
+    screen.getByRole('navigation', { name: 'Main navigation' }),
+  ).getByRole('button', { name: `${name} group` });
+}
+
 describe('sidebar', () => {
   it('lists every page with its name and marks the current page', async () => {
     const user = userEvent.setup();
@@ -75,44 +96,49 @@ describe('sidebar', () => {
       'Old Import Records',
       'Recycle Bin',
     ]);
-    // Four groups, each a real button that says whether it is open.
+    // Four groups, each a real button that says whether it is open. Only the
+    // group of the page that was on screen is open (#184).
     expect(
-      within(navigation).getByRole('button', { name: 'Sale group' }),
-    ).toHaveAttribute('aria-expanded', 'true');
-    expect(
-      within(navigation).getByRole('button', { name: 'Purchase group' }),
-    ).toHaveAttribute('aria-expanded', 'true');
-    expect(
-      within(navigation).getByRole('group', { name: 'Purchase group' }),
-    ).toContainElement(
-      within(navigation).getByRole('button', { name: 'New Purchase' }),
-    );
-    expect(
-      within(navigation).getByRole('group', { name: 'Purchase group' }),
-    ).toContainElement(
-      within(navigation).getByRole('button', { name: 'Payment-Out' }),
-    );
-    expect(
-      within(navigation).getByRole('button', { name: 'Items & Stock group' }),
-    ).toHaveAttribute('aria-expanded', 'true');
-    expect(
-      within(navigation).getByRole('group', { name: 'Items & Stock group' }),
-    ).toContainElement(
-      within(navigation).getByRole('button', { name: 'Opening stock' }),
-    );
-    expect(
-      within(navigation).getByRole('group', { name: 'Items & Stock group' }),
-    ).toContainElement(
-      within(navigation).getByRole('button', { name: 'Stock Count' }),
-    );
-    expect(
-      within(navigation).getByRole('button', { name: 'Old records group' }),
-    ).toHaveAttribute('aria-expanded', 'true');
-    expect(
-      within(navigation).getByRole('group', { name: 'Sale group' }),
-    ).toContainElement(
-      within(navigation).getByRole('button', { name: 'Pending Payments' }),
-    );
+      within(navigation)
+        .getAllByRole('button', { name: / group$/ })
+        .map((header) => [
+          header.textContent,
+          header.getAttribute('aria-expanded'),
+        ]),
+    ).toEqual([
+      ['Sale', 'true'],
+      ['Purchase', 'false'],
+      ['Items & Stock', 'false'],
+      ['Old records', 'false'],
+    ]);
+    // Every group holds its own pages, also while it is closed.
+    for (const [name, pages] of [
+      [
+        'Sale group',
+        [
+          'New Sale',
+          'Sale',
+          'Payment-In',
+          'Pending Payments',
+          'Opening receivables',
+        ],
+      ],
+      ['Purchase group', ['New Purchase', 'Purchases', 'Payment-Out']],
+      ['Items & Stock group', ['Items', 'Opening stock', 'Stock Count']],
+      ['Old records group', ['Old Import Records', 'Recycle Bin']],
+    ] as const) {
+      const header = within(navigation).getByRole('button', { name });
+      const group = document.getElementById(
+        header.getAttribute('aria-controls')!,
+      )!;
+      expect(group).toHaveAttribute('role', 'group');
+      expect(group).toHaveAttribute('aria-labelledby', header.id);
+      expect(
+        Array.from(group.querySelectorAll('.nav-label')).map(
+          (label) => label.textContent,
+        ),
+      ).toEqual(pages);
+    }
     expect(
       within(navigation).getByRole('button', { name: 'Home' }),
     ).toHaveAttribute('aria-current', 'page');
@@ -149,12 +175,13 @@ describe('sidebar', () => {
     const navigation = screen.getByRole('navigation', {
       name: 'Main navigation',
     });
-    const oldRecords = within(navigation).getByRole('button', {
-      name: 'Old records group',
-    });
+    const oldRecords = groupHeader('Old records');
     oldRecords.focus();
     await user.keyboard('{Enter}');
+    expect(oldRecords).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{Enter}');
     expect(oldRecords).toHaveAttribute('aria-expanded', 'false');
+    expect(openGroups()).toEqual([]);
     expect(
       within(navigation).queryByRole('button', { name: 'Recycle Bin' }),
     ).toBeNull();
@@ -183,58 +210,152 @@ describe('sidebar', () => {
     ).toHaveFocus();
   });
 
-  it('opens the group of the page that opens and remembers closed groups', async () => {
+  it('keeps only one group open, with the mouse and with the keyboard (#184)', async () => {
     const user = userEvent.setup();
     render(<App api={sidebarApi()} />);
     await screen.findByRole('heading', { name: 'New Sale' });
     await openPage(user, 'Home');
-    let navigation = screen.getByRole('navigation', {
-      name: 'Main navigation',
-    });
-    await user.click(
-      within(navigation).getByRole('button', { name: 'Sale group' }),
-    );
-    await user.click(
-      within(navigation).getByRole('button', { name: 'Old records group' }),
-    );
-    expect(
-      within(navigation).queryByRole('button', { name: 'Pending Payments' }),
-    ).toBeNull();
+    expect(openGroups()).toEqual(['Sale']);
 
-    // A closed group stays closed on other pages.
-    await openPage(user, 'Parties');
-    navigation = screen.getByRole('navigation', { name: 'Main navigation' });
-    expect(
-      within(navigation).getByRole('button', { name: 'Sale group' }),
-    ).toHaveAttribute('aria-expanded', 'false');
+    await user.click(groupHeader('Purchase'));
+    expect(openGroups()).toEqual(['Purchase']);
+    expect(screen.queryByRole('button', { name: 'Payment-In' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Payment-Out' })).toBeVisible();
+    // The arrow keys go from the closed Sale header to the next header.
+    groupHeader('Sale').focus();
+    await user.keyboard('{ArrowDown}');
+    expect(groupHeader('Purchase')).toHaveFocus();
 
-    // Opening New Sale opens the Sale group; Old records stays closed
-    // through Focus Mode.
-    let search = await openSearch(user);
-    await user.type(search, 'New Sale');
+    groupHeader('Items & Stock').focus();
     await user.keyboard('{Enter}');
-    await screen.findByRole('heading', { name: 'New Sale' });
-    await openPage(user, 'Items');
-    navigation = screen.getByRole('navigation', { name: 'Main navigation' });
-    expect(
-      within(navigation).getByRole('button', { name: 'Sale group' }),
-    ).toHaveAttribute('aria-expanded', 'true');
-    expect(
-      within(navigation).getByRole('button', { name: 'Old records group' }),
-    ).toHaveAttribute('aria-expanded', 'false');
+    expect(openGroups()).toEqual(['Items & Stock']);
+    expect(groupHeader('Items & Stock')).toHaveFocus();
+    groupHeader('Old records').focus();
+    await user.keyboard(' ');
+    expect(openGroups()).toEqual(['Old records']);
 
-    // Ctrl+K still finds a page inside a closed group, and its group opens.
-    search = await openSearch(user);
+    // The open group can be closed too; the page stays as it is.
+    await user.click(groupHeader('Old records'));
+    expect(openGroups()).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Home' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('opens the group of the page that opens and closes the other one', async () => {
+    const user = userEvent.setup();
+    render(<App api={sidebarApi()} />);
+    await screen.findByRole('heading', { name: 'New Sale' });
+
+    // Ctrl+K finds a page inside a closed group, and its group opens.
+    let search = await openSearch(user);
     await user.type(search, 'Recycle');
     await user.keyboard('{Enter}');
     await screen.findByRole('heading', { name: 'Recycle Bin' });
-    navigation = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(openGroups()).toEqual(['Old records']);
+    expect(screen.getByRole('button', { name: 'Recycle Bin' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    // Pages without a group keep the open group as it is.
+    await openPage(user, 'Parties');
+    expect(openGroups()).toEqual(['Old records']);
+    await user.click(groupHeader('Purchase'));
+    await openPage(user, 'Settings');
+    expect(openGroups()).toEqual(['Purchase']);
+
+    // An item from Ctrl+K opens Items, so Items & Stock opens.
+    search = await openSearch(user);
+    await user.type(search, 'synthetic item');
+    await user.keyboard('{Enter}');
+    await screen.findByRole('heading', { name: 'Items' });
+    expect(openGroups()).toEqual(['Items & Stock']);
+
+    // Another group is open to look at; the header of the closed group shows
+    // that the page on screen is inside it.
+    await user.click(groupHeader('Sale'));
+    expect(openGroups()).toEqual(['Sale']);
+    expect(groupHeader('Items & Stock')).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(groupHeader('Sale')).not.toHaveAttribute('aria-current');
+    // Choosing the page on screen again opens its group.
+    search = await openSearch(user);
+    await user.type(search, 'Items');
+    await user.keyboard('{Enter}');
+    expect(openGroups()).toEqual(['Items & Stock']);
+    expect(groupHeader('Items & Stock')).not.toHaveAttribute('aria-current');
+
+    // The New Sale button of the Sale list opens Focus Mode, which hides the
+    // sidebar. When it comes back, the group of the page is the open one.
+    await openPage(user, 'Sale');
+    await user.click(groupHeader('Purchase'));
+    // The sidebar link is in the closed group, so this is the page's button.
+    await user.click(screen.getByRole('button', { name: /New Sale/ }));
+    await screen.findByRole('heading', { name: 'New Sale' });
+    await user.click(screen.getByRole('button', { name: 'Show navigation' }));
+    expect(openGroups()).toEqual(['Sale']);
+    // A choice made here stays when Focus Mode hides the sidebar for a while.
+    await user.click(groupHeader('Purchase'));
+    await user.click(screen.getByRole('button', { name: 'Hide navigation' }));
+    await user.click(screen.getByRole('button', { name: 'Show navigation' }));
+    expect(openGroups()).toEqual(['Purchase']);
+  });
+
+  it('ignores the second press of a double-click after the groups moved', async () => {
+    const user = userEvent.setup();
+    render(<App api={sidebarApi()} />);
+    await screen.findByRole('heading', { name: 'New Sale' });
+    await openPage(user, 'Home');
+    const place = { clientX: 60, clientY: 420 };
+    fireEvent.click(groupHeader('Items & Stock'), place);
+    expect(openGroups()).toEqual(['Items & Stock']);
+    // Sale closed, so another page is under the mouse now.
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }), place);
+    expect(screen.getByRole('button', { name: 'Home' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    // A double-click on a header that did not move opens it once.
+    fireEvent.click(groupHeader('Items & Stock'), place);
+    expect(openGroups()).toEqual(['Items & Stock']);
+    // Only the next press is checked: after a press at another place, the old
+    // place works again at once.
+    fireEvent.click(screen.getByRole('button', { name: 'Items' }), {
+      clientX: 60,
+      clientY: 260,
+    });
+    await screen.findByRole('heading', { name: 'Items' });
+    fireEvent.click(screen.getByRole('button', { name: 'Parties' }), place);
     expect(
-      within(navigation).getByRole('button', { name: 'Old records group' }),
-    ).toHaveAttribute('aria-expanded', 'true');
+      await screen.findByRole('heading', { name: 'Parties' }),
+    ).toBeVisible();
+    // A press at another place works at once.
+    fireEvent.click(groupHeader('Purchase'), place);
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }), {
+      clientX: 60,
+      clientY: 500,
+    });
     expect(
-      within(navigation).getByRole('button', { name: 'Recycle Bin' }),
-    ).toHaveAttribute('aria-current', 'page');
+      await screen.findByRole('heading', { name: 'Settings' }),
+    ).toBeVisible();
+  });
+
+  it('moves the focus to the header when a group closes around it', async () => {
+    const user = userEvent.setup();
+    render(<App api={sidebarApi()} />);
+    await screen.findByRole('heading', { name: 'New Sale' });
+    await openPage(user, 'Payment-In');
+    await screen.findByRole('heading', { name: 'Payment-In' });
+    screen.getByRole('button', { name: 'Pending Payments' }).focus();
+    act(() => {
+      groupHeader('Purchase').click();
+    });
+    expect(openGroups()).toEqual(['Purchase']);
+    expect(groupHeader('Sale')).toHaveFocus();
   });
 
   it('finds every page with Ctrl+K', async () => {

@@ -11,6 +11,7 @@ import {
   candidateRecoveryAcceptance,
   recoveryStartupVerdict,
 } from './candidate-recovery-acceptance.mjs';
+import { goToSidebarPage } from './sidebar-page.mjs';
 
 assert.equal(process.platform, 'win32');
 assert.equal(process.env.XL_WINDOWS_ACCEPTANCE_SYNTHETIC, '1');
@@ -137,22 +138,7 @@ const report = {
   exits: [],
 };
 let app, browser, page, currentCheck;
-// Clicks a sidebar page link. New Sale opens in Focus Mode without the
-// sidebar, so press Show navigation first when it is visible.
-async function goToPage(name) {
-  const show = page.getByRole('button', {
-    name: 'Show navigation',
-    exact: true,
-  });
-  if (await show.isVisible()) await show.click();
-  await page
-    .getByRole('navigation', { name: 'Main navigation', exact: true })
-    .getByRole(
-      'button',
-      typeof name === 'string' ? { name, exact: true } : { name },
-    )
-    .click();
-}
+const goToPage = (name) => goToSidebarPage(page, name);
 async function until(check, label, timeout = 15000) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
