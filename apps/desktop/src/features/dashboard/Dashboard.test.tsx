@@ -26,6 +26,8 @@ function projection(
   return {
     period,
     comparison: null,
+    dueNowPaise: '25000',
+    dueNowCount: 2,
     salesPaise: sales,
     invoiceCount: 1,
     receiptsPaise: '3000',

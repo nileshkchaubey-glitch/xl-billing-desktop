@@ -173,11 +173,11 @@ export function Home({
           icon="arrow-down"
           label="To receive"
           testId="dashboard-outstanding"
-          value={now && money(now.outstandingPaise)}
+          value={now && money(now.dueNowPaise)}
           opens="Open Pending Payments"
           onOpen={onPendingPayments}
         >
-          {now && <span>{countText(now.receivableCount, 'open due')}</span>}
+          {now && <span>{countText(now.dueNowCount, 'open due')}</span>}
           {late > 0 && (
             <StatusBadge tone="due">
               {late === 1 ? '1 party late' : `${late} parties late`}

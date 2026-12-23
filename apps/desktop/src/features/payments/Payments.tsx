@@ -57,6 +57,7 @@ import {
 } from './paymentRegister';
 import { futureDateWarning } from '../../lib/futureDate';
 import { matchBills, typedPaise, typedText } from '../../lib/paymentAmounts';
+import { LAST_DAY } from '../../lib/lastDay';
 import {
   checkReceipt,
   fillOldestFirst,
@@ -65,12 +66,6 @@ import {
 } from './receiptForm';
 
 const PAGE_SIZE = 25;
-/**
- * The last day Rust can report on. Unpaid bills as of this day are what is due
- * now, with every bill and receipt whatever its date: the same due that Rust
- * checks on save. As of today, a receipt dated later would not count (#202).
- */
-const LAST_DAY = '9998-12-31';
 const receiptColumns = {
   date: { label: 'Receipt date', min: 96, max: 220 },
   party: { label: 'Party / receipt', min: 140, max: 560 },

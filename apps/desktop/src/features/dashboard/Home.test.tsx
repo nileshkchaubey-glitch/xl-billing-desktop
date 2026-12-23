@@ -26,8 +26,11 @@ function dayReads(api: BillingApi) {
       salesPaise: '12300',
       invoiceCount: 2,
       paymentsReceivedPaise: '4500',
-      outstandingPaise: '67800',
-      receivableCount: 3,
+      // A bill dated later is due now, but was not due on this day.
+      outstandingPaise: '67000',
+      receivableCount: 2,
+      dueNowPaise: '67800',
+      dueNowCount: 3,
       comparison: result.comparison && {
         ...result.comparison,
         baseline: {

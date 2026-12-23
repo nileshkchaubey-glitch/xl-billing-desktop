@@ -24,6 +24,8 @@ const dashboardResult = {
   receiptsPaise: '10000',
   paymentsReceivedPaise: '10000',
   outstandingPaise: '110000',
+  dueNowPaise: '999900',
+  dueNowCount: 9,
   comparison: {
     baseline,
     salesDeltaPaise: '60000',

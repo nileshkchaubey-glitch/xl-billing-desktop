@@ -104,6 +104,23 @@ fn snapshot(
     })
 }
 
+/// What is due now, as on Parties: as of the last supported day a report has
+/// every saved bill and receipt, whatever its date (FIN-18).
+fn due_now(c: &rusqlite::Connection) -> Result<FinancialReport, String> {
+    report_dataset(
+        c,
+        &ReportFilter {
+            kind: "RECEIVABLES".into(),
+            party_id: None,
+            from_date: None,
+            to_date: None,
+            as_of_date: "9998-12-31".into(),
+            offset: 0,
+            limit: 1,
+        },
+    )
+}
+
 fn duration(period: &DashboardPeriod) -> Result<i64, String> {
     let from = numbering::date(&period.from_date, "From date")?;
     let to = numbering::date(&period.to_date, "To date")?;
@@ -188,9 +205,12 @@ impl Backend {
                 })
             })
             .transpose()?;
+        let now = due_now(&tx)?;
         Ok(DashboardProjection {
             current,
             comparison,
+            due_now_paise: now.balance_paise,
+            due_now_count: now.total_rows,
         })
     }
 }

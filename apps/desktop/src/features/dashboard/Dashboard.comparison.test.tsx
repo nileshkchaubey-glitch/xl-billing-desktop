@@ -53,6 +53,8 @@ function projection(
 ): DashboardProjection {
   return {
     ...snapshot(period, '24000'),
+    dueNowPaise: '130000',
+    dueNowCount: 2,
     comparison: baseline
       ? {
           baseline: snapshot(baseline, '100000'),
@@ -189,20 +191,31 @@ describe('Dashboard full-period comparison', () => {
     });
     const panel = () => screen.getByRole('region', { name: 'This week' });
     setToday('2026-10-21');
-    const { unmount } = setup(api);
+    const { user, unmount } = setup(api);
     await screen.findByRole('progressbar');
     expect(panel()).toHaveTextContent('Last week ₹1,000.00');
     expect(panel()).not.toHaveTextContent(/[▲▼]/);
     expect(screen.queryByTestId('home-receive-then')).toBeNull();
+    // It still runs, so it owes what is due now, as the card on top.
+    const dues = () => screen.getByRole('row', { name: /^To receive/ });
+    await user.click(screen.getByRole('button', { name: 'Compare periods' }));
+    expect(dues()).toHaveTextContent('₹1,300.00₹1,000.00');
+    expect(screen.getByRole('row', { name: /^Open dues/ })).toHaveTextContent(
+      'Open dues21',
+    );
     unmount();
     setToday('2026-10-22');
-    setup(api);
+    const over = setup(api);
     expect(await screen.findByTestId('home-receive-then')).toHaveTextContent(
       '₹1,000.00',
     );
     expect(panel()).toHaveTextContent('▼ -76%');
     expect(panel()).toHaveTextContent('To receive on 21/10/2026');
     expect(screen.queryByRole('progressbar')).toBeNull();
+    await over.user.click(
+      screen.getByRole('button', { name: 'Compare periods' }),
+    );
+    expect(dues()).toHaveTextContent('₹1,000.00₹1,000.00');
   });
   it('invalidates a late response when only comparison scope changes', async () => {
     let first: (result: DashboardProjection) => void = () => undefined;

@@ -99,7 +99,9 @@ dto!(DashboardComparison {
 dto!(DashboardProjection {
     #[serde(flatten)]
     current: DashboardSnapshot,
-    comparison: Option<DashboardComparison>
+    comparison: Option<DashboardComparison>,
+    due_now_paise: String,
+    due_now_count: i64
 });
 
 dto!(Business {

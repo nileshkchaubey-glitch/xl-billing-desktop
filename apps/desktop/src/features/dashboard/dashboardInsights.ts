@@ -3,6 +3,7 @@ import type {
   Party,
   ReportRow,
 } from '../../../../../packages/contracts';
+import { LAST_DAY } from '../../lib/lastDay';
 import { isLateBill, payBy } from '../../lib/lateBill';
 import { priorityDues } from '../../lib/priorityDues';
 import { periodDays } from './dashboardPeriod';
@@ -21,6 +22,7 @@ export type DashboardDues = NonNullable<
 >;
 
 // Read a consistent native report in bounded pages; never rank a partial dataset.
+// It has everything saved now, as on Parties; `today` only decides what is late.
 export async function dashboardInsights(
   api: BillingApi,
   parties: Party[],
@@ -38,7 +40,7 @@ export async function dashboardInsights(
       partyId: null,
       fromDate: null,
       toDate: null,
-      asOfDate: today,
+      asOfDate: LAST_DAY,
       offset: rows.length,
       limit: 200,
     });

@@ -311,6 +311,8 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
           });
           return {
             ...empty(period),
+            dueNowPaise: '0',
+            dueNowCount: 0,
             comparison: comparison
               ? {
                   baseline: empty(comparison),
