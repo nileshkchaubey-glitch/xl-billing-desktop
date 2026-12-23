@@ -441,15 +441,20 @@ function Workspace({
   const [dashboardComparison, setDashboardComparison] =
     useState(defaultComparison);
   const [reportFilter, setReportFilter] = useState<ReportFilter | null>(null);
-  // The stock report that the Stock part of Home opens (#186).
-  const [stockReport, setStockReport] = useState<StockPurchaseView | null>(
-    null,
-  );
+  // The stock report that the Stock part of Home opens (#186). Each press is a
+  // new visit, so it always opens that report and not the last one looked at.
+  const stockVisits = useRef(0);
+  const [stockReport, setStockReport] = useState<{
+    view: StockPurchaseView;
+    visit: number;
+  } | null>(null);
   // Each way into Reports (sidebar, a party, a Home or Sale shortcut) keeps
   // its own remembered report and filters (#77).
   const reportKey = reportFilter
     ? JSON.stringify(reportFilter)
-    : (stockReport ?? (reportPartyId || 'all-parties'));
+    : stockReport
+      ? `${stockReport.view}:${stockReport.visit}`
+      : reportPartyId || 'all-parties';
   // Parties "To pay" column (#101): read from Rust only on Parties.
   const supplierToPay = useSupplierToPay(
     api,
@@ -1058,9 +1063,11 @@ function Workspace({
               onOpeningStock={() => navigate('opening-stock')}
               onStockReport={(onlyProblems) => {
                 navigate('reports');
-                setStockReport(
-                  onlyProblems ? 'STOCK_ATTENTION' : 'STOCK_SUMMARY',
-                );
+                stockVisits.current += 1;
+                setStockReport({
+                  view: onlyProblems ? 'STOCK_ATTENTION' : 'STOCK_SUMMARY',
+                  visit: stockVisits.current,
+                });
               }}
               onOpenInvoice={openInvoice}
               onViewInvoices={(period) => {
@@ -1307,7 +1314,7 @@ function Workspace({
               memoryPage={`reports:${reportKey}`}
               api={api}
               initialFilter={reportFilter ?? undefined}
-              initialView={stockReport}
+              initialView={stockReport?.view}
               parties={data.parties}
               initialPartyId={reportPartyId || undefined}
               onShowPayments={() => navigate('payments')}

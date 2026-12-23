@@ -94,6 +94,16 @@ it('opens the stock report and Opening stock from Home', async () => {
   expect(
     await screen.findByRole('region', { name: 'Stock Summary' }),
   ).toBeVisible();
+  // After a look at another report, the button still opens the stock report.
+  await user.click(screen.getByRole('button', { name: /^Stock corrections/ }));
+  expect(screen.queryByRole('region', { name: 'Stock Summary' })).toBeNull();
+  await openPage(user, 'Home');
+  await user.click(
+    await screen.findByRole('button', { name: 'See stock report' }),
+  );
+  expect(
+    await screen.findByRole('region', { name: 'Stock Summary' }),
+  ).toBeVisible();
   // The sidebar opens Reports as before, not the stock report again.
   await openPage(user, 'Home');
   await openPage(user, 'Reports');
