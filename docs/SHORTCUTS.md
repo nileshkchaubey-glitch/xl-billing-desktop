@@ -8,6 +8,7 @@
 | Open focused autocomplete's add flow where available        | Alt+N           |
 | Open Item rate history where available                      | Alt+Down        |
 | Move within a lookup and select                             | Up/Down, Enter  |
+| Party, Supplier, Item on a form: keep the name, next field  | Enter           |
 | Advance editable invoice cells or add a row where supported | Enter           |
 | Close lookup or dialog and return focus                     | Escape          |
 | New Sale / Edit Invoice: Cancel / Back when nothing is open | Escape          |

@@ -676,7 +676,8 @@ try {
         exact: true,
       });
       await expect(resumedParty).toBeFocused();
-      // Focus enters the existing blank search mode; Escape restores the selected name.
+      // The chosen name stays visible on focus; Escape only closes the list.
+      await expect(resumedParty).toHaveValue(party.name);
       await resumedParty.press('Escape');
       await expect(resumedParty).toHaveValue(party.name);
       assert.equal((await native('bootstrap')).draft.partyId, party.id);
