@@ -1045,6 +1045,7 @@ function Workspace({
           {view === 'dashboard' && (
             <Home
               api={api}
+              shop={data.business.name}
               parties={data.parties}
               onPartyPayment={(id) => navigate('payments', id)}
               onViewStatement={(id) => navigate('reports', id)}

@@ -69,13 +69,29 @@ describe('dashboard native receivable priorities', () => {
       financialReport: vi.fn().mockResolvedValue(page(rows)),
     });
     const result = await dashboardInsights(api, parties, today, () => true);
-    expect(result?.suggestions.map((x) => x.party.id)).toEqual(['a', 'b', 'c']);
-    expect(result?.suggestions[0].overduePaise).toBe(500n);
-    expect(result?.suggestions[0].party.outstandingPaise).toBe('500');
+    // Late parties first, then the one with a big due that is not late.
+    expect(result?.list.map((x) => x.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(result?.list[0]).toMatchObject({
+      latePaise: 500n,
+      lateDays: 1,
+      duePaise: '500',
+    });
+    expect(result?.list[0].bills.map((bill) => bill.reference)).toEqual([
+      '1',
+      '2',
+    ]);
+    expect(result?.list[4]).toMatchObject({
+      latePaise: 0n,
+      lateDays: 0,
+      duePaise: '1000100',
+    });
+    expect(result?.list[4].bills.map((bill) => bill.reference)).toEqual([
+      '7',
+      'Old balance',
+    ]);
     expect(result?.overdueCount).toBe(4);
     expect(result?.outstandingCount).toBe(5);
     expect(result?.overduePaise).toBe(1400n);
-    expect(result?.outstandingPaise).toBe(1001500n);
   });
   it('never invents overdue dates for openings or undated invoices; shows high outstanding only when none overdue', async () => {
     const api = makeApi({
@@ -90,9 +106,7 @@ describe('dashboard native receivable priorities', () => {
     });
     const result = await dashboardInsights(api, parties, today, () => true);
     expect(result?.overdueCount).toBe(0);
-    expect(
-      result?.suggestions.map((x) => [x.party.id, x.overduePaise]),
-    ).toEqual([['b', 0n]]);
+    expect(result?.list.map((x) => [x.id, x.latePaise])).toEqual([['b', 0n]]);
   });
   it('breaks exact priority ties by party ID regardless of input order', () => {
     const ranked = priorityDues(
@@ -115,7 +129,7 @@ describe('dashboard native receivable priorities', () => {
       () => true,
     );
     expect(result?.overdueCount).toBe(1);
-    expect(result?.suggestions).toHaveLength(1);
+    expect(result?.list).toHaveLength(1);
     await expect(dashboardInsights(api, [], today, () => true)).rejects.toThrow(
       'Party list changed',
     );
@@ -131,7 +145,7 @@ describe('dashboard native receivable priorities', () => {
         .mockResolvedValueOnce(page([row('last', 'b', '250')], 201)),
     });
     const result = await dashboardInsights(api, parties, today, () => true);
-    expect(result?.suggestions.map((x) => x.party.id)).toEqual(['b']);
+    expect(result?.list.map((x) => x.id)).toEqual(['b']);
     expect(api.financialReport).toHaveBeenLastCalledWith({
       kind: 'RECEIVABLES',
       partyId: null,
