@@ -155,13 +155,14 @@ pub(crate) fn append_opening_version(
     Ok(())
 }
 
-/// Latest date of any Payment-Out (active or reversed) allocated to this opening.
+/// Latest date of an active Payment-Out allocated to this opening. A reversed one
+/// is no limit for a correction made after the reversal.
 pub(crate) fn opening_latest_payment_date(
     c: &Connection,
     id: &str,
 ) -> Result<Option<String>, String> {
     c.query_row(
-        "SELECT max(p.payment_date) FROM supplier_payment_allocations a JOIN supplier_payments p ON p.id=a.payment_id WHERE a.opening_payable_id=?1",
+        "SELECT max(p.payment_date) FROM supplier_payment_allocations a JOIN supplier_payments p ON p.id=a.payment_id WHERE a.opening_payable_id=?1 AND p.status='ACTIVE'",
         [id],
         |r| r.get(0),
     )

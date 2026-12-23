@@ -20,6 +20,7 @@ import type {
 import { TextArea } from '../../components/FormControls';
 import { Field } from '../../components/ui';
 import { withoutProblems, withoutRow } from '../../lib/fieldProblems';
+import { futureDateWarning } from '../../lib/futureDate';
 import { errorMessage, parseDisplayDate, rupees } from '../../lib/money';
 import { PURCHASE_PARTY_TYPES } from '../../lib/partyType';
 import { ItemDialog, PartyDialog } from '../masters/MasterDialogs';
@@ -500,6 +501,7 @@ export const PurchaseEditor = forwardRef<PurchaseEditorHandle, Props>(
           dirty={dirty}
           saving={saving}
           problem={showRefusal ? error : problemText}
+          warning={futureDateWarning(form.billDate)}
           lastSaved={lastSaved}
           total={preview.totals?.totalPaise ?? null}
           onCancel={onCancel}

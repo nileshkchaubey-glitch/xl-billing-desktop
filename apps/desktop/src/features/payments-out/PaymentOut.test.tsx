@@ -486,3 +486,24 @@ describe('Payment-Out', () => {
     expect(total()).toHaveTextContent('₹500.00 matched ✓');
   });
 });
+
+it('warns about a future payment date and still saves', async () => {
+  const api = paymentOutApi();
+  const { user } = renderPage(api);
+  await chooseSupplier(user);
+  const date = screen.getByRole('textbox', { name: 'Payment date' });
+  expect(date).not.toHaveAccessibleDescription();
+  await user.clear(date);
+  await user.type(date, '01/01/2099');
+  expect(date).toHaveAccessibleDescription(
+    'This date is in the future. Check it.',
+  );
+  await user.type(
+    screen.getByRole('textbox', { name: `Pay now for ${olderBill.reference}` }),
+    '1',
+  );
+  await user.type(screen.getByRole('textbox', { name: 'Amount (₹)' }), '1');
+  await user.click(saveButton());
+  await waitFor(() => expect(api.createPaymentOut).toHaveBeenCalledOnce());
+  expect(created(api).paymentDate).toBe('2099-01-01');
+});

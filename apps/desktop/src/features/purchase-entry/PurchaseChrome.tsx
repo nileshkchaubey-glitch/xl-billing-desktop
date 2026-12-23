@@ -62,6 +62,7 @@ export function PurchaseActions({
   dirty,
   saving,
   problem,
+  warning,
   lastSaved,
   total,
   onCancel,
@@ -73,6 +74,8 @@ export function PurchaseActions({
   saving: boolean;
   /** Why the last save did not work. */
   problem: string | null;
+  /** About the Bill date, which can be scrolled away above. */
+  warning?: string;
   lastSaved: string | null;
   total: string | null;
   onCancel: () => void;
@@ -83,6 +86,11 @@ export function PurchaseActions({
       {problem && (
         <p className="invoice-problem" role="alert">
           Not saved. <span>{problem}</span>
+        </p>
+      )}
+      {warning && !problem && (
+        <p className="invoice-problem invoice-problem--warning" role="status">
+          Bill date: {warning}
         </p>
       )}
       {!dirty && lastSaved ? (

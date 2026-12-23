@@ -3,6 +3,7 @@ import type { Party } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { Input } from '../../components/FormControls';
 import { Field } from '../../components/ui';
+import { futureDateWarning } from '../../lib/futureDate';
 import { money } from '../../lib/money';
 import { isSupplier, type PurchaseForm } from './purchaseModel';
 import type { PurchaseProblems } from './purchaseProblems';
@@ -138,7 +139,12 @@ export function PurchaseHeader({
           disabled={saving}
         />
       </Field>
-      <Field label="Bill date" required error={problems.billDate}>
+      <Field
+        label="Bill date"
+        required
+        warning={futureDateWarning(form.billDate)}
+        error={problems.billDate}
+      >
         <Input
           type="text"
           inputMode="numeric"

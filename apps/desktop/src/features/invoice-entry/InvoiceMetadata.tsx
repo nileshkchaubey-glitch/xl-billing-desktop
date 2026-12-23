@@ -3,6 +3,7 @@ import type { Party } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { Input } from '../../components/FormControls';
 import { Field } from '../../components/ui';
+import { futureDateWarning } from '../../lib/futureDate';
 import { money } from '../../lib/money';
 import { isSaleParty } from '../../lib/partyType';
 import type { InvoiceProblems } from './invoiceProblems';
@@ -114,7 +115,12 @@ export function InvoiceMetadata({
           )}
         </div>
       </div>
-      <Field label="Bill date" required error={problems.invoiceDate}>
+      <Field
+        label="Bill date"
+        required
+        warning={futureDateWarning(invoiceDate)}
+        error={problems.invoiceDate}
+      >
         <Input
           type="text"
           inputMode="numeric"

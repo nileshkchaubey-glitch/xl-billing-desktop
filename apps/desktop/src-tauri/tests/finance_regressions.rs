@@ -637,3 +637,80 @@ fn dashboard_point_invoice_counts_group_months_and_empty_period() {
         .iter()
         .all(|p| p.invoice_count == 0 && p.sales_paise == "0"));
 }
+
+/// A receipt saved with a wrong year and then reversed never counts on any
+/// day, so it must not stop the right receipt for the same bill.
+#[test]
+fn reversed_future_receipt_does_not_block_todays_receipt() {
+    let directory = tempfile::tempdir().unwrap();
+    let (db, party, item) = fixture(&directory.path().join("wrong-year.sqlite3"));
+    let issued = db
+        .create_invoice(invoice(&party, &item, "issue", "10000"))
+        .unwrap();
+    let mut wrong_year = payment(&party, &issued.id, "10000");
+    wrong_year.payment_date = "2099-01-05".into();
+    let wrong = db.create_payment(wrong_year).unwrap();
+    db.reverse_payment(ReversePaymentInput {
+        payment_id: wrong.id,
+        idempotency_key: "reverse".into(),
+        reason: "Synthetic wrong year".into(),
+    })
+    .unwrap();
+    let today = chrono::Utc::now()
+        .with_timezone(&chrono::FixedOffset::east_opt(19_800).unwrap())
+        .date_naive();
+    // The day of the reversal is still a limit, as for any other receipt.
+    let mut before = payment(&party, &issued.id, "10000");
+    before.idempotency_key = "before-reversal".into();
+    before.payment_date = today.pred_opt().unwrap().to_string();
+    assert!(db
+        .create_payment(before)
+        .unwrap_err()
+        .contains("latest recorded"));
+    let mut right = payment(&party, &issued.id, "10000");
+    right.idempotency_key = "right-date".into();
+    right.payment_date = today.to_string();
+    db.create_payment(right).unwrap();
+    // No day counts the bill as paid twice.
+    for (as_of, due) in [
+        (today.pred_opt().unwrap().to_string(), "10000"),
+        (today.to_string(), "0"),
+        ("2099-01-05".into(), "0"),
+        ("9998-12-31".into(), "0"),
+    ] {
+        for kind in ["RECEIVABLES", "STATEMENT"] {
+            assert_eq!(
+                db.financial_report(report(kind, &as_of))
+                    .unwrap()
+                    .closing_balance_paise,
+                due,
+                "{kind} as of {as_of}"
+            );
+        }
+    }
+}
+
+/// Payment-In lists the open bills as of the last supported day: the same due
+/// that a save is checked against, whatever dates were typed.
+#[test]
+fn receivables_as_of_the_last_day_equal_what_is_due_now() {
+    let directory = tempfile::tempdir().unwrap();
+    let (db, party, item) = fixture(&directory.path().join("due-now.sqlite3"));
+    let paid_ahead = db
+        .create_invoice(invoice(&party, &item, "paid-ahead", "10000"))
+        .unwrap();
+    let mut ahead = payment(&party, &paid_ahead.id, "4000");
+    ahead.payment_date = "2099-01-05".into();
+    db.create_payment(ahead).unwrap();
+    let mut dated_ahead = invoice(&party, &item, "dated-ahead", "2500");
+    dated_ahead.invoice_date = "2099-02-01".into();
+    db.create_invoice(dated_ahead).unwrap();
+    let due = db
+        .financial_report(report("RECEIVABLES", "9998-12-31"))
+        .unwrap();
+    let party = db.bootstrap().unwrap().parties.remove(0);
+    assert_eq!(due.balance_paise, "8500");
+    assert_eq!(party.outstanding_paise, due.balance_paise);
+    let bills: Vec<_> = due.rows.iter().map(|row| &*row.balance_paise).collect();
+    assert_eq!(bills, ["6000", "2500"]);
+}

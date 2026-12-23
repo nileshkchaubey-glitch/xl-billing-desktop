@@ -1302,3 +1302,31 @@ fn schema_fourteen_upgrade_keeps_data_and_pays_old_bills() {
     drop(db);
     assert!(Backend::open(&path).is_err());
 }
+
+#[test]
+fn reversed_future_payment_does_not_block_a_correction_of_the_opening_to_pay() {
+    let s = shop();
+    let o = opening(&s, &s.supplier, "op-1", "50000").unwrap();
+    let correct = |key: &str| {
+        s.db.correct_opening_payable(OpeningPayableCorrectionInput {
+            id: o.id.clone(),
+            expected_revision: 1,
+            amount_paise: "60000".into(),
+            reason: "Synthetic recount".into(),
+            idempotency_key: key.into(),
+        })
+    };
+    let wrong_year = pay(
+        &s,
+        "wrong-year",
+        "2099-01-05",
+        "20000",
+        &[("OPENING", &o.id, "20000", "50000")],
+    )
+    .unwrap();
+    // While the payment is active, its date still limits the correction.
+    assert!(correct("c0").unwrap_err().contains("allocated payment"));
+    reverse(&s, &wrong_year.id, "undo").unwrap();
+    assert_eq!(correct("c1").unwrap().due_paise, "60000");
+    assert_eq!(to_pay(&s, &s.supplier).to_pay_paise, "60000");
+}

@@ -73,6 +73,15 @@
     font-weight: 600;
   }
 
+  :is(.field, #form-parts) > small.field-warning {
+    padding: var(--sp-4) var(--sp-8);
+    border-radius: var(--r-6);
+    background: var(--part-soft);
+    color: var(--part);
+    font-size: var(--fs-12);
+    font-weight: 600;
+  }
+
   :is(.form-button, #form-parts) {
     display: inline-flex;
     align-items: center;

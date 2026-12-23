@@ -260,3 +260,22 @@ it('takes colours only from tokens.css and loads every screen file', () => {
     expect(css, file).not.toMatch(/!important|rgba?\(|#[0-9a-f]{3,8}\b/i);
   }
 });
+
+it('shows a warning at its field, and only the error when there is one', () => {
+  const field = (error?: string) => (
+    <Field
+      label="Bill date"
+      warning="This date is in the future."
+      error={error}
+    >
+      <Input />
+    </Field>
+  );
+  const { rerender } = render(field());
+  const box = screen.getByRole('textbox', { name: 'Bill date' });
+  expect(box).toHaveAccessibleDescription('This date is in the future.');
+  expect(box).not.toHaveAttribute('aria-invalid');
+  rerender(field('Enter the date.'));
+  expect(box).toHaveAccessibleDescription('Enter the date.');
+  expect(screen.queryByText('This date is in the future.')).toBeNull();
+});

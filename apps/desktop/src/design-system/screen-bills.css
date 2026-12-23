@@ -397,6 +397,9 @@
         font-weight: 600;
         overflow-wrap: anywhere;
       }
+      .invoice-problem--warning {
+        color: var(--part);
+      }
       .invoice-actions .draft-status {
         color: var(--text-2);
         font-size: var(--fs-13);
