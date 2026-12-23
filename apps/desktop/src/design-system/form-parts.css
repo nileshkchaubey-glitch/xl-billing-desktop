@@ -6,7 +6,7 @@
   :is(.form-input, .form-select, #form-parts) {
     box-sizing: border-box;
     width: 100%;
-    height: var(--control);
+    height: var(--box-height, var(--control));
     min-height: 0;
     margin: 0;
     padding: 0 var(--sp-12);
@@ -23,11 +23,11 @@
     padding-right: var(--sp-32);
   }
   :is(.autocomplete, #form-parts):has(> .form-input) > .autocomplete-icon {
-    top: calc((var(--control) - var(--sp-16)) / 2);
+    top: calc((var(--box-height, var(--control)) - var(--sp-16)) / 2);
   }
   textarea:is(.form-input, #form-parts) {
     height: auto;
-    min-height: calc(2 * var(--control));
+    min-height: calc(2 * var(--box-height, var(--control)));
     padding-block: var(--sp-8);
     resize: vertical;
   }
@@ -87,7 +87,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--sp-8);
-    height: var(--control);
+    height: var(--box-height, var(--control));
     min-height: 0;
     padding: 0 var(--sp-16);
     border: 1px solid var(--field-line);

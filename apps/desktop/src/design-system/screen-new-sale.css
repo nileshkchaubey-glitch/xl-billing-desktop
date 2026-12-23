@@ -5,8 +5,8 @@
       [data-screen='new'],
       [data-screen='edit']
     ) {
-    /* Entry pages use 32px boxes, so more item rows fit. */
-    --control: 32px;
+    /* Lower boxes, so more item rows fit. */
+    --box-height: var(--control-low);
 
     .main-content.editor-content {
       padding-bottom: 72px;
@@ -322,7 +322,7 @@
         padding-block: 6px;
       }
       .invoice-actions .button {
-        height: var(--control);
+        height: var(--box-height, var(--control));
       }
       /* The totals stay on the screen in their own card. */
       .invoice-action-totals {
@@ -428,7 +428,7 @@
           scroll-margin-bottom: 96px;
         }
         :is(.invoice-notes, #form-parts) textarea {
-          height: var(--control);
+          height: var(--box-height, var(--control));
           min-height: 0;
           resize: none;
         }

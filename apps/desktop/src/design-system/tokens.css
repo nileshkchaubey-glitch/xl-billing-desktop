@@ -59,7 +59,8 @@
     --r-10: 10px;
     --r-full: 999px;
 
-    /* Height of inputs and buttons */
+    /* Height of inputs and buttons; the lower one on New Sale and New Purchase */
     --control: 36px;
+    --control-low: 32px;
   }
 }
