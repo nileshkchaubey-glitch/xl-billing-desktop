@@ -254,4 +254,14 @@ describe.each([
     await user.keyboard('{Alt>}n{/Alt}');
     expect(add).toHaveBeenLastCalledWith('');
   });
+
+  it('gives the same name to a new record once the user types it again', async () => {
+    const user = userEvent.setup();
+    const { box, add } = filledBox(openOnFocus);
+    await user.click(box);
+    await user.keyboard('Test-2');
+    expect(box).toHaveValue('Test-2');
+    await user.keyboard('{Alt>}n{/Alt}');
+    expect(add).toHaveBeenLastCalledWith('Test-2');
+  });
 });
