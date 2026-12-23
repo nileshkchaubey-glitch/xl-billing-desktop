@@ -1,5 +1,6 @@
 import type { StockCorrection } from '../../../../../packages/contracts';
 import { Button } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import { displayDate } from '../../lib/money';
 import { KIND_LABELS, signedMoney } from './stockCountModel';
 
@@ -44,7 +45,7 @@ export function StockCorrectionList({
           aria-label="Saved stock corrections"
           tabIndex={0}
         >
-          <table>
+          <ListTable name="Stock corrections">
             <thead>
               <tr>
                 <th scope="col">Number / kind</th>
@@ -72,7 +73,7 @@ export function StockCorrectionList({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ListTable>
         </div>
       ) : (
         !error && (

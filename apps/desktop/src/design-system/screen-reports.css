@@ -275,14 +275,10 @@
     .report-balance {
       font-weight: 600;
     }
-    /* Long names use two lines, so the amounts stay near. */
     :is(.report-name, .report-party, .report-reference) {
       min-width: 130px;
-      max-width: 240px;
       color: var(--text);
       font-weight: 400;
-      overflow-wrap: anywhere;
-      white-space: normal;
     }
     .statement-reference summary {
       color: var(--accent-hover);

@@ -6,6 +6,7 @@ import type {
   SupplierStatement,
 } from '../../../../../packages/contracts';
 import { DiscardDialog } from '../../components/DiscardDialog';
+import { ListTable } from '../../components/register/ListTable';
 import { enterNext } from '../../components/enterNext';
 import { Button, Input } from '../../components/FormControls';
 import { useToast } from '../../components/SaveMessages';
@@ -159,7 +160,7 @@ function SupplierStatementTable({
       aria-label="Supplier statement"
       tabIndex={0}
     >
-      <table className="supplier-statement-table">
+      <ListTable name="Supplier statement" className="supplier-statement-table">
         <thead>
           <tr>
             <th scope="col">Date</th>
@@ -207,7 +208,7 @@ function SupplierStatementTable({
             </td>
           </tr>
         </tfoot>
-      </table>
+      </ListTable>
       {!statement.rows.length && (
         <p className="muted">No purchases or payments yet.</p>
       )}

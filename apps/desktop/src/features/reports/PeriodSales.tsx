@@ -6,6 +6,7 @@ import type {
   PeriodSalesReport,
 } from '../../../../../packages/contracts';
 import { Button, Select } from '../../components/FormControls';
+import { ListTable } from '../../components/register/ListTable';
 import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
 import { ErrorBanner, Field } from '../../components/ui';
 import {
@@ -280,7 +281,7 @@ export function PeriodSales({
               </>
             }
           >
-            <table className="report-table bill-table">
+            <ListTable name="Sale summary" className="report-table bill-table">
               <caption className="sr-only">
                 Net sale for each day, month or year
               </caption>
@@ -325,7 +326,7 @@ export function PeriodSales({
                   },
                 ]}
               />
-            </table>
+            </ListTable>
           </ReportResults>
         </>
       )}

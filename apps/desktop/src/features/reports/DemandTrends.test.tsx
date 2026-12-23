@@ -111,7 +111,7 @@ it('opens from Reports and applies searchable Item and Party scope with exact sa
   expect(
     within(screen.getByRole('table')).getAllByRole('row')[1],
   ).toHaveTextContent(
-    `${item.name}1box1.1250011.250001-0.125 (-10.00%)Less than before₹9,00,71,99,25,47,409.93₹9,00,71,99,25,47,409.94-₹0.01 (0.00%)XL-CURRENT 06/12/20262 bills on 1 dayXL-PRIOR 06/11/20261 bill on 1 day`,
+    `${item.name}1box1.1250011.250001Less than before-0.125 (-10.00%)₹9,00,71,99,25,47,409.93₹9,00,71,99,25,47,409.94-₹0.01 (0.00%)XL-CURRENT 06/12/20262 bills on 1 dayXL-PRIOR 06/11/20261 bill on 1 day`,
   );
   const current = screen.getByRole('button', { name: 'XL-CURRENT' });
   await user.click(current);

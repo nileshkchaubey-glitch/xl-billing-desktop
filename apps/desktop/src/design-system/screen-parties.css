@@ -117,6 +117,22 @@
     .party-list-table tbody tr[data-selected='true'] td:first-child {
       box-shadow: inset 3px 0 0 var(--accent);
     }
+    /* The name takes what the amounts leave. */
+    .party-list-table :is(th, td):first-child {
+      width: 100%;
+      min-width: 120px;
+    }
+    :is(.list-table.party-list-table, #form-parts)
+      > tbody
+      > tr
+      > td:first-child {
+      max-width: 0;
+    }
+    .party-select-button {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .party-select-button strong {
       color: var(--text);
       font-size: var(--fs-13);
@@ -126,7 +142,8 @@
       outline: 2px solid var(--accent);
     }
     .party-select-button .record-subtitle {
-      margin: 0;
+      display: inline;
+      margin: 0 0 0 var(--sp-8);
       color: var(--text-2);
       font-size: var(--fs-12);
     }

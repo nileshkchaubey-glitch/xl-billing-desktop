@@ -11,7 +11,7 @@ export const salesColumnSpecs: Record<
   srNo: { label: 'Sr. No.', min: 72, max: 140, default: 72 },
   invoice: { label: 'Invoice', min: 140, max: 420, default: 158 },
   date: { label: 'Date', min: 120, max: 240, default: 120 },
-  party: { label: 'Party', min: 140, max: 640, default: 196 },
+  party: { label: 'Party', min: 140, max: 1600, default: 196 },
   total: { label: 'Total', min: 160, max: 480, default: 160 },
   received: { label: 'Received', min: 160, max: 480, default: 160 },
   due: { label: 'Due', min: 160, max: 480, default: 160 },

@@ -131,7 +131,7 @@
     background: #eaf0f9;
   }
   /* Column resize handle shared by registers that keep widths for the session. */
-  .receipt-history-table th {
+  .receipt-history-table thead th {
     position: relative;
   }
   .receipt-history-table th:has(.sort-header) {
@@ -146,9 +146,73 @@
     min-width: 0;
     max-width: none;
   }
-  .register-table--sized td {
+  /* Every list and report (#204): one line for each row. What does not fit ends
+     with "…"; the full text is in the title (columnResize.tsx) and shows when
+     the column is made wider. The id form-parts is only for rank, as in
+     form-parts.css. */
+  :is(.list-table, .bill-table, .receipt-history-table, #form-parts)
+    > tbody
+    > tr
+    > :is(td, th) {
+    max-width: clamp(200px, 18vw, 340px);
     overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Amounts, buttons and boxes are never cut. */
+  :is(.list-table, .bill-table, .receipt-history-table, #form-parts)
+    > tbody
+    > tr
+    > :is(
+      .text-right,
+      .numeric,
+      .sales-money,
+      :has(button:not(.invoice-link, .party-select-button), input, select)
+    ) {
+    max-width: none;
+  }
+  :is(.list-table, .bill-table, .receipt-history-table, #form-parts)
+    > tbody
+    > tr
+    > :has(button:not(.invoice-link, .party-select-button), input, select) {
+    overflow: visible;
+  }
+  /* Opened details need their lines. */
+  :is(.list-table, #form-parts) > tbody > tr > td:has(details[open]) {
     overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  /* A small second text stands beside the first one. */
+  :is(.list-table, .bill-table, .receipt-history-table, #form-parts)
+    > tbody
+    small {
+    display: inline;
+    margin: 0 0 0 var(--sp-8);
+    white-space: nowrap;
+  }
+  /* Beside an amount it stands on the left, so the amounts stay in one line. */
+  :is(.list-table, .bill-table, #form-parts)
+    > tbody
+    > tr
+    > :is(.sales-money, .text-right)
+    small {
+    margin: 0 var(--sp-8) 0 0;
+  }
+  /* The line between two headings: drag it to make a column wider. */
+  .list-table > thead > tr > th::after {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 10px;
+    border: solid transparent;
+    border-width: var(--sp-8) var(--sp-4);
+    background: var(--line) content-box;
+    content: '';
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .list-table > thead > tr > th:hover::after {
+    background-color: var(--text-2);
   }
   .register-column-resizer {
     position: absolute;

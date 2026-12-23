@@ -271,8 +271,6 @@
   }
 
   .app-shell[data-screen='payments'] .receipt-history .receipt-id-tag {
-    display: table;
-    margin-top: 4px;
     background: #f1f5f9;
     color: #64748b;
     border: 1px solid #e2e8f0;

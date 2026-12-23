@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
+import { ListTable } from '../../components/register/ListTable';
 import type {
   BillingApi,
   OpeningReceivable,
@@ -197,7 +198,11 @@ export function OpeningReceivables({
       )}
       <div className="list-table-card old-table">
         <div className="register-scroll" onKeyDown={registerRowKeys(table)}>
-          <table className="bill-table" ref={table}>
+          <ListTable
+            name="Opening receivables"
+            className="bill-table"
+            ref={table}
+          >
             <thead>
               <tr>
                 <th>Party</th>
@@ -253,7 +258,7 @@ export function OpeningReceivables({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </ListTable>
           {!loading && !rows.length && (
             <div className="list-no-matches">
               <h2>No opening receivables found</h2>

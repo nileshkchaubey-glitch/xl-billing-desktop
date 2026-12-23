@@ -48,6 +48,11 @@ import {
   RegisterExport,
   useRegisterPrint,
 } from '../../components/register/RegisterExport';
+import {
+  fillWidths,
+  growColumn,
+  useTableRoom,
+} from '../../components/register/columnResize';
 import { RegisterTotalRow } from '../../components/register/RegisterTotalRow';
 import { payBy } from '../../lib/lateBill';
 import { nativeBillingApi } from '../../services/billing-api';
@@ -268,21 +273,52 @@ export function SalesRegister({
     [invoices],
   );
   function minimumWidth(key: SalesColumnKey) {
+    if (key === 'due' && pendingPayments)
+      // "Overdue · 23/12/2026" stands beside the amount.
+      return moneyMinimums.due + 110;
     return key === 'total' || key === 'received' || key === 'due'
       ? moneyMinimums[key]
       : salesColumnSpecs[key].min;
   }
-  function actualWidth(key: SalesColumnKey) {
-    return Math.max(minimumWidth(key), columnWidths.widths[key]);
-  }
   const visibleColumns = salesColumnKeys.filter((key) => isColumnVisible(key));
+  const room = useTableRoom(tableRef);
+  // Party takes what is left of the box. After Party was moved, the widest
+  // column right of the last moved one takes it.
+  const [moved, setMoved] = useState<SalesColumnKey>('party');
+  const partyFills = columnWidths.free('party') && isColumnVisible('party');
+  const smallest = Object.fromEntries(
+    salesColumnKeys.map((key) => [
+      key,
+      Math.max(minimumWidth(key), columnWidths.widths[key]),
+    ]),
+  ) as Record<SalesColumnKey, number>;
+  // First room for "Cancelled" with "No amount due" beside it.
+  const sum = visibleColumns.reduce((total, key) => total + smallest[key], 0);
+  const withStatus = columnWidths.free('status') && isColumnVisible('status');
+  const shownWidths = fillWidths(
+    visibleColumns,
+    withStatus
+      ? fillWidths(visibleColumns, smallest, Math.min(room, sum + 60), 'status')
+      : smallest,
+    room,
+    partyFills ? 'party' : growColumn(visibleColumns, smallest, moved),
+  );
+  function actualWidth(key: SalesColumnKey) {
+    return shownWidths[key];
+  }
   function resizeColumn(key: SalesColumnKey, value: number, save = true) {
-    columnWidths.resize(key, Math.max(minimumWidth(key), value), save);
+    // Another column than before: the widths on the screen are the new start.
+    const start =
+      partyFills || key === moved
+        ? {}
+        : Object.fromEntries(visibleColumns.map((k) => [k, shownWidths[k]]));
+    setMoved(key);
+    columnWidths.resize(key, Math.max(minimumWidth(key), value), save, start);
   }
   function cancelDrag() {
     const active = drag.current;
     drag.current = null;
-    if (active) columnWidths.resize(active.key, active.startWidth, false);
+    if (active) columnWidths.back();
   }
   function endDrag(event: PointerEvent<HTMLSpanElement>) {
     const active = drag.current;
@@ -295,7 +331,8 @@ export function SalesRegister({
         active.startWidth + event.clientX - active.startX,
       ),
     );
-    resizeColumn(active.key, width, width !== active.startWidth);
+    if (width === active.startWidth) columnWidths.back();
+    else resizeColumn(active.key, width);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -324,6 +361,7 @@ export function SalesRegister({
           event.stopPropagation();
           event.currentTarget.focus();
           event.currentTarget.setPointerCapture(event.pointerId);
+          columnWidths.mark();
           drag.current = {
             key,
             pointerId: event.pointerId,
@@ -977,7 +1015,6 @@ export function SalesRegister({
                       )}
                       {isColumnVisible('due') && (
                         <td className="text-right sales-money sales-balance">
-                          {money(record.balancePaise)}
                           {followUp && (
                             <small
                               className="record-subtitle sales-due-date"
@@ -994,6 +1031,7 @@ export function SalesRegister({
                               )}
                             </small>
                           )}
+                          {money(record.balancePaise)}
                         </td>
                       )}
                       {isColumnVisible('status') && (

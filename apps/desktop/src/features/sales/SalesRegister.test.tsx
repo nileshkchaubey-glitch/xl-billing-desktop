@@ -750,9 +750,9 @@ it('resizes by keyboard and buttons, clamps widths, and persists reset defaults'
   await user.keyboard('{ArrowRight}');
   expect(party).toHaveAttribute('aria-valuenow', '212');
   await user.keyboard('{End}');
-  expect(party).toHaveAttribute('aria-valuenow', '640');
+  expect(party).toHaveAttribute('aria-valuenow', '1600');
   await user.keyboard('{ArrowRight}');
-  expect(party).toHaveAttribute('aria-valuenow', '640');
+  expect(party).toHaveAttribute('aria-valuenow', '1600');
   await user.keyboard('{Home}{ArrowLeft}');
   expect(party).toHaveAttribute('aria-valuenow', '140');
   expect(screen.getByRole('columnheader', { name: 'Date' })).toHaveAttribute(
@@ -818,7 +818,7 @@ it('drags captured pointers without sorting and rolls back cancelled gestures', 
     expect(api.savePreferences).toHaveBeenCalledOnce();
     fireEvent.pointerDown(party, { pointerId: 4, button: 0, clientX: 380 });
     fireEvent.pointerMove(party, { pointerId: 4, clientX: 10000 });
-    expect(party).toHaveAttribute('aria-valuenow', '640');
+    expect(party).toHaveAttribute('aria-valuenow', '1600');
     fireEvent.keyDown(party, { key: 'Escape' });
     expect(party).toHaveAttribute('aria-valuenow', '276');
   } finally {
