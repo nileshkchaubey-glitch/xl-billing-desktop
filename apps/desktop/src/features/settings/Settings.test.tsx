@@ -470,6 +470,7 @@ it('shows and keeps the size of words of this PC', async () => {
   page.unmount();
 
   render(view({ start: vi.fn(), current: () => 'NORMAL', save }));
+  await user.click(screen.getByRole('link', { name: 'Business & Layout' }));
   const size = screen.getByLabelText(/Size of words and buttons/);
   expect(size).toHaveValue('NORMAL');
   await user.selectOptions(size, 'BIG');
