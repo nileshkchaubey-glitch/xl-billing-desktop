@@ -46,6 +46,12 @@ test('settings save with the keyboard, say Saved and ask before a change is lost
   ).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(question).toBeHidden();
+  // The closed question gives the focus back; only then use the next field.
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('button', { name: 'Items', exact: true }),
+  ).toBeFocused();
   await page.getByRole('combobox', { name: 'Row height in lists' }).focus();
   await page.keyboard.press('Control+s');
   await expect(page.getByText('Screen layout saved')).toBeVisible();
