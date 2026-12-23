@@ -5,12 +5,101 @@ import type {
   OpeningReceivable,
   Party,
 } from '../../../../../packages/contracts';
-import { ErrorBanner, Field, Modal } from '../../components/ui';
-import { errorMessage, money, parseRupees } from '../../lib/money';
+import { Button, Input, Select, TextArea } from '../../components/FormControls';
+import { FormDialog, useFormDialog } from '../../components/FormDialog';
+import { ListHeading } from '../../components/register/ListParts';
+import { registerRowKeys } from '../../components/register/rowKeyboard';
+import { useToast } from '../../components/SaveMessages';
+import { ErrorBanner, Field } from '../../components/ui';
+import { displayTime } from '../../lib/displayTime';
+import { displayDate, errorMessage, money, parseRupees } from '../../lib/money';
 
 function rupees(paise: string) {
   const value = BigInt(paise);
   return `${value / 100n}.${(value % 100n).toString().padStart(2, '0')}`;
+}
+
+function amountProblem(amount: string, row: OpeningReceivable) {
+  try {
+    if (BigInt(parseRupees(amount)) >= BigInt(row.paidPaise)) return null;
+    return `Cannot be less than ${money(row.paidPaise)}, which is already received. Reverse a receipt first.`;
+  } catch (cause) {
+    return errorMessage(cause);
+  }
+}
+
+function OpeningCorrection({
+  api,
+  row,
+  onBusy,
+  onClose,
+  onSaved,
+}: {
+  api: BillingApi;
+  row: OpeningReceivable;
+  onBusy: (busy: boolean) => void;
+  onClose: () => void;
+  onSaved: (row: OpeningReceivable) => void;
+}) {
+  const form = useFormDialog(() => ({
+    amount: rupees(row.amountPaise),
+    reason: '',
+  }));
+  const { busy, values } = form;
+  // A retry of the same correction keeps its key; a changed one gets a new key.
+  const request = useRef({ key: crypto.randomUUID(), identity: '' });
+  useEffect(() => {
+    onBusy(busy);
+    return () => onBusy(false);
+  }, [busy, onBusy]);
+  const found = {
+    amount: amountProblem(values.amount, row),
+    reason: values.reason.trim() ? null : 'Enter a reason.',
+  };
+  const problems = form.shown(found);
+  async function send() {
+    const input = {
+      id: row.id,
+      expectedRevision: row.revision,
+      amountPaise: parseRupees(values.amount),
+      reason: values.reason,
+    };
+    const identity = JSON.stringify(input);
+    if (request.current.identity && request.current.identity !== identity)
+      request.current.key = crypto.randomUUID();
+    request.current.identity = identity;
+    return api.correctOpeningReceivable({
+      ...input,
+      idempotencyKey: request.current.key,
+    });
+  }
+  return (
+    <FormDialog
+      className="opening-dialog"
+      title="Correct opening receivable"
+      description={`${row.partyName} · already received ${money(row.paidPaise)}. Receipts stay as they are and the app works out what is still due. The old amount stays in the history.`}
+      form={form}
+      problems={problems}
+      saveLabel="Save opening amount"
+      onSave={() => void form.save(found, send, onSaved)}
+      onClose={onClose}
+    >
+      <Field
+        label="Corrected opening amount (₹)"
+        required
+        error={problems.amount}
+      >
+        <Input money {...form.bind('amount')} />
+      </Field>
+      <Field
+        label="Reason for opening correction"
+        required
+        error={problems.reason}
+      >
+        <TextArea maxLength={1000} {...form.bind('reason')} />
+      </Field>
+    </FormDialog>
+  );
 }
 
 export function OpeningReceivables({
@@ -30,14 +119,12 @@ export function OpeningReceivables({
   const [loading, setLoading] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [editing, setEditing] = useState<OpeningReceivable | null>(null);
-  const [amount, setAmount] = useState('');
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [reloading, setReloading] = useState(false);
+  const busy = saving || reloading;
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const lock = useRef(false);
-  const requestKey = useRef(crypto.randomUUID());
-  const requestIdentity = useRef('');
+  const table = useRef<HTMLTableElement>(null);
+  const toast = useToast();
   useEffect(() => {
     onBusy?.(busy);
     return () => onBusy?.(false);
@@ -61,215 +148,128 @@ export function OpeningReceivables({
       active = false;
     };
   }, [api, partyId, refresh]);
+  async function corrected(saved: OpeningReceivable) {
+    setEditing(null);
+    toast.saved(
+      `Opening amount saved · ${money(saved.amountPaise)} · ${saved.partyName}`,
+    );
+    setRefresh((value) => value + 1);
+    setReloading(true);
+    try {
+      await onChanged();
+    } catch (cause) {
+      setError(
+        `The opening amount is saved, but the list did not reload: ${errorMessage(cause)}`,
+      );
+    } finally {
+      setReloading(false);
+    }
+  }
   return (
-    <>
-      <div className="page-heading">
-        <div>
-          <h1>Opening receivables</h1>
-          <p className="muted">
-            Amounts carried forward into your billing records
-          </p>
-        </div>
-      </div>
+    <div className="bill-list">
+      <ListHeading title="Opening receivables" chip="Sale" />
+      <p className="old-note">
+        What each Party already owed you when you started with this app.
+      </p>
       <ErrorBanner message={error} />
-      {message && (
-        <p className="scope-callout" role="status">
-          {message}
+      <div className="list-tools">
+        <Select
+          aria-label="Filter opening receivables by Party"
+          disabled={busy}
+          value={partyId}
+          onChange={(event) => {
+            setPartyId(event.target.value);
+            setError(null);
+          }}
+        >
+          <option value="">All Parties</option>
+          {parties.map((party) => (
+            <option key={party.id} value={party.id}>
+              {party.name}
+            </option>
+          ))}
+        </Select>
+      </div>
+      {loading && (
+        <p className="old-note" role="status">
+          Loading opening receivables…
         </p>
       )}
-      <section className="card settings-card form-stack opening-register">
-        <Field label="Filter opening receivables by Party">
-          <select
-            disabled={busy}
-            value={partyId}
-            onChange={(event) => {
-              setPartyId(event.target.value);
-              setError(null);
-            }}
-          >
-            <option value="">All Parties</option>
-            {parties.map((party) => (
-              <option key={party.id} value={party.id}>
-                {party.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        {loading && <p role="status">Loading opening receivables…</p>}
-        <div className="register-scroll">
-          <table>
+      <div className="list-table-card old-table">
+        <div className="register-scroll" onKeyDown={registerRowKeys(table)}>
+          <table className="bill-table" ref={table}>
             <thead>
               <tr>
-                <th>Party / as of date</th>
-                <th>Opening amount</th>
-                <th>Paid</th>
-                <th>Still due</th>
-                <th>Source</th>
+                <th>Party</th>
+                <th>As of date</th>
+                <th className="text-right">Opening amount</th>
+                <th className="text-right">Paid</th>
+                <th className="text-right">Still due</th>
+                <th>Details</th>
                 <th>Action</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <td className="opening-party-name">
-                    {row.partyName}
-                    <small className="record-subtitle">
-                      {row.cutoffDate} · Revision {row.revision}
-                    </small>
-                  </td>
-                  <td>{money(row.amountPaise)}</td>
-                  <td>{money(row.paidPaise)}</td>
-                  <td>
-                    <span
-                      className={`balance-pill ${BigInt(row.balancePaise) > 0n ? 'balance-pill--due' : BigInt(row.balancePaise) === 0n ? 'balance-pill--paid' : 'balance-pill--credit'}`}
-                    >
-                      {money(row.balancePaise)}
-                    </span>
+                  <td>{row.partyName}</td>
+                  <td>{displayDate(row.cutoffDate)}</td>
+                  <td className="sales-money">{money(row.amountPaise)}</td>
+                  <td className="sales-money">{money(row.paidPaise)}</td>
+                  <td
+                    className="sales-money opening-due"
+                    data-due={BigInt(row.balancePaise) > 0n || undefined}
+                  >
+                    {money(row.balancePaise)}
                   </td>
                   <td>
                     <details>
-                      <summary>Source references</summary>
+                      <summary>Where it came from</summary>
                       <p>
                         {row.source === 'MANUAL'
-                          ? 'Source: Manual'
+                          ? 'Typed by hand'
                           : `Import batch: ${row.batchId}`}
                       </p>
                       <p className="path-text">{row.sourceReferences}</p>
-                      <p>Updated: {row.updatedAt}</p>
+                      <p>
+                        Changed {displayTime(row.updatedAt)} · version{' '}
+                        {row.revision}
+                      </p>
                     </details>
                   </td>
                   <td>
-                    <button
-                      className="text-button"
+                    <Button
+                      data-row-focus
+                      aria-label={`Correct opening amount for ${row.partyName}`}
                       disabled={busy}
                       onClick={() => {
                         setEditing(row);
-                        setAmount(rupees(row.amountPaise));
-                        setReason('');
                         setError(null);
-                        requestKey.current = crypto.randomUUID();
-                        requestIdentity.current = '';
                       }}
                     >
-                      Correct opening amount for {row.partyName}
-                    </button>
+                      Correct
+                    </Button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {!loading && !rows.length && (
+            <div className="list-no-matches">
+              <h2>No opening receivables found</h2>
+            </div>
+          )}
         </div>
-        {!loading && !rows.length && (
-          <p className="muted">No opening receivables found.</p>
-        )}
-      </section>
-      <Modal
-        open={editing !== null}
-        onOpenChange={(open) => {
-          if (!open && !busy) setEditing(null);
-        }}
-        title="Correct opening receivable"
-        description="Change the opening amount and give a reason. The change stays in history. Saved payments stay in place and the app recalculates what is due."
-      >
-        <ErrorBanner message={error} />
-        {editing && (
-          <form
-            className="form-stack"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (lock.current) return;
-              void (async () => {
-                setError(null);
-                try {
-                  const amountPaise = parseRupees(amount);
-                  if (BigInt(amountPaise) < BigInt(editing.paidPaise))
-                    throw new Error(
-                      'Opening amount cannot be less than allocated receipts. Reverse eligible receipts first.',
-                    );
-                  if (!reason.trim())
-                    throw new Error('Enter a reason for this correction');
-                  lock.current = true;
-                  setBusy(true);
-                  const input = {
-                    id: editing.id,
-                    expectedRevision: editing.revision,
-                    amountPaise,
-                    reason,
-                  };
-                  const identity = JSON.stringify(input);
-                  if (
-                    requestIdentity.current &&
-                    requestIdentity.current !== identity
-                  )
-                    requestKey.current = crypto.randomUUID();
-                  requestIdentity.current = identity;
-                  await api.correctOpeningReceivable({
-                    ...input,
-                    idempotencyKey: requestKey.current,
-                  });
-                  requestKey.current = crypto.randomUUID();
-                  setEditing(null);
-                  setMessage(
-                    'Opening amount corrected. The audit trail and receipt allocations are preserved.',
-                  );
-                  setRefresh((value) => value + 1);
-                  try {
-                    await onChanged();
-                  } catch (cause) {
-                    setError(
-                      `Correction saved; list refresh failed: ${errorMessage(cause)}`,
-                    );
-                  }
-                } catch (cause) {
-                  setError(errorMessage(cause));
-                } finally {
-                  lock.current = false;
-                  setBusy(false);
-                }
-              })();
-            }}
-          >
-            <p>
-              {editing.partyName} · Current revision {editing.revision} ·
-              Allocated receipts {money(editing.paidPaise)}
-            </p>
-            <fieldset disabled={busy} className="workflow-fieldset form-stack">
-              <Field label="Corrected opening amount (₹)">
-                <input
-                  inputMode="decimal"
-                  required
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                />
-              </Field>
-              <Field label="Reason for opening correction">
-                <textarea
-                  required
-                  maxLength={1000}
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                />
-              </Field>
-              <div className="dialog-actions">
-                <button
-                  type="button"
-                  className="button"
-                  onClick={() => setEditing(null)}
-                >
-                  Cancel correction
-                </button>
-                <button
-                  className="button primary"
-                  type="submit"
-                  disabled={!reason.trim()}
-                >
-                  {busy ? 'Saving correction…' : 'Save audited correction'}
-                </button>
-              </div>
-            </fieldset>
-          </form>
-        )}
-      </Modal>
-    </>
+      </div>
+      {editing && (
+        <OpeningCorrection
+          api={api}
+          row={editing}
+          onBusy={setSaving}
+          onClose={() => setEditing(null)}
+          onSaved={(saved) => void corrected(saved)}
+        />
+      )}
+    </div>
   );
 }

@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import type { OpeningReceivable } from '../../../../../packages/contracts';
 import { makeApi, party } from '../invoice-entry/InvoiceEditor.fixtures';
+import { ToastProvider } from '../../components/SaveMessages';
 import { OpeningReceivables } from './OpeningReceivables';
 
 const opening: OpeningReceivable = {
@@ -44,6 +45,7 @@ it('requires reason, prevents correction below paid, and retains revision/reques
   const onChanged = vi.fn().mockResolvedValue(undefined);
   render(
     <OpeningReceivables api={api} parties={[party]} onChanged={onChanged} />,
+    { wrapper: ToastProvider },
   );
   await user.click(
     await screen.findByRole('button', {
@@ -52,22 +54,25 @@ it('requires reason, prevents correction below paid, and retains revision/reques
   );
   const dialog = screen.getByRole('dialog');
   const save = within(dialog).getByRole('button', {
-    name: 'Save audited correction',
+    name: /^Save opening amount/,
   });
-  expect(save).toBeDisabled();
+  await user.click(save);
+  expect(screen.getByLabelText(/^Reason for opening/)).toHaveFocus();
+  expect(within(dialog).getByText('Enter a reason.')).toBeVisible();
+  expect(correctOpeningReceivable).not.toHaveBeenCalled();
   await user.type(
-    screen.getByLabelText('Reason for opening correction'),
+    screen.getByLabelText(/^Reason for opening/),
     'Verified source reconciliation',
   );
-  fireEvent.change(screen.getByLabelText('Corrected opening amount (₹)'), {
+  fireEvent.change(screen.getByLabelText(/^Corrected opening amount/), {
     target: { value: '4999' },
   });
   await user.click(save);
-  expect(within(dialog).getByRole('alert')).toHaveTextContent(
-    'cannot be less than allocated receipts',
-  );
+  expect(
+    within(dialog).getByText(/^Cannot be less than ₹5,000.00/),
+  ).toBeVisible();
   expect(correctOpeningReceivable).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('Corrected opening amount (₹)'), {
+  fireEvent.change(screen.getByLabelText(/^Corrected opening amount/), {
     target: { value: '21000' },
   });
   await user.click(save);
@@ -87,4 +92,33 @@ it('requires reason, prevents correction below paid, and retains revision/reques
     amountPaise: '2100000',
     reason: 'Verified source reconciliation',
   });
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(
+    screen.getByText(`Opening amount saved · ₹21,000.00 · ${party.name}`),
+  ).toBeVisible();
+});
+
+it('asks before a typed correction is lost and closes at once when nothing changed', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    listOpeningReceivables: vi.fn().mockResolvedValue([opening]),
+  });
+  render(
+    <OpeningReceivables api={api} parties={[party]} onChanged={vi.fn()} />,
+    { wrapper: ToastProvider },
+  );
+  const correct = await screen.findByRole('button', {
+    name: `Correct opening amount for ${party.name}`,
+  });
+  await user.click(correct);
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await user.click(correct);
+  await user.type(screen.getByLabelText(/^Reason for opening/), 'Typed');
+  await user.keyboard('{Escape}');
+  expect(
+    screen.getByRole('dialog', { name: 'Discard changes?' }),
+  ).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Discard' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
