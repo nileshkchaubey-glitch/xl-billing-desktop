@@ -568,6 +568,57 @@
     font-weight: 600;
   }
 
+  /* Excel / CSV: download on the left, bring back on the right. */
+  .csv-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: var(--sp-16);
+    margin: var(--sp-12) 0;
+  }
+  .csv-step {
+    display: grid;
+    align-content: start;
+    gap: var(--sp-12);
+    min-width: 0;
+    padding: var(--sp-12) var(--sp-16) var(--sp-16);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+  }
+  .csv-step :is(h3, .settings-note) {
+    margin: 0;
+  }
+  .csv-file {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .csv-file:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .csv-file:has(> input:disabled) {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .csv-file > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: inherit;
+  }
+  .csv-review {
+    display: grid;
+    gap: var(--sp-12);
+    margin-top: var(--sp-16);
+  }
+  .csv-review > :is(h3, p) {
+    margin: 0;
+  }
+  .csv-review tr[data-changed] > td:nth-child(2) {
+    font-weight: 600;
+  }
+
   @media (max-width: 1100px) {
     .settings-page {
       grid-template-columns: 200px minmax(0, 1fr);

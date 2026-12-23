@@ -1,16 +1,21 @@
 import {
   fireEvent,
-  render,
+  render as renderPlain,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ToastProvider } from '../../components/SaveMessages';
+import type { ReactElement } from 'react';
 import { expect, it, vi } from 'vitest';
 import { makeApi, item, party } from '../invoice-entry/InvoiceEditor.fixtures';
 import type { MasterBatchPlan } from '../../../../../packages/contracts';
 import { MasterCsvExchange } from './MasterCsvExchange';
 import { exportMasterCsv } from './masterCsv';
+
+const render = (page: ReactElement) =>
+  renderPlain(page, { wrapper: ToastProvider });
 
 function uploadCsv(csv: string): File {
   const file = new File([csv], 'items.csv', { type: 'text/csv' });
@@ -69,6 +74,7 @@ it('shows every before/after field and requires explicit approval before one App
     expect(applyMasterBatch).toHaveBeenCalledWith(plan, true),
   );
   expect(onApplied).toHaveBeenCalledOnce();
+  expect(screen.getByText('1 change saved')).toBeVisible();
 });
 it('stale Apply failure discards approval and requires a new native preview', async () => {
   const user = userEvent.setup();

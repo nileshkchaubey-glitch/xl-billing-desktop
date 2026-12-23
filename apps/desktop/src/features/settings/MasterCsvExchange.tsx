@@ -11,7 +11,9 @@ import type {
   PartyType,
 } from '../../../../../packages/contracts';
 import { partyTypeLabel } from '../../lib/partyType';
-import { ErrorBanner } from '../../components/ui';
+import { Button, Select } from '../../components/FormControls';
+import { useToast } from '../../components/SaveMessages';
+import { ErrorBanner, Field } from '../../components/ui';
 import { errorMessage, todayInIndia } from '../../lib/money';
 import { exportMasterCsv, parseMasterCsv, previewMasterCsv } from './masterCsv';
 
@@ -47,6 +49,7 @@ export function MasterCsvExchange({
 }) {
   const runActivity = useUpdateActivity();
   const downloadCsv = useCsvDownload();
+  const toast = useToast();
   const [kind, setKind] = useState<MasterBatchKind>('ITEMS');
   const [plan, setPlan] = useState<MasterBatchPlan | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -147,14 +150,17 @@ export function MasterCsvExchange({
       const result = await api.applyMasterBatch(plan, true);
       setPlan(null);
       setConfirmed(false);
-      setMessage(String(result.updated) + ' saved ✓');
+      toast.saved(
+        result.updated === 1
+          ? '1 change saved'
+          : `${result.updated} changes saved`,
+      );
       onApplied?.();
     } catch (cause) {
       setPlan(null);
       setConfirmed(false);
       setError(
-        errorMessage(cause) +
-          ' Select the CSV again to review the latest data.',
+        errorMessage(cause) + ' Select the CSV again to see the newest data.',
       );
     } finally {
       setBusy(false);
@@ -163,65 +169,51 @@ export function MasterCsvExchange({
 
   return (
     <section
-      className="card settings-card master-import-card"
+      className="settings-box"
       id="settings-master-csv"
+      aria-labelledby="settings-master-csv-heading"
       aria-busy={busy}
     >
-      <header className="csv-head">
-        <div>
-          <h2>Excel / CSV</h2>
-          <p>Download · Edit · Review · Save</p>
-        </div>
-        <span className="csv-safe-pill">✓ Offline &amp; safe</span>
-      </header>
-      <div className="csv-panels">
-        <div className="csv-panel csv-panel-download">
-          <span className="csv-panel-icon" aria-hidden="true">
-            ↓
-          </span>
-          <h3>Download</h3>
-          <p>Open in Excel or Google Sheets.</p>
-          <div className="csv-file-actions">
-            <button
-              className="button csv-download-button"
-              type="button"
-              disabled={busy}
-              onClick={() => void download('ITEMS')}
-            >
+      <h2 id="settings-master-csv-heading">Excel / CSV</h2>
+      <p className="settings-note">
+        Change many Items or Parties at once in Excel or Google Sheets. Invoices
+        and payments stay unchanged.
+      </p>
+      <div className="csv-steps">
+        <div className="csv-step">
+          <h3>1. Download</h3>
+          <p className="settings-note">Open the file in Excel and change it.</p>
+          <div className="settings-actions">
+            <Button disabled={busy} onClick={() => void download('ITEMS')}>
               ↓ Items CSV
-            </button>
-            <button
-              className="button csv-download-button secondary"
-              type="button"
-              disabled={busy}
-              onClick={() => void download('PARTIES')}
-            >
+            </Button>
+            <Button disabled={busy} onClick={() => void download('PARTIES')}>
               ↓ Parties CSV
-            </button>
+            </Button>
           </div>
         </div>
-        <div className="csv-panel csv-panel-import">
-          <span className="csv-panel-icon" aria-hidden="true">
-            ↑
-          </span>
-          <h3>Import changes</h3>
-          <p>Check before saving.</p>
-          <div className="csv-upload-controls">
-            <label htmlFor="master-csv-kind">File contains</label>
-            <select
-              id="master-csv-kind"
-              aria-label="Master"
-              value={kind}
-              disabled={busy}
-              onChange={(event) => {
-                setKind(event.target.value as MasterBatchKind);
-                reset();
-              }}
-            >
-              <option value="ITEMS">Items</option>
-              <option value="PARTIES">Parties</option>
-            </select>
-            <label className="csv-file-picker">
+        <div className="csv-step">
+          <h3>2. Bring the changes back</h3>
+          <p className="settings-note">
+            In Excel: Save as <strong>CSV UTF-8</strong>. You see every change
+            before it is saved.
+          </p>
+          <div className="settings-actions">
+            <Field label="File contains">
+              <Select
+                aria-label="Master"
+                value={kind}
+                disabled={busy}
+                onChange={(event) => {
+                  setKind(event.target.value as MasterBatchKind);
+                  reset();
+                }}
+              >
+                <option value="ITEMS">Items</option>
+                <option value="PARTIES">Parties</option>
+              </Select>
+            </Field>
+            <label className="form-button form-button--plain csv-file">
               <span>↑ Choose CSV file</span>
               <input
                 type="file"
@@ -235,90 +227,79 @@ export function MasterCsvExchange({
               />
             </label>
           </div>
-          <p className="csv-hint">
-            Excel file? Save as <strong>CSV UTF-8</strong> first.
-          </p>
         </div>
       </div>
-      <div className="csv-footnote">
-        <span>✓ Invoices and payments stay unchanged.</span>
-        <span>
-          Sales: <strong>Reports</strong>
-        </span>
-      </div>
-      <details className="csv-help">
+      <details className="backup-more">
         <summary>How does this work?</summary>
-        <p>
-          Download Items or Parties, edit the file and upload it. Review changes
-          before saving. Keep record IDs unchanged.
+        <p className="settings-note">
+          Download Items or Parties, change the file and choose it here. Do not
+          change the record_id column: the app finds each record by it. Prices
+          in the file are in paise: 100 paise = ₹1.
         </p>
-        <p>Prices in CSV use paise: 100 paise = ₹1.</p>
       </details>
       <ErrorBanner message={error} />
-      {busy && (
-        <p role="status" className="csv-feedback">
-          Checking file…
-        </p>
-      )}
-      {message && (
-        <p role="status" className="csv-feedback">
-          {message}
+      {(busy || message) && (
+        <p role="status" className="backup-feedback">
+          {busy ? 'Checking the file…' : message}
         </p>
       )}
       {plan && (
-        <div className="master-import-review">
-          <div className="csv-review-header">
-            <h3>✓ Review changes</h3>
-            <p role="status">
-              {updates.length} changed · {plan.entries.length - updates.length}{' '}
-              same
-            </p>
-          </div>
-          <div
-            className="register-scroll"
-            role="region"
-            aria-label="Master import preview"
-            tabIndex={0}
-          >
-            <table>
-              <thead>
-                <tr>
-                  <th>Record</th>
-                  <th>Result</th>
-                  <th>Field</th>
-                  <th>Before</th>
-                  <th>After</th>
-                </tr>
-              </thead>
-              <tbody>
-                {plan.entries.flatMap((entry) => {
-                  const before = entry.before as unknown as Record<
-                    string,
-                    string
-                  >;
-                  const after = entry.after as unknown as Record<
-                    string,
-                    string
-                  >;
-                  const fields = entry.changedFields.length
-                    ? entry.changedFields
-                    : [''];
-                  return fields.map((field) => (
-                    <tr key={entry.id + ':' + field}>
-                      <td>{after.name}</td>
-                      <td>{field ? 'Changed' : 'Same'}</td>
-                      <td>{labels[field] ?? field}</td>
-                      <td>{displayValue(field, before[field])}</td>
-                      <td>{displayValue(field, after[field])}</td>
-                    </tr>
-                  ));
-                })}
-              </tbody>
-            </table>
+        <div className="bill-list csv-review">
+          <h3>Check the changes</h3>
+          <p role="status">
+            {updates.length} changed · {plan.entries.length - updates.length}{' '}
+            same
+          </p>
+          <div className="list-table-card">
+            <div
+              className="register-scroll"
+              role="region"
+              aria-label="Master import preview"
+              tabIndex={0}
+            >
+              <table className="bill-table">
+                <thead>
+                  <tr>
+                    <th>Record</th>
+                    <th>Result</th>
+                    <th>Field</th>
+                    <th>Before</th>
+                    <th>After</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {plan.entries.flatMap((entry) => {
+                    const before = entry.before as unknown as Record<
+                      string,
+                      string
+                    >;
+                    const after = entry.after as unknown as Record<
+                      string,
+                      string
+                    >;
+                    const fields = entry.changedFields.length
+                      ? entry.changedFields
+                      : [''];
+                    return fields.map((field) => (
+                      <tr
+                        key={entry.id + ':' + field}
+                        data-changed={!!field || undefined}
+                      >
+                        <td>{after.name}</td>
+                        <td>{field ? 'Changed' : 'Same'}</td>
+                        <td>{labels[field] ?? field}</td>
+                        <td>{displayValue(field, before[field])}</td>
+                        <td>{displayValue(field, after[field])}</td>
+                      </tr>
+                    ));
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
           {updates.length > 0 ? (
-            <div className="master-import-approve">
-              <label>
+            <>
+              <label className="backup-option">
                 <input
                   type="checkbox"
                   checked={confirmed}
@@ -330,28 +311,26 @@ export function MasterCsvExchange({
                   }
                   onChange={(event) => setConfirmed(event.target.checked)}
                 />
-                <span>I checked these {updates.length} changes.</span>
+                {updates.length === 1
+                  ? 'I checked this change.'
+                  : `I checked these ${updates.length} changes.`}
               </label>
-              <button
-                className="button primary"
-                type="button"
-                disabled={!confirmed || busy}
-                aria-label={'Apply ' + updates.length + ' changes'}
-                onClick={() => void apply()}
-              >
-                ✓ Save changes
-              </button>
-              <button
-                className="button"
-                type="button"
-                disabled={busy}
-                onClick={reset}
-              >
-                Cancel
-              </button>
-            </div>
+              <div className="settings-actions">
+                <Button disabled={busy} onClick={reset}>
+                  Cancel
+                </Button>
+                <Button
+                  kind="main"
+                  disabled={!confirmed || busy}
+                  aria-label={'Apply ' + updates.length + ' changes'}
+                  onClick={() => void apply()}
+                >
+                  Save changes
+                </Button>
+              </div>
+            </>
           ) : (
-            <p className="csv-feedback">✓ Nothing to change.</p>
+            <p>Nothing to change.</p>
           )}
         </div>
       )}
