@@ -6,6 +6,8 @@ use windows::{core::PCWSTR, Win32::Security::Cryptography::*};
 
 pub const MAGIC: &[u8; 8] = b"XLBKENC1";
 pub const MAX_PLAINTEXT: usize = 128 * 1024 * 1024;
+/// Also for a password that is too short: every backup has a longer one.
+pub const WRONG_PASSWORD: &str = "Wrong password, or the file is damaged.";
 const KDF_ROUNDS: u64 = 350_000;
 const SALT: usize = 16;
 const NONCE: usize = 12;
@@ -59,8 +61,11 @@ fn algorithm(name: PCWSTR, hmac: bool) -> Result<Algorithm, String> {
     )?;
     Ok(Algorithm(h))
 }
+fn passphrase_fits(password: &str) -> bool {
+    password.chars().count() >= 14 && password.len() <= 256
+}
 fn derive(password: &str, salt: &[u8]) -> Result<[u8; 32], String> {
-    if password.chars().count() < 14 || password.len() > 256 {
+    if !passphrase_fits(password) {
         return Err("Backup recovery passphrase must have 14–256 characters".into());
     }
     let h = algorithm(BCRYPT_SHA256_ALGORITHM, true)?;
@@ -142,14 +147,10 @@ fn cipher(
             )
         }
     };
-    ok(
-        status,
-        if decrypt {
-            "authenticated decryption (wrong passphrase or damaged file)"
-        } else {
-            "authenticated encryption"
-        },
-    )?;
+    if decrypt && status.0 < 0 {
+        return Err(WRONG_PASSWORD.into());
+    }
+    ok(status, "authenticated encryption")?;
     if count as usize != body.len() {
         return Err("Encrypted length verification failed".into());
     }
@@ -179,6 +180,9 @@ pub fn decrypt(package: &[u8], passphrase: &str) -> Result<Vec<u8>, String> {
         || package.get(..8) != Some(MAGIC.as_slice())
     {
         return Err("Invalid XL Billing encrypted backup header".into());
+    }
+    if !passphrase_fits(passphrase) {
+        return Err(WRONG_PASSWORD.into());
     }
     let mut nonce = [0u8; NONCE];
     let mut tag = [0u8; TAG];
@@ -210,10 +214,15 @@ mod tests {
             decrypt(&encrypted, "An 18+ character synthetic recovery phrase").unwrap(),
             body
         );
-        assert!(decrypt(&encrypted, "An 18+ character wrong recovery phrase").is_err());
+        for wrong in ["An 18+ character wrong recovery phrase", "short"] {
+            assert_eq!(decrypt(&encrypted, wrong).unwrap_err(), WRONG_PASSWORD);
+        }
         let mut tampered = encrypted.clone();
         *tampered.last_mut().unwrap() ^= 1;
-        assert!(decrypt(&tampered, "An 18+ character synthetic recovery phrase").is_err());
+        assert_eq!(
+            decrypt(&tampered, "An 18+ character synthetic recovery phrase").unwrap_err(),
+            WRONG_PASSWORD
+        );
     }
     #[test]
     fn rejects_short_or_malformed_ciphertexts() {

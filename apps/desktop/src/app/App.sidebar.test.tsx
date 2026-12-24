@@ -16,6 +16,7 @@ import {
   party,
   record,
 } from '../features/invoice-entry/InvoiceEditor.fixtures';
+import { displayDate } from '../lib/money';
 import App from './App';
 import { openPage } from './testNavigation';
 
@@ -508,7 +509,7 @@ describe('sidebar', () => {
     expect(options.map((option) => option.textContent)).toEqual([
       `${party.name}Party`,
       `${item.name}Item`,
-      `${record.invoiceNumber}Invoice · ${party.name} · ${record.invoiceDate}`,
+      `${record.invoiceNumber}Invoice · ${party.name} · ${displayDate(record.invoiceDate)}`,
     ]);
     expect(search).toHaveAttribute('aria-activedescendant', options[0].id);
     await user.keyboard('{ArrowDown}');

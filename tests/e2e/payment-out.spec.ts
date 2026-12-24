@@ -428,3 +428,72 @@ test('A Both party shows To receive and To pay separately on Parties', async ({
   await expect(row.locator('.party-to-pay-amount')).toHaveText('₹50.00');
   await expect(row.locator('.party-due-amount')).toHaveText('₹105.00');
 });
+
+test('The supplier statement shows whole amounts at 1366 and 1280 (#232)', async ({
+  page,
+  request,
+}, testInfo) => {
+  const { items } = await seedMasters(request);
+  const supplier = await party(request, SUPPLIER, 'SUPPLIER');
+  // 10 × ₹10,00,000 = ₹1,00,00,000 for one bill.
+  const bill = await backendCommand<PurchaseBill>(request, 'create_purchase', {
+    input: purchase(
+      supplier,
+      items[0],
+      'e2e-crore',
+      isoDaysAgo(1),
+      '100000000',
+    ),
+  });
+  await backendCommand(request, 'create_payment_out', {
+    input: {
+      idempotencyKey: 'e2e-crore-paid',
+      supplierId: supplier.id,
+      paymentDate: isoDaysAgo(1),
+      amountPaise: '123456750',
+      method: 'CASH',
+      reference: 'A long reference that does not fit in a small window',
+      notes: '',
+      allocations: [
+        {
+          kind: 'PURCHASE',
+          targetId: bill.id,
+          amountPaise: '123456750',
+          expectedDuePaise: bill.toPayPaise,
+        },
+      ],
+    },
+  });
+  await page.goto('/');
+  await goToPage(page, 'Parties');
+  await page
+    .getByRole('button', { name: `Select Party ${SUPPLIER}`, exact: true })
+    .click();
+  const statement = page.getByRole('region', { name: 'Supplier statement' });
+  await expect(statement.locator('tfoot')).toContainText('₹87,65,432.50');
+  for (const width of [1366, 1280]) {
+    await page.setViewportSize({ width, height: 768 });
+    // No amount is cut, and the last column ends inside the box.
+    const cut = await statement.evaluate((box) => {
+      const edge = box.getBoundingClientRect().right;
+      return [...box.querySelectorAll('.text-right')]
+        .filter(
+          (cell) =>
+            cell.scrollWidth > cell.clientWidth + 1 ||
+            cell.getBoundingClientRect().right > edge + 1,
+        )
+        .map((cell) => cell.textContent);
+    });
+    expect(cut, `cut at ${width}`).toEqual([]);
+    await statement.screenshot({
+      path: testInfo.outputPath(`supplier-statement-${width}.png`),
+    });
+  }
+  // The long reference gives the room; the mouse shows all of it.
+  const reference = statement.getByRole('cell', { name: /A long reference/ });
+  await reference.hover();
+  await expect(reference).toHaveAttribute(
+    'title',
+    /A long reference that does not fit in a small window/,
+  );
+});

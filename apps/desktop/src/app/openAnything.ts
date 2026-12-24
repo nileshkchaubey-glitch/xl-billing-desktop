@@ -3,6 +3,7 @@ import type {
   Item,
   Party,
 } from '../../../../packages/contracts';
+import { displayDate } from '../lib/money';
 
 /** A page the sidebar can open. Keywords are extra words that also find it. */
 export type OpenPage<View extends string> = {
@@ -92,7 +93,7 @@ export function searchAnything<View extends string>(
       kind: 'invoice',
       id: `invoice-${invoice.id}`,
       label: invoice.invoiceNumber,
-      detail: `Invoice · ${invoice.partyName} · ${invoice.invoiceDate}`,
+      detail: `Invoice · ${invoice.partyName} · ${displayDate(invoice.invoiceDate)}`,
       invoice,
     });
   return results;

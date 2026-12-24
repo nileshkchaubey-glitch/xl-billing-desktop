@@ -188,6 +188,9 @@ describe('Stock Count', () => {
     const grid = await screen.findByRole('region', {
       name: 'Stock count items',
     });
+    // A name that is cut in a small window shows in full on the mouse (#232).
+    for (const name of within(grid).getAllByRole('rowheader'))
+      expect(name).toHaveAttribute('title', name.textContent);
     // Items without stock rows are not on the sheet.
     expect(within(grid).queryByText('Synthetic New')).toBeNull();
     await firstLineInUse();

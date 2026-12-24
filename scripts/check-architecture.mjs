@@ -28,6 +28,8 @@ const featureFileEdges = new Set([
   `${sourceRoot}features/invoice-entry/PartyHistory.tsx:${sourceRoot}features/invoices/InvoiceDocument`,
   // Sales reads saved invoice/payment lifecycle status, never financial mutation.
   `${sourceRoot}features/sales/SalesRegister.tsx:${sourceRoot}features/invoices/invoicePaymentStatus`,
+  // Last bills on Home uses the same read-only status words as Sales (#232).
+  `${sourceRoot}features/dashboard/Dashboard.tsx:${sourceRoot}features/invoices/invoicePaymentStatus`,
   // Print Settings reuses the immutable invoice document and pure visibility options.
   `${sourceRoot}features/settings/InvoicePrintSettings.tsx:${sourceRoot}features/invoices/InvoiceDocument`,
   `${sourceRoot}features/settings/InvoicePrintSettings.tsx:${sourceRoot}features/invoices/printOptions`,

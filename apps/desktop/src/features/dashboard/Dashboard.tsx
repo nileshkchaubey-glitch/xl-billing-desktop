@@ -11,6 +11,10 @@ import {
   ROW_FOCUS,
 } from '../../components/register/rowKeyboard';
 import { StatusBadge } from '../../components/StatusBadge';
+import {
+  invoicePaymentStatus,
+  invoiceStatusTone,
+} from '../invoices/invoicePaymentStatus';
 import { ErrorBanner, Field, Modal } from '../../components/ui';
 import {
   displayDate,
@@ -333,7 +337,13 @@ export function Dashboard({
                       </thead>
                       <tbody>
                         {data.recentInvoices.map((row) => {
-                          const paid = BigInt(row.balancePaise) === 0n;
+                          // The same words as on the Sale list (#232); only a
+                          // bill with nothing paid says Due here.
+                          const state = invoicePaymentStatus({
+                            status: 'ISSUED',
+                            totalPaise: row.debitPaise,
+                            balancePaise: row.balancePaise,
+                          });
                           return (
                             <tr key={row.id}>
                               <td>
@@ -352,8 +362,8 @@ export function Dashboard({
                                 {money(row.debitPaise)}
                               </td>
                               <td>
-                                <StatusBadge tone={paid ? 'paid' : 'due'}>
-                                  {paid ? 'Paid' : 'Due'}
+                                <StatusBadge tone={invoiceStatusTone(state)}>
+                                  {state === 'Unpaid' ? 'Due' : state}
                                 </StatusBadge>
                               </td>
                               <td className="sales-money">

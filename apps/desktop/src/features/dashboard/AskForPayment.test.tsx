@@ -274,6 +274,41 @@ describe('Payment reminder', () => {
   });
 });
 describe('Last bills', () => {
+  it('shows a part paid bill as on the Sale list (#232)', async () => {
+    const p = await props();
+    vi.mocked(p.api.dashboard).mockResolvedValue({
+      ...(await p.api.dashboard(selection, null)),
+      invoiceCount: 3,
+      recentInvoices: [
+        { ...rows[0], reference: 'PART' },
+        { ...rows[1], reference: 'UNPAID', balancePaise: '1000' },
+        { ...rows[2], reference: 'PAID', balancePaise: '0' },
+      ],
+    });
+    render(
+      <Dashboard
+        api={p.api}
+        selection={selection}
+        onSelection={vi.fn()}
+        comparisonSelection={{ mode: 'Off', custom: null }}
+        onComparison={vi.fn()}
+        onViewInvoices={vi.fn()}
+        onOpenInvoice={vi.fn()}
+        onQuickPayInvoice={vi.fn()}
+      />,
+    );
+    for (const [bill, status, due] of [
+      ['PART', 'Partially paid', '₹5.00'],
+      ['UNPAID', 'Due', '₹10.00'],
+      ['PAID', 'Paid', '₹0.00'],
+    ]) {
+      const cells = within(
+        (await screen.findByRole('button', { name: bill })).closest('tr')!,
+      ).getAllByRole('cell');
+      expect(cells[4]).toHaveTextContent(new RegExp(`^${status}$`));
+      expect(cells[5]).toHaveTextContent(due);
+    }
+  });
   it('blocks duplicate quick-pay requests and hides Receive for zero/negative balances and opening records', async () => {
     const p = await props();
     const data = {
