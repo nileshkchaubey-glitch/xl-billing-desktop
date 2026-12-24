@@ -624,7 +624,7 @@ export const importedRecordsAcceptance = async () => {
     const backup = await native('create_backup', {
       destinationDirectory: resolve(output, 'native-migrated-backup'),
     });
-    assert.equal(backup.manifest.schemaVersion, 15);
+    assert.equal(backup.manifest.schemaVersion, 16);
     recoveredDirectory = resolve(output, 'native-migrated-recovery');
     await native('restore_backup', {
       backupDirectory: backup.directory,

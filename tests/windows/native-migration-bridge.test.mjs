@@ -56,7 +56,7 @@ async function fixture(behavior) {
             req.command === 'health'
               ? {
                   databasePath: expectedDatabasePath,
-                  schemaVersion: 15,
+                  schemaVersion: 16,
                   integrity: 'ok',
                   foreignKeyViolations: 0,
                 }

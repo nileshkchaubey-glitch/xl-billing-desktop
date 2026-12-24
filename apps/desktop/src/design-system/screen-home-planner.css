@@ -1,0 +1,252 @@
+/* Planner on Home (#188). Values only from tokens.css. Movement is small, and it is
+   off when Windows has animations off. The frame and the day buttons are the
+   .home-panel and .home-kind rules in screen-home.css. */
+@media screen {
+  .home-planner {
+    position: relative;
+    background: linear-gradient(165deg, var(--accent-soft), var(--panel) 120px);
+  }
+  .home-plan-count {
+    display: flex;
+    flex: none;
+    white-space: nowrap;
+    align-items: center;
+    gap: var(--sp-8);
+  }
+  .home-ring {
+    width: 24px;
+    height: 24px;
+    stroke: var(--line);
+    stroke-width: 4px;
+    transform: rotate(-90deg);
+  }
+  .home-ring-part {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 300ms ease-out;
+  }
+  .home-ring:not(.home-ring--full) .home-ring-part[stroke-dashoffset='100'] {
+    stroke: none;
+  }
+  .home-ring--full .home-ring-part {
+    stroke: var(--paid);
+  }
+  .home-plan-add {
+    margin-top: var(--sp-12);
+  }
+  .home-plan-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-8);
+    margin-top: var(--sp-8);
+  }
+  .home-plan-buttons {
+    display: flex;
+    gap: var(--sp-8);
+  }
+  .home-jobs,
+  .home-notes {
+    display: grid;
+    margin: var(--sp-8) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .home-notes {
+    gap: var(--sp-8);
+  }
+  .home-job,
+  .home-note {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-8);
+    min-height: 40px;
+  }
+  .home-job {
+    border-top: 1px solid var(--line);
+  }
+  .home-job:first-child {
+    border-top: 0;
+  }
+  .home-job > :is(span, .home-small) {
+    flex: none;
+  }
+  .home-note {
+    padding: 0 var(--sp-4) 0 var(--sp-12);
+    border-radius: var(--r-6);
+    background: var(--part-soft);
+  }
+
+  /* The round tick: it fills, the mark draws itself, one ring runs out. */
+  :is(.home-tick, #form-parts) {
+    position: relative;
+    flex: none;
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 2px solid var(--field-line);
+    border-radius: var(--r-full);
+    appearance: none;
+    background: var(--panel);
+    cursor: pointer;
+    transition:
+      background-color 150ms,
+      border-color 150ms;
+  }
+  :is(.home-tick, #form-parts):hover {
+    border-color: var(--accent);
+  }
+  :is(.home-tick, #form-parts):checked {
+    border-color: var(--paid);
+    background: var(--paid);
+  }
+  :is(.home-tick, #form-parts):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  :is(.home-tick, #form-parts)::before {
+    position: absolute;
+    top: 3px;
+    left: 7px;
+    width: 6px;
+    height: 11px;
+    border: solid var(--panel);
+    border-width: 0 2px 2px 0;
+    clip-path: inset(0 0 100% 0);
+    content: '';
+    transform: rotate(45deg);
+  }
+  :is(.home-tick, #form-parts):checked::before {
+    clip-path: inset(-2px);
+    transition: clip-path 200ms 80ms ease-out;
+  }
+  :is(.home-tick, #form-parts)::after {
+    position: absolute;
+    border-radius: var(--r-full);
+    box-shadow: 0 0 0 2px var(--paid);
+    content: '';
+    inset: -2px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .home-jobs :is(.home-tick, #form-parts):checked:focus::after {
+    animation: home-ring-out 450ms ease-out;
+  }
+
+  .home-plan-text {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: var(--sp-8) 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: text;
+  }
+  .home-plan-text span {
+    background: linear-gradient(currentColor, currentColor) 0 55% / 0 1px
+      no-repeat;
+    transition: background-size 250ms ease-out;
+  }
+  .home-job--done .home-plan-text {
+    color: var(--text-2);
+  }
+  .home-job--done .home-plan-text span {
+    background-size: 100% 1px;
+  }
+  :is(.home-plan-edit, #form-parts) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .home-plan-delete {
+    display: grid;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-6);
+    background: none;
+    color: var(--text-2);
+    cursor: pointer;
+    place-items: center;
+  }
+  :is(.home-plan-delete, .home-done-open) .ui-icon {
+    width: 18px;
+    height: 18px;
+  }
+  .home-plan-delete:hover {
+    background: var(--due-soft);
+    color: var(--due);
+  }
+  :is(
+    .home-plan-text,
+    .home-plan-delete,
+    .home-done-open,
+    .home-plan-gone button
+  ):focus-visible {
+    border-radius: var(--r-6);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .home-plan-gone {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-8);
+    margin: var(--sp-8) 0 0;
+    padding: var(--sp-4) var(--sp-12);
+    border-radius: var(--r-6);
+    background: var(--off-soft);
+    overflow-wrap: anywhere;
+  }
+  .home-plan-gone button,
+  .home-done-open {
+    min-height: 32px;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .home-done-open {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+    margin-top: var(--sp-8);
+    padding: 0;
+    color: var(--text-2);
+  }
+  .home-done-open .ui-icon {
+    transform: rotate(-90deg);
+    transition: transform 150ms;
+  }
+  .home-done-open[aria-expanded='true'] .ui-icon {
+    transform: none;
+  }
+  @keyframes home-ring-out {
+    from {
+      opacity: 0.8;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.7);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-planner *,
+    .home-planner *::before,
+    .home-planner *::after {
+      animation: none;
+      transition: none;
+    }
+  }
+}

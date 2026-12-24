@@ -36,6 +36,13 @@
 | ---------------------------------------- | ---------------------- |
 | Close Choose what shows or a dialog      | Escape                 |
 | Sales trend: move between days or months | Left/Right, Home / End |
+| Planner: add a job                       | Enter                  |
+| Planner: add a note                      | Shift+Enter            |
+| Planner: clear the box                   | Escape                 |
+| Planner: tick a job, or take it back     | Space                  |
+| Planner: change the words, then save     | Enter, then Enter      |
+| Planner: keep the old words              | Escape                 |
+| Planner: close the Undo line             | Escape                 |
 
 ## New Purchase
 

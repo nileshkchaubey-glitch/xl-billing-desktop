@@ -196,6 +196,21 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
                 .map_err(|e| e.to_string())?,
         )?),
         "stock_purchase_overview" => ser(db.stock_purchase_overview()?),
+        "list_planner_lines" => ser(db.list_planner_lines(&parse(&args, "today")?)?),
+        "add_planner_line" => {
+            ser(db.add_planner_line(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        }
+        "change_planner_line" => {
+            ser(db.change_planner_line(&parse(&args, "id")?, &parse(&args, "text")?)?)
+        }
+        "tick_planner_line" => ser(db.tick_planner_line(
+            &parse(&args, "id")?,
+            serde_json::from_value(args["doneOn"].clone()).map_err(|e| e.to_string())?,
+        )?),
+        "delete_planner_line" => {
+            db.delete_planner_line(&parse(&args, "id")?)?;
+            Ok(Value::Null)
+        }
         "last_rate" => {
             serde_json::to_value(db.last_rate(&parse(&args, "partyId")?, &parse(&args, "itemId")?)?)
                 .map_err(|e| e.to_string())

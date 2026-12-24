@@ -30,7 +30,7 @@ it('turns parts off and on at once, and says how many are hidden', async () => {
   await user.click(opener());
   expect(opener()).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByRole('switch', { name: 'Sales trend' })).toHaveFocus();
-  expect(screen.getAllByRole('switch')).toHaveLength(4);
+  expect(screen.getAllByRole('switch')).toHaveLength(5);
   expect(
     screen.getByRole('button', { name: 'Show everything' }),
   ).toBeDisabled();

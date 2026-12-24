@@ -13,6 +13,7 @@ import type {
   DashboardPeriod,
   DashboardProjection,
 } from '../../../../../packages/contracts';
+import { ToastProvider } from '../../components/SaveMessages';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 import { Home } from './Home';
 import { homeActions, periodOnly } from './Home.fixtures';
@@ -76,7 +77,7 @@ function setup(api: BillingApi) {
       />
     );
   }
-  render(<Subject />);
+  render(<Subject />, { wrapper: ToastProvider });
   return { user: userEvent.setup(), ...actions };
 }
 describe('Dashboard period flow', () => {

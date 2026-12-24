@@ -242,7 +242,7 @@ export async function defaultTemplateAcceptance() {
     await unchangedFinance();
     assert.deepEqual(await native('get_preferences'), expected);
     const health = await native('health');
-    assert.equal(health.schemaVersion, 15);
+    assert.equal(health.schemaVersion, 16);
     assert.equal(health.integrity, 'ok');
     assert.equal(health.foreignKeyViolations, 0);
     await screenshot('default-template-f9-native');

@@ -1325,3 +1325,31 @@ dto!(StockPurchaseOverview {
     to_pay_paise: String,
     suppliers_to_pay: i64
 });
+
+// Planner on Home (#188, migration 0016). Jobs to tick and short notes, no money.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum PlannerKind {
+    Job,
+    Note,
+}
+dto!(PlannerLine {
+    id: String,
+    kind: PlannerKind,
+    text: String,
+    /// The day to do the job, or null for any day. Always null for a note.
+    day: Option<String>,
+    /// The day the job was ticked. Always null for a note.
+    done_on: Option<String>,
+    created_at: String
+});
+dto!(PlannerLineInput {
+    /// Made by the form. It is the request key too: the same line again adds nothing.
+    id: String,
+    kind: PlannerKind,
+    text: String,
+    day: Option<String>,
+    done_on: Option<String>,
+    /// Null for a new line. Undo sends the old time, so the line gets its old place.
+    created_at: Option<String>
+});

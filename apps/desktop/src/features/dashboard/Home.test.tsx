@@ -5,6 +5,7 @@ import type {
   BillingApi,
   StockSummaryRow,
 } from '../../../../../packages/contracts';
+import { ToastProvider } from '../../components/SaveMessages';
 import { todayInIndia } from '../../lib/money';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 import { shiftDays } from './dashboardPeriod';
@@ -88,15 +89,17 @@ function show(api: BillingApi) {
     toDate: '2026-09-30',
   };
   render(
-    <Home
-      api={api}
-      parties={[]}
-      selection={month}
-      onSelection={vi.fn()}
-      comparisonSelection={{ mode: 'Off', custom: null }}
-      onComparison={vi.fn()}
-      {...actions}
-    />,
+    <ToastProvider>
+      <Home
+        api={api}
+        parties={[]}
+        selection={month}
+        onSelection={vi.fn()}
+        comparisonSelection={{ mode: 'Off', custom: null }}
+        onComparison={vi.fn()}
+        {...actions}
+      />
+    </ToastProvider>,
   );
   return { user: userEvent.setup(), ...actions };
 }
@@ -208,6 +211,32 @@ describe('the four cards of now', () => {
     await user.click(screen.getByRole('button', { name: 'Load stock again' }));
     expect(await screen.findByText('All items OK')).toBeVisible();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('Planner on Home', () => {
+  it('reads after the numbers of today, and hides nothing when it fails', async () => {
+    const api = makeApi({
+      listPlannerLines: vi.fn().mockRejectedValue(new Error('Synthetic')),
+    });
+    let answer = () => {};
+    const good = dayReads(api);
+    api.dashboard = vi.fn(async (...scope: Parameters<typeof good>) => {
+      if (scope[0].fromDate === today)
+        await new Promise<void>((resolve) => (answer = resolve));
+      return good(...scope);
+    });
+    show(api);
+    expect(await screen.findByTestId('dashboard-sales')).toHaveTextContent(
+      '₹999.00',
+    );
+    expect(api.listPlannerLines).not.toHaveBeenCalled();
+    answer();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not load the planner. Synthetic',
+    );
+    expect(api.listPlannerLines).toHaveBeenCalledExactlyOnceWith(today);
+    expect(screen.getByTestId('home-sale-today')).toHaveTextContent('₹123.00');
   });
 });
 

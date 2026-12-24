@@ -72,6 +72,7 @@ function Subject(p: Partial<HomeProps> & Awaited<ReturnType<typeof props>>) {
           presentation={{
             format: 'Line',
             trend: false,
+            plan: false,
             recent: false,
             stock: false,
             insights: true,

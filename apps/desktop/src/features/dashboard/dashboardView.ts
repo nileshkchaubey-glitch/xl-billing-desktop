@@ -9,6 +9,7 @@ export type TrendFormat = (typeof trendFormats)[number];
 export const optionalSections = [
   { key: 'trend', label: 'Sales trend', text: 'The chart of each day' },
   { key: 'recent', label: 'Last bills', text: 'The newest 5 bills' },
+  { key: 'plan', label: 'Planner', text: 'Your jobs to tick and short notes' },
   {
     key: 'insights',
     label: 'Ask for payment',
@@ -24,6 +25,7 @@ export type DashboardPresentation = {
 export const defaultPresentation: DashboardPresentation = {
   format: 'Bar',
   trend: true,
+  plan: true,
   insights: true,
   recent: true,
   stock: true,

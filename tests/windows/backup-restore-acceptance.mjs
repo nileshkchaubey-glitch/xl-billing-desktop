@@ -51,7 +51,7 @@ export const verifiedBackupAndIsolatedRestore = async () => {
     },
   });
   const backup = await native('create_backup', { destinationDirectory });
-  assert.equal(backup.manifest.schemaVersion, 15);
+  assert.equal(backup.manifest.schemaVersion, 16);
   assert.ok(backup.manifest.databaseBytes > 0);
   assert.match(backup.manifest.databaseSha256, /^[a-f0-9]{64}$/);
   assert.deepEqual(
