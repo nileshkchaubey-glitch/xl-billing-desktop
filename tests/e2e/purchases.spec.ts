@@ -264,3 +264,64 @@ test('edit a purchase with a reason, then move another to the Recycle Bin', asyn
   await expect(binRow).toContainText('Synthetic duplicate');
   await expect(binRow).toContainText('₹6.00');
 });
+
+// #222: a paid purchase used to let the user fill in everything and refuse at save.
+test('a paid purchase cannot be changed until its Payment-Out is reversed', async ({
+  page,
+  request,
+}) => {
+  const { items, supplier } = await seed(request);
+  const bill = await createPurchase(request, supplier, items[0], 'e2e-p', '4');
+  const paid = await backendCommand<{ id: string }>(
+    request,
+    'create_payment_out',
+    {
+      input: {
+        idempotencyKey: 'purchases-e2e-paid',
+        supplierId: supplier.id,
+        amountPaise: '300',
+        paymentDate: todayIso(),
+        method: 'Cash',
+        reference: '',
+        notes: '',
+        allocations: [
+          {
+            kind: 'PURCHASE',
+            targetId: bill.id,
+            amountPaise: '300',
+            expectedDuePaise: '800',
+          },
+        ],
+      },
+    },
+  );
+  await page.goto('/');
+  await goToPage(page, 'Purchases');
+  const open = page.getByRole('button', {
+    name: `Open purchase ${bill.purchaseNumber}`,
+    exact: true,
+  });
+  await open.click();
+  const buttons = ['Edit purchase', 'Cancel purchase', 'Move to Recycle Bin'];
+  for (const name of buttons)
+    await expect(
+      page.getByRole('button', { name, exact: true }),
+    ).toBeDisabled();
+  const why = page.getByText(/^This purchase has a payment/);
+  await expect(why).toBeVisible();
+
+  await backendCommand(request, 'reverse_payment_out', {
+    input: {
+      paymentId: paid.id,
+      idempotencyKey: 'purchases-e2e-reversed',
+      reason: 'Synthetic mistake',
+    },
+  });
+  await page
+    .getByRole('button', { name: 'Back to Purchases', exact: true })
+    .click();
+  await open.click();
+  await expect(why).toBeHidden();
+  for (const name of buttons)
+    await expect(page.getByRole('button', { name, exact: true })).toBeEnabled();
+});

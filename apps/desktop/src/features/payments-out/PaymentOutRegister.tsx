@@ -228,9 +228,7 @@ export function PaymentOutRegister({
         reason,
       });
       setReversing(null);
-      toast.saved(
-        'Payment-Out reversed. It is in the Recycle Bin. The bills are due again.',
-      );
+      toast.saved('Payment-Out reversed. The bills are due again.');
       await onReversed();
     } catch (cause) {
       setDialogError(errorMessage(cause));
@@ -456,7 +454,7 @@ export function PaymentOutRegister({
             if (!open && !lock.current) setReversing(null);
           }}
           title="Reverse Payment-Out?"
-          description={`${money(reversing.amountPaise)} paid to ${reversing.supplierName} on ${displayDate(reversing.paymentDate)} will be reversed. The bills it paid will be due again. The payment moves to the Recycle Bin and stays in the history.`}
+          description={`${money(reversing.amountPaise)} paid to ${reversing.supplierName} on ${displayDate(reversing.paymentDate)} will be reversed. The bills it paid will be due again. The payment stays in the list as Reversed.`}
           onCloseAutoFocus={focusOpenedRow}
         >
           <form
@@ -552,10 +550,8 @@ function PaymentOutDetailView({
         )}
         {binEntry && (
           <div>
-            <dt>Recycle Bin</dt>
-            <dd>
-              Moved on {displayDate(todayInIndia(new Date(binEntry.deletedAt)))}
-            </dd>
+            <dt>Reversed on</dt>
+            <dd>{displayDate(todayInIndia(new Date(binEntry.deletedAt)))}</dd>
           </div>
         )}
       </dl>

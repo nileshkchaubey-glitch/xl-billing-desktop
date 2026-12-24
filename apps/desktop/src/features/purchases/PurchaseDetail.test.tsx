@@ -142,6 +142,38 @@ describe('Purchase page', () => {
     ).toBeDisabled();
   });
 
+  it('locks Edit, Cancel and bin while a payment is on the bill and says what to do (#222)', async () => {
+    const line =
+      'This purchase has a payment, so it cannot be edited or cancelled. Reverse the payment in Payment-Out first.';
+    const changes = ['Edit purchase', 'Cancel purchase', 'Move to Recycle Bin'];
+    const partPaid = detailOf(registerRows[0]);
+    partPaid.purchase = {
+      ...partPaid.purchase,
+      paidPaise: '100',
+      toPayPaise: '82000',
+    };
+    const live = liveApi();
+    live.set(partPaid);
+    const user = await openBill(live.api);
+    for (const name of changes)
+      expect(screen.getByRole('button', { name })).toBeDisabled();
+    expect(screen.getByText(line)).toBeVisible();
+    // The rest can still be paid.
+    expect(screen.getByRole('button', { name: 'Quick Pay' })).toBeEnabled();
+
+    // Opened again after the payment is reversed: everything is on.
+    live.set(detailOf(registerRows[0]));
+    await user.click(screen.getByRole('button', { name: 'Back to Purchases' }));
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Open purchase PUR/2026-27/000001',
+      }),
+    );
+    await waitFor(() => expect(screen.queryByText(line)).toBeNull());
+    for (const name of changes)
+      expect(screen.getByRole('button', { name })).toBeEnabled();
+  });
+
   it('moves to the Recycle Bin with a reason, and the Recycle Bin lists it as a Purchase', async () => {
     const movePurchaseToBin = vi.fn().mockResolvedValue({});
     const live = liveApi({ movePurchaseToBin });

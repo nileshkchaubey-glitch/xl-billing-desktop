@@ -439,6 +439,10 @@ describe('Payment-Out', () => {
     });
     expect(confirm).toBeDisabled();
     expect(within(dialog).getByRole('textbox')).toHaveFocus();
+    // The Recycle Bin page does not list it, so nothing here may say so (#222).
+    expect(dialog).toHaveAccessibleDescription(
+      /The payment stays in the list as Reversed\.$/,
+    );
     // Alt+A and F8 belong to the form, never to an open dialog.
     await user.keyboard('{F8}');
     expect(api.createPaymentOut).not.toHaveBeenCalled();
@@ -453,9 +457,7 @@ describe('Payment-Out', () => {
       reason: 'Paid twice by mistake',
     });
     expect(
-      await screen.findByText(
-        'Payment-Out reversed. It is in the Recycle Bin. The bills are due again.',
-      ),
+      await screen.findByText('Payment-Out reversed. The bills are due again.'),
     ).toBeVisible();
     expect(changed).toHaveBeenCalled();
     await waitFor(() => expect(viewButton).toHaveFocus());
