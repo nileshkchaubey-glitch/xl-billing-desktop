@@ -1,8 +1,11 @@
 import type { KeyboardEvent } from 'react';
 
 /** Goes to a field; the text of a box is selected, so typing replaces it. */
-export function goToField(field: HTMLElement | null | undefined) {
-  field?.focus();
+export function goToField(
+  field: HTMLElement | null | undefined,
+  options?: FocusOptions,
+) {
+  field?.focus(options);
   if (field instanceof HTMLInputElement) field.select();
 }
 

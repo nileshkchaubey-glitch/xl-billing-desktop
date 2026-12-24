@@ -22,7 +22,8 @@ import type {
   WordSizeService,
 } from '../../../../packages/contracts';
 import { DiscardDialog } from '../components/DiscardDialog';
-import { UnsavedDialogContext } from '../components/FormDialog';
+import { OpenDialogContext, type OpenDialog } from '../components/FormDialog';
+import { useAmountClick } from '../components/useAmountClick';
 import { ToastProvider, useToast } from '../components/SaveMessages';
 import { ErrorBanner, Modal } from '../components/ui';
 import { Icon } from '../components/Icon';
@@ -362,9 +363,10 @@ function Workspace({
     view === 'edit-purchase';
   const sidebarVisible = !billingOpen || billingLayout === 'expanded';
   const cloud = useCloudBackupStatus(api, !!data?.business);
+  useAmountClick();
   const [dirty, setDirty] = useState(false);
-  // Something is typed in an open add or edit dialog, like Add Party (#231).
-  const [dialogDirty, setDialogDirty] = useState(false);
+  // An add or edit dialog on top of the page, like Add Party (#231).
+  const [openDialog, setOpenDialog] = useState<OpenDialog | null>(null);
   const [busy, setBusy] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
@@ -514,10 +516,13 @@ function Workspace({
   const [purchase, setPurchase] = useState<PurchaseDetail | null>(null);
   const flushDraft = useCallback(
     () =>
-      purchaseOpen
-        ? purchaseEditor.current?.flushDraft()
-        : editor.current?.flushDraft(),
-    [purchaseOpen],
+      // An empty bill under an Add dialog leaves no draft.
+      !dirty
+        ? undefined
+        : purchaseOpen
+          ? purchaseEditor.current?.flushDraft()
+          : editor.current?.flushDraft(),
+    [dirty, purchaseOpen],
   );
   // Typed work without a draft: a receipt, a Payment-Out, the opening To pay on
   // Parties, the two stock pages, or Settings.
@@ -537,7 +542,10 @@ function Workspace({
                 : null;
   const plainFormOpen = plainForm !== null;
   // Only the dialog on top has typed work, not the page under it.
-  const onlyDialogTyped = dialogDirty && !dirty && !busy;
+  const onlyDialogTyped = !!openDialog?.typed && !dirty;
+  // New Sale and New Purchase are "busy" as long as their Add dialog is open.
+  // Then only a save of that dialog is a reason to wait (#235).
+  const saving = openDialog ? openDialog.saving : busy;
   const [purchaseVersion, setPurchaseVersion] = useState(0);
   const {
     closeDialog,
@@ -547,8 +555,8 @@ function Workspace({
     closeError,
     keepDraftAndClose,
   } = useWindowCloseProtection({
-    dirty: dirty || dialogDirty,
-    busy: busy || backupBusy,
+    dirty: dirty || !!openDialog?.typed,
+    busy: saving || backupBusy,
     flushDraft,
     onUnavailable: setBanner,
     beforeClose: data?.business ? () => api.cloudBackupOnClose() : undefined,
@@ -1676,15 +1684,19 @@ function Workspace({
               ? 'What you typed is not saved.'
               : view === 'edit' || purchaseEditing
                 ? `The changes to this ${billName} are not saved. The saved ${billName} stays as it was.`
-                : `The draft stays on this PC, so you can finish the ${billName} later. It is not a saved ${billName} yet.`
+                : `The draft stays on this PC, so you can finish the ${billName} later. It is not a saved ${billName} yet.${
+                    openDialog?.typed
+                      ? ` What you typed in ${openDialog.title} is not kept.`
+                      : ''
+                  }`
         }
       >
         <ErrorBanner message={closeError} />
-        {(busy || backupBusy) && (
+        {(saving || backupBusy) && (
           <p className="muted">
             {backupBusy
               ? 'Please wait for the backup or recovery operation to finish.'
-              : plainFormOpen
+              : plainFormOpen || openDialog
                 ? 'Please wait for the save to finish.'
                 : `Please wait. The ${billName} is being saved.`}
           </p>
@@ -1699,7 +1711,7 @@ function Workspace({
           </button>
           <button
             className="button primary"
-            disabled={busy || backupBusy || closing}
+            disabled={saving || backupBusy || closing}
             onClick={keepDraftAndClose}
           >
             {view === 'edit' ||
@@ -1719,9 +1731,7 @@ function Workspace({
   );
   return (
     <ShopContext.Provider value={data.business}>
-      <UnsavedDialogContext value={setDialogDirty}>
-        {workspace}
-      </UnsavedDialogContext>
+      <OpenDialogContext value={setOpenDialog}>{workspace}</OpenDialogContext>
     </ShopContext.Provider>
   );
 }

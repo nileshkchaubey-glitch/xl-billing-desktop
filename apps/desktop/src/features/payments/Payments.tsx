@@ -10,6 +10,7 @@ import type {
 } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { enterNext } from '../../components/enterNext';
+import { goToField } from '../../components/entryKeys';
 import { DateInput } from '../../components/DateInput';
 import { Button, Input, Select } from '../../components/FormControls';
 import { LastSaved, useToast } from '../../components/SaveMessages';
@@ -530,7 +531,7 @@ export function Payments({
                   value={partyId}
                   options={partyOptions}
                   onChange={chooseParty}
-                  onChosen={() => amountInput.current?.focus()}
+                  onChosen={() => goToField(amountInput.current)}
                   inputRef={(element) => {
                     partyInput.current = element;
                   }}

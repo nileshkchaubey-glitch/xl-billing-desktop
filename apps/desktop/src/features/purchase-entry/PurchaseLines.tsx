@@ -15,6 +15,7 @@ import type {
 import { Autocomplete } from '../../components/Autocomplete';
 import { money } from '../../lib/money';
 import { createLocalItemSearch } from '../invoice-entry/localItemSearch';
+import { goToField } from '../../components/entryKeys';
 import { revealRow } from '../../components/revealRow';
 import { formatQtyMilli, parseQtyMilli } from '../invoice-entry/stockHint';
 import { BuyRateInput } from './BuyRateInput';
@@ -61,7 +62,7 @@ function advance(event: KeyboardEvent<HTMLInputElement>, nextLabel: string) {
     ?.querySelector<HTMLInputElement>(`input[aria-label="${nextLabel}"]`);
   if (next && !next.disabled) {
     event.preventDefault();
-    next.focus({ preventScroll: true });
+    goToField(next, { preventScroll: true });
   }
 }
 
@@ -195,7 +196,7 @@ export function PurchaseLines({
                         searchIds={itemSearch.search}
                         onChange={(id) => onChooseItem(index, id)}
                         onChosen={() =>
-                          packsInputs.current[index]?.focus({
+                          goToField(packsInputs.current[index], {
                             preventScroll: true,
                           })
                         }
@@ -261,6 +262,7 @@ export function PurchaseLines({
                       aria-invalid={bad === 'packs' || undefined}
                       aria-describedby={problemOf('packs')}
                       inputMode="numeric"
+                      data-number-box=""
                       placeholder="—"
                       value={line.packs}
                       onChange={(event) =>

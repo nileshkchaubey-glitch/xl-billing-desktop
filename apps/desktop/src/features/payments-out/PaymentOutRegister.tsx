@@ -300,7 +300,7 @@ export function PaymentOutRegister({
           <ListTable
             name="Payment-Out"
             ref={tableRef}
-            className="bill-table"
+            className="bill-table payment-out-table"
             onKeyDown={registerRowKeys(tableRef)}
           >
             <caption className="sr-only">

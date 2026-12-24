@@ -13,6 +13,7 @@ import { money, rupees, type EditorLine } from '../../lib/money';
 import type { InvoiceProblems } from './invoiceProblems';
 import type { InvoicePreview } from './invoiceSnapshot';
 import { createLocalItemSearch } from './localItemSearch';
+import { goToField } from '../../components/entryKeys';
 import { revealRow } from '../../components/revealRow';
 import { lineStockHints, type StockNow } from './stockHint';
 
@@ -67,7 +68,7 @@ function advanceEntryField(
     ?.querySelector<HTMLInputElement>(`input[aria-label="${nextLabel}"]`);
   if (next && !next.disabled) {
     event.preventDefault();
-    next.focus({ preventScroll: true });
+    goToField(next, { preventScroll: true });
   }
 }
 
@@ -203,7 +204,7 @@ export function InvoiceLines({
                           void onChooseItem(index, id);
                         }}
                         onChosen={() =>
-                          packsInputs.current[index]?.focus({
+                          goToField(packsInputs.current[index], {
                             preventScroll: true,
                           })
                         }
@@ -280,6 +281,7 @@ export function InvoiceLines({
                       aria-invalid={bad === 'packs' || undefined}
                       aria-describedby={problemOf('packs') ?? stockId}
                       inputMode="numeric"
+                      data-number-box=""
                       placeholder="—"
                       value={line.packs}
                       onChange={(event) =>

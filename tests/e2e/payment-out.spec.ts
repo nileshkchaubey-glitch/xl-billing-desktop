@@ -497,3 +497,93 @@ test('The supplier statement shows whole amounts at 1366 and 1280 (#232)', async
     /A long reference that does not fit in a small window/,
   );
 });
+
+test('Reverse is whole in the list on a small screen (#235)', async ({
+  page,
+  request,
+}, testInfo) => {
+  const { items } = await seedMasters(request);
+  const supplier = await party(
+    request,
+    'Demo Supplier with a very long name for the list — Synthetic',
+    'SUPPLIER',
+  );
+  const bill = await backendCommand<PurchaseBill>(request, 'create_purchase', {
+    input: purchase(supplier, items[0], 'e2e-wide', isoDaysAgo(1), '100000000'),
+  });
+  let due = BigInt(bill.toPayPaise);
+  const pay = async (key: string, amountPaise: string) => {
+    const payment = await backendCommand<{ id: string }>(
+      request,
+      'create_payment_out',
+      {
+        input: {
+          idempotencyKey: key,
+          supplierId: supplier.id,
+          paymentDate: isoDaysAgo(1),
+          amountPaise,
+          method: 'CASH',
+          reference: 'A long reference that does not fit in a small window',
+          notes: '',
+          allocations: [
+            {
+              kind: 'PURCHASE',
+              targetId: bill.id,
+              amountPaise,
+              expectedDuePaise: String(due),
+            },
+          ],
+        },
+      },
+    );
+    due -= BigInt(amountPaise);
+    return payment.id;
+  };
+  await backendCommand(request, 'reverse_payment_out', {
+    input: {
+      paymentId: await pay('e2e-wide-1', '3000'),
+      idempotencyKey: 'e2e-wide-reversed',
+      reason: 'A long reason for the reversal of this payment',
+    },
+  });
+  due += 3000n;
+  await pay('e2e-wide-2', '123456750');
+  await page.goto('/');
+  await goToPage(page, 'Payment-Out');
+  const list = page.getByRole('region', { name: 'Payment-Out records' });
+  await expect(list.locator('tbody tr')).toHaveCount(2);
+  await list.scrollIntoViewIfNeeded();
+  // 1350: the same screen with a scroll bar beside a long list.
+  for (const width of [1350, 1366, 1920]) {
+    await page.setViewportSize({ width, height: 768 });
+    const found = await list.evaluate((box) => {
+      const edge = box.getBoundingClientRect().right;
+      return {
+        sideways: box.scrollWidth - box.clientWidth,
+        cut: [...box.querySelectorAll('tbody button, tbody .text-right')]
+          .filter(
+            (part) =>
+              part.getBoundingClientRect().right > edge ||
+              part.scrollWidth > part.clientWidth + 1,
+          )
+          .map((part) => part.textContent),
+        columns: [...box.querySelectorAll('thead th')].map(
+          (cell) =>
+            `${cell.textContent} ${Math.round(cell.getBoundingClientRect().width)}`,
+        ),
+      };
+    });
+    expect(found, `at ${width}`).toMatchObject({ sideways: 0, cut: [] });
+    await list.screenshot({
+      path: testInfo.outputPath(`payment-out-list-${width}.png`),
+    });
+  }
+  // What is cut shows in full under the mouse.
+  const reason = list.getByRole('cell', { name: /A long reason/ });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await reason.hover();
+  await expect(reason).toHaveAttribute(
+    'title',
+    /A long reason for the reversal of this payment/,
+  );
+});

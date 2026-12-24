@@ -8,6 +8,7 @@ import type {
 } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { enterNext } from '../../components/enterNext';
+import { goToField } from '../../components/entryKeys';
 import { Button, Input, Select } from '../../components/FormControls';
 import { LastSaved, useToast } from '../../components/SaveMessages';
 import { ErrorBanner, Field } from '../../components/ui';
@@ -378,7 +379,7 @@ export function PaymentOutForm({
                 value={supplierId}
                 options={supplierOptions}
                 onChange={chooseSupplier}
-                onChosen={() => amountInput.current?.focus()}
+                onChosen={() => goToField(amountInput.current)}
                 inputRef={(element) => {
                   supplierInput.current = element;
                 }}
