@@ -1,9 +1,13 @@
-/* New Sale and Edit Invoice: more rows on the screen, less empty space.
+/* New Sale, Edit Invoice, New Purchase and Edit Purchase: more rows on the
+   screen, less empty space. What only a purchase has is in
+   screen-purchase-entry.css.
    Values only from tokens.css and brand.css. */
 @media screen {
   .app-shell.premium-workspace[data-billing-layout]:is(
       [data-screen='new'],
-      [data-screen='edit']
+      [data-screen='edit'],
+      [data-screen='new-purchase'],
+      [data-screen='edit-purchase']
     ) {
     /* Lower boxes, so more item rows fit. */
     --box-height: var(--control-low);
@@ -342,7 +346,9 @@
   @container billing (max-width: 1239px) {
     .app-shell.premium-workspace[data-billing-layout]:is(
         [data-screen='new'],
-        [data-screen='edit']
+        [data-screen='edit'],
+        [data-screen='new-purchase'],
+        [data-screen='edit-purchase']
       ) {
       .invoice-workspace {
         /* Room for the strip; the page keeps room for the Save bar itself. */
@@ -442,7 +448,9 @@
   @container billing (min-width: 1400px) {
     .app-shell.premium-workspace[data-billing-layout]:is(
         [data-screen='new'],
-        [data-screen='edit']
+        [data-screen='edit'],
+        [data-screen='new-purchase'],
+        [data-screen='edit-purchase']
       )
       .invoice-workspace {
       .invoice-entry-layout {
@@ -472,7 +480,9 @@
   @container billing (max-width: 830px) {
     .app-shell.premium-workspace[data-billing-layout]:is(
         [data-screen='new'],
-        [data-screen='edit']
+        [data-screen='edit'],
+        [data-screen='new-purchase'],
+        [data-screen='edit-purchase']
       )
       .invoice-workspace
       .line-table-wrap {
@@ -486,7 +496,9 @@
   @container billing (max-width: 960px) {
     .app-shell.premium-workspace[data-billing-layout]:is(
         [data-screen='new'],
-        [data-screen='edit']
+        [data-screen='edit'],
+        [data-screen='new-purchase'],
+        [data-screen='edit-purchase']
       )
       .invoice-workspace {
       .invoice-side {

@@ -1,0 +1,202 @@
+/* Lists and reports on paper (#215). A4: portrait, or landscape for a table with
+   many columns. Only for a list with a Print button and for Reports; the bill,
+   the receipt and the statements stay on A5 (print.css, statement-print.css). */
+@page list {
+  size: A4 portrait;
+  margin: 10mm;
+}
+@page wide-list {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  /* The menu, filters and buttons of a report stay on the screen. Its own name
+     is the title. */
+  .list-heading:has(+ .reports-layout),
+  .report-list,
+  .report-filter-row,
+  .report-results-bar .list-actions,
+  .report-heading > :is(button, .report-heading-chip) {
+    display: none;
+  }
+
+  .app-shell:has(.register-export, .reports-layout) {
+    page: list;
+    font-size: 11px;
+    line-height: 1.35;
+    color: #111;
+    overflow-wrap: anywhere;
+
+    &:has(
+      .report-table--wide,
+      .register-scroll thead th:nth-child(10),
+      .register-scroll td.text-right > small
+    ) {
+      page: wide-list;
+    }
+
+    /* The box of the table: no frame, nothing cut. */
+    :is(.card, .register-scroll) {
+      overflow: visible !important;
+      max-height: none !important;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+    h1 {
+      font-size: 18px;
+      letter-spacing: normal;
+    }
+    :is(h2, h3) {
+      margin: 0 0 4px;
+      font-size: 14px;
+    }
+    .report-heading h2 {
+      font-size: 18px;
+    }
+    p {
+      margin: 0 0 4px;
+    }
+    .register-scroll ~ * {
+      margin-top: 6px;
+    }
+    .register-toolbar {
+      padding: 4px 0;
+    }
+    .list-matches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      margin: 4px 0;
+    }
+    .report-kpi-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 24px;
+      margin: 6px 0;
+    }
+    .report-kpi-card > :is(strong, small) {
+      margin-left: 6px;
+    }
+
+    /* The table: whole words and amounts, headings on every page, rows that
+       stay together, and the Total only after the last row. */
+    .register-scroll table {
+      width: 100% !important;
+      min-width: 0 !important;
+      table-layout: auto !important;
+      border-collapse: collapse;
+    }
+    .register-scroll col {
+      width: auto !important;
+    }
+    .register-scroll thead {
+      display: table-header-group;
+    }
+    .register-scroll tfoot {
+      display: table-row-group;
+    }
+    .register-scroll tr {
+      break-inside: avoid;
+    }
+    /* The Total never stands alone on the last page. */
+    .register-scroll:has(tfoot) tbody > tr:last-child {
+      break-after: avoid;
+    }
+    .register-scroll :is(th, td) {
+      position: static;
+      width: auto;
+      min-width: 0;
+      max-width: none;
+      height: auto;
+      padding: 4px 6px;
+      overflow: visible;
+      border-bottom: 1px solid #c9ced6;
+      background: none;
+      color: #111;
+      font-size: 11px;
+      letter-spacing: normal;
+      line-height: 1.35;
+      text-transform: none;
+      vertical-align: top;
+      white-space: normal;
+      word-break: normal;
+    }
+    .register-scroll thead th {
+      border-bottom: 1px solid #111;
+      background: #eef0f3;
+      font-weight: 700;
+      vertical-align: bottom;
+    }
+    /* Room for whole words. Only a word that is wider than its column breaks,
+       so a very long name never pushes an amount off the paper. */
+    .register-scroll td {
+      min-width: 84px;
+    }
+    .register-scroll .report-reference {
+      min-width: 120px;
+    }
+    /* No room for a column of buttons. */
+    .register-scroll
+      :is(td:empty, .sales-actions-cell, td:has(> .text-button:only-child)) {
+      min-width: 0;
+    }
+    .register-scroll thead:has(.receipt-action-cell) ~ tfoot td:last-child {
+      display: none;
+    }
+    .register-scroll th {
+      overflow-wrap: normal;
+    }
+    .register-scroll :is(.text-right, .numeric, .sales-money, .payment-money) {
+      min-width: 0;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .register-scroll thead .text-right {
+      white-space: normal;
+    }
+    /* A bill number and a status stay in one line; names take the rest. */
+    .register-scroll
+      :is(
+        td:has(.invoice-link),
+        .sales-ordinal-cell,
+        .sales-date-cell,
+        .report-short,
+        .status-label,
+        .payment-out-bills small,
+        tfoot th
+      ) {
+      min-width: 0;
+      white-space: nowrap;
+    }
+    .register-scroll small {
+      display: inline-block;
+      margin: 0 0 0 6px;
+      color: #444;
+      font-size: 10px;
+    }
+    .register-scroll :is(.text-right, .numeric, .sales-money) small {
+      margin: 0 6px 0 0;
+    }
+    .register-scroll summary {
+      list-style: none;
+    }
+    .register-scroll tfoot :is(th, td) {
+      border-top: 2px solid #111;
+      font-weight: 700;
+    }
+    /* A button is only its text on paper. A heading that is a button would
+       also be missing from page 2 on. */
+    .register-scroll button {
+      display: contents;
+      color: inherit;
+      font: inherit;
+    }
+    .register-scroll :is(.text-button, thead .ui-icon) {
+      display: none;
+    }
+  }
+}

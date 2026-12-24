@@ -74,6 +74,20 @@ const lastPreview = (api: BillingApi) =>
   vi.mocked(api.previewPurchase).mock.calls.at(-1)?.[0] as PurchaseInput;
 
 describe('New Purchase', () => {
+  it('goes to Discount with F4 and from the dates to the first Item with Enter', async () => {
+    const user = await openPurchase(purchaseApi());
+    await user.keyboard('{F4}');
+    const discount = screen.getByRole('textbox', { name: 'Discount' });
+    expect(discount).toHaveFocus();
+    // The old text is selected, so typing replaces it.
+    await user.keyboard('5');
+    expect(discount).toHaveValue('5');
+    await user.click(screen.getByRole('textbox', { name: /^Bill date/ }));
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('textbox', { name: /^Due date/ })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('combobox', { name: 'Item 1' })).toHaveFocus();
+  });
   it('warns about a future bill date, not about a future due date, and still saves', async () => {
     const api = purchaseApi();
     const user = await openPurchase(api);
@@ -286,6 +300,8 @@ describe('New Purchase', () => {
     expect(screen.getByRole('note')).toHaveTextContent(
       'Rate jump: 30.0% higher than last buy — check before saving',
     );
+    // The Item box keeps a word about it when the row is not in use.
+    expect(screen.getByText('Check rate')).toHaveClass('line-stock-mark');
     await fillLine(user, 1, { rate: '0.70' });
     expect(screen.getByRole('note')).toHaveTextContent(
       'Rate drop: 30.0% lower than last buy',

@@ -176,7 +176,7 @@ export function ReportTable<T>({
                         ? 'text-right sales-money'
                         : column.long
                           ? 'report-name'
-                          : undefined
+                          : 'report-short'
                     }
                   >
                     {column.cell(row)}

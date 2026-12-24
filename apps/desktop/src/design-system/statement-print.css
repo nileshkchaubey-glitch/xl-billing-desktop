@@ -18,6 +18,9 @@
   padding-bottom: 12px;
   border-bottom: 2px solid #253f78;
 }
+.statement-print-shop strong {
+  font-size: 16px;
+}
 .statement-print-sheet h2 {
   margin: 5px 0 9px;
   font-size: 18px;
@@ -41,8 +44,7 @@
 .statement-print-sheet th {
   background: #eef3fb;
 }
-.statement-print-sheet td:nth-child(n + 3),
-.statement-print-sheet th:nth-child(n + 3) {
+.statement-print-sheet :is(td, th):is(:nth-child(n + 3), :last-child) {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -50,9 +52,13 @@
 .statement-print-sheet td:nth-child(2) {
   overflow-wrap: anywhere;
 }
+.statement-print-sheet td:first-child {
+  white-space: nowrap;
+}
 .statement-print-sheet td small {
   display: block;
   margin-top: 2px;
+  font-size: inherit;
 }
 .statement-print-sheet footer {
   margin-left: auto;
@@ -108,10 +114,10 @@
     border: 0 !important;
     padding: 0 !important;
     border-radius: 0 !important;
-    font-size: 9px !important;
+    font-size: 10px !important;
   }
   .statement-print-sheet table {
-    font-size: 8px !important;
+    font-size: 9px !important;
   }
   .statement-print-sheet th,
   .statement-print-sheet td {

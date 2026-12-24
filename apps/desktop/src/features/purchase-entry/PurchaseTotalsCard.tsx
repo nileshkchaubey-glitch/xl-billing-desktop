@@ -1,8 +1,9 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef } from 'react';
 import type {
   PaymentOutMethod,
   PurchaseTotals,
 } from '../../../../../packages/contracts';
+import { onEnter } from '../../components/entryKeys';
 import { Input, Select } from '../../components/FormControls';
 import { money, parseRupees } from '../../lib/money';
 import { signedMoney, type PurchaseForm } from './purchaseModel';
@@ -14,22 +15,6 @@ const PAID_NOW_METHODS: [PaymentOutMethod, string][] = [
   ['UPI', 'UPI'],
   ['OTHER', 'Other'],
 ];
-
-/** Enter moves on: Round-off → Paid now → Method → Reference (#101). */
-function enterTo(next: { current: HTMLElement | null }) {
-  return (event: KeyboardEvent<HTMLElement>) => {
-    if (
-      event.key !== 'Enter' ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey
-    )
-      return;
-    event.preventDefault();
-    next.current?.focus();
-  };
-}
 
 /** Balance preview (total − paid now); Rust saves the real payment. */
 function balanceOf(totalPaise: string | undefined, paidNow: string) {
@@ -77,6 +62,7 @@ export function PurchaseTotalsCard({
   onChange,
 }: Props) {
   const shown = (value: string | undefined) => (value ? money(value) : '—');
+  // Enter moves on: Round-off → Paid now → Method → Reference (#101).
   const paidNowInput = useRef<HTMLInputElement | null>(null);
   const methodInput = useRef<HTMLSelectElement | null>(null);
   const referenceInput = useRef<HTMLInputElement | null>(null);
@@ -119,7 +105,9 @@ export function PurchaseTotalsCard({
           </strong>
         </div>
         <div className="summary-row">
-          <label htmlFor="purchase-discount">Discount</label>
+          <label htmlFor="purchase-discount">
+            Discount <kbd aria-hidden="true">F4</kbd>
+          </label>
           <div className="inline-money">
             <Select
               aria-label="Discount type"
@@ -132,11 +120,13 @@ export function PurchaseTotalsCard({
               }
               disabled={saving}
             >
-              <option value="AMOUNT">₹ amount</option>
-              <option value="PERCENT">% percent</option>
+              <option value="AMOUNT">₹</option>
+              <option value="PERCENT">%</option>
             </Select>
             <Input
               id="purchase-discount"
+              aria-label="Discount"
+              aria-keyshortcuts="F4"
               money
               {...wrong('discount')}
               value={form.discount}
@@ -147,7 +137,7 @@ export function PurchaseTotalsCard({
           {problemText('discount')}
         </div>
         {form.discountKind === 'PERCENT' && (
-          <div className="summary-row">
+          <div className="summary-row summary-row--discount">
             <span>Discount amount</span>
             <strong>{shown(totals?.discountPaise)}</strong>
           </div>
@@ -191,11 +181,18 @@ export function PurchaseTotalsCard({
             {...wrong('roundOff')}
             value={form.roundOff}
             onChange={(event) => onChange({ roundOff: event.target.value })}
-            onKeyDown={editing ? undefined : enterTo(paidNowInput)}
+            onKeyDown={
+              editing ? undefined : onEnter(() => paidNowInput.current)
+            }
             disabled={saving}
           />
           {problemText('roundOff') ?? (
-            <small id="purchase-round-off-hint" className="purchase-hint">
+            <small
+              id="purchase-round-off-hint"
+              className={`purchase-hint${
+                form.roundOff.trim() || !totals ? ' purchase-hint--long' : ''
+              }`}
+            >
               {form.roundOff.trim()
                 ? 'Typed (−0.99 to 0.99)'
                 : totals
@@ -212,7 +209,7 @@ export function PurchaseTotalsCard({
         </div>
         {!editing && (
           <>
-            <div className="summary-row">
+            <div className="summary-row summary-row--paid">
               <label htmlFor="purchase-paid-now">Paid now (₹)</label>
               <div className="inline-money purchase-paid-now">
                 <Input
@@ -225,7 +222,7 @@ export function PurchaseTotalsCard({
                   onChange={(event) =>
                     onChange({ paidNow: event.target.value })
                   }
-                  onKeyDown={enterTo(methodInput)}
+                  onKeyDown={onEnter(() => methodInput.current)}
                   disabled={saving}
                 />
                 <Select
@@ -237,7 +234,7 @@ export function PurchaseTotalsCard({
                       paidNowMethod: event.target.value as PaymentOutMethod,
                     })
                   }
-                  onKeyDown={enterTo(referenceInput)}
+                  onKeyDown={onEnter(() => referenceInput.current)}
                   disabled={saving}
                 >
                   {PAID_NOW_METHODS.map(([value, label]) => (
@@ -250,11 +247,10 @@ export function PurchaseTotalsCard({
               {problemText('paidNow')}
             </div>
             <div className="summary-row">
-              <label htmlFor="purchase-paid-now-reference">
-                Paid now reference
-              </label>
+              <label htmlFor="purchase-paid-now-reference">Reference</label>
               <Input
                 id="purchase-paid-now-reference"
+                aria-label="Paid now reference"
                 ref={referenceInput}
                 maxLength={200}
                 placeholder="UPI ref, cheque no.…"

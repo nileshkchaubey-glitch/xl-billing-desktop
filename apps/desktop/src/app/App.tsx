@@ -73,6 +73,7 @@ import { SupplierPanel } from '../features/payments-out/SupplierPanel';
 import { useSupplierToPay } from '../features/payments-out/useSupplierToPay';
 import { useWindowCloseProtection } from './hooks/useWindowCloseProtection';
 import { PageMemoryProvider } from '../components/pageMemory';
+import { ShopContext } from '../components/shop';
 import { Home } from '../features/dashboard/Home';
 import { defaultPresentation } from '../features/dashboard/dashboardView';
 import type { StockPurchaseView } from '../features/reports/stockPurchaseReportModel';
@@ -400,6 +401,11 @@ function Workspace({
   );
   const screenSearchRef = useRef<HTMLInputElement>(null);
   const focusNavigationSearch = useRef(false);
+
+  // Every page opens at its top, also from a list that was scrolled down.
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [view]);
 
   useLayoutEffect(() => {
     if (sidebarVisible && focusNavigationSearch.current) {
@@ -959,7 +965,7 @@ function Workspace({
     </div>
   );
 
-  return (
+  const workspace = (
     <div
       className="app-shell premium-workspace"
       data-billing-layout={billingOpen ? billingLayout : undefined}
@@ -1644,5 +1650,10 @@ function Workspace({
         </div>
       </Modal>
     </div>
+  );
+  return (
+    <ShopContext.Provider value={data.business}>
+      {workspace}
+    </ShopContext.Provider>
   );
 }

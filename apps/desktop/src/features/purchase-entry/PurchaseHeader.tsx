@@ -1,6 +1,7 @@
-import { useMemo, type RefObject } from 'react';
+import { useMemo, useRef, type RefObject } from 'react';
 import type { Party } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
+import { onEnter } from '../../components/entryKeys';
 import { Input } from '../../components/FormControls';
 import { Field } from '../../components/ui';
 import { futureDateWarning } from '../../lib/futureDate';
@@ -60,6 +61,7 @@ export function PurchaseHeader({
         })),
     [parties, form.supplierId],
   );
+  const dueInput = useRef<HTMLInputElement>(null);
   const supplier = parties.find((party) => party.id === form.supplierId);
   return (
     <div className="invoice-meta card purchase-meta">
@@ -94,26 +96,6 @@ export function PurchaseHeader({
             />
           )}
         </Field>
-        <div className="party-outstanding">
-          {fixedSupplierName !== undefined ? (
-            'Supplier cannot change'
-          ) : supplier ? (
-            <>
-              {toPay !== null && (
-                <span
-                  className={`party-due-chip purchase-supplier-to-pay ${BigInt(toPay) > 0n ? 'party-due-chip--pending' : 'party-due-chip--clear'}`}
-                >
-                  To pay <strong>{money(toPay)}</strong>
-                </span>
-              )}
-              {supplier.city && (
-                <span className="party-city">{supplier.city}</span>
-              )}
-            </>
-          ) : (
-            'Choose a Supplier to start'
-          )}
-        </div>
       </div>
       <Field
         label="Supplier bill no. (optional)"
@@ -152,6 +134,7 @@ export function PurchaseHeader({
           maxLength={10}
           value={form.billDate}
           onChange={(event) => onChange({ billDate: event.target.value })}
+          onKeyDown={onEnter(() => dueInput.current)}
           disabled={saving}
         />
       </Field>
@@ -162,18 +145,37 @@ export function PurchaseHeader({
           placeholder="DD/MM/YYYY"
           maxLength={10}
           value={form.dueDate}
+          ref={dueInput}
           onChange={(event) => onChange({ dueDate: event.target.value })}
+          onKeyDown={onEnter(() => {
+            onBillNoEnter();
+            return null;
+          })}
           disabled={saving}
         />
       </Field>
-      <Field label="Notes (optional)">
-        <Input
-          maxLength={2000}
-          value={form.notes}
-          onChange={(event) => onChange({ notes: event.target.value })}
-          disabled={saving}
-        />
-      </Field>
+      <div className="party-info">
+        <div className="party-outstanding">
+          {fixedSupplierName !== undefined ? (
+            'Supplier cannot change'
+          ) : supplier ? (
+            <>
+              {toPay !== null && (
+                <span
+                  className={`party-due-chip purchase-supplier-to-pay ${BigInt(toPay) > 0n ? 'party-due-chip--pending' : 'party-due-chip--clear'}`}
+                >
+                  To pay <strong>{money(toPay)}</strong>
+                </span>
+              )}
+              {supplier.city && (
+                <span className="party-city">{supplier.city}</span>
+              )}
+            </>
+          ) : (
+            'Choose a Supplier to start'
+          )}
+        </div>
+      </div>
     </div>
   );
 }

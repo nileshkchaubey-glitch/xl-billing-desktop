@@ -2,24 +2,30 @@ import { useState } from 'react';
 import type { BillingApi, Payment } from '../../../../../packages/contracts';
 import { useCoordinatedPrint } from '../../services/update-activity';
 import { ErrorBanner, Modal } from '../../components/ui';
-import { money } from '../../lib/money';
+import { ShopHeading } from '../../components/shop';
+import { displayDate, money } from '../../lib/money';
 import {
   PdfExportActions,
   pdfFileName,
 } from '../../components/PdfExportActions';
+import { paidBills, paymentMethodLabel } from '../../lib/receipts';
 
 export function ReceiptPrintPreview({
   api,
   receipt,
+  billNumber,
   onClose,
 }: {
   api: BillingApi;
   receipt: Payment | null;
+  /** The number of a saved bill, for the list of paid bills. */
+  billNumber: (invoiceId: string) => string | undefined;
   onClose: () => void;
 }) {
   const [printError, setPrintError] = useState<string | null>(null);
   const print = useCoordinatedPrint(setPrintError);
   const [pdfBusy, setPdfBusy] = useState(false);
+  const bills = receipt ? paidBills(receipt, billNumber) : [];
   return (
     <Modal
       open={receipt !== null}
@@ -66,28 +72,29 @@ export function ReceiptPrintPreview({
             aria-label="Saved payment receipt"
           >
             <header>
-              <strong>XL Billing</strong>
+              <ShopHeading />
               <h2>Payment receipt</h2>
               <p>
-                <b>Receipt ID:</b> {receipt.id}
+                <b>Receipt:</b> #{receipt.id.slice(0, 6)}
               </p>
               <p>
-                <b>Receipt date:</b> {receipt.paymentDate}
+                <b>Date:</b> {displayDate(receipt.paymentDate)}
               </p>
               <p>
                 <b>Party:</b> {receipt.partyName}
               </p>
-              <p>
-                <b>Status:</b>{' '}
-                {receipt.status === 'ACTIVE' ? 'Active' : 'Reversed'}
-              </p>
+              {receipt.status !== 'ACTIVE' && (
+                <p>
+                  <b>Status:</b> Reversed
+                </p>
+              )}
             </header>
             <div className="receipt-print-highlight">
-              <span>Recorded amount</span>
+              <span>Amount received</span>
               <strong>{money(receipt.amountPaise)}</strong>
             </div>
             <p>
-              <b>Method:</b> {receipt.method}
+              <b>Method:</b> {paymentMethodLabel(receipt)}
             </p>
             {receipt.reference && (
               <p>
@@ -104,30 +111,28 @@ export function ReceiptPrintPreview({
                 <b>Reversal reason:</b> {receipt.reversalReason}
               </p>
             )}
-            <h3>Invoice allocations</h3>
-            <table>
-              <thead>
-                <tr>
-                  <th>Invoice reference ID</th>
-                  <th>Applied amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {receipt.allocations.map((entry) => (
-                  <tr key={entry.invoiceId}>
-                    <td>{entry.invoiceId}</td>
-                    <td>{money(entry.amountPaise)}</td>
-                  </tr>
-                ))}
-                {(receipt.openingAllocations ?? []).map((entry) => (
-                  <tr key={entry.openingReceivableId}>
-                    <td>Opening: {entry.openingReceivableId}</td>
-                    <td>{money(entry.amountPaise)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p>Based on saved receipt history. This is not a tax invoice.</p>
+            {bills.length > 0 && (
+              <>
+                <h3>Bills paid</h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Bill no.</th>
+                      <th>Amount paid</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bills.map((bill) => (
+                      <tr key={bill.id}>
+                        <td>{bill.name}</td>
+                        <td>{money(bill.amountPaise)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+            <p>This is not a tax invoice.</p>
           </article>
         </>
       )}

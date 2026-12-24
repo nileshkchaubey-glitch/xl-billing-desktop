@@ -46,17 +46,6 @@ export function PurchaseHeading({
   );
 }
 
-const KEY_HINTS: [string, string][] = [
-  ['F2', 'Supplier'],
-  ['Enter', 'Next cell'],
-  ['Alt+N', 'New Supplier / Item'],
-  ['Alt+↓', 'Last rates'],
-  ['F8', 'Save'],
-  ['F9', 'Save & New'],
-  ['Esc', 'Back'],
-  ['?', 'Keys'],
-];
-
 export function PurchaseActions({
   editing = false,
   dirty,
@@ -64,7 +53,6 @@ export function PurchaseActions({
   problem,
   warning,
   lastSaved,
-  total,
   onCancel,
   onSave,
 }: {
@@ -77,7 +65,6 @@ export function PurchaseActions({
   /** About the Bill date, which can be scrolled away above. */
   warning?: string;
   lastSaved: string | null;
-  total: string | null;
   onCancel: () => void;
   onSave: (andNew: boolean) => Promise<void>;
 }) {
@@ -107,15 +94,6 @@ export function PurchaseActions({
           </span>
         </div>
       )}
-      <div
-        className="invoice-action-totals purchase-action-totals"
-        role="group"
-        aria-label="Purchase total"
-      >
-        <span>
-          Total <strong>{total ? money(total) : '—'}</strong>
-        </span>
-      </div>
       <div className="action-buttons">
         <Button shortcut="Esc" onClick={onCancel} disabled={saving}>
           Cancel / Back
@@ -139,15 +117,6 @@ export function PurchaseActions({
           {editing ? 'Save changes' : 'Save purchase'} <kbd>F8</kbd>
         </Button>
       </div>
-      <ul className="key-hint-bar" aria-label="Purchase keys">
-        {KEY_HINTS.filter(
-          ([key]) => !editing || (key !== 'F9' && key !== 'F2'),
-        ).map(([key, action]) => (
-          <li key={key}>
-            <kbd>{key}</kbd> {action}
-          </li>
-        ))}
-      </ul>
     </footer>
   );
 }
@@ -161,6 +130,7 @@ export function PurchaseKeysHelp({
 }) {
   const rows: [string, ReactNode][] = [
     ['Focus Supplier', <kbd key="f2">F2</kbd>],
+    ['Go to Discount', <kbd key="f4">F4</kbd>],
     ['Create Supplier or Item from its search field', <kbd key="n">Alt+N</kbd>],
     [
       'Choose search result',
@@ -173,6 +143,7 @@ export function PurchaseKeysHelp({
       <kbd key="e">Enter</kbd>,
     ],
     ['Next item from Rate', <kbd key="r">Enter</kbd>],
+    ['Bill date, Due date, first Item', <kbd key="dates">Enter</kbd>],
     [
       'Next field from Round-off, Paid now or its Method',
       <kbd key="p">Enter</kbd>,
