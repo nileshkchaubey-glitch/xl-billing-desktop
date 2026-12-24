@@ -85,6 +85,8 @@ function command(command, args = {}) {
 }
 let app, browser, page;
 const goToPage = (name) => goToSidebarPage(page, name);
+// A date box shows DD/MM/YYYY.
+const shown = (iso) => iso.split('-').reverse().join('/');
 async function native(command, args = {}) {
   return page.evaluate(
     ({ command, args }) => window.__TAURI_INTERNALS__.invoke(command, args),
@@ -518,18 +520,18 @@ try {
         .getByRole('button', { name: 'See bills of the time before' })
         .click();
       await expect(page.getByLabel('From date', { exact: true })).toHaveValue(
-        baselineStart,
+        shown(baselineStart),
       );
       await expect(page.getByLabel('As of date', { exact: true })).toHaveValue(
-        baselineEnd,
+        shown(baselineEnd),
       );
       await goToPage('Home');
       await page.getByRole('button', { name: 'See all bills' }).click();
       await expect(page.getByLabel('From date', { exact: true })).toHaveValue(
-        weekStart,
+        shown(weekStart),
       );
       await expect(page.getByLabel('To date', { exact: true })).toHaveValue(
-        today,
+        shown(today),
       );
       await goToPage('Home');
     },

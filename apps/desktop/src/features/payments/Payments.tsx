@@ -10,6 +10,7 @@ import type {
 } from '../../../../../packages/contracts';
 import { Autocomplete } from '../../components/Autocomplete';
 import { enterNext } from '../../components/enterNext';
+import { DateInput } from '../../components/DateInput';
 import { Button, Input, Select } from '../../components/FormControls';
 import { LastSaved, useToast } from '../../components/SaveMessages';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -775,22 +776,20 @@ export function Payments({
               <>
                 <label className="no-print">
                   From
-                  <input
+                  <DateInput
                     aria-label="Receipt from date"
-                    type="date"
                     value={dates.from}
                     aria-invalid={invalidDates || undefined}
-                    onChange={(event) => dates.setFrom(event.target.value)}
+                    onChange={dates.setFrom}
                   />
                 </label>
                 <label className="no-print">
                   To
-                  <input
+                  <DateInput
                     aria-label="Receipt to date"
-                    type="date"
                     value={dates.to}
                     aria-invalid={invalidDates || undefined}
-                    onChange={(event) => dates.setTo(event.target.value)}
+                    onChange={dates.setTo}
                   />
                 </label>
               </>

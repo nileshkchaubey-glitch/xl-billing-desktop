@@ -8,7 +8,8 @@ import {
 } from 'react';
 import type { Item, Party } from '../../../../../packages/contracts';
 import { Autocomplete, type Choice } from '../../components/Autocomplete';
-import { Button, Input, Select } from '../../components/FormControls';
+import { DateInput } from '../../components/DateInput';
+import { Button, Select } from '../../components/FormControls';
 import { ListPages } from '../../components/register/ListParts';
 import { Field } from '../../components/ui';
 import { displayDate, todayInIndia } from '../../lib/money';
@@ -294,25 +295,19 @@ export function ReportDates({
       {shown === CHOOSE && (
         <>
           <Field label="From date" error={problem}>
-            <Input
-              type="date"
+            <DateInput
               required={needed}
               disabled={disabled}
               value={from}
-              onChange={({ target }) =>
-                edit({ fromDate: target.value, toDate: to })
-              }
+              onChange={(fromDate) => edit({ fromDate, toDate: to })}
             />
           </Field>
           <Field label="To date">
-            <Input
-              type="date"
+            <DateInput
               required={needed}
               disabled={disabled}
               value={to}
-              onChange={({ target }) =>
-                edit({ fromDate: from, toDate: target.value })
-              }
+              onChange={(toDate) => edit({ fromDate: from, toDate })}
             />
           </Field>
         </>
@@ -334,12 +329,11 @@ export function ReportAsOf({
 }) {
   return (
     <Field label="As of date" error={problem}>
-      <Input
-        type="date"
+      <DateInput
         required
         disabled={disabled}
         value={value}
-        onChange={({ target }) => onChange(target.value)}
+        onChange={onChange}
       />
     </Field>
   );

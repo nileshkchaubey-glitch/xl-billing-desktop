@@ -49,6 +49,9 @@ const entries: readonly RecycleBinEntry[] = Object.freeze([
   }),
 ]);
 
+const search = () =>
+  screen.getByRole('textbox', { name: 'Search party or reference' });
+
 async function date(label: 'From' | 'To', value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
   await waitFor(() =>
@@ -146,7 +149,7 @@ describe('Recycle Bin presentation', () => {
     expect(await screen.findByRole('cell', { name: 'REF-54' })).toBeVisible();
     expect(screen.getAllByRole('radio')).toHaveLength(1);
     expect(screen.getByRole('radio')).not.toBeChecked();
-    await user.type(screen.getByRole('textbox'), 'CAFÉ');
+    await user.type(search(), 'CAFÉ');
     await date('From', '2026-11-04');
     await date('To', '2026-11-04');
     expect(api.listRecycleBinEntries).toHaveBeenLastCalledWith({
@@ -162,7 +165,7 @@ describe('Recycle Bin presentation', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
-    await user.type(screen.getByRole('textbox'), 'REF-54');
+    await user.type(search(), 'REF-54');
     expect(await screen.findByRole('cell', { name: 'REF-54' })).toBeVisible();
     expect(screen.getAllByRole('radio')).toHaveLength(1);
   });
@@ -300,7 +303,7 @@ describe('Recycle Bin presentation', () => {
     expect(type).toHaveValue('ALL');
     expect(screen.getByLabelText('From')).toHaveValue('');
     expect(screen.getByLabelText('To')).toHaveValue('');
-    expect(screen.getByRole('textbox')).toHaveValue('');
+    expect(search()).toHaveValue('');
     expect(screen.getAllByRole('radio')).toHaveLength(3);
   });
 
@@ -399,7 +402,7 @@ describe('Recycle Bin presentation', () => {
     await user.keyboard('{ArrowDown}');
     expect(radios[1]).toBeChecked();
     expect(radios[1]).toHaveAccessibleName(/SYN-SALE-003/);
-    await user.type(screen.getByRole('textbox'), 'no such party');
+    await user.type(search(), 'no such party');
     expect(screen.getByRole('status')).toHaveTextContent(
       'No matching transactions',
     );

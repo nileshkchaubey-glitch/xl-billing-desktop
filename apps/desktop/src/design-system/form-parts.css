@@ -50,20 +50,98 @@
     opacity: 1;
   }
 
-  :is(.field, #form-parts):has(> .form-input, > .form-select, > .autocomplete) {
+  :is(.field, #form-parts):has(
+    > .form-input,
+    > .form-select,
+    > .autocomplete,
+    > .date-input
+  ) {
     gap: var(--sp-4);
   }
-  :is(.field, #form-parts):has(> .form-input, > .form-select, > .autocomplete)
+  :is(.field, #form-parts):has(
+      > .form-input,
+      > .form-select,
+      > .autocomplete,
+      > .date-input
+    )
     > span {
     color: var(--text);
     font-size: var(--fs-14);
     font-weight: 600;
   }
-  :is(.field, #form-parts):has(> .form-input, > .form-select, > .autocomplete)
+  :is(.field, #form-parts):has(
+      > .form-input,
+      > .form-select,
+      > .autocomplete,
+      > .date-input
+    )
     > small {
     color: var(--text-2);
     font-size: var(--fs-12);
   }
+  /* DateInput: a text box with a small calendar button at its right end. */
+  .date-input {
+    position: relative;
+    min-width: 0;
+  }
+  :is(.date-input, #form-parts) > .form-input {
+    padding-right: var(--sp-32);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Its calendar opens below the box; the date itself shows in the box. */
+  :is(.date-input, #form-parts) > .date-input-calendar {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: var(--box-height, var(--control));
+    min-height: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  :is(.date-input, #form-parts) > .date-input-button {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    display: grid;
+    place-items: center;
+    width: calc(var(--sp-32) - 2px);
+    height: calc(var(--box-height, var(--control)) - 2px);
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-6);
+    background: transparent;
+    color: var(--text-2);
+  }
+  :is(.date-input, #form-parts) > .date-input-button:hover:not(:disabled) {
+    color: var(--text);
+  }
+  .date-input-button > .ui-icon {
+    width: var(--sp-16);
+    height: var(--sp-16);
+  }
+  /* The note comes when the focus leaves the box, often with a click on a
+     button. It lies over what is below: a button that moves loses the click. */
+  :is(.date-input, #form-parts) > .date-input-problem {
+    position: absolute;
+    z-index: 5;
+    top: 100%;
+    right: 0;
+    left: 0;
+    padding: var(--sp-4) var(--sp-8);
+    border: 1px solid var(--danger);
+    border-radius: var(--r-6);
+    background: var(--panel);
+    color: var(--danger);
+    font-size: var(--fs-12);
+    font-weight: 600;
+    pointer-events: none;
+  }
+  :is(.list-date, .receipt-history-toolbar) .date-input {
+    flex: none;
+    width: 136px;
+  }
+
   :is(.field-star, #form-parts) {
     color: var(--danger);
   }
@@ -219,7 +297,9 @@
 }
 
 @media print {
-  .toast-region {
+  .toast-region,
+  .date-input-button,
+  .date-input-calendar {
     display: none;
   }
 }

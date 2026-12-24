@@ -11,7 +11,8 @@ import type {
   PurchaseReportFilter,
   PurchaseReportRow,
 } from '../../../../../packages/contracts';
-import { Input, Select } from '../../components/FormControls';
+import { DateInput } from '../../components/DateInput';
+import { Select } from '../../components/FormControls';
 import { usePageMemory } from '../../components/pageMemory';
 import { ErrorBanner, Field } from '../../components/ui';
 import { displayDate, money, rupees, todayInIndia } from '../../lib/money';
@@ -468,11 +469,7 @@ export function PayablesReportView({
           label="Age counted to"
           hint={`Empty = today (${displayDate(todayInIndia())})`}
         >
-          <Input
-            type="date"
-            value={asOf}
-            onChange={(event) => setAsOf(event.target.value)}
-          />
+          <DateInput value={asOf} onChange={setAsOf} />
         </Field>
       </ReportFilters>
       <ErrorBanner message={error} />

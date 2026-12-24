@@ -665,9 +665,11 @@ it.each([
       'Custom dates',
     );
     expect(screen.getByLabelText('Invoice from date')).toHaveValue(
-      dates.monthStart,
+      displayDate(dates.monthStart),
     );
-    expect(screen.getByLabelText('Invoice to date')).toHaveValue(dates.today);
+    expect(screen.getByLabelText('Invoice to date')).toHaveValue(
+      displayDate(dates.today),
+    );
   } finally {
     vi.useRealTimers();
   }

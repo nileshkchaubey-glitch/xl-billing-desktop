@@ -246,8 +246,8 @@ test('Party statement filters dates and exports the same saved numerical totals'
   await page
     .getByLabel('Dates', { exact: true })
     .selectOption({ label: 'Choose dates' });
-  await page.getByLabel('From date', { exact: true }).fill('2026-10-16');
-  await page.getByLabel('To date', { exact: true }).fill('2026-10-16');
+  await page.getByLabel('From date', { exact: true }).fill('16/10/2026');
+  await page.getByLabel('To date', { exact: true }).fill('16/10/2026');
   await page.getByRole('button', { name: 'Run report', exact: true }).click();
   const summary = page.getByRole('region', {
     name: 'Report financial summary',

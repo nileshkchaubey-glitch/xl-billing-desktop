@@ -124,8 +124,8 @@ for (const viewport of [
     await expect(page.locator('.sales-balance')).toHaveText('₹0.00');
     await page.getByLabel('Invoice status').selectOption('ALL');
     await page.getByLabel('Invoice date range').selectOption('Choose dates');
-    await page.getByLabel('Invoice from date').fill('2026-10-28');
-    await page.getByLabel('Invoice to date').fill('2026-10-28');
+    await page.getByLabel('Invoice from date').fill('28/10/2026');
+    await page.getByLabel('Invoice to date').fill('28/10/2026');
     await expect(page.locator('.sales-table tbody tr')).toHaveCount(1);
     await page
       .getByRole('button', { name: 'Clear filters', exact: true })
