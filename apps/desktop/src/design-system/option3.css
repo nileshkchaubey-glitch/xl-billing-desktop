@@ -66,6 +66,14 @@
     caret-color: #fff;
   }
 
+  /* The round box around it has the outline, so the text has none. */
+  :is(.app-shell.premium-workspace .sidebar .sidebar-search, #form-parts)
+    input[role='combobox']:is(:focus, :focus-visible) {
+    border: 0;
+    outline: none;
+    box-shadow: none;
+  }
+
   /* Keep typed text readable while focused (a global focus rule sets a light background). */
   .app-shell.premium-workspace
     .sidebar
@@ -85,7 +93,17 @@
 
   .app-shell.premium-workspace .sidebar nav {
     gap: 2px;
+    overflow-x: hidden;
     scrollbar-color: #6a5fb0 transparent;
+  }
+
+  /* The pages of a group give way to the scroll bar, so nothing is cut. */
+  .app-shell.premium-workspace
+    .sidebar
+    nav
+    :is(.sidebar-group, .sidebar-group-entries) {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .app-shell.premium-workspace .sidebar .nav-button {

@@ -53,6 +53,17 @@ async function start() {
 const openButton = () =>
   screen.getByRole('button', { name: `Open invoice ${record.invoiceNumber}` });
 
+it('opens every page at its top, also from a list that was scrolled down', async () => {
+  const user = await start();
+  await openPage(user, 'Sale');
+  document.documentElement.scrollTop = 400;
+  await user.click(openButton());
+  expect(
+    await screen.findByRole('heading', { name: record.invoiceNumber }),
+  ).toBeVisible();
+  expect(document.documentElement.scrollTop).toBe(0);
+});
+
 it('keeps Sale search and filters after opening and editing an invoice', async () => {
   const user = await start();
   await openPage(user, 'Sale');

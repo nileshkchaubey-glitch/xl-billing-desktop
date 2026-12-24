@@ -61,6 +61,15 @@
   .receipt-fields > :nth-child(n + 5) {
     grid-column: span 2;
   }
+  /* A narrow form: two boxes side by side, so the date is not cut. */
+  .receipt-form {
+    container: receipt / inline-size;
+  }
+  @container receipt (max-width: 680px) {
+    .receipt-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
 
   .receipt-bills-heading {
     display: flex;
