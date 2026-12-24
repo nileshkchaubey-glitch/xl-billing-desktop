@@ -100,6 +100,11 @@ test('seven invoice rows and the last Item dropdown remain reachable without a c
   ).toBeVisible();
   for (let index = 0; index < 6; index += 1) {
     await page.getByRole('button', { name: '+ Add row' }).click();
+    // The new Item has the focus and its open list lies over Add row (#227).
+    await expect(
+      page.getByRole('combobox', { name: `Item ${index + 2}`, exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press('Escape');
   }
   const lastItem = page.getByRole('combobox', { name: 'Item 7' });
   await lastItem.scrollIntoViewIfNeeded();

@@ -148,8 +148,13 @@
     .purchase-totals .purchase-charges {
       grid-template-columns: minmax(0, 1fr) minmax(0, 96px);
     }
-    .purchase-totals .purchase-paid-now {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 88px);
+    /* Discount: a small unit box, so 12345.50 shows whole at 1366 x 768. */
+    .purchase-totals .inline-money:not(.purchase-charges) {
+      grid-template-columns: 46px minmax(0, 1fr);
+    }
+    /* The id form-parts is only for rank, as in form-parts.css. */
+    .purchase-totals .inline-money > input:is(.form-input, #form-parts) {
+      padding-inline: var(--sp-8);
     }
     /* Only "Check rate" can stand in this Item box, never "Short". */
     :is(.line-item:has(.line-stock-mark--rate), #form-parts)
@@ -183,6 +188,19 @@
     }
   }
 
+  /* The totals card at the right: short names, more room for the amounts. */
+  @container billing (min-width: 1240px) {
+    .app-shell.premium-workspace[data-billing-layout]:is(
+        [data-screen='new-purchase'],
+        [data-screen='edit-purchase']
+      )
+      .purchase-workspace
+      .purchase-totals
+      .summary-row:is(:has(.form-input, .form-select), #form-parts) {
+      grid-template-columns: 104px minmax(0, 1fr);
+    }
+  }
+
   /* The totals strip: two lines, because a purchase has more boxes. */
   @container billing (max-width: 1239px) {
     .app-shell.premium-workspace[data-billing-layout]:is(
@@ -190,18 +208,26 @@
         [data-screen='edit-purchase']
       ) {
       .purchase-workspace {
-        .purchase-totals {
+        /* As strong as the one-line strip of New Sale, and after it. */
+        .invoice-bottom .purchase-totals {
           display: grid;
           grid-template-columns:
-            minmax(90px, 0.8fr) minmax(130px, 1fr) minmax(150px, 1.3fr)
-            minmax(110px, 0.9fr) minmax(130px, 1fr);
+            minmax(70px, 0.7fr) minmax(124px, 1fr) minmax(130px, 1.2fr)
+            minmax(100px, 1.1fr) minmax(104px, 1fr);
         }
-        /* Second line, under the first one: paid, reference, still to pay. */
+        /* Second line, under the first one: paid, method, reference, still to
+           pay. */
         .purchase-totals .summary-row--discount {
           grid-area: 2 / 1;
         }
         .purchase-totals .summary-row--paid {
           grid-column: 2;
+        }
+        .purchase-totals .summary-row--method {
+          grid-column: 3;
+        }
+        .purchase-totals .summary-row--reference {
+          grid-column: 4;
         }
         .purchase-totals .summary-row.balance {
           grid-column: 5;
@@ -214,7 +240,7 @@
         .purchase-totals .purchase-hint--long {
           display: none;
         }
-        .purchase-totals > .field-error {
+        .purchase-totals > :is(.field-error, .summary-problem) {
           grid-column: 1 / -1;
           margin: 0;
         }

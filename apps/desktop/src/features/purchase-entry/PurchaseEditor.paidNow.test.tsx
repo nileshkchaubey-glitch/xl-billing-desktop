@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type {
@@ -86,6 +86,42 @@ describe('New Purchase Paid now (#101)', () => {
     expect(
       screen.getByRole('textbox', { name: 'Paid now reference' }),
     ).toHaveFocus();
+  });
+
+  it('Enter goes on from Discount to the Save button, so nothing is added to the discount (#227)', async () => {
+    const billing = api();
+    const user = await openWithLine(billing);
+    await user.keyboard('{F4}');
+    const discount = screen.getByRole('textbox', { name: 'Discount' });
+    expect(discount).toHaveFocus();
+    await user.keyboard('1{Enter}');
+    const charges = screen.getByRole('textbox', { name: 'Other charges (₹)' });
+    expect(charges).toHaveFocus();
+    await user.keyboard('2{Enter}');
+    expect(discount).toHaveValue('1');
+    expect(charges).toHaveValue('2');
+    expect(
+      screen.getByRole('textbox', { name: 'Round-off (₹)' }),
+    ).toHaveFocus();
+    await user.keyboard('{Enter}{Enter}{Enter}');
+    const reference = screen.getByRole('textbox', {
+      name: 'Paid now reference',
+    });
+    expect(reference).toHaveFocus();
+    const save = screen.getByRole('button', { name: 'Save purchase F8' });
+    // A held Enter stays where it is and never reaches or presses Save.
+    fireEvent.keyDown(reference, { key: 'Enter', repeat: true });
+    expect(reference).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(save).toHaveFocus();
+    expect(fireEvent.keyDown(save, { key: 'Enter', repeat: true })).toBe(false);
+    expect(billing.createPurchase).not.toHaveBeenCalled();
+    // The name of the charge is one box back.
+    await user.click(
+      screen.getByRole('textbox', { name: 'Other charges label' }),
+    );
+    await user.keyboard('Freight{Enter}');
+    expect(charges).toHaveFocus();
   });
 
   it('sends Paid now with its method and reference and shows the balance', async () => {

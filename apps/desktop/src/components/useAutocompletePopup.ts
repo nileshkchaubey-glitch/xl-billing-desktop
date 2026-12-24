@@ -28,20 +28,31 @@ export function useAutocompletePopup(
       const footer = document
         .querySelector('.invoice-actions')
         ?.getBoundingClientRect();
-      const grid = anchor.current?.closest('.line-table-wrap');
-      // Reserve both fixed actions and the grid's Add row controls. The popup
-      // may escape the scroll clip above, but must not cover actions below it.
+      const grid = anchor.current
+        ?.closest('.line-table-wrap')
+        ?.getBoundingClientRect();
+      // In a small window the totals are a strip under the whole form. Beside
+      // the form they take no room below.
+      const totals = document
+        .querySelector('.invoice-side')
+        ?.getBoundingClientRect();
+      const strip =
+        !modal && totals && totals.left < box.right && totals.right > box.left
+          ? totals.top
+          : Infinity;
+      // The popup may lie over the rows and the Add row line below, but never
+      // over the totals strip or the Save bar.
       const bottom = Math.min(
         window.innerHeight - 8,
         footer?.top ?? Infinity,
-        grid?.getBoundingClientRect().bottom ?? Infinity,
+        strip,
         modalBox ? modalBox.bottom - 8 : Infinity,
       );
       const above = Math.max(0, box.top - topEdge - 4);
       const below = Math.max(0, bottom - box.bottom - 4);
       const desired = Math.min(250, popup.current.scrollHeight);
       // Prefer a useful scrollable list below over covering preceding fields.
-      const down = below >= Math.min(desired, 180) || below >= above;
+      const down = below >= Math.min(desired, 150) || below >= above;
       const height = Math.min(250, down ? below : above);
       // Classic Windows scrollbars occupy layout width. innerWidth includes
       // that strip, which can clip portalled choices beneath the page scrollbar.
@@ -65,7 +76,12 @@ export function useAutocompletePopup(
         ),
       );
       const leftEdge = Math.max(8, (modalBox?.left ?? 0) + 8);
-      const rightEdge = Math.min(viewportWidth, modalBox?.right ?? Infinity);
+      // Inside the item table: the totals card is at its right.
+      const rightEdge = Math.min(
+        viewportWidth,
+        modalBox?.right ?? Infinity,
+        grid?.right ?? Infinity,
+      );
       const left = Math.max(
         leftEdge,
         Math.min(box.left, rightEdge - width - 8),

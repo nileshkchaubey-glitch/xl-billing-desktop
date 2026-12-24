@@ -481,3 +481,111 @@ test('a filled row without an Item stops the save; an empty row does not (#175)'
   expect(saved.totalRows).toBe(1);
   expect(saved.rows[0].totalPaise).toBe('1000');
 });
+
+test('the Item list keeps the Supplier in view and the money boxes show the whole amount (#227)', async ({
+  page,
+  request,
+}) => {
+  const { items, supplier } = await seed(request);
+  await backendCommand<PurchaseBill>(request, 'create_purchase', {
+    input: purchaseInput(supplier, items[0], 'e2e-227', '100'),
+  });
+  await openNewPurchase(page);
+  await chooseSupplier(page);
+  await page.keyboard.press('Enter');
+  const item = page.getByRole('combobox', { name: 'Item 1', exact: true });
+  const totals = page.locator('.invoice-side');
+  await expect(item).toBeFocused();
+  await mkdir('artifacts/ui-redesign/after', { recursive: true });
+  const sizes = [
+    { width: 1920, height: 1080 },
+    { width: 1488, height: 837 }, // 1920x1080 at 129% text size.
+    { width: 1366, height: 768 },
+    { width: 1059, height: 595 }, // 1366x768 at 129% text size.
+    { width: 960, height: 640 }, // The smallest window.
+  ];
+  // Soft checks: one run names every window size that is wrong.
+  for (const viewport of sizes) {
+    await page.setViewportSize(viewport);
+    await item.fill('Demo');
+    const list = page.locator('.autocomplete-options');
+    await expect(list).toBeVisible();
+    await expect
+      .configure({ soft: true })
+      .poll(async () => {
+        const box = (await item.boundingBox())!;
+        const popup = (await list.boundingBox())!;
+        return popup.y >= box.y + box.height;
+      }, `${viewport.width}x${viewport.height}`)
+      .toBe(true);
+    // Only the list: the "per unit" box has options too.
+    await expect
+      .soft(list.getByRole('option').first())
+      .toBeInViewport({ ratio: 1 });
+    await page.screenshot({
+      path: `artifacts/ui-redesign/after/new-purchase-item-list-${viewport.width}.png`,
+    });
+    await page.keyboard.press('Escape');
+  }
+  await item.fill(items[0].name);
+  await page.keyboard.press('Enter');
+  const qty = page.getByRole('textbox', { name: 'Qty 1', exact: true });
+  const rate = page.getByRole('textbox', { name: 'Rate 1', exact: true });
+  await qty.fill('1000');
+  await rate.fill('9999');
+  const discount = page.getByRole('textbox', { name: 'Discount', exact: true });
+  await page.keyboard.press('F4');
+  await expect(discount).toBeFocused();
+  await page.keyboard.type('12345.50');
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('textbox', { name: 'Other charges (₹)', exact: true }),
+  ).toBeFocused();
+  await expect(discount).toHaveValue('12345.50');
+  const paid = page.getByRole('textbox', { name: 'Paid now (₹)', exact: true });
+  await paid.fill('1234567.50');
+  for (const viewport of sizes) {
+    const size = `${viewport.width}x${viewport.height}`;
+    await page.setViewportSize(viewport);
+    for (const box of [discount, paid]) {
+      await expect.soft(box, size).toBeInViewport({ ratio: 1 });
+      // The whole number fits, and nothing lies over the box.
+      expect
+        .soft(
+          await box.evaluate((node: HTMLInputElement) => {
+            const r = node.getBoundingClientRect();
+            return {
+              cut: node.scrollWidth > node.clientWidth,
+              free: [r.left + 4, r.right - 4].every(
+                (x) =>
+                  document.elementFromPoint(x, r.top + r.height / 2) === node,
+              ),
+            };
+          }),
+          size,
+        )
+        .toEqual({ cut: false, free: true });
+    }
+    await expect
+      .soft(page.getByTestId('purchase-balance'), size)
+      .toBeInViewport({ ratio: 1 });
+    // The last buy rates stay beside the totals card or above the strip.
+    await rate.focus();
+    await page.keyboard.press('Alt+ArrowDown');
+    const rates = page.getByRole('dialog', { name: 'Last buy rates · row 1' });
+    await expect(rates).toBeFocused();
+    const popup = (await rates.boundingBox())!;
+    const card = (await totals.boundingBox())!;
+    expect
+      .soft(
+        popup.x + popup.width <= card.x || popup.y + popup.height <= card.y,
+        size,
+      )
+      .toBe(true);
+    await page.screenshot({
+      path: `artifacts/ui-redesign/after/new-purchase-money-${viewport.width}.png`,
+    });
+    await page.keyboard.press('Escape');
+  }
+  await assertNoSeriousAccessibilityIssues(page);
+});
