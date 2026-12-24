@@ -185,12 +185,9 @@ pub(super) fn report_dataset(
             }
         }
     }
-    all.sort_by(|a, b| {
-        a.date
-            .cmp(&b.date)
-            .then_with(|| a.kind.cmp(&b.kind))
-            .then_with(|| a.id.cmp(&b.id))
-    });
+    // A stable sort: within one day and kind the rows keep the order in which
+    // they were saved. The ids are random and must not decide it.
+    all.sort_by(|a, b| a.date.cmp(&b.date).then_with(|| a.kind.cmp(&b.kind)));
     let mut opening = 0_i64;
     let mut debit = 0_i64;
     let mut credit = 0_i64;

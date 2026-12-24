@@ -30,6 +30,8 @@ interface Props {
   onBusy: (busy: boolean) => void;
   /** Cancel / Back; the app asks first when there is unsaved work. */
   onBack: () => void;
+  /** F2 on the saved bill, where no form uses it. */
+  onNewSale: () => void;
   /** Quick Pay (#101) from the saved bill. */
   onQuickPay?: (bill: PurchaseBill) => void;
 }
@@ -57,6 +59,7 @@ export const NewPurchasePage = forwardRef<PurchaseEditorHandle, Props>(
       onDirty,
       onBusy,
       onBack,
+      onNewSale,
       onQuickPay,
     },
     ref,
@@ -115,19 +118,21 @@ export const NewPurchasePage = forwardRef<PurchaseEditorHandle, Props>(
     );
     useEffect(() => {
       if (phase.kind !== 'saved') return;
-      function escape(event: KeyboardEvent) {
+      function keyboard(event: KeyboardEvent) {
         if (
-          event.key !== 'Escape' ||
+          (event.key !== 'Escape' && event.key !== 'F2') ||
           event.defaultPrevented ||
+          event.repeat ||
           document.querySelector('[role=dialog]')
         )
           return;
         event.preventDefault();
-        onBack();
+        if (event.key === 'F2') onNewSale();
+        else onBack();
       }
-      window.addEventListener('keydown', escape);
-      return () => window.removeEventListener('keydown', escape);
-    }, [phase.kind, onBack]);
+      window.addEventListener('keydown', keyboard);
+      return () => window.removeEventListener('keydown', keyboard);
+    }, [phase.kind, onBack, onNewSale]);
 
     return (
       <>
@@ -169,7 +174,10 @@ export const NewPurchasePage = forwardRef<PurchaseEditorHandle, Props>(
         )}
         <Modal
           open={phase.kind === 'ask'}
-          onOpenChange={() => undefined}
+          onOpenChange={(open) => {
+            // Esc or ×: the draft stays, and this page asks again next time.
+            if (!open && !discarding) onBack();
+          }}
           title="Resume your purchase draft?"
           description="A purchase that is not finished is kept on this PC. It has no purchase number yet."
         >

@@ -779,3 +779,56 @@ fn dashboard_of_today_owes_what_parties_owe_with_future_bills_and_receipts() {
         "10700"
     );
 }
+
+/// #228: the ids are random, so bills and receipts of one day keep the order in
+/// which they were saved, in every report and on Home.
+#[test]
+fn bills_of_one_day_stay_in_saved_order_on_home_and_in_reports() {
+    let directory = tempfile::tempdir().unwrap();
+    let (db, party, item) = fixture(&directory.path().join("day-order.sqlite3"));
+    let mut bills = Vec::new();
+    let mut receipts = Vec::new();
+    for index in 0..7 {
+        // The saved time has milliseconds.
+        std::thread::sleep(std::time::Duration::from_millis(3));
+        let bill = db
+            .create_invoice(invoice(&party, &item, &format!("day-{index}"), "10000"))
+            .unwrap();
+        let receipt = db
+            .create_payment(PaymentInput {
+                idempotency_key: format!("day-receipt-{index}"),
+                payment_date: "2000-01-01".into(),
+                ..payment(&party, &bill.id, "1000")
+            })
+            .unwrap();
+        bills.push(bill.id);
+        receipts.push(receipt.id);
+    }
+    for kind in ["SALES", "RECEIVABLES", "AGING"] {
+        let rows = db.financial_report(report(kind, "2000-01-01")).unwrap();
+        let ids: Vec<_> = rows.rows.into_iter().map(|row| row.id).collect();
+        assert_eq!(ids, bills, "{kind}");
+    }
+    let statement = db
+        .financial_report(report("STATEMENT", "2000-01-01"))
+        .unwrap();
+    let ids: Vec<_> = statement.rows.iter().map(|row| row.id.clone()).collect();
+    assert_eq!(ids, [bills.clone(), receipts].concat());
+    // The balance runs down the new order and ends at the same closing balance.
+    assert_eq!(statement.rows[0].balance_paise, "10000");
+    assert_eq!(statement.rows[13].balance_paise, "63000");
+    assert_eq!(statement.closing_balance_paise, "63000");
+    let home = db
+        .dashboard(
+            DashboardPeriod {
+                from_date: "2000-01-01".into(),
+                to_date: "2000-01-01".into(),
+            },
+            None,
+        )
+        .unwrap()
+        .current;
+    let last: Vec<_> = home.recent_invoices.into_iter().map(|row| row.id).collect();
+    let newest: Vec<_> = bills.into_iter().rev().take(5).collect();
+    assert_eq!(last, newest);
+}

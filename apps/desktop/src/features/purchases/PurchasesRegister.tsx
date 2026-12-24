@@ -43,6 +43,7 @@ import {
 } from '../../components/register/rowKeyboard';
 import {
   nextSort,
+  sortBills,
   SortHeader,
   type RegisterSort,
 } from '../../components/register/SortHeader';
@@ -227,16 +228,13 @@ export function PurchasesRegister({
   }, [scoped]);
   const filtered = useMemo(
     () =>
-      scoped
-        .filter(
+      sortBills(
+        scoped.filter(
           (record) => status === 'ALL' || purchaseState(record) === status,
-        )
-        .sort(
-          (left, right) =>
-            (sort.descending ? -1 : 1) *
-              comparePurchases(left, right, sort.field) ||
-            left.id.localeCompare(right.id),
         ),
+        sort,
+        comparePurchases,
+      ),
     [scoped, status, sort],
   );
   const totals = activeTotals(filtered);

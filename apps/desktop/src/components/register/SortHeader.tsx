@@ -17,6 +17,24 @@ export function nextSort<F extends string>(
   };
 }
 
+/**
+ * Sorted copy of bills that Rust gives newest first. Rows with the same value
+ * keep that order, so the newest saved bill of a day is on top. By date with
+ * the oldest first it is the last one of its day.
+ */
+export function sortBills<T, F extends string>(
+  rows: readonly T[],
+  sort: RegisterSort<F>,
+  compare: (left: T, right: T, field: F) => number,
+): T[] {
+  const copy = [...rows];
+  if (sort.field === 'DATE' && !sort.descending) copy.reverse();
+  return copy.sort(
+    (left, right) =>
+      (sort.descending ? -1 : 1) * compare(left, right, sort.field),
+  );
+}
+
 /** A sortable column heading used by every register. */
 export function SortHeader<F extends string>({
   label,

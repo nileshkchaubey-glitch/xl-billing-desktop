@@ -51,6 +51,7 @@ async function resume(overrides: Partial<BillingApi> = {}, form = good) {
         onDirty={vi.fn()}
         onBusy={vi.fn()}
         onBack={vi.fn()}
+        onNewSale={vi.fn()}
       />
     </ToastProvider>,
   );
