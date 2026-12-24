@@ -1,7 +1,7 @@
 /* Stock and purchase screens (#48 spec section 9). Stock work colour is purple
    (--work-stock tokens in brand.css). Text is always shown next to colour. */
 @media screen {
-  /* Opaque sticky Save bar; revealAboveFooter keeps focused rows above it. */
+  /* Opaque sticky Save bar; the page keeps focused rows above it. */
   .opening-stock-actions {
     position: sticky;
     bottom: 0;

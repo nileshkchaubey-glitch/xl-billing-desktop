@@ -15,6 +15,7 @@ import type {
 import { Autocomplete } from '../../components/Autocomplete';
 import { money } from '../../lib/money';
 import { createLocalItemSearch } from '../invoice-entry/localItemSearch';
+import { revealRow } from '../../components/revealRow';
 import { formatQtyMilli, parseQtyMilli } from '../invoice-entry/stockHint';
 import { BuyRateInput } from './BuyRateInput';
 import {
@@ -43,33 +44,6 @@ interface Props {
   onNextItem: (row: number) => void;
   onRemoveRow: (row: number) => void;
   onAddRow: () => void;
-}
-
-/**
- * Keeps the focused row above the sticky Save bar (WCAG 2.2, 2.4.11), the
- * same way as New Sale. Moves only as far as needed.
- */
-export function revealAboveFooter(grid: HTMLElement, target: Element) {
-  const row = target.closest('tr');
-  if (!row || !grid.contains(row)) return;
-  const rowBox = row.getBoundingClientRect();
-  if (!rowBox.height) return;
-  const gridBox = grid.getBoundingClientRect();
-  const targetBox = target.getBoundingClientRect();
-  if (targetBox.left < gridBox.left)
-    grid.scrollLeft += targetBox.left - gridBox.left - 4;
-  else if (targetBox.right > gridBox.right)
-    grid.scrollLeft += targetBox.right - gridBox.right + 4;
-  const top = 8;
-  const bottom =
-    Math.min(
-      window.innerHeight,
-      document.querySelector('.purchase-actions')?.getBoundingClientRect()
-        .top ?? window.innerHeight,
-    ) - 8;
-  if (rowBox.top < top) window.scrollBy(0, rowBox.top - top);
-  else if (rowBox.bottom > bottom)
-    window.scrollBy(0, Math.min(rowBox.top - top, rowBox.bottom - bottom));
 }
 
 function advance(event: KeyboardEvent<HTMLInputElement>, nextLabel: string) {
@@ -146,12 +120,13 @@ export function PurchaseLines({
     const grid = gridRef.current;
     if (!grid) return;
     const reveal = () => {
-      if (document.activeElement)
-        revealAboveFooter(grid, document.activeElement);
+      if (document.activeElement) revealRow(grid, document.activeElement);
     };
     window.addEventListener('resize', reveal);
+    // The last buy rate comes after the focus moved: make room for its popup.
+    reveal();
     return () => window.removeEventListener('resize', reveal);
-  }, []);
+  }, [rates]);
   return (
     <div className="card line-card purchase-lines">
       <div className="section-heading">
@@ -168,9 +143,7 @@ export function PurchaseLines({
       <div
         className="line-table-wrap"
         ref={gridRef}
-        onFocusCapture={(event) =>
-          revealAboveFooter(event.currentTarget, event.target)
-        }
+        onFocusCapture={(event) => revealRow(event.currentTarget, event.target)}
       >
         <table className="line-table purchase-line-table">
           <thead>
@@ -214,54 +187,63 @@ export function PurchaseLines({
                 <tr key={index}>
                   <td className="row-number">{index + 1}</td>
                   <td>
-                    <Autocomplete
-                      label={`Item ${index + 1}`}
-                      value={line.itemId}
-                      options={itemOptions}
-                      searchIds={itemSearch.search}
-                      onChange={(id) => onChooseItem(index, id)}
-                      onChosen={() =>
-                        packsInputs.current[index]?.focus({
-                          preventScroll: true,
-                        })
-                      }
-                      onAdd={(initialName) => onAddItem(index, initialName)}
-                      inputRef={(element) => {
-                        itemInputs.current[index] = element;
-                      }}
-                      placeholder="Search or add Item"
-                      disabled={saving}
-                      problemId={problemOf('item')}
-                    />
-                    {bad && (
-                      <small id={problemId} className="line-problem">
-                        {noItems ?? problems[`${bad}-${index}`]}
-                      </small>
-                    )}
-                    {/* Text only: not focusable, never blocks Save. */}
-                    <small className="line-buy">
+                    <div className="line-item">
+                      <Autocomplete
+                        label={`Item ${index + 1}`}
+                        value={line.itemId}
+                        options={itemOptions}
+                        searchIds={itemSearch.search}
+                        onChange={(id) => onChooseItem(index, id)}
+                        onChosen={() =>
+                          packsInputs.current[index]?.focus({
+                            preventScroll: true,
+                          })
+                        }
+                        onAdd={(initialName) => onAddItem(index, initialName)}
+                        inputRef={(element) => {
+                          itemInputs.current[index] = element;
+                        }}
+                        placeholder="Search or add Item"
+                        disabled={saving}
+                        problemId={problemOf('item')}
+                      />
+                      {bad && (
+                        <small id={problemId} className="line-problem">
+                          {noItems ?? problems[`${bad}-${index}`]}
+                        </small>
+                      )}
                       {!line.itemId ? (
-                        <span className="line-meta">
+                        <small className="line-meta">
                           Choose an item to enter quantity
-                        </span>
-                      ) : hint ? (
-                        <>
-                          <span className="line-buy-last">{hint.last}</span>
-                          {hint.change && (
+                        </small>
+                      ) : hint || itemRates ? (
+                        // Popup under the Item while the row is in use, as on
+                        // New Sale. Text only: not focusable, never blocks Save.
+                        <small className="line-stock line-buy">
+                          <span className="line-buy-last">
+                            {hint ? hint.last : 'No earlier purchase'}
+                          </span>
+                          {hint?.change && (
                             <span className="line-buy-change">
                               {hint.change}
                             </span>
                           )}
-                        </>
-                      ) : itemRates ? (
-                        <span className="line-meta">No earlier purchase</span>
+                          {hint?.warning && (
+                            <span className="line-stock-short" role="note">
+                              {hint.warning}
+                            </span>
+                          )}
+                        </small>
                       ) : null}
-                    </small>
-                    {hint?.warning && (
-                      <small className="rate-inline-alert" role="note">
-                        {hint.warning}
-                      </small>
-                    )}
+                      {hint?.warning && (
+                        <span
+                          className="line-stock-mark line-stock-mark--rate"
+                          aria-hidden="true"
+                        >
+                          Check rate
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td
                     className="stock-column"
@@ -330,7 +312,7 @@ export function PurchaseLines({
                       <option value="PACK">per pack</option>
                     </select>
                   </td>
-                  <td>
+                  <td className={hint?.warning ? 'rate-check' : undefined}>
                     <BuyRateInput
                       row={index}
                       value={line.rate}
