@@ -62,10 +62,15 @@ export function PurchaseTotalsCard({
   onChange,
 }: Props) {
   const shown = (value: string | undefined) => (value ? money(value) : '—');
-  // Enter moves on: Round-off → Paid now → Method → Reference (#101).
+  // Enter moves on: Discount → Other charges → Round-off → Paid now → Method →
+  // Reference → Save (#101, #227).
+  const chargesInput = useRef<HTMLInputElement | null>(null);
+  const roundOffInput = useRef<HTMLInputElement | null>(null);
   const paidNowInput = useRef<HTMLInputElement | null>(null);
   const methodInput = useRef<HTMLSelectElement | null>(null);
   const referenceInput = useRef<HTMLInputElement | null>(null);
+  const saveButton = () =>
+    document.querySelector<HTMLElement>('.purchase-save-primary');
   let overPaid: boolean;
   try {
     overPaid =
@@ -131,6 +136,7 @@ export function PurchaseTotalsCard({
               {...wrong('discount')}
               value={form.discount}
               onChange={(event) => onChange({ discount: event.target.value })}
+              onKeyDown={onEnter(() => chargesInput.current)}
               disabled={saving}
             />
           </div>
@@ -154,10 +160,12 @@ export function PurchaseTotalsCard({
               onChange={(event) =>
                 onChange({ otherChargesLabel: event.target.value })
               }
+              onKeyDown={onEnter(() => chargesInput.current)}
               disabled={saving}
             />
             <Input
               id="purchase-other-charges"
+              ref={chargesInput}
               aria-label="Other charges (₹)"
               money
               {...wrong('otherCharges')}
@@ -165,6 +173,7 @@ export function PurchaseTotalsCard({
               onChange={(event) =>
                 onChange({ otherCharges: event.target.value })
               }
+              onKeyDown={onEnter(() => roundOffInput.current)}
               disabled={saving}
             />
           </div>
@@ -175,15 +184,16 @@ export function PurchaseTotalsCard({
           <label htmlFor="purchase-round-off">Round-off (₹)</label>
           <Input
             id="purchase-round-off"
+            ref={roundOffInput}
             money
             placeholder="Auto"
             aria-describedby="purchase-round-off-hint"
             {...wrong('roundOff')}
             value={form.roundOff}
             onChange={(event) => onChange({ roundOff: event.target.value })}
-            onKeyDown={
-              editing ? undefined : onEnter(() => paidNowInput.current)
-            }
+            onKeyDown={onEnter(() =>
+              editing ? saveButton() : paidNowInput.current,
+            )}
             disabled={saving}
           />
           {problemText('roundOff') ?? (
@@ -211,42 +221,42 @@ export function PurchaseTotalsCard({
           <>
             <div className="summary-row summary-row--paid">
               <label htmlFor="purchase-paid-now">Paid now (₹)</label>
-              <div className="inline-money purchase-paid-now">
-                <Input
-                  id="purchase-paid-now"
-                  ref={paidNowInput}
-                  money
-                  placeholder="0.00"
-                  {...wrong('paidNow')}
-                  value={form.paidNow}
-                  onChange={(event) =>
-                    onChange({ paidNow: event.target.value })
-                  }
-                  onKeyDown={onEnter(() => methodInput.current)}
-                  disabled={saving}
-                />
-                <Select
-                  ref={methodInput}
-                  aria-label="Paid now method"
-                  value={form.paidNowMethod}
-                  onChange={(event) =>
-                    onChange({
-                      paidNowMethod: event.target.value as PaymentOutMethod,
-                    })
-                  }
-                  onKeyDown={onEnter(() => referenceInput.current)}
-                  disabled={saving}
-                >
-                  {PAID_NOW_METHODS.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
+              <Input
+                id="purchase-paid-now"
+                ref={paidNowInput}
+                money
+                placeholder="0.00"
+                {...wrong('paidNow')}
+                value={form.paidNow}
+                onChange={(event) => onChange({ paidNow: event.target.value })}
+                onKeyDown={onEnter(() => methodInput.current)}
+                disabled={saving}
+              />
               {problemText('paidNow')}
             </div>
-            <div className="summary-row">
+            <div className="summary-row summary-row--method">
+              <label htmlFor="purchase-paid-now-method">Method</label>
+              <Select
+                id="purchase-paid-now-method"
+                ref={methodInput}
+                aria-label="Paid now method"
+                value={form.paidNowMethod}
+                onChange={(event) =>
+                  onChange({
+                    paidNowMethod: event.target.value as PaymentOutMethod,
+                  })
+                }
+                onKeyDown={onEnter(() => referenceInput.current)}
+                disabled={saving}
+              >
+                {PAID_NOW_METHODS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="summary-row summary-row--reference">
               <label htmlFor="purchase-paid-now-reference">Reference</label>
               <Input
                 id="purchase-paid-now-reference"
@@ -258,6 +268,7 @@ export function PurchaseTotalsCard({
                 onChange={(event) =>
                   onChange({ paidNowReference: event.target.value })
                 }
+                onKeyDown={onEnter(saveButton)}
                 disabled={saving}
               />
             </div>

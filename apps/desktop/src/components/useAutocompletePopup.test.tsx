@@ -82,7 +82,7 @@ it('positions choices inside a transformed scrolling modal using modal coordinat
 });
 
 it.each([
-  { inputTop: 440, expectedTop: 480, usableBelow: 220 },
+  { inputTop: 440, expectedTop: 480, usableBelow: 240 },
   { inputTop: 680, expectedTop: 426, usableBelow: 0 },
 ])(
   'prefers useful space below but opens above near the footer (input y$inputTop)',
@@ -118,3 +118,46 @@ it.each([
     }
   },
 );
+
+/** The first row of a short bill: the table ends right under it (#227). */
+function shortBill(totals: DOMRect) {
+  vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1366);
+  vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(768);
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+    function (this: HTMLElement) {
+      return this.classList.contains('line-table-wrap')
+        ? new DOMRect(14, 170, 1000, 70)
+        : this.classList.contains('invoice-side')
+          ? totals
+          : this.classList.contains('invoice-actions')
+            ? new DOMRect(0, 720, 1366, 48)
+            : new DOMRect(760, 200, 110, 28);
+    },
+  );
+  render(
+    <>
+      <div className="line-table-wrap">
+        <Choices />
+      </div>
+      <div className="invoice-side" />
+      <div className="invoice-actions" />
+    </>,
+  );
+  return screen.getByTestId('choices');
+}
+
+it('opens down on a short bill and stays left of the totals card', () => {
+  const popup = shortBill(new DOMRect(1022, 60, 296, 500));
+  // Under the box, not over the Party above it.
+  expect(popup).toHaveStyle({ top: '232px', maxHeight: '250px' });
+  expect(
+    parseFloat(popup.style.left) + parseFloat(popup.style.width),
+  ).toBeLessThanOrEqual(1014);
+});
+
+it('ends above the totals strip of a small window', () => {
+  const popup = shortBill(new DOMRect(0, 420, 1366, 300));
+  expect(popup).toHaveStyle({ top: '232px' });
+  expect(232 + parseFloat(popup.style.maxHeight)).toBeLessThanOrEqual(420);
+});

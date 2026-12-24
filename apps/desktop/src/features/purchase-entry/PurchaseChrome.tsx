@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { PurchaseBill } from '../../../../../packages/contracts';
+import { ignoreHeldEnter } from '../../components/entryKeys';
 import { Button } from '../../components/FormControls';
 import { LastSaved } from '../../components/SaveMessages';
 import { Modal } from '../../components/ui';
@@ -110,7 +111,9 @@ export function PurchaseActions({
         )}
         <Button
           kind="main"
+          className="purchase-save-primary"
           aria-keyshortcuts="Control+S F8"
+          onKeyDown={ignoreHeldEnter}
           onClick={() => void onSave(false)}
           busyText={saving ? 'Saving…' : undefined}
         >
@@ -145,7 +148,7 @@ export function PurchaseKeysHelp({
     ['Next item from Rate', <kbd key="r">Enter</kbd>],
     ['Bill date, Due date, first Item', <kbd key="dates">Enter</kbd>],
     [
-      'Next field from Round-off, Paid now or its Method',
+      'Next field from Discount to Paid now, then Save',
       <kbd key="p">Enter</kbd>,
     ],
     ['Last 5 buy rates from Rate', <kbd key="d">Alt+↓</kbd>],

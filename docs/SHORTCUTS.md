@@ -45,14 +45,15 @@
 | Next cell: Supplier → bill no. → Item; Packs → Qty → Rate  | Enter             |
 | Bill date → Due date → first Item                          | Enter             |
 | Next item (adds a row) from Rate                           | Enter             |
-| Round-off → Paid now → its Method → its Reference          | Enter             |
+| Discount → Other charges → Round-off → Paid now            | Enter             |
+| Paid now → its Method → its Reference → Save button        | Enter             |
 | Last 5 buy rates of the Item from Rate                     | Alt+Down          |
 | Save purchase                                              | F8 / Ctrl+S       |
 | Save & New (fresh form at once)                            | F9 / Ctrl+Shift+S |
 | Close list, rate history or dialog; then back to Purchases | Escape            |
 | Keys overlay                                               | ?                 |
 
-Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit like F8, and Esc returns to the purchase page (asks first if changed).
+Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit like F8, and Esc returns to the purchase page (asks first if changed). It has no Paid now, so Enter goes from Round-off to the Save button.
 
 ## Sale and Pending Payments
 

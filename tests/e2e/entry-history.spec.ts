@@ -129,6 +129,13 @@ for (const viewport of [
     releaseRates();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('button', { name: /^Use / })).toHaveCount(5);
+    // The prices never cover the totals: beside the card or above the strip.
+    const prices = (await dialog.boundingBox())!;
+    const totals = (await page.locator('.invoice-side').boundingBox())!;
+    expect(
+      prices.x + prices.width <= totals.x ||
+        prices.y + prices.height <= totals.y,
+    ).toBe(true);
     await mkdir(evidenceDirectory, { recursive: true });
     await page.screenshot({
       path: `${evidenceDirectory}/rates-${viewport.width}.png`,
