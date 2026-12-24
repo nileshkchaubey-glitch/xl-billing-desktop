@@ -177,7 +177,7 @@ test('schema-9 health fails closed before invoking the import action', async () 
       actionCalled = true;
       return bridge('import_legacy', { input });
     }),
-    { code: 'ERR_ASSERTION', actual: 9, expected: 15 },
+    { code: 'ERR_ASSERTION', actual: 9, expected: 16 },
   );
   assert.equal(actionCalled, false);
   assert.deepEqual(
