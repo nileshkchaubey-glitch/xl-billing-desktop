@@ -21,6 +21,7 @@ mod openings;
 mod payments;
 mod payments_out;
 pub mod period_sales;
+mod planner;
 mod purchases;
 mod queries;
 mod recycle_bin;

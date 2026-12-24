@@ -56,7 +56,7 @@ async function fixture(behavior) {
             req.command === 'health'
               ? {
                   databasePath: expectedDatabasePath,
-                  schemaVersion: 15,
+                  schemaVersion: 16,
                   integrity: 'ok',
                   foreignKeyViolations: 0,
                 }
@@ -177,7 +177,7 @@ test('schema-9 health fails closed before invoking the import action', async () 
       actionCalled = true;
       return bridge('import_legacy', { input });
     }),
-    { code: 'ERR_ASSERTION', actual: 9, expected: 15 },
+    { code: 'ERR_ASSERTION', actual: 9, expected: 16 },
   );
   assert.equal(actionCalled, false);
   assert.deepEqual(

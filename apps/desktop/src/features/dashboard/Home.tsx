@@ -18,6 +18,7 @@ import {
   type DashboardPresentation,
 } from './dashboardView';
 import { NowCard } from './NowCard';
+import { Planner } from './Planner';
 import { ShowMenu } from './ShowMenu';
 import { StockPanel } from './StockPanel';
 import { useRead } from './useRead';
@@ -90,7 +91,8 @@ export function Home({
   const late = dues.value?.overdueCount ?? 0;
   const now = day.value;
   const before = now?.comparison?.baseline;
-  const right = presentation.insights || presentation.stock;
+  const right =
+    presentation.plan || presentation.insights || presentation.stock;
   return (
     <div className="home-page">
       <header className="page-heading list-heading">
@@ -207,6 +209,9 @@ export function Home({
         </div>
         {right && (
           <div className="home-column">
+            {presentation.plan && (
+              <Planner api={api} today={today} wait={day.loading} />
+            )}
             {presentation.insights && (
               <AskForPayment
                 shop={shop}

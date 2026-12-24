@@ -53,6 +53,8 @@ Read first: [AGENTS](../../../AGENTS.md), [UI guide](../../../docs/UI_GUIDE.md),
 | Delete, Move to Recycle Bin, Cancel, Reverse | Yes: dialog with reason, red button, red button never focused first |
 | Restore backup, import CSV, change numbering | Yes: show what will change first                                    |
 
+One exception: a planner line on Home is not a record, so Delete works at once with Undo (#188). Do not copy this to any other delete.
+
 Every dialog: Enter does the focused button, Esc closes it, focus returns to the button that opened it.
 
 ## 6. Esc and Back (in this order)

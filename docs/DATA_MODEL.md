@@ -1,6 +1,6 @@
 # Data model
 
-Schema 15. Exact DDL and triggers are in [migrations 0001–0015](../apps/desktop/src-tauri/migrations/). The [migration registry](../apps/desktop/src-tauri/src/infrastructure/sqlite.rs) verifies applied versions and checksums. See [Decisions](DECISIONS.md) for financial invariants.
+Schema 16. Exact DDL and triggers are in [migrations 0001–0016](../apps/desktop/src-tauri/migrations/). The [migration registry](../apps/desktop/src-tauri/src/infrastructure/sqlite.rs) verifies applied versions and checksums. See [Decisions](DECISIONS.md) for financial invariants.
 
 ## Tables and storage policy
 
@@ -14,6 +14,7 @@ Schema 15. Exact DDL and triggers are in [migrations 0001–0015](../apps/deskto
 | Stock                 | `stock_movements` is the append-only stock ledger; `item_stock` caches each Item's latest balance. `stock_settings`, `stock_corrections` (+ lines) and `stock_operations` hold the stock start date, opening stock and replay keys. See schema 13 below.              |
 | Purchases             | `purchase_series` (yearly `PUR/<FY>/000001`), `purchase_bills` + `purchase_lines` (supplier and item snapshots), `purchase_revisions`, `purchase_operations`, `purchase_edit_context`, `purchase_drafts` (singleton) and `purchase_bin_entries`. See schema 14 below. |
 | Payment-Out           | `supplier_payments` (+ `supplier_payment_allocations` to a purchase bill or the opening To pay), `opening_payables` + `opening_payable_versions` (one per supplier), `payment_out_operations` and `supplier_payment_bin_entries`. See schema 15 below.                |
+| Planner               | `planner_lines` holds the jobs and short notes of Home. It is not a record: lines change and are deleted without an audit row. See schema 16 below.                                                                                                                   |
 | Audit and maintenance | `audit_events` is append-only. `schema_migrations` stores the verified ledger. `local_backup_settings` stores profile preferences and the last verified result.                                                                                                       |
 
 `invoice_revisions` and `invoice_operations` record guarded actions. `recycle_bin_entries` stores protected originals and removal intent. `workspace_preferences` and `invoice_numbering_configuration` own user settings and series configuration.
@@ -95,6 +96,10 @@ Migration 0015 adds these tables (no change to existing tables, CHECKs or trigge
 | `supplier_payment_bin_entries` | Reversed Payment-Out with the original snapshot and its hash. Separate from `recycle_bin_entries`.                                                                                                                                             |
 
 SQLite refuses: deleting any of these rows; changing a payment except one reversal of an active payment; changing an allocation, opening or version; a payment for a Customer only party; an allocation to another supplier's or business's bill, to a cancelled bill, dated before the bill or opening date, beyond the target's due or beyond the payment's unallocated amount; a bin entry without a matching reversal. A purchase bill with an active Payment-Out cannot be updated and its lines cannot be deleted. Rust also checks that allocations add up to the amount exactly, that each due the screen showed is still current, and that To pay stays within the money limit (FIN-15). Health counts a payment whose allocations do not add up to its amount.
+
+## Planner - schema 16
+
+Migration 0016 adds `planner_lines` (#188; no change to existing tables): `id` (UUID made by the form, so it is also the request key), `business_id`, `kind` (`JOB` or `NOTE`), `text` (1–200 characters, trimmed), `day` (the day to do the job, or null for any day), `done_on` (the day of the tick, or null), `created_at` and `updated_at`. A note has no day and no tick. The words never go to `audit_events`, logs or error messages. Done jobs are kept; `list_planner_lines` returns those of the last 7 days. Undo of a delete adds the same line again with its old id and time. Backups hold the planner like every other table; an older backup restores with an empty one.
 
 ## Stock and purchase reports (#102)
 

@@ -667,6 +667,57 @@ async fn stock_purchase_overview(
 }
 
 #[tauri::command]
+async fn list_planner_lines(
+    db: State<'_, Arc<Workspace>>,
+    today: String,
+) -> Result<Vec<PlannerLine>, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.list_planner_lines(&today)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn add_planner_line(
+    db: State<'_, Arc<Workspace>>,
+    input: PlannerLineInput,
+) -> Result<PlannerLine, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.add_planner_line(input)).await
+}
+
+#[tauri::command]
+async fn change_planner_line(
+    db: State<'_, Arc<Workspace>>,
+    id: String,
+    text: String,
+) -> Result<PlannerLine, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.change_planner_line(&id, &text)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn tick_planner_line(
+    db: State<'_, Arc<Workspace>>,
+    id: String,
+    done_on: Option<String>,
+) -> Result<PlannerLine, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.tick_planner_line(&id, done_on)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn delete_planner_line(db: State<'_, Arc<Workspace>>, id: String) -> Result<(), String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.delete_planner_line(&id)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn supplier_open_bills(
     db: State<'_, Arc<Workspace>>,
     supplier_id: String,
@@ -1337,6 +1388,11 @@ pub fn run() {
         payment_out_report,
         payables_report,
         stock_purchase_overview,
+        list_planner_lines,
+        add_planner_line,
+        change_planner_line,
+        tick_planner_line,
+        delete_planner_line,
         preview_invoice,
         create_invoice,
         get_invoice,

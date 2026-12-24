@@ -14,6 +14,7 @@ import type {
   DashboardProjection,
   DashboardSnapshot,
 } from '../../../../../packages/contracts';
+import { ToastProvider } from '../../components/SaveMessages';
 import { makeApi } from '../invoice-entry/InvoiceEditor.fixtures';
 import { Home } from './Home';
 import { homeActions, periodOnly } from './Home.fixtures';
@@ -93,7 +94,7 @@ function setup(api: BillingApi) {
       />
     );
   }
-  const { unmount } = render(<Subject />);
+  const { unmount } = render(<Subject />, { wrapper: ToastProvider });
   return { user: userEvent.setup(), unmount, ...actions };
 }
 
@@ -265,7 +266,9 @@ describe('Dashboard full-period comparison', () => {
       comparisonSelection: defaultComparison,
       onComparison: vi.fn(),
     };
-    const view = render(<Home {...props} api={firstApi} />);
+    const view = render(<Home {...props} api={firstApi} />, {
+      wrapper: ToastProvider,
+    });
     view.rerender(<Home {...props} api={nextApi} />);
     await waitFor(() =>
       expect(screen.getByTestId('dashboard-sales')).toHaveTextContent(

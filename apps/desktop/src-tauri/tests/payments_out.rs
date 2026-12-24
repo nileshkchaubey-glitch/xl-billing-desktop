@@ -1254,7 +1254,6 @@ fn schema_fourteen_upgrade_keeps_data_and_pays_old_bills() {
 
     let db = Backend::open(&path).unwrap();
     assert_eq!(db.health().unwrap().schema_version, sqlite::SCHEMA_VERSION);
-    assert_eq!(sqlite::SCHEMA_VERSION, 15);
     let c = Connection::open(&path).unwrap();
     for (table, rows) in tables.iter().zip(&before) {
         assert_eq!(&table_rows(&c, table), rows, "{table}");

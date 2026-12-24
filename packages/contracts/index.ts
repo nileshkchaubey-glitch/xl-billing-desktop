@@ -984,6 +984,12 @@ export interface BillingApi {
   paymentOutReport(filter: PaymentOutReportFilter): Promise<PaymentOutReport>;
   payablesReport(filter: PayablesFilter): Promise<PayablesReport>;
   stockPurchaseOverview(): Promise<StockPurchaseOverview>;
+  /** Open jobs, notes, and the jobs done in the last 7 days. */
+  listPlannerLines(today: string): Promise<PlannerLine[]>;
+  addPlannerLine(input: PlannerLineInput): Promise<PlannerLine>;
+  changePlannerLine(id: string, text: string): Promise<PlannerLine>;
+  tickPlannerLine(id: string, doneOn: string | null): Promise<PlannerLine>;
+  deletePlannerLine(id: string): Promise<void>;
   previewInvoice(input: InvoiceInput): Promise<Totals>;
   createInvoice(input: InvoiceInput): Promise<Invoice>;
   getInvoice(id: string): Promise<Invoice>;
@@ -1826,4 +1832,20 @@ export interface StockPurchaseOverview {
   costMissingCount: number;
   toPayPaise: Paise;
   suppliersToPay: number;
+}
+
+/** Planner on Home (#188): a job to tick or a short note. No money. */
+export interface PlannerLine {
+  id: string;
+  kind: 'JOB' | 'NOTE';
+  text: string;
+  /** The day to do the job, or null for any day. Always null for a note. */
+  day: string | null;
+  /** The day the job was ticked. Always null for a note. */
+  doneOn: string | null;
+  createdAt: string;
+}
+export interface PlannerLineInput extends Omit<PlannerLine, 'createdAt'> {
+  /** Null for a new line. Undo sends the old time to get the old place back. */
+  createdAt: string | null;
 }
