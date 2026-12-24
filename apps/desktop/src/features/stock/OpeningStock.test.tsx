@@ -158,6 +158,9 @@ describe('Opening stock', () => {
       name: 'Opening stock items',
     });
     expect(within(grid).queryByText('Synthetic Old')).toBeNull();
+    // A name that is cut in a small window shows in full on the mouse (#232).
+    for (const name of within(grid).getAllByRole('rowheader'))
+      expect(name).toHaveAttribute('title', name.textContent);
     const started = within(grid).getByText('Synthetic Cups').closest('tr')!;
     expect(within(started).queryByRole('textbox')).toBeNull();
     expect(started).toHaveTextContent('40');

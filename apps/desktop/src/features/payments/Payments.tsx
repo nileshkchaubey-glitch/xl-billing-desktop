@@ -1038,7 +1038,7 @@ export function Payments({
       />
       {moving && (
         <MoveToBinDialog
-          description={`Payment-In ${moving.reference || moving.id} for ${moving.partyName}, ${money(moving.amountPaise)}, will be reversed. All allocations to linked invoices and openings will be reversed. Party outstanding, ledgers and reports will be recalculated. The original record is retained in Recycle Bin. Restore is not yet supported.`}
+          description={`Payment-In ${receiptName(moving)} for ${moving.partyName}, ${money(moving.amountPaise)}, will be reversed. All allocations to linked invoices and openings will be reversed. Party outstanding, ledgers and reports will be recalculated. The original record is retained in Recycle Bin. Restore is not yet supported.`}
           onClose={() => setMoving(null)}
           onBusy={setBusy}
           onConfirm={async (moveReason, idempotencyKey) => {
@@ -1063,7 +1063,7 @@ export function Payments({
         title="Reverse receipt?"
         description={
           reversing
-            ? `Reverse receipt ${reversing.reference || reversing.id} for ${reversing.partyName} (${money(reversing.amountPaise)})? The amounts paid on linked invoices and opening balances will be due again. The original receipt stays in history.`
+            ? `Reverse receipt ${receiptName(reversing)} for ${reversing.partyName} (${money(reversing.amountPaise)})? The amounts paid on linked invoices and opening balances will be due again. The original receipt stays in history.`
             : undefined
         }
       >
@@ -1122,6 +1122,11 @@ export function Payments({
       </Modal>
     </>
   );
+}
+
+/** How a box names a receipt: its Reference, else its date, never the id. */
+function receiptName(payment: Payment) {
+  return payment.reference || `of ${displayDate(payment.paymentDate)}`;
 }
 
 function paymentBinRestriction(payment: Payment): string | undefined {

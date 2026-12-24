@@ -376,7 +376,9 @@ export function StockCount({
                     check.kind === 'OK' ? check.preview.qtyChange : null;
                   return (
                     <tr key={row.itemId}>
-                      <th scope="row">{row.itemName}</th>
+                      <th scope="row" title={row.itemName}>
+                        {row.itemName}
+                      </th>
                       <td className="numeric">
                         {row.qty} {row.unit}
                       </td>

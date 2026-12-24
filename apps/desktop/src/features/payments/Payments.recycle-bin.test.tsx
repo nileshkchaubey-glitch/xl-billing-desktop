@@ -246,3 +246,23 @@ it('returns keyboard focus on dismissal and gives a changed reason a new Move re
   expect(calls[0][0].idempotencyKey).not.toBe(calls[1][0].idempotencyKey);
   expect(api.reversePayment).not.toHaveBeenCalled();
 });
+
+it('names a receipt without a Reference by its date, not by its id (#232)', async () => {
+  const user = userEvent.setup();
+  const api = makeApi({
+    listPayments: vi.fn().mockResolvedValue({
+      rows: [{ ...payment, reference: '' }],
+      totalRows: 1,
+      activeTotalPaise: '10001',
+    }),
+  });
+  render(<Payments api={api} parties={[party]} onChanged={vi.fn()} />);
+  await user.click(await screen.findByRole('button', { name: 'Delete' }));
+  const dialog = screen.getByRole('dialog', { name: 'Delete transaction?' });
+  expect(dialog).toHaveAccessibleDescription(
+    expect.stringContaining(
+      'Payment-In of 01/11/2026 for Synthetic दुकान, ₹100.01, will be reversed.',
+    ),
+  );
+  expect(dialog).not.toHaveTextContent(payment.id);
+});

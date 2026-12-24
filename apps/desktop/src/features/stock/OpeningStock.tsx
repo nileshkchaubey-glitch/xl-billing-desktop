@@ -480,7 +480,9 @@ export function OpeningStock({
                   if (!canEnterOpening(row))
                     return (
                       <tr key={row.itemId} className="stock-done">
-                        <th scope="row">{row.itemName}</th>
+                        <th scope="row" title={row.itemName}>
+                          {row.itemName}
+                        </th>
                         <td>{row.unit}</td>
                         <td className="numeric">{row.qty}</td>
                         <td className="numeric">—</td>
@@ -496,7 +498,9 @@ export function OpeningStock({
                   const hintId = `opening-hint-${row.itemId}`;
                   return (
                     <tr key={row.itemId}>
-                      <th scope="row">{row.itemName}</th>
+                      <th scope="row" title={row.itemName}>
+                        {row.itemName}
+                      </th>
                       <td>{row.unit}</td>
                       <td className="numeric">
                         <Input

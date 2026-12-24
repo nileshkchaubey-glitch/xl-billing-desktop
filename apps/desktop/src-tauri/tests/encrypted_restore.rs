@@ -73,14 +73,18 @@ fn encrypted_recovery_rejects_cancel_wrong_words_tampering_and_path_hazards() {
     let (backend, archive) = fixture(temp.path());
     let cache = temp.path().join("private-cache");
     assert!(encrypted_backup_restore::restore(&backend, &archive, &cache, WORDS, false).is_err());
-    assert!(encrypted_backup_restore::restore(
-        &backend,
-        &archive,
-        &cache,
-        "Incorrect synthetic words",
-        true
-    )
-    .is_err());
+    assert_eq!(
+        encrypted_backup_restore::restore(
+            &backend,
+            &archive,
+            &cache,
+            "Incorrect synthetic words",
+            true
+        )
+        .err()
+        .unwrap(),
+        "Wrong password, or the file is damaged."
+    );
     assert!(encrypted_backup_restore::restore(
         &backend,
         Path::new("relative.xlbenc"),

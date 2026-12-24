@@ -99,7 +99,7 @@ describe('searchAnything', () => {
       expect.objectContaining({
         kind: 'invoice',
         label: 'XL/2026-27/0042',
-        detail: 'Invoice · Asha Traders · 2026-10-15',
+        detail: 'Invoice · Asha Traders · 15/10/2026',
       }),
     ]);
   });
