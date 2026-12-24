@@ -22,6 +22,7 @@ import type {
   WordSizeService,
 } from '../../../../packages/contracts';
 import { DiscardDialog } from '../components/DiscardDialog';
+import { UnsavedDialogContext } from '../components/FormDialog';
 import { ToastProvider, useToast } from '../components/SaveMessages';
 import { ErrorBanner, Modal } from '../components/ui';
 import { Icon } from '../components/Icon';
@@ -230,6 +231,7 @@ const ownF2: View[] = [
   'new',
   'edit',
   'new-purchase',
+  'edit-purchase',
   'payments',
   'payments-out',
 ];
@@ -361,6 +363,8 @@ function Workspace({
   const sidebarVisible = !billingOpen || billingLayout === 'expanded';
   const cloud = useCloudBackupStatus(api, !!data?.business);
   const [dirty, setDirty] = useState(false);
+  // Something is typed in an open add or edit dialog, like Add Party (#231).
+  const [dialogDirty, setDialogDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
@@ -532,6 +536,8 @@ function Workspace({
                 ? 'settings page'
                 : null;
   const plainFormOpen = plainForm !== null;
+  // Only the dialog on top has typed work, not the page under it.
+  const onlyDialogTyped = dialogDirty && !dirty && !busy;
   const [purchaseVersion, setPurchaseVersion] = useState(0);
   const {
     closeDialog,
@@ -541,7 +547,7 @@ function Workspace({
     closeError,
     keepDraftAndClose,
   } = useWindowCloseProtection({
-    dirty,
+    dirty: dirty || dialogDirty,
     busy: busy || backupBusy,
     flushDraft,
     onUnavailable: setBanner,
@@ -728,21 +734,17 @@ function Workspace({
       setDirty(false);
       setInitialDraft(null);
       setEditorVersion((current) => current + 1);
-      if (pendingNavigation?.view === 'reports')
-        setReportPartyId(pendingNavigation.partyId);
-      if (pendingNavigation)
-        openPaymentForm(
-          pendingNavigation.view,
-          pendingNavigation.partyId,
-          pendingNavigation.invoiceId,
+      const target = pendingNavigation;
+      if (target?.view === 'detail' && target.invoiceId)
+        void openInvoice(target.invoiceId);
+      // The same way as without typed work, so Reports starts fresh (#231).
+      else
+        openPage(
+          target?.view ?? 'sales',
+          target?.partyId,
+          target?.invoiceId,
+          target?.registerSearch,
         );
-      if (pendingNavigation?.view === 'detail' && pendingNavigation.invoiceId) {
-        void openInvoice(pendingNavigation.invoiceId);
-      } else {
-        setView(pendingNavigation?.view ?? 'sales');
-      }
-      if (pendingNavigation?.registerSearch)
-        setSearchFor(pendingNavigation.view, pendingNavigation.registerSearch);
       setPendingNavigation(null);
     } catch (cause) {
       setBanner(errorMessage(cause));
@@ -1656,9 +1658,12 @@ function Workspace({
         title={
           backupBusy
             ? 'Backup or recovery in progress'
-            : plainFormOpen && view !== 'settings'
+            : plainFormOpen && view !== 'settings' && !onlyDialogTyped
               ? `Discard this ${plainForm} and close?`
-              : view === 'edit' || purchaseEditing || view === 'settings'
+              : view === 'edit' ||
+                  purchaseEditing ||
+                  view === 'settings' ||
+                  onlyDialogTyped
                 ? 'Discard changes and close?'
                 : purchaseOpen
                   ? 'Keep your unfinished purchase?'
@@ -1667,7 +1672,7 @@ function Workspace({
         description={
           backupBusy
             ? 'Keep XL Billing open until verification finishes. You can close it normally afterwards.'
-            : plainFormOpen
+            : plainFormOpen || onlyDialogTyped
               ? 'What you typed is not saved.'
               : view === 'edit' || purchaseEditing
                 ? `The changes to this ${billName} are not saved. The saved ${billName} stays as it was.`
@@ -1697,7 +1702,10 @@ function Workspace({
             disabled={busy || backupBusy || closing}
             onClick={keepDraftAndClose}
           >
-            {view === 'edit' || purchaseEditing || plainFormOpen
+            {view === 'edit' ||
+            purchaseEditing ||
+            plainFormOpen ||
+            onlyDialogTyped
               ? closing
                 ? 'Closing…'
                 : 'Discard changes & close'
@@ -1711,7 +1719,9 @@ function Workspace({
   );
   return (
     <ShopContext.Provider value={data.business}>
-      {workspace}
+      <UnsavedDialogContext value={setDialogDirty}>
+        {workspace}
+      </UnsavedDialogContext>
     </ShopContext.Provider>
   );
 }

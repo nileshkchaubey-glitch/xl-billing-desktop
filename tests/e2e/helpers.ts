@@ -63,6 +63,16 @@ export async function clickPageLink(page: Page, name: string | RegExp) {
     .click();
 }
 
+/** Enter pressed on a button and kept down, as with a finger that stays. */
+export async function holdEnter(page: Page) {
+  // Every press after the first one is a repeat, as on a real keyboard.
+  for (let press = 0; press < 25; press++) {
+    await page.keyboard.down('Enter');
+    await page.waitForTimeout(30);
+  }
+  await page.keyboard.up('Enter');
+}
+
 /** Payment-In and Reports: searches the party by name and picks it from the list. */
 export async function chooseParty(page: Page, name: string) {
   const picker = page.getByRole('combobox', { name: 'Party', exact: true });

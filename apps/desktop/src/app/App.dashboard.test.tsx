@@ -109,6 +109,34 @@ it('opens the stock report and Opening stock from Home', async () => {
   await openPage(user, 'Reports');
   expect(screen.queryByRole('region', { name: 'Stock Summary' })).toBeNull();
 });
+it.each([
+  ['New Purchase', 'Supplier bill no. (optional)'],
+  [/^New Sale/, 'Notes (optional)'],
+])(
+  'opens the normal first report when %s is discarded for Reports (#231)',
+  async (form, field) => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    vi.mocked(api.stockSummary).mockResolvedValue({
+      ...(await api.stockSummary({ asOfDate: null })),
+      startDate: '2026-04-01',
+    });
+    render(<App api={api} />);
+    await openPage(user, 'Home');
+    await user.click(
+      await screen.findByRole('button', { name: 'See stock report' }),
+    );
+    await screen.findByRole('region', { name: 'Stock Summary' });
+    await openPage(user, form);
+    await user.type(await screen.findByLabelText(field), 'typed');
+    await openPage(user, 'Reports');
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Reports' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Stock Summary' })).toBeNull();
+  },
+);
 it('prefills Payment-In and statements from dashboard overdue follow-ups', async () => {
   const api = makeApi();
   vi.mocked(api.financialReport).mockResolvedValue({

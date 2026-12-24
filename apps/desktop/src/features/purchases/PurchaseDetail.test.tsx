@@ -249,6 +249,19 @@ describe('Purchase page', () => {
     );
     expect(screen.queryByRole('button', { name: /Save & New/ })).toBeNull();
 
+    // F2 goes to the Supplier box and never to New Sale, also after typing
+    // (#231).
+    await user.keyboard('{F2}');
+    expect(fixedSupplier).toHaveFocus();
+    await user.type(screen.getByRole('textbox', { name: 'Packs 1' }), '1');
+    await user.keyboard('{F2}');
+    expect(fixedSupplier).toHaveFocus();
+    expect(
+      screen.queryByRole('dialog', { name: 'Discard changes?' }),
+    ).toBeNull();
+    await user.clear(screen.getByRole('textbox', { name: 'Packs 1' }));
+    await user.type(screen.getByRole('textbox', { name: 'Packs 1' }), '10');
+
     // No reason: nothing is sent.
     await user.keyboard('{F8}');
     expect(await screen.findByRole('alert')).toHaveTextContent(
