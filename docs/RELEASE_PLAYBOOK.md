@@ -12,7 +12,7 @@ A release is made only when the owner asks ("release banao"). Many merged PRs go
 
 ## Agent steps
 
-1. **Version PR** (risk red) from the latest `main` on `release/<version>`: bump `package.json`, the root version in `package-lock.json`, `apps/desktop/src-tauri/tauri.conf.json`, `apps/desktop/src-tauri/Cargo.toml` and the `xl-billing-core` entry in `apps/desktop/src-tauri/Cargo.lock`; move `Unreleased` in `CHANGELOG.md` under the new version.
+1. **Version PR** (risk red) from the latest `main` on `release/<version>`: bump `package.json`, the root version in `package-lock.json`, `apps/desktop/src-tauri/tauri.conf.json`, `apps/desktop/src-tauri/Cargo.toml` and the `xl-billing-core` entry in `apps/desktop/src-tauri/Cargo.lock`; write the new version's section in `CHANGELOG.md` from the `Changelog:` lines of the PRs merged since the last release (AGENTS section 7). Leave out lines that a later PR replaced.
 2. **Checks run by themselves** on that PR: Quality, and Windows acceptance (the PR touches `src-tauri`). Windows acceptance runs native flows, builds the NSIS installer and checks install, restart and uninstall on synthetic data. Nothing else is run. If a check fails, fix the cause and push once.
 3. **Take the tested installer.** Download the `owner-test` artifact of that Windows acceptance run (installer + `SHA256SUMS.txt`; kept for 3 days). This exact file is what the owner gets; do not build another one. Only if the artifact is missing (expired or upload quota): build once on the Dell from the same commit (`npm run tauri -- build --features desktop --config src-tauri/tauri.windows-beta.conf.json`), then install and restart it once on a Dell synthetic profile.
 4. **Upgrade check, only if the release has a schema migration:** on the Dell synthetic profile, install over the previous release and confirm the same data opens after restart.
@@ -24,11 +24,11 @@ Never rebuild or change an installer after it was given to the owner. Fix proble
 
 ## Owner checklist (about 15 minutes, on the customer PC)
 
-1. **Backup.** Settings → Backup & Restore → Backup Now. Wait for "verified". Copy that backup folder to a pendrive or another PC as well.
-2. **Write down** (a phone photo is fine): last invoice number, number of invoices and total sales today, number of receipts and total received today, total outstanding (Party Outstanding report).
+1. **Backup.** Settings → Backup & Restore → Backup Now. Wait for "Backup saved and checked". Copy that backup folder to a pendrive or another PC as well.
+2. **Write down** (a phone photo is fine): next bill number (Settings → Bills; in 0.2.0 Settings → Invoices), number of invoices and total sales today, number of receipts and total received today, total outstanding (Who has to pay (Outstanding) report), To pay (Who I have to pay report) and Stock value (Stock Summary report).
 3. **Check the file.** In PowerShell: `Get-FileHash <installer>`. It must match the SHA-256 the agent sent. If not, stop.
 4. **Install.** Close the app and run the installer. Windows may say "unknown publisher" because the app is unsigned; only after step 3 matched, choose More info → Run anyway. If Windows blocks it with no Run option, stop and tell the agent; do not change Windows security settings.
-5. **Compare.** Open the app; every value from step 2 must be the same. Open one existing invoice and print it on A5. Do not create test invoices on live data.
+5. **Compare.** Open the app; every value from step 2 must be the same. Open one existing invoice and print it on A5. For 0.3.0 also print one Sale list and one Party statement on A4: their print is new. Do not create test invoices on live data.
 6. **Use it** for normal billing and try the new features from the release notes.
 7. Tell the agent "release OK" or what went wrong. The agent then publishes the GitHub Release.
 

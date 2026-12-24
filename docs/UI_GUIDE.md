@@ -2,7 +2,7 @@
 
 Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISIONS](DECISIONS.md). The [UX skill](../.agents/skills/xl-billing-ux/SKILL.md) has the same rules for agents.
 
-**Redesign (#122).** Every screen is moving to one design style with simple English text and the same save, confirm, Back and Esc behaviour. The rules are in the [UX skill](../.agents/skills/xl-billing-ux/SKILL.md), sections 1 to 9: base text 14px, a "saved" toast after save and no "Are you sure?" before a plain save, "Discard changes?" when leaving with unsaved changes. Screens move one PR at a time; until a screen moves, the rules below for it still apply.
+**One design style (#122, 0.3.0).** Every screen uses one design style with simple English text and the same save, confirm, Back and Esc behaviour. The rules are in the [UX skill](../.agents/skills/xl-billing-ux/SKILL.md), sections 1 to 9: base text 14px, a "saved" toast after save and no "Are you sure?" before a plain save, "Discard changes?" when leaving with unsaved changes.
 
 ## Look and layout
 
@@ -25,9 +25,9 @@ Rules for screens. Keys are in [SHORTCUTS](SHORTCUTS.md); money rules in [DECISI
 
 ## Reuse components
 
-Use `PageHeader`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBanner`, `Modal`, `EmptyState` and the shared [`RegisterSearch`](../apps/desktop/src/components/RegisterSearch.tsx). Do not build a second version of an existing control.
+Use `ListHeading`, `ActionMenu`, `StatusBadge`, `Autocomplete`, `Field`, `ErrorBanner`, `Modal`, `EmptyState` and the shared [`RegisterSearch`](../apps/desktop/src/components/RegisterSearch.tsx). Do not build a second version of an existing control.
 
-For a screen that moves to the new style (#122), also use these. Payment-In (`features/payments/Payments.tsx`) is the first one: copy its pattern.
+Use these on every screen. Payment-In (`features/payments/Payments.tsx`) is the first one: copy its pattern.
 
 - `Field` with `required` (shows `*`) and `error` (shows under the control). `Input`, `Select` and `Button` from `FormControls` read their name, hint and error from it; another control can call `useFieldControl`.
 - `DateInput` for a date of a filter or a dialog: it always shows and reads DD/MM/YYYY, never in the order of the Windows language, and gives YYYY-MM-DD. The small button opens the calendar. While the text is not a full date the value is empty, a note says what to type, and a form around it does not send. Do not use `type="date"` anywhere else.
@@ -41,7 +41,7 @@ For a screen that moves to the new style (#122), also use these. Payment-In (`fe
 
 ## Registers (Sales, Parties, Items, Payments)
 
-- `PageHeader` (or `ListHeading` on a moved list) holds the title and main action. Search, dates and status stay visible above the table; the other filters go under "More filters". Totals show once, in the Total row.
+- `ListHeading` holds the title and main action. Search, dates and status stay visible above the table; the other filters go under "More filters". Totals show once, in the Total row.
 - Wide tables sit in a labelled, keyboard-focusable `register-scroll` region with semantic headers, `aria-sort`, stable ties and a useful empty state.
 - Every list and report table is a [`ListTable`](../apps/desktop/src/components/register/ListTable.tsx) with its own `name`. It fills its box, and each row is one line: a long word ends with "…" and shows in full when the mouse rests on it or when the line between two headings is dragged (a double click on the line sets the widths back). Amounts are never cut. A small second text stands beside the first one; beside an amount it stands on its left. The styles are in `register.css`. Sale, Purchases and Payment-In have the same look with their own resize handles; in Sale the Party column takes the room that is left until the owner sets its width.
 - Search placeholders name the fields searched. Clear or Escape resets the search and returns focus to it. Search is independent of balance filters. A paginated register resets to page 1 when the query changes.
