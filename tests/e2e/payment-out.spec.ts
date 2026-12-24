@@ -477,7 +477,7 @@ test('The supplier statement shows whole amounts at 1366 and 1280 (#232)', async
         )
         .map((cell) => cell.textContent);
     });
-    expect(cut).toEqual([]);
+    expect(cut, `cut at ${width}`).toEqual([]);
     await statement.screenshot({
       path: testInfo.outputPath(`supplier-statement-${width}.png`),
     });

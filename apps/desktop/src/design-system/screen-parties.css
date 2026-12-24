@@ -339,7 +339,7 @@
     .supplier-statement-table:not(.register-table--sized)
       :is(thead th, tbody td):nth-child(2) {
       width: 100%;
-      min-width: 110px;
+      min-width: 72px;
     }
     :is(.list-table.supplier-statement-table, #form-parts)
       > tbody
@@ -354,6 +354,9 @@
     }
 
     @media (max-width: 1400px) {
+      .supplier-panel {
+        padding-inline: var(--sp-12);
+      }
       .supplier-panel
         .supplier-statement-table
         :is(thead th, tbody tr:nth-child(n) td, tfoot *) {
