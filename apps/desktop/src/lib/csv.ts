@@ -1,6 +1,13 @@
-/** One CSV cell, quoted, with spreadsheet formula injection blocked. */
+/** Only a minus number, like -87 or -87.50. A spreadsheet can only count it. */
+const MINUS_NUMBER = /^-\d+(?:\.\d+)?$/;
+
+/**
+ * One CSV cell, quoted, with spreadsheet formula injection blocked. A minus
+ * number stays a number, so the totals of a spreadsheet count it (#223).
+ */
 export function csvCell(value: string): string {
-  const safe = /^[\s]*[=+@-]/.test(value) ? `'${value}` : value;
+  const formula = /^[\s]*[=+@-]/.test(value) && !MINUS_NUMBER.test(value);
+  const safe = formula ? `'${value}` : value;
   return `"${safe.replaceAll('"', '""')}"`;
 }
 
