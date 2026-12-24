@@ -1,6 +1,7 @@
 pub mod application;
 pub mod contracts;
 pub mod domain;
+pub mod home_order;
 pub mod infrastructure;
 pub mod profile;
 pub mod word_size;

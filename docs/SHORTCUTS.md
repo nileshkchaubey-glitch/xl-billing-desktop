@@ -36,6 +36,8 @@
 | ---------------------------------------- | ---------------------- |
 | Close Choose what shows or a dialog      | Escape                 |
 | Sales trend: move between days or months | Left/Right, Home / End |
+| The dots on top of a part: move the part | Up/Down, Home / End    |
+| Stop dragging a part                     | Escape                 |
 | Planner: add a job                       | Enter                  |
 | Planner: add a note                      | Shift+Enter            |
 | Planner: clear the box                   | Escape                 |

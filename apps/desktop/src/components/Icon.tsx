@@ -14,6 +14,7 @@ export type IconName =
   | 'columns'
   | 'more'
   | 'arrow-up'
+  | 'grip'
   | 'arrow-down'
   | 'sort'
   | 'calendar'
@@ -44,6 +45,7 @@ const paths: Record<IconName, string> = {
   download: 'M12 3v12m-5-5 5 5 5-5M5 21h14',
   print: 'M7 8V3h10v5M7 17H4v-7h16v7h-3M7 14h10v7H7v-7Z',
   filter: 'M4 5h16l-6 7v6l-4 2v-8L4 5Z',
+  grip: 'M6 9h.01M12 9h.01M18 9h.01M6 15h.01M12 15h.01M18 15h.01',
   'arrow-up': 'm7 10 5-5 5 5M12 5v14',
   'arrow-down': 'm7 14 5 5 5-5M12 5v14',
   sort: 'm8 9 4-4 4 4m-8 6 4 4 4-4',

@@ -12,9 +12,12 @@ import {
 export function ShowMenu({
   show,
   onShow,
+  onNormalOrder,
 }: {
   show: DashboardPresentation;
   onShow: (show: DashboardPresentation) => void;
+  /** Only when the parts are not in their normal order. */
+  onNormalOrder?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -58,7 +61,10 @@ export function ShowMenu({
           role="group"
           aria-label="Choose what shows"
         >
-          <p>Turn a part of Home on or off. It changes at once.</p>
+          <p>
+            Turn a part of Home on or off. It changes at once. To move a part,
+            drag the dots on top of it.
+          </p>
           <ul>
             {optionalSections.map(({ key, label, text }, index) => (
               <li key={key}>
@@ -91,6 +97,9 @@ export function ShowMenu({
               }
             >
               Show everything
+            </Button>
+            <Button disabled={!onNormalOrder} onClick={onNormalOrder}>
+              Normal order
             </Button>
             <Button
               shortcut="Esc"

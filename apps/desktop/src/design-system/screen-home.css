@@ -240,7 +240,6 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--sp-12);
-    margin-bottom: var(--sp-12);
   }
   .home-now-card {
     --work: var(--work-sale);
@@ -318,36 +317,66 @@
     min-height: 22px;
   }
 
-  /* Left: the chosen period. Right: what needs work now, as high as the left.
-     Below both: the last bills over the full width. */
-  .home-columns {
+  /* The parts, in the order of the user (HomeParts, #239): one below the other,
+     and in a wide window on 10 columns. homeOrder.ts gives each its place. */
+  .home-parts {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'period' 'right' 'bills';
     gap: var(--sp-12);
   }
-  .home-columns--one {
-    grid-template-areas: 'period' 'bills';
-  }
-  .home-column {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-12);
-    min-width: 0;
-    grid-area: right;
-  }
-  .home-column--period {
-    display: contents;
-  }
-  .home-column--period > .home-panel {
-    grid-area: period;
-  }
-  .home-column--period > .home-bills {
-    grid-area: bills;
+  .home-part {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
   }
-  .home-column > .home-panel:last-child {
-    flex: 1 1 auto;
+  .home-part--dragged {
+    z-index: 5;
+    opacity: 0.92;
+  }
+  /* The handle sits on the top edge, over the space between two parts. */
+  .home-grip {
+    position: absolute;
+    z-index: 3;
+    top: -11px;
+    left: 50%;
+    display: grid;
+    width: 48px;
+    height: 20px;
+    margin-left: -24px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-full);
+    background: var(--panel);
+    color: var(--text-2);
+    cursor: grab;
+    place-items: center;
+    touch-action: none;
+  }
+  /* Easier to catch than it looks. */
+  .home-grip::after {
+    position: absolute;
+    content: '';
+    inset: -4px -8px;
+  }
+  .home-grip:hover,
+  .home-part--dragged > .home-grip {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .home-grip:active {
+    cursor: grabbing;
+  }
+  .home-drop {
+    position: absolute;
+    z-index: 4;
+    height: 4px;
+    margin-top: -2px;
+    border-radius: var(--r-full);
+    background: var(--accent);
+    pointer-events: none;
   }
   /* Change against the time before: green is good, red is bad. */
   .home-change {
@@ -432,9 +461,19 @@
     margin-top: var(--sp-12);
   }
 
+  /* The chart takes the room that the parts beside the sale leave below it. */
+  .home-sale,
+  .home-sale > [aria-busy],
   .home-trend {
     display: flex;
     flex-direction: column;
+  }
+  .home-sale > [aria-busy],
+  .home-trend,
+  .home-plot {
+    flex: 1 0 auto;
+  }
+  .home-trend {
     margin-top: var(--sp-16);
   }
   /* The time before is the wide grey bar, this period the blue one. */
@@ -472,7 +511,8 @@
   .home-readout strong {
     color: var(--text);
   }
-  /* 172px of chart, 20px above it for the amount on the highest bar. */
+  /* At least 172px of chart, 20px above it for the amount on the highest bar
+     and 24px below it for the names of the days. */
   .home-plot {
     display: flex;
     gap: var(--sp-8);
@@ -483,7 +523,7 @@
     position: relative;
     flex: none;
     width: 44px;
-    height: 172px;
+    margin-bottom: 24px;
     color: var(--text-2);
     font-size: var(--fs-12);
     font-variant-numeric: tabular-nums;
@@ -501,14 +541,14 @@
     display: flex;
     flex: 1 1 0;
     min-width: 0;
-    height: 196px;
+    min-height: 196px;
   }
   .home-grid {
     position: absolute;
     top: 0;
     right: 0;
+    bottom: 24px;
     left: 0;
-    height: 172px;
     pointer-events: none;
   }
   .home-grid i {
@@ -541,9 +581,8 @@
     outline-offset: -2px;
   }
   .home-bar-space {
-    position: relative;
-    display: block;
-    height: 172px;
+    position: absolute;
+    inset: 0 0 24px;
     border-bottom: 1px solid var(--field-line);
   }
   .home-fill {
@@ -605,7 +644,10 @@
     font-weight: 600;
   }
   .home-day {
-    display: block;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
     height: 24px;
     line-height: 24px;
     text-align: center;
@@ -616,7 +658,7 @@
     top: 0;
     left: 0;
     width: 100%;
-    height: 172px;
+    height: calc(100% - 24px);
     /* Above the colour of today, below its dot and amount. */
     z-index: 1;
     overflow: visible;
@@ -641,6 +683,11 @@
     border: 1px solid var(--line);
     border-radius: var(--r-6);
   }
+  .home-trend > .home-values {
+    flex: 1 1 240px;
+    min-height: 0;
+  }
+  .home-trend > .home-values,
   .home-compare {
     max-height: none;
   }
@@ -804,9 +851,12 @@
   }
 
   @media (min-width: 1280px) {
-    .home-columns:not(.home-columns--one) {
-      grid-template-areas: 'period right' 'bills bills';
-      grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+    .home-parts {
+      grid-template-rows: var(--home-rows);
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+    }
+    .home-part {
+      grid-area: var(--home-place);
     }
   }
   @media (max-width: 1100px) {

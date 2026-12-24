@@ -17,6 +17,8 @@ import {
   defaultPresentation,
   type DashboardPresentation,
 } from './dashboardView';
+import { HomeParts } from './HomeParts';
+import { normalOrder, sameOrder, type HomeOrder } from './homeOrder';
 import { NowCard } from './NowCard';
 import { Planner } from './Planner';
 import { ShowMenu } from './ShowMenu';
@@ -25,17 +27,19 @@ import { useRead } from './useRead';
 
 type PeriodProps = Omit<
   ComponentProps<typeof Dashboard>,
-  'presentation' | 'onFormat'
+  'presentation' | 'onFormat' | 'children'
 >;
 
 /**
  * Home (#186). On top the numbers of now, left the chosen period, right what
- * needs work now. Each part reads its own data, so one failed read does not
+ * needs work now, until the user moves a part (#239). Each part reads its own data, so one failed read does not
  * hide the others. Every amount comes from Rust.
  */
 export function Home({
   presentation = defaultPresentation,
   onPresentation,
+  order = normalOrder,
+  onOrder,
   shop,
   parties,
   onNewSale,
@@ -51,6 +55,9 @@ export function Home({
 }: PeriodProps & {
   presentation?: DashboardPresentation;
   onPresentation?: (presentation: DashboardPresentation) => void;
+  /** The parts from top to bottom. */
+  order?: HomeOrder;
+  onOrder?: (order: HomeOrder) => void;
   /** Name of the business, for the payment reminder. */
   shop: string;
   parties: Party[];
@@ -91,8 +98,6 @@ export function Home({
   const late = dues.value?.overdueCount ?? 0;
   const now = day.value;
   const before = now?.comparison?.baseline;
-  const right =
-    presentation.plan || presentation.insights || presentation.stock;
   return (
     <div className="home-page">
       <header className="page-heading list-heading">
@@ -108,7 +113,15 @@ export function Home({
         </span>
         <div className="list-actions">
           {onPresentation && (
-            <ShowMenu show={presentation} onShow={onPresentation} />
+            <ShowMenu
+              show={presentation}
+              onShow={onPresentation}
+              onNormalOrder={
+                onOrder && !sameOrder(order, normalOrder)
+                  ? () => onOrder(normalOrder)
+                  : undefined
+              }
+            />
           )}
           <Button onClick={onReceivePayment}>
             <Icon name="payments" />
@@ -124,118 +137,133 @@ export function Home({
         message={day.error && `Could not load today's numbers. ${day.error}`}
       />
       {day.error && <Button onClick={day.again}>Load today again</Button>}
-      <section
-        className="home-now"
-        aria-busy={day.loading}
-        aria-label="Today and now"
+      <Dashboard
+        {...period}
+        presentation={presentation}
+        onFormat={
+          onPresentation &&
+          ((format) => onPresentation({ ...presentation, format }))
+        }
       >
-        <NowCard
-          work="sale"
-          icon="sales"
-          label="Sale today"
-          testId="home-sale-today"
-          value={now && money(now.salesPaise)}
-          opens="See the bills of today"
-          onOpen={() => onViewInvoices({ fromDate: today, toDate: today })}
-        >
-          {now && (
-            <span>
-              {now.invoiceCount
-                ? countText(now.invoiceCount, 'bill')
-                : 'No bill yet'}
-              {before && ` · Yesterday ${money(before.salesPaise)}`}
-            </span>
-          )}
-        </NowCard>
-        <NowCard
-          work="payment-in"
-          icon="payments"
-          label="Money received today"
-          testId="home-received-today"
-          value={now && money(now.paymentsReceivedPaise)}
-          opens="Open Payment-In"
-          onOpen={onReceivePayment}
-        >
-          {before && (
-            <span>Yesterday {money(before.paymentsReceivedPaise)}</span>
-          )}
-        </NowCard>
-        <NowCard
-          work="sale"
-          icon="arrow-down"
-          label="To receive"
-          testId="dashboard-outstanding"
-          value={now && money(now.dueNowPaise)}
-          opens="Open Pending Payments"
-          onOpen={onPendingPayments}
-        >
-          {now && <span>{countText(now.dueNowCount, 'open due')}</span>}
-          {late > 0 && (
-            <StatusBadge tone="due">
-              {late === 1 ? '1 party late' : `${late} parties late`}
-            </StatusBadge>
-          )}
-        </NowCard>
-        <NowCard
-          work="payment-out"
-          icon="arrow-up"
-          label="To pay"
-          testId="dashboard-to-pay"
-          value={pay.value && !pay.error ? money(pay.value.toPayPaise) : null}
-          opens="Open Payment-Out"
-          onOpen={onPayments}
-        >
-          {pay.error ? (
-            <span>Could not load</span>
-          ) : (
-            pay.value && (
-              <span>{countText(pay.value.suppliersToPay, 'supplier')}</span>
-            )
-          )}
-        </NowCard>
-      </section>
-      <div
-        className={right ? 'home-columns' : 'home-columns home-columns--one'}
-      >
-        <div className="home-column home-column--period">
-          <Dashboard
-            {...period}
-            presentation={presentation}
-            onFormat={
-              onPresentation &&
-              ((format) => onPresentation({ ...presentation, format }))
-            }
+        {({ sale, recent }) => (
+          <HomeParts
+            order={order}
+            onOrder={onOrder}
+            parts={{
+              now: (
+                <section
+                  className="home-now"
+                  aria-busy={day.loading}
+                  aria-label="Today and now"
+                >
+                  <NowCard
+                    work="sale"
+                    icon="sales"
+                    label="Sale today"
+                    testId="home-sale-today"
+                    value={now && money(now.salesPaise)}
+                    opens="See the bills of today"
+                    onOpen={() =>
+                      onViewInvoices({ fromDate: today, toDate: today })
+                    }
+                  >
+                    {now && (
+                      <span>
+                        {now.invoiceCount
+                          ? countText(now.invoiceCount, 'bill')
+                          : 'No bill yet'}
+                        {before && ` · Yesterday ${money(before.salesPaise)}`}
+                      </span>
+                    )}
+                  </NowCard>
+                  <NowCard
+                    work="payment-in"
+                    icon="payments"
+                    label="Money received today"
+                    testId="home-received-today"
+                    value={now && money(now.paymentsReceivedPaise)}
+                    opens="Open Payment-In"
+                    onOpen={onReceivePayment}
+                  >
+                    {before && (
+                      <span>
+                        Yesterday {money(before.paymentsReceivedPaise)}
+                      </span>
+                    )}
+                  </NowCard>
+                  <NowCard
+                    work="sale"
+                    icon="arrow-down"
+                    label="To receive"
+                    testId="dashboard-outstanding"
+                    value={now && money(now.dueNowPaise)}
+                    opens="Open Pending Payments"
+                    onOpen={onPendingPayments}
+                  >
+                    {now && (
+                      <span>{countText(now.dueNowCount, 'open due')}</span>
+                    )}
+                    {late > 0 && (
+                      <StatusBadge tone="due">
+                        {late === 1 ? '1 party late' : `${late} parties late`}
+                      </StatusBadge>
+                    )}
+                  </NowCard>
+                  <NowCard
+                    work="payment-out"
+                    icon="arrow-up"
+                    label="To pay"
+                    testId="dashboard-to-pay"
+                    value={
+                      pay.value && !pay.error
+                        ? money(pay.value.toPayPaise)
+                        : null
+                    }
+                    opens="Open Payment-Out"
+                    onOpen={onPayments}
+                  >
+                    {pay.error ? (
+                      <span>Could not load</span>
+                    ) : (
+                      pay.value && (
+                        <span>
+                          {countText(pay.value.suppliersToPay, 'supplier')}
+                        </span>
+                      )
+                    )}
+                  </NowCard>
+                </section>
+              ),
+              sale,
+              plan: presentation.plan && (
+                <Planner api={api} today={today} wait={day.loading} />
+              ),
+              insights: presentation.insights && (
+                <AskForPayment
+                  shop={shop}
+                  dues={dues.value}
+                  error={dues.error}
+                  onAgain={dues.again}
+                  onReceive={onPartyPayment}
+                  onStatement={onViewStatement}
+                  onAll={onPendingPayments}
+                />
+              ),
+              stock: presentation.stock && (
+                <StockPanel
+                  stock={stock.value}
+                  error={stock.error}
+                  onAgain={stock.again}
+                  onReport={onStockReport}
+                  onPurchase={onNewPurchase}
+                  onStart={onOpeningStock}
+                />
+              ),
+              recent,
+            }}
           />
-        </div>
-        {right && (
-          <div className="home-column">
-            {presentation.plan && (
-              <Planner api={api} today={today} wait={day.loading} />
-            )}
-            {presentation.insights && (
-              <AskForPayment
-                shop={shop}
-                dues={dues.value}
-                error={dues.error}
-                onAgain={dues.again}
-                onReceive={onPartyPayment}
-                onStatement={onViewStatement}
-                onAll={onPendingPayments}
-              />
-            )}
-            {presentation.stock && (
-              <StockPanel
-                stock={stock.value}
-                error={stock.error}
-                onAgain={stock.again}
-                onReport={onStockReport}
-                onPurchase={onNewPurchase}
-                onStart={onOpeningStock}
-              />
-            )}
-          </div>
         )}
-      </div>
+      </Dashboard>
     </div>
   );
 }

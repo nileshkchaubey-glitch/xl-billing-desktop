@@ -17,6 +17,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { ErrorBanner } from '../../components/ui';
 import { shiftDays } from './dashboardPeriod';
 import { countText } from './dashboardView';
+import { calm, glide } from './glide';
 import { usePlannerLines } from './usePlannerLines';
 
 const LONGEST = 200;
@@ -48,26 +49,15 @@ function useGlide() {
     places.current = new Map(
       [...rows].map((row) => [row.dataset.row ?? '', row.offsetTop]),
     );
-    if (
-      typeof document.body.animate !== 'function' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
-      return;
+    // Nothing moves when the panel opens.
+    if (!before.size || calm()) return;
     for (const row of rows) {
       const old = before.get(row.dataset.row ?? '');
-      const move = old === undefined ? -8 : old - row.offsetTop;
-      // Nothing moves when the panel opens.
-      if (!before.size || Math.abs(move) <= 1) continue;
-      row.animate(
-        [
-          {
-            transform: `translateY(${move}px)`,
-            opacity: old === undefined ? 0 : 1,
-          },
-          { transform: 'none', opacity: 1 },
-        ],
-        { duration: 200, easing: 'ease-out' },
-      );
+      glide(row, {
+        x: 0,
+        y: old === undefined ? -8 : old - row.offsetTop,
+        fade: old === undefined,
+      });
     }
   });
   return box;

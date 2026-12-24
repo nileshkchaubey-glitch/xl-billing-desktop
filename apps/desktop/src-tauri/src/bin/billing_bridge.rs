@@ -1,9 +1,15 @@
 //! Test driver only: JSON lines on stdio, no network server, no production UI fallback.
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
-use xl_billing_core::Backend;
+use xl_billing_core::{home_order, Backend};
 fn ser(value: impl serde::Serialize) -> Result<Value, String> {
     serde_json::to_value(value).map_err(|e| e.to_string())
+}
+
+/// The folder of the synthetic database.
+fn this_pc() -> std::path::PathBuf {
+    let database = std::path::PathBuf::from(std::env::args().nth(1).unwrap_or_default());
+    database.parent().map(Into::into).unwrap_or_default()
 }
 
 fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
@@ -307,6 +313,13 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             db.save_preferences(serde_json::from_value(input).map_err(|e| e.to_string())?)?,
         )
         .map_err(|e| e.to_string()),
+        // Beside the synthetic database, as in a synthetic session of the app.
+        "get_home_order" => ser(home_order::read(&this_pc())),
+        "save_home_order" => ser(home_order::write(
+            &this_pc(),
+            &serde_json::from_value::<Vec<String>>(args["order"].clone())
+                .map_err(|e| e.to_string())?,
+        )?),
         "backup_status" => ser(db.backup_status()?),
         "cloud_backup_status" | "cloud_backup_recheck" => Ok(json!({
             "state": "notSetUp", "provider": "onedrive", "folder": null,

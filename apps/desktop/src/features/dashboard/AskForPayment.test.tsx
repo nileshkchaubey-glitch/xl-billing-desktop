@@ -296,7 +296,9 @@ describe('Last bills', () => {
         onViewInvoices={vi.fn()}
         onOpenInvoice={vi.fn()}
         onQuickPayInvoice={vi.fn()}
-      />,
+      >
+        {({ recent }) => recent}
+      </Dashboard>,
     );
     for (const [bill, status, due] of [
       ['PART', 'Partially paid', '₹5.00'],
@@ -341,7 +343,9 @@ describe('Last bills', () => {
         onViewInvoices={vi.fn()}
         onOpenInvoice={open}
         onQuickPayInvoice={pay}
-      />,
+      >
+        {({ recent }) => recent}
+      </Dashboard>,
     );
     const receive = await screen.findByRole('button', {
       name: 'Receive payment for bill a',
