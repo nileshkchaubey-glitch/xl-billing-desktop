@@ -41,19 +41,22 @@ test('bills of one day show in saved order; F2 opens the next New Sale; Esc keep
   await expect(numbers).toHaveText(newest);
   await goToPage(page, 'Home');
   await expect(page.locator('.home-bills tbody tr')).toHaveCount(5);
-  await expect(page.locator('.home-bills tbody .invoice-link')).toHaveText(
-    newest.slice(0, 5),
-  );
+  // The first cell: the last one holds the Receive button.
+  await expect(
+    page.locator('.home-bills tbody td:first-child .invoice-link'),
+  ).toHaveText(newest.slice(0, 5));
 
-  // A new bill by keyboard only, then F2 for the next one.
+  // A new bill saved with F8, then F2 for the next one.
   await page.keyboard.press('F2');
   const partyBox = page.getByRole('combobox', { name: 'Party', exact: true });
   await expect(partyBox).toBeFocused();
-  await page.keyboard.type(party.name);
+  await partyBox.fill(party.name);
   await page.keyboard.press('Enter');
   const item = page.getByRole('combobox', { name: 'Item 1', exact: true });
   await item.fill(items[0].name);
   await page.keyboard.press('Enter');
+  const qty = page.getByLabel('Qty 1', { exact: true });
+  await qty.fill('5');
   await page.keyboard.press('F8');
   await expect(page.locator('.app-shell')).toHaveAttribute(
     'data-screen',
@@ -64,10 +67,11 @@ test('bills of one day show in saved order; F2 opens the next New Sale; Esc keep
   await expect(partyBox).toHaveValue('');
 
   // A bill that is not finished: Esc closes the question and keeps the draft.
-  await page.keyboard.type(party.name);
+  await partyBox.fill(party.name);
   await page.keyboard.press('Enter');
   await item.fill(items[1].name);
   await page.keyboard.press('Enter');
+  await qty.fill('3');
   await expect(page.locator('.draft-chip')).toHaveText(
     'Draft saved on this device',
   );
