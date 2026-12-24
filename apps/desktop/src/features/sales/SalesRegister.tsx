@@ -37,6 +37,7 @@ import { displayDate, money, rupees, todayInIndia } from '../../lib/money';
 import { useRegisterDateRange } from '../../components/register/dateRange';
 import {
   nextSort,
+  sortBills,
   SortHeader,
   type RegisterSort,
 } from '../../components/register/SortHeader';
@@ -489,14 +490,11 @@ export function SalesRegister({
   }, [scopedInvoices]);
   const filtered = useMemo(
     () =>
-      scopedInvoices
-        .filter((record) => matchesPayment(record, status))
-        .sort(
-          (left, right) =>
-            (sort.descending ? -1 : 1) *
-              compareInvoices(left, right, sort.field) ||
-            left.id.localeCompare(right.id),
-        ),
+      sortBills(
+        scopedInvoices.filter((record) => matchesPayment(record, status)),
+        sort,
+        compareInvoices,
+      ),
     [scopedInvoices, status, sort],
   );
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));

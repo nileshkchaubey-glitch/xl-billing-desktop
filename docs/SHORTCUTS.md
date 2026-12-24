@@ -1,37 +1,39 @@
 # Keyboard shortcuts
 
-| Action                                                      | Key             |
-| ----------------------------------------------------------- | --------------- |
-| Focus Party without losing draft                            | F2              |
-| Save with existing validation/idempotency                   | F8              |
-| Save & Print after successful save                          | F9              |
-| Go to Discount (New Sale, Edit Invoice)                     | F4              |
-| Open focused autocomplete's add flow where available        | Alt+N           |
-| Open Item rate history where available                      | Alt+Down        |
-| Move within a lookup and select                             | Up/Down, Enter  |
-| Party, Supplier, Item on a form: keep the name, next field  | Enter           |
-| Advance editable invoice cells or add a row where supported | Enter           |
-| Close lookup or dialog and return focus                     | Escape          |
-| New Sale / Edit Invoice: Cancel / Back when nothing is open | Escape          |
-| Invoice detail: Back to Sales when nothing is open          | Escape          |
-| Traverse controls in visible order                          | Tab / Shift+Tab |
-| Open anything: jump to a page, party, item or invoice       | Ctrl+K          |
-| Sidebar: move between groups and pages                      | Up/Down         |
-| Sidebar: open or close the focused group                    | Enter / Space   |
-| Opening stock: save all lines                               | F8 / Ctrl+S     |
-| Opening stock: Qty → Cost rate → next item                  | Enter           |
-| Opening stock: back to Items (asks if something is typed)   | Escape          |
-| Stock Count: save the count                                 | F8 / Ctrl+S     |
-| Stock Count: Counted → next item → Reason                   | Enter           |
-| Stock Count: back to Items (asks if something is typed)     | Escape          |
-| Add / Edit Party, Item, City; Adjust stock; Fix cost: save  | Enter           |
-| The same dialogs: close (asks if something was changed)     | Escape          |
+| Action                                                       | Key             |
+| ------------------------------------------------------------ | --------------- |
+| New Sale, from every page (not on the forms in the next row) | F2              |
+| New Sale, Edit Invoice, Payment-In: go to Party              | F2              |
+| New Purchase, Payment-Out: go to Supplier                    | F2              |
+| Save with existing validation/idempotency                    | F8              |
+| Save & Print after successful save                           | F9              |
+| Go to Discount (New Sale, Edit Invoice)                      | F4              |
+| Open focused autocomplete's add flow where available         | Alt+N           |
+| Open Item rate history where available                       | Alt+Down        |
+| Move within a lookup and select                              | Up/Down, Enter  |
+| Party, Supplier, Item on a form: keep the name, next field   | Enter           |
+| Advance editable invoice cells or add a row where supported  | Enter           |
+| Close lookup or dialog and return focus                      | Escape          |
+| "Resume your saved draft?": go back, the draft stays         | Escape          |
+| New Sale / Edit Invoice: Cancel / Back when nothing is open  | Escape          |
+| Invoice detail: Back to Sales when nothing is open           | Escape          |
+| Traverse controls in visible order                           | Tab / Shift+Tab |
+| Open anything: jump to a page, party, item or invoice        | Ctrl+K          |
+| Sidebar: move between groups and pages                       | Up/Down         |
+| Sidebar: open or close the focused group                     | Enter / Space   |
+| Opening stock: save all lines                                | F8 / Ctrl+S     |
+| Opening stock: Qty → Cost rate → next item                   | Enter           |
+| Opening stock: back to Items (asks if something is typed)    | Escape          |
+| Stock Count: save the count                                  | F8 / Ctrl+S     |
+| Stock Count: Counted → next item → Reason                    | Enter           |
+| Stock Count: back to Items (asks if something is typed)      | Escape          |
+| Add / Edit Party, Item, City; Adjust stock; Fix cost: save   | Enter           |
+| The same dialogs: close (asks if something was changed)      | Escape          |
 
 ## Home
 
 | Action                                   | Key                    |
 | ---------------------------------------- | ---------------------- |
-| New Sale                                 | F2                     |
 | Close Choose what shows or a dialog      | Escape                 |
 | Sales trend: move between days or months | Left/Right, Home / End |
 
@@ -140,4 +142,4 @@ Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit li
 | Save what you changed in the open section                | F8 / Ctrl+S |
 | New Sale settings: close (asks if a choice is not saved) | Escape      |
 
-Source owners include `useInvoiceShortcuts.ts`, `usePurchaseShortcuts.ts` (New Purchase only; New Sale keys are separate), `features/stock/OpeningStock.tsx`, `features/stock/StockCount.tsx`, `components/FormDialog.tsx`, `features/payments/Payments.tsx`, `features/payments-out/PaymentOutForm.tsx`, `features/settings/Settings.tsx`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).
+Source owners include `App.tsx` (F2 for New Sale), `useInvoiceShortcuts.ts`, `usePurchaseShortcuts.ts` (New Purchase only; New Sale keys are separate), `features/stock/OpeningStock.tsx`, `features/stock/StockCount.tsx`, `components/FormDialog.tsx`, `features/payments/Payments.tsx`, `features/payments-out/PaymentOutForm.tsx`, `features/settings/Settings.tsx`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, type ComponentProps } from 'react';
+import { useCallback, type ComponentProps } from 'react';
 import type {
   DashboardProjection,
   Party,
@@ -88,16 +88,6 @@ export function Home({
     ),
   );
   const late = dues.value?.overdueCount ?? 0;
-  useEffect(() => {
-    const shortcut = (event: KeyboardEvent) => {
-      if (event.key !== 'F2' || document.querySelector('[role="dialog"]'))
-        return;
-      event.preventDefault();
-      onNewSale();
-    };
-    window.addEventListener('keydown', shortcut);
-    return () => window.removeEventListener('keydown', shortcut);
-  }, [onNewSale]);
   const now = day.value;
   const before = now?.comparison?.baseline;
   const right = presentation.insights || presentation.stock;

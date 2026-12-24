@@ -224,6 +224,19 @@ const navigationGroups: SidebarGroup<View>[] = [
   },
 ];
 const navigation = navigationGroups.flatMap((group) => group.entries);
+// Here F2 goes to the Party or Supplier of the form, so it does not open New
+// Sale (#228) and the sidebar does not show it.
+const ownF2: View[] = [
+  'new',
+  'edit',
+  'new-purchase',
+  'payments',
+  'payments-out',
+];
+const navigationGroupsWithoutF2 = navigationGroups.map((group) => ({
+  ...group,
+  entries: group.entries.map((entry) => ({ ...entry, shortcut: undefined })),
+}));
 
 function isActiveScreen(current: View, screen: View) {
   return (
@@ -355,7 +368,10 @@ function Workspace({
   const [numberingRevision, setNumberingRevision] = useState(0);
   const [initialDraft, setInitialDraft] = useState<InvoiceInput | null>(null);
   const [draftLabel, setDraftLabel] = useState<string | undefined>(undefined);
-  const [restore, setRestore] = useState(false);
+  // A bill that is not finished waits on this PC. New Sale opens only after
+  // Resume or Discard, so a new bill never writes over it (#228).
+  const [draftWaiting, setDraftWaiting] = useState(false);
+  const askDraft = draftWaiting && view === 'new';
   const [pendingNavigation, setPendingNavigation] = useState<{
     view: View;
     partyId: string;
@@ -542,7 +558,7 @@ function Workspace({
       } catch (cause) {
         setBanner(`Workspace preferences unavailable: ${errorMessage(cause)}`);
       }
-      if (bootstrap.draft) setRestore(true);
+      if (bootstrap.draft) setDraftWaiting(true);
     } catch (cause) {
       setLoadError(errorMessage(cause));
     } finally {
@@ -867,6 +883,29 @@ function Workspace({
     }
     void openInvoice(id);
   }
+  // F2 opens New Sale from every page (#228), with the same question about
+  // unsaved work as the sidebar. No dependency list: it uses what is open now.
+  useEffect(() => {
+    function newSaleKey(event: KeyboardEvent) {
+      if (
+        event.key !== 'F2' ||
+        event.defaultPrevented ||
+        event.repeat ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        !data?.business ||
+        ownF2.includes(view) ||
+        document.querySelector('[role="dialog"], [role="alertdialog"]')
+      )
+        return;
+      event.preventDefault();
+      navigate('new');
+    }
+    window.addEventListener('keydown', newSaleKey);
+    return () => window.removeEventListener('keydown', newSaleKey);
+  });
   // Opens New Sale filled from an existing bill; nothing is saved until Save.
   async function duplicateInvoice(id: string) {
     if (busy || backupBusy || dirty) return;
@@ -995,7 +1034,11 @@ function Workspace({
       <aside className="sidebar no-print" hidden={!sidebarVisible}>
         <Sidebar
           hidden={!sidebarVisible}
-          groups={navigationGroups}
+          groups={
+            view !== 'new' && ownF2.includes(view)
+              ? navigationGroupsWithoutF2
+              : navigationGroups
+          }
           page={view}
           isActive={(screen) => isActiveScreen(view, screen)}
           businessName={data.business.name}
@@ -1106,7 +1149,7 @@ function Workspace({
               }}
             />
           )}
-          {view === 'new' && !restore && (
+          {view === 'new' && !askDraft && (
             <InvoiceEditor
               key={editorVersion}
               ref={editor}
@@ -1141,6 +1184,7 @@ function Workspace({
               onDirty={setDirty}
               onBusy={setBusy}
               onBack={() => navigate('purchases')}
+              onNewSale={() => navigate('new')}
               onQuickPay={(bill) =>
                 navigate('payments-out', bill.supplierId, bill.id)
               }
@@ -1441,7 +1485,7 @@ function Workspace({
               appUpdates={appUpdates}
               wordSize={wordSize}
               previewBlocked={
-                dirty || busy || restore || pendingNavigation !== null
+                dirty || busy || askDraft || pendingNavigation !== null
               }
               onBackupBusy={setBackupBusy}
               onSaving={setBusy}
@@ -1548,8 +1592,11 @@ function Workspace({
         />
       )}
       <Modal
-        open={restore}
-        onOpenChange={() => undefined}
+        open={askDraft}
+        onOpenChange={(open) => {
+          // Esc or ×: the draft stays, and New Sale asks again next time.
+          if (!open && !discarding) setView('sales');
+        }}
         title="Resume your saved draft?"
         description="A bill that is not finished is kept on this PC. It has no bill number yet."
       >
@@ -1561,8 +1608,8 @@ function Workspace({
               setDiscarding(true);
               try {
                 await api.clearDraft();
-                setInitialDraft(null);
-                setRestore(false);
+                // A copied bill stays: it was waiting for this answer.
+                setDraftWaiting(false);
               } catch (cause) {
                 setBanner(errorMessage(cause));
               } finally {
@@ -1577,8 +1624,7 @@ function Workspace({
             onClick={() => {
               setInitialDraft(data.draft);
               setDraftLabel(undefined);
-              setRestore(false);
-              setView('new');
+              setDraftWaiting(false);
             }}
           >
             Resume draft

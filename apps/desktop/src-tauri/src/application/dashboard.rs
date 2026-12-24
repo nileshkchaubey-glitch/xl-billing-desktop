@@ -31,7 +31,7 @@ fn snapshot(
         offset: 0,
         limit: 200,
     };
-    let mut sales = report_dataset(c, &filter("SALES", true))?;
+    let sales = report_dataset(c, &filter("SALES", true))?;
     let debt = report_dataset(c, &filter("RECEIVABLES", false))?;
     let statement = report_dataset(c, &filter("STATEMENT", true))?;
     let mut received = 0;
@@ -75,10 +75,9 @@ fn snapshot(
             .checked_add(1)
             .ok_or("Dashboard invoice count overflow")?;
     }
-    sales
-        .rows
-        .sort_by(|a, b| b.date.cmp(&a.date).then_with(|| b.id.cmp(&a.id)));
-    let recent_invoices = sales.rows.into_iter().take(5).collect();
+    // The report gives the oldest first and one day in the order the bills were
+    // saved, so its last rows are the newest bills.
+    let recent_invoices = sales.rows.into_iter().rev().take(5).collect();
     Ok(DashboardSnapshot {
         period,
         sales_paise: sales.debit_paise,

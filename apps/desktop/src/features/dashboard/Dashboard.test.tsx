@@ -164,7 +164,7 @@ describe('Dashboard period flow', () => {
       ),
     );
   });
-  it('shows exact local measures and working actions, and isolates F2 while a dialog is open', async () => {
+  it('shows exact local measures and working actions', async () => {
     const api = makeApi({ dashboard: vi.fn().mockResolvedValue(projection()) });
     const { user, onNewSale, onReceivePayment, onViewInvoices, onOpenInvoice } =
       setup(api);
@@ -178,8 +178,6 @@ describe('Dashboard period flow', () => {
     await user.click(screen.getByRole('button', { name: 'Compare periods' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Discounts');
     expect(screen.getByRole('dialog')).toHaveTextContent('Reversed receipts');
-    await user.keyboard('{F2}');
-    expect(onNewSale).not.toHaveBeenCalled();
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'See all bills' }));
     expect(onViewInvoices).toHaveBeenCalledWith(month);
@@ -187,7 +185,7 @@ describe('Dashboard period flow', () => {
     expect(onOpenInvoice).toHaveBeenCalledWith('invoice-1');
     await user.click(screen.getByRole('button', { name: 'Receive Payment' }));
     expect(onReceivePayment).toHaveBeenCalledOnce();
-    await user.keyboard('{F2}');
+    await user.click(screen.getByRole('button', { name: 'New Sale' }));
     expect(onNewSale).toHaveBeenCalledOnce();
     expect(
       screen.queryByText(

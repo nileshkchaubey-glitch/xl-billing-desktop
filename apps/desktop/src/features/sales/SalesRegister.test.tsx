@@ -1358,3 +1358,35 @@ it('closes a filter box with Escape without changing rows', async () => {
   expect(tableRows()).toHaveLength(4);
   expect(screen.getByRole('button', { name: 'Filter Party' })).toHaveFocus();
 });
+
+it('keeps the bills of one day in saved order, newest on top or last (#228)', async () => {
+  const user = userEvent.setup();
+  // Rust gives the newest saved bill first; the ids are random.
+  const invoices = (
+    [
+      ['f1', 'SAVED-5', '2026-12-24'],
+      ['0a', 'SAVED-4', '2026-12-24'],
+      ['c7', 'SAVED-3', '2026-12-24'],
+      ['1b', 'SAVED-2', '2026-12-23'],
+      ['e9', 'SAVED-1', '2026-12-23'],
+    ] as const
+  ).map(([id, invoiceNumber, invoiceDate]) => ({
+    ...summaryRecord,
+    id,
+    invoiceNumber,
+    invoiceDate,
+  }));
+  renderWidths(widthPreferences(), invoices);
+  const shown = () =>
+    screen
+      .getAllByRole('button', { name: /^Open invoice / })
+      .map((button) => button.textContent);
+  const newest = ['SAVED-5', 'SAVED-4', 'SAVED-3', 'SAVED-2', 'SAVED-1'];
+  expect(shown()).toEqual(newest);
+  await user.click(screen.getByRole('button', { name: 'Sort by Date' }));
+  expect(screen.getByRole('columnheader', { name: /Date/ })).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  );
+  expect(shown()).toEqual([...newest].reverse());
+});

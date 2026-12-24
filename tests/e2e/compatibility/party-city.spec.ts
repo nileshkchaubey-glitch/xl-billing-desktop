@@ -224,7 +224,7 @@ test('Party dropdown current outstanding refreshes from Rust after GUI receipt, 
   await expect(
     page.getByRole('status').filter({ hasText: 'saved: ₹100.00' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'New Sale F2', exact: true }).click();
+  await page.getByRole('button', { name: 'New Sale', exact: true }).click();
   await picker.fill('balance city');
   await expect(
     page.getByRole('option', { name: new RegExp(party.name) }),
@@ -247,7 +247,7 @@ test('Party dropdown current outstanding refreshes from Rust after GUI receipt, 
   await expect(
     page.getByText('Receipt reversed. The bills are due again.'),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'New Sale F2', exact: true }).click();
+  await page.getByRole('button', { name: 'New Sale', exact: true }).click();
   await picker.fill('balance city');
   await expect(
     page.getByRole('option', { name: new RegExp(party.name) }),

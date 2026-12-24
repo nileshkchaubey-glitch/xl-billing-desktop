@@ -49,6 +49,25 @@ describe('Purchases register', () => {
     expect(totalRow()).toHaveTextContent('₹300.00');
   });
 
+  it('keeps the bills of one day in saved order (#228)', async () => {
+    const billDate = '2026-12-05';
+    // Rust gives the newest saved bill first; the ids are random.
+    const rows = [
+      summary(4, { id: 'f1', billDate }),
+      summary(3, { id: '0a', billDate }),
+      summary(2, { id: 'c7', billDate }),
+      summary(1, { id: '1b', billDate }),
+    ];
+    const user = await openRegister(purchasesApi(rows));
+    const shown = () =>
+      bodyRows().map((row) => /00000\d/.exec(row.textContent)![0]);
+    expect(shown()).toEqual(['000004', '000003', '000002', '000001']);
+    await user.click(
+      within(table()).getByRole('button', { name: /^Sort by .*[Dd]ate/ }),
+    );
+    expect(shown()).toEqual(['000001', '000002', '000003', '000004']);
+  });
+
   it('searches by our no., supplier bill no. and supplier, and filters by status and date', async () => {
     const user = await openRegister(purchasesApi());
     const search = screen.getByRole('textbox', { name: 'Search purchases' });

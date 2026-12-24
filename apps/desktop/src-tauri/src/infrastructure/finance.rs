@@ -65,7 +65,7 @@ pub(crate) fn report_invoices(
     business_id: &str,
     filter: &ReportFilter,
 ) -> Result<Vec<ReportInvoice>, String> {
-    let mut s=c.prepare("SELECT i.id,i.invoice_date,i.invoice_number,i.party_id,i.party_name_snapshot,i.total_paise,i.due_date,COALESCE((SELECT SUM(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id=a.payment_id WHERE a.invoice_id=i.id AND p.payment_date<=?3 AND (p.status='ACTIVE' OR date(p.reversed_at,'+5 hours','+30 minutes')>?3)),0) + COALESCE((SELECT sum(a.amount_paise) FROM invoice_adjustments a WHERE a.invoice_id=i.id AND a.business_date<=?3),0) FROM invoices i WHERE i.business_id=?1 AND (?2 IS NULL OR i.party_id=?2) ORDER BY i.invoice_date,i.created_at,i.id").map_err(sqlite::error)?;
+    let mut s=c.prepare("SELECT i.id,i.invoice_date,i.invoice_number,i.party_id,i.party_name_snapshot,i.total_paise,i.due_date,COALESCE((SELECT SUM(a.amount_paise) FROM payment_allocations a JOIN payments p ON p.id=a.payment_id WHERE a.invoice_id=i.id AND p.payment_date<=?3 AND (p.status='ACTIVE' OR date(p.reversed_at,'+5 hours','+30 minutes')>?3)),0) + COALESCE((SELECT sum(a.amount_paise) FROM invoice_adjustments a WHERE a.invoice_id=i.id AND a.business_date<=?3),0) FROM invoices i WHERE i.business_id=?1 AND (?2 IS NULL OR i.party_id=?2) ORDER BY i.created_at,i.id").map_err(sqlite::error)?;
     let invoices = s
         .query_map(
             params![business_id, filter.party_id, filter.as_of_date],
@@ -102,7 +102,7 @@ pub(crate) fn report_payments(
     business_id: &str,
     filter: &ReportFilter,
 ) -> Result<Vec<ReportPayment>, String> {
-    let mut s=c.prepare("SELECT p.id,p.payment_date,p.idempotency_key,p.party_id,t.name,p.amount_paise,p.status,p.reversed_at FROM payments p JOIN parties t ON t.id=p.party_id WHERE p.business_id=?1 AND (?2 IS NULL OR p.party_id=?2) AND p.payment_date<=?3 ORDER BY p.payment_date,p.created_at,p.id").map_err(sqlite::error)?;
+    let mut s=c.prepare("SELECT p.id,p.payment_date,p.idempotency_key,p.party_id,t.name,p.amount_paise,p.status,p.reversed_at FROM payments p JOIN parties t ON t.id=p.party_id WHERE p.business_id=?1 AND (?2 IS NULL OR p.party_id=?2) AND p.payment_date<=?3 ORDER BY p.created_at,p.id").map_err(sqlite::error)?;
     let rows = s
         .query_map(
             params![business_id, filter.party_id, filter.as_of_date],
