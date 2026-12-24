@@ -150,5 +150,18 @@ test('Home parts: drag, keys, reload, a hidden part and back to the normal order
     path: testInfo.outputPath('home-order-normal.png'),
     fullPage: true,
   });
+  // The chart, as Bar and as Table, fills the sale down to its last button.
+  for (const kind of ['Table', 'Bar']) {
+    await page.getByRole('button', { name: kind, exact: true }).click();
+    const empty = await page.evaluate(() => {
+      const sale = document.querySelector('.home-sale')!;
+      const chart = sale.querySelector('.home-plot, .home-values')!;
+      return (
+        sale.getBoundingClientRect().bottom -
+        chart.getBoundingClientRect().bottom
+      );
+    });
+    expect(empty, kind).toBeLessThan(80);
+  }
   expect(rendererErrors).toEqual([]);
 });
