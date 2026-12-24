@@ -173,6 +173,26 @@
   :is(.receipt-history-table, #form-parts) > tbody > tr > td:nth-child(2) {
     width: 30%;
   }
+  /* Payment-Out (#235): Supplier, Method and Status get narrower in a small
+     window, so Reverse stays whole and Bills paid shows a bill with its amount. */
+  :is(.payment-out-table, #form-parts)
+    > tbody
+    > tr
+    > td:is(:nth-child(2), :nth-child(4), :nth-child(5), :nth-child(6)) {
+    width: 24%;
+    min-width: 110px;
+    max-width: 0;
+  }
+  :is(.payment-out-table, #form-parts) > tbody > tr > td:nth-child(4) {
+    width: 12%;
+  }
+  :is(.payment-out-table, #form-parts) > tbody > tr > td:nth-child(5) {
+    width: 20%;
+  }
+  :is(.payment-out-table, #form-parts) > tbody > tr > td:nth-child(6) {
+    width: 22%;
+    min-width: 180px;
+  }
   /* Business tips have many columns; the long texts take less room. */
   :is(.report-table--wide:has(.tips-bill), #form-parts) > tbody > tr > td {
     max-width: clamp(180px, 13vw, 250px);

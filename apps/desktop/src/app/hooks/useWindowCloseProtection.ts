@@ -99,6 +99,11 @@ export function useWindowCloseProtection({
     };
   }, [finishClose, onUnavailable]);
 
+  // The save it waited for is done and nothing else is unsaved.
+  useEffect(() => {
+    if (!dirty && !busy && !closing) setCloseDialog(false);
+  }, [dirty, busy, closing]);
+
   async function keepDraftAndClose() {
     setClosing(true);
     setCloseError(null);

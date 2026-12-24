@@ -84,13 +84,21 @@ export function useFormDialog<V extends Record<string, string>>(
   };
 }
 
+/** The add or edit dialog that is open now. */
+export interface OpenDialog {
+  title: string;
+  /** Something is typed that is not saved. */
+  typed: boolean;
+  saving: boolean;
+}
+
 /**
- * The app hears here that an open dialog holds typed work, so it can ask before
- * the window closes (#231).
+ * The app hears here what an open dialog holds, so it can ask the right
+ * question before the window closes (#231, #235).
  */
-export const UnsavedDialogContext = createContext<(unsaved: boolean) => void>(
-  () => undefined,
-);
+export const OpenDialogContext = createContext<
+  (dialog: OpenDialog | null) => void
+>(() => undefined);
 
 /** Enter saves from a select too; browsers do it only from a text input. */
 function enterSaves(event: KeyboardEvent<HTMLFormElement>) {
@@ -139,11 +147,11 @@ export function FormDialog({
   children: ReactNode;
 }) {
   const { badSaves, error, busy, dirty } = form;
-  const reportUnsaved = useContext(UnsavedDialogContext);
+  const reportDialog = useContext(OpenDialogContext);
   useEffect(() => {
-    reportUnsaved(dirty);
-    return () => reportUnsaved(false);
-  }, [dirty, reportUnsaved]);
+    reportDialog({ title, typed: dirty, saving: busy });
+    return () => reportDialog(null);
+  }, [title, dirty, busy, reportDialog]);
   const [discarding, setDiscarding] = useState(false);
   const element = useRef<HTMLFormElement>(null);
   // The field in use is locked while saving; it gets the focus back after.
