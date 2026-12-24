@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
 } from 'react';
+import { ignoreHeldEnter } from '../../components/entryKeys';
 import { Button } from '../../components/FormControls';
 import { LastSaved } from '../../components/SaveMessages';
 
@@ -144,6 +145,7 @@ export function StockSaveBar({
         shortcut="F8"
         aria-keyshortcuts="F8 Control+S"
         busyText={saving ? 'Saving…' : undefined}
+        onKeyDown={ignoreHeldEnter}
         onClick={onSave}
       >
         {saveLabel}

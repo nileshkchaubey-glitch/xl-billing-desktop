@@ -1,4 +1,6 @@
 import {
+  createContext,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -82,6 +84,14 @@ export function useFormDialog<V extends Record<string, string>>(
   };
 }
 
+/**
+ * The app hears here that an open dialog holds typed work, so it can ask before
+ * the window closes (#231).
+ */
+export const UnsavedDialogContext = createContext<(unsaved: boolean) => void>(
+  () => undefined,
+);
+
 /** Enter saves from a select too; browsers do it only from a text input. */
 function enterSaves(event: KeyboardEvent<HTMLFormElement>) {
   if (
@@ -129,6 +139,11 @@ export function FormDialog({
   children: ReactNode;
 }) {
   const { badSaves, error, busy, dirty } = form;
+  const reportUnsaved = useContext(UnsavedDialogContext);
+  useEffect(() => {
+    reportUnsaved(dirty);
+    return () => reportUnsaved(false);
+  }, [dirty, reportUnsaved]);
   const [discarding, setDiscarding] = useState(false);
   const element = useRef<HTMLFormElement>(null);
   // The field in use is locked while saving; it gets the focus back after.

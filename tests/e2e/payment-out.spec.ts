@@ -17,6 +17,7 @@ import {
   assertNoSeriousAccessibilityIssues,
   backendCommand,
   goToPage,
+  holdEnter,
   seedMasters,
   syntheticInvoice,
 } from './helpers';
@@ -338,7 +339,9 @@ test('New Purchase Paid now and Quick Pay settle the bill', async ({
   await expect(page.getByTestId('purchase-saved-to-pay')).toHaveText('₹30.00');
   expect(await toPay(request, supplier)).toBe('3000');
 
-  await page.getByRole('button', { name: 'Quick Pay this bill' }).click();
+  // An Enter that stays down opens the form, but never saves it (#231).
+  await page.getByRole('button', { name: 'Quick Pay this bill' }).focus();
+  await holdEnter(page);
   await expect(page.locator('.app-shell')).toHaveAttribute(
     'data-screen',
     'payments-out',
@@ -349,7 +352,11 @@ test('New Purchase Paid now and Quick Pay settle the bill', async ({
   await expect(
     page.getByRole('textbox', { name: 'Amount (₹)', exact: true }),
   ).toHaveValue('30.00');
+  await expect(
+    page.getByRole('textbox', { name: 'Amount (₹)', exact: true }),
+  ).toBeFocused();
   await expect(total(page)).toHaveText('₹30.00 matched ✓');
+  expect(await toPay(request, supplier)).toBe('3000');
   await page.keyboard.press('Control+s');
   await expect(
     page.getByText(`Payment-Out saved · ₹30.00 · ${SUPPLIER}`),

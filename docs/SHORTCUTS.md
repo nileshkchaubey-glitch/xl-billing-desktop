@@ -55,7 +55,7 @@
 | Close list, rate history or dialog; then back to Purchases | Escape            |
 | Keys overlay                                               | ?                 |
 
-Edit Purchase uses the same keys, except F2 and Save & New: F9 saves the edit like F8, and Esc returns to the purchase page (asks first if changed). It has no Paid now, so Enter goes from Round-off to the Save button.
+Edit Purchase uses the same keys, except Save & New: F9 saves the edit like F8, and Esc returns to the purchase page (asks first if changed). It has no Paid now, so Enter goes from Round-off to the Save button. F2 goes to the Supplier, which cannot change on a saved purchase.
 
 ## Sale and Pending Payments
 

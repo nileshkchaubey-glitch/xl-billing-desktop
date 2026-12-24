@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type {
@@ -234,9 +240,10 @@ describe('Opening stock', () => {
     const riceQty = screen.getByRole('textbox', { name: 'Qty Synthetic Rice' });
     expect(riceQty).toHaveFocus();
     await user.keyboard('2.4{Enter}{Enter}');
-    expect(
-      screen.getByRole('button', { name: 'Save opening stock' }),
-    ).toHaveFocus();
+    const save = screen.getByRole('button', { name: 'Save opening stock' });
+    expect(save).toHaveFocus();
+    // An Enter that is still held does not press Save (#231).
+    expect(fireEvent.keyDown(save, { key: 'Enter', repeat: true })).toBe(false);
 
     await user.keyboard('{F8}');
     // Rust's message is shown as it is.

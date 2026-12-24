@@ -78,7 +78,12 @@ export function PurchaseHeader({
         )}
         <Field label="Supplier" required error={problems.supplier}>
           {fixedSupplierName !== undefined ? (
-            <Input aria-label="Supplier" readOnly value={fixedSupplierName} />
+            <Input
+              ref={supplierInput}
+              aria-label="Supplier"
+              readOnly
+              value={fixedSupplierName}
+            />
           ) : (
             <Autocomplete
               label="Supplier"

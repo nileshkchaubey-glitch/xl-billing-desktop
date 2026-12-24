@@ -5,6 +5,7 @@ import {
   backendCommand,
   chooseParty,
   goToPage,
+  holdEnter,
   seedMasters,
   syntheticInvoice,
 } from './helpers';
@@ -237,4 +238,39 @@ test('Payment-In keeps its form sizes and Save bar at 1024, 1366 and 1920', asyn
   await expect(
     page.getByRole('heading', { name: 'Unpaid bills, oldest first' }),
   ).toHaveCSS('font-size', '16px');
+});
+
+test('an Enter that stays down opens Payment-In from Home but never saves it (#231)', async ({
+  page,
+  request,
+}) => {
+  expect((await request.post('/__test/reset')).ok()).toBe(true);
+  await page.clock.setFixedTime(new Date('2026-10-15T06:00:00Z'));
+  const { party, items } = await seedMasters(request);
+  const bill = await backendCommand<Invoice>(request, 'create_invoice', {
+    input: syntheticInvoice(party, items[0], 'held-enter'),
+  });
+  await page.goto('/');
+  await goToPage(page, 'Home');
+  await page
+    .getByRole('button', {
+      name: `Receive payment for bill ${bill.invoiceNumber}`,
+    })
+    .focus();
+  await holdEnter(page);
+  const amount = page.getByLabel('Receipt amount (₹)');
+  await expect(amount).toHaveValue('105.00');
+  await expect(amount).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Payment method')).toBeFocused();
+  const receipts = await backendCommand<PaymentPage>(request, 'list_payments', {
+    filter: {
+      partyId: null,
+      fromDate: null,
+      toDate: null,
+      offset: 0,
+      limit: 10,
+    },
+  });
+  expect(receipts.totalRows).toBe(0);
 });
