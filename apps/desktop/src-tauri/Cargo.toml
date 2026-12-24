@@ -1,6 +1,6 @@
 [package]
 name = "xl-billing-core"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.85"
 description = "Offline transactional billing domain and Tauri desktop backend"

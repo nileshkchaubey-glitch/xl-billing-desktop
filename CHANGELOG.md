@@ -2,6 +2,81 @@
 
 ## Unreleased
 
+## 0.3.0 — 24 December 2026
+
+No database change since 0.2.0 (schema 15).
+
+**New look**
+
+- Every screen has one style, clearer text and simpler English words. The app opens in a full-size window and fits the size of the PC screen. Settings → Business & Layout → Screen layout has Small, Normal and Big words.
+- Only one sidebar group is open at a time: opening one closes the other. Ctrl+K still finds every page.
+- Lists and reports use the full width and keep each row on one line. Drag the line between two headings to see more of a long name. Amounts are never cut.
+
+**Saving**
+
+- A clear message shows after every save, for example "Bill … saved" or "Receipt saved". A save that is refused shows the mistake in red at its field.
+- "Discard changes?" is asked before typed work is lost, now also in Payment-In, Payment-Out, Opening To pay, Settings and the small add and edit forms. Closing the app asks too, also with Add Party or Add Item open on a bill, and says what is not saved.
+- A Bill date or Payment date in the future shows a warning. It does not stop the save.
+
+**Sale**
+
+- New Sale and Edit Invoice: one line for each item, so more items show at once. Stock and rate warnings are a small popup under the item. Total and Save are always on the screen.
+- Sale and Pending Payments: search, dates and status are on top, the other filters are under More filters, and there is one Total row.
+- An unpaid bill without a Due date is late from the day after its Bill date, on Home, Pending Payments and Business Summary, the same as in Overdue by days (Ageing). Amounts do not change.
+
+**Payment-In and Payment-Out**
+
+- Payment-In: search the party by name, city or phone. Fill oldest first (Alt+A) puts the amount on the oldest bills. F8 or Ctrl+S saves. Enter goes to the next field and never saves.
+- Payment-Out works the same way. "Allocate oldest first" is now "Fill oldest first". The Reverse button in the list is whole, also on a small screen.
+
+**Purchase and stock**
+
+- New Purchase and Edit Purchase have the same layout as New Sale, with the last buy rate as a small popup.
+- A purchase with a payment shows at once that it cannot be edited, cancelled or deleted, and why.
+- Opening stock and Stock Count show a clear saved message.
+
+**Home**
+
+- Home shows today first: Sale today, Money received today, To receive and To pay. Press a card to open its page.
+- One panel has the chosen period, its comparison and a new chart with bars. A week or month that is still running is no longer shown as a red minus.
+- Ask for payment lists the late parties and the big dues, with a reminder in English or Hinglish to copy into WhatsApp. The app sends nothing by itself.
+- Stock lists the items that are short or low. Choose what shows turns each part on or off.
+- To receive counts every saved bill and payment, also those dated later, the same as Parties.
+
+**Parties, Items, Reports and Settings**
+
+- Parties: sort by name or Due, use the arrow keys, and see the total due of the parties shown.
+- Items: "Sales Rate History" is now "Sales history". It shows the rate on every old bill.
+- All reports have one layout, one row of filters and clearer names for the amounts.
+- Settings: F8 or Ctrl+S saves. "Invoices" is now "Bills". Excel / CSV says how many changes are saved.
+
+**Print**
+
+- Lists and reports print on A4: whole names and amounts, headings on every page, and the Total once at the end. The bill still prints on A5 as before.
+- Party statement, supplier statement and payment receipt show your shop name, address and phone, dates like 23/12/2026 and the real bill numbers.
+
+**Keys**
+
+- F2 opens New Sale from every page. On a sale, purchase or payment form it goes to the Party or Supplier box.
+- F4 goes to Discount in New Sale, Edit Invoice, New Purchase and Edit Purchase.
+- Esc goes back from Payment-In and Payment-Out. In "Resume your saved draft?" Esc or × closes the box and the draft stays.
+- New Purchase: Enter now goes on from Discount to the Save button.
+
+**Fixed**
+
+- Amount, rate and quantity boxes: a mouse click and then 20 could become 200. Now a click selects the old number, so the typed amount replaces it. Click again to correct one digit.
+- Payment-In filled in the same bill and amount again when you came back from a bill after a saved receipt. Now the form is empty.
+- Enter could change a Party, Supplier or Item that was already chosen. Now Enter keeps it and moves on.
+- A purchase row that was filled but had no Item was left out without a message. Now the save stops and shows the row.
+- A receipt saved with a wrong future date blocked the right one, also after it was reversed. Payment-In now always shows what is really due.
+- Bills of the same day were in the wrong order in the Sale and Purchases lists, on Home and in the Party statement. Now they are in the order they were saved.
+- Date boxes in reports, lists, Recycle Bin, Home and Add Party always show the day first. Type the / yourself: 05/01/2026.
+- The Item list and the old prices no longer cover the Party or the Total.
+- Pages open at the top, also from a list that was scrolled down.
+- Minus numbers in an exported CSV count in Excel totals.
+- The message after a reversed Payment-Out no longer says that it is in the Recycle Bin.
+- Restore: a wrong password gives a clear message.
+
 ## 0.2.0 — 22 December 2026
 
 - Reports: new Purchase group (Purchase Report with discount, other charges, round-off, paid and To pay; Payment-Out Report with totals by method; Who I have to pay with 0–30, 31–60, 61–90 and over 90 days) and Stock group (Stock Summary with qty, average cost, value, min stock and Short / Low / Cost missing, also as on a past date; Item Stock Ledger with opening, in, out and running balance; Low / Short / Cost missing; Stock corrections). Each has a Total row, Export CSV and Print. Home shows To pay and Stock value cards. Cancelled bills and reversed payments are left out.
