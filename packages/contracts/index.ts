@@ -998,6 +998,9 @@ export interface BillingApi {
   health(): Promise<Health>;
   getPreferences(): Promise<WorkspacePreferences>;
   savePreferences(input: WorkspacePreferences): Promise<WorkspacePreferences>;
+  /** Order of the parts of Home on this PC. Empty until a part was moved. */
+  homeOrder(): Promise<string[]>;
+  saveHomeOrder(order: string[]): Promise<void>;
   selectBackupFolder(purpose: BackupFolderPurpose): Promise<string | null>;
   createBackupIn(parentDirectory: string): Promise<BackupResult>;
   restoreBackupIn(

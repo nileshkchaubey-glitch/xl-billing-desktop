@@ -240,7 +240,6 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--sp-12);
-    margin-bottom: var(--sp-12);
   }
   .home-now-card {
     --work: var(--work-sale);
@@ -318,36 +317,66 @@
     min-height: 22px;
   }
 
-  /* Left: the chosen period. Right: what needs work now, as high as the left.
-     Below both: the last bills over the full width. */
-  .home-columns {
+  /* The parts, in the order of the user (HomeParts, #239): one below the other,
+     and in a wide window on 10 columns. homeParts.ts gives each its place. */
+  .home-parts {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'period' 'right' 'bills';
     gap: var(--sp-12);
   }
-  .home-columns--one {
-    grid-template-areas: 'period' 'bills';
-  }
-  .home-column {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-12);
-    min-width: 0;
-    grid-area: right;
-  }
-  .home-column--period {
-    display: contents;
-  }
-  .home-column--period > .home-panel {
-    grid-area: period;
-  }
-  .home-column--period > .home-bills {
-    grid-area: bills;
+  .home-part {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
   }
-  .home-column > .home-panel:last-child {
-    flex: 1 1 auto;
+  .home-part--dragged {
+    z-index: 5;
+    opacity: 0.92;
+  }
+  /* The handle sits on the top edge, over the space between two parts. */
+  .home-grip {
+    position: absolute;
+    z-index: 3;
+    top: -11px;
+    left: 50%;
+    display: grid;
+    width: 48px;
+    height: 20px;
+    margin-left: -24px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-full);
+    background: var(--panel);
+    color: var(--text-2);
+    cursor: grab;
+    place-items: center;
+    touch-action: none;
+  }
+  /* Easier to catch than it looks. */
+  .home-grip::after {
+    position: absolute;
+    content: '';
+    inset: -4px -8px;
+  }
+  .home-grip:hover,
+  .home-part--dragged > .home-grip {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .home-grip:active {
+    cursor: grabbing;
+  }
+  .home-drop {
+    position: absolute;
+    z-index: 4;
+    height: 4px;
+    margin-top: -2px;
+    border-radius: var(--r-full);
+    background: var(--accent);
+    pointer-events: none;
   }
   /* Change against the time before: green is good, red is bad. */
   .home-change {
@@ -804,9 +833,12 @@
   }
 
   @media (min-width: 1280px) {
-    .home-columns:not(.home-columns--one) {
-      grid-template-areas: 'period right' 'bills bills';
-      grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+    .home-parts {
+      grid-template-rows: var(--home-rows);
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+    }
+    .home-part {
+      grid-area: var(--home-place);
     }
   }
   @media (max-width: 1100px) {

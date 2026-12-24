@@ -960,20 +960,38 @@ async fn save_preferences(
 }
 
 /// The folder of this PC; a synthetic session keeps its own beside its data.
-struct WordSizeFolder(Option<std::path::PathBuf>);
+struct ThisPcFolder(Option<std::path::PathBuf>);
 
 #[tauri::command]
-fn get_word_size(folder: State<'_, WordSizeFolder>) -> Option<String> {
+fn get_word_size(folder: State<'_, ThisPcFolder>) -> Option<String> {
     crate::word_size::read(folder.0.as_deref()?)
 }
 
 #[tauri::command]
-fn save_word_size(folder: State<'_, WordSizeFolder>, size: String) -> Result<(), String> {
+fn save_word_size(folder: State<'_, ThisPcFolder>, size: String) -> Result<(), String> {
     let directory = folder
         .0
         .as_deref()
         .ok_or("The size could not be saved on this PC. Try again.")?;
     crate::word_size::write(directory, &size)
+}
+
+#[tauri::command]
+fn get_home_order(folder: State<'_, ThisPcFolder>) -> Vec<String> {
+    folder
+        .0
+        .as_deref()
+        .map(crate::home_order::read)
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn save_home_order(folder: State<'_, ThisPcFolder>, order: Vec<String>) -> Result<(), String> {
+    let directory = folder
+        .0
+        .as_deref()
+        .ok_or("The order of Home stays only until you close the app.")?;
+    crate::home_order::write(directory, &order)
 }
 
 #[tauri::command]
@@ -1295,7 +1313,7 @@ pub fn run() {
             let (path, selection, _synthetic) =
                 crate::profile::startup_profile(app.path().app_data_dir()?, explicit)
                     .map_err(std::io::Error::other)?;
-            app.manage(WordSizeFolder(if _synthetic {
+            app.manage(ThisPcFolder(if _synthetic {
                 path.parent().map(Into::into)
             } else {
                 app.path().app_local_data_dir().ok()
@@ -1419,6 +1437,8 @@ pub fn run() {
         save_preferences,
         get_word_size,
         save_word_size,
+        get_home_order,
+        save_home_order,
         select_backup_folder,
         backup_status,
         cloud_restore_list,

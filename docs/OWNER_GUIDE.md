@@ -8,7 +8,7 @@ Open the selected business. Confirm business details, then add Parties and Items
 
 ## Home
 
-Home shows today's sale and money, To receive and To pay. Ask for payment has a Reminder to copy into WhatsApp; the app sends nothing by itself. Planner keeps your jobs and short notes: write one and press Enter, tick it when it is done. It is in every backup. Choose what shows turns each part on or off.
+Home shows today's sale and money, To receive and To pay. Ask for payment has a Reminder to copy into WhatsApp; the app sends nothing by itself. Planner keeps your jobs and short notes: write one and press Enter, tick it when it is done. It is in every backup. Choose what shows turns each part on or off. Drag the dots on top of a part to move it up or down; the order stays on this PC. Normal order in Choose what shows puts everything back.
 
 ## Enter a sale
 

@@ -276,3 +276,37 @@ it.each(['ISSUED', 'CANCELLED'] as const)(
     expect(api.createPayment).not.toHaveBeenCalled();
   },
 );
+
+it('shows Home in the order of this PC and saves a new one', async () => {
+  const user = userEvent.setup();
+  const order = ['recent', 'now', 'sale', 'plan', 'insights', 'stock'];
+  const api = makeApi({ homeOrder: vi.fn().mockResolvedValue(order) });
+  const { unmount } = render(<App api={api} />);
+  await openPage(user, 'Home');
+  const parts = () =>
+    [...document.querySelectorAll<HTMLElement>('[data-part]')].map(
+      (part) => part.dataset.part,
+    );
+  await waitFor(() => expect(parts()).toEqual(order));
+  screen.getByRole('button', { name: 'Move Last bills' }).focus();
+  await user.keyboard('{ArrowDown}');
+  expect(await screen.findByText('Order of Home saved')).toBeVisible();
+  expect(api.saveHomeOrder).toHaveBeenLastCalledWith([
+    'now',
+    'recent',
+    ...order.slice(2),
+  ]);
+  // A file that cannot be written: the order stays, and the app says so.
+  vi.mocked(api.saveHomeOrder).mockRejectedValue('Only until you close.');
+  await user.click(screen.getByRole('button', { name: 'Choose what shows' }));
+  const normal = screen.getByRole('button', { name: 'Normal order' });
+  await user.click(normal);
+  expect(await screen.findByText(/Only until you close/)).toBeVisible();
+  expect(parts()).toEqual([...order.slice(1), 'recent']);
+  expect(normal).toBeDisabled();
+  unmount();
+  // A file that cannot be read shows the normal order, with no message.
+  render(<App api={makeApi({ homeOrder: vi.fn().mockRejectedValue('x') })} />);
+  await openPage(user, 'Home');
+  await waitFor(() => expect(parts()).toEqual([...order.slice(1), 'recent']));
+});

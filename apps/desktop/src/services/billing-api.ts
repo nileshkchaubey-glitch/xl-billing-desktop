@@ -162,6 +162,8 @@ export const nativeBillingApi: BillingApi = {
     command('dashboard', { period, comparison }),
   getPreferences: () => command('get_preferences'),
   savePreferences: (input) => command('save_preferences', { input }),
+  homeOrder: () => command('get_home_order'),
+  saveHomeOrder: (order) => command('save_home_order', { order }),
   selectBackupFolder: (purpose) => command('select_backup_folder', { purpose }),
   createBackupIn: (parentDirectory) =>
     command('create_backup_in', { parentDirectory }),

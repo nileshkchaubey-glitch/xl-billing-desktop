@@ -78,6 +78,11 @@ import { PageMemoryProvider } from '../components/pageMemory';
 import { ShopContext } from '../components/shop';
 import { Home } from '../features/dashboard/Home';
 import { defaultPresentation } from '../features/dashboard/dashboardView';
+import {
+  fullOrder,
+  normalOrder,
+  type HomeOrder,
+} from '../features/dashboard/homeParts';
 import type { StockPurchaseView } from '../features/reports/stockPurchaseReportModel';
 import {
   defaultComparison,
@@ -470,6 +475,7 @@ function Workspace({
   );
   const [dashboardPresentation, setDashboardPresentation] =
     useState(defaultPresentation);
+  const [homeOrder, setHomeOrder] = useState(normalOrder);
   const [dashboardComparison, setDashboardComparison] =
     useState(defaultComparison);
   const [reportFilter, setReportFilter] = useState<ReportFilter | null>(null);
@@ -564,6 +570,12 @@ function Workspace({
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
+    // Beside the first read, so the app does not open later. A PC without a
+    // saved order, or with a file that cannot be read, shows the normal one.
+    void api
+      .homeOrder()
+      .then((saved) => setHomeOrder(fullOrder(saved)))
+      .catch(() => undefined);
     try {
       const bootstrap = await api.bootstrap();
       setData(bootstrap);
@@ -805,6 +817,13 @@ function Workspace({
     },
     [api, setView, toast],
   );
+  function moveHomePart(order: HomeOrder) {
+    setHomeOrder(order);
+    void api.saveHomeOrder([...order]).then(
+      () => toast.saved('Order of Home saved'),
+      (cause) => toast.notSaved(errorMessage(cause)),
+    );
+  }
   const saleDirty = useCallback((changed: boolean) => {
     setDirty(changed);
     if (changed) setLastBill(null);
@@ -1128,6 +1147,8 @@ function Workspace({
               selection={dashboardPeriod}
               presentation={dashboardPresentation}
               onPresentation={setDashboardPresentation}
+              order={homeOrder}
+              onOrder={moveHomePart}
               comparisonSelection={dashboardComparison}
               onComparison={setDashboardComparison}
               onSelection={setDashboardPeriod}
