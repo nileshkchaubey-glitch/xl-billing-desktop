@@ -78,6 +78,21 @@ describe('the places where a part can go', () => {
       list: { length: 6 },
     });
   });
+  it('keeps a small part below the sale, so a small window looks right too', () => {
+    const { list, now } = placesFor(normalOrder, 'stock', normalOrder, true);
+    const top = list[now - 2].order;
+    expect(top.join(' ')).toBe('now sale stock plan insights recent');
+    expect(list[now - 2]).toMatchObject({ after: 'now' });
+    // One step down and one up is the same order again.
+    const down = placesFor(normalOrder, 'plan', normalOrder, true);
+    const back = placesFor(
+      down.list[down.now + 1].order,
+      'plan',
+      normalOrder,
+      true,
+    );
+    expect(back.list[back.now - 1].order).toEqual(normalOrder);
+  });
   it('keeps the place of a hidden part', () => {
     const shown = normalOrder.filter((key) => key !== 'insights');
     const { list, now } = placesFor(normalOrder, 'stock', shown, false);

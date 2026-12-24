@@ -87,7 +87,10 @@ function picture(order: HomeOrder, shown: HomeOrder, wide: boolean) {
     .join('|');
 }
 
-/** Every place where a part can go, from top to bottom. `after` is the part above it. */
+/**
+ * Every place where a part can go, from top to bottom. `after` and `before` are
+ * the parts above and below it. Places that look the same are one place.
+ */
 export function placesFor(
   order: HomeOrder,
   moved: HomePart,
@@ -95,16 +98,37 @@ export function placesFor(
   wide: boolean,
 ) {
   const others = order.filter((key) => key !== moved);
-  const found: { order: HomeOrder; after: HomePart | null; look: string }[] =
-    [];
+  const from = order.indexOf(moved);
+  const small = partOf(moved).size === 'small';
+  const found: {
+    order: HomeOrder;
+    after: HomePart | null;
+    before: HomePart | null;
+    look: string;
+  }[] = [];
   let after: HomePart | null = null;
-  for (let at = 0; at <= others.length; at++) {
+  others.concat(moved).forEach((_, at) => {
     if (at && shown.includes(others[at - 1])) after = others[at - 1];
     const next = [...others.slice(0, at), moved, ...others.slice(at)];
     const look = picture(next, shown, wide);
-    if (!found.some((one) => one.look === look))
-      found.push({ order: next, after, look });
-  }
-  const now = picture(order, shown, wide);
-  return { list: found, now: found.findIndex((one) => one.look === now) };
+    const same = found.find((one) => one.look === look);
+    if (!same) {
+      const before = others.slice(at).find((key) => shown.includes(key));
+      found.push({ order: next, after, before: before ?? null, look });
+      return;
+    }
+    // In a small window the sale comes before the parts that stand beside it,
+    // and a hidden part stays where it is.
+    const was = same.order.indexOf(moved);
+    if (
+      moved !== 'sale' &&
+      ((small && others[was] === 'sale') ||
+        Math.abs(at - from) <= Math.abs(was - from))
+    )
+      same.order = next;
+  });
+  const look = picture(order, shown, wide);
+  const now = found.findIndex((one) => one.look === look);
+  if (found[now]) found[now].order = order;
+  return { list: found, now };
 }

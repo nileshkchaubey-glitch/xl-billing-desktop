@@ -163,6 +163,44 @@ it('steps over places that look the same in a wide window', async () => {
   ]);
 });
 
+it('puts a part between two that stand side by side', () => {
+  wide = true;
+  setup(['sale']);
+  // Planner and Ask for payment stand side by side: both at 112.
+  const part = document.querySelector('[data-part="insights"]')!;
+  Object.defineProperty(part, 'offsetTop', { value: 112 });
+  drag('stock', 336, 104);
+  expect(line()).toHaveStyle({ top: '106px', left: '0%', width: '50%' });
+  document.querySelector('.home-parts')!.getBoundingClientRect = () =>
+    new DOMRect(0, 0, 1000, 700);
+  fireEvent.pointerMove(handle('stock'), {
+    pointerId: 1,
+    clientX: 800,
+    clientY: 104,
+  });
+  expect(line()).toHaveStyle({ top: '106px', left: '50%', width: '50%' });
+  fireEvent.pointerUp(handle('stock'), { pointerId: 1 });
+  expect(onScreen()).toEqual(['now', 'plan', 'stock', 'insights', 'recent']);
+});
+
+it('stops scrolling at the last part', () => {
+  const frame = vi.fn(() => 1);
+  vi.stubGlobal('requestAnimationFrame', frame);
+  vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  setup();
+  let bottom = 2000;
+  document.querySelector('.home-parts')!.getBoundingClientRect = () =>
+    new DOMRect(0, 0, 1000, bottom);
+  drag('now', 5, window.innerHeight - 10);
+  expect(window.scrollBy).toHaveBeenCalledExactlyOnceWith(0, 12);
+  bottom = window.innerHeight - 20;
+  fireEvent.pointerMove(handle('now'), {
+    pointerId: 1,
+    clientY: window.innerHeight - 9,
+  });
+  expect(window.scrollBy).toHaveBeenCalledOnce();
+});
+
 it('does not animate when Windows has animations off', async () => {
   calm = true;
   const { user } = setup();

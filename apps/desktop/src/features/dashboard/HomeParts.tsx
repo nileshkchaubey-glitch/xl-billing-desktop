@@ -30,10 +30,10 @@ interface Drag {
   pointerId: number;
   /** From the top of all parts to the pointer, at the start. */
   start: number;
+  /** False until the pointer moves: a click on the handle moves nothing. */
+  moved: boolean;
+  clientX: number;
   clientY: number;
-  places: { order: HomeOrder; y: number; line: CSSProperties }[];
-  now: number;
-  at: number;
   frame: number;
 }
 
@@ -56,7 +56,11 @@ export function HomeParts({
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const [dragged, setDragged] = useState<HomePart | null>(null);
-  const [line, setLine] = useState<CSSProperties | null>(null);
+  const [line, setLine] = useState<{
+    top: number;
+    left: string;
+    width: string;
+  } | null>(null);
   const [said, setSaid] = useState('');
   /** Where the parts were on the screen before a move. */
   const from = useRef<Map<string, { x: number; y: number }> | null>(null);
@@ -148,58 +152,78 @@ export function HomeParts({
     event.preventDefault();
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
-    const wide = isWide();
-    const { list, now } = placesFor(order, key, shown, wide);
-    const at = new Map(elements().map((one) => [one.dataset.part, one]));
     drag.current = {
       key,
       part,
       pointerId: event.pointerId,
       start: event.clientY - box.current.getBoundingClientRect().top,
+      moved: false,
+      clientX: event.clientX,
       clientY: event.clientY,
-      places: list.map(({ order: next, after }) => {
-        const above = after ? at.get(after) : undefined;
-        const y = above
-          ? above.offsetTop + above.offsetHeight + HALF_GAP
-          : -HALF_GAP;
-        const place = arrange(next.filter((one) => parts[one])).places.get(key);
-        return {
-          order: next,
-          y,
-          line:
-            wide && place
-              ? {
-                  top: y,
-                  left: `${(place.column - 1) * 10}%`,
-                  width: `${place.columns * 10}%`,
-                }
-              : { top: y, left: 0, width: '100%' },
-        };
-      }),
-      now,
-      at: now,
       frame: 0,
     };
     setDragged(key);
+  }
+  /**
+   * The nearest place to the pointer, or null for the one it has now. Measured
+   * each time, because a part can still load while the user drags.
+   */
+  function target({ key, moved, clientX, clientY }: Drag) {
+    if (!moved || !box.current) return null;
+    const page = box.current.getBoundingClientRect();
+    const wide = isWide();
+    const { list, now } = placesFor(order, key, shown, wide);
+    const at = new Map(elements().map((one) => [one.dataset.part, one]));
+    const places = list.map(({ order: next, after, before }) => {
+      const above = at.get(after ?? '');
+      const below = at.get(before ?? '');
+      // Between two parts that stand side by side, the line is on top.
+      const beside = wide && above && below?.offsetTop === above.offsetTop;
+      const top =
+        above && !beside
+          ? above.offsetTop + above.offsetHeight + HALF_GAP
+          : (below?.offsetTop ?? 0) - HALF_GAP;
+      const place = arrange(next.filter((one) => parts[one])).places.get(key);
+      const { column, columns } =
+        wide && place ? place : { column: 1, columns: 10 };
+      return {
+        order: next,
+        down: Math.abs(top - (clientY - page.top)),
+        aside: Math.abs(
+          ((column - 1 + columns / 2) / 10) * page.width -
+            (clientX - page.left),
+        ),
+        line: {
+          top,
+          left: `${(column - 1) * 10}%`,
+          width: `${columns * 10}%`,
+        },
+      };
+    });
+    const near = places.reduce((best, one) =>
+      one.down < best.down || (one.down === best.down && one.aside < best.aside)
+        ? one
+        : best,
+    );
+    return near === places[now] ? null : near;
   }
   /** The dragged part follows the pointer, also while the page scrolls. */
   function follow() {
     const now = drag.current;
     if (!now || !box.current) return;
     now.frame = 0;
-    const y = now.clientY - box.current.getBoundingClientRect().top;
-    now.part.style.transform = `translateY(${y - now.start}px)`;
-    const away = now.places.map((place) => Math.abs(place.y - y));
-    // Two places can be equally near: the lower one is the one people mean.
-    const at = away.lastIndexOf(Math.min(...away));
-    if (at !== now.at) {
-      now.at = at;
-      setLine(at === now.now ? null : now.places[at].line);
-    }
+    const page = box.current.getBoundingClientRect();
+    now.part.style.transform = `translateY(${now.clientY - page.top - now.start}px)`;
+    const line = target(now)?.line ?? null;
+    setLine((old) =>
+      old?.top === line?.top && old?.left === line?.left ? old : line,
+    );
     const speed =
       now.clientY < EDGE
         ? -12
-        : now.clientY > window.innerHeight - EDGE
+        : // The dragged part makes the page longer: stop at the last part.
+          now.clientY > window.innerHeight - EDGE &&
+            page.bottom > window.innerHeight - HALF_GAP
           ? 12
           : 0;
     const before = window.scrollY;
@@ -212,12 +236,13 @@ export function HomeParts({
     if (!now || !box.current) return;
     drag.current = null;
     cancelAnimationFrame(now.frame);
+    const to = drop && target(now);
     const y = now.clientY - box.current.getBoundingClientRect().top;
     now.part.style.transform = '';
     remember({ part: now.part, y: y - now.start });
     setDragged(null);
     setLine(null);
-    if (drop && now.at !== now.now) move(now.places[now.at].order, now.key);
+    if (to) move(to.order, now.key);
   }
 
   return (
@@ -259,6 +284,9 @@ export function HomeParts({
                 onPointerMove={(event) => {
                   const now = drag.current;
                   if (now?.pointerId !== event.pointerId) return;
+                  now.moved ||= Math.abs(event.clientY - now.clientY) > 3;
+                  if (!now.moved) return;
+                  now.clientX = event.clientX;
                   now.clientY = event.clientY;
                   if (!now.frame) follow();
                 }}
