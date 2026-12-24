@@ -106,6 +106,28 @@ test('Home parts: drag, keys, reload, a hidden part and back to the normal order
       () => document.documentElement.scrollWidth - innerWidth,
     );
     expect(wide, `${width}`).toBeLessThanOrEqual(0);
+    // No handle lies on a word or a button.
+    const covered = await page.evaluate(() =>
+      [...document.querySelectorAll('.home-grip')].flatMap((grip) => {
+        const a = grip.getBoundingClientRect();
+        return [
+          ...document.querySelectorAll(
+            '.home-page :is(h1, h2, strong, input, select, .home-now-icon, button:not(.home-grip))',
+          ),
+        ]
+          .filter((one) => {
+            const b = one.getBoundingClientRect();
+            return (
+              a.left < b.right &&
+              b.left < a.right &&
+              a.top < b.bottom &&
+              b.top < a.bottom
+            );
+          })
+          .map((one) => `${grip.ariaLabel}: ${one.textContent}`);
+      }),
+    );
+    expect(covered, `${width}`).toEqual([]);
     const seen = await order(page);
     // From top to bottom; in a wide window the sale has the rest beside it.
     if (width < 1280)
