@@ -148,6 +148,10 @@
     .purchase-totals .purchase-charges {
       grid-template-columns: minmax(0, 1fr) minmax(0, 96px);
     }
+    /* Discount: a small unit box, so 12345.50 shows whole at 1366 x 768. */
+    .purchase-totals .inline-money:not(.purchase-charges) {
+      grid-template-columns: 46px minmax(0, 1fr);
+    }
     /* The id form-parts is only for rank, as in form-parts.css. */
     .purchase-totals .inline-money > input:is(.form-input, #form-parts) {
       padding-inline: var(--sp-8);
@@ -181,6 +185,19 @@
       select {
         height: 28px;
       }
+    }
+  }
+
+  /* The totals card at the right: short names, more room for the amounts. */
+  @container billing (min-width: 1240px) {
+    .app-shell.premium-workspace[data-billing-layout]:is(
+        [data-screen='new-purchase'],
+        [data-screen='edit-purchase']
+      )
+      .purchase-workspace
+      .purchase-totals
+      .summary-row:is(:has(.form-input, .form-select), #form-parts) {
+      grid-template-columns: 104px minmax(0, 1fr);
     }
   }
 
