@@ -18,6 +18,7 @@ import {
   money,
   todayInIndia,
 } from '../../lib/money';
+import { loadPaymentRegister } from '../../lib/receipts';
 import {
   useCsvDownload,
   useUpdateActivity,
@@ -42,6 +43,7 @@ import {
   StatementPrintPreview,
   type StatementPrintData,
 } from './StatementPrintPreview';
+import { paperReference } from './statementRows';
 import { countLabel } from './stockPurchaseReportModel';
 
 export type FinancialKind = ReportFilter['kind'];
@@ -302,9 +304,21 @@ export function FinancialReports({
           applied,
           report.datasetToken,
         );
+        // Every receipt of the Party: a reversal can be of an older one. Only
+        // for the words on paper, so without it the statement still opens.
+        const payments = await loadPaymentRegister(api, {
+          partyId: applied.partyId ?? null,
+          fromDate: null,
+          toDate: null,
+        })
+          .then((records) => records.rows)
+          .catch(() => []);
         setPrintData({
           summary,
-          rows,
+          rows: rows.map((row) => ({
+            ...row,
+            reference: paperReference(row, payments, invoiceSummaries),
+          })),
           filter: applied,
           partyName:
             parties.find((party) => party.id === applied.partyId)?.name ??

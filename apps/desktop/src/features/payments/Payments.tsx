@@ -47,14 +47,17 @@ import {
   type ColumnSpec,
 } from '../../components/register/columnResize';
 import {
-  loadPaymentRegister,
-  paymentMethodLabel,
   paymentRegisterRows,
   paymentStatusLabel,
   sortPayments,
-  type PaymentRegisterData,
   type PaymentSortField,
 } from './paymentRegister';
+import {
+  loadPaymentRegister,
+  paidBills,
+  paymentMethodLabel,
+  type PaymentRegisterData,
+} from '../../lib/receipts';
 import { futureDateWarning } from '../../lib/futureDate';
 import { matchBills, typedPaise, typedText } from '../../lib/paymentAmounts';
 import { LAST_DAY } from '../../lib/lastDay';
@@ -243,16 +246,17 @@ export function Payments({
   const activeCount = sorted.filter(
     (payment) => payment.status === 'ACTIVE',
   ).length;
-  function invoiceLabel(invoiceId: string) {
+  function billNumber(invoiceId: string) {
     return (
       invoices.find(
         (invoice) => invoice.kind !== 'OPENING' && invoice.id === invoiceId,
       )?.reference ??
       invoiceSummaries.find((invoice) => invoice.id === invoiceId)
-        ?.invoiceNumber ??
-      invoiceId
+        ?.invoiceNumber
     );
   }
+  const invoiceLabel = (invoiceId: string) =>
+    billNumber(invoiceId) ?? invoiceId;
   function changeSort(field: PaymentSortField) {
     setSort(nextSort(sort, field));
     setPage(0);
@@ -1030,6 +1034,7 @@ export function Payments({
       <ReceiptPrintPreview
         api={api}
         receipt={printingReceipt}
+        billNumber={billNumber}
         onClose={() => setPrintingReceipt(null)}
       />
       {moving && (
@@ -1140,23 +1145,7 @@ function PaidBills({
   payment: Payment;
   invoiceLabel: (invoiceId: string) => string;
 }) {
-  const bills = [
-    // Rust gives them by internal id, which looks like a random order.
-    ...payment.allocations
-      .map((row) => ({
-        id: row.invoiceId,
-        name: invoiceLabel(row.invoiceId),
-        amountPaise: row.amountPaise,
-      }))
-      .sort((a, b) =>
-        a.name.localeCompare(b.name, undefined, { numeric: true }),
-      ),
-    ...(payment.openingAllocations ?? []).map((row) => ({
-      id: row.openingReceivableId,
-      name: 'Opening balance',
-      amountPaise: row.amountPaise,
-    })),
-  ];
+  const bills = paidBills(payment, invoiceLabel);
   if (bills.length < 2) return <>{bills[0]?.name ?? '—'}</>;
   return (
     <details>
