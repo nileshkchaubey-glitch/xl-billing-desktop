@@ -82,7 +82,7 @@ import {
   fullOrder,
   normalOrder,
   type HomeOrder,
-} from '../features/dashboard/homeParts';
+} from '../features/dashboard/homeOrder';
 import type { StockPurchaseView } from '../features/reports/stockPurchaseReportModel';
 import {
   defaultComparison,

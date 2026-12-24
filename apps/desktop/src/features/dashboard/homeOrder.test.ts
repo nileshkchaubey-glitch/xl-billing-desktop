@@ -5,7 +5,7 @@ import {
   normalOrder,
   placesFor,
   type HomeOrder,
-} from './homeParts';
+} from './homeOrder';
 
 const areas = (shown: HomeOrder) =>
   Object.fromEntries(

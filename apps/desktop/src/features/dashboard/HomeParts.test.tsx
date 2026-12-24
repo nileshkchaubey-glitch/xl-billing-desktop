@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { HomeParts } from './HomeParts';
-import { homeParts, normalOrder, partLabel, type HomePart } from './homeParts';
+import { homeParts, normalOrder, partLabel, type HomePart } from './homeOrder';
 
 const moved = vi.fn();
 const opened = vi.fn();

@@ -18,7 +18,7 @@ import {
   type DashboardPresentation,
 } from './dashboardView';
 import { HomeParts } from './HomeParts';
-import { normalOrder, sameOrder, type HomeOrder } from './homeParts';
+import { normalOrder, sameOrder, type HomeOrder } from './homeOrder';
 import { NowCard } from './NowCard';
 import { Planner } from './Planner';
 import { ShowMenu } from './ShowMenu';

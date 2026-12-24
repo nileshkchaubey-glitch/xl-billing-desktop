@@ -318,7 +318,7 @@
   }
 
   /* The parts, in the order of the user (HomeParts, #239): one below the other,
-     and in a wide window on 10 columns. homeParts.ts gives each its place. */
+     and in a wide window on 10 columns. homeOrder.ts gives each its place. */
   .home-parts {
     position: relative;
     display: grid;

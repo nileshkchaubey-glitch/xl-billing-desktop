@@ -15,7 +15,7 @@ import {
   placesFor,
   type HomeOrder,
   type HomePart,
-} from './homeParts';
+} from './homeOrder';
 
 /** The same width as in screen-home.css. */
 const isWide = () => window.matchMedia?.('(min-width: 1280px)').matches ?? true;
