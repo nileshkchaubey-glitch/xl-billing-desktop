@@ -504,19 +504,24 @@ test('the Item list keeps the Supplier in view and the money boxes show the whol
     { width: 1059, height: 595 }, // 1366x768 at 129% text size.
     { width: 960, height: 640 }, // The smallest window.
   ];
+  // Soft checks: one run names every window size that is wrong.
   for (const viewport of sizes) {
     await page.setViewportSize(viewport);
     await item.fill('Demo');
     const list = page.locator('.autocomplete-options');
     await expect(list).toBeVisible();
     await expect
+      .configure({ soft: true })
       .poll(async () => {
         const box = (await item.boundingBox())!;
         const popup = (await list.boundingBox())!;
         return popup.y >= box.y + box.height;
-      })
+      }, `${viewport.width}x${viewport.height}`)
       .toBe(true);
-    await expect(page.getByRole('option').first()).toBeInViewport({ ratio: 1 });
+    // Only the list: the "per unit" box has options too.
+    await expect
+      .soft(list.getByRole('option').first())
+      .toBeInViewport({ ratio: 1 });
     await page.screenshot({
       path: `artifacts/ui-redesign/after/new-purchase-item-list-${viewport.width}.png`,
     });
@@ -540,26 +545,30 @@ test('the Item list keeps the Supplier in view and the money boxes show the whol
   const paid = page.getByRole('textbox', { name: 'Paid now (₹)', exact: true });
   await paid.fill('1234567.50');
   for (const viewport of sizes) {
+    const size = `${viewport.width}x${viewport.height}`;
     await page.setViewportSize(viewport);
     for (const box of [discount, paid]) {
-      await expect(box).toBeInViewport({ ratio: 1 });
+      await expect.soft(box, size).toBeInViewport({ ratio: 1 });
       // The whole number fits, and nothing lies over the box.
-      expect(
-        await box.evaluate((node: HTMLInputElement) => {
-          const r = node.getBoundingClientRect();
-          return {
-            cut: node.scrollWidth > node.clientWidth,
-            free: [r.left + 4, r.right - 4].every(
-              (x) =>
-                document.elementFromPoint(x, r.top + r.height / 2) === node,
-            ),
-          };
-        }),
-      ).toEqual({ cut: false, free: true });
+      expect
+        .soft(
+          await box.evaluate((node: HTMLInputElement) => {
+            const r = node.getBoundingClientRect();
+            return {
+              cut: node.scrollWidth > node.clientWidth,
+              free: [r.left + 4, r.right - 4].every(
+                (x) =>
+                  document.elementFromPoint(x, r.top + r.height / 2) === node,
+              ),
+            };
+          }),
+          size,
+        )
+        .toEqual({ cut: false, free: true });
     }
-    await expect(page.getByTestId('purchase-balance')).toBeInViewport({
-      ratio: 1,
-    });
+    await expect
+      .soft(page.getByTestId('purchase-balance'), size)
+      .toBeInViewport({ ratio: 1 });
     // The last buy rates stay beside the totals card or above the strip.
     await rate.focus();
     await page.keyboard.press('Alt+ArrowDown');
@@ -567,9 +576,12 @@ test('the Item list keeps the Supplier in view and the money boxes show the whol
     await expect(rates).toBeFocused();
     const popup = (await rates.boundingBox())!;
     const card = (await totals.boundingBox())!;
-    expect(
-      popup.x + popup.width <= card.x || popup.y + popup.height <= card.y,
-    ).toBe(true);
+    expect
+      .soft(
+        popup.x + popup.width <= card.x || popup.y + popup.height <= card.y,
+        size,
+      )
+      .toBe(true);
     await page.screenshot({
       path: `artifacts/ui-redesign/after/new-purchase-money-${viewport.width}.png`,
     });
