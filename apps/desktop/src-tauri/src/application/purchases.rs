@@ -98,6 +98,12 @@ fn check_bill_no(
     Ok(Some(key))
 }
 
+/// Item cost of a line saved with schema 17 or later; `calculate` always fills it.
+pub(super) fn line_cost(line: &PurchaseLine) -> Result<i64, String> {
+    let cost = line.cost_paise.as_deref();
+    money::paise(cost.ok_or("Purchase line has no item cost")?, "Item cost")
+}
+
 fn write_lines(
     tx: &Transaction<'_>,
     purchase_id: &str,
@@ -118,13 +124,15 @@ fn write_lines(
                 rate: money::paise(&line.rate_paise, "Rate")?,
                 amount: money::paise(&line.amount_paise, "Amount")?,
                 unit_rate: money::paise(&line.unit_rate_paise, "Unit rate")?,
+                cost: line_cost(line)?,
             },
         )?;
     }
     Ok(())
 }
 
-/// Saved bill, re-checked from its own snapshots: every line and total must recompute exactly.
+/// Saved bill, re-checked from its own snapshots: every line, total and line cost must
+/// recompute exactly. A bill saved before schema 17 has no line costs at all.
 pub(super) fn load(c: &Connection, id: &str) -> Result<store::Stored, String> {
     let mut stored = store::header(c, id)?;
     let rows = store::lines(c, id)?;
@@ -151,7 +159,11 @@ pub(super) fn load(c: &Connection, id: &str) -> Result<store::Stored, String> {
             },
             &snapshot,
         )?;
-        if calculated != line || money::decimal(&line.final_qty, 3, "Final Qty")? != final_milli {
+        let saved = PurchaseLine {
+            cost_paise: None,
+            ..line.clone()
+        };
+        if calculated != saved || money::decimal(&line.final_qty, 3, "Final Qty")? != final_milli {
             return Err("Stored purchase line invariant failed; use the recovery guide".into());
         }
         stored.bill.lines.push(line);
@@ -178,6 +190,7 @@ pub(super) fn load(c: &Connection, id: &str) -> Result<store::Stored, String> {
         || checked.other_charges_paise != bill.other_charges_paise
         || checked.round_off_paise != bill.round_off_paise
         || checked.total_paise != bill.total_paise
+        || (checked.lines != bill.lines && bill.lines.iter().any(|l| l.cost_paise.is_some()))
     {
         return Err("Stored purchase totals invariant failed; use the recovery guide".into());
     }

@@ -1369,6 +1369,8 @@ export interface PurchaseLine {
   amountPaise: Paise;
   /** Rate per final unit (half-up); equals the rate for UNIT lines. */
   unitRatePaise: Paise;
+  /** Amount plus its share of other charges − discount; null on a bill saved before schema 17. */
+  costPaise: Paise | null;
 }
 export interface PurchaseTotals {
   lines: PurchaseLine[];

@@ -1,6 +1,6 @@
 # Data model
 
-Schema 16. Exact DDL and triggers are in [migrations 0001–0016](../apps/desktop/src-tauri/migrations/). The [migration registry](../apps/desktop/src-tauri/src/infrastructure/sqlite.rs) verifies applied versions and checksums. See [Decisions](DECISIONS.md) for financial invariants.
+Schema 17. Exact DDL and triggers are in [migrations 0001–0017](../apps/desktop/src-tauri/migrations/). The [migration registry](../apps/desktop/src-tauri/src/infrastructure/sqlite.rs) verifies applied versions and checksums. See [Decisions](DECISIONS.md) for financial invariants.
 
 ## Tables and storage policy
 
@@ -69,16 +69,16 @@ Migration 0014 adds these tables (no change to existing tables):
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `purchase_series`       | One row per business and financial year; `next_sequence` only moves forward and is advanced inside the save transaction.                                                                                                                                                                                                                                       |
 | `purchase_bills`        | Supplier (Supplier or Both) and its name/phone/address snapshot, our number, `financial_year`, optional supplier bill no. with its key (lowercase, spaces removed), bill and due date, notes, subtotal, discount kind/value/amount, other charges label/amount, round-off (−99..99 paise), total, status `ACTIVE`/`CANCELLED`, revision, request key and hash. |
-| `purchase_lines`        | Item snapshot, packs, qty per pack, final qty (text and thousandths), rate kind `UNIT`/`PACK`, rate, amount, unit rate (last buy rate).                                                                                                                                                                                                                        |
+| `purchase_lines`        | Item snapshot, packs, qty per pack, final qty (text and thousandths), rate kind `UNIT`/`PACK`, rate, amount, unit rate (last buy rate), item cost (schema 17).                                                                                                                                                                                                 |
 | `purchase_revisions`    | Immutable snapshot per revision (`SAVED`, `AMENDED`, `CANCELLED`) with reason.                                                                                                                                                                                                                                                                                 |
 | `purchase_operations`   | Request key, hash and result of edit, cancel and move-to-bin.                                                                                                                                                                                                                                                                                                  |
 | `purchase_edit_context` | Exists only inside an edit or cancel transaction; health counts leftovers as invalid.                                                                                                                                                                                                                                                                          |
 | `purchase_drafts`       | Singleton working draft (`id = 'working'`), separate from `invoice_drafts`; consumes no number.                                                                                                                                                                                                                                                                |
 | `purchase_bin_entries`  | Purchase Recycle Bin entries with the original snapshot and its hash. Separate from `recycle_bin_entries`, whose type CHECK is unchanged.                                                                                                                                                                                                                      |
 
-SQLite refuses: deleting a bill, series, revision, operation or bin entry; changing a bill outside an edit context for its current revision (number, supplier, FY, snapshots and request key never change; a cancel keeps the date, total and bill no.); changing lines outside an edit; a second active bill with the same supplier, FY and bill no. key; totals that do not add up; a bin entry without a matching cancellation. `items.purchase_rate_paise` is the unit rate of the newest active purchase line (bill date, then save time), recalculated on save, edit and cancel; NULL when none.
+SQLite refuses: deleting a bill, series, revision, operation or bin entry; changing a bill outside an edit context for its current revision (number, supplier, FY, snapshots and request key never change; a cancel keeps the date, total and bill no.); changing lines outside an edit; a second active bill with the same supplier, FY and bill no. key; totals that do not add up; a bin entry without a matching cancellation. `items.purchase_rate_paise` is the unit rate of the newest active purchase line that is not free (bill date, then save time), recalculated on save, edit and cancel; NULL when none. Migration 0017 does not recalculate it, so an item bought before it keeps its rate until its next purchase save.
 
-Stock rows (FIN-14) use `source_type = 'PURCHASE'`: `PURCHASE` per line (value = line amount only), `PURCHASE_REVERSAL` mirroring it on edit, cancel or bin, and a `COST_ADJUSTMENT` (qty 0, same source and line) when a purchase fills negative stock or a reversal normalises the value. These purchase adjustment rows are the Profit report's "Stock cost adjustments"; corrections keep `source_type = 'STOCK_CORRECTION'`.
+Stock rows (FIN-14) use `source_type = 'PURCHASE'`: `PURCHASE` per line (value = the line's item cost, schema 17; the line amount on an older bill), `PURCHASE_REVERSAL` mirroring it on edit, cancel or bin, and a `COST_ADJUSTMENT` (qty 0, same source and line) when a purchase fills negative stock or a reversal normalises the value. These purchase adjustment rows are the Profit report's "Stock cost adjustments"; corrections keep `source_type = 'STOCK_CORRECTION'`.
 
 Each bill's paid amount is its active Payment-Out allocations (schema 15); To pay = total − paid, and 0 once cancelled.
 
@@ -100,6 +100,18 @@ SQLite refuses: deleting any of these rows; changing a payment except one revers
 ## Planner - schema 16
 
 Migration 0016 adds `planner_lines` (#188; no change to existing tables): `id` (UUID made by the form, so it is also the request key), `business_id`, `kind` (`JOB` or `NOTE`), `text` (1–200 characters, trimmed), `day` (the day to do the job, or null for any day), `done_on` (the day of the tick, or null), `created_at` and `updated_at`. A note has no day and no tick. The words never go to `audit_events`, logs or error messages. Done jobs are kept; `list_planner_lines` returns those of the last 7 days. Undo of a delete adds the same line again with its old id and time. Backups hold the planner like every other table; an older backup restores with an empty one.
+
+## Item costs - schema 17
+
+Migration 0017 (#242) computes nothing and changes no old row:
+
+| Change                                     | Purpose                                                                                                                                                                                                        |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `purchase_lines.cost_paise`                | Item cost of the line (FIN-14). NULL on a bill saved before schema 17; an edit fills it, a cancel does not. A bill has it on all its lines or on none, and then they add up to subtotal − discount + charges.  |
+| `items.typed_cost_paise`, `.typed_cost_at` | Cost per unit typed by the owner and when.                                                                                                                                                                     |
+| `sale_line_costs`                          | Estimated cost of a sale line that has no known stock cost: invoice, revision, position, version, item, qty, cost, source (`LAST_BUY`, `TYPED`, `FILLED`). The newest version counts. No update and no delete. |
+
+Health and backup verify check both: the line costs of each purchase add up, and each `sale_line_costs` row belongs to its line of the bill (an older revision is read from its saved snapshot).
 
 ## Stock and purchase reports (#102)
 

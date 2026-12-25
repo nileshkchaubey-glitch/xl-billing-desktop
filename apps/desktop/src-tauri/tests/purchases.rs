@@ -244,7 +244,7 @@ fn ledger_ok(s: &Shop) {
 }
 
 #[test]
-fn spec_example_1_totals_and_stock_value_are_line_amounts_only() {
+fn spec_example_1_totals_and_stock_value_with_freight_and_discount() {
     let s = shop();
     let container = item(&s.db, "Synthetic Container 500ml");
     let foil = item(&s.db, "Synthetic Foil 9in");
@@ -291,19 +291,19 @@ fn spec_example_1_totals_and_stock_value_are_line_amounts_only() {
     assert_eq!(p.supplier_bill_no.as_deref(), Some("SUP/881"));
     assert_eq!(p.status, "ACTIVE");
 
-    // Owner answer 2b: only line amounts reach stock value; discount, freight and round-off do not.
+    // Owner answer 3A (#242): discount and freight are shared into stock value, round-off is not.
     assert_eq!(
         rows(&s, "source_id", &p.id),
         vec![
-            row("PURCHASE", "PURCHASE", 500 * U, 68_500, 700 * U, 94_500),
-            row("PURCHASE", "PURCHASE", 12 * U, 58_500, 12 * U, 58_500),
+            row("PURCHASE", "PURCHASE", 500 * U, 75_221, 700 * U, 101_221),
+            row("PURCHASE", "PURCHASE", 12 * U, 64_239, 12 * U, 64_239),
         ]
     );
     let c = stock_of(&s, &container);
-    assert_eq!((c.qty.as_str(), c.value_paise.as_str()), ("700", "94500"));
-    assert_eq!(c.unit_cost_millipaise.as_deref(), Some("135000"));
+    assert_eq!((c.qty.as_str(), c.value_paise.as_str()), ("700", "101221"));
+    assert_eq!(c.unit_cost_millipaise.as_deref(), Some("144601"));
     assert_eq!(c.purchase_rate_paise.as_deref(), Some("137"));
-    assert_eq!(stock_of(&s, &foil).value_paise, "58500");
+    assert_eq!(stock_of(&s, &foil).value_paise, "64239");
     assert_eq!(
         stock_of(&s, &foil).purchase_rate_paise.as_deref(),
         Some("4875")
@@ -1151,7 +1151,10 @@ fn schema_thirteen_upgrade_keeps_existing_data() {
     assert_eq!(db.health().unwrap().schema_version, sqlite::SCHEMA_VERSION);
     let c = Connection::open(&path).unwrap();
     for (table, rows) in tables.iter().zip(&before) {
-        assert_eq!(&table_rows(&c, table), rows, "{table}");
+        // Migration 0017 adds two empty columns to items.
+        let added = if *table == "items" { "|Null|Null" } else { "" };
+        let rows: Vec<_> = rows.iter().map(|row| format!("{row}{added}")).collect();
+        assert_eq!(table_rows(&c, table), rows, "{table}");
     }
     for table in [
         "purchase_series",

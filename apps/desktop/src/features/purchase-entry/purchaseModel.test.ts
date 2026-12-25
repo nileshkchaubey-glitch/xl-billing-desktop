@@ -204,5 +204,11 @@ describe('purchase form model', () => {
     // 137 → 140 = 2.19…% → 2.2%
     expect(lastBuyHint(rates('137'), 140n)?.change).toBe('+2.2%');
     expect(lastBuyHint(rates('137'), 137n)?.change).toBe('0.0%');
+    // A newer free line has no rate: the last paid one still guards the typed rate.
+    const paid = rates('100');
+    const free = { ...paid.history[0], unitRatePaise: '0', ratePaise: '0' };
+    expect(
+      lastBuyHint({ ...paid, history: [free, ...paid.history] }, 1000n),
+    ).toEqual(lastBuyHint(paid, 1000n));
   });
 });

@@ -7,6 +7,7 @@ pub mod sqlite;
 pub(crate) mod writes;
 
 pub(crate) mod finance;
+pub(crate) mod item_costs;
 pub(crate) mod item_sales;
 pub(crate) mod recycle_bin;
 pub(crate) mod stock;

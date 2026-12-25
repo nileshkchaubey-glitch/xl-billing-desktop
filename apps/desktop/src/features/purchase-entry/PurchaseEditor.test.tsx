@@ -211,7 +211,7 @@ describe('New Purchase', () => {
       roundOffPaise: null,
     });
     expect(
-      screen.getByText('Discount and freight stay separate from item cost.'),
+      screen.getByText('Discount and freight are part of item cost.'),
     ).toBeVisible();
 
     // Enter on Rate adds the next row.

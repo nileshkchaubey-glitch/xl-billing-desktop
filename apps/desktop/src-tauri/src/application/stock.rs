@@ -3,6 +3,7 @@
 //! `domain::stock` math on the item's current cached balance.
 use super::{
     dto::*,
+    purchases::line_cost,
     support::{audit, json, required_business, text},
     Backend,
 };
@@ -209,7 +210,7 @@ fn post_inbound(
     Ok(())
 }
 
-/// PURCHASE row per line; stock value = the line amount only (owner answer 2b). Bills
+/// PURCHASE row per line; stock value = the line cost, freight and discount included. Bills
 /// dated before the stock start, bills saved before stock started, cancelled bills and
 /// anything before opening stock post nothing (FIN-12 / FIN-14).
 pub(super) fn post_purchase(
@@ -237,8 +238,8 @@ pub(super) fn post_purchase(
     }
     for (position, line) in bill.lines.iter().enumerate() {
         let qty = money::decimal(&line.final_qty, 3, "Final Qty")?;
-        let amount = money::paise(&line.amount_paise, "Amount")?;
-        let posting = math::receive(stock::balance(tx, business_id, &line.item_id)?, qty, amount)?;
+        let cost = line_cost(line)?;
+        let posting = math::receive(stock::balance(tx, business_id, &line.item_id)?, qty, cost)?;
         post_inbound(
             tx,
             Inbound {
@@ -250,7 +251,7 @@ pub(super) fn post_purchase(
                 source_revision: bill.revision,
                 source_position: position as i64,
                 qty_milli: qty,
-                value_paise: amount,
+                value_paise: cost,
                 cost_status: "EXACT",
                 reverses_id: None,
                 reason: "",

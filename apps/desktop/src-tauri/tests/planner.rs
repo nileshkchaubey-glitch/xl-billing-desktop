@@ -1,4 +1,4 @@
-//! Planner on Home (#188): schema 15 to 16, limits, tick, delete and undo, two
+//! Planner on Home (#188): schema 15 to the current one, limits, tick, delete and undo, two
 //! businesses apart, and backups. Synthetic data only, in temporary folders.
 use rusqlite::{params, Connection};
 use std::path::{Path, PathBuf};
@@ -109,7 +109,7 @@ fn schema_fifteen(path: &Path) {
 fn all_rows(path: &Path) -> Vec<(String, Vec<String>)> {
     let c = Connection::open(path).unwrap();
     let names: Vec<String> = c
-        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('schema_migrations','planner_lines') ORDER BY name")
+        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('schema_migrations','planner_lines','sale_line_costs') ORDER BY name")
         .unwrap()
         .query_map([], |r| r.get(0))
         .unwrap()
@@ -145,8 +145,7 @@ fn schema_fifteen_upgrade_keeps_every_row_and_starts_an_empty_planner() {
     let before = all_rows(&path);
 
     let db = Backend::open(&path).unwrap();
-    assert_eq!(sqlite::SCHEMA_VERSION, 16);
-    assert_eq!(db.health().unwrap().schema_version, 16);
+    assert_eq!(db.health().unwrap().schema_version, sqlite::SCHEMA_VERSION);
     assert_eq!(all_rows(&path), before);
     assert!(db.list_planner_lines(TODAY).unwrap().is_empty());
     db.add_planner_line(job("First job", Some(TODAY))).unwrap();
@@ -370,7 +369,7 @@ fn a_backup_keeps_the_planner_and_an_older_one_restores_without_lines() {
     let line = db.add_planner_line(job("In the backup", None)).unwrap();
     let backup = folder.path().join("backup");
     let made = db.create_backup(string(&backup)).unwrap();
-    assert_eq!(made.manifest.schema_version, 16);
+    assert_eq!(made.manifest.schema_version, sqlite::SCHEMA_VERSION);
     db.delete_planner_line(&line.id).unwrap();
     let copy = folder.path().join("copy");
     db.restore_backup(string(&backup), string(&copy), CONFIRM.into())
@@ -396,7 +395,7 @@ fn a_backup_keeps_the_planner_and_an_older_one_restores_without_lines() {
     let result = db
         .restore_backup(string(&older), string(&upgraded), CONFIRM.into())
         .unwrap();
-    assert_eq!(result.manifest.schema_version, 16);
+    assert_eq!(result.manifest.schema_version, sqlite::SCHEMA_VERSION);
     assert_eq!(result.source_manifest.unwrap().schema_version, 15);
     let restored = Backend::open(upgraded.join(DB)).unwrap();
     assert!(restored.list_planner_lines(TODAY).unwrap().is_empty());

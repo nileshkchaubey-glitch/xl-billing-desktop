@@ -443,6 +443,7 @@ pub(crate) struct DatabaseHealth {
     pub(crate) schema_version: i64,
     pub(crate) invalid_payments: i64,
     pub(crate) stock_mismatches: i64,
+    pub(crate) cost_mismatches: i64,
 }
 
 pub(crate) fn health(connection: &Connection) -> Result<DatabaseHealth, String> {
@@ -464,12 +465,14 @@ pub(crate) fn health(connection: &Connection) -> Result<DatabaseHealth, String> 
         .checked_add(super::payments_out::invalid_payments(connection)?)
         .ok_or("Health count overflow")?;
     let stock_mismatches = super::stock::ledger_mismatches(connection)?;
+    let cost_mismatches = super::item_costs::mismatches(connection)?;
     Ok(DatabaseHealth {
         integrity,
         foreign_key_violations,
         schema_version,
         invalid_payments,
         stock_mismatches,
+        cost_mismatches,
     })
 }
 

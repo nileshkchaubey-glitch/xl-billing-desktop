@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-pub const SCHEMA_VERSION: i64 = 16;
+pub const SCHEMA_VERSION: i64 = 17;
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../../migrations/0001_core.sql")),
     (2, include_str!("../../migrations/0002_finance.sql")),
@@ -33,6 +33,7 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (14, include_str!("../../migrations/0014_purchases.sql")),
     (15, include_str!("../../migrations/0015_payment_out.sql")),
     (16, include_str!("../../migrations/0016_planner.sql")),
+    (17, include_str!("../../migrations/0017_item_costs.sql")),
 ];
 // Phase 1A Windows checkouts used Git's CRLF conversion before .gitattributes
 // pinned SQL to LF. Accept only those two exact reviewed v1 byte sequences;
@@ -293,6 +294,9 @@ pub fn validate_database_version(connection: &Connection, version: i64) -> Resul
     }
     if version >= 13 {
         super::stock::verify_ledger(connection)?;
+    }
+    if version >= 17 {
+        super::item_costs::verify(connection)?;
     }
     Ok(())
 }

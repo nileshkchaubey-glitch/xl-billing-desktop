@@ -3,8 +3,9 @@
 //! No I/O. Money is integer paise, quantity is thousandths. A line is billed per final
 //! unit (FIN-02 rounding) or per pack (owner answer 1b). Total = Subtotal − Discount
 //! (₹ or %) + Other charges + Round-off; round-off is automatic to the nearest rupee
-//! unless typed, and always between −99 and 99 paise. Discount, charges and round-off
-//! are never item cost (owner answer 2b): each line's stock value is its amount only.
+//! unless typed, and always between −99 and 99 paise. Each line's stock value (its cost)
+//! is its amount plus its share of Other charges − Discount (owner answer 3A, #242).
+//! Round-off is never item cost.
 
 use super::{money, numbering, stock};
 use crate::contracts::*;
@@ -135,6 +136,7 @@ pub fn line(input: &PurchaseLineInput, item: &Item) -> Result<PurchaseLine, Stri
         rate_paise: rate.to_string(),
         amount_paise: amount.to_string(),
         unit_rate_paise: unit.to_string(),
+        cost_paise: None,
     })
 }
 
@@ -143,11 +145,58 @@ fn add(a: i64, b: i64) -> Result<i64, String> {
         .ok_or_else(|| "Purchase total exceeds the supported money limit".to_string())
 }
 
-/// Bill totals. Discount and other charges change only the supplier's To pay.
-pub fn totals(input: &PurchaseInput, lines: Vec<PurchaseLine>) -> Result<PurchaseTotals, String> {
-    let subtotal = lines.iter().try_fold(0_i64, |sum, line| {
-        add(sum, money::paise(&line.amount_paise, "Amount")?)
-    })?;
+/// Cost of every line: its amount plus its share of `charges - discount`, by line amount
+/// (equal shares when every line is free). Floors first, then one paisa each to the largest
+/// remainders (tie: lower line first), so the costs always add up to subtotal − discount +
+/// charges and none is below 0.
+pub fn line_costs(amounts: &[i64], discount: i64, charges: i64) -> Result<Vec<i64>, String> {
+    let subtotal = amounts
+        .iter()
+        .try_fold(0_i64, |sum, amount| add(sum, *amount))?;
+    if amounts.iter().any(|a| *a < 0) || discount < 0 || charges < 0 || discount > subtotal {
+        return Err("Purchase amounts are outside the item cost rules".into());
+    }
+    if amounts.is_empty() {
+        return Ok(vec![]);
+    }
+    let extra = i128::from(charges) - i128::from(discount);
+    let size = extra.abs();
+    let weight = |amount: i64| if subtotal == 0 { 1 } else { i128::from(amount) };
+    let whole: i128 = amounts.iter().map(|a| weight(*a)).sum();
+    // Below i64::MAX squared, so i128 never overflows.
+    let mut shares: Vec<i128> = amounts.iter().map(|a| size * weight(*a) / whole).collect();
+    let mut order: Vec<usize> = (0..amounts.len()).collect();
+    // Stable sort: equal remainders keep the line order.
+    order.sort_by_key(|i| std::cmp::Reverse(size * weight(amounts[*i]) % whole));
+    let left = size - shares.iter().sum::<i128>();
+    for line in order.into_iter().take(left as usize) {
+        shares[line] += 1;
+    }
+    amounts
+        .iter()
+        .zip(shares)
+        .map(|(amount, share)| {
+            i64::try_from(i128::from(*amount) + share * extra.signum())
+                .ok()
+                .filter(|cost| *cost >= 0)
+                .ok_or_else(|| "Item cost exceeds the supported money limit".into())
+        })
+        .collect()
+}
+
+/// Bill totals and the cost of every line. Discount and other charges change the supplier's
+/// To pay and the item cost; round-off changes only To pay.
+pub fn totals(
+    input: &PurchaseInput,
+    mut lines: Vec<PurchaseLine>,
+) -> Result<PurchaseTotals, String> {
+    let amounts = lines
+        .iter()
+        .map(|line| money::paise(&line.amount_paise, "Amount"))
+        .collect::<Result<Vec<_>, _>>()?;
+    let subtotal = amounts
+        .iter()
+        .try_fold(0_i64, |sum, amount| add(sum, *amount))?;
     let discount = match input.discount.kind.as_str() {
         "AMOUNT" => money::paise(&input.discount.value, "Discount")?,
         "PERCENT" => money::percentage_discount(subtotal, &input.discount.value)?,
@@ -172,6 +221,12 @@ pub fn totals(input: &PurchaseInput, lines: Vec<PurchaseLine>) -> Result<Purchas
     let total = add(before_round, round)?;
     if total < 0 {
         return Err("Purchase total cannot be below zero".into());
+    }
+    for (line, cost) in lines
+        .iter_mut()
+        .zip(line_costs(&amounts, discount, charges)?)
+    {
+        line.cost_paise = Some(cost.to_string());
     }
     Ok(PurchaseTotals {
         lines,
@@ -330,6 +385,61 @@ mod tests {
         assert_eq!(totals.discount_paise, "2540");
         assert_eq!(totals.round_off_paise, "40");
         assert_eq!(totals.total_paise, "139500");
+        let costs: Vec<_> = totals
+            .lines
+            .iter()
+            .map(|l| l.cost_paise.as_deref())
+            .collect();
+        assert_eq!(costs, [Some("75221"), Some("64239")]);
+    }
+
+    #[test]
+    fn line_costs_share_charges_less_discount_exactly() {
+        let costs = |amounts: &[i64], discount, charges| line_costs(amounts, discount, charges);
+        assert_eq!(costs(&[100_000], 2_000, 10_000).unwrap(), [108_000]);
+        assert_eq!(
+            costs(&[68_500, 58_500], 2_540, 15_000).unwrap(),
+            [75_221, 64_239]
+        );
+        // One paisa: the first of equal remainders gets it. A discount works the same way.
+        assert_eq!(costs(&[1, 1, 1], 0, 1).unwrap(), [2, 1, 1]);
+        assert_eq!(costs(&[1, 1, 1], 1, 0).unwrap(), [0, 1, 1]);
+        // The largest remainder first, not the first line: 10 over 1 : 2 : 4.
+        assert_eq!(costs(&[100, 200, 400], 0, 10).unwrap(), [101, 203, 406]);
+        assert_eq!(costs(&[1, 7, 0], 8, 0).unwrap(), [0, 0, 0]);
+        // A free line gets no share, unless every line is free.
+        assert_eq!(costs(&[100_000, 0], 0, 7).unwrap(), [100_007, 0]);
+        assert_eq!(costs(&[0, 0, 0], 0, 5).unwrap(), [2, 2, 1]);
+        assert_eq!(costs(&[0], 0, 0).unwrap(), [0]);
+        assert_eq!(costs(&[], 0, 0).unwrap(), Vec::<i64>::new());
+        // Limits and refused input.
+        assert_eq!(costs(&[i64::MAX - 1, 0], 0, 1).unwrap(), [i64::MAX, 0]);
+        assert_eq!(costs(&[i64::MAX], i64::MAX, 0).unwrap(), [0]);
+        assert!(costs(&[i64::MAX], 0, 1).is_err());
+        assert!(costs(&[5], 6, 0).is_err());
+        assert!(costs(&[-1], 0, 0).is_err());
+    }
+
+    #[test]
+    fn line_costs_always_add_up_and_never_go_below_zero() {
+        // Fixed pseudo-random amounts, so a failure can be repeated.
+        let mut seed = 242_u64;
+        let mut next = |limit: i64| {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            ((seed >> 33) as i64) % (limit + 1)
+        };
+        for round in 0..2_000 {
+            let amounts: Vec<i64> = (0..=next(8)).map(|_| next(1_000)).collect();
+            let subtotal: i64 = amounts.iter().sum();
+            let discount = next(subtotal);
+            let charges = if round % 2 == 0 { next(5_000) } else { 0 };
+            let costs = line_costs(&amounts, discount, charges).unwrap();
+            assert_eq!(costs.iter().sum::<i64>(), subtotal - discount + charges);
+            assert!(
+                costs.iter().all(|c| *c >= 0),
+                "{amounts:?} {discount} {charges}"
+            );
+        }
     }
 
     #[test]
