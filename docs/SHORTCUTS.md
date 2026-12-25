@@ -17,6 +17,7 @@
 | "Resume your saved draft?": go back, the draft stays         | Escape          |
 | New Sale / Edit Invoice: Cancel / Back when nothing is open  | Escape          |
 | Invoice detail: Back to Sales when nothing is open           | Escape          |
+| Invoice detail, Sale list: show or hide profit               | Alt+P           |
 | Traverse controls in visible order                           | Tab / Shift+Tab |
 | Open anything: jump to a page, party, item or invoice        | Ctrl+K          |
 | Sidebar: move between groups and pages                       | Up/Down         |

@@ -240,3 +240,36 @@ it('a wrong cost or a refused save keeps what is typed and the request key', asy
   const [[first], [second]] = saveItemCosts.mock.calls;
   expect(second).toEqual(first);
 });
+
+it('opened from a bill: shows its item, reaches its date, and a save goes back', async () => {
+  const user = userEvent.setup();
+  const onBillSaved = vi.fn().mockResolvedValue(undefined);
+  const saveItemCosts = vi
+    .fn()
+    .mockResolvedValue({ typed: [{}], fixed: 0, oldBills: bills(1) });
+  render(
+    <ToastProvider>
+      <ItemCosts
+        api={
+          {
+            itemCosts: vi.fn().mockResolvedValue(list),
+            previewCostFill: vi.fn().mockResolvedValue(bills(1)),
+            saveItemCosts,
+          } as unknown as BillingApi
+        }
+        forBill={{ itemName: 'Synthetic Tissue', date: '2025-12-31' }}
+        onBack={vi.fn()}
+        onBillSaved={onBillSaved}
+      />
+    </ToastProvider>,
+  );
+  expect(await box('Tissue')).toHaveFocus();
+  expect(screen.getAllByRole('row')).toHaveLength(2);
+  await user.keyboard('38{F8}');
+  await waitFor(() => expect(onBillSaved).toHaveBeenCalledOnce());
+  // The bill is older than this financial year, and still gets the cost.
+  expect(saveItemCosts.mock.calls[0][0]).toMatchObject({
+    lines: [{ itemId: 'tissue', costPaise: '3800' }],
+    oldBills: { fromDate: '2025-12-31' },
+  });
+});

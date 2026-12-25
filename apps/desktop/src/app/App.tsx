@@ -498,6 +498,10 @@ function Workspace({
   // its own remembered report and filters (#77).
   // A "Cost missing" on Home or in a report opens Item costs with only those.
   const [missingCosts, setMissingCosts] = useState(false);
+  const [costsBill, setCostsBill] = useState<{
+    itemName: string;
+    date: string;
+  } | null>(null);
   const reportKey = reportFilter
     ? JSON.stringify(reportFilter)
     : stockReport
@@ -687,7 +691,10 @@ function Workspace({
       setReportFilter(null);
       setStockReport(null);
     }
-    if (next === 'item-costs') setMissingCosts(false);
+    if (next === 'item-costs') {
+      setMissingCosts(false);
+      setCostsBill(null);
+    }
     openPaymentForm(next, initialPartyId, initialInvoiceId);
     if (next === 'new' && view !== 'new') {
       setInitialDraft(null);
@@ -700,6 +707,11 @@ function Workspace({
   function fillMissingCosts() {
     navigate('item-costs');
     setMissingCosts(true);
+  }
+  /** "Set cost" on a bill: Item costs with that item, then back to the bill. */
+  function setCostOfBill(itemName: string, date: string) {
+    navigate('item-costs');
+    setCostsBill({ itemName, date });
   }
   function openPaymentForm(next: View, partyId: string, billId: string) {
     if (next === 'payments') {
@@ -730,11 +742,11 @@ function Workspace({
     }
     setView(target);
   }
-  function leavePayment(from: keyof PaymentReturns) {
+  function goBackTo(target: View) {
     if (busy || backupBusy) return;
     if (dirty) {
       setPendingNavigation({
-        view: paymentReturns[from],
+        view: target,
         partyId: '',
         invoiceId: '',
         registerSearch: '',
@@ -742,7 +754,7 @@ function Workspace({
       });
       return;
     }
-    backFromPayment(paymentReturns[from]);
+    backFromPayment(target);
   }
   function discardTyped() {
     const target = pendingNavigation;
@@ -1330,6 +1342,9 @@ function Workspace({
                 setView(detailReturn);
               }}
               backLabel={detailReturnLabels[detailReturn]}
+              onSetCost={(itemName) =>
+                setCostOfBill(itemName, invoice.invoiceDate)
+              }
             />
           )}
           {view === 'edit' && invoice && (
@@ -1402,7 +1417,7 @@ function Workspace({
               invoiceSummaries={data.invoices}
               onBusy={setBusy}
               onDirty={setDirty}
-              onBack={() => leavePayment('payments')}
+              onBack={() => goBackTo(paymentReturns.payments)}
               onQuickPayDone={() => {
                 // Back from a bill must not fill it in again (#157).
                 setPaymentPartyId('');
@@ -1420,7 +1435,7 @@ function Workspace({
               initialPurchaseId={payOutPurchaseId || undefined}
               onBusy={setBusy}
               onDirty={setDirty}
-              onBack={() => leavePayment('payments-out')}
+              onBack={() => goBackTo(paymentReturns['payments-out'])}
               onChanged={async () => setData(await api.bootstrap())}
             />
           )}
@@ -1531,7 +1546,13 @@ function Workspace({
             <ItemCosts
               api={api}
               onlyMissing={missingCosts}
-              onBack={() => navigate('items')}
+              forBill={costsBill}
+              onBack={() =>
+                costsBill ? goBackTo('detail') : navigate('items')
+              }
+              onBillSaved={async () => {
+                if (invoice) await openInvoice(invoice.id, null, detailReturn);
+              }}
               onBusy={setBusy}
               onDirty={setDirty}
             />

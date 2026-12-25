@@ -17,6 +17,15 @@ pub(crate) struct Bill {
     pub(crate) total_paise: i64,
 }
 
+/// One bill (`?2`) or all bills. Two texts: "all or this one" in one text makes SQLite read
+/// every bill of the shop to find one (#104).
+fn which(invoice_id: Option<&str>) -> &'static str {
+    match invoice_id {
+        Some(_) => "i.id=?2",
+        None => "?2 IS NULL",
+    }
+}
+
 /// Issued bills by bill date, oldest first; or one bill in any state.
 pub(crate) fn bills(
     c: &Connection,
@@ -25,13 +34,14 @@ pub(crate) fn bills(
     from: Option<&str>,
     to: Option<&str>,
 ) -> Result<Vec<Bill>, String> {
+    let (which, issued) = (which(invoice_id), invoice_id.is_none());
     rows(
         c,
-        "SELECT i.id,i.invoice_number,i.invoice_date,i.party_id,i.party_name_snapshot,p.name,i.status='ISSUED',EXISTS(SELECT 1 FROM imported_invoice_snapshots s WHERE s.invoice_id=i.id),i.subtotal_paise,i.discount_paise,i.total_paise
+        &format!("SELECT i.id,i.invoice_number,i.invoice_date,i.party_id,i.party_name_snapshot,p.name,i.status='ISSUED',EXISTS(SELECT 1 FROM imported_invoice_snapshots s WHERE s.invoice_id=i.id),i.subtotal_paise,i.discount_paise,i.total_paise
          FROM invoices i JOIN parties p ON p.id=i.party_id
-         WHERE i.business_id=?1 AND ((?2 IS NULL AND i.status='ISSUED') OR i.id=?2) AND (?3 IS NULL OR i.invoice_date>=?3) AND (?4 IS NULL OR i.invoice_date<=?4)
-         ORDER BY i.invoice_date,i.created_at,i.id",
-        params![business_id, invoice_id, from, to],
+         WHERE i.business_id=?1 AND {which} AND (?5=0 OR i.status='ISSUED') AND (?3 IS NULL OR i.invoice_date>=?3) AND (?4 IS NULL OR i.invoice_date<=?4)
+         ORDER BY i.invoice_date,i.created_at,i.id"),
+        params![business_id, invoice_id, from, to, issued],
         |r| {
             Ok(Bill {
                 id: r.get(0)?,
@@ -73,16 +83,17 @@ pub(crate) fn lines(
     from: Option<&str>,
     to: Option<&str>,
 ) -> Result<Vec<Line>, String> {
+    let which = which(invoice_id);
     rows(
         c,
-        "SELECT l.invoice_id,l.item_id,l.item_name_snapshot,t.name,l.unit_snapshot,l.final_qty_decimal,l.line_amount_paise,m.value_paise,m.cost_status,k.cost_paise,k.source
+        &format!("SELECT l.invoice_id,l.item_id,l.item_name_snapshot,t.name,l.unit_snapshot,l.final_qty_decimal,l.line_amount_paise,m.value_paise,m.cost_status,k.cost_paise,k.source
          FROM invoices i JOIN invoice_lines l ON l.invoice_id=i.id JOIN items t ON t.id=l.item_id
          LEFT JOIN stock_movements m ON m.business_id=i.business_id AND m.source_type='INVOICE' AND m.source_id=i.id AND m.kind='SALE' AND m.source_position=l.position AND m.cost_status!='MISSING'
            AND NOT EXISTS(SELECT 1 FROM stock_movements r WHERE r.reverses_id=m.id)
          LEFT JOIN sale_line_costs k ON k.invoice_id=i.id AND k.invoice_revision=i.revision AND k.position=l.position
            AND NOT EXISTS(SELECT 1 FROM sale_line_costs n WHERE n.invoice_id=k.invoice_id AND n.invoice_revision=k.invoice_revision AND n.position=k.position AND n.version>k.version)
-         WHERE i.business_id=?1 AND i.status='ISSUED' AND (?2 IS NULL OR i.id=?2) AND (?3 IS NULL OR i.invoice_date>=?3) AND (?4 IS NULL OR i.invoice_date<=?4)
-         ORDER BY l.invoice_id,l.position",
+         WHERE i.business_id=?1 AND i.status='ISSUED' AND {which} AND (?3 IS NULL OR i.invoice_date>=?3) AND (?4 IS NULL OR i.invoice_date<=?4)
+         ORDER BY l.invoice_id,l.position"),
         params![business_id, invoice_id, from, to],
         |r| {
             Ok(Line {

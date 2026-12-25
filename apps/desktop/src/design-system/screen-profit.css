@@ -1,0 +1,92 @@
+/* Profit on the bill page and in the Sale list (#104). Values only from
+   tokens.css, inside @media screen: profit is never on paper. */
+@media screen {
+  .profit-panel {
+    margin-top: var(--sp-12);
+    border: 1px solid var(--line);
+    border-radius: var(--r-10);
+    background: var(--panel);
+    color: var(--text);
+    font-size: var(--fs-14);
+  }
+  .profit-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-8) var(--sp-12);
+    min-height: calc(var(--control) + var(--sp-24));
+    padding: var(--sp-8) var(--sp-16);
+  }
+  .profit-line :is(h2, p) {
+    margin: 0;
+    font-size: var(--fs-14);
+  }
+  .profit-line h2 {
+    font-size: var(--fs-16);
+    font-weight: 600;
+  }
+  .profit-line p {
+    color: var(--text-2);
+  }
+  .profit-amount {
+    font-size: var(--fs-20);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .profit-loss {
+    color: var(--due);
+  }
+  .profit-actions {
+    display: flex;
+    gap: var(--sp-8);
+    margin-left: auto;
+  }
+  .profit-actions [aria-expanded='true'] .ui-icon {
+    transform: rotate(180deg);
+  }
+  .profit-table {
+    overflow-x: auto;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 var(--r-10) var(--r-10);
+  }
+  /* The id form-parts is only for rank, as in form-parts.css. */
+  :is(.profit-table, #form-parts) .list-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-13);
+    font-variant-numeric: tabular-nums;
+
+    :is(th, td) {
+      height: var(--control);
+      padding: var(--sp-4) var(--sp-16);
+      border: 0;
+      background: var(--panel);
+      color: var(--text);
+      font-size: var(--fs-13);
+      text-align: left;
+      white-space: nowrap;
+    }
+    .numeric {
+      text-align: right;
+    }
+    thead th {
+      background: var(--subtle);
+      color: var(--text);
+      font-size: var(--fs-12);
+      font-weight: 600;
+    }
+    tbody :is(th, td) {
+      border-top: 1px solid var(--line);
+      font-weight: 400;
+    }
+    tbody td:last-child {
+      font-weight: 600;
+    }
+    tfoot :is(th, td) {
+      border-top: 1px solid var(--field-line);
+      background: var(--subtle);
+      font-weight: 700;
+    }
+  }
+}

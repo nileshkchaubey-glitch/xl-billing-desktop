@@ -283,3 +283,106 @@ fn synthetic_scale_boot_save_and_lock_recovery() {
         })
     );
 }
+
+/// 8,000 bills of four lines, every line with a cost (#104). One bill must not read the others.
+#[test]
+#[ignore = "explicit 8k-invoice synthetic profit benchmark; prints JSON timings"]
+fn synthetic_scale_profit_of_one_bill_and_of_the_list() {
+    let directory = tempfile::tempdir().unwrap();
+    let backend = Backend::open(directory.path().join("synthetic-profit.sqlite3")).unwrap();
+    backend
+        .save_business(BusinessInput {
+            name: "Synthetic Profit Scale".into(),
+            address: "".into(),
+            phone: "".into(),
+        })
+        .unwrap();
+    let party = backend
+        .create_party(PartyInput {
+            party_type: Default::default(),
+            creation: None,
+            city: "".into(),
+            name: "Synthetic Party".into(),
+            phone: "".into(),
+            address: "".into(),
+        })
+        .unwrap()
+        .id;
+    let items: Vec<String> = (0..200)
+        .map(|index| {
+            backend
+                .create_item(ItemInput {
+                    name: format!("Synthetic Item {index:03}"),
+                    unit: "pcs".into(),
+                    sale_rate_paise: "100".into(),
+                    qty_precision: 0,
+                    brand: "".into(),
+                    packing: "".into(),
+                })
+                .unwrap()
+                .id
+        })
+        .collect();
+    backend
+        .save_opening_stock(OpeningStockInput {
+            idempotency_key: "synthetic-profit-opening".into(),
+            start_date: "2026-01-01".into(),
+            lines: items
+                .iter()
+                .map(|item| OpeningStockLine {
+                    item_id: item.clone(),
+                    qty: "100000".into(),
+                    cost_rate_paise: Some("75".into()),
+                })
+                .collect(),
+        })
+        .unwrap();
+    let mut bills = Vec::new();
+    for index in 0..8_000 {
+        let mut input = request(index, &party, &items[0]);
+        input.invoice_date = format!("2026-{:02}-{:02}", 1 + index / 800, 1 + index % 28);
+        input.lines = (0..4)
+            .map(|line| LineInput {
+                item_id: items[(index + line * 7) % 200].clone(),
+                packs: "".into(),
+                qty: "2".into(),
+                rate_paise: "100".into(),
+            })
+            .collect();
+        bills.push(backend.create_invoice(input).unwrap().id);
+    }
+    let (mut one, mut all, mut month) = ([0.0; 21], [0.0; 7], [0.0; 7]);
+    for (index, sample) in one.iter_mut().enumerate() {
+        let start = Instant::now();
+        let profit = backend.invoice_profit(&bills[index * 380]).unwrap();
+        *sample = elapsed_ms(start);
+        assert_eq!(profit.bill.profit_paise.as_deref(), Some("200"));
+        assert_eq!(profit.lines.len(), 4);
+    }
+    let mut list = |samples: &mut [f64], dates: Option<(&str, &str)>, count: i64| {
+        for sample in samples {
+            let start = Instant::now();
+            let report = backend
+                .profit_report(ProfitFilter {
+                    from_date: dates.map(|d| d.0.into()),
+                    to_date: dates.map(|d| d.1.into()),
+                    group: ProfitGroup::Bill,
+                })
+                .unwrap();
+            *sample = elapsed_ms(start);
+            assert_eq!(report.counted_count, count);
+        }
+    };
+    list(&mut all, None, 8_000);
+    list(&mut month, Some(("2026-10-01", "2026-10-31")), 800);
+    println!(
+        "{}",
+        json!({
+            "syntheticOnly": true,
+            "fixture": { "invoices": 8_000, "lines": 32_000, "items": 200 },
+            "oneBillMs": distribution(&mut one),
+            "allBillsMs": distribution(&mut all),
+            "oneMonthMs": distribution(&mut month),
+        })
+    );
+}

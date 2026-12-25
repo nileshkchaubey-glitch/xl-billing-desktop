@@ -83,6 +83,13 @@ Use these on every screen. Payment-In (`features/payments/Payments.tsx`) is the 
 - One reason for the whole count (Damaged, Lost/Missing, Count difference, Opening mistake, Other + note). Save (F8 / Ctrl+S) sends one `save_stock_count` request; a retry of the same count reuses the request key, any change gets a new one. The saved number (`SC/…`) and value change are shown in a toast and in "Last saved"; Rust errors are shown as they are. Saved corrections are listed below, newest first.
 - Items register rows get Adjust stock and Fix cost buttons once stock has started (`StockCorrectionDialogs.tsx`). The dialogs are `FormDialog`s with the stock now, a preview and a reason; the saved line is a toast.
 
+## Profit on a saved bill and in the Sale list
+
+- For the owner's eyes only (#104). Hidden on every page until "Show profit" or Alt+P (`features/profit/ProfitEye.tsx`), hidden again when the page or the bill is left, and never remembered. Every page that shows a profit or a cost uses this same eye and asks Rust only while it is open.
+- Bill page (`ProfitPanel.tsx`): profit, "% of sale", a chip (Estimated or Cost missing) and the reason in words. "Explain profit" opens Item, Sale, Discount share, Qty × cost, Profit and a Total. "Set cost" opens Item costs with the item of the bill; Esc or a save goes back to the bill.
+- Sale list: the eye adds a Profit column (not in Columns) with its total, and "Profit: 3 of 4 bills counted". Rust reads only the dates of the list. On a small screen Received, Due and Sr. No. wait until the eye is closed; their totals stay above the table. Column widths cannot change while it is open. Pending Payments has no eye.
+- Never on print, PDF or CSV: every part has `no-print`, and the printed list and the CSV leave the column out.
+
 ## Item costs
 
 - One list (`features/stock/ItemCosts.tsx`, #243) of active items, most sold in the last 30 days first: Sale, Last buy rate, Cost (₹) and a status with text (Average, Estimated, Cost missing). "Cost is set for 86% of your sale" is rounded down in Rust. The filter "Cost missing only" also shows items whose stock has no cost; Home and the stock reports open it with "Fill costs".
