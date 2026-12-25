@@ -188,6 +188,8 @@ export function makeApi(overrides: Partial<BillingApi> = {}): BillingApi {
     }),
     itemStockLedger: vi.fn(),
     purchaseReport: vi.fn(),
+    profitReport: vi.fn(),
+    invoiceProfit: vi.fn(),
     paymentOutReport: vi.fn(),
     payablesReport: vi.fn(),
     stockPurchaseOverview: vi.fn().mockResolvedValue({

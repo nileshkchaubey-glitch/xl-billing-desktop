@@ -23,12 +23,12 @@ use std::collections::HashMap;
 const MAX_LEDGER_ROWS: usize = 20_000;
 const METHODS: [&str; 4] = ["CASH", "BANK", "UPI", "OTHER"];
 
-fn add(a: i64, b: i64, what: &str) -> Result<i64, String> {
+pub(super) fn add(a: i64, b: i64, what: &str) -> Result<i64, String> {
     a.checked_add(b)
         .ok_or_else(|| format!("{what} exceeds the supported limit"))
 }
 
-fn sub(a: i64, b: i64, what: &str) -> Result<i64, String> {
+pub(super) fn sub(a: i64, b: i64, what: &str) -> Result<i64, String> {
     a.checked_sub(b)
         .ok_or_else(|| format!("{what} exceeds the supported limit"))
 }
@@ -41,7 +41,7 @@ fn optional_date(value: Option<String>, field: &str) -> Result<Option<String>, S
         .transpose()
 }
 
-fn date_range(
+pub(super) fn date_range(
     from: Option<String>,
     to: Option<String>,
 ) -> Result<(Option<String>, Option<String>), String> {

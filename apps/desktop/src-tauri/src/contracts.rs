@@ -1361,6 +1361,114 @@ dto!(StockPurchaseOverview {
     suppliers_to_pay: i64
 });
 
+// Profit (#103, FIN-20). Read only. Signed decimal-string paise; percent is text with one
+// decimal, always of the sale after bill discount.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ProfitGroup {
+    Bill,
+    Party,
+    Item,
+    Month,
+}
+/// Of a line: Exact, Estimated or Missing. Imported and Cancelled bills have no profit.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ProfitStatus {
+    Exact,
+    Estimated,
+    Missing,
+    Imported,
+    Cancelled,
+}
+dto!(ProfitFilter {
+    /// Inclusive bill date range; null means open.
+    #[serde(default)]
+    from_date: Option<String>,
+    #[serde(default)]
+    to_date: Option<String>,
+    group: ProfitGroup
+});
+dto!(ProfitItem {
+    item_id: String,
+    item_name: String
+});
+dto!(BillProfit {
+    invoice_id: String,
+    invoice_number: String,
+    invoice_date: String,
+    party_id: String,
+    party_name: String,
+    status: ProfitStatus,
+    /// Bill total after bill discount.
+    sale_paise: String,
+    /// Null unless the bill is Exact or Estimated.
+    cost_paise: Option<String>,
+    profit_paise: Option<String>,
+    /// Null without a profit or on a ₹0 bill.
+    percent_of_sale: Option<String>,
+    /// Items without a cost, each once.
+    missing_items: Vec<ProfitItem>
+});
+dto!(ProfitLine {
+    item_id: String,
+    item_name: String,
+    unit: String,
+    final_qty: String,
+    amount_paise: String,
+    discount_share_paise: String,
+    /// Amount less its discount share.
+    sale_paise: String,
+    status: ProfitStatus,
+    /// STOCK, LAST_BUY, TYPED or FILLED; null when the cost is missing.
+    source: Option<String>,
+    /// Cost per unit, for display only.
+    unit_cost_millipaise: Option<String>,
+    cost_paise: Option<String>,
+    profit_paise: Option<String>
+});
+dto!(InvoiceProfit {
+    bill: BillProfit,
+    /// Empty on an imported or cancelled bill.
+    lines: Vec<ProfitLine>
+});
+dto!(ProfitRow {
+    /// Party or Item id, or the month as YYYY-MM.
+    id: String,
+    name: String,
+    /// Bills made in this app, and those of them in the sums.
+    bill_count: i64,
+    counted_count: i64,
+    estimated_count: i64,
+    sale_paise: String,
+    cost_paise: String,
+    profit_paise: String,
+    percent_of_sale: Option<String>
+});
+dto!(ProfitReport {
+    /// Group BILL: every issued bill, oldest first, also the ones outside the sums.
+    bills: Vec<BillProfit>,
+    /// Other groups: by name, or by month.
+    rows: Vec<ProfitRow>,
+    /// Issued bills made in this app; "3 of 4 bills counted".
+    bill_count: i64,
+    counted_count: i64,
+    estimated_count: i64,
+    need_cost_count: i64,
+    imported_count: i64,
+    sale_paise: String,
+    cost_paise: String,
+    profit_paise: String,
+    percent_of_sale: Option<String>,
+    /// Period lines, signed by what they do to profit (a charge is below 0).
+    stock_cost_adjustments_paise: String,
+    stock_corrections_paise: String,
+    purchase_charges_paise: String,
+    purchase_discounts_paise: String,
+    /// Profit with the period lines.
+    profit_after_paise: String
+});
+
 // Planner on Home (#188, migration 0016). Jobs to tick and short notes, no money.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]

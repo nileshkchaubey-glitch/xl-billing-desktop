@@ -990,6 +990,10 @@ export interface BillingApi {
   paymentOutReport(filter: PaymentOutReportFilter): Promise<PaymentOutReport>;
   payablesReport(filter: PayablesFilter): Promise<PayablesReport>;
   stockPurchaseOverview(): Promise<StockPurchaseOverview>;
+  /** Profit of a period by bill, party, item or month; the sums are the same. */
+  profitReport(filter: ProfitFilter): Promise<ProfitReport>;
+  /** Profit of one saved bill, line by line. */
+  invoiceProfit(invoiceId: string): Promise<InvoiceProfit>;
   /** Open jobs, notes, and the jobs done in the last 7 days. */
   listPlannerLines(today: string): Promise<PlannerLine[]>;
   addPlannerLine(input: PlannerLineInput): Promise<PlannerLine>;
@@ -1872,6 +1876,91 @@ export interface StockPurchaseOverview {
   costMissingCount: number;
   toPayPaise: Paise;
   suppliersToPay: number;
+}
+
+/** Profit (#103). Signed paise; a percent is text with one decimal, of the sale. */
+export type ProfitGroup = 'BILL' | 'PARTY' | 'ITEM' | 'MONTH';
+export type ProfitCostStatus = 'EXACT' | 'ESTIMATED' | 'MISSING';
+export interface ProfitFilter {
+  /** Inclusive bill date range; null means open. */
+  fromDate: string | null;
+  toDate: string | null;
+  group: ProfitGroup;
+}
+export interface BillProfit {
+  invoiceId: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  partyId: string;
+  partyName: string;
+  /** Imported and cancelled bills have no profit. */
+  status: ProfitCostStatus | 'IMPORTED' | 'CANCELLED';
+  /** Bill total after bill discount. */
+  salePaise: Paise;
+  /** Null unless the bill is Exact or Estimated. */
+  costPaise: Paise | null;
+  profitPaise: Paise | null;
+  percentOfSale: string | null;
+  /** Items without a cost, each once. */
+  missingItems: { itemId: string; itemName: string }[];
+}
+export interface ProfitLine {
+  itemId: string;
+  itemName: string;
+  unit: string;
+  finalQty: string;
+  amountPaise: Paise;
+  discountSharePaise: Paise;
+  /** Amount less its discount share. */
+  salePaise: Paise;
+  status: ProfitCostStatus;
+  /** Where the cost comes from; null when it is missing. */
+  source: 'STOCK' | 'LAST_BUY' | 'TYPED' | 'FILLED' | null;
+  /** Cost per unit, for display only. */
+  unitCostMillipaise: string | null;
+  costPaise: Paise | null;
+  profitPaise: Paise | null;
+}
+export interface InvoiceProfit {
+  bill: BillProfit;
+  /** Empty on an imported or cancelled bill. */
+  lines: ProfitLine[];
+}
+export interface ProfitRow {
+  /** Party or Item id, or the month as YYYY-MM. */
+  id: string;
+  name: string;
+  /** Bills made in this app, and those of them in the sums. */
+  billCount: number;
+  countedCount: number;
+  estimatedCount: number;
+  salePaise: Paise;
+  costPaise: Paise;
+  profitPaise: Paise;
+  percentOfSale: string | null;
+}
+export interface ProfitReport {
+  /** Group BILL: every issued bill, oldest first, also the ones outside the sums. */
+  bills: BillProfit[];
+  /** Other groups: by name, or by month. */
+  rows: ProfitRow[];
+  /** Issued bills made in this app; "3 of 4 bills counted". */
+  billCount: number;
+  countedCount: number;
+  estimatedCount: number;
+  needCostCount: number;
+  importedCount: number;
+  salePaise: Paise;
+  costPaise: Paise;
+  profitPaise: Paise;
+  percentOfSale: string | null;
+  /** Period lines, signed by what they do to profit (a charge is below 0). */
+  stockCostAdjustmentsPaise: Paise;
+  stockCorrectionsPaise: Paise;
+  purchaseChargesPaise: Paise;
+  purchaseDiscountsPaise: Paise;
+  /** Profit with the period lines. */
+  profitAfterPaise: Paise;
 }
 
 /** Planner on Home (#188): a job to tick or a short note. No money. */

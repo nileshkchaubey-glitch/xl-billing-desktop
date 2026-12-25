@@ -211,6 +211,11 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
                 .map_err(|e| e.to_string())?,
         )?),
         "stock_purchase_overview" => ser(db.stock_purchase_overview()?),
+        "profit_report" => ser(db.profit_report(
+            serde_json::from_value(args.get("filter").cloned().unwrap_or(Value::Null))
+                .map_err(|e| e.to_string())?,
+        )?),
+        "invoice_profit" => ser(db.invoice_profit(&parse(&args, "invoiceId")?)?),
         "list_planner_lines" => ser(db.list_planner_lines(&parse(&args, "today")?)?),
         "add_planner_line" => {
             ser(db.add_planner_line(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
