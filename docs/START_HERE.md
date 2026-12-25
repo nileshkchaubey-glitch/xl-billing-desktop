@@ -14,6 +14,7 @@ Read [AGENTS](../AGENTS.md) first. This page says what is true now; resolve live
 ## What the app does
 
 - Offline, keyboard-first New Sale and Edit Invoice (Focus Mode), numbering, drafts, Ctrl+S / Ctrl+Shift+S / Ctrl+P.
+- Profit of a saved bill and in the Sale list, hidden until Alt+P (for 0.4.0).
 - Sales register with search, filters, columns and sorting (sorting resets on restart, [#17](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/17)); Pending Payments with due-date filters.
 - Payment-In with allocations, Fill oldest first and audited reversal; Party statements and outstanding.
 - Eligible Sales Edit and audited Sales/Payment delete to Recycle Bin; Sales history of an Item.
@@ -26,7 +27,7 @@ Read [AGENTS](../AGENTS.md) first. This page says what is true now; resolve live
 
 ## Known limits
 
-- Not built: profit per bill ([#85](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/85)), expenses, GST, Payment-In edit. The Recycle Bin does not list reversed Payment-Outs yet ([#120](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/120)). See [TASKS](TASKS.md) and [KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md).
+- Not built: the profit report and profit on New Sale ([#85](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/85)), expenses, GST, Payment-In edit. The Recycle Bin does not list reversed Payment-Outs yet ([#120](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/120)). See [TASKS](TASKS.md) and [KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md).
 - OneDrive restore was verified only with a locally staged backup on the Dell; restore on another PC or from a custom folder only is **unverified**.
 - Not verified: physical pendrive full/disconnect faults, Authenticode signing, direct 0.1.12 → corrected 0.1.13 upgrade.
 - In the smallest window the Item list of New Purchase opens upwards over the Supplier.

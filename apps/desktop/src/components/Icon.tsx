@@ -24,7 +24,9 @@ export type IconName =
   | 'check'
   | 'download'
   | 'print'
-  | 'filter';
+  | 'filter'
+  | 'eye'
+  | 'eye-off';
 
 const paths: Record<IconName, string> = {
   dashboard: 'M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z',
@@ -54,6 +56,9 @@ const paths: Record<IconName, string> = {
   sidebar: 'M3 4h18v16H3V4Zm6 0v16',
   expand: 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
   check: 'm5 12 4 4L19 6',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  'eye-off':
+    'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4 4l16 16',
 };
 
 export function Icon({

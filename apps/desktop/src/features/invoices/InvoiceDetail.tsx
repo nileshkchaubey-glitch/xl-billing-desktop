@@ -20,6 +20,8 @@ import {
   pdfFileName,
 } from '../../components/PdfExportActions';
 import { StatusBadge } from '../../components/StatusBadge';
+import { ProfitEye } from '../profit/ProfitEye';
+import { ProfitPanel } from '../profit/ProfitPanel';
 import {
   invoicePaymentStatus,
   invoiceStatusTone,
@@ -31,6 +33,7 @@ export type InvoiceOpenAction = 'edit' | 'cancel' | 'delete' | 'history';
 export function InvoiceDetail({
   api,
   invoice,
+  items,
   printOptions,
   onChanged,
   onBusy,
@@ -42,6 +45,7 @@ export function InvoiceDetail({
   onEdit,
   initialAction,
   onInitialActionDone,
+  onSetCost,
 }: {
   api: BillingApi;
   invoice: Invoice;
@@ -60,6 +64,8 @@ export function InvoiceDetail({
   /** A row-menu choice from a register, run once when the invoice opens. */
   initialAction?: InvoiceOpenAction | null;
   onInitialActionDone?: () => void;
+  /** Item costs, with this item of the bill in view (#104). */
+  onSetCost?: (itemName: string) => void;
 }) {
   const toast = useToast();
   const [cancelling, setCancelling] = useState(false);
@@ -68,6 +74,7 @@ export function InvoiceDetail({
   const [history, setHistory] = useState<InvoiceRevision[]>([]);
   const [historicInvoice, setHistoricInvoice] = useState<Invoice | null>(null);
   const [reason, setReason] = useState('');
+  const [profitShown, setProfitShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const print = useCoordinatedPrint(setError);
   const [busy, setBusy] = useState(false);
@@ -76,8 +83,10 @@ export function InvoiceDetail({
     template: PrintTemplate | null;
   }>({ invoiceId: invoice.id, template: null });
   // Discard the one-off override on navigation, including a return to this invoice.
+  // Another bill also starts with its profit hidden (#104).
   if (templateSelection.invoiceId !== invoice.id) {
     setTemplateSelection({ invoiceId: invoice.id, template: null });
+    setProfitShown(false);
   }
   const defaultTemplate = printOptions?.defaultTemplate ?? 'classic';
   const template =
@@ -226,6 +235,7 @@ export function InvoiceDetail({
           {paymentState === 'Partially paid' ? 'Part paid' : paymentState}
         </StatusBadge>
         <div className="list-actions">
+          <ProfitEye shown={profitShown} onChange={setProfitShown} />
           <Button shortcut="Esc" onClick={onSales}>
             {backLabel}
           </Button>
@@ -283,6 +293,16 @@ export function InvoiceDetail({
           </p>
         )}
       </section>
+      {profitShown && (
+        <ProfitPanel
+          key={`${invoice.id}:${invoice.revision}`}
+          api={api}
+          invoice={invoice}
+          items={items}
+          oldVersion={selectedRevision !== null}
+          onSetCost={onSetCost}
+        />
+      )}
       <section className="invoice-print-bar no-print" aria-label="Print">
         <Field label="Print template">
           <Select

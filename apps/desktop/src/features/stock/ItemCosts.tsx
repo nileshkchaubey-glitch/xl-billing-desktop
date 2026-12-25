@@ -93,15 +93,21 @@ function useBillCount(
 export function ItemCosts({
   api,
   onlyMissing = false,
+  forBill,
   onBack,
+  onBillSaved,
   onBusy,
   onDirty,
 }: {
   api: BillingApi;
   /** Opened from a "Cost missing": show only those items first. */
   onlyMissing?: boolean;
+  /** Opened from a bill: its item in view, and its date in Bills from (#104). */
+  forBill?: { itemName: string; date: string } | null;
   /** Cancel and Esc. The app asks "Discard changes?" when something is typed. */
   onBack: () => void;
+  /** After a save: true when the app went back to the bill. */
+  onBillSaved?: () => Promise<boolean>;
   onBusy?: (busy: boolean) => void;
   /** True while something typed on the page is not saved. */
   onDirty?: (dirty: boolean) => void;
@@ -110,13 +116,14 @@ export function ItemCosts({
   const [costs, setCosts] = useState<ItemCostList | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [typed, setTyped] = useState<TypedCosts>({});
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(forBill?.itemName ?? '');
   const [missingOnly, setMissingOnly] = useState(onlyMissing);
   const [oldBills, setOldBills] = useState(true);
   const [replace, setReplace] = useState(false);
-  const [fromDate, setFromDate] = useState(() =>
-    financialYearStart(todayInIndia()),
-  );
+  const [fromDate, setFromDate] = useState(() => {
+    const start = financialYearStart(todayInIndia());
+    return forBill && forBill.date < start ? forBill.date : start;
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
@@ -231,6 +238,7 @@ export function ItemCosts({
       justSaved.current = true;
       setTyped({});
       setReplace(false);
+      if (await onBillSaved?.()) return;
       try {
         await load();
         setLoadError(null);
@@ -396,7 +404,7 @@ export function ItemCosts({
       <ListHeading title="Item costs" chip="Stock">
         {!costs && (
           <Button shortcut="Esc" onClick={back}>
-            Back to Items
+            {forBill ? 'Back to the bill' : 'Back to Items'}
           </Button>
         )}
       </ListHeading>

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
 import type {
+  BillingApi,
+  BillProfit,
   InvoiceSummary,
   SalesColumnKey,
 } from '../../../../../packages/contracts';
@@ -64,8 +66,17 @@ import {
   type SalesPreferencesApi,
 } from './salesColumnWidths';
 import { useSalesColumnWidths } from './useSalesColumnWidths';
+import { ProfitEye } from '../profit/ProfitEye';
+import { Profit } from '../profit/ProfitPanel';
+import { useBillProfits, useProfitTotal } from '../profit/useBillProfits';
 
 const PAGE_SIZE = 25;
+
+/** Profit is only for the open eye (#104): it has no saved width or filter. */
+type ColumnKey = SalesColumnKey | 'profit';
+const columnKeys: ColumnKey[] = salesColumnKeys.flatMap((key): ColumnKey[] =>
+  key === 'status' ? ['profit', key] : [key],
+);
 
 type SortField = 'DATE' | 'NUMBER' | 'PARTY' | 'TOTAL' | 'RECEIVED' | 'BALANCE';
 const dueDateFilters = [
@@ -151,7 +162,7 @@ export function SalesRegister({
   onViewAging,
   memoryPage,
 }: {
-  api?: SalesPreferencesApi;
+  api?: SalesPreferencesApi & Partial<Pick<BillingApi, 'profitReport'>>;
   invoices: InvoiceSummary[];
   columns?: 'STANDARD' | 'DETAILED';
   search: string;
@@ -214,6 +225,7 @@ export function SalesRegister({
     });
   const [exportError, setExportError] = useState<string | null>(null);
   const { printing, startPrint } = useRegisterPrint(setExportError);
+  const profit = useBillProfits(api, invoices, dates, setExportError);
   const tableRef = useRef<HTMLTableElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // Back from an invoice: focus its row again, once (#77).
@@ -237,7 +249,9 @@ export function SalesRegister({
   const [columnDraft, setColumnDraft] = useState<ColumnVisibility>({});
   const [density, setDensity] = usePageMemory(memory, 'density', 'DEFAULT');
   const [advanced, setAdvanced] = usePageMemory(memory, 'advanced', false);
-  function isColumnVisible(key: SalesColumnKey, overrides = columnOverrides) {
+  function isColumnChosen(key: ColumnKey, overrides = columnOverrides) {
+    // Never on paper: a printed list is the list without the eye.
+    if (key === 'profit') return profit.shown && !printing;
     return (
       key === 'invoice' ||
       key === 'actions' ||
@@ -274,7 +288,21 @@ export function SalesRegister({
       ),
     [invoices],
   );
-  function minimumWidth(key: SalesColumnKey) {
+  // While profit is shown the other columns are squeezed: do not save that.
+  const canResize = columnWidths.ready && !profit.shown;
+  const profitWidth = useMemo(() => {
+    let width = 176;
+    for (const bill of profit.bills?.values() ?? [])
+      if (bill.profitPaise)
+        width = Math.max(
+          width,
+          money(bill.profitPaise).length * 9 +
+            (bill.status === 'ESTIMATED' ? 104 : 32),
+        );
+    return width;
+  }, [profit.bills]);
+  function minimumWidth(key: ColumnKey) {
+    if (key === 'profit') return profitWidth;
     if (key === 'due' && pendingPayments)
       // "Overdue · 23/12/2026" stands beside the amount.
       return moneyMinimums.due + 90;
@@ -282,18 +310,34 @@ export function SalesRegister({
       ? moneyMinimums[key]
       : salesColumnSpecs[key].min;
   }
-  const visibleColumns = salesColumnKeys.filter((key) => isColumnVisible(key));
   const room = useTableRoom(tableRef);
+  // Profit needs room: on a small screen Received, then Due, then Sr. No. wait
+  // until the eye is closed. Money totals stay in the line above the table.
+  const waiting: ColumnKey[] = [];
+  if (isColumnChosen('profit'))
+    for (const next of ['received', 'due', 'srNo'] as const) {
+      const needed = columnKeys
+        .filter((key) => isColumnChosen(key) && !waiting.includes(key))
+        .reduce((total, key) => total + minimumWidth(key), 0);
+      if (room >= needed) break;
+      waiting.push(next);
+    }
+  function isColumnVisible(key: ColumnKey) {
+    return isColumnChosen(key) && !waiting.includes(key);
+  }
+  const visibleColumns = columnKeys.filter((key) => isColumnVisible(key));
   // Party takes what is left of the box. After Party was moved, the widest
   // column right of the last moved one takes it.
   const [moved, setMoved] = useState<SalesColumnKey>('party');
   const partyFills = columnWidths.free('party') && isColumnVisible('party');
   const smallest = Object.fromEntries(
-    salesColumnKeys.map((key) => [
+    columnKeys.map((key) => [
       key,
-      Math.max(minimumWidth(key), columnWidths.widths[key]),
+      key === 'profit'
+        ? profitWidth
+        : Math.max(minimumWidth(key), columnWidths.widths[key]),
     ]),
-  ) as Record<SalesColumnKey, number>;
+  ) as Record<ColumnKey, number>;
   // First room for "Cancelled" with "No amount due" beside it.
   const sum = visibleColumns.reduce((total, key) => total + smallest[key], 0);
   const withStatus = columnWidths.free('status') && isColumnVisible('status');
@@ -319,7 +363,7 @@ export function SalesRegister({
     room,
     partyFills ? 'party' : growColumn(visibleColumns, smallest, moved),
   );
-  function actualWidth(key: SalesColumnKey) {
+  function actualWidth(key: ColumnKey) {
     return shownWidths[key];
   }
   function resizeColumn(key: SalesColumnKey, value: number, save = true) {
@@ -366,12 +410,16 @@ export function SalesRegister({
         aria-valuetext={`${actualWidth(key)} pixels`}
         aria-controls="sales-invoice-table"
         aria-describedby="sales-resize-help"
-        aria-disabled={!columnWidths.ready}
-        tabIndex={columnWidths.ready ? 0 : -1}
-        title={`Resize ${spec.label}: drag or use Left/Right arrows`}
+        aria-disabled={!canResize}
+        tabIndex={canResize ? 0 : -1}
+        title={
+          profit.shown
+            ? undefined
+            : `Resize ${spec.label}: drag or use Left/Right arrows`
+        }
         onClick={(event) => event.stopPropagation()}
         onPointerDown={(event) => {
-          if (!columnWidths.ready || event.button !== 0 || drag.current) return;
+          if (!canResize || event.button !== 0 || drag.current) return;
           event.preventDefault();
           event.stopPropagation();
           event.currentTarget.focus();
@@ -402,7 +450,7 @@ export function SalesRegister({
             cancelDrag();
             return;
           }
-          if (!columnWidths.ready || drag.current) return;
+          if (!canResize || drag.current) return;
           const step = event.shiftKey ? 40 : 16;
           const width =
             event.key === 'ArrowLeft'
@@ -511,11 +559,12 @@ export function SalesRegister({
           },
     { sales: 0n, received: 0n, due: 0n, count: 0 },
   );
-  const moneyTotals: [SalesColumnKey, bigint][] = [
+  const moneyTotals: [ColumnKey, bigint][] = [
     ['total', totals.sales],
     ['received', totals.received],
     ['due', totals.due],
   ];
+  const profitTotal = useProfitTotal(filtered, profit.bills);
   function changeSort(field: SortField) {
     setSort(nextSort(sort, field));
     setPage(0);
@@ -638,6 +687,15 @@ export function SalesRegister({
         title={pendingPayments ? 'Pending Payments' : 'Sales'}
         chip="Sale"
       >
+        {!pendingPayments && (
+          <ProfitEye
+            shown={profit.shown}
+            onChange={(shown) => {
+              cancelDrag();
+              profit.show(shown);
+            }}
+          />
+        )}
         <RegisterExport
           name={pendingPayments ? 'Pending payments' : 'Sales'}
           rows={exportRows}
@@ -774,11 +832,11 @@ export function SalesRegister({
             onOpen={() => setColumnDraft(columnOverrides)}
             items={optionalColumns.map(([key, label]) => ({
               label,
-              checked: isColumnVisible(key, columnDraft),
+              checked: isColumnChosen(key, columnDraft),
               onSelect: () =>
                 setColumnDraft((current) => ({
                   ...current,
-                  [key]: !isColumnVisible(key, current),
+                  [key]: !isColumnChosen(key, current),
                 })),
             }))}
             footerItems={[
@@ -814,7 +872,7 @@ export function SalesRegister({
           <Button
             aria-label={`Decrease ${salesColumnSpecs[widthColumn].label} column width`}
             disabled={
-              !columnWidths.ready ||
+              !canResize ||
               actualWidth(widthColumn) <= minimumWidth(widthColumn)
             }
             onClick={() =>
@@ -829,7 +887,7 @@ export function SalesRegister({
           <Button
             aria-label={`Increase ${salesColumnSpecs[widthColumn].label} column width`}
             disabled={
-              !columnWidths.ready ||
+              !canResize ||
               actualWidth(widthColumn) >= salesColumnSpecs[widthColumn].max
             }
             onClick={() =>
@@ -839,7 +897,7 @@ export function SalesRegister({
             +
           </Button>
           <Button
-            disabled={!columnWidths.ready}
+            disabled={!canResize}
             onClick={() => {
               cancelDrag();
               columnWidths.reset();
@@ -882,6 +940,14 @@ export function SalesRegister({
                 Total {key === 'total' ? 'sales' : key} {money(value)}
               </span>
             ))}
+          {profitTotal && (
+            <span className="no-print">
+              Profit: {profitTotal.counted} of{' '}
+              {profitTotal.counted + profitTotal.needCost} bills counted
+              {profitTotal.needCost > 0 &&
+                ` · ${profitTotal.needCost} ${profitTotal.needCost === 1 ? 'bill needs' : 'bills need'} a cost`}
+            </span>
+          )}
           {!columnWidths.failed && (
             <span className="no-print" role="status">
               {columnWidths.message}
@@ -916,6 +982,7 @@ export function SalesRegister({
                   <col
                     key={key}
                     data-sales-column={key}
+                    className={key === 'profit' ? 'no-print' : undefined}
                     style={{ width: actualWidth(key) }}
                   />
                 ))}
@@ -947,6 +1014,11 @@ export function SalesRegister({
                       'due',
                       true,
                     )}
+                  {isColumnVisible('profit') && (
+                    <th scope="col" className="text-right no-print">
+                      Profit
+                    </th>
+                  )}
                   {isColumnVisible('status') && (
                     <th scope="col" aria-label="Status">
                       Status
@@ -1047,6 +1119,14 @@ export function SalesRegister({
                           {money(record.balancePaise)}
                         </td>
                       )}
+                      {isColumnVisible('profit') && (
+                        <td className="text-right sales-money no-print">
+                          <SaleProfit
+                            record={record}
+                            bill={profit.bills?.get(record.id)}
+                          />
+                        </td>
+                      )}
                       {isColumnVisible('status') && (
                         <td>
                           <StatusBadge tone={invoiceStatusTone(state)}>
@@ -1102,10 +1182,23 @@ export function SalesRegister({
                     .map((key) => ({
                       key,
                       numeric:
-                        key === 'total' || key === 'received' || key === 'due',
-                      content: moneyTotals
-                        .filter(([column]) => column === key)
-                        .map(([, value]) => money(value)),
+                        key === 'total' ||
+                        key === 'received' ||
+                        key === 'due' ||
+                        key === 'profit',
+                      noPrint: key === 'profit',
+                      content:
+                        key === 'profit' ? (
+                          profitTotal ? (
+                            <Profit paise={profitTotal.profit.toString()} />
+                          ) : (
+                            '…'
+                          )
+                        ) : (
+                          moneyTotals
+                            .filter(([column]) => column === key)
+                            .map(([, value]) => money(value))
+                        ),
                     }))}
                 />
               )}
@@ -1141,6 +1234,26 @@ export function SalesRegister({
           )}
         </div>
       </div>
+    </>
+  );
+}
+
+/** Cancelled and imported bills have no profit. "…" until Rust answers. */
+function SaleProfit({
+  record,
+  bill,
+}: {
+  record: InvoiceSummary;
+  bill?: BillProfit;
+}) {
+  if (record.status === 'CANCELLED' || record.imported) return <>—</>;
+  if (!bill) return <>…</>;
+  if (!bill.profitPaise)
+    return <StatusBadge tone="part">Cost missing</StatusBadge>;
+  return (
+    <>
+      {bill.status === 'ESTIMATED' && <small>Estimated</small>}
+      <Profit paise={bill.profitPaise} />
     </>
   );
 }

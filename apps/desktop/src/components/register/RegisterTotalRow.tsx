@@ -5,6 +5,8 @@ export interface TotalCell {
   key: string;
   content?: ReactNode;
   numeric?: boolean;
+  /** Only on the screen, such as profit. */
+  noPrint?: boolean;
 }
 
 /** The total row at the bottom of every register table. */
@@ -23,7 +25,11 @@ export function RegisterTotalRow({
         {cells.map((cell) => (
           <td
             key={cell.key}
-            className={cell.numeric ? 'text-right' : undefined}
+            className={
+              [cell.numeric && 'text-right', cell.noPrint && 'no-print']
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
           >
             {cell.content}
           </td>
