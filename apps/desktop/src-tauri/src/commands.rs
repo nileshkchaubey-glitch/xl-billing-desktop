@@ -694,6 +694,25 @@ async fn stock_purchase_overview(
 }
 
 #[tauri::command]
+async fn profit_report(
+    db: State<'_, Arc<Workspace>>,
+    filter: ProfitFilter,
+) -> Result<ProfitReport, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.profit_report(filter)).await
+}
+
+#[tauri::command]
+async fn invoice_profit(
+    db: State<'_, Arc<Workspace>>,
+    invoice_id: String,
+) -> Result<InvoiceProfit, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.invoice_profit(&invoice_id)
+    })
+    .await
+}
+
+#[tauri::command]
 async fn list_planner_lines(
     db: State<'_, Arc<Workspace>>,
     today: String,
@@ -1436,6 +1455,8 @@ pub fn run() {
         payment_out_report,
         payables_report,
         stock_purchase_overview,
+        profit_report,
+        invoice_profit,
         list_planner_lines,
         add_planner_line,
         change_planner_line,

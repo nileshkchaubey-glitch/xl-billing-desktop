@@ -93,7 +93,7 @@ fn to_i64(value: i128, what: &str) -> Result<i64, String> {
 }
 
 /// num / den rounded half-up on the absolute value; den must be positive.
-fn div_round(num: i128, den: i128) -> Result<i128, String> {
+pub(super) fn div_round(num: i128, den: i128) -> Result<i128, String> {
     if den <= 0 {
         return Err("Internal stock math error: divisor must be positive".into());
     }

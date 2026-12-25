@@ -3,7 +3,7 @@
 use super::sqlite;
 use rusqlite::{params, Connection};
 
-fn rows<T>(
+pub(super) fn rows<T>(
     c: &Connection,
     sql: &str,
     args: impl rusqlite::Params,

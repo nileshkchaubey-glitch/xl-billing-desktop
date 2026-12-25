@@ -129,3 +129,12 @@ Read-only queries, no schema change (`application/stock_purchase_reports.rs`, SQ
 | `stock_purchase_overview` | Dashboard: current stock value and counts, total To pay and suppliers to pay.                                                                                                                                                  |
 
 The Stock corrections report reuses `list_stock_corrections`.
+
+## Profit (#103)
+
+Read-only queries, no schema change (`application/profit.rs`, SQL in `infrastructure/profit.rs`, FIN-20). Each command reads in one transaction and sums in checked i64 paise.
+
+| Command          | Reads                                                                                                                                                                                                                                                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profit_report`  | Issued `invoices` by bill date with their lines, each with its active `SALE` stock row or the newest `sale_line_costs` row of the current revision, grouped by bill, party, item or month. The period lines come from `stock_movements` (`ADJUSTMENT`, `COST_ADJUSTMENT`) and from active `purchase_bills` whose lines have no `cost_paise`. |
+| `invoice_profit` | The same for one bill, with every line: discount share, cost, where the cost comes from and profit.                                                                                                                                                                                                                                          |
