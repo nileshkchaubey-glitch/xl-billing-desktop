@@ -405,6 +405,33 @@ async fn fix_cost(
 }
 
 #[tauri::command]
+async fn save_typed_costs(
+    db: State<'_, Arc<Workspace>>,
+    input: TypedCostsInput,
+) -> Result<Vec<TypedCost>, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.save_typed_costs(input)).await
+}
+
+#[tauri::command]
+async fn preview_cost_fill(
+    db: State<'_, Arc<Workspace>>,
+    input: CostFillInput,
+) -> Result<CostFillResult, String> {
+    database_task(Arc::clone(db.inner()), move |db| {
+        db.preview_cost_fill(input)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn fill_costs(
+    db: State<'_, Arc<Workspace>>,
+    input: SaveCostFillInput,
+) -> Result<CostFillResult, String> {
+    database_task(Arc::clone(db.inner()), move |db| db.fill_costs(input)).await
+}
+
+#[tauri::command]
 async fn list_stock_corrections(
     db: State<'_, Arc<Workspace>>,
     filter: StockCorrectionFilter,
@@ -1373,6 +1400,9 @@ pub fn run() {
         adjust_stock,
         save_stock_count,
         fix_cost,
+        save_typed_costs,
+        preview_cost_fill,
+        fill_costs,
         list_stock_corrections,
         item_stock,
         item_stock_movements,

@@ -371,6 +371,17 @@ fn imported_invoices_post_nothing_and_stay_blocked() {
         .is_err());
     assert!(invoice_rows(&s, &imported.id).is_empty());
     assert_eq!(stock_of(&s, &foil.id).qty, "20");
+    // A cost fill leaves imported bills out (#242).
+    let fill = CostFillInput {
+        from_date: "2026-04-01".into(),
+        lines: vec![ItemCostInput {
+            item_id: foil.id.clone(),
+            cost_paise: "100".into(),
+        }],
+        replace_estimates: true,
+    };
+    let left_out = s.db.preview_cost_fill(fill).unwrap();
+    assert_eq!(left_out, CostFillResult { bills: 0, lines: 0 });
     ledger_ok(&s);
 }
 

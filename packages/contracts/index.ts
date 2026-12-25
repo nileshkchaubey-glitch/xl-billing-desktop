@@ -942,6 +942,12 @@ export interface BillingApi {
   adjustStock(input: StockAdjustInput): Promise<StockCorrection>;
   saveStockCount(input: StockCountInput): Promise<StockCorrection>;
   fixCost(input: FixCostInput): Promise<StockCorrection>;
+  /** Cost per unit for items without a known stock cost; used by the next bills. */
+  saveTypedCosts(input: TypedCostsInput): Promise<TypedCost[]>;
+  /** Bills and lines a fill would change; writes nothing. */
+  previewCostFill(input: CostFillInput): Promise<CostFillResult>;
+  /** Give a cost to saved bills whose line has none (Estimated). */
+  fillCosts(input: SaveCostFillInput): Promise<CostFillResult>;
   listStockCorrections(
     filter: StockCorrectionFilter,
   ): Promise<StockCorrectionPage>;
@@ -1242,6 +1248,35 @@ export interface FixCostInput {
   costRatePaise: string;
   reason: StockCorrectionReason;
   note?: string;
+}
+export interface ItemCostInput {
+  itemId: string;
+  /** Paise per unit, more than 0. */
+  costPaise: Paise;
+}
+export interface TypedCostsInput {
+  idempotencyKey: string;
+  lines: ItemCostInput[];
+}
+export interface TypedCost {
+  itemId: string;
+  costPaise: Paise;
+  savedAt: string;
+}
+export interface CostFillInput {
+  /** First bill date (YYYY-MM-DD). */
+  fromDate: string;
+  lines: ItemCostInput[];
+  /** Also correct lines with a typed or filled cost. Stock and last buy costs never change. */
+  replaceEstimates?: boolean;
+}
+export interface SaveCostFillInput {
+  idempotencyKey: string;
+  fill: CostFillInput;
+}
+export interface CostFillResult {
+  bills: number;
+  lines: number;
 }
 export interface StockCorrectionFilter {
   kind?: StockCorrectionKind | null;

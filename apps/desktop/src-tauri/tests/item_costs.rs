@@ -140,8 +140,8 @@ fn cancel(db: &Backend, bill: &PurchaseBill) -> PurchaseBill {
     .unwrap()
 }
 
-fn sell(s: &Shop, key: &str, item: &str, qty: &str) -> Invoice {
-    s.db.create_invoice(InvoiceInput {
+fn sale_input(s: &Shop, key: &str, item: &str, qty: &str) -> InvoiceInput {
+    InvoiceInput {
         idempotency_key: key.into(),
         party_id: s.customer.clone(),
         invoice_date: "2026-12-11".into(),
@@ -160,8 +160,11 @@ fn sell(s: &Shop, key: &str, item: &str, qty: &str) -> Invoice {
         received_paise: "0".into(),
         payment_method: "Cash".into(),
         editor_state: None,
-    })
-    .unwrap()
+    }
+}
+
+fn sell(s: &Shop, key: &str, item: &str, qty: &str) -> Invoice {
+    s.db.create_invoice(sale_input(s, key, item, qty)).unwrap()
 }
 
 fn costs(bill: &PurchaseBill) -> Vec<Option<&str>> {
@@ -443,4 +446,352 @@ fn a_backup_with_a_wrong_purchase_cost_is_refused() {
 
 fn all_purchases() -> PurchaseFilter {
     serde_json::from_value(serde_json::json!({"offset":0,"limit":10})).unwrap()
+}
+
+/// (revision, position, version, cost, source) of every saved line cost of a bill.
+fn saved_costs(s: &Shop, invoice: &str) -> Vec<(i64, i64, i64, i64, String)> {
+    Connection::open(&s.path)
+        .unwrap()
+        .prepare("SELECT invoice_revision,position,version,cost_paise,source FROM sale_line_costs WHERE invoice_id=?1 ORDER BY 1,2,3")
+        .unwrap()
+        .query_map([invoice], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+        })
+        .unwrap()
+        .map(Result::unwrap)
+        .collect()
+}
+
+fn cost_row(revision: i64, version: i64, cost: i64, source: &str) -> (i64, i64, i64, i64, String) {
+    (revision, 0, version, cost, source.into())
+}
+
+fn type_cost(s: &Shop, key: &str, item: &str, cost: &str) -> Result<Vec<TypedCost>, String> {
+    s.db.save_typed_costs(TypedCostsInput {
+        idempotency_key: key.into(),
+        lines: vec![item_cost(item, cost)],
+    })
+}
+
+fn item_cost(item: &str, cost: &str) -> ItemCostInput {
+    ItemCostInput {
+        item_id: item.into(),
+        cost_paise: cost.into(),
+    }
+}
+
+fn fill_input(from: &str, item: &str, cost: &str, replace: bool) -> CostFillInput {
+    CostFillInput {
+        from_date: from.into(),
+        lines: vec![item_cost(item, cost)],
+        replace_estimates: replace,
+    }
+}
+
+/// Preview, save and compare: the count on screen is the count saved.
+fn fill(s: &Shop, key: &str, input: CostFillInput) -> (i64, i64) {
+    let preview = s.db.preview_cost_fill(input.clone()).unwrap();
+    let saved =
+        s.db.fill_costs(SaveCostFillInput {
+            idempotency_key: key.into(),
+            fill: input,
+        })
+        .unwrap();
+    assert_eq!(saved, preview);
+    (saved.bills, saved.lines)
+}
+
+fn edit_sale(s: &Shop, invoice: &Invoice, item: &str, qty: &str) -> Invoice {
+    s.db.amend_invoice(AmendInvoiceInput {
+        invoice_id: invoice.id.clone(),
+        expected_revision: invoice.revision,
+        input: sale_input(s, &format!("edit-{}", invoice.id), item, qty),
+        reason: "Synthetic edit".into(),
+    })
+    .unwrap()
+}
+
+#[test]
+fn without_opening_stock_a_sale_uses_the_last_real_buy_cost_and_keeps_it() {
+    let s = shop();
+    let cup = item(&s, "Synthetic Cup");
+    // Freight is in: 1.08 a pc. Free goods later in the same bill bring it down.
+    buy(&s, "one", &[(&cup, "1000", "100")], "2000", "10000");
+    let first = sell(&s, "first", &cup, "500");
+    assert_eq!(
+        saved_costs(&s, &first.id),
+        [cost_row(1, 1, 54_000, "LAST_BUY")]
+    );
+    let jar = item(&s, "Synthetic Jar");
+    buy(
+        &s,
+        "jar",
+        &[(&jar, "10", "10000"), (&jar, "1", "0")],
+        "0",
+        "",
+    );
+    // A newer bill of only free goods is passed over.
+    buy(&s, "gift", &[(&jar, "5", "0")], "0", "");
+    let jars = sell(&s, "jars", &jar, "5");
+    assert_eq!(
+        saved_costs(&s, &jars.id),
+        [cost_row(1, 1, 45_455, "LAST_BUY")]
+    );
+
+    // A later purchase changes the next bill, not the saved one.
+    buy(&s, "two", &[(&cup, "500", "120")], "0", "");
+    let second = sell(&s, "second", &cup, "500");
+    assert_eq!(
+        saved_costs(&s, &second.id),
+        [cost_row(1, 1, 60_000, "LAST_BUY")]
+    );
+    assert_eq!(saved_costs(&s, &first.id).len(), 1);
+    // Saving the same bill again adds nothing.
+    assert_eq!(sell(&s, "first", &cup, "500"), first);
+    // An edit keeps the old revision and writes the new one.
+    let edited = edit_sale(&s, &first, &cup, "100");
+    assert_eq!(
+        saved_costs(&s, &edited.id),
+        [
+            cost_row(1, 1, 54_000, "LAST_BUY"),
+            cost_row(2, 1, 12_000, "LAST_BUY")
+        ]
+    );
+    assert!(values(&s.path, &first.id).is_empty());
+    s.db.health().unwrap();
+}
+
+#[test]
+fn a_typed_cost_is_used_when_it_is_newer_and_nothing_known_stays_missing() {
+    let s = shop();
+    let cup = item(&s, "Synthetic Cup");
+    let unknown = sell(&s, "unknown", &cup, "10");
+    assert!(saved_costs(&s, &unknown.id).is_empty());
+
+    let saved = type_cost(&s, "type", &cup, "90").unwrap();
+    assert_eq!(saved[0].cost_paise, "90");
+    // The same request again gives the same answer; other data with its key is refused.
+    assert_eq!(type_cost(&s, "type", &cup, "90").unwrap(), saved);
+    assert!(type_cost(&s, "type", &cup, "91").is_err());
+    let typed = sell(&s, "typed", &cup, "10");
+    assert_eq!(saved_costs(&s, &typed.id), [cost_row(1, 1, 900, "TYPED")]);
+
+    // A purchase saved later is newer; then a cost typed again is newer than the purchase.
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let bill = buy(&s, "buy", &[(&cup, "10", "100")], "0", "50");
+    let bought = sell(&s, "bought", &cup, "10");
+    assert_eq!(
+        saved_costs(&s, &bought.id),
+        [cost_row(1, 1, 1_050, "LAST_BUY")]
+    );
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    type_cost(&s, "again", &cup, "95").unwrap();
+    let again = sell(&s, "again", &cup, "10");
+    assert_eq!(saved_costs(&s, &again.id), [cost_row(1, 1, 950, "TYPED")]);
+    // Editing the older purchase does not make it newer than the typed cost.
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let mut notes = purchase(&s.supplier, "notes", &[(&cup, "10", "100")], "0", "50");
+    notes.notes = "Only the notes changed".into();
+    edit(&s.db, &bill, notes);
+    let after = sell(&s, "after", &cup, "10");
+    assert_eq!(saved_costs(&s, &after.id), [cost_row(1, 1, 950, "TYPED")]);
+
+    // Every typed cost is in the item's history, once.
+    let c = Connection::open(&s.path).unwrap();
+    let history: Vec<(Option<String>, String)> = c
+        .prepare("SELECT json_extract(before_json,'$.costPaise'),json_extract(after_json,'$.costPaise') FROM audit_events WHERE entity_type='item' AND entity_id=?1 AND action='TYPED_COST_SAVED' ORDER BY rowid")
+        .unwrap()
+        .query_map([&cup], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(
+        history,
+        [(None, "90".into()), (Some("90".into()), "95".into())]
+    );
+    for bad in ["0", "", "-5", "1.5"] {
+        assert!(type_cost(&s, "bad", &cup, bad).is_err(), "{bad}");
+    }
+    assert!(type_cost(&s, "bad", "no-such-item", "5").is_err());
+}
+
+#[test]
+fn a_known_stock_cost_comes_first_and_a_missing_one_gets_the_estimate() {
+    let s = shop();
+    let cup = item(&s, "Synthetic Cup");
+    let jar = item(&s, "Synthetic Jar");
+    type_cost(&s, "cup", &cup, "70").unwrap();
+    type_cost(&s, "jar", &jar, "500").unwrap();
+    opening(&s, &cup, "10", "100");
+    s.db.save_opening_stock(OpeningStockInput {
+        idempotency_key: "jar-open".into(),
+        start_date: "2026-11-01".into(),
+        lines: vec![OpeningStockLine {
+            item_id: jar.clone(),
+            qty: "10".into(),
+            cost_rate_paise: None,
+        }],
+    })
+    .unwrap();
+    // EXACT, then short stock (ESTIMATED): the ledger has the cost, no other row.
+    let exact = sell(&s, "exact", &cup, "10");
+    let short = sell(&s, "short", &cup, "1");
+    assert!(saved_costs(&s, &exact.id).is_empty() && saved_costs(&s, &short.id).is_empty());
+    // MISSING in stock: the ledger row is unchanged and the estimate stands beside it.
+    let missing = sell(&s, "missing", &jar, "2");
+    assert_eq!(values(&s.path, &missing.id), [row("SALE", 0)]);
+    assert_eq!(
+        saved_costs(&s, &missing.id),
+        [cost_row(1, 1, 1_000, "TYPED")]
+    );
+    // A bill dated before the stock start is outside stock, but gets the estimate too.
+    let mut early = sale_input(&s, "early", &jar, "1");
+    early.invoice_date = "2026-10-20".into();
+    let early = s.db.create_invoice(early).unwrap();
+    assert!(values(&s.path, &early.id).is_empty());
+    assert_eq!(saved_costs(&s, &early.id), [cost_row(1, 1, 500, "TYPED")]);
+
+    // A fill never touches the ledger costs.
+    let all = fill_input("2026-04-01", &cup, "1", true);
+    assert_eq!(fill(&s, "cup-fill", all), (0, 0));
+    let c = Connection::open(&s.path).unwrap();
+    let error = c
+        .execute("INSERT INTO sale_line_costs SELECT business_id,id,revision,0,1,?2,1,1,'FILLED','x' FROM invoices WHERE id=?1", [&exact.id, &cup])
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("already has its stock cost"), "{error}");
+}
+
+#[test]
+fn filling_old_bills_is_counted_safe_to_retry_and_can_be_corrected() {
+    let s = shop();
+    let cup = item(&s, "Synthetic Cup");
+    let first = sell(&s, "first", &cup, "10");
+    let edited = edit_sale(&s, &sell(&s, "edited", &cup, "5"), &cup, "4");
+    let cancelled = sell(&s, "cancelled", &cup, "3");
+    s.db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: cancelled.id.clone(),
+        expected_revision: 1,
+        idempotency_key: "cancel".into(),
+        reason: "Synthetic".into(),
+    })
+    .unwrap();
+    let mut early = sale_input(&s, "early", &cup, "7");
+    early.invoice_date = "2026-05-01".into();
+    let early = s.db.create_invoice(early).unwrap();
+
+    // Bills from June: two bills, not the early or the cancelled one.
+    let june = |cost: &str, replace| fill_input("2026-06-01", &cup, cost, replace);
+    assert_eq!(fill(&s, "fill", june("90", false)), (2, 2));
+    assert_eq!(saved_costs(&s, &first.id), [cost_row(1, 1, 900, "FILLED")]);
+    assert_eq!(saved_costs(&s, &edited.id), [cost_row(2, 1, 360, "FILLED")]);
+    assert!(saved_costs(&s, &cancelled.id).is_empty() && saved_costs(&s, &early.id).is_empty());
+    // The same request again: the first answer, nothing added. Its key with other data: refused.
+    let again = |cost| {
+        s.db.fill_costs(SaveCostFillInput {
+            idempotency_key: "fill".into(),
+            fill: june(cost, false),
+        })
+    };
+    assert_eq!(again("90").unwrap(), CostFillResult { bills: 2, lines: 2 });
+    assert!(again("91").is_err());
+    assert_eq!(saved_costs(&s, &first.id).len(), 1);
+
+    // A typing mistake: only on request, as a new version, and not when the cost is the same.
+    assert_eq!(fill(&s, "again", june("80", false)), (0, 0));
+    assert_eq!(fill(&s, "same", june("90", true)), (0, 0));
+    assert_eq!(fill(&s, "fix", june("80", true)), (2, 2));
+    assert_eq!(
+        saved_costs(&s, &first.id),
+        [cost_row(1, 1, 900, "FILLED"), cost_row(1, 2, 800, "FILLED")]
+    );
+    // A last buy cost stays, also with a correction.
+    buy(&s, "buy", &[(&cup, "10", "100")], "0", "");
+    let bought = sell(&s, "bought", &cup, "1");
+    assert_eq!(fill(&s, "all", june("70", true)), (2, 2));
+    assert_eq!(
+        saved_costs(&s, &bought.id),
+        [cost_row(1, 1, 100, "LAST_BUY")]
+    );
+
+    // Bad input changes nothing.
+    for bad in [
+        fill_input("2026-13-01", &cup, "5", false),
+        fill_input("2026-06-01", &cup, "0", false),
+        fill_input("2026-06-01", "no-such-item", "5", false),
+        CostFillInput {
+            lines: vec![item_cost(&cup, "5"), item_cost(&cup, "6")],
+            ..june("5", false)
+        },
+        CostFillInput {
+            lines: vec![],
+            ..june("5", false)
+        },
+    ] {
+        assert!(s.db.preview_cost_fill(bad).is_err());
+    }
+    // Saved costs cannot be changed or deleted.
+    let c = Connection::open(&s.path).unwrap();
+    for sql in [
+        "UPDATE sale_line_costs SET cost_paise=1",
+        "DELETE FROM sale_line_costs",
+    ] {
+        assert!(c.execute(sql, []).is_err(), "{sql}");
+    }
+    s.db.health().unwrap();
+
+    // A backup keeps every cost; one whose bill line is not there is refused.
+    let good = s.path.with_file_name("good");
+    let copy = s.path.with_file_name("copy");
+    s.db.create_backup(string(&good)).unwrap();
+    s.db.restore_backup(string(&good), string(&copy), CONFIRM.into())
+        .unwrap();
+    let count = |path: &Path| -> i64 {
+        Connection::open(path)
+            .unwrap()
+            .query_row("SELECT count(*) FROM sale_line_costs", [], |r| r.get(0))
+            .unwrap()
+    };
+    assert_eq!(count(&copy.join(DB)), count(&s.path));
+    let other = item(&s, "Synthetic Other");
+    c.execute_batch("DROP TRIGGER sale_line_cost_no_update;")
+        .unwrap();
+    c.execute(
+        "UPDATE sale_line_costs SET item_id=?1 WHERE source='LAST_BUY'",
+        [&other],
+    )
+    .unwrap();
+    let error =
+        s.db.create_backup(string(&s.path.with_file_name("bad")))
+            .unwrap_err();
+    assert!(error.contains("Item cost check failed"), "{error}");
+}
+
+#[test]
+fn old_purchases_give_an_estimate_by_the_same_shares() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(DB);
+    schema_sixteen::fixture(&path);
+    let db = Backend::open(&path).unwrap();
+    let s = Shop {
+        db,
+        path,
+        supplier: "s".into(),
+        customer: "c".into(),
+        _dir: dir,
+    };
+    // Before the stock start, so stock has no cost: 64,239 for 12, freight and discount in.
+    let mut input = sale_input(&s, "early", "foil", "2");
+    input.invoice_date = "2026-10-20".into();
+    let sale = s.db.create_invoice(input).unwrap();
+    assert_eq!(
+        saved_costs(&s, &sale.id),
+        [cost_row(1, 1, 10_707, "LAST_BUY")]
+    );
+    // The bill saved by 0.3.1 keeps its ledger cost and gets no row, also from a fill.
+    assert_eq!(
+        fill(&s, "f", fill_input("2026-04-01", "container", "5", true)),
+        (0, 0)
+    );
+    assert!(saved_costs(&s, "i").is_empty());
 }
