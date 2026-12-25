@@ -332,3 +332,26 @@ it('Stock corrections pages through every correction and totals the value change
   );
   expect(await screen.findByText('Total (1 correction)')).toBeInTheDocument();
 });
+
+it('Cost missing opens Item costs, only when an item has no cost (#243)', async () => {
+  const user = userEvent.setup();
+  const onItemCosts = vi.fn();
+  const show = (costMissingCount: number) =>
+    render(
+      <StockSummaryReport
+        api={makeApi({
+          stockSummary: vi
+            .fn()
+            .mockResolvedValue({ ...summary, costMissingCount }),
+        })}
+        onItemCosts={onItemCosts}
+      />,
+    );
+  const { unmount } = show(1);
+  await user.click(await screen.findByRole('button', { name: 'Fill costs' }));
+  expect(onItemCosts).toHaveBeenCalledOnce();
+  unmount();
+  show(0);
+  expect(await screen.findByTestId('stock-total-value')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Fill costs' })).toBeNull();
+});

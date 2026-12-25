@@ -111,7 +111,7 @@ Migration 0017 (#242) computes nothing and changes no old row:
 | `items.typed_cost_paise`, `.typed_cost_at` | Cost per unit typed by the owner and when. Every typed cost is in `audit_events` (`TYPED_COST_SAVED`).                                                                                                         |
 | `sale_line_costs`                          | Estimated cost of a sale line that has no known stock cost: invoice, revision, position, version, item, qty, cost, source (`LAST_BUY`, `TYPED`, `FILLED`). The newest version counts. No update and no delete. |
 
-`save_typed_costs`, `preview_cost_fill` and `fill_costs` (FIN-19) keep their request key, hash and answer in one `audit_events` row (`item_cost_request`).
+`save_item_costs` and `fill_costs` (FIN-19) keep their request key, hash and answer in one `audit_events` row (`item_cost_request`). `save_item_costs` types a cost, or posts a Fix Cost when stock has none, and fills old bills if asked, all in one transaction; `preview_cost_fill` counts the same bills and writes nothing. `item_costs` reads the Item costs page: sale of the last 30 days after bill discount, and the cost a new bill uses now.
 
 Health and backup verify check both: the line costs of each purchase add up, and each `sale_line_costs` row belongs to its line of the bill (an older revision is read from its saved snapshot).
 

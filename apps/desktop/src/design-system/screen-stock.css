@@ -1,10 +1,11 @@
-/* Opening stock and Stock Count (#136). Values only from tokens.css, inside @media screen.
+/* Opening stock, Stock Count (#136) and Item costs (#243). Values only from tokens.css, inside @media screen.
    Heading and search: .list-* in screen-sales.css. The Save bar keeps its old
    class names until #140 removes stock-purchase.css rules for it. */
 @media screen {
   .app-shell.premium-workspace:is(
       [data-screen='opening-stock'],
-      [data-screen='stock-count']
+      [data-screen='stock-count'],
+      [data-screen='item-costs']
     ) {
     --screen-work: var(--work-stock);
     --screen-work-soft: var(--work-stock-soft);
@@ -147,6 +148,10 @@
   :is(.stock-sheet, #form-parts) td > .form-input {
     width: 128px;
   }
+  /* Room for the unit beside the box in the smallest window. */
+  :is([data-screen='item-costs'], #form-parts) td > .form-input {
+    width: 104px;
+  }
   .stock-sheet small {
     color: var(--text-2);
     font-size: var(--fs-12);
@@ -167,6 +172,29 @@
     margin: 0;
     padding: var(--sp-16);
     color: var(--text-2);
+  }
+
+  /* Item costs: what the save does with old bills. */
+  .cost-options {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-4) var(--sp-16);
+    min-height: var(--control);
+    font-size: var(--fs-14);
+  }
+  .cost-options > label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-8);
+    font-weight: 600;
+  }
+  .cost-options input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--work-stock);
   }
 
   .stock-now {

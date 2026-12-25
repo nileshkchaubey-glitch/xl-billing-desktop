@@ -830,7 +830,7 @@ dto!(ItemCostRow {
     /// Cost per unit that a new bill uses now; None means Cost missing.
     cost_millipaise: Option<String>,
     status: ItemCostStatus,
-    /// The item has stock rows and stock has no cost: a cost typed here is a Fix Cost.
+    /// Units without a cost are in stock now: their value is wrong until a cost is typed.
     stock_cost_missing: bool
 });
 

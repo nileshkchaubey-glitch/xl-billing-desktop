@@ -193,6 +193,7 @@ export function Reports({
   initialView = null,
   onShowPayments,
   onShowParties,
+  onItemCosts,
   embedded = false,
   memoryPage,
 }: {
@@ -207,6 +208,8 @@ export function Reports({
   initialView?: ReportView | null;
   onShowPayments?: () => void;
   onShowParties?: () => void;
+  /** Item costs with only the items that need a cost. */
+  onItemCosts?: () => void;
   embedded?: boolean;
   /** Page name under which choices and filters are remembered (#77). */
   memoryPage?: string;
@@ -382,10 +385,19 @@ export function Reports({
               <SmartInsights api={api} parties={parties} />
             )}
             {reportView === 'STOCK_SUMMARY' && !embedded && (
-              <StockSummaryReport api={api} memory={memory} />
+              <StockSummaryReport
+                api={api}
+                memory={memory}
+                onItemCosts={onItemCosts}
+              />
             )}
             {reportView === 'STOCK_ATTENTION' && !embedded && (
-              <StockSummaryReport api={api} memory={memory} attentionOnly />
+              <StockSummaryReport
+                api={api}
+                memory={memory}
+                attentionOnly
+                onItemCosts={onItemCosts}
+              />
             )}
             {reportView === 'STOCK_LEDGER' && !embedded && (
               <ItemStockLedgerReport api={api} items={items} memory={memory} />

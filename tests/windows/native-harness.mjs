@@ -756,6 +756,7 @@ const sidebarPages = new Set([
   'Items',
   'Opening stock',
   'Stock Count',
+  'Item costs',
   'Reports',
   'Settings',
   'Pending Payments',

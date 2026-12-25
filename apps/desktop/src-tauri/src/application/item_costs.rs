@@ -94,8 +94,9 @@ fn known_cost(
 enum StockCost {
     /// No stock row yet: a typed cost can be used.
     NoStock,
-    /// Stock rows without a cost, until Fix Cost.
-    Missing,
+    /// Stock rows but no cost, until Fix Cost. `in_stock`: units without a cost are in stock
+    /// now, which is what the stock reports call Cost missing.
+    Missing { in_stock: bool },
     /// Average cost per unit, in millipaise.
     Average(i64),
 }
@@ -104,7 +105,9 @@ fn stock_cost(c: &Connection, business_id: &str, item_id: &str) -> Result<StockC
     let balance = stock::balance(c, business_id, item_id)?;
     Ok(match balance.unit_cost_millipaise {
         Some(average) if !balance.cost_missing => StockCost::Average(average),
-        _ if stock::item_history(c, business_id, item_id)?.0 => StockCost::Missing,
+        _ if stock::item_history(c, business_id, item_id)?.0 => StockCost::Missing {
+            in_stock: balance.cost_missing,
+        },
         _ => StockCost::NoStock,
     })
 }
@@ -463,7 +466,7 @@ impl Backend {
                     (_, Some(_)) => ItemCostStatus::Estimated,
                     (_, None) => ItemCostStatus::Missing,
                 },
-                stock_cost_missing: stock == StockCost::Missing,
+                stock_cost_missing: stock == StockCost::Missing { in_stock: true },
             };
             if item.active {
                 rows.push((sale, row));
@@ -518,7 +521,7 @@ impl Backend {
                         StockCost::NoStock => {
                             typed.push(save_typed(tx, business, item_id, *cost, &now)?)
                         }
-                        StockCost::Missing => {
+                        StockCost::Missing { .. } => {
                             let context = stock_corrections::context(tx)?;
                             stock_corrections::fix_missing_cost(tx, &context, item_id, *cost)?;
                             fixed += 1;

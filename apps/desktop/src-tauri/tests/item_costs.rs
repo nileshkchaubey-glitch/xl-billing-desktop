@@ -939,6 +939,9 @@ fn a_cost_from_the_page_is_typed_or_fixes_stock_and_never_changes_an_average() {
     .unwrap();
     assert_eq!(page_row(&s, &jar), (ItemCostStatus::Missing, None, true));
     let missing = sell(&s, "jar", &jar, "2");
+    // Sold without opening stock: below zero, the typed cost is still the one in use.
+    sell(&s, "below", &new, "1");
+    assert_eq!(page_row(&s, &new), (estimated, Some("90000".into()), false));
     // One item has an average: nothing of the list is saved.
     let both = [(jar.as_str(), "500"), (cup.as_str(), "5")];
     let error = save_costs(&s, "both", &both, Some("2026-04-01"), true).unwrap_err();
@@ -972,6 +975,10 @@ fn a_cost_from_the_page_is_typed_or_fixes_stock_and_never_changes_an_average() {
     let page = page.unwrap();
     assert_eq!(page.total_rows, 1);
     assert_eq!(page.rows[0].reason, "Other: Cost entered on Item costs");
+    // With stock rows a new cost is a Fix Cost, also below zero.
+    let below = save_costs(&s, "below", &[(&new, "95")], None, false).unwrap();
+    assert_eq!((below.typed.len(), below.fixed), (0, 1));
+    assert_eq!(page_row(&s, &new), (average, Some("95000".into()), false));
     s.db.health().unwrap();
 }
 

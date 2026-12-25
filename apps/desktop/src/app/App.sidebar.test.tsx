@@ -91,6 +91,7 @@ describe('sidebar', () => {
       'Items',
       'Opening stock',
       'Stock Count',
+      'Item costs',
       'Parties',
       'Reports',
       'Settings',
@@ -125,7 +126,10 @@ describe('sidebar', () => {
         ],
       ],
       ['Purchase group', ['New Purchase', 'Purchases', 'Payment-Out']],
-      ['Items & Stock group', ['Items', 'Opening stock', 'Stock Count']],
+      [
+        'Items & Stock group',
+        ['Items', 'Opening stock', 'Stock Count', 'Item costs'],
+      ],
       ['Old records group', ['Old Import Records', 'Recycle Bin']],
     ] as const) {
       const header = within(navigation).getByRole('button', { name });
@@ -376,6 +380,7 @@ describe('sidebar', () => {
       'Items',
       'Opening stock',
       'Stock Count',
+      'Item costs',
       'Parties',
       'Reports',
       'Settings',

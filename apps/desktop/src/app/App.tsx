@@ -60,6 +60,7 @@ import { Reports } from '../features/reports/Reports';
 import { LegacyArchive } from '../features/migration/LegacyArchive';
 import { OpeningReceivables } from '../features/migration/OpeningReceivables';
 import { OpeningStock } from '../features/stock/OpeningStock';
+import { ItemCosts } from '../features/stock/ItemCosts';
 import { StockCount } from '../features/stock/StockCount';
 import { ItemStockActions } from '../features/stock/StockCorrectionDialogs';
 import { RecycleBin } from '../features/recycle-bin/RecycleBin';
@@ -109,6 +110,7 @@ type View =
   | 'items'
   | 'opening-stock'
   | 'stock-count'
+  | 'item-costs'
   | 'settings'
   | 'detail';
 type BillingLayout = 'focus' | 'expanded' | 'wide';
@@ -210,6 +212,12 @@ const navigationGroups: SidebarGroup<View>[] = [
           'fix cost',
           'SC',
         ],
+      },
+      {
+        view: 'item-costs',
+        label: 'Item costs',
+        icon: 'items',
+        keywords: ['cost missing', 'fix cost', 'buy rate', 'profit'],
       },
     ],
   },
@@ -488,6 +496,8 @@ function Workspace({
   } | null>(null);
   // Each way into Reports (sidebar, a party, a Home or Sale shortcut) keeps
   // its own remembered report and filters (#77).
+  // A "Cost missing" on Home or in a report opens Item costs with only those.
+  const [missingCosts, setMissingCosts] = useState(false);
   const reportKey = reportFilter
     ? JSON.stringify(reportFilter)
     : stockReport
@@ -531,7 +541,7 @@ function Workspace({
     [dirty, purchaseOpen],
   );
   // Typed work without a draft: a receipt, a Payment-Out, the opening To pay on
-  // Parties, the two stock pages, or Settings.
+  // Parties, the three stock pages, or Settings.
   const plainForm =
     view === 'payments'
       ? 'receipt'
@@ -543,9 +553,11 @@ function Workspace({
             ? 'opening stock'
             : view === 'stock-count'
               ? 'stock count'
-              : view === 'settings'
-                ? 'settings page'
-                : null;
+              : view === 'item-costs'
+                ? 'cost list'
+                : view === 'settings'
+                  ? 'settings page'
+                  : null;
   const plainFormOpen = plainForm !== null;
   // Only the dialog on top has typed work, not the page under it.
   const onlyDialogTyped = !!openDialog?.typed && !dirty;
@@ -675,6 +687,7 @@ function Workspace({
       setReportFilter(null);
       setStockReport(null);
     }
+    if (next === 'item-costs') setMissingCosts(false);
     openPaymentForm(next, initialPartyId, initialInvoiceId);
     if (next === 'new' && view !== 'new') {
       setInitialDraft(null);
@@ -683,6 +696,10 @@ function Workspace({
     }
     if (next === 'new-purchase') setPurchaseVersion((current) => current + 1);
     setView(next);
+  }
+  function fillMissingCosts() {
+    navigate('item-costs');
+    setMissingCosts(true);
   }
   function openPaymentForm(next: View, partyId: string, billId: string) {
     if (next === 'payments') {
@@ -1158,6 +1175,7 @@ function Workspace({
               onPayments={() => navigate('payments-out')}
               onNewPurchase={() => navigate('new-purchase')}
               onOpeningStock={() => navigate('opening-stock')}
+              onItemCosts={fillMissingCosts}
               onStockReport={(onlyProblems) => {
                 navigate('reports');
                 stockVisits.current += 1;
@@ -1417,6 +1435,7 @@ function Workspace({
               initialPartyId={reportPartyId || undefined}
               onShowPayments={() => navigate('payments')}
               onShowParties={() => navigate('parties')}
+              onItemCosts={fillMissingCosts}
               items={data.items}
               onOpenInvoice={openInvoice}
               invoiceSummaries={data.invoices}
@@ -1504,6 +1523,15 @@ function Workspace({
               api={api}
               onBack={() => navigate('items')}
               onOpenOpeningStock={() => navigate('opening-stock')}
+              onBusy={setBusy}
+              onDirty={setDirty}
+            />
+          )}
+          {view === 'item-costs' && (
+            <ItemCosts
+              api={api}
+              onlyMissing={missingCosts}
+              onBack={() => navigate('items')}
               onBusy={setBusy}
               onDirty={setDirty}
             />

@@ -24,6 +24,16 @@ const stockRow = {
   purchaseRatePaise: null,
   minStock: null,
 };
+const cost = {
+  itemId: item.id,
+  itemName: item.name,
+  unit: 'pcs',
+  salePaise: '0',
+  lastBuyRatePaise: null,
+  costMillipaise: null,
+  status: 'MISSING',
+  stockCostMissing: false,
+};
 const counted = { ...stockRow, qty: '5', hasOpening: true, hasMovements: true };
 
 it.each([
@@ -39,6 +49,12 @@ it.each([
     list: { startDate: '2026-12-01', rows: [counted] },
     text: 'This stock count is not saved.',
   },
+  {
+    page: 'Item costs',
+    field: `Cost ${item.name}`,
+    list: { startDate: null, rows: [] },
+    text: 'This cost list is not saved.',
+  },
 ])(
   '$page asks before a page link or Esc loses what is typed (#136)',
   async ({ page, field, list, text }) => {
@@ -52,6 +68,12 @@ it.each([
         draft: null,
       }),
       itemStock: vi.fn().mockResolvedValue(list),
+      itemCosts: vi
+        .fn()
+        .mockResolvedValue({ knownPercent: null, rows: [cost] }),
+      previewCostFill: vi
+        .fn()
+        .mockResolvedValue({ bills: 0, lines: 0, oldCostBills: 0 }),
       listStockCorrections: vi
         .fn()
         .mockResolvedValue({ rows: [], totalRows: 0 }),

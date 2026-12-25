@@ -19,6 +19,7 @@ export function StockPanel({
   onReport,
   onPurchase,
   onStart,
+  onCosts,
 }: {
   stock: StockSummary | null;
   error: string | null;
@@ -26,6 +27,7 @@ export function StockPanel({
   onReport: (onlyProblems: boolean) => void;
   onPurchase: () => void;
   onStart: () => void;
+  onCosts: () => void;
 }) {
   const rows = (stock?.rows ?? [])
     .filter((row) => row.active && (row.short || row.low || row.costMissing))
@@ -96,6 +98,9 @@ export function StockPanel({
             </Button>
             {rows.length > 0 && (
               <Button onClick={onPurchase}>New Purchase</Button>
+            )}
+            {rows.some((row) => row.costMissing) && (
+              <Button onClick={onCosts}>Fill costs</Button>
             )}
           </div>
         </>

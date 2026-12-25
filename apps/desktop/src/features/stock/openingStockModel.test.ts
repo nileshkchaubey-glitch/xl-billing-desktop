@@ -5,6 +5,7 @@ import {
   collectOpeningLines,
   openingStockTemplate,
   parseOpeningQty,
+  prefillRate,
   previewOpeningCsv,
   valuePreview,
 } from './openingStockModel';
@@ -45,6 +46,14 @@ const cups = row({
 const old = row({ itemId: 'i4', itemName: 'Synthetic Old', active: false });
 
 describe('opening stock numbers', () => {
+  it('starts the Cost rate with a newer typed cost, else the last buy', () => {
+    expect(prefillRate(foil)).toBe('');
+    const bought = row({ purchaseRatePaise: '100' });
+    expect(prefillRate(bought)).toBe('1.00');
+    expect(prefillRate({ ...bought, typedCostPaise: '108' })).toBe('1.08');
+    expect(prefillRate({ ...bought, typedCostPaise: null })).toBe('1.00');
+  });
+
   it('reads Qty by the item precision, like Rust', () => {
     expect(parseOpeningQty('12', 0)).toBe(12000n);
     expect(parseOpeningQty(' 2.5 ', 3)).toBe(2500n);

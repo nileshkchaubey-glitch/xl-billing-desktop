@@ -135,10 +135,12 @@ export function StockSummaryReport({
   api,
   attentionOnly = false,
   memory,
+  onItemCosts,
 }: {
   api: BillingApi;
   attentionOnly?: boolean;
   memory?: string;
+  onItemCosts?: () => void;
 }) {
   const prefix = attentionOnly ? 'stockAttention' : 'stockSummary';
   const [asOf, setAsOf] = usePageMemory(memory, `${prefix}.asOf`, '');
@@ -243,7 +245,19 @@ export function StockSummaryReport({
               },
               { label: 'Short', value: result.shortCount },
               { label: 'Low', value: result.lowCount },
-              { label: 'Cost missing', value: result.costMissingCount },
+              {
+                label: 'Cost missing',
+                value: result.costMissingCount,
+                note: result.costMissingCount > 0 && onItemCosts && (
+                  <button
+                    type="button"
+                    className="text-button no-print"
+                    onClick={onItemCosts}
+                  >
+                    Fill costs
+                  </button>
+                ),
+              },
             ]}
           />
         </>
