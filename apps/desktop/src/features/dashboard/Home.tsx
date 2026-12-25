@@ -50,6 +50,7 @@ export function Home({
   onPayments,
   onNewPurchase,
   onOpeningStock,
+  onItemCosts,
   onStockReport,
   ...period
 }: PeriodProps & {
@@ -70,6 +71,8 @@ export function Home({
   onPayments: () => void;
   onNewPurchase: () => void;
   onOpeningStock: () => void;
+  /** Item costs with only the items that need a cost. */
+  onItemCosts: () => void;
   onStockReport: (onlyProblems: boolean) => void;
 }) {
   const { api, onViewInvoices } = period;
@@ -257,6 +260,7 @@ export function Home({
                   onReport={onStockReport}
                   onPurchase={onNewPurchase}
                   onStart={onOpeningStock}
+                  onCosts={onItemCosts}
                 />
               ),
               recent,

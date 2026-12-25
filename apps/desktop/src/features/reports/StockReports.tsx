@@ -135,10 +135,12 @@ export function StockSummaryReport({
   api,
   attentionOnly = false,
   memory,
+  onItemCosts,
 }: {
   api: BillingApi;
   attentionOnly?: boolean;
   memory?: string;
+  onItemCosts?: () => void;
 }) {
   const prefix = attentionOnly ? 'stockAttention' : 'stockSummary';
   const [asOf, setAsOf] = usePageMemory(memory, `${prefix}.asOf`, '');
@@ -243,7 +245,22 @@ export function StockSummaryReport({
               },
               { label: 'Short', value: result.shortCount },
               { label: 'Low', value: result.lowCount },
-              { label: 'Cost missing', value: result.costMissingCount },
+              {
+                label: 'Cost missing',
+                value: result.costMissingCount,
+                // Item costs lists active items as they are now.
+                note: onItemCosts &&
+                  !result.asOfDate &&
+                  result.rows.some((row) => row.active && row.costMissing) && (
+                    <button
+                      type="button"
+                      className="text-button no-print"
+                      onClick={onItemCosts}
+                    >
+                      Fill costs
+                    </button>
+                  ),
+              },
             ]}
           />
         </>

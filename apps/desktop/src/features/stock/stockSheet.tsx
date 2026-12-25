@@ -9,7 +9,7 @@ import { ignoreHeldEnter } from '../../components/entryKeys';
 import { Button } from '../../components/FormControls';
 import { LastSaved } from '../../components/SaveMessages';
 
-// Shared by the two stock pages (#136): Opening stock and Stock Count.
+// Shared by Opening stock, Stock Count (#136) and Item costs (#243).
 
 /**
  * Keeps the row in use above the sticky Save bar (WCAG 2.2, 2.4.11). Same idea
@@ -110,6 +110,7 @@ export function StockSaveBar({
   saveRef,
   onSave,
   onBack,
+  options,
   children,
 }: {
   className?: string;
@@ -121,12 +122,15 @@ export function StockSaveBar({
   saveRef: Ref<HTMLButtonElement>;
   onSave: () => void;
   onBack: () => void;
+  /** Choices for this save, on their own line above the buttons. */
+  options?: ReactNode;
   /** Counts and value of what is typed now. */
   children: ReactNode;
 }) {
   return (
     <footer className={`opening-stock-actions ${className}`.trim()}>
       {error && <p role="alert">Not saved. {error}</p>}
+      {options}
       <div className="stock-now">
         <LastSaved record={lastSaved} />
         {!lastSaved && (

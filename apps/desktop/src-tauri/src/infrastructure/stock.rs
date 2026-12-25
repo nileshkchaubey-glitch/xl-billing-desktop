@@ -568,6 +568,8 @@ pub(crate) fn item_stock_list(c: &Connection, business_id: &str) -> Result<ItemS
                     has_opening: opening,
                     has_movements: qty.is_some(),
                     purchase_rate_paise: optional_text(rate),
+                    // `application::stock` adds it: it needs the last buy cost.
+                    typed_cost_paise: None,
                     min_stock: min.map(qty_text).transpose()?,
                 })
             },

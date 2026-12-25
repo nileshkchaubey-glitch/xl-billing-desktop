@@ -251,7 +251,7 @@ describe('Stock on Home', () => {
       row('Low item 2', { low: true }),
       row('Low item 3', { low: true }),
     ];
-    const { user, onStockReport, onNewPurchase } = show(
+    const { user, onStockReport, onNewPurchase, onItemCosts } = show(
       makeApi({ stockSummary: stock(rows) }),
     );
     expect(
@@ -268,6 +268,8 @@ describe('Stock on Home', () => {
     expect(onStockReport).toHaveBeenCalledWith(true);
     await user.click(screen.getByRole('button', { name: 'New Purchase' }));
     expect(onNewPurchase).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole('button', { name: 'Fill costs' }));
+    expect(onItemCosts).toHaveBeenCalledOnce();
   });
   it('asks for Opening stock before stock is started', async () => {
     const { user, onOpeningStock } = show(makeApi());

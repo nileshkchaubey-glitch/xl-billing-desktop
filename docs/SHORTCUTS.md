@@ -27,6 +27,9 @@
 | Stock Count: save the count                                  | F8 / Ctrl+S     |
 | Stock Count: Counted → next item → Reason                    | Enter           |
 | Stock Count: back to Items (asks if something is typed)      | Escape          |
+| Item costs: save the costs                                   | F8 / Ctrl+S     |
+| Item costs: next Cost box → Save button                      | Enter           |
+| Item costs: back to Items (asks if something is typed)       | Escape          |
 | Add / Edit Party, Item, City; Adjust stock; Fix cost: save   | Enter           |
 | The same dialogs: close (asks if something was changed)      | Escape          |
 
@@ -152,4 +155,4 @@ Edit Purchase uses the same keys, except Save & New: F9 saves the edit like F8, 
 | Save what you changed in the open section                | F8 / Ctrl+S |
 | New Sale settings: close (asks if a choice is not saved) | Escape      |
 
-Source owners include `App.tsx` (F2 for New Sale), `useInvoiceShortcuts.ts`, `usePurchaseShortcuts.ts` (New Purchase only; New Sale keys are separate), `features/stock/OpeningStock.tsx`, `features/stock/StockCount.tsx`, `components/FormDialog.tsx`, `features/payments/Payments.tsx`, `features/payments-out/PaymentOutForm.tsx`, `features/settings/Settings.tsx`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).
+Source owners include `App.tsx` (F2 for New Sale), `useInvoiceShortcuts.ts`, `usePurchaseShortcuts.ts` (New Purchase only; New Sale keys are separate), `features/stock/OpeningStock.tsx`, `features/stock/StockCount.tsx`, `features/stock/ItemCosts.tsx`, `components/FormDialog.tsx`, `features/payments/Payments.tsx`, `features/payments-out/PaymentOutForm.tsx`, `features/settings/Settings.tsx`, `InvoiceEditorChrome.tsx`, `RateHistory.tsx` and shared pickers. Check native menu, accessibility and printer-dialog behavior separately where affected. See [UX spec](UI_GUIDE.md).

@@ -90,12 +90,12 @@ struct Saved {
 }
 
 /// Business and business date (today) of a correction; stock must have started.
-struct Context {
+pub(super) struct Context {
     business_id: String,
     date: String,
 }
 
-fn context(tx: &Transaction<'_>) -> Result<Context, String> {
+pub(super) fn context(tx: &Transaction<'_>) -> Result<Context, String> {
     let business = required_business(tx)?;
     let settings = stock::settings(tx, &business.id)?
         .ok_or("Stock has not started yet. Save opening stock first.")?;
@@ -189,6 +189,97 @@ fn count_change(
     Ok(change)
 }
 
+/// Fix Cost of one Item inside the caller's transaction; a rate that changes nothing is refused.
+fn fix_cost_in(
+    tx: &Transaction<'_>,
+    ctx: &Context,
+    item_id: &str,
+    rate: i64,
+    reason: &str,
+) -> Result<Saved, String> {
+    let item = queries::item(tx, item_id, &ctx.business_id)?;
+    let before = stock::balance(tx, &ctx.business_id, &item.id)?;
+    let change = math::fix_cost(before, rate)?;
+    if change.after == before {
+        return Err(format!(
+            "{}: average cost is already this rate. Nothing to fix.",
+            item.name
+        ));
+    }
+    let id = sqlite::id();
+    stock::insert_correction(
+        tx,
+        stock::NewCorrection {
+            id: &id,
+            business_id: &ctx.business_id,
+            kind: "FIX_COST",
+            number: None,
+            business_date: &ctx.date,
+            reason,
+        },
+    )?;
+    let mut changes = Vec::new();
+    post_line(
+        tx,
+        ctx,
+        item,
+        before,
+        change,
+        Line {
+            correction_id: &id,
+            position: 0,
+            entered_qty: None,
+            rate: Some(rate),
+            reason,
+        },
+        &mut changes,
+    )?;
+    Ok(Saved {
+        id,
+        action: "STOCK_COST_FIXED",
+        changes,
+    })
+}
+
+/// Fix Cost from the Item costs page (#243), whole paise per unit. The caller owns the
+/// transaction and the replay check.
+pub(super) fn fix_missing_cost(
+    tx: &Transaction<'_>,
+    ctx: &Context,
+    item_id: &str,
+    cost_paise: i64,
+) -> Result<(), String> {
+    let rate = cost_paise
+        .checked_mul(1000)
+        .ok_or("Cost rate exceeds the supported limit")?;
+    let reason = reason_text("OTHER", "Cost entered on Item costs")?;
+    let saved = fix_cost_in(tx, ctx, item_id, rate, &reason)?;
+    audited(tx, ctx, &saved).map(|_| ())
+}
+
+/// The saved correction, with its audit event (balances before and after).
+fn audited(tx: &Transaction<'_>, ctx: &Context, saved: &Saved) -> Result<StockCorrection, String> {
+    let correction = stock::correction(tx, &saved.id)?;
+    let balances = |pick: fn(&Change) -> &Balance| {
+        saved
+            .changes
+            .iter()
+            .map(|c| balance_json(&c.item, pick(c)))
+            .collect::<Result<Vec<_>, String>>()
+    };
+    let (before, after) = (balances(|c| &c.before)?, balances(|c| &c.after)?);
+    audit(
+        tx,
+        &ctx.business_id,
+        "stock_correction",
+        &saved.id,
+        saved.action,
+        Some(json(&serde_json::json!({ "balances": before }))?),
+        &serde_json::json!({"correction":correction,"balances":after,"actor":"local-owner"}),
+    )?;
+    Ok(correction)
+}
+
 impl Backend {
     /// Shared save path: replay check, stock-started check, audit and replay record,
     /// all in one IMMEDIATE transaction. A failure rolls everything back, numbers included.
@@ -211,26 +302,7 @@ impl Backend {
         }
         let ctx = context(&tx)?;
         let saved_build = build(&tx, &ctx)?;
-        let saved = stock::correction(&tx, &saved_build.id)?;
-        let before = saved_build
-            .changes
-            .iter()
-            .map(|c| balance_json(&c.item, &c.before))
-            .collect::<Result<Vec<_>, String>>()?;
-        let after = saved_build
-            .changes
-            .iter()
-            .map(|c| balance_json(&c.item, &c.after))
-            .collect::<Result<Vec<_>, String>>()?;
-        audit(
-            &tx,
-            &ctx.business_id,
-            "stock_correction",
-            &saved_build.id,
-            saved_build.action,
-            Some(json(&serde_json::json!({ "balances": before }))?),
-            &serde_json::json!({"correction":saved,"balances":after,"actor":"local-owner"}),
-        )?;
+        let saved = audited(&tx, &ctx, &saved_build)?;
         stock::record_operation(&tx, key, hash, &saved_build.id, &json(&saved)?)?;
         tx.commit().map_err(sqlite::error)?;
         Ok(saved)
@@ -406,48 +478,7 @@ impl Backend {
         let rate = cost_rate(&input.cost_rate_paise)?;
         let hash = sqlite::checksum(json(&("FIX_COST", &input))?.as_bytes());
         self.save_correction(&input.idempotency_key, &hash, |tx, ctx| {
-            let item = queries::item(tx, &input.item_id, &ctx.business_id)?;
-            let before = stock::balance(tx, &ctx.business_id, &item.id)?;
-            let change = math::fix_cost(before, rate)?;
-            if change.after == before {
-                return Err(format!(
-                    "{}: average cost is already this rate. Nothing to fix.",
-                    item.name
-                ));
-            }
-            let id = sqlite::id();
-            stock::insert_correction(
-                tx,
-                stock::NewCorrection {
-                    id: &id,
-                    business_id: &ctx.business_id,
-                    kind: "FIX_COST",
-                    number: None,
-                    business_date: &ctx.date,
-                    reason: &reason,
-                },
-            )?;
-            let mut changes = Vec::new();
-            post_line(
-                tx,
-                ctx,
-                item,
-                before,
-                change,
-                Line {
-                    correction_id: &id,
-                    position: 0,
-                    entered_qty: None,
-                    rate: Some(rate),
-                    reason: &reason,
-                },
-                &mut changes,
-            )?;
-            Ok(Saved {
-                id,
-                action: "STOCK_COST_FIXED",
-                changes,
-            })
+            fix_cost_in(tx, ctx, &input.item_id, rate, &reason)
         })
     }
 

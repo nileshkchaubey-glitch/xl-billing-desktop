@@ -70,11 +70,11 @@ Use these on every screen. Payment-In (`features/payments/Payments.tsx`) is the 
 
 ## Opening stock
 
-- One page (`features/stock/OpeningStock.tsx`) for the stock start date and a grid of active items: Qty (item qty precision) and an optional Cost rate in ₹ per unit, prefilled from the last buy rate. A blank cost shows a Cost missing chip. Value is a labelled preview (qty × rate, half-up like Rust); Rust saves the real numbers.
+- One page (`features/stock/OpeningStock.tsx`) for the stock start date and a grid of active items: Qty (item qty precision) and an optional Cost rate in ₹ per unit, prefilled from the last buy rate, or from the cost typed on Item costs when that is newer. A blank cost shows a Cost missing chip. Value is a labelled preview (qty × rate, half-up like Rust); Rust saves the real numbers.
 - Before stock starts, the start date is typed as DD/MM/YYYY and cannot be after today; afterwards it is shown read-only. Items that already have stock rows are read-only ("Already started", use Adjust Stock).
 - CSV import (`item_id` or `item_name`, `qty`, `cost_rate` in ₹) shows a preview first; unknown, inactive, started or duplicate items and bad numbers block it. Confirm only fills the grid; nothing is saved until Save.
 - Save (F8 / Ctrl+S) sends all filled lines in one `save_opening_stock` request; a retry of the same lines reuses the request key. Rust errors are shown as they are. The sticky Save bar never hides the focused row. A toast and the "Last saved" line say what was saved; F8 with nothing new typed saves nothing (#136).
-- Opening stock and Stock Count share keys, focus after a save and the Save bar in `features/stock/stockSheet.tsx`, and styles in `screen-stock.css` with the purple `var(--work-stock)`. What is typed there has no draft: Esc, Cancel, a page link or closing the app asks the shared "Discard changes?" (#136). Opening stock and Stock Count sit in the Items & Stock sidebar group with Items.
+- Opening stock, Stock Count and Item costs share keys, focus after a save and the Save bar in `features/stock/stockSheet.tsx`, and styles in `screen-stock.css` with the purple `var(--work-stock)`. What is typed there has no draft: Esc, Cancel, a page link or closing the app asks the shared "Discard changes?" (#136). Opening stock and Stock Count sit in the Items & Stock sidebar group with Items.
 
 ## Stock Count, Adjust stock and Fix cost
 
@@ -82,6 +82,13 @@ Use these on every screen. Payment-In (`features/payments/Payments.tsx`) is the 
 - Previews in `stockCountModel.ts` copy Rust's `adjust_to_count` and `fix_cost` (removed units at the current average, added units without a cost show Cost missing); Rust saves the real numbers.
 - One reason for the whole count (Damaged, Lost/Missing, Count difference, Opening mistake, Other + note). Save (F8 / Ctrl+S) sends one `save_stock_count` request; a retry of the same count reuses the request key, any change gets a new one. The saved number (`SC/…`) and value change are shown in a toast and in "Last saved"; Rust errors are shown as they are. Saved corrections are listed below, newest first.
 - Items register rows get Adjust stock and Fix cost buttons once stock has started (`StockCorrectionDialogs.tsx`). The dialogs are `FormDialog`s with the stock now, a preview and a reason; the saved line is a toast.
+
+## Item costs
+
+- One list (`features/stock/ItemCosts.tsx`, #243) of active items, most sold in the last 30 days first: Sale, Last buy rate, Cost (₹) and a status with text (Average, Estimated, Cost missing). "Cost is set for 86% of your sale" is rounded down in Rust. The filter "Cost missing only" also shows items whose stock has no cost; Home and the stock reports open it with "Fill costs".
+- Cost is a box when stock has no cost for the item: Rust saves it as the typed cost, or as a Fix Cost when the item has stock. An average from stock is only read here, with the Fix cost dialog next to it. Up to 2 decimals.
+- The line above Save says what happens to old bills: "Give this cost to old bills" (on), Bills from (1 April of this financial year) and the count from Rust. Bills with an older typed or filled cost change only with their own tick. When nothing is typed, a button gives the cost of now to the old bills of items that have one.
+- Save (F8 / Ctrl+S) is one `save_item_costs` request for costs and old bills together, with the request key, messages, focus and Discard question of the other stock pages.
 
 ## New Purchase
 

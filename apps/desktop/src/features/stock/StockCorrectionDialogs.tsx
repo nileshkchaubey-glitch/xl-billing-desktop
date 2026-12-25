@@ -218,7 +218,8 @@ function AdjustStockDialog({ api, row, onClose, onSaved }: StockFormProps) {
   );
 }
 
-function FixCostDialog({ api, row, onClose, onSaved }: StockFormProps) {
+/** Also on the Item costs page (#243). */
+export function FixCostDialog({ api, row, onClose, onSaved }: StockFormProps) {
   const form = useFormDialog(() => ({ rate: '', ...noReason }));
   const { values, bind } = form;
   const keyFor = useRequestKey();
@@ -287,7 +288,7 @@ function FixCostDialog({ api, row, onClose, onSaved }: StockFormProps) {
   );
 }
 
-function savedText(result: StockCorrection): string {
+export function correctionSavedText(result: StockCorrection): string {
   const line = result.lines[0];
   if (!line) return 'Stock correction saved.';
   const value = signedMoney(BigInt(result.valueChangePaise));
@@ -357,7 +358,7 @@ export function ItemStockActions({
 
   function saved(result: StockCorrection) {
     setDialog(null);
-    toast.saved(savedText(result));
+    toast.saved(correctionSavedText(result));
     void load();
   }
 

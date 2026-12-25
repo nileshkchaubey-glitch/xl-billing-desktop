@@ -942,8 +942,10 @@ export interface BillingApi {
   adjustStock(input: StockAdjustInput): Promise<StockCorrection>;
   saveStockCount(input: StockCountInput): Promise<StockCorrection>;
   fixCost(input: FixCostInput): Promise<StockCorrection>;
-  /** Cost per unit for items without a known stock cost; used by the next bills. */
-  saveTypedCosts(input: TypedCostsInput): Promise<TypedCost[]>;
+  /** The Item costs page: sale of the last 30 days and the cost used now. */
+  itemCosts(): Promise<ItemCostList>;
+  /** Costs of items without a known stock cost, and of their old bills if asked. */
+  saveItemCosts(input: ItemCostsInput): Promise<ItemCostsSaved>;
   /** Bills and lines a fill would change; writes nothing. */
   previewCostFill(input: CostFillInput): Promise<CostFillResult>;
   /** Give a cost to saved bills whose line has none (Estimated). */
@@ -1258,14 +1260,51 @@ export interface ItemCostInput {
   /** Paise per unit, more than 0. */
   costPaise: Paise;
 }
-export interface TypedCostsInput {
+export interface ItemCostsInput {
   idempotencyKey: string;
   lines: ItemCostInput[];
+  /** Give the same costs to old bills, in the same save. */
+  oldBills?: {
+    /** First bill date (YYYY-MM-DD). */
+    fromDate: string;
+    /** Also bills with a typed or filled cost that is different now. */
+    replaceEstimates: boolean;
+  } | null;
 }
 export interface TypedCost {
   itemId: string;
   costPaise: Paise;
   savedAt: string;
+}
+export interface ItemCostsSaved {
+  typed: TypedCost[];
+  /** Fix Cost corrections, for items whose stock had no cost. */
+  fixed: number;
+  oldBills: CostFillResult | null;
+}
+/** AVERAGE: from stock. ESTIMATED: the last buy cost or the typed cost. */
+export type ItemCostStatus = 'AVERAGE' | 'ESTIMATED' | 'MISSING';
+export interface ItemCostRow {
+  itemId: string;
+  itemName: string;
+  unit: string;
+  /** Sale of the last 30 days after bill discount. */
+  salePaise: Paise;
+  lastBuyRatePaise: Paise | null;
+  /** Cost per unit that a new bill uses now; null means Cost missing. */
+  costMillipaise: string | null;
+  status: ItemCostStatus;
+  /** Stock itself needs a cost: units without one are in stock, or sold out at ₹0. */
+  stockCostMissing: boolean;
+}
+export interface ItemCostList {
+  fromDate: string;
+  toDate: string;
+  salePaise: Paise;
+  /** Sale of items with a known cost, rounded down; null without a sale. */
+  knownPercent: number | null;
+  /** Active items, most sold first. */
+  rows: ItemCostRow[];
 }
 export interface CostFillInput {
   /** First bill date (YYYY-MM-DD). */
@@ -1273,6 +1312,8 @@ export interface CostFillInput {
   lines: ItemCostInput[];
   /** Also correct lines with a typed or filled cost. Stock and last buy costs never change. */
   replaceEstimates?: boolean;
+  /** Without lines: every item gives the cost it has now to its bills without one. */
+  knownCosts?: boolean;
 }
 export interface SaveCostFillInput {
   idempotencyKey: string;
@@ -1281,6 +1322,8 @@ export interface SaveCostFillInput {
 export interface CostFillResult {
   bills: number;
   lines: number;
+  /** Bills with a different typed or filled cost; changed only on request. */
+  oldCostBills: number;
 }
 export interface StockCorrectionFilter {
   kind?: StockCorrectionKind | null;
@@ -1308,6 +1351,8 @@ export interface ItemStockRow {
   hasOpening: boolean;
   hasMovements: boolean;
   purchaseRatePaise: Paise | null;
+  /** The typed cost of an item without stock rows, when newer than the last buy. */
+  typedCostPaise?: Paise | null;
   minStock: string | null;
 }
 export interface ItemStockList {

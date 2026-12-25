@@ -29,9 +29,13 @@ export function canEnterOpening(row: ItemStockRow): boolean {
   return row.active && !row.hasMovements;
 }
 
-/** Cost rate shown at first: the last buy rate, if the Item has one. */
+/**
+ * Cost rate shown at first: the cost typed on Item costs when it is newer than
+ * the last buy (Rust decides), else the last buy rate.
+ */
 export function prefillRate(row: ItemStockRow): string {
-  return row.purchaseRatePaise ? rupees(row.purchaseRatePaise) : '';
+  const rate = row.typedCostPaise ?? row.purchaseRatePaise;
+  return rate ? rupees(rate) : '';
 }
 
 /** Qty in thousandths, by the Item's qty precision (same rule as Rust). */

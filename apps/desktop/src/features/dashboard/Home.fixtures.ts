@@ -16,6 +16,7 @@ export const homeActions = () => ({
   shop: 'Synthetic Shop',
   onNewPurchase: vi.fn(),
   onOpeningStock: vi.fn(),
+  onItemCosts: vi.fn(),
   onStockReport: vi.fn(),
 });
 
