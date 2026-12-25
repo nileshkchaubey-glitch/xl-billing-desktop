@@ -350,7 +350,7 @@ fn case_5_and_9_a_bill_without_a_cost_is_left_out_and_every_group_adds_up() {
     save(&other, "2026-12-01", "b", &[(&b, "1", "480000")]);
     save(&other, "2026-12-02", "c", &[(&c, "1", "150000")]);
     // The known line of a bill with a missing cost stays out too.
-    let lines: [L<'_>; 2] = [(&d, "2", "700"), (&d, "1", "500")];
+    let lines: [L<'_>; 3] = [(&d, "2", "700"), (&a, "1", "900"), (&d, "1", "500")];
     let missing = save(&s.customer, "2026-12-03", "d", &lines);
 
     let groups = [
@@ -420,7 +420,7 @@ fn case_5_and_9_a_bill_without_a_cost_is_left_out_and_every_group_adds_up() {
     assert_eq!(
         rows(&reports[2]),
         [
-            row("Synthetic A", "25600", 1, 1),
+            row("Synthetic A", "25600", 1, 2),
             row("Synthetic B", "72000", 1, 1),
             row("Synthetic C", "-6000", 1, 1),
             row("Synthetic D", "0", 0, 1)
