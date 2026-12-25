@@ -207,6 +207,7 @@ test('item costs: Fix cost, the filter, and every window size fits', async ({
     },
   });
   await page.goto('/');
+  await goToPage(page, 'Home');
   // Home says Cost missing; its button opens only the items that need a cost.
   await page.getByRole('button', { name: 'Fill costs', exact: true }).click();
   const sheet = page.getByRole('region', { name: 'Item costs list' });
