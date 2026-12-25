@@ -94,19 +94,22 @@ fn known_cost(
 enum StockCost {
     /// No stock row yet: a typed cost can be used.
     NoStock,
-    /// Stock rows but no cost, until Fix Cost. `in_stock`: units without a cost are in stock
-    /// now, which is what the stock reports call Cost missing.
-    Missing { in_stock: bool },
+    /// Stock rows but no cost, until Fix Cost. `blocks`: units without a cost are in stock now
+    /// (Cost missing in the stock reports), or were sold out and left an average of ₹0. Then
+    /// a known cost is not enough: stock itself needs one.
+    Missing { blocks: bool },
     /// Average cost per unit, in millipaise.
     Average(i64),
 }
 
 fn stock_cost(c: &Connection, business_id: &str, item_id: &str) -> Result<StockCost, String> {
     let balance = stock::balance(c, business_id, item_id)?;
+    // Free goods in stock cost ₹0; without stock an average of ₹0 says nothing.
+    let zero = balance.unit_cost_millipaise == Some(0) && balance.qty_milli <= 0;
     Ok(match balance.unit_cost_millipaise {
-        Some(average) if !balance.cost_missing => StockCost::Average(average),
+        Some(average) if !balance.cost_missing && !zero => StockCost::Average(average),
         _ if stock::item_history(c, business_id, item_id)?.0 => StockCost::Missing {
-            in_stock: balance.cost_missing,
+            blocks: balance.cost_missing || zero,
         },
         _ => StockCost::NoStock,
     })
@@ -150,9 +153,34 @@ pub(super) fn newer_typed_costs(
     Ok(result)
 }
 
+/// The cost that was filled for this item on the bill before its edit. The saved line cost is
+/// rounded, so when the cost of now gives the same line cost, that exact one is used.
+fn filled_before(
+    c: &Connection,
+    business_id: &str,
+    invoice: &Invoice,
+    item_id: &str,
+) -> Result<Option<KnownCost>, String> {
+    let old = store::filled_before(c, &invoice.id, invoice.revision, item_id)?;
+    let Some((cost_paise, qty_milli)) = old.filter(|(cost, _)| *cost > 0) else {
+        return Ok(None);
+    };
+    let same = |now: &KnownCost| {
+        lot_cost(now.cost_paise, now.qty_milli, qty_milli).is_ok_and(|cost| cost == cost_paise)
+    };
+    let (_, now) = cost_now(c, business_id, item_id)?;
+    let exact = now.filter(same).map(|now| (now.cost_paise, now.qty_milli));
+    let (cost_paise, qty_milli) = exact.unwrap_or((cost_paise, qty_milli));
+    Ok(Some(KnownCost {
+        cost_paise,
+        qty_milli,
+        source: "FILLED",
+    }))
+}
+
 /// Freeze the known cost of the lines that stock left without one. Runs in the transaction of
-/// the bill. An edit keeps the cost that was filled for the old revision when nothing is known
-/// for the item. A line with nothing at all gets no row: its cost is missing, never ₹0.
+/// the bill. An edit keeps the cost that the owner filled for the old revision. A line with
+/// nothing known gets no row: its cost is missing, never ₹0.
 pub(super) fn freeze_sale(
     tx: &Transaction<'_>,
     business_id: &str,
@@ -164,15 +192,9 @@ pub(super) fn freeze_sale(
         let line = &invoice.lines[*position];
         let item_id = line.item_id.as_str();
         if !known.contains_key(item_id) {
-            let cost = match known_cost(tx, business_id, item_id)? {
-                Some(cost) => Some(cost),
-                None => store::filled_before(tx, &invoice.id, invoice.revision, item_id)?.map(
-                    |(cost_paise, qty_milli)| KnownCost {
-                        cost_paise,
-                        qty_milli,
-                        source: "FILLED",
-                    },
-                ),
+            let cost = match filled_before(tx, business_id, invoice, item_id)? {
+                Some(filled) => Some(filled),
+                None => known_cost(tx, business_id, item_id)?,
             };
             known.insert(item_id, cost);
         }
@@ -442,11 +464,12 @@ impl Backend {
             .ok_or("Today's date is not supported")?
             .to_string();
         let sales = item_sales(&tx, &business, &from_date, &to_date)?;
-        let mut known_sale = 0_i64;
+        let (mut all_sale, mut known_sale) = (0_i64, 0_i64);
         let mut rows = Vec::new();
-        for item in store::items(&tx, &business)? {
+        for item in store::active_items(&tx, &business)? {
             let sale = sales.get(&item.id).copied().unwrap_or(0);
             let (stock, known) = cost_now(&tx, &business, &item.id)?;
+            all_sale = all_sale.checked_add(sale).ok_or(SALE_LIMIT)?;
             if known.is_some() {
                 known_sale = known_sale.checked_add(sale).ok_or(SALE_LIMIT)?;
             }
@@ -466,18 +489,12 @@ impl Backend {
                     (_, Some(_)) => ItemCostStatus::Estimated,
                     (_, None) => ItemCostStatus::Missing,
                 },
-                stock_cost_missing: stock == StockCost::Missing { in_stock: true },
+                stock_cost_missing: stock == StockCost::Missing { blocks: true },
             };
-            if item.active {
-                rows.push((sale, row));
-            }
+            rows.push((sale, row));
         }
         // Items come by name, so items with the same sale stay by name.
         rows.sort_by_key(|(sale, _)| std::cmp::Reverse(*sale));
-        let all_sale = sales
-            .values()
-            .try_fold(0_i64, |sum, sale| sum.checked_add(*sale))
-            .ok_or(SALE_LIMIT)?;
         // Rounded down: 100% only when every sold item has a cost.
         let percent = |known: i64| i64::try_from(i128::from(known) * 100 / i128::from(all_sale));
         Ok(ItemCostList {

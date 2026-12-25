@@ -806,7 +806,7 @@ dto!(ItemCostList {
     /// The last 30 days, today included.
     from_date: String,
     to_date: String,
-    /// Sale of those days after bill discount, without imported bills.
+    /// Sale of these items in those days after bill discount, without imported bills.
     sale_paise: String,
     /// Sale of the items with a known cost as a whole percent, rounded down; None without a sale.
     known_percent: Option<i64>,
@@ -830,7 +830,7 @@ dto!(ItemCostRow {
     /// Cost per unit that a new bill uses now; None means Cost missing.
     cost_millipaise: Option<String>,
     status: ItemCostStatus,
-    /// Units without a cost are in stock now: their value is wrong until a cost is typed.
+    /// Stock itself needs a cost: units without one are in stock, or sold out at ₹0.
     stock_cost_missing: bool
 });
 

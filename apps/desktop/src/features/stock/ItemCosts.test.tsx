@@ -144,12 +144,18 @@ it('saves with the keyboard only, and the old bills get the cost', async () => {
 });
 
 it('keeps old bills as they are when the tick is off', async () => {
-  const { api, user } = show();
-  await user.type(await box('Spoon'), '1.5');
+  const { api, user } = show({
+    previewCostFill: vi.fn().mockResolvedValue(bills(40)),
+  });
+  const spoon = await box('Spoon');
+  const known = { name: 'Give cost to 40 old bills' };
+  expect(await screen.findByRole('button', known)).toBeVisible();
   await user.click(
     screen.getByRole('checkbox', { name: 'Give this cost to old bills' }),
   );
   expect(screen.getByText('Old bills stay as they are.')).toBeVisible();
+  expect(screen.queryByRole('button', known)).toBeNull();
+  await user.type(spoon, '1.5');
   await user.keyboard('{Control>}s{/Control}');
   await waitFor(() =>
     expect(api.saveItemCosts).toHaveBeenCalledWith(

@@ -1146,3 +1146,100 @@ fn opening_stock_starts_with_the_typed_cost_only_when_it_is_the_newer_one() {
     opening(&s, &cup, "5", "95");
     assert_eq!(typed(&s), None);
 }
+
+fn kg_item(s: &Shop, name: &str) -> String {
+    s.db.create_item(ItemInput {
+        name: name.into(),
+        unit: "kg".into(),
+        sale_rate_paise: "2000".into(),
+        qty_precision: 3,
+        brand: "".into(),
+        packing: "".into(),
+    })
+    .unwrap()
+    .id
+}
+
+#[test]
+fn a_filled_cost_wins_over_an_older_typed_one_and_is_not_rounded_twice() {
+    let s = shop();
+    let jar = item(&s, "Synthetic Jar");
+    let other = item(&s, "Synthetic Other");
+    type_cost(&s, "old", &jar, "9000").unwrap();
+    let early = sell_on(&s, "2026-10-20", &jar, "2");
+    // Stock starts and the item goes below zero, so the next cost is a Fix Cost.
+    opening(&s, &other, "1", "100");
+    sell(&s, "below", &jar, "1");
+    let from = Some("2026-04-01");
+    let saved = save_costs(&s, "new", &[(&jar, "9500")], from, true).unwrap();
+    assert_eq!((saved.fixed, saved.old_bills), (1, Some(filled(2, 2, 2))));
+    let mut input = sale_input(&s, "edit", &jar, "3");
+    input.invoice_date = "2026-10-20".into();
+    s.db.amend_invoice(AmendInvoiceInput {
+        invoice_id: early.id.clone(),
+        expected_revision: 1,
+        input,
+        reason: "Synthetic edit".into(),
+    })
+    .unwrap();
+    assert_eq!(
+        saved_costs(&s, &early.id),
+        [
+            cost_row(1, 1, 18_000, "TYPED"),
+            cost_row(1, 2, 19_000, "FILLED"),
+            cost_row(2, 1, 28_500, "FILLED")
+        ]
+    );
+
+    // 10 g at 12.55 a kg is 13 paise; 100 kg is 1,255.00 and not 1,300.00.
+    let rice = kg_item(&s, "Synthetic Rice");
+    let bill = sell_on(&s, "2026-10-21", &rice, "0.010");
+    save_costs(&s, "rice", &[(&rice, "1255")], from, false).unwrap();
+    let edited = edit_sale(&s, &bill, &rice, "100");
+    assert_eq!(
+        saved_costs(&s, &edited.id),
+        [
+            cost_row(1, 1, 13, "FILLED"),
+            cost_row(2, 1, 125_500, "FILLED")
+        ]
+    );
+    // 1 g at 4.00 is 0 paise: that never becomes the cost of 10 kg.
+    let salt = kg_item(&s, "Synthetic Salt");
+    let bill = sell_on(&s, "2026-10-22", &salt, "0.001");
+    let only_fill = fill_input("2026-04-01", &salt, "400", false);
+    assert_eq!(fill(&s, "salt", only_fill), (1, 1));
+    let edited = edit_sale(&s, &bill, &salt, "10");
+    assert_eq!(saved_costs(&s, &edited.id), [cost_row(1, 1, 0, "FILLED")]);
+}
+
+#[test]
+fn stock_without_a_cost_that_is_sold_out_still_needs_one() {
+    let s = shop();
+    let jar = item(&s, "Synthetic Jar");
+    let open = |item: &str, rate: Option<&str>| {
+        s.db.save_opening_stock(OpeningStockInput {
+            idempotency_key: format!("open-{item}"),
+            start_date: "2026-11-01".into(),
+            lines: vec![OpeningStockLine {
+                item_id: item.into(),
+                qty: "10".into(),
+                cost_rate_paise: rate.map(Into::into),
+            }],
+        })
+        .unwrap()
+    };
+    open(&jar, None);
+    let missing = (ItemCostStatus::Missing, None, true);
+    for qty in ["2", "8", "1"] {
+        sell(&s, qty, &jar, qty);
+        assert_eq!(page_row(&s, &jar), missing, "after {qty}");
+    }
+    let saved = save_costs(&s, "jar", &[(&jar, "500")], None, false).unwrap();
+    assert_eq!(saved.fixed, 1);
+    let average = ItemCostStatus::Average;
+    assert_eq!(page_row(&s, &jar), (average, Some("500000".into()), false));
+    // Free goods in stock do cost 0.
+    let gift = item(&s, "Synthetic Gift");
+    open(&gift, Some("0"));
+    assert_eq!(page_row(&s, &gift), (average, Some("0".into()), false));
+}

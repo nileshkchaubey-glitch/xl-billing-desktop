@@ -248,15 +248,18 @@ export function StockSummaryReport({
               {
                 label: 'Cost missing',
                 value: result.costMissingCount,
-                note: result.costMissingCount > 0 && onItemCosts && (
-                  <button
-                    type="button"
-                    className="text-button no-print"
-                    onClick={onItemCosts}
-                  >
-                    Fill costs
-                  </button>
-                ),
+                // Item costs lists active items as they are now.
+                note: onItemCosts &&
+                  !result.asOfDate &&
+                  result.rows.some((row) => row.active && row.costMissing) && (
+                    <button
+                      type="button"
+                      className="text-button no-print"
+                      onClick={onItemCosts}
+                    >
+                      Fill costs
+                    </button>
+                  ),
               },
             ]}
           />

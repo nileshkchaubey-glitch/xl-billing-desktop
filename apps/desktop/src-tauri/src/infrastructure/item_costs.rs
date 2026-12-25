@@ -126,23 +126,21 @@ pub(crate) struct CostItem {
     pub(crate) id: String,
     pub(crate) name: String,
     pub(crate) unit: String,
-    pub(crate) active: bool,
     pub(crate) last_buy_rate_paise: Option<i64>,
 }
 
-/// Every item by name.
-pub(crate) fn items(c: &Connection, business_id: &str) -> Result<Vec<CostItem>, String> {
+/// Active items by name.
+pub(crate) fn active_items(c: &Connection, business_id: &str) -> Result<Vec<CostItem>, String> {
     rows(
         c,
-        "SELECT id,name,unit,is_active,purchase_rate_paise FROM items WHERE business_id=?1 ORDER BY name COLLATE NOCASE,id",
+        "SELECT id,name,unit,purchase_rate_paise FROM items WHERE business_id=?1 AND is_active=1 ORDER BY name COLLATE NOCASE,id",
         [business_id],
         |r| {
             Ok(CostItem {
                 id: r.get(0)?,
                 name: r.get(1)?,
                 unit: r.get(2)?,
-                active: r.get(3)?,
-                last_buy_rate_paise: r.get(4)?,
+                last_buy_rate_paise: r.get(3)?,
             })
         },
     )

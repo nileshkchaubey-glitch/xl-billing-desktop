@@ -173,7 +173,7 @@ export function ItemCosts({
       ? { fromDate, lines, replaceEstimates: replace }
       : null;
   const knownFill: CostFillInput | null =
-    costs && fromDate && !dirty
+    costs && oldBills && fromDate && !dirty
       ? { fromDate, lines: [], knownCosts: true }
       : null;
   const count = useBillCount(api, typedFill ?? knownFill, saves);
@@ -316,6 +316,8 @@ export function ItemCosts({
   }
 
   function countText() {
+    if (!oldBills) return 'Old bills stay as they are.';
+    if (!fromDate) return 'Type the date of the first bill.';
     if (count?.error) return count.error;
     if (typedFill) {
       if (!count) return 'Counting old bills…';
@@ -323,12 +325,7 @@ export function ItemCosts({
         ? `${countOf(bills, 'old bill')} will get ${lines.length === 1 ? 'this cost' : 'these costs'} as Estimated.`
         : 'No old bill needs this cost.';
     }
-    if (dirty)
-      return !oldBills
-        ? 'Old bills stay as they are.'
-        : !fromDate
-          ? 'Type the date of the first bill.'
-          : '';
+    if (dirty) return '';
     return bills
       ? `${countOf(bills, 'old bill')} ${bills === 1 ? 'has' : 'have'} no cost, but the items have one now.`
       : 'Type a cost to see how many old bills get it.';
@@ -378,7 +375,8 @@ export function ItemCosts({
             }}
           />
           <span>
-            Also change {countOf(oldCostBills, 'bill')} with an old cost
+            Also change {count ? countOf(oldCostBills, 'bill') : 'bills'} with
+            an old cost
           </span>
         </label>
       )}

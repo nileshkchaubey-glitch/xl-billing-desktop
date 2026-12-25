@@ -1294,7 +1294,7 @@ export interface ItemCostRow {
   /** Cost per unit that a new bill uses now; null means Cost missing. */
   costMillipaise: string | null;
   status: ItemCostStatus;
-  /** Units without a cost are in stock: their value is wrong until one is typed. */
+  /** Stock itself needs a cost: units without one are in stock, or sold out at ₹0. */
   stockCostMissing: boolean;
 }
 export interface ItemCostList {
