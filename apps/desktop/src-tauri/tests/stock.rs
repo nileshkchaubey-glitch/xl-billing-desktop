@@ -379,9 +379,17 @@ fn imported_invoices_post_nothing_and_stay_blocked() {
             cost_paise: "100".into(),
         }],
         replace_estimates: true,
+        known_costs: false,
     };
     let left_out = s.db.preview_cost_fill(fill).unwrap();
-    assert_eq!(left_out, CostFillResult { bills: 0, lines: 0 });
+    assert_eq!(
+        left_out,
+        CostFillResult {
+            bills: 0,
+            lines: 0,
+            old_cost_bills: 0
+        }
+    );
     ledger_ok(&s);
 }
 

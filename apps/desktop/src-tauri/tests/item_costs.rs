@@ -467,10 +467,12 @@ fn cost_row(revision: i64, version: i64, cost: i64, source: &str) -> (i64, i64, 
 }
 
 fn type_cost(s: &Shop, key: &str, item: &str, cost: &str) -> Result<Vec<TypedCost>, String> {
-    s.db.save_typed_costs(TypedCostsInput {
+    s.db.save_item_costs(ItemCostsInput {
         idempotency_key: key.into(),
         lines: vec![item_cost(item, cost)],
+        old_bills: None,
     })
+    .map(|saved| saved.typed)
 }
 
 fn item_cost(item: &str, cost: &str) -> ItemCostInput {
@@ -485,6 +487,7 @@ fn fill_input(from: &str, item: &str, cost: &str, replace: bool) -> CostFillInpu
         from_date: from.into(),
         lines: vec![item_cost(item, cost)],
         replace_estimates: replace,
+        known_costs: false,
     }
 }
 
@@ -693,7 +696,14 @@ fn filling_old_bills_is_counted_safe_to_retry_and_can_be_corrected() {
             fill: june(cost, false),
         })
     };
-    assert_eq!(again("90").unwrap(), CostFillResult { bills: 2, lines: 2 });
+    assert_eq!(
+        again("90").unwrap(),
+        CostFillResult {
+            bills: 2,
+            lines: 2,
+            old_cost_bills: 0
+        }
+    );
     assert!(again("91").is_err());
     assert_eq!(saved_costs(&s, &first.id).len(), 1);
 
@@ -794,4 +804,338 @@ fn old_purchases_give_an_estimate_by_the_same_shares() {
         (0, 0)
     );
     assert!(saved_costs(&s, "i").is_empty());
+}
+
+// The Item costs page (#243).
+
+fn day(days_ago: i64) -> String {
+    let india = chrono::FixedOffset::east_opt(19_800).unwrap();
+    let day = chrono::Utc::now().with_timezone(&india) - chrono::Duration::days(days_ago);
+    day.format("%Y-%m-%d").to_string()
+}
+
+fn sell_on(s: &Shop, date: &str, item: &str, qty: &str) -> Invoice {
+    let mut input = sale_input(s, &format!("{date}-{item}-{qty}"), item, qty);
+    input.invoice_date = date.into();
+    s.db.create_invoice(input).unwrap()
+}
+
+fn save_costs(
+    s: &Shop,
+    key: &str,
+    lines: &[(&str, &str)],
+    from: Option<&str>,
+    replace: bool,
+) -> Result<ItemCostsSaved, String> {
+    s.db.save_item_costs(ItemCostsInput {
+        idempotency_key: key.into(),
+        lines: lines.iter().map(|(i, c)| item_cost(i, c)).collect(),
+        old_bills: from.map(|from| OldBills {
+            from_date: from.into(),
+            replace_estimates: replace,
+        }),
+    })
+}
+
+/// (status, cost per unit, stock has no cost) of an item on the page.
+fn page_row(s: &Shop, item: &str) -> (ItemCostStatus, Option<String>, bool) {
+    let list = s.db.item_costs().unwrap();
+    let row = list.rows.into_iter().find(|r| r.item_id == item).unwrap();
+    (row.status, row.cost_millipaise, row.stock_cost_missing)
+}
+
+fn filled(bills: i64, lines: i64, old_cost_bills: i64) -> CostFillResult {
+    CostFillResult {
+        bills,
+        lines,
+        old_cost_bills,
+    }
+}
+
+#[test]
+fn the_page_says_for_how_much_of_the_sale_a_cost_is_known() {
+    let s = shop();
+    let none = s.db.item_costs().unwrap();
+    assert_eq!((none.sale_paise.as_str(), none.known_percent), ("0", None));
+
+    // The proof of #243: sale in rupees, 2.00 a piece. Cup, Bag and Foil have a cost.
+    let names = ["Cup", "Bag", "Foil", "Spoon", "Tissue", "Straw"];
+    let ids = names.map(|name| item(&s, name));
+    let [cup, bag, foil, spoon, tissue, straw] = ids.each_ref().map(String::as_str);
+    let rupees = ["38000", "27000", "21000", "8000", "3000", "3000"];
+    opening(&s, cup, "20000", "108");
+    opening(&s, bag, "20000", "118");
+    buy(&s, "foil", &[(foil, "100", "224")], "0", "");
+    for (id, sale) in ids.iter().zip(rupees) {
+        let half = (sale.parse::<i64>().unwrap() / 2).to_string();
+        // The last 30 days: today and 29 days ago are in, 30 days ago is out.
+        if id != tissue {
+            sell_on(&s, &day(0), id, &half);
+        } else {
+            let mut sale = sale_input(&s, "discount", id, "1600");
+            sale.invoice_date = day(29);
+            sale.discount.value = "20000".into();
+            s.db.create_invoice(sale).unwrap();
+        }
+    }
+    sell_on(&s, &day(30), straw, "900000");
+    let cancelled = sell_on(&s, &day(1), straw, "900000");
+    s.db.cancel_invoice(CancelInvoiceInput {
+        invoice_id: cancelled.id,
+        expected_revision: 1,
+        idempotency_key: "cancel".into(),
+        reason: "Synthetic".into(),
+    })
+    .unwrap();
+
+    let list = s.db.item_costs().unwrap();
+    assert_eq!((list.from_date, list.to_date), (day(29), day(0)));
+    // 1,00,000.00 in all; the Tissue bill is 3,200.00 less 200.00 discount.
+    assert_eq!(list.sale_paise, "10000000");
+    assert_eq!(list.known_percent, Some(86));
+    let order: Vec<&str> = list.rows.iter().map(|r| r.item_name.as_str()).collect();
+    assert_eq!(order, ["Cup", "Bag", "Foil", "Spoon", "Straw", "Tissue"]);
+    assert_eq!(list.rows[0].sale_paise, "3800000");
+    assert_eq!(list.rows[2].last_buy_rate_paise.as_deref(), Some("224"));
+
+    let status = |item| page_row(&s, item);
+    let cost = |millipaise: &str| Some(millipaise.to_string());
+    let average = ItemCostStatus::Average;
+    assert_eq!(status(cup), (average, cost("108000"), false));
+    assert_eq!(status(spoon).0, ItemCostStatus::Missing);
+
+    let lines = [(spoon, "60"), (tissue, "70")];
+    save_costs(&s, "fill", &lines, Some(&day(60)), false).unwrap();
+    assert_eq!(s.db.item_costs().unwrap().known_percent, Some(97));
+}
+
+#[test]
+fn a_cost_from_the_page_is_typed_or_fixes_stock_and_never_changes_an_average() {
+    let s = shop();
+    let new = item(&s, "Synthetic New");
+    let jar = item(&s, "Synthetic Jar");
+    let cup = item(&s, "Synthetic Cup");
+    // Before stock: nothing is needed but the cost itself.
+    let saved = save_costs(&s, "typed", &[(&new, "90")], None, false).unwrap();
+    assert_eq!(
+        (saved.typed.len(), saved.fixed, saved.old_bills),
+        (1, 0, None)
+    );
+    let estimated = ItemCostStatus::Estimated;
+    assert_eq!(page_row(&s, &new), (estimated, Some("90000".into()), false));
+    let bill = sell(&s, "new", &new, "10");
+    assert_eq!(saved_costs(&s, &bill.id), [cost_row(1, 1, 900, "TYPED")]);
+
+    opening(&s, &cup, "10", "100");
+    s.db.save_opening_stock(OpeningStockInput {
+        idempotency_key: "jar-open".into(),
+        start_date: "2026-11-01".into(),
+        lines: vec![OpeningStockLine {
+            item_id: jar.clone(),
+            qty: "10".into(),
+            cost_rate_paise: None,
+        }],
+    })
+    .unwrap();
+    assert_eq!(page_row(&s, &jar), (ItemCostStatus::Missing, None, true));
+    let missing = sell(&s, "jar", &jar, "2");
+    // One item has an average: nothing of the list is saved.
+    let both = [(jar.as_str(), "500"), (cup.as_str(), "5")];
+    let error = save_costs(&s, "both", &both, Some("2026-04-01"), true).unwrap_err();
+    assert!(
+        error.contains("Synthetic Cup has an average cost"),
+        "{error}"
+    );
+    assert_eq!(page_row(&s, &jar), (ItemCostStatus::Missing, None, true));
+
+    let fix = || save_costs(&s, "jar", &[(&jar, "500")], Some("2026-04-01"), false).unwrap();
+    let saved = fix();
+    assert_eq!((saved.typed.len(), saved.fixed), (0, 1));
+    assert_eq!(saved.old_bills, Some(filled(1, 1, 0)));
+    assert_eq!(fix(), saved);
+    let average = ItemCostStatus::Average;
+    assert_eq!(page_row(&s, &jar), (average, Some("500000".into()), false));
+    stocked(&s.db, &jar, "8", "4000");
+    // The ledger row of the old sale stays; its cost is the filled one.
+    assert_eq!(values(&s.path, &missing.id), [row("SALE", 0)]);
+    assert_eq!(
+        saved_costs(&s, &missing.id),
+        [cost_row(1, 1, 1_000, "FILLED")]
+    );
+    let page = s.db.list_stock_corrections(StockCorrectionFilter {
+        kind: Some("FIX_COST".into()),
+        from_date: None,
+        to_date: None,
+        offset: 0,
+        limit: 10,
+    });
+    let page = page.unwrap();
+    assert_eq!(page.total_rows, 1);
+    assert_eq!(page.rows[0].reason, "Other: Cost entered on Item costs");
+    s.db.health().unwrap();
+}
+
+#[test]
+fn an_edit_keeps_the_cost_that_was_filled_for_the_bill() {
+    let s = shop();
+    // Stock without a cost gets a Fix Cost, so the item has no typed cost afterwards.
+    let jar = item(&s, "Synthetic Jar");
+    let cup = item(&s, "Synthetic Cup");
+    let early = sell_on(&s, "2026-10-20", &jar, "2");
+    let unknown = sell(&s, "unknown", &cup, "3");
+    s.db.save_opening_stock(OpeningStockInput {
+        idempotency_key: "jar-open".into(),
+        start_date: "2026-11-01".into(),
+        lines: vec![OpeningStockLine {
+            item_id: jar.clone(),
+            qty: "10".into(),
+            cost_rate_paise: None,
+        }],
+    })
+    .unwrap();
+    let from = Some("2026-04-01");
+    save_costs(&s, "jar", &[(&jar, "500")], from, false).unwrap();
+    // A fill alone, without saving the cost on the item.
+    fill(&s, "cup", fill_input("2026-04-01", &cup, "90", false));
+
+    let edited = |invoice: &Invoice, item: &str, qty: &str| {
+        let mut input = sale_input(&s, &format!("edit-{}", invoice.revision), item, qty);
+        input.idempotency_key += &invoice.id;
+        input.invoice_date = invoice.invoice_date.clone();
+        s.db.amend_invoice(AmendInvoiceInput {
+            invoice_id: invoice.id.clone(),
+            expected_revision: invoice.revision,
+            input,
+            reason: "Synthetic edit".into(),
+        })
+        .unwrap()
+    };
+    let second = edited(&early, &jar, "4");
+    edited(&second, &jar, "5");
+    assert_eq!(
+        saved_costs(&s, &early.id),
+        [
+            cost_row(1, 1, 1_000, "FILLED"),
+            cost_row(2, 1, 2_000, "FILLED"),
+            cost_row(3, 1, 2_500, "FILLED")
+        ]
+    );
+    edited(&unknown, &cup, "10");
+    assert_eq!(
+        saved_costs(&s, &unknown.id),
+        [cost_row(1, 1, 270, "FILLED"), cost_row(2, 1, 900, "FILLED")]
+    );
+    // Another item on the bill does not take that cost.
+    let lid = item(&s, "Synthetic Lid");
+    let other = sell(&s, "other", &cup, "1");
+    assert!(saved_costs(&s, &other.id).is_empty());
+    fill(&s, "again", fill_input("2026-04-01", &cup, "90", false));
+    edited(&other, &lid, "1");
+    assert_eq!(saved_costs(&s, &other.id), [cost_row(1, 1, 90, "FILLED")]);
+    s.db.health().unwrap();
+}
+
+#[test]
+fn items_with_a_cost_can_give_it_to_their_old_bills() {
+    let s = shop();
+    let [cup, jar, free, lid] = ["Cup", "Jar", "Free", "Lid"].map(|name| item(&s, name));
+    // Saved before anything was known, as every bill of an older app version.
+    let cup_bill = sell_on(&s, "2026-06-10", &cup, "3");
+    let jar_bill = sell_on(&s, "2026-06-11", &jar, "2");
+    sell_on(&s, "2026-03-31", &jar, "2");
+    sell_on(&s, "2026-06-12", &free, "2");
+    let lid_bill = sell_on(&s, "2026-06-13", &lid, "2");
+    let known = |from: &str| CostFillInput {
+        from_date: from.into(),
+        lines: vec![],
+        replace_estimates: false,
+        known_costs: true,
+    };
+    assert_eq!(
+        s.db.preview_cost_fill(known("2026-04-01")).unwrap(),
+        filled(0, 0, 0)
+    );
+
+    // Cup: an average of 33.333 paise from stock. Jar: 1.08 from the last buy, freight in.
+    s.db.save_opening_stock(OpeningStockInput {
+        idempotency_key: "open".into(),
+        start_date: "2026-11-01".into(),
+        lines: vec![OpeningStockLine {
+            item_id: cup.clone(),
+            qty: "2".into(),
+            cost_rate_paise: Some("20".into()),
+        }],
+    })
+    .unwrap();
+    buy(&s, "cup", &[(&cup, "1", "60")], "0", "");
+    assert_eq!(
+        page_row(&s, &cup),
+        (ItemCostStatus::Average, Some("33333".into()), false)
+    );
+    buy(&s, "free", &[(&free, "5", "0")], "0", "");
+    let jar_cost = buy(&s, "jar", &[(&jar, "100", "100")], "200", "1000");
+    assert_eq!(costs(&jar_cost), [Some("10800")]);
+
+    assert_eq!(fill(&s, "known", known("2026-04-01")), (2, 2));
+    assert_eq!(
+        saved_costs(&s, &cup_bill.id),
+        [cost_row(1, 1, 100, "FILLED")]
+    );
+    assert_eq!(
+        saved_costs(&s, &jar_bill.id),
+        [cost_row(1, 1, 216, "FILLED")]
+    );
+    assert!(saved_costs(&s, &lid_bill.id).is_empty());
+    assert_eq!(fill(&s, "twice", known("2026-04-01")), (0, 0));
+    let mut both = known("2026-04-01");
+    both.lines = vec![item_cost(&lid, "5")];
+    assert!(s.db.preview_cost_fill(both).is_err());
+
+    // A new cost says how many bills have the old one, and changes them only on request.
+    let preview = |cost: &str, replace| {
+        let input = fill_input("2026-04-01", &lid, cost, replace);
+        s.db.preview_cost_fill(input).unwrap()
+    };
+    save_costs(&s, "lid", &[(&lid, "50")], Some("2026-04-01"), false).unwrap();
+    assert_eq!(preview("50", true), filled(0, 0, 0));
+    assert_eq!(preview("60", false), filled(0, 0, 1));
+    assert_eq!(preview("60", true), filled(1, 1, 1));
+    let change = |key, replace| save_costs(&s, key, &[(&lid, "60")], Some("2026-04-01"), replace);
+    assert_eq!(
+        change("keep", false).unwrap().old_bills,
+        Some(filled(0, 0, 1))
+    );
+    assert_eq!(
+        change("change", true).unwrap().old_bills,
+        Some(filled(1, 1, 1))
+    );
+    assert_eq!(
+        saved_costs(&s, &lid_bill.id),
+        [cost_row(1, 1, 100, "FILLED"), cost_row(1, 2, 120, "FILLED")]
+    );
+    s.db.health().unwrap();
+}
+
+#[test]
+fn opening_stock_starts_with_the_typed_cost_only_when_it_is_the_newer_one() {
+    let s = shop();
+    let cup = item(&s, "Synthetic Cup");
+    let typed = |s: &Shop| {
+        let rows = s.db.item_stock().unwrap().rows;
+        rows[0].typed_cost_paise.clone()
+    };
+    assert_eq!(typed(&s), None);
+    type_cost(&s, "one", &cup, "90").unwrap();
+    assert_eq!(typed(&s).as_deref(), Some("90"));
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    buy(&s, "buy", &[(&cup, "10", "100")], "0", "50");
+    assert_eq!(typed(&s), None);
+    // The page shows the last buy cost, freight in, beside the supplier's rate.
+    let last_buy = (ItemCostStatus::Estimated, Some("105000".into()), false);
+    assert_eq!(page_row(&s, &cup), last_buy);
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    type_cost(&s, "two", &cup, "95").unwrap();
+    assert_eq!(typed(&s).as_deref(), Some("95"));
+    opening(&s, &cup, "5", "95");
+    assert_eq!(typed(&s), None);
 }

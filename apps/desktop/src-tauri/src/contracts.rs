@@ -703,6 +703,8 @@ dto!(ItemStockRow {
     has_opening: bool,
     has_movements: bool,
     purchase_rate_paise: Option<String>,
+    /// Cost typed by the owner, on an item without stock rows, when it is newer than the last buy.
+    typed_cost_paise: Option<String>,
     min_stock: Option<String>
 });
 dto!(ItemStockList {
@@ -752,14 +754,31 @@ dto!(ItemCostInput {
     item_id: String,
     cost_paise: String
 });
-dto!(TypedCostsInput {
+dto!(ItemCostsInput {
     idempotency_key: String,
-    lines: Vec<ItemCostInput>
+    lines: Vec<ItemCostInput>,
+    /// Give the same costs to old bills, in the same save.
+    #[serde(default)]
+    old_bills: Option<OldBills>
+});
+dto!(OldBills {
+    /// First bill date (YYYY-MM-DD).
+    from_date: String,
+    /// Also bills with a typed or filled cost that is different now.
+    #[serde(default)]
+    replace_estimates: bool
 });
 dto!(TypedCost {
     item_id: String,
     cost_paise: String,
     saved_at: String
+});
+dto!(ItemCostsSaved {
+    /// Items without stock rows: the typed cost is saved on the item.
+    typed: Vec<TypedCost>,
+    /// Items whose stock had no cost: this many Fix Cost corrections.
+    fixed: i64,
+    old_bills: Option<CostFillResult>
 });
 dto!(CostFillInput {
     /// First bill date (YYYY-MM-DD).
@@ -767,7 +786,10 @@ dto!(CostFillInput {
     lines: Vec<ItemCostInput>,
     /// Also correct lines with a typed or filled cost. Stock and last buy costs never change.
     #[serde(default)]
-    replace_estimates: bool
+    replace_estimates: bool,
+    /// No lines typed: every item gives the cost it has now to its bills without one.
+    #[serde(default)]
+    known_costs: bool
 });
 dto!(SaveCostFillInput {
     idempotency_key: String,
@@ -775,7 +797,41 @@ dto!(SaveCostFillInput {
 });
 dto!(CostFillResult {
     bills: i64,
-    lines: i64
+    lines: i64,
+    /// Bills with a typed or filled cost that is different; changed only on request.
+    old_cost_bills: i64
+});
+// The Item costs page (#243).
+dto!(ItemCostList {
+    /// The last 30 days, today included.
+    from_date: String,
+    to_date: String,
+    /// Sale of those days after bill discount, without imported bills.
+    sale_paise: String,
+    /// Sale of the items with a known cost as a whole percent, rounded down; None without a sale.
+    known_percent: Option<i64>,
+    /// Active items, most sold first.
+    rows: Vec<ItemCostRow>
+});
+/// Average: from stock. Estimated: the last buy cost or the typed cost.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ItemCostStatus {
+    Average,
+    Estimated,
+    Missing,
+}
+dto!(ItemCostRow {
+    item_id: String,
+    item_name: String,
+    unit: String,
+    sale_paise: String,
+    last_buy_rate_paise: Option<String>,
+    /// Cost per unit that a new bill uses now; None means Cost missing.
+    cost_millipaise: Option<String>,
+    status: ItemCostStatus,
+    /// The item has stock rows and stock has no cost: a cost typed here is a Fix Cost.
+    stock_cost_missing: bool
 });
 
 // Purchase bills (#97, migration 0014, spec #48 section 5, FIN-14). Money is decimal-string

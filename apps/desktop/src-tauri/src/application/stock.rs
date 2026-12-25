@@ -486,7 +486,12 @@ impl Backend {
     pub fn item_stock(&self) -> Result<ItemStockList, String> {
         let c = self.connection()?;
         let business = required_business(&c)?;
-        stock::item_stock_list(&c, &business.id)
+        let mut list = stock::item_stock_list(&c, &business.id)?;
+        let typed = item_costs::newer_typed_costs(&c, &business.id)?;
+        for row in list.rows.iter_mut().filter(|row| !row.has_movements) {
+            row.typed_cost_paise = typed.get(&row.item_id).map(|cost| cost.to_string());
+        }
+        Ok(list)
     }
 
     /// One Item's stock ledger, newest first.

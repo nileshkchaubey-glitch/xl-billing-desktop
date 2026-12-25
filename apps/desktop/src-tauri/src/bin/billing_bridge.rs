@@ -107,8 +107,9 @@ fn dispatch(db: &Backend, command: &str, args: Value) -> Result<Value, String> {
             ser(db.save_stock_count(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
         }
         "fix_cost" => ser(db.fix_cost(serde_json::from_value(input).map_err(|e| e.to_string())?)?),
-        "save_typed_costs" => {
-            ser(db.save_typed_costs(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
+        "item_costs" => ser(db.item_costs()?),
+        "save_item_costs" => {
+            ser(db.save_item_costs(serde_json::from_value(input).map_err(|e| e.to_string())?)?)
         }
         "preview_cost_fill" => {
             ser(db.preview_cost_fill(serde_json::from_value(input).map_err(|e| e.to_string())?)?)

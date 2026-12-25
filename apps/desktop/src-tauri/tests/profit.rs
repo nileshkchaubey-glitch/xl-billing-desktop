@@ -177,12 +177,13 @@ fn fix(s: &Shop, key: &str, item: &str, rate: &str) {
 }
 
 fn type_cost(s: &Shop, item: &str, cost: &str) {
-    s.db.save_typed_costs(TypedCostsInput {
+    s.db.save_item_costs(ItemCostsInput {
         idempotency_key: format!("type-{item}"),
         lines: vec![ItemCostInput {
             item_id: item.into(),
             cost_paise: cost.into(),
         }],
+        old_bills: None,
     })
     .unwrap();
 }
