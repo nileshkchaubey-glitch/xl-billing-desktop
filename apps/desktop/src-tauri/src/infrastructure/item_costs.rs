@@ -9,8 +9,6 @@ pub(crate) const REQUEST: &str = "item_cost_request";
 
 pub(crate) struct ItemPurchase {
     pub(crate) id: String,
-    pub(crate) discount_paise: i64,
-    pub(crate) charges_paise: i64,
     /// When the bill was first saved: a later edit of its notes is not a newer cost.
     pub(crate) saved_at: String,
 }
@@ -22,15 +20,13 @@ pub(crate) fn item_purchases(
     item_id: &str,
 ) -> Result<Vec<ItemPurchase>, String> {
     let mut s = c
-        .prepare_cached("SELECT id,discount_paise,other_charges_paise,created_at FROM purchase_bills WHERE id IN (SELECT purchase_id FROM purchase_lines WHERE item_id=?2) AND business_id=?1 AND status='ACTIVE' ORDER BY bill_date DESC,created_at DESC,id DESC")
+        .prepare_cached("SELECT id,created_at FROM purchase_bills WHERE id IN (SELECT purchase_id FROM purchase_lines WHERE item_id=?2) AND business_id=?1 AND status='ACTIVE' ORDER BY bill_date DESC,created_at DESC,id DESC")
         .map_err(sqlite::error)?;
     let rows = s
         .query_map([business_id, item_id], |r| {
             Ok(ItemPurchase {
                 id: r.get(0)?,
-                discount_paise: r.get(1)?,
-                charges_paise: r.get(2)?,
-                saved_at: r.get(3)?,
+                saved_at: r.get(1)?,
             })
         })
         .map_err(sqlite::error)?

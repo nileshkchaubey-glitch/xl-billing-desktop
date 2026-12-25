@@ -145,6 +145,14 @@ Use these on every screen. Payment-In (`features/payments/Payments.tsx`) is the 
 - They use the one report layout above, with purple STOCK, teal PURCHASE and amber PAYMENT-OUT / TO PAY headings. `ReportTable` gives the table: shared `SortHeader`, pinned `RegisterTotalRow`, `RegisterExport` CSV and Print of every shown row. `useReportDates` keeps and checks From and To.
 - Every row and total comes from Rust; React only filters the Stock Summary list by item name or status, and then totals the shown rows exactly (BigInt). Filters stay with `usePageMemory` while the app is open.
 
+## Profit report
+
+- Reports > Profit has four reports of one screen (`features/reports/ProfitReport.tsx`, #105): Bill wise, Item wise, Party wise and Month wise Profit. The dates stay when another one is chosen, and all four have the same total (FIN-20).
+- It opens with this month. Show has All, Loss only and Cost missing (in a group: Not fully counted) and reads nothing again. A loss is red with a minus sign.
+- Cards: Profit with % of sale, Sale, Cost, and Bills counted ("3 of 4") with "1 bill needs a cost", which opens Item costs. A bill without a cost shows "Cost missing" in Cost (its items in the tooltip and the CSV), never ₹0, and an estimated cost says so beside the amount; when sorting it stays last. Old records are left out, with a note.
+- What belongs to no bill (stock cost adjustments, stock corrections, freight and discounts of old purchases) stands below the table with "Profit after these", only when it is not 0; it is also in the CSV and on paper.
+- `ReportTable` can show 50 rows at a time (`pages`), start with an order (`firstSort`), keep rows without a value last (`blank`) and show such a sum (`sum`). Export and Print always have every row.
+
 ## Home
 
 - Four `NowCard`s on top are of now: Sale today and Money received today (each with yesterday), To receive and To pay. The whole card opens its page. The icon has the work colour of that page (`brand.css`); it is the only colour on Home that is not a status.

@@ -98,7 +98,7 @@
     --work: var(--work-sale);
     --work-soft: var(--work-sale-soft);
   }
-  .report-heading:is(.work-party, .work-tips) {
+  .report-heading:is(.work-party, .work-tips, .work-profit) {
     --work: var(--work-reports);
     --work-soft: var(--work-reports-soft);
   }
@@ -326,6 +326,39 @@
   }
   .report-print-controls ~ .statement-print-sheet table {
     font-size: var(--fs-12);
+  }
+
+  .report-loss {
+    color: var(--due);
+  }
+  /* A short sum below the table; the last line is its result. */
+  .report-sum {
+    display: grid;
+    justify-content: end;
+    margin: 0;
+    padding: var(--sp-8) var(--sp-12) var(--sp-12);
+    font-size: var(--fs-13);
+  }
+  .report-sum > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--sp-32);
+    padding: var(--sp-4) 0;
+  }
+  .report-sum dt {
+    color: var(--text-2);
+  }
+  .report-sum dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .report-sum > div:last-child {
+    border-top: 1px solid var(--line);
+    font-weight: 600;
+  }
+  .report-sum > div:last-child dt {
+    color: var(--text);
   }
 
   .report-empty,

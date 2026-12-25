@@ -4,6 +4,7 @@ import type {
   InvoiceSummary,
   Item,
   Party,
+  ProfitGroup,
   ReportFilter,
 } from '../../../../../packages/contracts';
 import { Button, Input } from '../../components/FormControls';
@@ -28,6 +29,7 @@ import {
   PaymentOutReportView,
   PurchaseReportView,
 } from './PurchaseReports';
+import { ProfitReport } from './ProfitReport';
 import type { StockPurchaseView } from './stockPurchaseReportModel';
 
 type ReportView =
@@ -39,7 +41,8 @@ type ReportView =
   | 'CUSTOMER_VALUE'
   | 'CROSS_SELL'
   | 'DEMAND_TRENDS'
-  | StockPurchaseView;
+  | StockPurchaseView
+  | `PROFIT_${ProfitGroup}`;
 
 type ReportChoice = FinancialKind | ReportView | 'PAYMENTS';
 
@@ -63,6 +66,20 @@ const reportGroups: {
         'Party / Item wise Sale',
         'Who bought which item, how much and when',
       ],
+    ],
+  },
+  // Profit on goods (#105). The bill lists every sale; the others group it.
+  {
+    name: 'Profit',
+    reports: [
+      [
+        'PROFIT_BILL',
+        'Bill wise Profit',
+        'Sale, cost and profit of every bill, also only the losses',
+      ],
+      ['PROFIT_ITEM', 'Item wise Profit', 'What each item earned'],
+      ['PROFIT_PARTY', 'Party wise Profit', 'What was earned from each party'],
+      ['PROFIT_MONTH', 'Month wise Profit', 'What was earned in each month'],
     ],
   },
   {
@@ -154,6 +171,8 @@ const reportGroups: {
     ],
   },
 ];
+
+const profitGroups: ProfitGroup[] = ['BILL', 'ITEM', 'PARTY', 'MONTH'];
 
 // The embedded Party statement keeps its old markup: no layout wrappers.
 function LayoutBox({
@@ -345,6 +364,20 @@ export function Reports({
                 items={items}
                 onOpenInvoice={onOpenInvoice}
               />
+            )}
+            {profitGroups.map(
+              (group) =>
+                reportView === `PROFIT_${group}` &&
+                !embedded && (
+                  <ProfitReport
+                    key={group}
+                    api={api}
+                    group={group}
+                    memory={memory}
+                    onOpenInvoice={onOpenInvoice}
+                    onItemCosts={onItemCosts}
+                  />
+                ),
             )}
             {reportView === 'PERIOD' && !embedded && (
               <PeriodSales api={api} parties={parties} />

@@ -224,7 +224,12 @@ const navigationGroups: SidebarGroup<View>[] = [
   {
     entries: [
       { view: 'parties', label: 'Parties', icon: 'parties' },
-      { view: 'reports', label: 'Reports', icon: 'reports' },
+      {
+        view: 'reports',
+        label: 'Reports',
+        icon: 'reports',
+        keywords: ['profit'],
+      },
       { view: 'settings', label: 'Settings', icon: 'settings' },
     ],
   },

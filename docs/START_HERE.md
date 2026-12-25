@@ -20,13 +20,13 @@ Read [AGENTS](../AGENTS.md) first. This page says what is true now; resolve live
 - New Purchase, Purchases list, purchase edit and cancel; Payment-Out with allocations and reverse; supplier statement and To pay.
 - Stock: opening stock, stock count, adjust stock, fix cost, and a "Stock now" popup under the Item on New Sale.
 - Parties (Customer, Supplier or Both) and Items registers with search; quick-create from New Sale; CSV exchange.
-- Reports workspace (0.1.14): compact report groups and filters, expand action, sticky first column; Daily Collections, Who has to pay, Overdue by days, Business Summary, Purchase and Stock groups (0.2.0). Home with a Planner (jobs and notes) and Choose what shows. Design notes: [P3_BUSINESS_INTELLIGENCE](P3_BUSINESS_INTELLIGENCE.md).
+- Reports workspace (0.1.14): compact report groups and filters, expand action, sticky first column; Daily Collections, Who has to pay, Overdue by days, Business Summary, Purchase and Stock groups (0.2.0); profit by bill, item, party and month (for 0.4.0, #105). Home with a Planner (jobs and notes) and Choose what shows. Design notes: [P3_BUSINESS_INTELLIGENCE](P3_BUSINESS_INTELLIGENCE.md).
 - A5 Classic and Compact print of a bill; lists and reports print on A4.
 - Local verified backup and isolated restore; OneDrive backup with schedule; encrypted `.xlbenc` restore (schema 17 or older; older is upgraded in the restored copy).
 
 ## Known limits
 
-- Not built: profit per bill ([#85](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/85)), expenses, GST, Payment-In edit. The Recycle Bin does not list reversed Payment-Outs yet ([#120](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/120)). See [TASKS](TASKS.md) and [KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md).
+- Not built: profit on the bill page ([#85](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/85)), expenses, GST, Payment-In edit. The Recycle Bin does not list reversed Payment-Outs yet ([#120](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/120)). See [TASKS](TASKS.md) and [KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md).
 - OneDrive restore was verified only with a locally staged backup on the Dell; restore on another PC or from a custom folder only is **unverified**.
 - Not verified: physical pendrive full/disconnect faults, Authenticode signing, direct 0.1.12 → corrected 0.1.13 upgrade.
 - In the smallest window the Item list of New Purchase opens upwards over the Supplier.
