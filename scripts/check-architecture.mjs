@@ -21,6 +21,9 @@ const featureEdges = new Set([
   'invoice-entry:masters',
   'purchase-entry:masters',
   'settings:business',
+  // Read-only profit behind one shared eye, on the bill and the Sale list (#104).
+  'invoices:profit',
+  'sales:profit',
 ]);
 // Cross-feature reuse is limited to the specific reviewed files below.
 const featureFileEdges = new Set([
@@ -42,6 +45,8 @@ const featureFileEdges = new Set([
   `${sourceRoot}features/recycle-bin/RecycleBin.tsx:${sourceRoot}features/purchases/purchaseRegisterModel`,
   // Supplier statement (#101) reuses the read-only statement print sheet.
   `${sourceRoot}features/payments-out/SupplierPanel.tsx:${sourceRoot}features/reports/StatementPrintPreview`,
+  // Explain profit (#104) reuses the pure cost-per-unit text of the stock pages.
+  `${sourceRoot}features/profit/ProfitPanel.tsx:${sourceRoot}features/stock/stockCountModel`,
 ]);
 
 export function importViolation(file, specifier) {

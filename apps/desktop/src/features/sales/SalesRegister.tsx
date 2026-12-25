@@ -688,7 +688,13 @@ export function SalesRegister({
         chip="Sale"
       >
         {!pendingPayments && (
-          <ProfitEye shown={profit.shown} onChange={profit.show} />
+          <ProfitEye
+            shown={profit.shown}
+            onChange={(shown) => {
+              cancelDrag();
+              profit.show(shown);
+            }}
+          />
         )}
         <RegisterExport
           name={pendingPayments ? 'Pending payments' : 'Sales'}

@@ -888,8 +888,10 @@ function Workspace({
       else if (view !== 'detail' && view !== 'edit')
         setDetailReturn(detailReturnFor(view));
       setView('detail');
+      return true;
     } catch (cause) {
       setBanner(errorMessage(cause));
+      return false;
     }
   }
   const clearDetailAction = useCallback(() => setDetailAction(null), []);
@@ -1550,9 +1552,11 @@ function Workspace({
               onBack={() =>
                 costsBill ? goBackTo('detail') : navigate('items')
               }
-              onBillSaved={async () => {
-                if (invoice) await openInvoice(invoice.id, null, detailReturn);
-              }}
+              onBillSaved={async () =>
+                !!costsBill &&
+                !!invoice &&
+                openInvoice(invoice.id, null, detailReturn)
+              }
               onBusy={setBusy}
               onDirty={setDirty}
             />

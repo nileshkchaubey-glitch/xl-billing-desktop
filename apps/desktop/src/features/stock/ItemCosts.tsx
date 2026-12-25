@@ -106,8 +106,8 @@ export function ItemCosts({
   forBill?: { itemName: string; date: string } | null;
   /** Cancel and Esc. The app asks "Discard changes?" when something is typed. */
   onBack: () => void;
-  /** Opened from a bill: a save goes back to it. This page stays if that fails. */
-  onBillSaved?: () => Promise<void>;
+  /** After a save: true when the app went back to the bill. */
+  onBillSaved?: () => Promise<boolean>;
   onBusy?: (busy: boolean) => void;
   /** True while something typed on the page is not saved. */
   onDirty?: (dirty: boolean) => void;
@@ -238,7 +238,7 @@ export function ItemCosts({
       justSaved.current = true;
       setTyped({});
       setReplace(false);
-      if (forBill) await onBillSaved?.();
+      if (await onBillSaved?.()) return;
       try {
         await load();
         setLoadError(null);

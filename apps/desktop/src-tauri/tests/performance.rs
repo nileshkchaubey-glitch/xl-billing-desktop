@@ -359,7 +359,7 @@ fn synthetic_scale_profit_of_one_bill_and_of_the_list() {
         assert_eq!(profit.bill.profit_paise.as_deref(), Some("200"));
         assert_eq!(profit.lines.len(), 4);
     }
-    let mut list = |samples: &mut [f64], dates: Option<(&str, &str)>, count: i64| {
+    let list = |samples: &mut [f64], dates: Option<(&str, &str)>, count: i64| {
         for sample in samples {
             let start = Instant::now();
             let report = backend

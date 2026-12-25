@@ -243,7 +243,7 @@ it('a wrong cost or a refused save keeps what is typed and the request key', asy
 
 it('opened from a bill: shows its item, reaches its date, and a save goes back', async () => {
   const user = userEvent.setup();
-  const onBillSaved = vi.fn().mockResolvedValue(undefined);
+  const onBillSaved = vi.fn().mockResolvedValue(true);
   const saveItemCosts = vi
     .fn()
     .mockResolvedValue({ typed: [{}], fixed: 0, oldBills: bills(1) });
