@@ -407,7 +407,8 @@ export function lastBuyHint(
   rates: ItemPurchaseRates | undefined,
   current: bigint | null,
 ): LastBuyHint | null {
-  const newest = rates?.history[0];
+  // Goods given free have no rate (#242).
+  const newest = rates?.history.find((row) => row.unitRatePaise !== '0');
   const lastText = newest?.unitRatePaise ?? rates?.lastRatePaise ?? null;
   if (!lastText || !/^\d+$/.test(lastText)) return null;
   const last = BigInt(lastText);

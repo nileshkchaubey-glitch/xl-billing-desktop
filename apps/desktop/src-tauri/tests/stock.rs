@@ -851,10 +851,10 @@ fn schema_twelve_upgrade_keeps_existing_data_and_starts_without_stock() {
     for (table, rows) in tables.iter().zip(&before) {
         let after = table_rows(&c, table);
         if *table == "items" {
-            // Two new nullable columns, nothing else changes.
+            // New nullable columns (0013 and 0017), nothing else changes.
             assert_eq!(after.len(), rows.len());
             for (new, old) in after.iter().zip(rows) {
-                assert_eq!(new, &format!("{old}|Null|Null"));
+                assert_eq!(new, &format!("{old}|Null|Null|Null|Null"));
             }
         } else {
             assert_eq!(&after, rows, "{table}");

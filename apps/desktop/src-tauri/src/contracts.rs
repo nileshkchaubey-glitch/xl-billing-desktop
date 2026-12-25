@@ -805,7 +805,11 @@ dto!(PurchaseLine {
     rate_paise: String,
     amount_paise: String,
     /// Rate per final unit (half-up); equals the rate for UNIT lines.
-    unit_rate_paise: String
+    unit_rate_paise: String,
+    /// Item cost: amount plus its share of other charges − discount (#242). Null on a bill
+    /// saved before schema 17: its cost was the amount only.
+    #[serde(default)]
+    cost_paise: Option<String>
 });
 dto!(PurchaseTotals {
     lines: Vec<PurchaseLine>,

@@ -1256,7 +1256,14 @@ fn schema_fourteen_upgrade_keeps_data_and_pays_old_bills() {
     assert_eq!(db.health().unwrap().schema_version, sqlite::SCHEMA_VERSION);
     let c = Connection::open(&path).unwrap();
     for (table, rows) in tables.iter().zip(&before) {
-        assert_eq!(&table_rows(&c, table), rows, "{table}");
+        // Migration 0017 adds empty columns.
+        let added = match *table {
+            "items" => "|Null|Null",
+            "purchase_lines" => "|Null",
+            _ => "",
+        };
+        let rows: Vec<_> = rows.iter().map(|row| format!("{row}{added}")).collect();
+        assert_eq!(table_rows(&c, table), rows, "{table}");
     }
     for table in [
         "opening_payables",

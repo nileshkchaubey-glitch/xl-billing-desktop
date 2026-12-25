@@ -71,6 +71,7 @@ export function billOf(row: PurchaseSummary): PurchaseBill {
         ratePaise: '6850',
         amountPaise: '68500',
         unitRatePaise: '137',
+        costPaise: '82130',
       },
     ],
     subtotalPaise: '68500',

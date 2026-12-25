@@ -284,7 +284,7 @@ export function PurchaseTotalsCard({
           </>
         )}
         <p className="purchase-hint">
-          Discount and freight stay separate from item cost.
+          Discount and freight are part of item cost.
         </p>
         {error && dirty && !explainsTotals(problems) && (
           <p className="field-error" role="status">

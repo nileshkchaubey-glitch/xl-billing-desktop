@@ -164,7 +164,7 @@ export const report = {
 if (defaultTemplateOnly) {
   report.selection = 'DEFAULT_TEMPLATE_ONLY';
   report.dataProvenance =
-    'Fresh disposable schema-16 profile initialized by the test CLI; GUI business setup and real native IPC synthetic masters. Settings default saved through W3C GUI, same explicit --synthetic-profile restarted, one fictional sale entered with W3C keyboard and saved/auto-printed with F9. Only window.print is intercepted in the owned native WebView2; production IPC and GUI logic are unchanged.';
+    'Fresh disposable schema-17 profile initialized by the test CLI; GUI business setup and real native IPC synthetic masters. Settings default saved through W3C GUI, same explicit --synthetic-profile restarted, one fictional sale entered with W3C keyboard and saved/auto-printed with F9. Only window.print is intercepted in the owned native WebView2; production IPC and GUI logic are unchanged.';
   report.importedRecordsCoverage = {
     seed: 'NOT_RUN',
     financeChecks: 'NOT_RUN',
@@ -1051,7 +1051,7 @@ export async function check(name, action) {
     report.checks.push({
       name,
       status: 'SKIP',
-      reason: 'Focused native schema-16 Phase 1C backup/restore acceptance',
+      reason: 'Focused native schema-17 Phase 1C backup/restore acceptance',
     });
     return true;
   }

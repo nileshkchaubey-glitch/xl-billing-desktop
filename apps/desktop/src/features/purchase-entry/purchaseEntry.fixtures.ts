@@ -68,6 +68,7 @@ export function fakeTotals(input: PurchaseInput): PurchaseTotals {
       ratePaise: line.ratePaise,
       amountPaise: amount.toString(),
       unitRatePaise: (finalQty ? amount / finalQty : 0n).toString(),
+      costPaise: null,
     };
   });
   const subtotal = lines.reduce(

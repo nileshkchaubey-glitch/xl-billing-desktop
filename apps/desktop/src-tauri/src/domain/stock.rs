@@ -224,7 +224,7 @@ pub fn reverse_sale(balance: Balance, qty_milli: i64, cost_paise: i64) -> Result
 }
 
 /// Purchase (or other inbound) of `qty_milli` worth `value_paise`.
-/// Item cost is the line amount only; bill discount and freight stay out (owner answer 2b).
+/// `value_paise` is the line cost: bill discount and freight are in it (`purchase::line_costs`).
 /// Into negative stock, short units are filled at the new rate and the difference to the
 /// earlier estimate is returned as `adjustment_paise`.
 pub fn receive(balance: Balance, qty_milli: i64, value_paise: i64) -> Result<Posting, String> {
@@ -397,7 +397,6 @@ mod tests {
         let subtotal = container + foil;
         let discount = money::percentage_discount(subtotal, "2").unwrap();
         assert_eq!(subtotal - discount + 15_000, 139_460); // + 40 round-off = 139,500 to pay
-                                                           // Owner answer 2b: stock value is the line amount only.
         let after = receive(Balance::EMPTY, 500 * U, container).unwrap();
         assert_eq!(after.after.value_paise, 68_500);
         assert_eq!(after.adjustment_paise, 0);

@@ -155,11 +155,12 @@ pub(crate) struct NewLine<'a> {
     pub(crate) rate: i64,
     pub(crate) amount: i64,
     pub(crate) unit_rate: i64,
+    pub(crate) cost: i64,
 }
 
 pub(crate) fn insert_line(tx: &Transaction<'_>, l: NewLine<'_>) -> Result<(), String> {
     tx.execute(
-        "INSERT INTO purchase_lines(id,purchase_id,position,item_id,item_name_snapshot,unit_snapshot,brand_snapshot,packing_snapshot,qty_precision_snapshot,packs_count,qty_per_pack_decimal,final_qty_decimal,final_qty_milli,rate_kind,rate_paise,amount_paise,unit_rate_paise) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)",
+        "INSERT INTO purchase_lines(id,purchase_id,position,item_id,item_name_snapshot,unit_snapshot,brand_snapshot,packing_snapshot,qty_precision_snapshot,packs_count,qty_per_pack_decimal,final_qty_decimal,final_qty_milli,rate_kind,rate_paise,amount_paise,unit_rate_paise,cost_paise) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18)",
         params![
             sqlite::id(),
             l.purchase_id,
@@ -177,7 +178,8 @@ pub(crate) fn insert_line(tx: &Transaction<'_>, l: NewLine<'_>) -> Result<(), St
             l.line.rate_kind,
             l.rate,
             l.amount,
-            l.unit_rate
+            l.unit_rate,
+            l.cost
         ],
     )
     .map_err(sqlite::error)?;
@@ -240,7 +242,7 @@ pub(crate) fn header(c: &Connection, id: &str) -> Result<Stored, String> {
 /// Saved lines with the item precision snapshot and final qty in thousandths.
 pub(crate) fn lines(c: &Connection, id: &str) -> Result<Vec<(PurchaseLine, u8, i64)>, String> {
     let mut s = c
-        .prepare("SELECT item_id,item_name_snapshot,unit_snapshot,brand_snapshot,packing_snapshot,packs_count,qty_per_pack_decimal,final_qty_decimal,rate_kind,rate_paise,amount_paise,unit_rate_paise,qty_precision_snapshot,final_qty_milli FROM purchase_lines WHERE purchase_id=?1 ORDER BY position")
+        .prepare("SELECT item_id,item_name_snapshot,unit_snapshot,brand_snapshot,packing_snapshot,packs_count,qty_per_pack_decimal,final_qty_decimal,rate_kind,rate_paise,amount_paise,unit_rate_paise,qty_precision_snapshot,final_qty_milli,cost_paise FROM purchase_lines WHERE purchase_id=?1 ORDER BY position")
         .map_err(sqlite::error)?;
     let rows = s
         .query_map([id], |r| {
@@ -261,6 +263,7 @@ pub(crate) fn lines(c: &Connection, id: &str) -> Result<Vec<(PurchaseLine, u8, i
                     rate_paise: r.get::<_, i64>(9)?.to_string(),
                     amount_paise: r.get::<_, i64>(10)?.to_string(),
                     unit_rate_paise: r.get::<_, i64>(11)?.to_string(),
+                    cost_paise: r.get::<_, Option<i64>>(14)?.map(|v| v.to_string()),
                 },
                 r.get(12)?,
                 r.get(13)?,
@@ -433,14 +436,15 @@ pub(crate) fn party_has_purchases(
 }
 
 /// Last buy rate = unit rate of the newest active purchase line (bill date, then save
-/// time, then line position); NULL when the item has no active purchase.
+/// time, then line position); NULL when the item has no active purchase. Free lines are
+/// skipped: goods given at ₹0 do not make the last buy rate ₹0 (#242).
 pub(crate) fn refresh_purchase_rate(
     tx: &Transaction<'_>,
     business_id: &str,
     item_id: &str,
 ) -> Result<(), String> {
     tx.execute(
-        "UPDATE items SET purchase_rate_paise=(SELECT l.unit_rate_paise FROM purchase_lines l JOIN purchase_bills b ON b.id=l.purchase_id WHERE l.item_id=items.id AND b.business_id=items.business_id AND b.status='ACTIVE' ORDER BY b.bill_date DESC,b.created_at DESC,b.id DESC,l.position DESC LIMIT 1) WHERE id=?1 AND business_id=?2",
+        "UPDATE items SET purchase_rate_paise=(SELECT l.unit_rate_paise FROM purchase_lines l JOIN purchase_bills b ON b.id=l.purchase_id WHERE l.item_id=items.id AND b.business_id=items.business_id AND b.status='ACTIVE' AND l.amount_paise>0 ORDER BY b.bill_date DESC,b.created_at DESC,b.id DESC,l.position DESC LIMIT 1) WHERE id=?1 AND business_id=?2",
         params![item_id, business_id],
     )
     .map_err(sqlite::error)?;

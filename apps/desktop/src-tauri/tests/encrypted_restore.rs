@@ -1,4 +1,6 @@
 #![cfg(all(windows, feature = "desktop"))]
+#[path = "support/schema_sixteen.rs"]
+mod schema_sixteen;
 #[path = "support/schema_two.rs"]
 mod schema_two;
 use std::{fs, path::Path};
@@ -189,23 +191,50 @@ fn pre_change_schema11_archive_restores_to_a_separate_verified_workspace() {
     assert!(!temp.path().join("xl-active-profile.json").exists());
 }
 
-/// A genuine schema-2 database (built from the immutable migrations 1-2), sealed
-/// as an .xlbenc archive exactly like a backup from an older app version.
-fn older_schema_archive(root: &Path) -> (std::path::PathBuf, BackupManifest) {
-    let database = root.join("schema-two.sqlite3");
-    schema_two::fixture(&database);
-    let bytes = fs::read(&database).unwrap();
+/// A database file of an older app version, sealed as an .xlbenc archive exactly like its
+/// own backup.
+fn sealed(database: &Path, schema_version: i64) -> (std::path::PathBuf, BackupManifest) {
+    let bytes = fs::read(database).unwrap();
     let manifest = BackupManifest {
         format_version: 1,
-        schema_version: 2,
+        schema_version,
         created_at: "2026-10-16T00:00:00.000Z".into(),
         database_sha256: backup_crypto::sha256(&bytes),
         database_bytes: bytes.len() as u64,
     };
     let packed = encrypted_backup_format::package_snapshot(&manifest, &bytes).unwrap();
-    let archive = root.join("schema-two.xlbenc");
+    let archive = database.with_extension("xlbenc");
     fs::write(&archive, backup_crypto::encrypt(&packed, WORDS).unwrap()).unwrap();
     (archive, manifest)
+}
+
+/// A genuine schema-2 database (built from the immutable migrations 1-2).
+fn older_schema_archive(root: &Path) -> (std::path::PathBuf, BackupManifest) {
+    let database = root.join("schema-two.sqlite3");
+    schema_two::fixture(&database);
+    sealed(&database, 2)
+}
+
+#[test]
+fn schema_sixteen_archive_keeps_every_old_cost_in_the_upgraded_copy() {
+    let temp = tempfile::tempdir().unwrap();
+    let backend = Backend::open(temp.path().join(DB)).unwrap();
+    let database = temp.path().join("schema-sixteen.sqlite3");
+    schema_sixteen::fixture(&database);
+    let (archive, manifest) = sealed(&database, 16);
+    let cache = temp.path().join("private-cache");
+    let restored =
+        encrypted_backup_restore::restore(&backend, &archive, &cache, WORDS, true).unwrap();
+    assert_eq!(restored.manifest.schema_version, SCHEMA_VERSION);
+    assert_eq!(restored.source_manifest.as_ref(), Some(&manifest));
+    let copy = Backend::open(Path::new(&restored.directory).join(DB)).unwrap();
+    assert_eq!(copy.health().unwrap().schema_version, SCHEMA_VERSION);
+    let old = copy.get_purchase("pb").unwrap().purchase;
+    assert_eq!(old.total_paise, "139500");
+    assert!(old.lines.iter().all(|line| line.cost_paise.is_none()));
+    let stock = copy.item_stock().unwrap().rows;
+    let values: Vec<_> = stock.iter().map(|row| row.value_paise.as_str()).collect();
+    assert_eq!(values, ["67500", "58500"]);
 }
 
 #[test]
