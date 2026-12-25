@@ -518,6 +518,69 @@ fn case_8_only_an_old_purchase_has_freight_and_discount_period_lines() {
     assert_eq!(period_lines(&before), ["0"; 4]);
 }
 
+/// The purchase as 0.3.1 and older saved it: no item cost on its lines.
+fn saved_before_schema_17(s: &Shop, bill: &PurchaseBill) {
+    let c = Connection::open(&s.path).unwrap();
+    let guard: String = c
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE name='purchase_line_no_update'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    c.execute_batch("DROP TRIGGER purchase_line_no_update")
+        .unwrap();
+    c.execute(
+        "UPDATE purchase_lines SET cost_paise=NULL WHERE purchase_id=?1",
+        [&bill.id],
+    )
+    .unwrap();
+    c.execute_batch(&guard).unwrap();
+}
+
+#[test]
+fn freight_and_discount_of_an_old_purchase_are_counted_once() {
+    // 100 cups at ₹10, all sold at ₹20. With ₹100 freight the shop earned ₹900 (it was
+    // shown as ₹800); with ₹100 discount ₹1,100 (it was shown as ₹1,200).
+    for (discount, freight, [charge, off], after, cost) in [
+        ("0", "10000", ["-10000", "0"], "90000", "110000"),
+        ("10000", "0", ["0", "10000"], "110000", "90000"),
+    ] {
+        let s = shop();
+        let cup = item(&s, "Synthetic Cup");
+        let old = buy(&s, "old", &[(&cup, "100", "1000")], discount, freight);
+        saved_before_schema_17(&s, &old);
+        let bill = sell(&s, "bill", &[(&cup, "100", "2000")], "0");
+        // The bill has the line amount as its cost, and the period line has the rest.
+        assert_eq!(
+            s.db.invoice_profit(&bill.id).unwrap().lines[0]
+                .source
+                .as_deref(),
+            Some("LAST_BUY")
+        );
+        assert_eq!(
+            profit(&s, &bill),
+            earned(
+                ProfitStatus::Estimated,
+                ["200000", "100000", "100000", "50.0"]
+            )
+        );
+        let r = report(&s);
+        assert_eq!(period_lines(&r), ["0", "0", charge, off]);
+        assert_eq!(r.profit_after_paise, after);
+
+        // Bought by this version, both are in the item cost, and only there.
+        let s = shop();
+        let cup = item(&s, "Synthetic Cup");
+        buy(&s, "new", &[(&cup, "100", "1000")], discount, freight);
+        sell(&s, "bill", &[(&cup, "100", "2000")], "0");
+        let r = report(&s);
+        assert_eq!(r.cost_paise, cost);
+        assert_eq!(period_lines(&r), ["0"; 4]);
+        assert_eq!(r.profit_after_paise, after);
+    }
+}
+
 #[test]
 fn cancelled_and_imported_bills_are_out_and_an_edit_uses_its_new_lines() {
     let s = shop();

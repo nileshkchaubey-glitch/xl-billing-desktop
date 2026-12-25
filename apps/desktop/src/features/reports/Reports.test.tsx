@@ -97,6 +97,15 @@ it('lists every existing report in simple groups and keeps the Payment-In regist
       ['Sale Report', 'Day / Month Sale Summary', 'Party / Item wise Sale'],
     ],
     [
+      'Profit',
+      [
+        'Bill wise Profit',
+        'Item wise Profit',
+        'Party wise Profit',
+        'Month wise Profit',
+      ],
+    ],
+    [
       'Parties',
       [
         'Party Statement',
@@ -198,7 +207,7 @@ it('finds a report by name and clears the search with Escape', async () => {
     within(picker)
       .getAllByRole('button')
       .map((button) => button.textContent),
-  ).toEqual(['Party / Item wise Sale', 'Party Statement']);
+  ).toEqual(['Party / Item wise Sale', 'Party wise Profit', 'Party Statement']);
   await user.keyboard('{Escape}');
   expect(search).toHaveValue('');
   expect(search).toHaveFocus();

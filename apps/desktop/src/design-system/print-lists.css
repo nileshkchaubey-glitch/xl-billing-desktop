@@ -81,6 +81,26 @@
       margin-left: 6px;
     }
 
+    .report-sum {
+      display: table;
+      margin-left: auto;
+
+      > div {
+        display: table-row;
+      }
+      :is(dt, dd) {
+        display: table-cell;
+        padding: 2px 6px;
+      }
+      dd {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      > div:last-child {
+        font-weight: 700;
+      }
+    }
+
     /* The table: whole words and amounts, headings on every page, rows that
        stay together, and the Total only after the last row. */
     .register-scroll table {

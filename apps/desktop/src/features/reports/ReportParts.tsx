@@ -454,7 +454,7 @@ export function ReportResults({
   );
 }
 
-const PAGE_SIZE = 50;
+export const REPORT_PAGE_SIZE = 50;
 
 /** Page buttons for rows that come 50 at a time. */
 export function ReportPages({
@@ -473,13 +473,13 @@ export function ReportPages({
   if (!total) return null;
   return (
     <ListPages
-      page={Math.floor(offset / PAGE_SIZE)}
-      pageSize={PAGE_SIZE}
+      page={Math.floor(offset / REPORT_PAGE_SIZE)}
+      pageSize={REPORT_PAGE_SIZE}
       total={total}
       noun={noun}
       keys=""
       disabled={disabled}
-      onPage={(page) => onOffset(page * PAGE_SIZE)}
+      onPage={(page) => onOffset(page * REPORT_PAGE_SIZE)}
     />
   );
 }

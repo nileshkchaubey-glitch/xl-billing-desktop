@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePageMemory } from '../../components/pageMemory';
 import { ListTable } from '../../components/register/ListTable';
 import {
@@ -11,10 +11,13 @@ import {
   SortHeader,
   type RegisterSort,
 } from '../../components/register/SortHeader';
+import { registerRowKeys } from '../../components/register/rowKeyboard';
 import { errorMessage } from '../../lib/money';
 import {
   ReportDates,
+  ReportPages,
   ReportResults,
+  REPORT_PAGE_SIZE,
   without,
   type FilterProblems,
 } from './ReportParts';
@@ -31,12 +34,22 @@ export interface ReportColumn<T> {
   csv: (row: T) => string;
   /** Exact order of two rows; columns without it cannot be sorted. */
   compare?: (left: T, right: T) => number;
+  /** Rows without a value here; they stay last in both directions. */
+  blank?: (row: T) => boolean;
 }
 
 /** Total row: text and CSV per column key; missing keys stay empty. */
 export interface ReportTotal {
   label: string;
   cells: Record<string, { content: ReactNode; csv: string }>;
+}
+
+/** One line of the sum below a table, for example what changes the total. */
+export interface ReportSumLine {
+  key: string;
+  label: string;
+  content: ReactNode;
+  csv: string;
 }
 
 /**
@@ -48,6 +61,7 @@ export function ReportTable<T>({
   name,
   caption,
   columns,
+  csvExtra,
   rows,
   rowKey,
   total,
@@ -56,11 +70,16 @@ export function ReportTable<T>({
   empty,
   loading = null,
   changed = false,
+  firstSort = null,
+  pages,
+  sum,
 }: {
   /** Used in labels and the CSV file name, for example "Stock Summary". */
   name: string;
   caption: string;
   columns: ReportColumn<T>[];
+  /** One more column at the end of the CSV, not on the screen or on paper. */
+  csvExtra?: { label: string; csv: (row: T) => string };
   /** Null until the first rows arrive. */
   rows: T[] | null;
   rowKey: (row: T) => string;
@@ -72,38 +91,73 @@ export function ReportTable<T>({
   loading?: string | null;
   /** The filters differ from the shown rows, so Export and Print are locked. */
   changed?: boolean;
+  /** Order until a heading is pressed; without it the order of `rows`. */
+  firstSort?: RegisterSort<string> | null;
+  /**
+   * Shows 50 rows at a time, for a table that can have thousands. `of` names
+   * the shown list (its filters): another list starts at its first page.
+   * Export and Print still have every row.
+   */
+  pages?: { noun: string; of: string };
+  /** A short sum below the table, for example what changes the total. */
+  sum?: { label: string; column: string; lines: ReportSumLine[] };
 }) {
   const [sort, setSort] = usePageMemory<RegisterSort<string> | null>(
     memory,
     `${memoryKey}.sort`,
-    null,
+    firstSort,
   );
   const [printError, setPrintError] = useState<string | null>(null);
-  const { startPrint } = useRegisterPrint(setPrintError);
+  const { printing, startPrint } = useRegisterPrint(setPrintError);
+  const table = useRef<HTMLTableElement>(null);
   const sortColumn = sort
     ? columns.find((column) => column.key === sort.field)
     : undefined;
-  const shown =
-    rows && sort && sortColumn?.compare
-      ? rows
-          .map((row, index) => ({ row, index }))
-          .sort(
-            (a, b) =>
-              (sort.descending ? -1 : 1) * sortColumn.compare!(a.row, b.row) ||
-              a.index - b.index,
-          )
-          .map(({ row }) => row)
-      : (rows ?? []);
+  const descending = sort?.descending ?? false;
+  const shown = useMemo(() => {
+    const compare = sortColumn?.compare;
+    if (!rows || !compare) return rows ?? [];
+    const blank = (row: T) => Number(sortColumn.blank?.(row) ?? false);
+    // Equal rows keep the order of `rows`.
+    return [...rows].sort(
+      (a, b) => blank(a) - blank(b) || (descending ? -1 : 1) * compare(a, b),
+    );
+  }, [rows, sortColumn, descending]);
+  // The page belongs to one list in one order; in another one it is the first.
+  const pageOf = `${pages?.of} ${sort?.field} ${sort?.descending}`;
+  const [place, setPlace] = usePageMemory(memory, `${memoryKey}.page`, {
+    of: pageOf,
+    offset: 0,
+  });
+  const offset =
+    pages && place.of === pageOf && place.offset < shown.length
+      ? place.offset
+      : 0;
+  const visible =
+    pages && !printing ? shown.slice(offset, offset + REPORT_PAGE_SIZE) : shown;
+  const last = (text: string) => (csvExtra ? [text] : []);
   const csvRows = () => [
-    columns.map((column) => column.label),
-    ...shown.map((row) => columns.map((column) => column.csv(row))),
+    [...columns.map((column) => column.label), ...last(csvExtra?.label ?? '')],
+    ...shown.map((row) => [
+      ...columns.map((column) => column.csv(row)),
+      ...last(csvExtra?.csv(row) ?? ''),
+    ]),
     ...(total
       ? [
-          columns.map((column, index) =>
-            index === 0 ? total.label : (total.cells[column.key]?.csv ?? ''),
-          ),
+          [
+            ...columns.map((column, index) =>
+              index === 0 ? total.label : (total.cells[column.key]?.csv ?? ''),
+            ),
+            ...last(''),
+          ],
         ]
       : []),
+    ...(sum?.lines ?? []).map((line) => [
+      ...columns.map((column, index) =>
+        index === 0 ? line.label : column.key === sum!.column ? line.csv : '',
+      ),
+      ...last(''),
+    ]),
   ];
   return (
     <ReportResults
@@ -128,11 +182,36 @@ export function ReportTable<T>({
             </p>
           )}
           {rows && !rows.length && <p className="report-empty">{empty}</p>}
+          {pages && shown.length > REPORT_PAGE_SIZE && (
+            <ReportPages
+              offset={offset}
+              total={shown.length}
+              noun={pages.noun}
+              disabled={changed}
+              onOffset={(next) => setPlace({ of: pageOf, offset: next })}
+            />
+          )}
+          {sum && sum.lines.length > 0 && (
+            <dl className="report-sum" aria-label={sum.label}>
+              {sum.lines.map((line) => (
+                <div key={line.key}>
+                  <dt>{line.label}</dt>
+                  <dd>{line.content}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </>
       }
     >
       {shown.length > 0 && (
-        <ListTable key={name} name={name} className="report-table bill-table">
+        <ListTable
+          key={name}
+          name={name}
+          ref={table}
+          className="report-table bill-table"
+          onKeyDown={registerRowKeys(table)}
+        >
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
@@ -166,7 +245,7 @@ export function ReportTable<T>({
             </tr>
           </thead>
           <tbody>
-            {shown.map((row) => (
+            {visible.map((row) => (
               <tr key={rowKey(row)}>
                 {columns.map((column) => (
                   <td
@@ -216,6 +295,7 @@ export function ReportHeading({
     | 'stock'
     | 'purchase'
     | 'payment-out'
+    | 'profit'
     | 'tips';
   chip: string;
   title: string;
@@ -237,11 +317,20 @@ export function ReportHeading({
 
 /**
  * From and To of a stock or purchase report: kept while the app is open, and
- * checked by Run report. Empty dates mean all dates.
+ * checked by Run report. Empty dates mean all dates; `first` are the dates to
+ * start with.
  */
-export function useReportDates(memory: string | undefined, prefix: string) {
-  const [from, setFrom] = usePageMemory(memory, `${prefix}.from`, '');
-  const [to, setTo] = usePageMemory(memory, `${prefix}.to`, '');
+export function useReportDates(
+  memory: string | undefined,
+  prefix: string,
+  first = { fromDate: '', toDate: '' },
+) {
+  const [from, setFrom] = usePageMemory(
+    memory,
+    `${prefix}.from`,
+    first.fromDate,
+  );
+  const [to, setTo] = usePageMemory(memory, `${prefix}.to`, first.toDate);
   const [problems, setProblems] = useState<FilterProblems>({});
   return {
     range: { fromDate: from || null, toDate: to || null },

@@ -11,7 +11,7 @@ use super::{
 };
 use crate::{
     domain::{
-        money, numbering, profit, purchase,
+        money, numbering, profit,
         stock::{lot_cost, unit_cost},
     },
     infrastructure::{item_costs as store, profit as sales, queries, sqlite, stock},
@@ -35,24 +35,19 @@ struct KnownCost {
 }
 
 /// The item's cost on its newest active purchase bill where it is more than 0: total cost and
-/// total qty, so nothing is rounded to a unit rate. An old bill uses the same share formula.
+/// total qty, so nothing is rounded to a unit rate. A bill saved before schema 17 has no item
+/// cost: its line amount counts, as in stock. Its freight and discount are period lines of
+/// the profit report (FIN-20), so each is counted once.
 fn last_buy(
     c: &Connection,
     business_id: &str,
     item_id: &str,
 ) -> Result<Option<(KnownCost, String)>, String> {
     for bill in store::item_purchases(c, business_id, item_id)? {
-        let lines = store::purchase_costs(c, &bill.id)?;
-        let amounts: Vec<i64> = lines.iter().map(|l| l.amount_paise).collect();
-        // Never stops a sale: a bill that cannot be shared is passed over.
-        let Ok(shares) = purchase::line_costs(&amounts, bill.discount_paise, bill.charges_paise)
-        else {
-            continue;
-        };
         let (mut cost, mut qty) = (0_i64, 0_i64);
-        for (line, share) in lines.iter().zip(shares) {
+        for line in store::purchase_costs(c, &bill.id)? {
             if line.item_id == item_id {
-                cost = cost.saturating_add(line.cost_paise.unwrap_or(share));
+                cost = cost.saturating_add(line.cost_paise.unwrap_or(line.amount_paise));
                 qty = qty.saturating_add(line.qty_milli);
             }
         }

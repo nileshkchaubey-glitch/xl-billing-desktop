@@ -121,6 +121,7 @@ Edit Purchase uses the same keys, except Save & New: F9 saves the edit like F8, 
 | Run report from a date                                    | Enter          |
 | Party / Item wise Sale: move between bills, open the bill | Up/Down, Enter |
 | Business tips: move between bills, open the bill          | Up/Down, Enter |
+| Bill wise Profit: move between bills, open the bill       | Up/Down, Enter |
 | Stock Summary: clear "Find item"                          | Escape         |
 | Statement preview: close                                  | Escape         |
 

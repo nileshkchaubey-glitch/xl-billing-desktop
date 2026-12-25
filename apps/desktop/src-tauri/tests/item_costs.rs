@@ -778,7 +778,7 @@ fn filling_old_bills_is_counted_safe_to_retry_and_can_be_corrected() {
 }
 
 #[test]
-fn old_purchases_give_an_estimate_by_the_same_shares() {
+fn an_old_purchase_gives_an_estimate_without_its_freight_and_discount() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join(DB);
     schema_sixteen::fixture(&path);
@@ -790,13 +790,14 @@ fn old_purchases_give_an_estimate_by_the_same_shares() {
         customer: "c".into(),
         _dir: dir,
     };
-    // Before the stock start, so stock has no cost: 64,239 for 12, freight and discount in.
+    // Before the stock start, so stock has no cost: 58,500 for 12. Freight and
+    // discount are period lines of the profit report, so they are not here (FIN-20).
     let mut input = sale_input(&s, "early", "foil", "2");
     input.invoice_date = "2026-10-20".into();
     let sale = s.db.create_invoice(input).unwrap();
     assert_eq!(
         saved_costs(&s, &sale.id),
-        [cost_row(1, 1, 10_707, "LAST_BUY")]
+        [cost_row(1, 1, 9_750, "LAST_BUY")]
     );
     // The bill saved by 0.3.1 keeps its ledger cost and gets no row, also from a fill.
     assert_eq!(
