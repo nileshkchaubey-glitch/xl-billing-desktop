@@ -4,10 +4,10 @@ XL Billing is an offline Windows billing app. Business data stays in a local SQL
 
 ## Supported versions
 
-| Version        | Security fixes             |
-| -------------- | -------------------------- |
-| 0.2.0 (latest) | Yes                        |
-| Older          | No. Update to 0.2.0 first. |
+| Version        | Security fixes                  |
+| -------------- | ------------------------------- |
+| 0.3.x (latest) | Yes                             |
+| Older          | No. Update to the latest first. |
 
 ## Report a problem privately
 
