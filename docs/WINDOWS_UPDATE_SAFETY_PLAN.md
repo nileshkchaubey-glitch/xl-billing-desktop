@@ -9,12 +9,13 @@ App updates use the official Tauri updater (issue [#25](https://github.com/niles
 3. The app saves a checked backup first. If that fails, nothing is installed.
 4. Normal billing works offline.
 5. Migrations are additive. An older app must never open a newer database.
-6. Only the owner publishes an update, after "release OK". Publishing is `scripts/publish-update.ps1`.
+6. Only the owner publishes an update, after the tested installer passed on the Dell. Publishing is `scripts/publish-update.ps1`. One customer updates first, the others after a day.
+7. App Updates never shows the installer pages. The installer file run over an older version can show a box "Delete the application data": a tick there deletes all data at once, without a second question.
 
 ## Not verified yet
 
 - The first real automatic update (0.1.16 to 0.1.17) ran on the Dell with test data on 15 Dec 2026 ([#80](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/80)). If the saved backup folder is missing, the update stops and data stays unchanged; since 0.2.0 the message names the folder ([#82](https://github.com/nileshkchaubey-glitch/xl-billing-desktop/issues/82)).
-- 0.2.0 was published on 22 Dec 2026 and the owner said it is installed on the customer PC. Not recorded: whether it came through the automatic update, and whether totals and A5 print were checked after it.
+- 0.2.0 to 0.3.0 with App Updates ran on the Dell with test data on 24 Dec 2026: every old record and total was the same. Not verified: the customers' own PCs and data.
 - Authenticode (publisher) signing is not done. Unsigned installers are allowed only for known customers, delivered privately by the owner.
 
 ## Old custom updater

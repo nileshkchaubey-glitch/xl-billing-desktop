@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.3.1 — 25 December 2026
+
+The database changes from schema 15 to 16: one new table for the Planner. No old record changes.
+
+- The first opening after the update takes a little longer, once, because the app first saves a safety copy of your data.
+- After the update, 0.3.0 and older versions cannot open the data. Going back needs the backup from before the update, and that backup does not have the bills made after it. Press Backup Now before you update.
+
+**Home**
+
+- New Planner: write a job for Today, Tomorrow or Any day and press Enter, or add a short note with Shift + Enter. Late jobs come first. Tick a job when it is done. Delete works at once and has Undo. The Planner is saved with your shop data and is in every backup.
+- Drag the dots on top of a part to move it up or down, or use the arrow keys on the dots. The order stays on this PC. Normal order in Choose what shows puts it back.
+- Choose what shows can turn the Planner off.
+
 ## 0.3.0 — 24 December 2026
 
 No database change since 0.2.0 (schema 15).
