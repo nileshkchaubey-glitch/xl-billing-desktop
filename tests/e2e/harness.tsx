@@ -111,6 +111,9 @@ const api: SyntheticBillingApi = {
   adjustStock: (input) => command('adjust_stock', { input }),
   saveStockCount: (input) => command('save_stock_count', { input }),
   fixCost: (input) => command('fix_cost', { input }),
+  saveTypedCosts: (input) => command('save_typed_costs', { input }),
+  previewCostFill: (input) => command('preview_cost_fill', { input }),
+  fillCosts: (input) => command('fill_costs', { input }),
   listStockCorrections: (filter) =>
     command('list_stock_corrections', { filter }),
   itemStock: () => command('item_stock'),

@@ -108,8 +108,10 @@ Migration 0017 (#242) computes nothing and changes no old row:
 | Change                                     | Purpose                                                                                                                                                                                                        |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `purchase_lines.cost_paise`                | Item cost of the line (FIN-14). NULL on a bill saved before schema 17; an edit fills it, a cancel does not. A bill has it on all its lines or on none, and then they add up to subtotal − discount + charges.  |
-| `items.typed_cost_paise`, `.typed_cost_at` | Cost per unit typed by the owner and when.                                                                                                                                                                     |
+| `items.typed_cost_paise`, `.typed_cost_at` | Cost per unit typed by the owner and when. Every typed cost is in `audit_events` (`TYPED_COST_SAVED`).                                                                                                         |
 | `sale_line_costs`                          | Estimated cost of a sale line that has no known stock cost: invoice, revision, position, version, item, qty, cost, source (`LAST_BUY`, `TYPED`, `FILLED`). The newest version counts. No update and no delete. |
+
+`save_typed_costs`, `preview_cost_fill` and `fill_costs` (FIN-19) keep their request key, hash and answer in one `audit_events` row (`item_cost_request`).
 
 Health and backup verify check both: the line costs of each purchase add up, and each `sale_line_costs` row belongs to its line of the bill (an older revision is read from its saved snapshot).
 

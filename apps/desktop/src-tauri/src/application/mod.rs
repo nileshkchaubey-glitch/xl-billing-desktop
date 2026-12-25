@@ -12,6 +12,7 @@ mod dashboard;
 pub mod demand_trends;
 mod drafts;
 mod invoices;
+mod item_costs;
 pub mod item_sales;
 pub(crate) mod legacy;
 pub mod master_batch;

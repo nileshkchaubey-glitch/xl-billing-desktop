@@ -145,6 +145,15 @@ pub fn value_at(unit_cost_millipaise: i64, qty_milli: i64) -> Result<i64, String
     )
 }
 
+/// Cost of `qty_milli` units when `lot_qty_milli` of them cost `lot_cost_paise`, rounded
+/// half-up (#242). For a cost per unit the lot is one unit.
+pub fn lot_cost(lot_cost_paise: i64, lot_qty_milli: i64, qty_milli: i64) -> Result<i64, String> {
+    to_i64(
+        div_round(mul(lot_cost_paise, qty_milli)?, i128::from(lot_qty_milli))?,
+        "Cost",
+    )
+}
+
 /// Line amount when the supplier bills per pack (owner answer 1b): Packs × pack rate.
 pub fn pack_rate_amount(packs: i64, pack_rate_paise: i64) -> Result<i64, String> {
     if packs <= 0 || pack_rate_paise < 0 {
@@ -402,6 +411,17 @@ mod tests {
         assert_eq!(after.adjustment_paise, 0);
         // Same total if billed per pack: 10 packs × ₹68.50.
         assert_eq!(pack_rate_amount(10, 6_850).unwrap(), 68_500);
+    }
+
+    #[test]
+    fn lot_cost_uses_the_whole_lot_and_rounds_half_up() {
+        // 11 pcs for 1,00,000: 5 pcs are 45,454.5…, not 5 times a rounded rate.
+        assert_eq!(lot_cost(100_000, 11 * U, 5 * U).unwrap(), 45_455);
+        assert_eq!(lot_cost(108_000, 1_000 * U, 3 * U).unwrap(), 324);
+        assert_eq!(lot_cost(5, 2 * U, U).unwrap(), 3);
+        assert_eq!(lot_cost(108, U, 2_500).unwrap(), 270);
+        assert!(lot_cost(i64::MAX, 1, 2).is_err());
+        assert!(lot_cost(1, 0, 1).is_err());
     }
 
     #[test]

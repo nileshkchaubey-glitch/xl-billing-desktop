@@ -747,6 +747,37 @@ dto!(StockWarning {
     cost_status: String
 });
 
+// Item costs for profit (#242, migration 0017, FIN-19). Decimal-string paise per unit.
+dto!(ItemCostInput {
+    item_id: String,
+    cost_paise: String
+});
+dto!(TypedCostsInput {
+    idempotency_key: String,
+    lines: Vec<ItemCostInput>
+});
+dto!(TypedCost {
+    item_id: String,
+    cost_paise: String,
+    saved_at: String
+});
+dto!(CostFillInput {
+    /// First bill date (YYYY-MM-DD).
+    from_date: String,
+    lines: Vec<ItemCostInput>,
+    /// Also correct lines with a typed or filled cost. Stock and last buy costs never change.
+    #[serde(default)]
+    replace_estimates: bool
+});
+dto!(SaveCostFillInput {
+    idempotency_key: String,
+    fill: CostFillInput
+});
+dto!(CostFillResult {
+    bills: i64,
+    lines: i64
+});
+
 // Purchase bills (#97, migration 0014, spec #48 section 5, FIN-14). Money is decimal-string
 // paise; round-off is signed ("-40", "40"). Nothing is paid yet: Payment-Out comes in #100.
 dto!(PurchaseLineInput {

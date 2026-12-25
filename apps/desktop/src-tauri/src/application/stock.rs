@@ -3,6 +3,7 @@
 //! `domain::stock` math on the item's current cached balance.
 use super::{
     dto::*,
+    item_costs,
     purchases::line_cost,
     support::{audit, json, required_business, text},
     Backend,
@@ -43,8 +44,29 @@ fn negate(value: i64, what: &str) -> Result<i64, String> {
         .ok_or_else(|| format!("{what} exceeds the supported limit"))
 }
 
-/// SALE row per line, cost frozen in the row. Imported, cancelled, pre-start bills
-/// and bills saved before stock started post nothing.
+/// Pre-start bills and bills saved before stock started are outside stock.
+fn in_stock(
+    tx: &Transaction<'_>,
+    business_id: &str,
+    invoice: &Invoice,
+    event: SaleEvent,
+) -> Result<bool, String> {
+    let Some(settings) = stock::settings(tx, business_id)? else {
+        return Ok(false);
+    };
+    if invoice.invoice_date < settings.start_date {
+        return Ok(false);
+    }
+    // Saved before stock started: the opening count already reflects it.
+    let before_start = event == SaleEvent::Amended
+        && !stock::has_source_movements(tx, business_id, INVOICE, &invoice.id)?
+        && finance::invoice_created_at(tx, &invoice.id)? < settings.started_at;
+    Ok(!before_start)
+}
+
+/// SALE row per line, cost frozen in the row. A line that stock leaves without a cost gets
+/// the known cost instead, frozen in the same transaction (#242). Imported and cancelled
+/// bills get neither.
 pub(super) fn post_sale(
     tx: &Transaction<'_>,
     business_id: &str,
@@ -54,19 +76,11 @@ pub(super) fn post_sale(
     if invoice.imported.is_some() || invoice.status != "ISSUED" {
         return Ok(());
     }
-    let Some(settings) = stock::settings(tx, business_id)? else {
-        return Ok(());
-    };
-    if invoice.invoice_date < settings.start_date {
-        return Ok(());
+    if !in_stock(tx, business_id, invoice, event)? {
+        let all: Vec<usize> = (0..invoice.lines.len()).collect();
+        return item_costs::freeze_sale(tx, business_id, invoice, &all);
     }
-    if event == SaleEvent::Amended
-        && !stock::has_source_movements(tx, business_id, INVOICE, &invoice.id)?
-        && finance::invoice_created_at(tx, &invoice.id)? < settings.started_at
-    {
-        // Saved before stock started: the opening count already reflects it.
-        return Ok(());
-    }
+    let mut missing = Vec::new();
     for (position, line) in invoice.lines.iter().enumerate() {
         let qty = money::decimal(&line.final_qty, 3, "Final Qty")?;
         let sale = math::sell(stock::balance(tx, business_id, &line.item_id)?, qty)?;
@@ -89,8 +103,11 @@ pub(super) fn post_sale(
                 reason: "",
             },
         )?;
+        if sale.status == math::CostStatus::Missing {
+            missing.push(position);
+        }
     }
-    Ok(())
+    item_costs::freeze_sale(tx, business_id, invoice, &missing)
 }
 
 /// SALE_REVERSAL once for every active SALE row of the invoice, at its frozen cost.
